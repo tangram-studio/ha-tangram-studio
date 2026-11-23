@@ -1,8 +1,11 @@
 {
   "domain": "tangram_studio",
   "name": "Tangram Studio",
-  "codeowners": ["@iMoses"],
+  "codeowners": [
+    "@iMoses"
+  ],
   "documentation": "https://github.com/tangram-studio/ha-tangram-studio",
+  "iot_class": "calculated",
   "issue_tracker": "https://github.com/tangram-studio/ha-tangram-studio/issues",
   "version": "0.0.0"
 }
