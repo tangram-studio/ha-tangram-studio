@@ -258,10 +258,19 @@ reports YAML syntax errors with file and line, and the frontend reports schema e
 
 - A project venv (`.venv/`, git-ignored) with `homeassistant==2026.11.2` and the test tools. Not
   `pip install --user`, and nothing system-wide.
-- A committed development config in `dev/config/` (YAML dashboards; the `demo` integration and
-  template entities to cover every domain and state), with its runtime files git-ignored.
-- `hass -c dev/config` on its own port, with `custom_components/tangram_studio` linked in, and
+- A committed development config in `dev/config/` (a YAML dashboard and the `demo` integration),
+  with its runtime files git-ignored. It lists its integrations instead of `default_config`, which
+  also loads the voice pipeline; that needs `ffmpeg` and Python headers the dev machine doesn't have.
+  Template entities for rare states come with the first component.
+- `requirements-dev.txt` pins `homeassistant`, `pytest-homeassistant` and the
+  `home-assistant-frontend` package that HA's `frontend` integration requires, so tests run the
+  real panel and module registration.
+- `npm run hass` (`hass -c dev/config`) on port 8123, with `custom_components/tangram_studio` linked in, and
   `vite build --watch` writing the bundle into the integration. Edit, refresh, see it.
+- **Loopback only.** `dev/pin-loopback.py` rewrites HA's stored HTTP settings before every start
+  (127.0.0.1:8123, trusting only the local proxy, no pending changes), because in 2026.11 the
+  `http:` YAML block is deprecated and an admin on this instance can run code as the user it runs as. The run
+  script also restarts HA when it exits with code 100 (its restart request).
 - This is a separate throwaway instance, never a real home's Home Assistant.
 
 ### 8.4 Releases

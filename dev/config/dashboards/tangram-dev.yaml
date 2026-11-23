@@ -1,0 +1,9 @@
+# YAML dashboard for trying components and tangrams while they are built.
+views:
+  - title: Components
+    type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: markdown
+            content: Tangram Studio components will appear here as they are built.

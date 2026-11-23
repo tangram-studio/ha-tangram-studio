@@ -1,0 +1,16 @@
+# Dependencies and tool caches
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+coverage/
+
+# Built frontend (produced by `npm run build`, shipped in release zips only)
+custom_components/tangram_studio/frontend/
+
+# Development Home Assistant runtime state (the committed config is kept)
+dev/config/*
+!dev/config/configuration.yaml
+!dev/config/dashboards/

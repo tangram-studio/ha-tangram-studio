@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tangram Studio",
+        "description": "Adds the Tangram Studio components to every dashboard and the Studio to the sidebar for administrators."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Tangram Studio is already set up."
+    }
+  }
+}

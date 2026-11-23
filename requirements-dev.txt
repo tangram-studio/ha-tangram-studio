@@ -1,0 +1,6 @@
+# Python tooling for the integration. Install into the project venv: .venv/bin/pip install -r requirements-dev.txt
+homeassistant==2026.11.2
+pytest-homeassistant==2026.11.2
+# Required by HA's frontend integration in 2026.11.2 (components/frontend/manifest.json)
+home-assistant-frontend==20261028.6
+ruff==0.17.6

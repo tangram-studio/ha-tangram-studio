@@ -1,0 +1,57 @@
+"""Set-up, panel and frontend serving."""
+
+from http import HTTPStatus
+
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, DATA_PANELS
+from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.setup import async_setup_component
+
+from custom_components.tangram_studio.const import DOMAIN, PANEL_URL_PATH
+
+MODULE_URL = f"/{DOMAIN}/static/0.0.0/tangram-studio.js"
+
+
+async def _add_entry(hass: HomeAssistant):
+    assert await async_setup_component(hass, "http", {})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    return hass.config_entries.async_entries(DOMAIN)[0]
+
+
+async def test_one_click_setup(hass: HomeAssistant) -> None:
+    """The flow creates one entry, sets it up, and refuses a second one."""
+    entry = await _add_entry(hass)
+    assert entry.state is ConfigEntryState.LOADED
+
+    second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert second["type"] is FlowResultType.ABORT
+    assert second["reason"] == "single_instance_allowed"
+
+
+async def test_panel_module_and_static_file(hass: HomeAssistant, hass_client) -> None:
+    """The Studio panel is admin-only, the module loads on every page and is served."""
+    await _add_entry(hass)
+
+    panel = hass.data[DATA_PANELS][PANEL_URL_PATH]
+    assert panel.require_admin is True
+    assert panel.config["_panel_custom"]["module_url"] == MODULE_URL
+    assert MODULE_URL in hass.data[DATA_EXTRA_MODULE_URL].urls
+
+    client = await hass_client()
+    response = await client.get(MODULE_URL)
+    assert response.status == HTTPStatus.OK
+    assert "Tangram Studio" in await response.text()
+
+
+async def test_unload_removes_panel_and_module(hass: HomeAssistant) -> None:
+    """Unloading takes the panel and the module away again."""
+    entry = await _add_entry(hass)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+    assert PANEL_URL_PATH not in hass.data[DATA_PANELS]
+    assert MODULE_URL not in hass.data[DATA_EXTRA_MODULE_URL].urls
