@@ -348,14 +348,27 @@ To be answered through product exploration or by the implementer, not assumed he
 
 - Are arbitrary overrides needed beyond parameters and slots? Decide once enough components exist
   (R18).
-- Which first components best show the product's value: a control surface, a visualisation, a
-  camera interface or something else?
 - What is the right balance between ready-made components and primitives users compose themselves?
-- Which dashboard modes are supported initially: UI-managed, YAML, or both?
-- Can the Studio trigger real actions on entities, or is it preview-only?
 - How are community contributions and component quality maintained as the library grows?
 
+**Decided by Ido, 2026-11-23**
+
+- **First components:** start from the basics. The inspiration is Bubble Card, taking the good
+  parts of Mushroom and Ultra Card. Work begins with one simple card, then builds on it:
+  sub-buttons, title and subtitle controls, a slider, icons and similar building blocks.
+- **Dashboard modes:** YAML first. UI-managed dashboards are required for v1, but designed later,
+  together with Ido, once there is real content to manage.
+- **Studio actions:** the Studio can trigger real actions on entities. It is a playground for
+  testing, viewing and managing components and blueprints.
+- **Name:** users know a component blueprint as a **tangram**. Documentation and UI must make it
+  plain that a tangram is a blueprint for components, distinct from Home Assistant's automation
+  blueprints.
+- **Studio access:** administrators only.
+- **Installation:** one click in Settings after installing from the Marketplace.
+
 **Implementation (implementer researches and proposes)**
+
+Proposed answers: `docs/architecture.md`.
 
 - How blueprints are stored and resolved so one definition reaches every dashboard, including
   parameters and slots.
