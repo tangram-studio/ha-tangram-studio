@@ -14,6 +14,7 @@ concept to Storybook, running inside Home Assistant.
 
 - **`docs/prd.md` is the product source of truth.** It defines intent, user experience and
   requirements. It deliberately does not define the architecture.
+- **`docs/architecture.md` is the architecture**, approved by Ido 2026-11-23; its section 10 lists the decisions.
 - **The architecture is yours to research and propose.** How blueprints are stored, resolved and
   propagated (with parameters and slots), how the Studio panel is delivered, and which build tooling
   to use are open. Propose with evidence and get Ido's decision before building on it.

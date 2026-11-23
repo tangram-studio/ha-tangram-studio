@@ -1,0 +1,290 @@
+# Tangram Studio: architecture proposal
+
+Draft 2, 2026-11-23. **Approved by Ido on 2026-11-23** (section 10). Nothing here is built yet. `docs/prd.md` defines what the product must do; this document
+proposes how. Each fact is marked with its source. Anything marked *inference* or *to verify* is
+a claim, not a measurement.
+
+## 1. Terms
+
+| Term | Meaning |
+|---|---|
+| **Component** | Code shipped by the library: a Lit custom element such as the button card or the slider |
+| **Tangram** | A *component blueprint*: a named YAML definition built from components and other tangrams, with declared parameters and slots (PRD 5.3). The user-facing name, decided by Ido. Docs and UI must always say plainly that a tangram is a blueprint **for components**, never to be confused with Home Assistant's automation blueprints. This document says "blueprint" and "tangram" interchangeably |
+| **Instance** | A place on a dashboard that references a blueprint and supplies parameters and slot content |
+| **Registry** | The integration's live set of loaded blueprints, served to every dashboard and to the Studio |
+
+## 2. What the research established
+
+| Fact | Source |
+|---|---|
+| A dashboard plugin cannot register a sidebar panel; panels come from `panel_custom` | contributors.home-assistant.io/frontend/custom-ui/ ("Panels are loaded by their own configuration instead") |
+| An integration can serve files (`hass.http.async_register_static_paths`), load a module on every page (`frontend.add_extra_js_url`) and register a panel (`panel_custom.async_register_panel`) | HA core 2026.11.2 source: `components/http`, `components/frontend`, `components/panel_custom` |
+| When a module is already loaded by `extra_module_url`, "the Marketplace adds no resource, so it is not loaded twice" | Marketplace dashboard guide |
+| Integration storage: `helpers.storage.Store` writes JSON under `<config>/.storage/` | core 2026.11.2 `helpers/storage.py` (`STORAGE_DIR = ".storage"`) |
+| YAML loading with `!include` and `!secret`: `homeassistant.util.yaml.load_yaml` (built on `annotatedyaml`) | core 2026.11.2 `util/yaml/__init__.py` |
+| Integrations add websocket commands (`websocket_api.async_register_command`) and push subscriptions (`connection.send_message(event_message(...))`) | contributors.home-assistant.io/core/internals/websocket-api/ |
+| Server-side Jinja for the frontend: websocket `render_template` | core 2026.11.2 `websocket_api/commands.py` |
+| Card API: `setConfig`, `hass` setter, `getCardSize`, `getGridOptions` (sections: 12 columns, 56 px rows, 8 px gaps), `getStubConfig`, `getConfigForm` / `getConfigElement`, `window.customCards` | contributors.home-assistant.io/frontend/custom-ui/card/ |
+| Strategies (`ll-strategy-dashboard-*`, `-view-*`, `-section-*`) run "every time the dashboard loads", may be async and call `hass.callWS()`; state changes don't re-run them | contributors.home-assistant.io/frontend/custom-ui/strategy |
+| `ha-*` elements are not a supported API: "they can change in any release" | contributors.home-assistant.io/frontend/custom-ui/ |
+| Tap/hold/double-tap actions: HA's frontend handles a `hass-action` event globally (`src/state/action-mixin.ts`); Mushroom uses it | HA frontend and Mushroom source. **Not documented as a promise to custom cards** |
+| HA frontend: Lit 3.3.3, TypeScript 6.0.3, rspack (Vite also present), Vitest, pnpm | home-assistant/frontend `package.json` (dev branch) |
+| HA 2026.11 requires Python ≥ 3.14.2; `homeassistant` and `pytest-homeassistant` are on PyPI at 2026.11.2 | core `pyproject.toml`; PyPI. The old `pytest-homeassistant-custom-component` says it "is now broken" |
+| Running HA core from a venv is no longer documented for end users (only OS and Container) | home-assistant.io/installation/linux |
+
+**The three reference cards** (their repos and READMEs, read 2026-11-23):
+
+| | Bubble Card | Mushroom | Ultra Card |
+|---|---|---|---|
+| Licence | MIT | Apache-2.0 (README; `package.json` says ISC) | MIT |
+| Stack | Lit 3, JavaScript, webpack, jest | Lit 3, TypeScript 6, Vite 8 | Lit 3, TypeScript 5, webpack, vitest |
+| Shape | One versatile button card (switch, slider, state, name) plus pop-ups, climate, media, covers | ~18 focused entity cards plus chips; "not to provide custom card for deep customization" | Visual drag-and-drop builder with ~90 modules in rows and columns |
+| Strengths it documents | Sub-buttons (main and bottom rows; button, slider, dropdown), hold-to-slide sliders per domain, `state_content`, section-view layouts, CSS variables, shareable "modules" | Clean, consistent option tables (`primary_info`, `secondary_info`, `icon_type`, `layout`, `fill_container`), Jinja in most template-card fields, HA card features on the template card | Everything editable in the UI, presets gallery, conditional logic per module |
+| Reuse | Modules: named YAML blocks of CSS/JS styling, stored by a separate "Bubble Card Tools" integration | None beyond the template card | Presets (copy-in), not live references |
+| Delivery | Plugin (+ optional second integration for modules) | Plugin | Plugin + a separate "Ultra Card Connect" integration that carries its panel |
+
+None of them has live, typed reuse; the closest, Bubble's modules, shares styling, not structure.
+Bubble and Ultra both needed a second install to get a backend. One integration avoids that.
+
+## 3. System overview
+
+One custom integration, `tangram_studio`, carries everything (decided 2026-11-23):
+
+```
+custom_components/tangram_studio/
+  __init__.py        set-up: static paths, extra JS module, Studio panel, websocket API
+  registry.py        loads blueprint YAML, keeps the registry, pushes changes
+  websocket.py       tangram_studio/* commands and subscriptions
+  frontend/          built bundle, produced by CI (not committed, see 8.4)
+src/                 TypeScript: components, renderer, resolver, schema, Studio
+```
+
+- **Install:** the user installs from the Marketplace, restarts, and adds the integration once with
+  one click in Settings (a single-instance config flow, `single_config_entry`; decided). After that, every card is available on every dashboard, UI or YAML, without
+  adding a dashboard resource, and the Studio appears in the sidebar.
+- **One renderer.** Dashboards and the Studio load the same module and the same components, so the
+  Studio shows what the dashboard shows (PRD 6.1).
+- **Cache busting:** the bundle is served under a versioned path
+  (`/tangram_studio/static/<version>/tangram.js`), so an update never serves a stale file.
+  *Inference from how static paths work; to verify in the dev instance.*
+
+## 4. Blueprints
+
+### 4.1 Where they live (YAML first)
+
+Blueprints are YAML files in the Home Assistant config folder, one per file:
+
+```
+<config>/tangram/
+  room_light.yaml
+  sections/living_room.yaml
+```
+
+The integration loads them with HA's own YAML loader, so `!include` and `!secret` work, and serves
+the registry over websocket. This satisfies R7 (versionable, inspectable), R8 (AI-editable files)
+and the decision to start with YAML.
+
+**Changes reach every dashboard (R4):** after editing a file, a reload (a `tangram_studio.reload`
+action, a Studio button, and later optionally a file watcher) re-reads the folder and pushes the new
+registry to every open dashboard through a websocket subscription. Cards re-render immediately.
+*HA has no file-watch helper that I verified; watching would add a dependency, so it is deferred.*
+
+**UI-managed later:** when the UI-managed design is done (with Ido), UI-created blueprints are
+stored with `Store` in `.storage/`, in the same format. The registry marks each blueprint's origin
+(file or UI) so the Studio can show it, and YAML files stay the source of truth for blueprints
+defined in YAML.
+
+### 4.2 Format
+
+```yaml
+# <config>/tangram/room_light.yaml
+tangram: room_light
+level: card
+description: A light with brightness slider and a scene sub-button.
+params:
+  light:
+    type: entity
+    domain: light
+    required: true
+    description: The light to control.
+  name:
+    type: string
+    description: Overrides the entity name.
+  show_slider:
+    type: boolean
+    default: true
+slots:
+  extra_buttons:
+    accepts: sub_button
+    max: 3
+render:
+  type: button
+  entity: { $param: light }
+  name: { $param: name }
+  slider: { enabled: { $param: show_slider } }
+  sub_buttons:
+    - { $slot: extra_buttons }
+```
+
+- **Typed references, not string substitution.** `{ $param: name }` and `{ $slot: name }` are
+  ordinary YAML maps. They keep their type, are unambiguous for AI tools and validators, and avoid
+  the `[[var]]` text substitution that decluttering-card and streamline-card use (PRD 11).
+- **Undeclared input is an error (R5):** the resolver rejects any instance parameter the blueprint
+  does not declare, naming the parameter and the file.
+- **Nesting (R14):** `render` may reference blueprints of the same level or below
+  (`type: tangram`, `tangram: <id>`); the resolver rejects higher levels and cycles, and passes
+  only parameters given explicitly.
+- **Parameter types, first set:** `string`, `number` (min/max/step), `boolean`, `entity` (with
+  optional domain filter), `icon`, `color`, `action` (HA action config), `template` (Jinja),
+  `enum`, `list`, `object`. *Proposed; it grows with the components.*
+
+### 4.3 Instances on dashboards
+
+| Level | How an instance is written | Mechanism |
+|---|---|---|
+| Primitive | Inside a tangram or card config: `type: tangram`, `tangram: my_icon` | Resolved by the renderer |
+| Card | `type: custom:tangram`, `tangram: room_light`, `params: {...}`, `slots: {...}` | A custom card that resolves from the registry |
+| Section | `strategy: { type: custom:tangram, tangram: living_room, params: {...} }` on a section | A section strategy, so it produces a real HA section |
+| Dashboard (staged) | `strategy: { type: custom:tangram, tangram: home }` | A dashboard strategy |
+
+The components can also be used directly, without a blueprint: `type: custom:tangram-button`
+with a full configuration.
+
+**Caveat for sections and dashboards:** HA re-runs strategies when the dashboard loads, not when
+our registry changes. Card instances update live; a section-level change shows on the next
+dashboard load unless we find a supported way to trigger regeneration (the strategy API has
+`shouldRegenerate`; *to verify whether it can react to our push*).
+
+### 4.4 Errors and last valid render (R15)
+
+The resolver turns an instance into a fully resolved component configuration. If resolution or
+validation fails, the instance renders its **last valid resolved configuration** with a visible
+error badge, and the full message (file, path, reason) is shown on the card and in the Studio. The
+last valid configuration is kept in memory and, so that it survives a page reload, in the browser's
+local storage, keyed by dashboard, view and position. *Proposed; the key is fragile when cards move,
+to refine.*
+
+## 5. Components (first release)
+
+Start from one card and grow it, as decided: inspired by Bubble Card, taking Mushroom's option
+consistency and Ultra Card's composability.
+
+**The button card** (`tangram-button`) is made of primitives, each also usable on its own and
+inside blueprints:
+
+| Primitive | Role | Taken from |
+|---|---|---|
+| `icon` | Entity, MDI or picture icon; state colour; optional badge | Mushroom `icon_type`, Bubble `force_icon` |
+| `text` (title and subtitle) | Primary and secondary info: name, state, attribute, last changed, template | Mushroom `primary_info`/`secondary_info`, Bubble `state_content` |
+| `slider` | Fill-the-card slider for light brightness, cover position, fan speed, volume, number; hold-to-slide default, tap-to-slide option, read-only mode | Bubble's slider types and options |
+| `sub_button` | Small buttons in a main and a bottom row, each with its own entity, icon, text and actions | Bubble sub-buttons |
+| `actions` | Tap, hold, double tap through HA's action handling | Common to all three |
+
+The library's own ready-made cards are themselves blueprints over these primitives wherever
+possible. That tests the blueprint model on real components from day one.
+
+**Rules for every component:**
+
+- Deliberate states for loading, unavailable, unknown, missing entity and long names (R10, 7.3),
+  each with a Studio variant.
+- Sizing for sections (`getGridOptions`) and masonry (`getCardSize`) at every size HA supports.
+- Theming through HA's variables (`--ha-*` tokens and the legacy `--primary-color` family), with
+  `--tangram-*` variables layered on top for our own styling.
+- Keyboard and screen-reader support for every interactive element (12.3).
+- **No dependence on HA's internal `ha-*` elements** except where the cost of avoiding them is
+  disproportionate. The likely exception is `ha-icon`/`ha-state-icon` for icons (bundling all of
+  MDI is large, and HA's own icon resolution covers custom icon sets); a Studio check would flag a
+  break. *Trade-off to confirm.*
+- **Actions:** dispatch HA's `hass-action` event, as Mushroom does. It works today but is not a
+  documented promise, so it sits behind one small adapter that can change in one place.
+
+## 6. Dynamic values
+
+| Kind | Where | How |
+|---|---|---|
+| Parameter references | Blueprints | `{ $param: x }`, resolved in the browser |
+| Entity state and attributes | Text, icon colour, visibility | Built-in options (`state`, `attribute: brightness`), no templating needed |
+| Jinja | Fields typed `template` only | HA's `render_template` websocket subscription, rendered server-side, same semantics as HA templates |
+
+**No JavaScript templates in the first release** (Bubble Card has them). They are hard to validate,
+hard for AI tools to edit safely, and run arbitrary code in every browser. *Proposed; revisit if
+real components need them.* The schema states, per field, which kinds it accepts (PRD 5.5).
+
+## 7. The Studio
+
+A sidebar panel registered by the integration, loaded as a separate chunk so dashboards don't pay
+for it. **Admin-only** (decided), since it can run real actions.
+
+- **Browse:** every component and blueprint, with its documentation, parameters and slots (from the
+  schema and the registry).
+- **Variants:** each blueprint file may declare `variants:` (named parameter, slot and entity-state
+  sets). Built-in components ship their own variants. *Format to settle with the first component.*
+- **Entity states:** the Studio passes components a wrapped `hass` object whose `states` can be
+  overridden per entity (unavailable, unknown, long names, extreme values, missing history). Actions
+  on real entities go to HA for real; actions on mocked entities are recorded and shown instead.
+- **Sizes and themes:** preview in the sections grid at each column span and in masonry, in every
+  installed theme, light and dark.
+- **Live editing:** a YAML editor with schema validation and live preview. Saving a YAML tangram
+  writes the editor's exact text back to its file after validation, so comments and layout survive;
+  the file is never parsed and re-serialised (decided). UI-managed tangrams (later) save to the
+  store.
+- **Inspection:** instances of each blueprint, found by reading dashboard configurations over
+  websocket (`lovelace/dashboards/list`, `lovelace/config`), and which settings come from the
+  definition versus the instance. *To verify that YAML-mode dashboards are readable this way.*
+- **Deprecations (R17):** warnings appear here only.
+
+## 8. Tooling and repository
+
+### 8.1 Frontend
+
+| Choice | Proposal | Why |
+|---|---|---|
+| Language | TypeScript (6.x) | Type safety for a schema-heavy codebase; HA frontend, Mushroom and Ultra Card all use it |
+| Components | Lit 3.3 | What HA itself and all three reference cards use; small, standard web components |
+| Bundler | Vite 8 (library mode, ES modules, a separate Studio chunk) | Mushroom's choice; fast watch builds; current release 8.3.8 |
+| Tests | Vitest for logic (resolver, schema), Playwright for rendering in a real HA | Vitest matches HA and Ultra Card. Playwright is not installed on homelab; it would be a dev dependency with its own browser download (*to arrange*) |
+| Schema | Zod 4 (current 4.6.7) defines every component and blueprint config; `z.toJSONSchema` generates the published JSON Schema | One definition drives validation, error messages, TypeScript types and the R8 schema. *To verify bundle size and JSON Schema output quality before committing* |
+| Lint, format | ESLint, Prettier | Standard |
+| Package manager | npm | Already installed with Node 26; nothing to gain from a second tool now |
+
+### 8.2 Integration
+
+Python 3.14 (system 3.14.4 meets HA's ≥ 3.14.2), `ruff` for lint and format, `pytest` with
+`pytest-homeassistant` 2026.11.2 for tests, hassfest and the HACS action in CI. The Python side
+stays small: loading, serving, websocket. Validation lives in the TypeScript schema; the integration
+reports YAML syntax errors with file and line, and the frontend reports schema errors.
+
+### 8.3 Development loop on homelab
+
+- A project venv (`.venv/`, git-ignored) with `homeassistant==2026.11.2` and the test tools. Not
+  `pip install --user`, and nothing system-wide.
+- A committed development config in `dev/config/` (YAML dashboards; the `demo` integration and
+  template entities to cover every domain and state), with its runtime files git-ignored.
+- `hass -c dev/config` on its own port, with `custom_components/tangram_studio` linked in, and
+  `vite build --watch` writing the bundle into the integration. Edit, refresh, see it.
+- This is a separate throwaway instance, never Ido's real Home Assistant. Running it as a
+  persistent service would go through the homelab session; testing on the real HA goes through the
+  home-assistant session.
+
+### 8.4 Releases
+
+A GitHub Actions workflow builds the frontend and attaches the integration as a zip to each
+release (`zip_release` in `hacs.json`, supported for integrations), so built files never enter git.
+CI runs lint, type check, tests, build, hassfest and the HACS action on every push.
+*The HACS action can only pass once the repository is public.*
+
+## 9. Deferred
+
+- **Overrides (R18):** not designed until enough components exist (PRD).
+- **Side-by-side versions (R19):** custom element names are global per page, so two versions would
+  need versioned tag names and registry namespaces. Explore after the first release.
+- **UI-managed blueprints and editors:** designed with Ido once there is content.
+- **File watching** for blueprint changes (4.1).
+
+## 10. Decisions
+
+Decided by Ido, 2026-11-23: the overall shape (section 3 and 4); the user-facing name "tangram",
+always explained as a component blueprint; the Studio is admin-only; installation is one click in
+Settings; the tooling in 8.1; the Studio saves edits back to YAML tangram files as exact text (7).
+
+Nothing is open.
