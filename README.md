@@ -8,3 +8,24 @@ Status: early development, not yet installable. See [`docs/prd.md`](docs/prd.md)
 ## Licence
 
 [AGPL-3.0](LICENSE).
+
+## Development
+
+Needs Node.js 26 and Python 3.14.
+
+```sh
+npm install                                   # frontend tooling
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+
+npm run build        # or: npm run watch
+npm run hass         # development Home Assistant on 127.0.0.1:8123 only (config in dev/config/)
+
+npm run lint && npm run typecheck && npm test
+.venv/bin/ruff check . && .venv/bin/pytest
+```
+
+The development instance is throwaway: its runtime files in `dev/config/` are git-ignored. It is
+bound to loopback before every start (`dev/pin-loopback.py`), because an admin on it can run code
+as the account it runs under; reach it through a reverse proxy with authentication in front. On a
+fresh one, create a user, then add the integration under Settings → Devices & services → Add
+integration → Tangram Studio.

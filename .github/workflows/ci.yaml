@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v7"
+      - uses: "actions/setup-node@v7"
+        with:
+          node-version: "26"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: "actions/upload-artifact@v7"
+        with:
+          name: frontend
+          path: custom_components/tangram_studio/frontend/
+
+  integration:
+    needs: frontend
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v7"
+      - uses: "actions/download-artifact@v8"
+        with:
+          name: frontend
+          path: custom_components/tangram_studio/frontend/
+      - uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: "requirements-dev.txt"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest

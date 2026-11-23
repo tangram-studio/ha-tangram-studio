@@ -1,0 +1,32 @@
+# Throwaway Home Assistant for developing Tangram Studio. Never Ido's real instance.
+# Run with `npm run hass`; runtime files in this folder are git-ignored.
+
+# Only what dashboard development needs. default_config would also pull in the voice
+# pipeline, which needs ffmpeg and Python headers that homelab doesn't have.
+config:
+frontend:
+history:
+logbook:
+person:
+sun:
+system_health:
+
+# Demo entities across many domains (lights, covers, fans, climate, media players, sensors).
+demo:
+
+# No http: block. In HA 2026.11 it is deprecated, imported once as a trial that must be confirmed
+# within 5 minutes, and otherwise reverted with a restart. The default port, 8123, is used.
+
+lovelace:
+  dashboards:
+    tangram-dev:
+      mode: yaml
+      title: Tangram dev
+      icon: mdi:puzzle-outline
+      show_in_sidebar: true
+      filename: dashboards/tangram-dev.yaml
+
+logger:
+  default: warning
+  logs:
+    custom_components.tangram_studio: debug

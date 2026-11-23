@@ -52,6 +52,11 @@ Their memory: `~/.claude/projects/-home-claude-repos-<folder with / and . as ->/
 `/home/claude/session-archive/`. A transcript, a memory or a doc is evidence about the day it was
 written, not a fact about today.
 
+**The dev Home Assistant** (`dev/run-hass.sh`) runs on homelab only as `homelab-ha-dev.service`:
+on demand, loopback-only, sandboxed, behind https://ha-dev.home.imoses.me (Authelia, Ido only). Start
+and stop it with `sudo -n systemctl start|stop homelab-ha-dev.service`; never run it outside the
+unit here, because an admin on it can run code as `claude`. The unit belongs to the homelab session.
+
 Testing against Ido's real Home Assistant, or installing anything into it, goes through the
 `home-assistant` session as a spec. Anything on the server (services, units, deploy keys) goes
 through the `homelab` session.

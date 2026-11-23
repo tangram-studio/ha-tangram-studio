@@ -1,0 +1,8 @@
+node_modules/
+.venv/
+custom_components/tangram_studio/frontend/
+dev/config/
+package-lock.json
+LICENSE
+*.md
+custom_components/
