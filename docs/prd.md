@@ -5,7 +5,8 @@ intent, user experience and requirements; it does not prescribe implementation a
 technology choices.
 
 Changes since v2 (2026-11-22): product named Tangram Studio; the Studio runs inside Home Assistant
-only; distribution, naming and repository decisions recorded (section 9).
+only; distribution, naming and repository decisions recorded (section 9). Updated 2026-11-23:
+distribution is the Home Assistant Marketplace as a single integration; licence AGPL-3.0 (section 9).
 
 ## 1. Product overview
 
@@ -231,8 +232,9 @@ versions stay backward compatible.
 | Product name | Tangram Studio |
 | GitHub | Org `tangram-studio`, repo `ha-tangram-studio` |
 | Repository layout | One repo for the component library and the Studio; they share the renderer, the schema and the version |
-| Distribution | HACS, which per its docs is built into Home Assistant as the Marketplace from 2026.11 |
-| HACS file name | HACS needs a `.js` file named after the repo: `ha-tangram-studio.js`, found in `dist/`, the latest release, or the repo root ([HACS docs](https://hacs.xyz/docs/publish/plugin/)) |
+| Distribution | The Home Assistant Marketplace, which replaces HACS from Home Assistant 2026.11 and keeps HACS's catalog (`hacs/default`) and `hacs.json` ([Marketplace publishing docs](https://contributors.home-assistant.io/marketplace/)). It ships as one custom integration that also carries the frontend (decided 2026-11-23) |
+| Packaging | One integration, domain `tangram_studio`, in `custom_components/tangram_studio/`. It serves the card code and the Studio's sidebar panel itself, so users install one thing and add no dashboard resource. The Marketplace allows one item of one type per repository, and a dashboard plugin cannot register a sidebar panel |
+| Licence | AGPL-3.0: free to use, copies and modified versions must stay AGPL and open; closed or commercial use needs a separate licence from the project. Contributions will need a contributor licence agreement so that separate licences stay possible |
 | npm | Not needed for the first release. Scope `@tangram-studio` is registered for later use, e.g. an SDK or schema package for third-party components |
 
 Name checks, 2026-11-22: no "tangram" entry in the HACS default integration, plugin or theme
@@ -357,9 +359,6 @@ To be answered through product exploration or by the implementer, not assumed he
 
 - How blueprints are stored and resolved so one definition reaches every dashboard, including
   parameters and slots.
-- How the Studio panel is delivered inside Home Assistant. The expectation is a single
-  installation; confirm during implementation whether that holds or a custom integration is
-  needed in addition to the frontend plugin.
 - Which dynamic expression types each configuration field supports, given Home Assistant's
   differing template capabilities.
 - Whether several library versions can run side by side, and how (R19).

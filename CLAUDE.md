@@ -30,7 +30,8 @@ concept to Storybook, running inside Home Assistant.
 | GitHub org | `tangram-studio` (Ido is admin) |
 | Repo | `tangram-studio/ha-tangram-studio`, one repo for the library and the Studio |
 | npm scope | `@tangram-studio`, registered by Ido. Not used for the first release |
-| Distribution | HACS. It needs a `.js` file named after the repo, so `ha-tangram-studio.js`, in `dist/`, the latest release or the repo root ([HACS docs](https://hacs.xyz/docs/publish/plugin/)) |
+| Distribution | The Home Assistant Marketplace (replaces HACS from HA 2026.11; same `hacs/default` catalog and `hacs.json`, [docs](https://contributors.home-assistant.io/marketplace/)), as **one custom integration**, domain `tangram_studio`, that also serves the card code and the Studio panel. One item of one type per repo, so no separate plugin |
+| Licence | AGPL-3.0 (OSI-approved, so catalog-eligible); contributions will need a CLA |
 | Bare npm name `tangram` | Taken by an unrelated WebGL map library. Do not use it |
 | Supported HA version | The latest release; lowered only if the finished build is shown to work on older ones |
 
