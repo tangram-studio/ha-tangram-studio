@@ -72,6 +72,22 @@ const nestedSubButton = subButtonSchema.extend({
   type: z.literal("sub_button").default("sub_button"),
 });
 
+const pixels = z.number().min(0);
+
+// Design options that need no CSS. Each one sets the --tangram-* variable of the same name.
+export const styleSchema = z.strictObject({
+  border_radius: pixels.optional(),
+  border_width: pixels.optional(),
+  border_color: z.string().optional(),
+  background: z.string().optional(),
+  padding: pixels.optional(),
+  icon_size: pixels.optional(),
+  icon_radius: pixels.optional(),
+  title_size: pixels.optional(),
+  subtitle_size: pixels.optional(),
+  sub_button_radius: pixels.optional(),
+});
+
 export const buttonSchema = z
   .strictObject({
     type: z.literal("button"),
@@ -86,6 +102,7 @@ export const buttonSchema = z
     layout: z.enum(["horizontal", "vertical"]).optional(),
     slider: z.strictObject({ enabled: z.boolean().optional(), ...sliderFields }).optional(),
     sub_buttons: z.array(nestedSubButton).optional(),
+    style: styleSchema.optional(),
     bottom_sub_buttons: z.array(nestedSubButton).optional(),
     ...actions,
   })
@@ -123,6 +140,7 @@ export type TextConfig = z.infer<typeof textSchema>;
 export type SliderConfig = z.infer<typeof sliderSchema>;
 export type SubButtonConfig = z.infer<typeof subButtonSchema>;
 export type ButtonConfig = z.infer<typeof buttonSchema>;
+export type StyleConfig = z.infer<typeof styleSchema>;
 export type ComponentConfig = z.infer<typeof componentSchema>;
 export type ComponentType = ComponentConfig["type"];
 

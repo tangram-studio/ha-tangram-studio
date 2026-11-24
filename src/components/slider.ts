@@ -4,6 +4,7 @@ import { stateColor, type Hass } from "../ha/types";
 import type { SliderConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import { fraction, sliderModel, snap, valueAt, type SliderModel } from "./slider-model";
+import { cssColor } from "./style";
 import { entityName } from "./text";
 
 const HOLD_MS = 200;
@@ -114,7 +115,9 @@ export class TangramSlider extends Part<SliderPartConfig> {
     const value = this.pending ?? model.value;
     const fill = styleMap({
       transform: `scaleX(${fraction({ ...model, value })})`,
-      background: this.config.color ?? stateColor(this.hass.states[this.config.entity]),
+      background: this.config.color
+        ? cssColor(this.config.color)
+        : stateColor(this.hass.states[this.config.entity]),
     });
     const label = `${value}${model.unit}`;
     return html`<div
