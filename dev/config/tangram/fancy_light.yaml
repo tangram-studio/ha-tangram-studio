@@ -1,0 +1,13 @@
+# A tangram built from another tangram.
+tangram: fancy_light
+level: card
+params:
+  light: { type: entity, domain: light, required: true }
+render:
+  type: tangram
+  tangram: room_light
+  params:
+    light: { $param: light }
+  slots:
+    extra:
+      - { type: sub_button, icon: "mdi:star", entity: sun.sun }

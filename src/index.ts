@@ -1,7 +1,8 @@
+import "./cards/cards";
 import { VERSION } from "./version";
 
-// Loaded on every Home Assistant page. Components register here as they are built.
-// The Studio panel element is defined up front and loads its implementation on first use.
+// Loaded on every Home Assistant page: the cards, plus the Studio panel element, which loads its
+// implementation on first use.
 
 const PANEL_TAG = "tangram-studio-panel";
 

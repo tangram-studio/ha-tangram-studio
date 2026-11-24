@@ -1,6 +1,13 @@
 """Constants for Tangram Studio."""
 
-from typing import Final
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+from homeassistant.util.hass_dict import HassKey
+
+if TYPE_CHECKING:
+    from .registry import TangramRegistry
 
 DOMAIN: Final = "tangram_studio"
 NAME: Final = "Tangram Studio"
@@ -14,3 +21,7 @@ PANEL_ELEMENT: Final = "tangram-studio-panel"
 PANEL_ICON: Final = "mdi:puzzle-outline"
 
 DATA_STATIC_REGISTERED: Final = f"{DOMAIN}_static_registered"
+DATA_REGISTRY: HassKey[TangramRegistry] = HassKey(f"{DOMAIN}_registry")
+
+TANGRAM_FOLDER: Final = "tangram"
+SERVICE_RELOAD: Final = "reload"

@@ -9,5 +9,11 @@
     "abort": {
       "single_instance_allowed": "Tangram Studio is already set up."
     }
+  },
+  "services": {
+    "reload": {
+      "name": "Reload tangrams",
+      "description": "Reads the tangram files again and updates every open dashboard."
+    }
   }
 }

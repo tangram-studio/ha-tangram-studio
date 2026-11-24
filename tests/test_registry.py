@@ -1,0 +1,81 @@
+"""Loading tangram files and pushing them to subscribers."""
+
+from pathlib import Path
+
+import pytest
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.exceptions import Unauthorized
+
+from custom_components.tangram_studio.const import DOMAIN
+from custom_components.tangram_studio.registry import load_folder
+
+from .test_init import _add_entry
+
+
+def _write(folder: Path, name: str, text: str) -> None:
+    path = folder / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def test_loads_nested_folders(tmp_path: Path) -> None:
+    """Files are found at any depth; hidden ones are skipped."""
+    _write(tmp_path, "a.yaml", "tangram: a\n")
+    _write(tmp_path, "rooms/b.yaml", "tangram: b\n")
+    _write(tmp_path, ".hidden/c.yaml", "tangram: c\n")
+    snapshot = load_folder(tmp_path)
+    assert {k: v["file"] for k, v in snapshot["tangrams"].items()} == {
+        "a": "a.yaml",
+        "b": "rooms/b.yaml",
+    }
+    assert snapshot["errors"] == []
+
+
+def test_missing_folder_is_empty(tmp_path: Path) -> None:
+    """No folder yet means no tangrams, not an error."""
+    assert load_folder(tmp_path / "none") == {"tangrams": {}, "errors": []}
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("tangram: [unclosed", "while parsing"),
+        ("- a\n", "must contain a mapping"),
+        ("level: card\n", "missing 'tangram"),
+        ("tangram: ok\n", "already defined in 0.yaml"),
+        ("tangram: x\npassword: !secret db\n", "ecret"),
+        ("tangram: x\nwhen: 2026-01-01\n", "not JSON serializable"),
+        ("tangram: x\nsize: .nan\n", "not JSON compliant"),
+    ],
+)
+def test_bad_file_is_reported_and_isolated(tmp_path: Path, text: str, message: str) -> None:
+    """A bad file is one error; the good one still loads. Secrets never resolve."""
+    _write(tmp_path, "0.yaml", "tangram: ok\n")
+    _write(tmp_path, "bad.yaml", text)
+    _write(tmp_path, "secrets.yaml.txt", "db: hunter2")
+    snapshot = load_folder(tmp_path)
+    assert list(snapshot["tangrams"]) == ["ok"]
+    assert [e["file"] for e in snapshot["errors"]] == ["bad.yaml"]
+    assert message in snapshot["errors"][0]["message"]
+
+
+async def test_reload_pushes_to_subscribers(
+    hass: HomeAssistant, hass_ws_client, hass_read_only_user, tmp_path: Path
+) -> None:
+    """Subscribers get the registry at once and again on reload; only admins may reload."""
+    hass.config.config_dir = str(tmp_path)
+    await _add_entry(hass)
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "tangram_studio/subscribe"})
+    assert (await client.receive_json())["success"]
+    assert (await client.receive_json())["event"]["tangrams"] == {}
+
+    await hass.async_add_executor_job(_write, tmp_path / "tangram", "a.yaml", "tangram: a\n")
+    await hass.services.async_call(DOMAIN, "reload", blocking=True)
+    assert list((await client.receive_json())["event"]["tangrams"]) == ["a"]
+
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN, "reload", blocking=True, context=Context(user_id=hass_read_only_user.id)
+        )

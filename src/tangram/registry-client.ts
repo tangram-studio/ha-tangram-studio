@@ -1,0 +1,47 @@
+import type { Hass, HassConnection } from "../ha/types";
+import type { Tangrams } from "./resolve";
+
+export interface Snapshot {
+  tangrams: Tangrams;
+  errors: { file: string; message: string }[];
+}
+
+type Listener = (snapshot: Snapshot) => void;
+const RETRY_MS = 5000;
+
+/** One subscription per page, shared by every card. */
+class RegistryClient {
+  private snapshot?: Snapshot;
+  private connection?: HassConnection;
+  private readonly listeners = new Set<Listener>();
+
+  subscribe(hass: Hass, listener: Listener): () => void {
+    this.listeners.add(listener);
+    if (this.snapshot) listener(this.snapshot);
+    if (this.connection !== hass.connection) {
+      this.connection = hass.connection;
+      void this.connect(hass.connection);
+    }
+    return () => this.listeners.delete(listener);
+  }
+
+  private async connect(connection: HassConnection): Promise<void> {
+    try {
+      // The connection itself subscribes again after a reconnect.
+      await connection.subscribeMessage<Snapshot>(
+        (snapshot) => {
+          this.snapshot = snapshot;
+          for (const listener of [...this.listeners]) listener(snapshot);
+        },
+        { type: "tangram_studio/subscribe" },
+      );
+    } catch {
+      // The page can be open before the integration is set up.
+      window.setTimeout(() => {
+        if (this.connection === connection) void this.connect(connection);
+      }, RETRY_MS);
+    }
+  }
+}
+
+export const registry = new RegistryClient();

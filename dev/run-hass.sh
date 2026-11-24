@@ -21,6 +21,9 @@ fi
 mkdir -p dev/config/custom_components
 ln -sfn ../../../custom_components/tangram_studio dev/config/custom_components/tangram_studio
 
+# Stand-ins for voice modules that need a compiler; without them the frontend cannot load services.
+export PYTHONPATH="$PWD/dev/stubs"
+
 while true; do
   python3 -I dev/pin-loopback.py dev/config || exit 1
   .venv/bin/hass -c dev/config "$@"
