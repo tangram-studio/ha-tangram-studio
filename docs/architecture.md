@@ -80,7 +80,8 @@ Blueprints are YAML files in the Home Assistant config folder, one per file:
   sections/living_room.yaml
 ```
 
-The integration loads them with HA's own YAML loader, so `!include` and `!secret` work, and serves
+The integration loads them with HA's own YAML loader, so `!include` works. `!secret` is an
+error on purpose: the registry goes to every logged-in browser, so a secret would leak. It serves
 the registry over websocket. This satisfies R7 (versionable, inspectable), R8 (AI-editable files)
 and the decision to start with YAML.
 
@@ -143,7 +144,7 @@ render:
 | Level | How an instance is written | Mechanism |
 |---|---|---|
 | Primitive | Inside a tangram or card config: `type: tangram`, `tangram: my_icon` | Resolved by the renderer |
-| Card | `type: custom:tangram`, `tangram: room_light`, `params: {...}`, `slots: {...}` | A custom card that resolves from the registry |
+| Card | `type: custom:tangram-card` (a custom element name needs a hyphen), `tangram: room_light`, `params: {...}`, `slots: {...}` | A custom card that resolves from the registry |
 | Section | `strategy: { type: custom:tangram, tangram: living_room, params: {...} }` on a section | A section strategy, so it produces a real HA section |
 | Dashboard (staged) | `strategy: { type: custom:tangram, tangram: home }` | A dashboard strategy |
 

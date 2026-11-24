@@ -5,5 +5,44 @@ views:
     sections:
       - type: grid
         cards:
-          - type: markdown
-            content: Tangram Studio components will appear here as they are built.
+          - { type: heading, heading: Tangram instances }
+          - type: custom:tangram-card
+            tangram: room_light
+            params: { light: light.bed_light, name: Bedroom }
+          - type: custom:tangram-card
+            tangram: room_light
+            params: { light: light.ceiling_lights }
+            slots:
+              extra:
+                - type: sub_button
+                  icon: mdi:power
+                  name: Toggle
+                  entity: light.ceiling_lights
+                  tap_action: { action: toggle }
+          - type: custom:tangram-card
+            tangram: fancy_light
+            params: { light: light.kitchen_lights }
+          - { type: custom:tangram-card, tangram: room_light, params: { lihgt: light.bed_light } }
+          - { type: custom:tangram-card, tangram: no_such_tangram }
+      - type: grid
+        cards:
+          - { type: heading, heading: Button directly }
+          - { type: custom:tangram-button, entity: cover.hall_window, slider: {} }
+          - { type: custom:tangram-button, entity: fan.living_room_fan, slider: { activation: tap } }
+          - { type: custom:tangram-button, entity: media_player.walkman, slider: {} }
+          - type: custom:tangram-button
+            entity: sensor.outside_temperature
+            name: A very long name that cannot possibly fit on one line of a card
+            title: name
+            subtitle: [state, last_changed]
+          - type: custom:tangram-button
+            icon: mdi:sun-clock
+            title: { text: Template }
+            subtitle: { template: "Sun is {{ states('sun.sun') }}" }
+          - { type: custom:tangram-button, entity: light.does_not_exist }
+          - type: custom:tangram-button
+            entity: lock.front_door
+            layout: vertical
+            bottom_sub_buttons:
+              - { entity: lock.front_door, content: state }
+              - { icon: "mdi:dots-horizontal", entity: sun.sun }

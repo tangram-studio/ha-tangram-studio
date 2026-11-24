@@ -14,3 +14,4 @@ custom_components/tangram_studio/frontend/
 dev/config/*
 !dev/config/configuration.yaml
 !dev/config/dashboards/
+!dev/config/tangram/

@@ -5,13 +5,15 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from homeassistant.components import frontend, panel_custom
+from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.loader import async_get_integration
 
 from .const import (
+    DATA_REGISTRY,
     DATA_STATIC_REGISTERED,
     DOMAIN,
     FRONTEND_DIR,
@@ -20,8 +22,12 @@ from .const import (
     PANEL_ELEMENT,
     PANEL_ICON,
     PANEL_URL_PATH,
+    SERVICE_RELOAD,
     STATIC_URL_BASE,
+    TANGRAM_FOLDER,
 )
+from .registry import TangramRegistry
+from .websocket import ws_subscribe
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,6 +44,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not (frontend_dir / FRONTEND_MODULE).is_file():
         _LOGGER.error("%s frontend is missing (%s); this build is incomplete", NAME, frontend_dir)
         return False
+
+    # Kept for the whole run, so open dashboards stay subscribed when the entry is reloaded.
+    if DATA_REGISTRY not in hass.data:
+        hass.data[DATA_REGISTRY] = TangramRegistry(hass, Path(hass.config.path(TANGRAM_FOLDER)))
+        websocket_api.async_register_command(hass, ws_subscribe)
+    registry = hass.data[DATA_REGISTRY]
+    await registry.async_reload()
+
+    async def handle_reload(_call: ServiceCall) -> None:
+        await registry.async_reload()
+
+    async_register_admin_service(hass, DOMAIN, SERVICE_RELOAD, handle_reload)
 
     module_url = await _module_url(hass)
 
@@ -64,6 +82,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove the panel and stop loading the module on new pages."""
+    hass.services.async_remove(DOMAIN, SERVICE_RELOAD)
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
     frontend.remove_extra_js_url(hass, await _module_url(hass))
     return True

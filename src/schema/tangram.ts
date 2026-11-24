@@ -1,0 +1,63 @@
+import { z } from "zod";
+import { actionSchema } from "./components";
+
+// The format of a tangram file. `render` is checked after parameters and slots are filled in,
+// against the component schema, so here it is any mapping.
+
+const id = z.string().regex(/^[a-z][a-z0-9_]*$/, "must be lower case letters, digits and _");
+const common = { description: z.string().optional(), required: z.boolean().optional() };
+
+export const paramSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("string"), default: z.string().optional(), ...common }),
+  z.strictObject({
+    type: z.literal("number"),
+    min: z.number().optional(),
+    max: z.number().optional(),
+    default: z.number().optional(),
+    ...common,
+  }),
+  z.strictObject({ type: z.literal("boolean"), default: z.boolean().optional(), ...common }),
+  z.strictObject({
+    type: z.literal("entity"),
+    domain: z.union([z.string(), z.array(z.string())]).optional(),
+    default: z.string().optional(),
+    ...common,
+  }),
+  z.strictObject({ type: z.literal("icon"), default: z.string().optional(), ...common }),
+  z.strictObject({ type: z.literal("color"), default: z.string().optional(), ...common }),
+  z.strictObject({ type: z.literal("template"), default: z.string().optional(), ...common }),
+  z.strictObject({ type: z.literal("action"), default: actionSchema.optional(), ...common }),
+  z.strictObject({
+    type: z.literal("enum"),
+    options: z.array(z.string()).min(1),
+    default: z.string().optional(),
+    ...common,
+  }),
+]);
+
+export const slotSchema = z.strictObject({
+  accepts: z.enum(["icon", "text", "slider", "sub_button", "button"]),
+  max: z.number().int().positive().optional(),
+  required: z.boolean().optional(),
+  description: z.string().optional(),
+});
+
+export const definitionSchema = z.strictObject({
+  tangram: id,
+  level: z.enum(["primitive", "card"]),
+  description: z.string().optional(),
+  params: z.record(id, paramSchema).optional(),
+  slots: z.record(id, slotSchema).optional(),
+  render: z.looseObject({ type: z.string() }),
+});
+
+export const instanceSchema = z.strictObject({
+  type: z.string(),
+  tangram: z.string(),
+  params: z.record(z.string(), z.unknown()).optional(),
+  slots: z.record(z.string(), z.array(z.unknown())).optional(),
+});
+
+export type Param = z.infer<typeof paramSchema>;
+export type Definition = z.infer<typeof definitionSchema>;
+export type Instance = z.infer<typeof instanceSchema>;
