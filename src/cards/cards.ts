@@ -3,7 +3,8 @@ import { styleMap } from "lit/directives/style-map.js";
 import { shared } from "../components/base";
 import { renderComponent } from "../components/render";
 import { styleVariables } from "../components/style";
-import { BUTTON_FORM, labelFor, withoutEmpty, type Field } from "../editor/forms";
+import "../editor/button-editor";
+import { clean as withoutEmpty } from "../editor/lines";
 import "../editor/tangram-editor";
 import type { Hass } from "../ha/types";
 import type { ComponentConfig } from "../schema/components";
@@ -186,11 +187,8 @@ class TangramCard extends TangramCardBase {
 
 /** `custom:tangram-button`: the button component used directly, without a tangram. */
 class TangramButtonCard extends TangramCardBase {
-  static getConfigForm() {
-    return {
-      schema: BUTTON_FORM,
-      computeLabel: (field: Field) => field.title ?? labelFor(field.name),
-    };
+  static getConfigElement(): HTMLElement {
+    return document.createElement("tangram-button-editor");
   }
 
   static getStubConfig(hass: Hass): CardConfig {

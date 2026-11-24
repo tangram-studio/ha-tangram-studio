@@ -5,6 +5,7 @@ import { Gestures } from "../ha/gestures";
 import type { SubButtonConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./icon";
+import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { entityName } from "./text";
 
 export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
@@ -14,6 +15,16 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       :host {
         display: inline-flex;
         min-width: 0;
+        position: relative;
+        --tgs-radius: var(--tangram-sub-button-radius, 18px);
+      }
+      tgs-slider {
+        position: absolute;
+        inset: 0;
+      }
+      button.slides {
+        flex: 1;
+        min-width: 110px;
       }
       button {
         display: inline-flex;
@@ -54,34 +65,45 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       state !== "missing" &&
       [actions.tap_action, actions.hold_action, actions.double_tap_action].some(doesSomething);
     const name = entityName(hass, config.entity, config.name);
+    const slider = sliderFor(config);
+    const sliding = slider !== undefined && canSlide(hass, slider);
     const showIcon = config.show_icon ?? true;
     return html`<button
-      class=${state === "ok" || state === "none" ? "" : "off"}
-      ?disabled=${!usable}
-      aria-label=${name || nothing}
-      title=${name || nothing}
-      @pointerdown=${this.gestures.down}
-      @pointermove=${this.gestures.move}
-      @pointerup=${this.gestures.up}
-      @pointercancel=${this.gestures.cancel}
-      @pointerleave=${this.gestures.cancel}
-      @keydown=${this.gestures.key}
-      @contextmenu=${(event: Event) => event.preventDefault()}
-    >
+        class="${state === "ok" || state === "none" ? "" : "off"} ${slider ? "slides" : ""}"
+        ?disabled=${!usable}
+        aria-label=${name || nothing}
+        title=${name || nothing}
+        @pointerdown=${this.gestures.down}
+        @pointermove=${this.gestures.move}
+        @pointerup=${this.gestures.up}
+        @pointercancel=${this.gestures.cancel}
+        @pointerleave=${this.gestures.cancel}
+        @keydown=${this.gestures.key}
+        @contextmenu=${(event: Event) => event.preventDefault()}
+      >
+        ${
+          showIcon && (config.entity || config.icon)
+            ? html`<tgs-icon .hass=${hass} .config=${config}></tgs-icon>`
+            : nothing
+        }
+        ${
+          config.content === undefined
+            ? nothing
+            : html`<tgs-line
+                .hass=${hass}
+                .config=${{ entity: config.entity, name: config.name, line: config.content }}
+              ></tgs-line>`
+        }
+      </button>
       ${
-        showIcon && (config.entity || config.icon)
-          ? html`<tgs-icon .hass=${hass} .config=${config}></tgs-icon>`
-          : nothing
-      }
-      ${
-        config.content === undefined
-          ? nothing
-          : html`<tgs-line
+        sliding
+          ? html`<tgs-slider
               .hass=${hass}
-              .config=${{ entity: config.entity, name: config.name, line: config.content }}
-            ></tgs-line>`
-      }
-    </button>`;
+              .config=${slider}
+              @tgs-press=${(event: PressEvent) => this.gestures.press(event.detail)}
+            ></tgs-slider>`
+          : nothing
+      }`;
   }
 }
 customElements.define("tgs-sub-button", TangramSubButton);

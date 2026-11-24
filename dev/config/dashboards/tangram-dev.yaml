@@ -46,3 +46,36 @@ views:
             bottom_sub_buttons:
               - { entity: lock.front_door, content: state }
               - { icon: "mdi:dots-horizontal", entity: sun.sun }
+  - title: Sliders
+    type: sections
+    sections:
+      - type: grid
+        cards:
+          - { type: heading, heading: Controls }
+          - { type: custom:tangram-button, entity: light.ceiling_lights, name: Temperature, slider: { control: color_temp, activation: tap } }
+          - { type: custom:tangram-button, entity: light.ceiling_lights, name: Hue, slider: { control: hue, activation: tap, show_value: always } }
+          - { type: custom:tangram-button, entity: climate.heatpump, name: Heat pump, slider: { activation: swipe, show_value: always } }
+          - { type: custom:tangram-button, entity: cover.living_room_window, name: Tilt, slider: { control: tilt } }
+          - { type: custom:tangram-button, entity: humidifier.humidifier, slider: { show_value: always } }
+          - { type: custom:tangram-button, entity: number.volume, slider: { relative: true } }
+      - type: grid
+        cards:
+          - { type: heading, heading: Behaviour }
+          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Swipe, slider: { activation: swipe }, tap_action: { action: toggle }, hold_action: { action: more-info } }
+          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Live, slider: { activation: swipe, live: true } }
+          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Leftwards, slider: { activation: tap, direction: left } }
+          - { type: custom:tangram-button, entity: cover.hall_window, name: Inverted, slider: { activation: tap, invert: true } }
+          - { type: custom:tangram-button, entity: media_player.walkman, name: Relative, slider: { activation: swipe, relative: true } }
+          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Vertical, layout: vertical, slider: { activation: tap, direction: up }, style: { slider_color: teal, slider_opacity: 60 } }
+          - type: custom:tangram-button
+            entity: light.kitchen_lights
+            name: Sub-button sliders
+            bottom_sub_buttons:
+              - { entity: light.kitchen_lights, icon: "mdi:brightness-6", slider: { activation: tap } }
+              - { entity: media_player.walkman, icon: "mdi:volume-high", slider: { activation: tap } }
+      - type: grid
+        cards:
+          - { type: heading, heading: Overrides at every level }
+          - { type: custom:tangram-card, tangram: flexible_light, params: { light: light.bed_light } }
+          - { type: custom:tangram-card, tangram: square_light, params: { light: light.bed_light } }
+          - { type: custom:tangram-card, tangram: square_light, params: { light: light.bed_light, style: { background: indigo, icon_radius: 8 } } }

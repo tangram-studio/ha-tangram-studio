@@ -4,6 +4,8 @@ import {
   actionSchema,
   componentSchema,
   issues,
+  sliderOptionsSchema,
+  styleSchema,
   type ComponentConfig,
   type ComponentType,
   type Level,
@@ -33,6 +35,8 @@ interface Scope {
   definition?: Definition;
   stack: string[];
 }
+
+const BLOCKS = { style: styleSchema, slider: sliderOptionsSchema };
 
 const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -68,6 +72,14 @@ function checkParam(param: Param, value: unknown): string | undefined {
       return text && param.options.includes(value)
         ? undefined
         : `must be one of ${param.options.join(", ")}`;
+    case "style":
+    case "slider": {
+      const parsed = BLOCKS[param.type].safeParse(value);
+      if (!parsed.success) return `is not valid: ${issues(parsed.error).join("; ")}`;
+      const allowed: readonly string[] | undefined = param.options;
+      const extra = Object.keys(parsed.data).filter((key) => allowed && !allowed.includes(key));
+      return extra.length ? `does not offer ${extra.join(", ")}` : undefined;
+    }
     case "action":
       return actionSchema.safeParse(value).success ? undefined : "must be an action";
     case "entity": {
@@ -96,9 +108,10 @@ function bindParams(definition: Definition, given: Node, where: string): Node {
       if (param.required) errors.push(`${where}: parameter "${name}" is required`);
       continue;
     }
-    const problem = checkParam(param, value);
+    const isBlock = param.type === "style" || param.type === "slider";
+    const problem = isBlock && value === param.default ? undefined : checkParam(param, value);
     if (problem) errors.push(`${where}: parameter "${name}" ${problem}`);
-    bound[name] = value;
+    bound[name] = isBlock && isNode(value) ? { ...param.default, ...value } : value;
   }
   if (errors.length) throw new ResolveError(errors);
   return bound;

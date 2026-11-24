@@ -18,7 +18,9 @@ export function styleVariables(style: StyleConfig | undefined): Record<string, s
   for (const [key, value] of Object.entries(style ?? {})) {
     if (value === undefined) continue;
     variables[`--tangram-${key.replaceAll("_", "-")}`] =
-      typeof value === "number" ? `${value}px` : cssColor(value);
+      typeof value === "number"
+        ? `${value}${key.endsWith("_opacity") ? "%" : "px"}`
+        : cssColor(value);
   }
   return variables;
 }

@@ -1,29 +1,72 @@
 import { css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { stateColor, type Hass } from "../ha/types";
-import type { SliderConfig } from "../schema/components";
+import type { SliderConfig, SliderOptions } from "../schema/components";
 import { Part, shared } from "./base";
-import { fraction, sliderModel, snap, valueAt, type SliderModel } from "./slider-model";
+import {
+  formatValue,
+  fraction,
+  sliderModel,
+  snap,
+  valueAt,
+  type SliderModel,
+} from "./slider-model";
 import { cssColor } from "./style";
 import { entityName } from "./text";
 
 const HOLD_MS = 200;
+const PRESS_HOLD_MS = 500;
 const MOVE_PX = 8;
-const SETTLE_MS = 2000;
+const LIVE_MS = 200;
+const SETTLE_MS = 3000;
 
-export type SliderPartConfig = Omit<SliderConfig, "type"> & {
+export type SliderPartConfig = Omit<SliderConfig, "type">;
+export type PressEvent = CustomEvent<"tap" | "hold">;
+
+interface Host {
+  entity?: string | undefined;
   name?: string | undefined;
   color?: string | undefined;
-};
+  slider?: SliderOptions | undefined;
+}
 
-export function canSlide(hass: Hass, config: SliderPartConfig): boolean {
+/** The slider of a button or sub-button, where a press is normally a tap and holding slides. */
+export function sliderFor({ entity, name, color, slider }: Host): SliderPartConfig | undefined {
+  if (!entity || !slider || slider.enabled === false) return undefined;
+  return { ...slider, activation: slider.activation ?? "hold", entity, name, color };
+}
+
+function modelOf(hass: Hass, config: SliderPartConfig): SliderModel | undefined {
   const entity = hass.states[config.entity];
-  return entity !== undefined && sliderModel(entity, config) !== undefined;
+  const temperatureUnit = hass.config?.unit_system?.temperature;
+  return entity && sliderModel(entity, { ...config, temperatureUnit });
+}
+
+export const canSlide = (hass: Hass, config: SliderPartConfig): boolean =>
+  modelOf(hass, config) !== undefined;
+
+const VECTORS = {
+  right: { origin: "left", gradient: "to right" },
+  left: { origin: "right", gradient: "to left" },
+  up: { origin: "bottom", gradient: "to top" },
+  down: { origin: "top", gradient: "to bottom" },
+} as const;
+
+interface Press {
+  x: number;
+  y: number;
+  id: number;
+  /** Where the value was when the drag began, for relative dragging and for cancelling. */
+  from: number;
+  position: number;
+  /** The press already did something, so releasing it is not a tap. */
+  used: boolean;
 }
 
 /**
- * A slider filling its box. With `activation: hold` a short press is not used and is reported as
- * `tgs-press`, so the card underneath can treat it as a tap. Vertical movement always scrolls.
+ * A slider filling its box. A press it does not use itself is reported as `tgs-press`, so the
+ * button underneath can act on it. Scrolling across the slider's axis is never blocked until a
+ * drag has begun.
  */
 export class TangramSlider extends Part<SliderPartConfig> {
   static override properties = {
@@ -32,6 +75,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     pending: { state: true },
   };
   declare dragging: boolean;
+  /** The value shown until the entity reports it. */
   declare pending: number | undefined;
 
   static override styles = [
@@ -42,16 +86,19 @@ export class TangramSlider extends Part<SliderPartConfig> {
         position: relative;
         overflow: hidden;
         border-radius: var(--tgs-radius);
-        touch-action: pan-y;
       }
       .track {
         position: absolute;
         inset: 0;
         border-radius: inherit;
         cursor: pointer;
+        touch-action: pan-y;
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
+      }
+      .track.vertical {
+        touch-action: pan-x;
       }
       .track[aria-disabled="true"] {
         cursor: default;
@@ -59,23 +106,35 @@ export class TangramSlider extends Part<SliderPartConfig> {
       :focus-visible {
         outline-offset: -2px;
       }
-      .fill {
+      .fill,
+      .gradient {
         position: absolute;
         inset: 0;
-        transform-origin: left;
-        opacity: 0.35;
+        opacity: var(--tangram-slider-opacity, 35%);
+      }
+      .fill {
         transition: transform 180ms ease-out;
+      }
+      .thumb {
+        position: absolute;
+        box-sizing: border-box;
+        border-radius: 3px;
+        background: var(--primary-text-color);
+        box-shadow: 0 0 0 1px var(--card-background-color);
+        pointer-events: none;
       }
       .dragging .fill {
         transition: none;
-        opacity: 0.5;
       }
       .value {
         position: absolute;
-        right: 12px;
+        inset-inline-end: 8px;
         top: 50%;
         transform: translateY(-50%);
-        font-size: 13px;
+        padding: 2px 6px;
+        border-radius: 8px;
+        background: var(--card-background-color);
+        font-size: 12px;
         font-weight: 600;
         pointer-events: none;
       }
@@ -87,44 +146,77 @@ export class TangramSlider extends Part<SliderPartConfig> {
     `,
   ];
 
-  private start: { x: number; y: number; id: number } | undefined;
+  private press: Press | undefined;
   private holdTimer = 0;
   private settleTimer = 0;
+  private liveTimer = 0;
+  private lastSent: number | undefined;
 
   constructor() {
     super();
     this.dragging = false;
+    // Once a drag has begun, the page must not scroll under it.
+    this.addEventListener(
+      "touchmove",
+      (event) => {
+        if (this.dragging && this.activation !== "tap" && event.cancelable) event.preventDefault();
+      },
+      { passive: false },
+    );
+  }
+
+  private get activation() {
+    return this.config.activation ?? "tap";
+  }
+
+  private get direction() {
+    const rtl = getComputedStyle(this).direction === "rtl";
+    return this.config.direction ?? (rtl ? "left" : "right");
   }
 
   private model(): SliderModel | undefined {
-    const entity = this.hass.states[this.config.entity];
-    return entity && sliderModel(entity, this.config);
+    return this.hass && this.config && modelOf(this.hass, this.config);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.reset();
+    this.release();
     window.clearTimeout(this.settleTimer);
     this.pending = undefined;
   }
 
+  override willUpdate(): void {
+    const model = this.model();
+    if (this.dragging && !model?.write) {
+      this.release();
+      this.pending = undefined;
+    } else if (!this.dragging && model && !model.unset && this.pending !== undefined) {
+      if (Math.abs(model.value - this.pending) <= model.step / 2) this.settle();
+    }
+  }
+
+  override updated(): void {
+    // A slider that can't be set lets every press through to what it lies over.
+    this.style.pointerEvents = this.model()?.write ? "" : "none";
+  }
+
   override render() {
-    if (!this.hass || !this.config) return nothing;
     const model = this.model();
     if (!model) return nothing;
+    const { config, hass } = this;
     const value = this.pending ?? model.value;
-    const fill = styleMap({
-      transform: `scaleX(${fraction({ ...model, value })})`,
-      background: this.config.color
-        ? cssColor(this.config.color)
-        : stateColor(this.hass.states[this.config.entity]),
-    });
-    const label = `${value}${model.unit}`;
+    const unset = model.unset === true && this.pending === undefined;
+    const label = unset ? "–" : formatValue(model, value, hass.locale?.language);
+    const vertical = this.direction === "up" || this.direction === "down";
+    const part = fraction({ ...model, value });
+    const at = config.invert ? 1 - part : part;
+    const show = config.show_value ?? "dragging";
     return html`<div
-      class="track ${this.dragging ? "dragging" : ""}"
+      class="track ${this.dragging ? "dragging" : ""} ${vertical ? "vertical" : ""}"
       role="slider"
       tabindex="0"
-      aria-label=${entityName(this.hass, this.config.entity, this.config.name)}
+      aria-label=${entityName(hass, config.entity, config.name)}
+      aria-orientation=${vertical ? "vertical" : "horizontal"}
       aria-valuemin=${model.min}
       aria-valuemax=${model.max}
       aria-valuenow=${value}
@@ -134,71 +226,149 @@ export class TangramSlider extends Part<SliderPartConfig> {
       @pointerdown=${this.down}
       @pointermove=${this.move}
       @pointerup=${this.up}
-      @pointercancel=${this.reset}
+      @pointercancel=${this.cancel}
       @keydown=${this.key}
       @contextmenu=${(event: Event) => event.preventDefault()}
     >
-      <div class="fill" style=${fill}></div>
-      ${this.dragging ? html`<div class="value">${label}</div>` : nothing}
+      ${model.gradient ? this.gradient(model.gradient, at, vertical, unset) : this.fill(at, vertical)}
+      ${
+        show === "always" || (show === "dragging" && this.dragging)
+          ? html`<div class="value">${label}</div>`
+          : nothing
+      }
     </div>`;
   }
 
-  override updated(): void {
-    // A slider that can't be set lets every press through to what it lies over.
-    this.style.pointerEvents = this.hass && this.config && this.model()?.write ? "" : "none";
+  private fill(at: number, vertical: boolean) {
+    const { color, entity } = this.config;
+    const own = color ? cssColor(color) : stateColor(this.hass.states[entity]);
+    return html`<div
+      class="fill"
+      style=${styleMap({
+        transform: `scale${vertical ? "Y" : "X"}(${at})`,
+        transformOrigin: VECTORS[this.direction].origin,
+        background: `var(--tangram-slider-color, ${own})`,
+      })}
+    ></div>`;
   }
 
+  private gradient(colors: string[], at: number, vertical: boolean, unset: boolean) {
+    const { origin, gradient } = VECTORS[this.direction];
+    const stops = this.config.invert ? [...colors].reverse() : colors;
+    const thumb = vertical
+      ? { left: "0", right: "0", height: "6px", [origin]: `calc(${at} * (100% - 6px))` }
+      : { top: "0", bottom: "0", width: "6px", [origin]: `calc(${at} * (100% - 6px))` };
+    return html`<div
+        class="gradient"
+        style=${styleMap({ background: `linear-gradient(${gradient}, ${stops.join(", ")})` })}
+      ></div>
+      ${unset ? nothing : html`<div class="thumb" style=${styleMap(thumb)}></div>`}`;
+  }
+
+  /** Where the pointer is along the slider: 0 at its minimum, 1 at its maximum. */
   private position(event: PointerEvent): number {
     const box = this.getBoundingClientRect();
-    return (event.clientX - box.left) / box.width;
+    const along = {
+      right: (event.clientX - box.left) / box.width,
+      left: (box.right - event.clientX) / box.width,
+      down: (event.clientY - box.top) / box.height,
+      up: (box.bottom - event.clientY) / box.height,
+    }[this.direction];
+    return this.config.invert ? 1 - along : along;
   }
 
-  private begin(event: PointerEvent, track: HTMLElement): void {
+  private target(event: PointerEvent, model: SliderModel, press: Press): number {
+    const position = this.position(event);
+    if (!this.config.relative) return valueAt(model, position);
+    const from = fraction({ ...model, value: press.from });
+    return valueAt(model, from + position - press.position);
+  }
+
+  private begin(event: PointerEvent): void {
     const model = this.model();
-    if (!model?.write || !this.start) return;
+    const track = this.renderRoot.querySelector(".track");
+    if (!model?.write || !this.press || !track) return;
     track.setPointerCapture(event.pointerId);
+    this.press.used = true;
+    this.press.from = this.pending ?? model.value;
+    this.lastSent = undefined;
+    window.clearTimeout(this.settleTimer);
     this.dragging = true;
-    this.pending = valueAt(model, this.position(event));
+    this.pending = this.target(event, model, this.press);
+    this.haptic("light");
   }
 
   private readonly down = (event: PointerEvent): void => {
-    if (event.button !== 0 || this.start) return;
-    const track = event.currentTarget as HTMLElement;
-    this.start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    if (event.button !== 0 || this.press) return;
+    this.press = {
+      x: event.clientX,
+      y: event.clientY,
+      id: event.pointerId,
+      from: 0,
+      position: this.position(event),
+      used: false,
+    };
     if (!this.model()?.write) return;
-    window.clearTimeout(this.settleTimer);
-    if ((this.config.activation ?? "tap") === "tap") this.begin(event, track);
-    else this.holdTimer = window.setTimeout(() => this.begin(event, track), HOLD_MS);
-  };
-
-  private readonly move = (event: PointerEvent): void => {
-    if (!this.start || event.pointerId !== this.start.id) return;
-    if (this.dragging) {
-      const model = this.model();
-      if (model) this.pending = valueAt(model, this.position(event));
-    } else if (Math.hypot(event.clientX - this.start.x, event.clientY - this.start.y) > MOVE_PX) {
-      this.reset();
+    if (this.activation === "tap") this.begin(event);
+    else if (this.activation === "hold") {
+      this.holdTimer = window.setTimeout(() => this.begin(event), this.config.hold_time ?? HOLD_MS);
+    } else {
+      this.holdTimer = window.setTimeout(() => {
+        if (this.press) this.press.used = true;
+        this.report("hold");
+      }, PRESS_HOLD_MS);
     }
   };
 
-  private readonly up = (event: PointerEvent): void => {
-    if (!this.start || event.pointerId !== this.start.id) return;
-    const { dragging, pending } = this;
-    this.reset();
-    if (dragging && pending !== undefined) this.commit(pending);
-    else this.dispatchEvent(new CustomEvent("tgs-press", { bubbles: true }));
+  private readonly move = (event: PointerEvent): void => {
+    const { press } = this;
+    if (!press || event.pointerId !== press.id) return;
+    const model = this.model();
+    if (this.dragging) {
+      if (!model) return;
+      this.pending = this.target(event, model, press);
+      if (this.config.live) this.sendLive();
+      return;
+    }
+    const dx = Math.abs(event.clientX - press.x);
+    const dy = Math.abs(event.clientY - press.y);
+    if (Math.hypot(dx, dy) <= MOVE_PX) return;
+    const vertical = this.direction === "up" || this.direction === "down";
+    const along = vertical ? dy > dx : dx > dy;
+    window.clearTimeout(this.holdTimer);
+    if (this.activation === "swipe" && along && !press.used) this.begin(event);
+    else this.release();
   };
 
-  private readonly reset = (): void => {
-    window.clearTimeout(this.holdTimer);
-    this.start = undefined;
-    if (this.dragging) this.pending = undefined;
-    this.dragging = false;
+  private readonly up = (event: PointerEvent): void => {
+    const { press, dragging, pending } = this;
+    if (!press || event.pointerId !== press.id) return;
+    this.release();
+    if (dragging && pending !== undefined) this.commit(pending);
+    else if (!press.used) this.report("tap");
   };
+
+  /** Give up the drag. Values already sent while dragging are taken back. */
+  private readonly cancel = (): void => {
+    const { press, dragging, lastSent } = this;
+    this.release();
+    if (!dragging || !press) return;
+    this.pending = undefined;
+    if (lastSent !== undefined && lastSent !== press.from) this.commit(press.from);
+  };
+
+  private release(): void {
+    window.clearTimeout(this.holdTimer);
+    window.clearTimeout(this.liveTimer);
+    this.liveTimer = 0;
+    this.press = undefined;
+    this.dragging = false;
+  }
 
   private readonly key = (event: KeyboardEvent): void => {
     const model = this.model();
     if (!model?.write) return;
+    if (event.key === "Escape" && this.dragging) return this.cancel();
     const value = this.pending ?? model.value;
     const page = Math.max(model.step, (model.max - model.min) / 10);
     const next: Record<string, number> = {
@@ -214,18 +384,53 @@ export class TangramSlider extends Part<SliderPartConfig> {
     const target = next[event.key];
     if (target === undefined) return;
     event.preventDefault();
+    this.lastSent = undefined;
     this.commit(snap(model, Math.min(model.max, Math.max(model.min, target))));
   };
 
-  /** Show the new value at once; if the entity doesn't follow, fall back to what it reports. */
+  private sendLive(): void {
+    if (this.liveTimer) return;
+    this.liveTimer = window.setTimeout(() => {
+      this.liveTimer = 0;
+      if (this.dragging && this.pending !== undefined) this.send(this.pending);
+    }, LIVE_MS);
+  }
+
+  /** Show the value at once; if the entity doesn't follow, fall back to what it reports. */
   private commit(value: number): void {
-    const call = this.model()?.write?.(value);
-    if (!call) return;
+    const model = this.model();
+    if (!model?.write) return;
     this.pending = value;
     window.clearTimeout(this.settleTimer);
-    const settle = (): void => void (this.pending = undefined);
-    this.settleTimer = window.setTimeout(settle, SETTLE_MS);
-    this.hass.callService(call.domain, call.service, call.data).catch(settle);
+    const wait = SETTLE_MS + (this.config.transition ?? 0) * 1000;
+    this.settleTimer = window.setTimeout(this.settle, wait);
+    if (value === (this.lastSent ?? (model.unset ? undefined : model.value))) return;
+    this.send(value);
+    this.haptic("selection");
+  }
+
+  private send(value: number): void {
+    const call = this.model()?.write?.(value);
+    if (!call || value === this.lastSent) return;
+    this.lastSent = value;
+    this.hass.callService(call.domain, call.service, call.data).catch(() => {
+      if (!this.dragging) this.settle();
+    });
+  }
+
+  private readonly settle = (): void => {
+    window.clearTimeout(this.settleTimer);
+    this.pending = undefined;
+  };
+
+  private report(press: "tap" | "hold"): void {
+    this.dispatchEvent(new CustomEvent("tgs-press", { detail: press }));
+  }
+
+  /** The companion apps listen for this event. */
+  private haptic(type: "light" | "selection"): void {
+    if (this.config.haptic === false) return;
+    this.dispatchEvent(new CustomEvent("haptic", { bubbles: true, composed: true, detail: type }));
   }
 }
 customElements.define("tgs-slider", TangramSlider);

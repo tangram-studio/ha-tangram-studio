@@ -137,7 +137,7 @@ render:
   only parameters given explicitly.
 - **Parameter types, first set:** `string`, `number` (min/max/step), `boolean`, `entity` (with
   optional domain filter), `icon`, `color`, `action` (HA action config), `template` (Jinja),
-  `enum`, `list`, `object`. *Proposed; it grows with the components.*
+  `enum`, `style` and `slider` (4.3); `list` and `object` are not built. *Proposed; it grows with the components.*
 
 ### 4.3 Instances on dashboards
 
@@ -151,8 +151,11 @@ render:
 **Design options without CSS:** a button takes a typed `style` block (radius, border, background,
 padding, icon and text sizes). Each option sets the `--tangram-*` variable of the same name, so a
 theme can set it for every card. Both cards have a visual editor: the button's lists its options,
-and an instance's is generated from the parameters its tangram declares. An instance can change only
-the design options its tangram exposes; anything wider is R18, still open.
+and an instance's is generated from the parameters its tangram declares. Any option can be
+made a parameter. A `style` or `slider` parameter passes a whole block: given options are laid over
+the parameter's default one by one, so every level (nested tangram, instance) can override some and
+leave the rest to the level below, and `options: [...]` limits which. Nothing is exposed unless the
+tangram's author does so (Ido, 2026-11-24).
 
 The components can also be used directly, without a blueprint: `type: custom:tangram-button`
 with a full configuration.
@@ -183,7 +186,7 @@ inside blueprints:
 |---|---|---|
 | `icon` | Entity, MDI or picture icon; state colour; optional badge | Mushroom `icon_type`, Bubble `force_icon` |
 | `text` (title and subtitle) | Primary and secondary info: name, state, attribute, last changed, template | Mushroom `primary_info`/`secondary_info`, Bubble `state_content` |
-| `slider` | Fill-the-card slider for light brightness, cover position, fan speed, volume, number; hold-to-slide default, tap-to-slide option, read-only mode | Bubble's slider types and options |
+| `slider` | Fill-the-box slider for a button, sub-button or alone. Lights (brightness, colour temperature, hue, saturation), covers (position, tilt), valves, fans, volume, climate, water heaters, humidifiers, numbers; other numeric entities read-only. Activation `hold` (default), `swipe` or `tap`; direction, `invert`, `relative`, `live`, range, step, transition, value display | Bubble's slider types and options |
 | `sub_button` | Small buttons in a main and a bottom row, each with its own entity, icon, text and actions | Bubble sub-buttons |
 | `actions` | Tap, hold, double tap through HA's action handling | Common to all three |
 
@@ -289,7 +292,8 @@ CI runs lint, type check, tests, build, hassfest and the HACS action on every pu
 
 ## 9. Deferred
 
-- **Overrides (R18):** not designed until enough components exist (PRD).
+- **Overrides (R18):** decided 2026-11-24 for options: through parameters, at every level (4.3).
+  Overriding arbitrary keys a tangram doesn't expose is not supported.
 - **Side-by-side versions (R19):** custom element names are global per page, so two versions would
   need versioned tag names and registry namespaces. Explore after the first release.
 - **UI-managed blueprints:** designed with Ido once there is content.

@@ -49,8 +49,9 @@ export class Gestures {
   };
 
   /** A tap reported by something lying over the element, such as a slider. */
-  press(): void {
-    this.tap();
+  press(gesture: "tap" | "hold" = "tap"): void {
+    if (gesture === "tap") this.tap();
+    else this.run("hold");
   }
 
   readonly cancel = (): void => {
