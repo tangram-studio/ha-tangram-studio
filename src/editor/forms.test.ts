@@ -1,14 +1,18 @@
 import { expect, it } from "vitest";
-import { buttonSchema, styleSchema } from "../schema/components";
+import { buttonSchema, sliderOptionsSchema, styleSchema } from "../schema/components";
 import { definitionSchema } from "../schema/tangram";
-import { BUTTON_FORM, STYLE_FORM, paramsForm, withoutEmpty, type Field } from "./forms";
+import { STYLE_FORM, buttonForm, paramsForm, sliderForm, type Field } from "./forms";
+import { changed, withDefaults } from "./defaults";
+import { buttonFromForm, buttonToForm, clean } from "./lines";
 
 const names = (fields: Field[]): string[] =>
   fields.flatMap((f) => (f.name ? [f.name] : names(f.schema ?? [])));
 
 it("offers every style option, and only options that exist", () => {
   expect(names(STYLE_FORM).sort()).toEqual(Object.keys(styleSchema.shape).sort());
-  for (const name of names(BUTTON_FORM)) expect(Object.keys(buttonSchema.shape)).toContain(name);
+  expect(names(sliderForm()).sort()).toEqual(Object.keys(sliderOptionsSchema.shape).sort());
+  const offered = names(buttonForm("light.a")).filter((name) => name !== "show_subtitle");
+  expect([...offered, "type"].sort()).toEqual(Object.keys(buttonSchema.shape).sort());
 });
 
 it("makes a field for each parameter", () => {
@@ -28,8 +32,53 @@ it("makes a field for each parameter", () => {
 });
 
 it("drops cleared values but keeps false and zero", () => {
-  expect(withoutEmpty({ a: "", b: undefined, c: false, d: 0, e: null })).toEqual({
+  expect(clean({ a: "", b: undefined, c: false, d: 0, e: null })).toEqual({
     c: false,
     d: 0,
+  });
+});
+
+it.each([
+  { entity: "light.a" },
+  { entity: "light.a", title: "state", subtitle: false, show_icon: false },
+  { icon: "mdi:star", title: { text: "Hi" }, subtitle: ["state", { attribute: "x" }] },
+  { entity: "light.a", slider: {}, style: { border_radius: 0 } },
+  { entity: "light.a", slider: { enabled: false, control: "hue" } },
+  {
+    entity: "light.a",
+    sub_buttons: [
+      {
+        icon: "mdi:star",
+        show_icon: false,
+        content: ["name", { template: "{{ 1 }}" }],
+        slider: {},
+      },
+      { type: "tangram", tangram: "a", params: { content: "x" } },
+    ],
+  },
+])("leaves a configuration as it was after a form round trip: %j", (config) => {
+  expect(buttonFromForm(buttonToForm(config))).toEqual(config);
+});
+
+it("saves only what differs from a tangram's defaults, per block option", () => {
+  const declared = {
+    style: { type: "style", default: { padding: 4 } },
+    n: { type: "number", default: 1 },
+  };
+  const shown = withDefaults(declared, { style: { border_radius: 2 } });
+  expect(shown).toEqual({ style: { padding: 4, border_radius: 2 }, n: 1 });
+  const edited = { ...shown, style: { padding: 4, border_radius: 2, icon_size: 9 } };
+  expect(changed(edited, { style: { border_radius: 2 } }, shown)).toEqual({
+    style: { border_radius: 2, icon_size: 9 },
+  });
+});
+
+it("shows toggles that are on unless set as on, and saves turning them off", () => {
+  const declared = { slider: { type: "slider" } };
+  const shown = withDefaults(declared, {});
+  expect(shown).toEqual({ slider: { enabled: true, haptic: true } });
+  expect(changed(shown, {}, shown)).toEqual({});
+  expect(changed({ slider: { enabled: false, haptic: true } }, {}, shown)).toEqual({
+    slider: { enabled: false },
   });
 });

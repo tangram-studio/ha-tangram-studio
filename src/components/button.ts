@@ -5,7 +5,7 @@ import { Gestures } from "../ha/gestures";
 import type { ButtonConfig, SubButtonConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./icon";
-import { canSlide, type SliderPartConfig } from "./slider";
+import { canSlide, sliderFor, type PressEvent } from "./slider";
 import "./sub-button";
 import { entityName } from "./text";
 
@@ -35,7 +35,7 @@ export class TangramButton extends Part<ButtonConfig> {
         opacity: 0.5;
       }
       .surface,
-      tgs-slider {
+      .card > tgs-slider {
         position: absolute;
         inset: 0;
         border-radius: inherit;
@@ -110,6 +110,9 @@ export class TangramButton extends Part<ButtonConfig> {
       .vertical .bottom {
         justify-content: center;
       }
+      .bottom > .wide {
+        flex: 1 1 110px;
+      }
       .bottom {
         justify-content: flex-start;
         pointer-events: none;
@@ -123,7 +126,7 @@ export class TangramButton extends Part<ButtonConfig> {
     if (!this.hass || !this.config) return nothing;
     const { config, hass } = this;
     const state = availability(hass, config.entity);
-    const slider = this.sliderConfig();
+    const slider = sliderFor(config);
     const sliding = slider !== undefined && canSlide(hass, slider);
     const subtitle = config.subtitle ?? (config.entity ? "state" : false);
     const line = (value: typeof config.title) => ({
@@ -141,7 +144,7 @@ export class TangramButton extends Part<ButtonConfig> {
           ? html`<tgs-slider
               .hass=${hass}
               .config=${slider}
-              @tgs-press=${() => this.gestures.press()}
+              @tgs-press=${(event: PressEvent) => this.gestures.press(event.detail)}
             ></tgs-slider>`
           : nothing
       }
@@ -163,13 +166,6 @@ export class TangramButton extends Part<ButtonConfig> {
       </div>
       ${this.subs(config.bottom_sub_buttons, "bottom")}
     </div>`;
-  }
-
-  private sliderConfig(): SliderPartConfig | undefined {
-    const { entity, slider, name, color } = this.config;
-    if (!entity || !slider || slider.enabled === false) return undefined;
-    const { activation = "hold", min, max, step, read_only } = slider;
-    return { activation, min, max, step, read_only, entity, name, color };
   }
 
   /** The tappable area. The slider lies over it and hands short presses back. */
@@ -198,7 +194,12 @@ export class TangramButton extends Part<ButtonConfig> {
     if (!list?.length) return nothing;
     return html`<div class="subs ${extra}">
       ${list.map(
-        (item) => html`<tgs-sub-button .hass=${this.hass} .config=${item}></tgs-sub-button>`,
+        (item) =>
+          html`<tgs-sub-button
+            class=${sliderFor(item) ? "wide" : ""}
+            .hass=${this.hass}
+            .config=${item}
+          ></tgs-sub-button>`,
       )}
     </div>`;
   }

@@ -19,6 +19,7 @@ export interface Hass {
   states: Record<string, HassEntity | undefined>;
   connection: HassConnection;
   locale?: { language: string };
+  config?: { unit_system?: { temperature?: string } };
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
   formatEntityState(entity: HassEntity): string;
   formatEntityAttributeValue(entity: HassEntity, attribute: string): string;

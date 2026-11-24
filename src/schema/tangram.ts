@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { actionSchema } from "./components";
+import { actionSchema, sliderOptionsSchema, styleSchema } from "./components";
 
 // The format of a tangram file. `render` is checked after parameters and slots are filled in,
 // against the component schema, so here it is any mapping.
@@ -27,6 +27,20 @@ export const paramSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("color"), default: z.string().optional(), ...common }),
   z.strictObject({ type: z.literal("template"), default: z.string().optional(), ...common }),
   z.strictObject({ type: z.literal("action"), default: actionSchema.optional(), ...common }),
+  // A whole block of options. Given options are laid over the default one by one, so every level
+  // can set some and leave the rest to the level below.
+  z.strictObject({
+    type: z.literal("style"),
+    options: z.array(styleSchema.keyof()).min(1).optional(),
+    default: styleSchema.optional(),
+    ...common,
+  }),
+  z.strictObject({
+    type: z.literal("slider"),
+    options: z.array(sliderOptionsSchema.keyof()).min(1).optional(),
+    default: sliderOptionsSchema.optional(),
+    ...common,
+  }),
   z.strictObject({
     type: z.literal("enum"),
     options: z.array(z.string()).min(1),

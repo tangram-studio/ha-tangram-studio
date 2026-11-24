@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ALL_CONTROLS, controlsOf } from "./controls";
 
 // The configuration of every component. One definition gives validation, types and JSON Schema.
 // Objects are strict everywhere: an unknown key is an error, never silently ignored.
@@ -41,36 +42,108 @@ const textFields = {
 };
 
 const sliderFields = {
+  control: z.enum(ALL_CONTROLS).optional(),
   min: z.number().optional(),
   max: z.number().optional(),
   step: z.number().positive().optional(),
-  activation: z.enum(["hold", "tap"]).optional(),
+  /** hold: press, wait, drag. swipe: drag at once. tap: any press sets the value. */
+  activation: z.enum(["hold", "swipe", "tap"]).optional(),
+  hold_time: z.number().min(50).max(2000).optional(),
+  direction: z.enum(["right", "left", "up", "down"]).optional(),
+  invert: z.boolean().optional(),
+  /** Drag from the current value instead of jumping to the finger. */
+  relative: z.boolean().optional(),
+  /** Send values while dragging, not only on release. */
+  live: z.boolean().optional(),
+  show_value: z.enum(["dragging", "always", "never"]).optional(),
+  transition: z.number().min(0).optional(),
+  haptic: z.boolean().optional(),
   read_only: z.boolean().optional(),
 };
+export const sliderOptionsSchema = z.strictObject({
+  enabled: z.boolean().optional(),
+  ...sliderFields,
+});
+
+type Issues = Pick<z.core.$RefinementCtx, "addIssue">;
+
+function checkSlider(
+  entity: string | undefined,
+  slider: z.infer<typeof sliderOptionsSchema>,
+  ctx: Issues,
+  path: string[],
+): void {
+  const domain = entity?.split(".")[0] ?? "";
+  if (slider.control && entity && !controlsOf(domain).includes(slider.control)) {
+    const known = controlsOf(domain).join(", ") || "nothing to choose";
+    ctx.addIssue({
+      code: "custom",
+      path: [...path, "control"],
+      message: `a ${domain} slider cannot control ${slider.control} (known: ${known})`,
+    });
+  }
+  if (slider.min !== undefined && slider.max !== undefined && slider.min >= slider.max) {
+    ctx.addIssue({ code: "custom", path: [...path, "max"], message: "must be greater than min" });
+  }
+}
+
+interface WithSlider {
+  entity?: string | undefined;
+  slider?: z.infer<typeof sliderOptionsSchema> | undefined;
+  tap_action?: z.infer<typeof actionSchema> | undefined;
+  hold_action?: z.infer<typeof actionSchema> | undefined;
+  double_tap_action?: z.infer<typeof actionSchema> | undefined;
+}
+
+function checkSliderHost(config: WithSlider, ctx: Issues): void {
+  const { slider, entity } = config;
+  if (!slider || slider.enabled === false) return;
+  if (!entity) {
+    ctx.addIssue({ code: "custom", path: ["slider"], message: "a slider needs an entity" });
+  }
+  checkSlider(entity, slider, ctx, ["slider"]);
+  if (slider.read_only) return;
+  // Reject actions that a press could never reach, rather than silently ignoring them.
+  const taken = {
+    tap: ["tap_action", "hold_action", "double_tap_action"],
+    hold: ["hold_action"],
+    swipe: [],
+  } as const;
+  for (const key of taken[slider.activation ?? "hold"]) {
+    if (!config[key] || config[key].action === "none") continue;
+    ctx.addIssue({ code: "custom", path: [key], message: "the slider already uses this press" });
+  }
+}
 
 export const iconSchema = z.strictObject({ type: z.literal("icon"), ...iconFields, ...actions });
 
 export const textSchema = z.strictObject({ type: z.literal("text"), ...textFields });
 
-export const sliderSchema = z.strictObject({
-  type: z.literal("slider"),
-  entity: entityId,
-  ...sliderFields,
-});
+export const sliderSchema = z
+  .strictObject({
+    type: z.literal("slider"),
+    entity: entityId,
+    name: z.string().optional(),
+    color: z.string().optional(),
+    ...sliderFields,
+  })
+  .superRefine((config, ctx) => checkSlider(config.entity, config, ctx, []));
 
-export const subButtonSchema = z.strictObject({
+const subButtonObject = z.strictObject({
   type: z.literal("sub_button"),
   ...iconFields,
   name: z.string().optional(),
   content: textLineSchema.optional(),
   show_icon: z.boolean().optional(),
+  slider: sliderOptionsSchema.optional(),
   ...actions,
 });
+export const subButtonSchema = subButtonObject.superRefine(checkSliderHost);
 
 // Written inside a button, a sub-button does not need to repeat its type.
-const nestedSubButton = subButtonSchema.extend({
-  type: z.literal("sub_button").default("sub_button"),
-});
+const nestedSubButton = subButtonObject
+  .extend({ type: z.literal("sub_button").default("sub_button") })
+  .superRefine(checkSliderHost);
 
 const pixels = z.number().min(0);
 
@@ -86,6 +159,8 @@ export const styleSchema = z.strictObject({
   title_size: pixels.optional(),
   subtitle_size: pixels.optional(),
   sub_button_radius: pixels.optional(),
+  slider_color: z.string().optional(),
+  slider_opacity: z.number().min(0).max(100).optional(),
 });
 
 export const buttonSchema = z
@@ -100,29 +175,13 @@ export const buttonSchema = z
     title: textLineSchema.optional(),
     subtitle: z.union([textLineSchema, z.literal(false)]).optional(),
     layout: z.enum(["horizontal", "vertical"]).optional(),
-    slider: z.strictObject({ enabled: z.boolean().optional(), ...sliderFields }).optional(),
+    slider: sliderOptionsSchema.optional(),
     sub_buttons: z.array(nestedSubButton).optional(),
     style: styleSchema.optional(),
     bottom_sub_buttons: z.array(nestedSubButton).optional(),
     ...actions,
   })
-  .superRefine((config, ctx) => {
-    const slides = config.slider !== undefined && config.slider.enabled !== false;
-    if (!slides) return;
-    if (!config.entity) {
-      ctx.addIssue({ code: "custom", path: ["slider"], message: "a slider needs an entity" });
-    }
-    if (config.slider?.read_only) return;
-    // Reject actions that a press could never reach, rather than silently ignoring them.
-    const taken =
-      config.slider?.activation === "tap"
-        ? (["tap_action", "hold_action", "double_tap_action"] as const)
-        : (["hold_action"] as const);
-    for (const key of taken) {
-      if (!config[key] || config[key].action === "none") continue;
-      ctx.addIssue({ code: "custom", path: [key], message: "the slider already uses this press" });
-    }
-  });
+  .superRefine(checkSliderHost);
 
 export const componentSchema = z.discriminatedUnion("type", [
   iconSchema,
@@ -140,6 +199,7 @@ export type TextConfig = z.infer<typeof textSchema>;
 export type SliderConfig = z.infer<typeof sliderSchema>;
 export type SubButtonConfig = z.infer<typeof subButtonSchema>;
 export type ButtonConfig = z.infer<typeof buttonSchema>;
+export type SliderOptions = z.infer<typeof sliderOptionsSchema>;
 export type StyleConfig = z.infer<typeof styleSchema>;
 export type ComponentConfig = z.infer<typeof componentSchema>;
 export type ComponentType = ComponentConfig["type"];

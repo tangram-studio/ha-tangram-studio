@@ -15,6 +15,7 @@ from homeassistant.loader import async_get_integration
 from .const import (
     DATA_REGISTRY,
     DATA_STATIC_REGISTERED,
+    DEV_VERSION,
     DOMAIN,
     FRONTEND_DIR,
     FRONTEND_MODULE,
@@ -26,6 +27,7 @@ from .const import (
     STATIC_URL_BASE,
     TANGRAM_FOLDER,
 )
+from .dev_static import DevStaticView
 from .registry import TangramRegistry
 from .websocket import ws_subscribe
 
@@ -34,8 +36,9 @@ _LOGGER = logging.getLogger(__name__)
 
 async def _module_url(hass: HomeAssistant) -> str:
     """Return the versioned URL of the frontend module, so an update never serves a stale file."""
-    integration = await async_get_integration(hass, DOMAIN)
-    return f"{STATIC_URL_BASE}/{integration.version}/{FRONTEND_MODULE}"
+    version = str((await async_get_integration(hass, DOMAIN)).version)
+    folder = "dev" if version == DEV_VERSION else version
+    return f"{STATIC_URL_BASE}/{folder}/{FRONTEND_MODULE}"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -61,9 +64,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # aiohttp routes cannot be removed, so the static path is registered once per run.
     if not hass.data.get(DATA_STATIC_REGISTERED):
-        await hass.http.async_register_static_paths(
-            [StaticPathConfig(module_url.rsplit("/", 1)[0], str(frontend_dir), True)]
-        )
+        static_url = module_url.rsplit("/", 1)[0]
+        if static_url.endswith("/dev"):
+            hass.http.register_view(DevStaticView(frontend_dir))
+        else:
+            await hass.http.async_register_static_paths(
+                [StaticPathConfig(static_url, str(frontend_dir), True)]
+            )
         hass.data[DATA_STATIC_REGISTERED] = True
 
     frontend.add_extra_js_url(hass, module_url)

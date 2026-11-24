@@ -25,3 +25,7 @@ DATA_REGISTRY: HassKey[TangramRegistry] = HassKey(f"{DOMAIN}_registry")
 
 TANGRAM_FOLDER: Final = "tangram"
 SERVICE_RELOAD: Final = "reload"
+
+# The version in the repository; only a release sets a real one. A development build is rebuilt
+# under the same version, so browsers must check for a newer file on every load.
+DEV_VERSION = "0.0.0"

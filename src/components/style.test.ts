@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { resolveComponent, resolveInstance } from "../tangram/resolve";
 import { cssColor, styleVariables } from "./style";
 
@@ -32,4 +32,68 @@ it("lets a tangram expose a style option as a parameter", () => {
     config: { style: { border_radius: 3 } },
   });
   expect(resolveInstance({ tangram: "a" }, registry)).toMatchObject({ config: { style: {} } });
+});
+
+describe("a style parameter", () => {
+  const inner = {
+    tangram: "inner",
+    level: "card",
+    params: { style: { type: "style", default: { padding: 4, border_radius: 8 } } },
+    render: { type: "button", style: { $param: "style" } },
+  };
+  const outer = {
+    tangram: "outer",
+    level: "card",
+    params: {
+      style: {
+        type: "style",
+        default: { border_radius: 2 },
+        options: ["border_radius", "icon_size"],
+      },
+    },
+    render: { type: "tangram", tangram: "inner", params: { style: { $param: "style" } } },
+  };
+  const registry = Object.fromEntries(
+    [inner, outer].map((d) => [d.tangram, { file: `${d.tangram}.yaml`, definition: d }]),
+  );
+  const style = (tangram: string, value?: object) => {
+    const instance = { tangram, ...(value && { params: { style: value } }) };
+    const result = resolveInstance(instance, registry);
+    return result.ok && result.config.type === "button" ? result.config.style : result;
+  };
+
+  it("is overridden option by option at every level", () => {
+    expect(style("inner")).toEqual({ padding: 4, border_radius: 8 });
+    expect(style("inner", { padding: 0 })).toEqual({ padding: 0, border_radius: 8 });
+    expect(style("outer")).toEqual({ padding: 4, border_radius: 2 });
+    expect(style("outer", { icon_size: 9 })).toEqual({
+      padding: 4,
+      border_radius: 2,
+      icon_size: 9,
+    });
+  });
+
+  it("refuses options it does not offer or that do not exist", () => {
+    expect(style("outer", { padding: 1 })).toMatchObject({ ok: false });
+    expect(style("inner", { nope: 1 })).toMatchObject({ ok: false });
+  });
+});
+
+it("checks a slider's control against its entity", () => {
+  const ok = (entity: string, slider: object) =>
+    resolveComponent({ type: "button", entity, slider }, {}).ok;
+  expect(ok("light.a", { control: "hue" })).toBe(true);
+  expect(ok("cover.a", { control: "hue" })).toBe(false);
+  expect(ok("light.a", { min: 5, max: 5 })).toBe(false);
+});
+
+it("checks sub-button sliders too, and lets swipe keep every action", () => {
+  const hold_action = { action: "more-info" };
+  const ok = (slider: object) =>
+    resolveComponent(
+      { type: "button", sub_buttons: [{ entity: "light.a", slider, hold_action }] },
+      {},
+    ).ok;
+  expect(ok({})).toBe(false);
+  expect(ok({ activation: "swipe" })).toBe(true);
 });

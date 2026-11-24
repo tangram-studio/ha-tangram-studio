@@ -1,12 +1,17 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
-import { definitionSchema } from "../schema/tangram";
+import { definitionSchema, type Definition } from "../schema/tangram";
 import { registry, type Snapshot } from "../tangram/registry-client";
-import { labelFor, paramsForm, withoutEmpty, type Field } from "./forms";
+import { changed, withDefaults } from "./defaults";
+import { labelFor, paramsForm, slotsForm, type Field } from "./forms";
+import { subButtonsFromForm, subButtonsToForm } from "./lines";
 
 type Config = Record<string, unknown>;
+type Change = CustomEvent<{ value: Config }>;
 
-/** The options of a `custom:tangram-card`: which tangram, and the parameters that one declares. */
+const label = (field: Field): string => field.title ?? labelFor(field.name);
+
+/** The options of a `custom:tangram-card`: which tangram, and what that one declares. */
 class TangramCardEditor extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -61,50 +66,69 @@ class TangramCardEditor extends LitElement {
     ];
     const entry = Object.hasOwn(snapshot.tangrams, id) ? snapshot.tangrams[id] : undefined;
     const parsed = entry && definitionSchema.safeParse(entry.definition);
-    const params = (config.params ?? {}) as Config;
-    const label = (field: Field): string => labelFor(field.name);
-    const helper = (field: Field): string | undefined =>
-      parsed?.data?.params?.[field.name]?.description;
-    const shown = { ...defaults(parsed?.data?.params), ...params };
     return html`<ha-form
         .hass=${hass}
         .data=${{ tangram: id }}
         .schema=${picker}
         .computeLabel=${label}
-        @value-changed=${(event: CustomEvent<{ value: Config }>) => {
+        @value-changed=${(event: Change) => {
           event.stopPropagation();
+          if (event.detail.value.tangram === id) return;
           // Another tangram declares other parameters and slots.
           const rest = { ...config };
           delete rest.params;
           delete rest.slots;
-          if (event.detail.value.tangram !== id) this.save({ ...rest, ...event.detail.value });
+          this.save({ ...rest, ...event.detail.value });
         }}
       ></ha-form>
+      ${parsed?.success ? this.options(config, parsed.data) : nothing}
       ${
-        parsed?.success
-          ? html`<ha-form
-              .hass=${hass}
-              .data=${shown}
-              .schema=${paramsForm(parsed.data)}
-              .computeLabel=${label}
-              .computeHelper=${helper}
-              @value-changed=${(event: CustomEvent<{ value: Config }>) => {
-                event.stopPropagation();
-                this.save({ ...config, params: this.changed(event.detail.value, params, shown) });
-              }}
-            ></ha-form>`
-          : entry
-            ? html`<p>This tangram has an error; its options appear once it is fixed.</p>`
-            : nothing
+        parsed && !parsed.success
+          ? html`<p>This tangram has an error; its options appear once it is fixed.</p>`
+          : nothing
       }`;
   }
 
-  /** Saves what the user set and leaves defaults to the tangram, so changing one still reaches here. */
-  private changed(value: Config, params: Config, shown: Config): Config {
-    const kept = Object.entries(withoutEmpty(value)).filter(
-      ([key, v]) => Object.hasOwn(params, key) || v !== shown[key],
-    );
-    return Object.fromEntries(kept);
+  private options(config: Config, definition: Definition) {
+    const params = (config.params ?? {}) as Config;
+    const slots = (config.slots ?? {}) as Config;
+    const shown = withDefaults(definition.params, params);
+    const slotFields = slotsForm(definition);
+    return html`<ha-form
+        .hass=${this.hass}
+        .data=${shown}
+        .schema=${paramsForm(definition)}
+        .computeLabel=${label}
+        .computeHelper=${(field: Field) => definition.params?.[field.name]?.description}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          this.save({ ...config, params: changed(event.detail.value, params, shown) });
+        }}
+      ></ha-form>
+      ${
+        slotFields.length
+          ? html`<ha-form
+              .hass=${this.hass}
+              .data=${Object.fromEntries(
+                slotFields.map(({ name }) => [name, subButtonsToForm(slots[name])]),
+              )}
+              .schema=${slotFields}
+              .computeLabel=${label}
+              @value-changed=${(event: Change) => {
+                event.stopPropagation();
+                const next = { ...slots };
+                for (const { name } of slotFields) {
+                  const items = subButtonsFromForm(event.detail.value[name]);
+                  if (items) next[name] = items;
+                  else delete next[name];
+                }
+                const saved: Config = { ...config, slots: next };
+                if (Object.keys(next).length === 0) delete saved.slots;
+                this.save(saved);
+              }}
+            ></ha-form>`
+          : nothing
+      }`;
   }
 
   private save(config: Config): void {
@@ -114,12 +138,5 @@ class TangramCardEditor extends LitElement {
     );
   }
 }
-
-const defaults = (params: Record<string, { default?: unknown }> | undefined): Config =>
-  Object.fromEntries(
-    Object.entries(params ?? {}).flatMap(([name, { default: value }]) =>
-      value === undefined ? [] : [[name, value]],
-    ),
-  );
 
 customElements.define("tangram-card-editor", TangramCardEditor);

@@ -263,7 +263,7 @@ dashboard projects already use it.
 | R15 | An instance made invalid by a blueprint change shows a clear error and keeps its last valid render. | Must |
 | R16 | A Studio inside Home Assistant renders every component and blueprint across variants, real and mocked entity states, sizes and themes. | Must |
 | R17 | Breaking changes ship only in major versions; deprecation warnings appear only in the Studio. | Must |
-| R18 | Instances can override arbitrary blueprint keys. | Open |
+| R18 | Any option can be made a parameter and overridden at every level; nothing is exposed by default. | Must |
 | R19 | Several library versions can run side by side. | Explore |
 
 ## 11. Prior art and differentiation
@@ -346,8 +346,6 @@ To be answered through product exploration or by the implementer, not assumed he
 
 **Product (Ido decides)**
 
-- Are arbitrary overrides needed beyond parameters and slots? Decide once enough components exist
-  (R18).
 - What is the right balance between ready-made components and primitives users compose themselves?
 - How are community contributions and component quality maintained as the library grows?
 
@@ -363,6 +361,8 @@ To be answered through product exploration or by the implementer, not assumed he
 - **Name:** users know a component blueprint as a **tangram**. Documentation and UI must make it
   plain that a tangram is a blueprint for components, distinct from Home Assistant's automation
   blueprints.
+- **Overrides (R18), 2026-11-24:** full flexibility through parameters. A user can make any option a
+  parameter and override it at every level; nothing needs to be enabled by default.
 - **Studio access:** administrators only.
 - **Installation:** one click in Settings after installing from the Marketplace.
 

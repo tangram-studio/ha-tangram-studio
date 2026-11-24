@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fraction, sliderModel, valueAt } from "./slider-model";
+import { formatValue, fraction, sliderModel, valueAt } from "./slider-model";
 
 const entity = (entity_id: string, state: string, attributes = {}) => ({
   entity_id,
@@ -46,5 +46,57 @@ describe("sliderModel", () => {
     expect(valueAt(model, 0.34)).toBe(0.3);
     expect(valueAt(model, 5)).toBe(1);
     expect(fraction({ ...model, value: 9 })).toBe(1);
+  });
+});
+
+describe("controls", () => {
+  const colour = {
+    supported_color_modes: ["hs", "color_temp"],
+    supported_features: 32,
+    hs_color: [200, 60],
+  };
+  const call = (e: ReturnType<typeof entity>, o: object, v: number) =>
+    sliderModel(e, o)!.write!(v).data;
+
+  it("sets light colour temperature, hue and saturation, with a transition", () => {
+    const light = entity("light.a", "on", colour);
+    expect(call(light, { control: "color_temp" }, 3000)).toMatchObject({ color_temp_kelvin: 3000 });
+    expect(call(light, { control: "hue", transition: 2 }, 10)).toMatchObject({
+      hs_color: [10, 60],
+      transition: 2,
+    });
+    expect(call(light, { control: "saturation" }, 5)).toMatchObject({ hs_color: [200, 5] });
+    expect(sliderModel(entity("light.a", "on", dimmable), { control: "hue" })).toBeUndefined();
+  });
+
+  it("sets cover tilt, valve position, humidity and temperature", () => {
+    const cover = entity("cover.a", "open", { current_tilt_position: 3, supported_features: 128 });
+    expect(call(cover, { control: "tilt" }, 7)).toMatchObject({ tilt_position: 7 });
+    const valve = entity("valve.a", "open", { current_position: 3, supported_features: 4 });
+    expect(call(valve, {}, 7)).toMatchObject({ position: 7 });
+    const humidifier = entity("humidifier.a", "on", { humidity: 40 });
+    expect(call(humidifier, {}, 50)).toMatchObject({ humidity: 50 });
+    const heater = entity("water_heater.a", "eco", { temperature: 40, supported_features: 1 });
+    expect(call(heater, {}, 45)).toMatchObject({ temperature: 45 });
+  });
+
+  it("keeps a temperature range from crossing and sets both ends", () => {
+    const climate = entity("climate.a", "heat_cool", {
+      target_temp_low: 18,
+      target_temp_high: 24,
+      min_temp: 7,
+      max_temp: 35,
+      supported_features: 3,
+    });
+    const low = sliderModel(climate, { control: "target_temp_low" })!;
+    expect(low.max).toBe(24);
+    expect(low.write!(20).data).toMatchObject({ target_temp_low: 20, target_temp_high: 24 });
+    expect(sliderModel(climate)).toBeUndefined();
+  });
+
+  it("formats with the step's decimals and the unit", () => {
+    const model = { value: 0, min: 0, max: 1, step: 0.5, unit: " °C" };
+    expect(formatValue(model, 21, "en")).toBe("21.0 °C");
+    expect(formatValue({ ...model, step: 1, unit: "%" }, 21, "en")).toBe("21%");
   });
 });

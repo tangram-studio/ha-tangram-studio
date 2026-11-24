@@ -1,0 +1,42 @@
+import { clean } from "./lines";
+
+type Config = Record<string, unknown>;
+// A toggle that is absent means on for these; the form must not show them as off.
+export const SLIDER_ON = { enabled: true, haptic: true };
+
+type Params = Record<string, { type: string; default?: unknown }>;
+
+const isConfig = (value: unknown): value is Config =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** What the form shows: the given values over the tangram's defaults, block options one by one. */
+export function withDefaults(declared: Params | undefined, given: Config): Config {
+  const shown: Config = { ...given };
+  for (const [name, { type, default: value }] of Object.entries(declared ?? {})) {
+    const own = given[name];
+    if (type === "style" || type === "slider") {
+      shown[name] = {
+        ...(type === "slider" ? SLIDER_ON : {}),
+        ...(isConfig(value) ? value : {}),
+        ...(isConfig(own) ? own : {}),
+      };
+    } else if (own === undefined && value !== undefined) shown[name] = value;
+  }
+  return shown;
+}
+
+/** Keeps what the user set and leaves defaults to the tangram, so changing one still reaches here. */
+export function changed(value: Config, given: Config, shown: Config): Config {
+  const result: Config = {};
+  for (const [key, v] of Object.entries(clean(value))) {
+    if (isConfig(v) && !("action" in v)) {
+      const block = changed(
+        v,
+        isConfig(given[key]) ? given[key] : {},
+        isConfig(shown[key]) ? shown[key] : {},
+      );
+      if (Object.keys(block).length) result[key] = block;
+    } else if (Object.hasOwn(given, key) || v !== shown[key]) result[key] = v;
+  }
+  return result;
+}

@@ -1,6 +1,7 @@
 """Set-up, panel and frontend serving."""
 
 from http import HTTPStatus
+from unittest.mock import patch
 
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, DATA_PANELS
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
@@ -10,7 +11,7 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.tangram_studio.const import DOMAIN, PANEL_URL_PATH
 
-MODULE_URL = f"/{DOMAIN}/static/0.0.0/tangram-studio.js"
+MODULE_URL = f"/{DOMAIN}/static/dev/tangram-studio.js"
 
 
 async def _add_entry(hass: HomeAssistant):
@@ -46,6 +47,25 @@ async def test_panel_module_and_static_file(hass: HomeAssistant, hass_client) ->
     response = await client.get(MODULE_URL)
     assert response.status == HTTPStatus.OK
     assert "Tangram Studio" in await response.text()
+    # A development build changes under one address, so it must be checked on every load.
+    assert response.headers["Cache-Control"] == "no-cache"
+    again = await client.get(MODULE_URL, headers={"If-None-Match": response.headers["Etag"]})
+    assert again.status == HTTPStatus.NOT_MODIFIED
+
+    for path in ("missing.js", "..%2fmanifest.json", "%2fetc%2fhostname"):
+        response = await client.get(f"/{DOMAIN}/static/dev/{path}")
+        # Home Assistant refuses some of these itself, with a 400.
+        assert response.status in (HTTPStatus.NOT_FOUND, HTTPStatus.BAD_REQUEST), path
+
+
+async def test_release_is_cached(hass: HomeAssistant, hass_client) -> None:
+    """A release has its version in the address and may be cached for long."""
+    with patch("custom_components.tangram_studio.DEV_VERSION", "not this version"):
+        await _add_entry(hass)
+    client = await hass_client()
+    response = await client.get(f"/{DOMAIN}/static/0.0.0/tangram-studio.js")
+    assert response.status == HTTPStatus.OK
+    assert "max-age" in response.headers["Cache-Control"]
 
 
 async def test_unload_removes_panel_and_module(hass: HomeAssistant) -> None:

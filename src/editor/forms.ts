@@ -1,3 +1,5 @@
+import { ALL_CONTROLS, controlsOf } from "../schema/controls";
+import { PLAIN_KINDS, VALUE_KINDS } from "./lines";
 import type { Definition, Param } from "../schema/tangram";
 
 // Form descriptions for Home Assistant's own form element, so editing looks like any other card.
@@ -16,15 +18,18 @@ const px = (name: string, max: number): Field => ({
   selector: { number: { min: 0, max, mode: "box", unit_of_measurement: "px" } },
 });
 const color = (name: string): Field => ({ name, selector: { ui_color: {} } });
-const flag = (name: string): Field => ({ name, selector: { boolean: {} } });
-const options = (name: string, values: string[]): Field => ({
-  name,
-  selector: {
-    select: {
-      mode: "dropdown",
-      options: values.map((value) => ({ value, label: labelFor(value) })),
-    },
+const choice = (values: readonly string[]) => ({
+  select: {
+    mode: "dropdown",
+    options: values.map((value) => ({ value, label: labelFor(value) })),
   },
+});
+const section = (title: string, schema: Field[]): Field => ({
+  name: "",
+  type: "expandable",
+  title,
+  flatten: true,
+  schema,
 });
 const grid = (...schema: Field[]): Field => ({ name: "", type: "grid", schema });
 
@@ -41,39 +46,115 @@ export const STYLE_FORM: Field[] = [
   ),
   color("background"),
   color("border_color"),
+  color("slider_color"),
+  {
+    name: "slider_opacity",
+    selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
+  },
 ];
 
-/** Options the form doesn't list (text lines, sub-buttons) stay in YAML and are kept as they are. */
-export const BUTTON_FORM: Field[] = [
+const sliderSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => {
+  const controls = domain === undefined ? ALL_CONTROLS : controlsOf(domain);
+  return {
+    enabled: { boolean: {} },
+    ...(controls.length > 1 && { control: choice(controls) }),
+    activation: choice(["hold", "swipe", "tap"]),
+    direction: choice(["right", "left", "up", "down"]),
+    show_value: choice(["dragging", "always", "never"]),
+    min: { number: { mode: "box", step: "any" } },
+    max: { number: { mode: "box", step: "any" } },
+    step: { number: { mode: "box", step: "any", min: 0 } },
+    hold_time: { number: { mode: "box", min: 50, max: 2000, unit_of_measurement: "ms" } },
+    transition: { number: { mode: "box", step: "any", min: 0, unit_of_measurement: "s" } },
+    live: { boolean: {} },
+    relative: { boolean: {} },
+    invert: { boolean: {} },
+    haptic: { boolean: {} },
+    read_only: { boolean: {} },
+  };
+};
+
+export const sliderForm = (domain?: string): Field[] =>
+  Object.entries(sliderSelectors(domain)).map(([name, selector]) => ({ name, selector }));
+
+/** A list the user can add to, edit, reorder and remove from. */
+const list = (fields: Record<string, unknown>, label: string, description: string) => ({
+  object: {
+    multiple: true,
+    label_field: label,
+    description_field: description,
+    fields: Object.fromEntries(
+      Object.entries(fields).map(([name, selector]) => [name, { label: labelFor(name), selector }]),
+    ),
+  },
+});
+
+const LINE_SELECTOR = list(
+  { show: choice([...PLAIN_KINDS, ...VALUE_KINDS]), value: { text: { multiline: true } } },
+  "show",
+  "value",
+);
+
+export const SUB_BUTTONS_SELECTOR = list(
+  {
+    entity: { entity: {} },
+    name: { text: {} },
+    icon: { icon: {} },
+    color: { ui_color: {} },
+    hide_icon: { boolean: {} },
+    picture: { boolean: {} },
+    content: LINE_SELECTOR,
+    slider: {
+      object: {
+        fields: Object.fromEntries(
+          Object.entries(sliderSelectors(undefined))
+            // Remove the slider to disable it; these two are on unless set, which a list can't show.
+            .filter(([name]) => name !== "enabled" && name !== "haptic")
+            .map(([name, selector]) => [name, { label: labelFor(name), selector }]),
+        ),
+      },
+    },
+    tap_action: { ui_action: {} },
+    hold_action: { ui_action: {} },
+    double_tap_action: { ui_action: {} },
+  },
+  "entity",
+  "name",
+);
+
+export const buttonForm = (entity?: string): Field[] => [
   { name: "entity", selector: { entity: {} } },
   grid(
     { name: "name", selector: { text: {} } },
     { name: "icon", selector: { icon: {} } },
     color("color"),
-    options("layout", ["horizontal", "vertical"]),
+    { name: "layout", selector: choice(["horizontal", "vertical"]) },
+    { name: "show_icon", selector: { boolean: {} } },
+    { name: "picture", selector: { boolean: {} } },
   ),
-  {
-    name: "style",
-    type: "expandable",
-    title: "Design",
-    schema: STYLE_FORM,
-  },
+  section("Text", [
+    { name: "title", selector: LINE_SELECTOR },
+    { name: "show_subtitle", selector: { boolean: {} } },
+    { name: "subtitle", selector: LINE_SELECTOR },
+  ]),
+  section("Sub-buttons", [
+    { name: "sub_buttons", selector: SUB_BUTTONS_SELECTOR },
+    { name: "bottom_sub_buttons", selector: SUB_BUTTONS_SELECTOR },
+  ]),
   {
     name: "slider",
     type: "expandable",
     title: "Slider",
-    schema: [flag("enabled"), flag("read_only"), options("activation", ["hold", "tap"])],
+    schema: sliderForm(entity?.split(".")[0]),
   },
-  {
-    name: "",
-    type: "expandable",
-    title: "Actions",
-    flatten: true,
-    schema: ["tap_action", "hold_action", "double_tap_action"].map((name) => ({
+  { name: "style", type: "expandable", title: "Design", schema: STYLE_FORM },
+  section(
+    "Actions",
+    ["tap_action", "hold_action", "double_tap_action"].map((name) => ({
       name,
       selector: { ui_action: {} },
     })),
-  },
+  ),
 ];
 
 export function labelFor(name: string): string {
@@ -81,7 +162,18 @@ export function labelFor(name: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function selector(param: Param): Record<string, unknown> {
+type BlockParam = Extract<Param, { type: "style" | "slider" }>;
+const isBlock = (param: Param): param is BlockParam =>
+  param.type === "style" || param.type === "slider";
+
+function only(fields: Field[], options: readonly string[] | undefined): Field[] {
+  if (!options) return fields;
+  return fields
+    .map((f) => (f.schema ? { ...f, schema: only(f.schema, options) } : f))
+    .filter((f) => (f.schema ? f.schema.length > 0 : options.includes(f.name)));
+}
+
+function selector(param: Exclude<Param, BlockParam>): Record<string, unknown> {
   switch (param.type) {
     case "string":
       return { text: {} };
@@ -111,19 +203,21 @@ function selector(param: Param): Record<string, unknown> {
   }
 }
 
-/** One field for each parameter a tangram declares. */
+/** One field for each parameter a tangram declares, and a group for a block of options. */
 export const paramsForm = (definition: Definition): Field[] =>
-  Object.entries(definition.params ?? {}).map(([name, param]) => ({
-    name,
-    required: param.required ?? false,
-    selector: selector(param),
-  }));
-
-/** Forms leave cleared fields behind as empty values; an absent key is what they mean. */
-export function withoutEmpty(config: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(config).filter(
-      ([, value]) => value !== undefined && value !== null && value !== "",
-    ),
+  Object.entries(definition.params ?? {}).map(([name, param]) =>
+    isBlock(param)
+      ? {
+          name,
+          type: "expandable",
+          title: labelFor(name),
+          schema: only(param.type === "style" ? STYLE_FORM : sliderForm(), param.options),
+        }
+      : { name, required: param.required ?? false, selector: selector(param) },
   );
-}
+
+/** Slots that take sub-buttons; what other slots take is edited in YAML. */
+export const slotsForm = (definition: Definition): Field[] =>
+  Object.entries(definition.slots ?? {})
+    .filter(([, slot]) => slot.accepts === "sub_button")
+    .map(([name]) => ({ name, selector: SUB_BUTTONS_SELECTOR }));

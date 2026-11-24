@@ -1,0 +1,12 @@
+# Overrides part of flexible_light's design, and lets its own users override it again.
+tangram: square_light
+level: card
+params:
+  light: { type: entity, domain: light, required: true }
+  style: { type: style, default: { border_radius: 0 } }
+render:
+  type: tangram
+  tangram: flexible_light
+  params:
+    light: { $param: light }
+    style: { $param: style }
