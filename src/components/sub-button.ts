@@ -25,7 +25,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         height: 36px;
         padding: 0 8px;
         border: 0;
-        border-radius: 18px;
+        border-radius: var(--tangram-sub-button-radius, 18px);
         background: var(--tgs-surface);
         color: inherit;
         font: inherit;

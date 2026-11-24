@@ -26,7 +26,7 @@ export class TangramButton extends Part<ButtonConfig> {
         box-sizing: border-box;
         height: 100%;
         min-height: 56px;
-        padding: 8px;
+        padding: var(--tangram-padding, 8px);
         border-radius: var(--tgs-radius);
         overflow: hidden;
       }
@@ -70,9 +70,10 @@ export class TangramButton extends Part<ButtonConfig> {
         flex: none;
         align-items: center;
         justify-content: center;
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
+        --tgs-icon-size: var(--tangram-icon-size, 24px);
+        width: calc(var(--tgs-icon-size) + 16px);
+        height: calc(var(--tgs-icon-size) + 16px);
+        border-radius: var(--tangram-icon-radius, 50%);
         background: var(--tgs-surface);
       }
       .text {
@@ -85,11 +86,11 @@ export class TangramButton extends Part<ButtonConfig> {
         flex: none;
       }
       .title {
-        font-size: 14px;
+        font-size: var(--tangram-title-size, 14px);
         font-weight: 500;
       }
       .subtitle {
-        font-size: 12px;
+        font-size: var(--tangram-subtitle-size, 12px);
         color: var(--secondary-text-color);
       }
       .subs {

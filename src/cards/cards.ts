@@ -1,6 +1,10 @@
 import { LitElement, css, html, nothing } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
 import { shared } from "../components/base";
 import { renderComponent } from "../components/render";
+import { styleVariables } from "../components/style";
+import { BUTTON_FORM, labelFor, withoutEmpty, type Field } from "../editor/forms";
+import "../editor/tangram-editor";
 import type { Hass } from "../ha/types";
 import type { ComponentConfig } from "../schema/components";
 import { registry, type Snapshot } from "../tangram/registry-client";
@@ -38,6 +42,16 @@ abstract class TangramCardBase extends LitElement {
         height: 100%;
       }
       ha-card {
+        border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px));
+        border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px));
+        border-color: var(
+          --tangram-border-color,
+          var(--ha-card-border-color, var(--divider-color))
+        );
+        background: var(
+          --tangram-background,
+          var(--ha-card-background, var(--card-background-color))
+        );
         position: relative;
         display: flex;
         flex-direction: column;
@@ -121,7 +135,8 @@ abstract class TangramCardBase extends LitElement {
   override render() {
     if (!this.hass || !this.config) return nothing;
     const { resolved, errors } = this;
-    return html`<ha-card>
+    const style = resolved?.type === "button" ? resolved.style : undefined;
+    return html`<ha-card style=${styleMap(styleVariables(style))}>
       ${
         resolved
           ? html`<div
@@ -151,6 +166,14 @@ abstract class TangramCardBase extends LitElement {
 
 /** `custom:tangram-card`: an instance of a tangram (a blueprint for components). */
 class TangramCard extends TangramCardBase {
+  static getConfigElement(): HTMLElement {
+    return document.createElement("tangram-card-editor");
+  }
+
+  static getStubConfig(): CardConfig {
+    return { tangram: "" };
+  }
+
   override setConfig(config: CardConfig): void {
     if (typeof config.tangram !== "string") throw new Error("Set tangram to a tangram's id");
     super.setConfig(config);
@@ -163,8 +186,26 @@ class TangramCard extends TangramCardBase {
 
 /** `custom:tangram-button`: the button component used directly, without a tangram. */
 class TangramButtonCard extends TangramCardBase {
+  static getConfigForm() {
+    return {
+      schema: BUTTON_FORM,
+      computeLabel: (field: Field) => field.title ?? labelFor(field.name),
+    };
+  }
+
+  static getStubConfig(hass: Hass): CardConfig {
+    const entity = Object.keys(hass.states).find((id) => id.startsWith("light."));
+    return entity ? { entity } : { title: { text: "Button" }, icon: "mdi:gesture-tap" };
+  }
+
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
-    return resolveComponent({ ...config, type: "button" }, tangrams);
+    const clean = withoutEmpty(config);
+    for (const key of ["style", "slider"]) {
+      if (clean[key] && typeof clean[key] === "object") {
+        clean[key] = withoutEmpty(clean[key] as CardConfig);
+      }
+    }
+    return resolveComponent({ ...clean, type: "button" }, tangrams);
   }
 }
 

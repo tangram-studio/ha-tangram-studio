@@ -148,6 +148,12 @@ render:
 | Section | `strategy: { type: custom:tangram, tangram: living_room, params: {...} }` on a section | A section strategy, so it produces a real HA section |
 | Dashboard (staged) | `strategy: { type: custom:tangram, tangram: home }` | A dashboard strategy |
 
+**Design options without CSS:** a button takes a typed `style` block (radius, border, background,
+padding, icon and text sizes). Each option sets the `--tangram-*` variable of the same name, so a
+theme can set it for every card. Both cards have a visual editor: the button's lists its options,
+and an instance's is generated from the parameters its tangram declares. An instance can change only
+the design options its tangram exposes; anything wider is R18, still open.
+
 The components can also be used directly, without a blueprint: `type: custom:tangram-button`
 with a full configuration.
 
@@ -290,7 +296,7 @@ CI runs lint, type check, tests, build, hassfest and the HACS action on every pu
 - **Overrides (R18):** not designed until enough components exist (PRD).
 - **Side-by-side versions (R19):** custom element names are global per page, so two versions would
   need versioned tag names and registry namespaces. Explore after the first release.
-- **UI-managed blueprints and editors:** designed with Ido once there is content.
+- **UI-managed blueprints:** designed with Ido once there is content.
 - **File watching** for blueprint changes (4.1).
 
 ## 10. Decisions
