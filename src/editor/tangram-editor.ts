@@ -3,9 +3,13 @@ import type { Hass } from "../ha/types";
 import { definitionSchema, type Definition } from "../schema/tangram";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
+import "./conditions-editor";
 import { changed, withDefaults } from "./defaults";
 import { labelFor, paramsForm, slotsForm, withTemplates, type Field } from "./forms";
 import { subButtonsFromForm, subButtonsToForm } from "./lines";
+import { MENU_ENTRIES } from "./menu-editor";
+
+const isMenuEntry = (name: string): boolean => (MENU_ENTRIES as readonly string[]).includes(name);
 
 type Config = Record<string, unknown>;
 type Change = CustomEvent<{ value: Config }>;
@@ -25,6 +29,13 @@ class TangramCardEditor extends LitElement {
   private unsubscribe: (() => void) | undefined;
 
   static override styles = css`
+    details {
+      margin-top: 16px;
+    }
+    summary {
+      min-height: 36px;
+      cursor: pointer;
+    }
     ha-form {
       display: block;
       margin-bottom: 24px;
@@ -107,10 +118,28 @@ class TangramCardEditor extends LitElement {
     const slots = (config.slots ?? {}) as Config;
     const shown = withDefaults(definition.params, params);
     const slotFields = slotsForm(definition);
+    const fields = paramsForm(definition);
+    const typeOf = (name: string) => definition.params?.[name]?.type;
+    const conditional = fields.filter(({ name }) => typeOf(name) === "conditions");
+    const menus = fields.filter(
+      (field) =>
+        typeOf(field.name) === "menu" && field.schema?.some(({ name }) => isMenuEntry(name)),
+    );
+    const form = fields.flatMap((field) => {
+      if (conditional.includes(field)) return [];
+      if (!menus.includes(field)) return [field];
+      const schema = field.schema!.filter(({ name }) => !isMenuEntry(name));
+      return schema.length ? [{ ...field, schema }] : [];
+    });
+    const put = (name: string, value: unknown) => {
+      const next = { ...params, [name]: value };
+      if (value === undefined) delete next[name];
+      this.save({ ...config, params: next });
+    };
     return html`<ha-form
         .hass=${this.hass}
         .data=${shown}
-        .schema=${withTemplates(paramsForm(definition), shown)}
+        .schema=${withTemplates(form, shown)}
         .computeLabel=${label}
         .computeHelper=${(field: Field) => definition.params?.[field.name]?.description}
         @value-changed=${(event: Change) => {
@@ -118,6 +147,42 @@ class TangramCardEditor extends LitElement {
           this.save({ ...config, params: changed(event.detail.value, params, shown) });
         }}
       ></ha-form>
+      ${conditional.map(
+        ({ name }) =>
+          html`<details>
+            <summary>${labelFor(name)}</summary>
+            <tgs-conditions-editor
+              .hass=${this.hass}
+              .value=${shown[name]}
+              @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+                event.stopPropagation();
+                put(name, event.detail.value);
+              }}
+            ></tgs-conditions-editor>
+          </details>`,
+      )}
+      ${menus.map((field) => {
+        const before = shown[field.name] as Config;
+        return html`<details>
+          <summary>${labelFor(field.name)}: entries</summary>
+          <tgs-menu-editor
+            .hass=${this.hass}
+            .value=${before}
+            .allowed=${field.schema!.map(({ name }) => name)}
+            @value-changed=${(event: CustomEvent<{ value: Config }>) => {
+              event.stopPropagation();
+              // What the tangram says itself stays its own.
+              const own = { ...((params[field.name] ?? {}) as Config) };
+              for (const key of MENU_ENTRIES) {
+                const now = event.detail.value[key];
+                if (now === undefined) delete own[key];
+                else if (JSON.stringify(now) !== JSON.stringify(before[key])) own[key] = now;
+              }
+              put(field.name, Object.keys(own).length ? own : undefined);
+            }}
+          ></tgs-menu-editor>
+        </details>`;
+      })}
       ${
         slotFields.length
           ? html`<ha-form

@@ -287,6 +287,11 @@ making one from a component, a copy or YAML; and the editor:
 - **Any option can become a parameter** with the link beside it. Its current value becomes the
   default, so places that use the tangram stay as they are. An entity becomes required instead.
 - **A part can become a tangram of its own**, taking the parameters it uses with it.
+- **Conditions, conditional options and menu entries** have editors of their own
+  (`src/editor/conditions-editor.ts`, `menu-editor.ts`), in the Studio and in the dashboard's card
+  editors. Each condition shows whether it holds now; templates are not evaluated for that. In the
+  Studio most of their fields can be handed to a parameter. Sub-buttons inside a card editor on a
+  dashboard are still a list whose conditions are YAML.
 - **Checks before saving:** every use on every dashboard, and every tangram that contains this one, is
   resolved against the draft. Places that work now and would not any more are listed first.
 - **From a dashboard:** the editor of a Tangram button offers *Make this a tangram* (the card becomes

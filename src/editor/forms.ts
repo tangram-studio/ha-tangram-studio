@@ -12,6 +12,8 @@ export interface Field {
   flatten?: boolean;
   required?: boolean;
   selector?: Record<string, unknown>;
+  /** A list of conditions, in the Studio. */
+  conditions?: boolean;
   schema?: Field[];
 }
 
