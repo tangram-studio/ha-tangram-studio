@@ -1,11 +1,13 @@
 import type { Hass, HassConnection } from "../ha/types";
-import type { Tangrams } from "./resolve";
+import { ALIASES, type Tangrams } from "./resolve";
 
 export interface Snapshot {
   tangrams: Tangrams;
   errors: { file: string; message: string }[];
   /** Studio tangrams not used because a file has the same id. */
   shadowed?: Tangrams;
+  /** Old names that still work, and what they stand for now. */
+  aliases?: Record<string, string>;
 }
 
 type Listener = (snapshot: Snapshot) => void;
@@ -47,6 +49,7 @@ class RegistryClient {
       // The connection itself subscribes again after a reconnect.
       await connection.subscribeMessage<Snapshot>(
         (snapshot) => {
+          snapshot.tangrams[ALIASES] = snapshot.aliases ?? {};
           this.snapshot = snapshot;
           for (const listener of [...this.listeners]) listener(snapshot);
         },

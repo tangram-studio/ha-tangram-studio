@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
 import { definitionSchema, type Definition } from "../schema/tangram";
+import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { changed, withDefaults } from "./defaults";
 import { labelFor, paramsForm, slotsForm, withTemplates, type Field } from "./forms";
@@ -59,7 +60,9 @@ class TangramCardEditor extends LitElement {
   override render() {
     const { hass, config, snapshot } = this;
     if (!hass || !config || !snapshot) return nothing;
-    const id = String(config.tangram ?? "");
+    // By its present name, also where an old one is used; an edit then writes that.
+    const named = String(config.tangram ?? "");
+    const id = idOf(named, snapshot.tangrams) ?? named;
     const picker: Field[] = [
       {
         name: "tangram",
@@ -141,7 +144,13 @@ class TangramCardEditor extends LitElement {
       }`;
   }
 
-  private save(config: Config): void {
+  private save(edited: Config): void {
+    const { tangram } = edited;
+    const id =
+      typeof tangram === "string" && this.snapshot
+        ? (idOf(tangram, this.snapshot.tangrams) ?? tangram)
+        : tangram;
+    const config = { ...edited, tangram: id };
     this.config = config;
     this.dispatchEvent(
       new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config } }),

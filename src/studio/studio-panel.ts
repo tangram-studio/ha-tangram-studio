@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
+import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { VERSION } from "../version";
 import { loadDashboards, loadHaElements, navigate } from "./backend";
@@ -102,6 +103,9 @@ class TangramStudioApp extends LitElement {
   protected override updated(changed: PropertyValues): void {
     if (!this.hass || !this.isConnected) return;
     this.unsubscribe ??= registry.subscribe(this.hass, (snapshot) => (this.snapshot = snapshot));
+    // A renamed tangram is found by its old name, and shown by its new one.
+    const now = this.snapshot && idOf(this.pageId, this.snapshot.tangrams);
+    if (now !== undefined && now !== this.pageId) navigate(`/tangram-studio/${now}`, true);
     if (changed.has("route") || !this.roots) void this.readDashboards();
   }
 
@@ -118,9 +122,13 @@ class TangramStudioApp extends LitElement {
     }
   }
 
+  private get pageId(): string {
+    return decodeURIComponent((this.route?.path ?? "").replaceAll("/", ""));
+  }
+
   override render() {
     const { hass, snapshot, ready } = this;
-    const page = decodeURIComponent((this.route?.path ?? "").replaceAll("/", ""));
+    const page = this.pageId;
     const title = page === "" ? "Tangram Studio" : page === "_new" ? "New tangram" : page;
     return html`<header>
         ${

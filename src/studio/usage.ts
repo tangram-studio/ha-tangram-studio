@@ -1,6 +1,7 @@
 import { isNode, type Node } from "../schema/check";
 import { definitionSchema } from "../schema/tangram";
 import {
+  ALIASES,
   resolveComponent,
   resolveInstance,
   type Resolved,
@@ -14,12 +15,18 @@ export interface Dashboard {
   title: string;
   url: string;
   config: unknown;
+  /** Kept in YAML, which only its owner can change. */
+  fixed?: boolean;
 }
 
 export interface Usage {
   /** Human readable: the dashboard and view, or the tangram. */
   where: string;
   url: string;
+  /** Cannot be changed from the Studio. */
+  fixed?: boolean;
+  /** The old name it uses, if it does. */
+  as?: string;
 }
 
 /** A card, badge or section of ours on a dashboard. */
@@ -43,7 +50,7 @@ export function rootsOf(dashboards: readonly Dashboard[]): Root[] {
       for (const child of Object.values(value)) visit(child, place);
     }
   };
-  for (const { title, url, config } of dashboards) {
+  for (const { title, url, config, fixed } of dashboards) {
     if (!isNode(config)) continue;
     const views = Array.isArray(config.views) ? config.views : [];
     views.forEach((view: unknown, index) => {
@@ -52,6 +59,7 @@ export function rootsOf(dashboards: readonly Dashboard[]): Root[] {
       visit(view, {
         where: `${title} › ${String(name as string)}`,
         url: `${url}/${String((view.path as string | undefined) ?? index)}`,
+        ...(fixed && { fixed }),
       });
     });
   }
@@ -80,16 +88,38 @@ const renderOf = (tangrams: Tangrams, id: string): unknown => {
   return isNode(definition) ? definition.render : undefined;
 };
 
-/** The places that name this tangram, one for each time. */
+/** Every name that is in use, old ones included. */
+export const namesIn = (tangrams: Tangrams): string[] => [
+  ...Object.keys(tangrams),
+  ...Object.keys(tangrams[ALIASES] ?? {}),
+];
+
+/** The names a tangram is known by: its id, and old ones that still work. */
+export const namesOf = (id: string, tangrams: Tangrams): string[] => [
+  id,
+  ...Object.entries(tangrams[ALIASES] ?? {})
+    .filter(([, target]) => target === id)
+    .map(([old]) => old),
+];
+
+/** The places that name this tangram, one for each time and name. */
 export function usagesOf(id: string, roots: readonly Root[], tangrams: Tangrams): Usage[] {
-  return [
-    ...roots
-      .filter(({ config }) => mentions(config).has(id))
-      .map(({ where, url }) => ({ where, url })),
-    ...Object.keys(tangrams)
-      .filter((other) => other !== id && mentions(renderOf(tangrams, other)).has(id))
-      .map((other) => ({ where: `Tangram ${other}`, url: `/tangram-studio/${other}` })),
-  ];
+  return namesOf(id, tangrams).flatMap((name) => {
+    const as = name === id ? {} : { as: name };
+    return [
+      ...roots
+        .filter(({ config }) => mentions(config).has(name))
+        .map(({ where, url, fixed }) => ({ where, url, ...(fixed && { fixed }), ...as })),
+      ...Object.keys(tangrams)
+        .filter((other) => other !== id && mentions(renderOf(tangrams, other)).has(name))
+        .map((other) => ({
+          where: `Tangram ${other}`,
+          url: `/tangram-studio/${other}`,
+          ...(tangrams[other]!.writable === false && { fixed: true }),
+          ...as,
+        })),
+    ];
+  });
 }
 
 const HA_KEYS = ["grid_options", "layout_options", "view_layout", "visibility", "card_mod"];

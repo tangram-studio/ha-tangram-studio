@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveComponent, resolveInstance, type Tangrams } from "./resolve";
+import { ALIASES, resolveComponent, resolveInstance, type Tangrams } from "./resolve";
 
 const tangrams = (...definitions: Record<string, unknown>[]): Tangrams =>
   Object.fromEntries(
@@ -329,4 +329,25 @@ describe("conditions, templates and sections", () => {
     };
     expect(errors({ tangram: "outer" }, tangrams(outer, roomLight))).toContain("color");
   });
+});
+
+it("finds a renamed tangram by its old name, and cycles through it", () => {
+  const definition = { tangram: "now", level: "card", render: { type: "button", icon: "mdi:a" } };
+  const tangrams: Tangrams = {
+    now: { file: "f", definition },
+    [ALIASES]: { old: "now", gone: "x" },
+  };
+  expect(resolveInstance({ tangram: "old" }, tangrams)).toEqual(
+    resolveInstance({ tangram: "now" }, tangrams),
+  );
+  expect(resolveInstance({ tangram: "gone" }, tangrams).ok).toBe(false);
+  const loop: Tangrams = {
+    a: {
+      file: "f",
+      definition: { tangram: "a", level: "card", render: { type: "tangram", tangram: "old" } },
+    },
+    [ALIASES]: { old: "a" },
+  };
+  const result = resolveInstance({ tangram: "a" }, loop);
+  expect(!result.ok && result.errors[0]).toContain("cycle");
 });

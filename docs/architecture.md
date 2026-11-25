@@ -98,10 +98,18 @@ same way, at once. The registry marks each tangram's origin (`file` or `studio`)
   Studio tangram has a revision that changes with each save; an edit of an outdated revision is
   refused, so two editors cannot overwrite each other.
 - **A file wins** when both define an id. The Studio's copy is reported and kept, not lost.
-- **Files are only read.** The Studio opens them for trying things out; *Duplicate* keeps the result.
-  Writing back to files as exact text (decided, section 7) is still to come.
-- **The id cannot be changed** after creation; duplicating makes another one.
-- Removing the integration leaves the store, so reinstalling brings the tangrams back.
+- **Files can be edited too**, by admins: existing `.yaml` files in the folder only, never outside it,
+  and not when they use tags such as `!include` or are links. A save is refused when the file on disk
+  is not the one that was opened, or when its text does not say what the editor showed.
+- **The id can be changed.** The old one becomes an alias, so nothing breaks. The Studio lists the
+  places that use it, split into those it can change and those kept in YAML, and changes the former
+  only if asked to. Aliases are installation state, in their own store (`tangram_studio.aliases`), so
+  freeing one never touches a file. An old id stays reserved while anything uses it, and is dropped
+  once nothing does: checked 5 minutes after a rename, a dashboard change or startup, hourly while any
+  remain, and at once when someone wants the name. Nothing is dropped while a dashboard or file can't
+  be read.
+- Removing the integration keeps the Studio's tangrams, so reinstalling brings them back. An option
+  of the integration (off by default) deletes them instead.
 
 ### 4.2 Format
 
@@ -260,9 +268,10 @@ for it. **Admin-only** (decided), since it can run real actions.
 - **Sizes and themes:** preview in the sections grid at each column span and in masonry, in every
   installed theme, light and dark.
 - **Live editing:** a YAML editor with schema validation and live preview. Saving a YAML tangram
-  writes the editor's exact text back to its file after validation, so comments and layout survive;
-  the file is never parsed and re-serialised (decided). *Studio tangrams are edited now (below);
-  files not yet.*
+  writes the editor's exact text back to its file after validation, so comments and layout survive
+  (decided). Edits made in the form are put into that text with the `yaml` package: a changed value is
+  replaced in place; adding or removing parts lays the file out again, which keeps its comments but
+  may change its spacing. Every save of a file shows the text diff first.
 - **Inspection:** instances of each blueprint, found by reading dashboard configurations over
   websocket (`lovelace/dashboards/list`, `lovelace/config`), and which settings come from the
   definition versus the instance. Verified 2026-11-25: YAML-mode
@@ -350,5 +359,9 @@ always explained as a component blueprint; the Studio is admin-only; installatio
 Settings; the tooling in 8.1; the Studio saves edits back to YAML tangram files as exact text (7).
 
 Decided by Ido, 2026-11-25: UI-managed tangrams come early, starting from a working first version.
+
+Also decided then: files are edited both as text and through the form, with the diff shown before
+saving; renaming keeps the old id as an alias until nothing uses it; removing the integration keeps
+the Studio's tangrams unless the user chose otherwise (4.1).
 
 Open: the shape of that first version (4.1 and 7), until Ido has reviewed it.

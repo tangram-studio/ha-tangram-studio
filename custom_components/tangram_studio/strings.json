@@ -10,6 +10,19 @@
       "single_instance_allowed": "Tangram Studio is already set up."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tangram Studio",
+        "data": {
+          "delete_tangrams": "Delete the Studio's tangrams when the integration is removed"
+        },
+        "data_description": {
+          "delete_tangrams": "Off: they are kept, and come back when you install Tangram Studio again. Tangram files are never deleted."
+        }
+      }
+    }
+  },
   "services": {
     "reload": {
       "name": "Reload tangrams",
