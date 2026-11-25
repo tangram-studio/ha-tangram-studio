@@ -1,9 +1,13 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
+import { isNode } from "../schema/check";
 import { messageOf, saveTangram } from "../studio/backend";
 import { expose, slug, type Draft } from "../studio/draft";
+import { optionGroups } from "./component-form";
+import "./conditions-editor";
 import { buttonForm, labelFor, withTemplates, type Field } from "./forms";
 import { buttonFromForm, buttonToForm, clean } from "./lines";
+import { MENU_ENTRIES } from "./menu-editor";
 
 type Config = Record<string, unknown>;
 
@@ -11,6 +15,17 @@ type Config = Record<string, unknown>;
 const PLACE = ["grid_options", "layout_options", "view_layout", "visibility", "card_mod"];
 
 const BLOCKS = ["style", "slider", "menu", "stepper"];
+
+/** Without what has an editor of its own. */
+const elsewhere = (fields: Field[]): Field[] =>
+  fields.map((field) => {
+    if (!field.schema) return field;
+    const entries = MENU_ENTRIES as readonly string[];
+    const schema = field.schema.filter(
+      ({ name }) => name !== "when" && !(field.name === "menu" && entries.includes(name)),
+    );
+    return { ...field, schema };
+  });
 
 /** A button card as a tangram, with its entity as a parameter, and what this card gives it. */
 export function tangramFrom(config: Config, id: string): { draft: Draft; params: Config } {
@@ -72,6 +87,13 @@ class TangramButtonEditor extends LitElement {
       flex: 1;
       min-width: 120px;
     }
+    details {
+      margin-top: 16px;
+    }
+    summary {
+      min-height: 36px;
+      cursor: pointer;
+    }
     p {
       margin: 8px 0 0;
       color: var(--secondary-text-color);
@@ -89,16 +111,44 @@ class TangramButtonEditor extends LitElement {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
     const data = buttonToForm(config);
+    const entity = typeof config.entity === "string" ? config.entity : undefined;
     return html`<ha-form
         .hass=${hass}
         .data=${data}
-        .schema=${withTemplates(
-          buttonForm(typeof config.entity === "string" ? config.entity : undefined),
-          data,
-        )}
+        .schema=${withTemplates(elsewhere(buttonForm(entity)), data)}
         .computeLabel=${(field: Field) => field.title ?? labelFor(field.name)}
         @value-changed=${this.changed}
       ></ha-form>
+      <details>
+        <summary>Options that change with conditions</summary>
+        <tgs-when-editor
+          .hass=${hass}
+          .value=${config.when}
+          .entity=${entity}
+          .node=${{ ...config, type: "button" }}
+          .groups=${optionGroups("button", entity)}
+          @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+            event.stopPropagation();
+            this.put("when", event.detail.value);
+          }}
+        ></tgs-when-editor>
+      </details>
+      ${
+        isNode(config.menu) && config.menu.enabled !== false
+          ? html`<details>
+              <summary>Menu entries</summary>
+              <tgs-menu-editor
+                .hass=${hass}
+                .value=${config.menu}
+                .entity=${entity}
+                @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+                  event.stopPropagation();
+                  this.put("menu", event.detail.value);
+                }}
+              ></tgs-menu-editor>
+            </details>`
+          : nothing
+      }
       ${hass.user?.is_admin ? this.make() : nothing}`;
   }
 
@@ -144,6 +194,12 @@ class TangramButtonEditor extends LitElement {
     event.stopPropagation();
     this.save(buttonFromForm(event.detail.value));
   };
+
+  private put(key: string, value: unknown): void {
+    const config: Config = { ...this.config, [key]: value };
+    if (value == null || (Array.isArray(value) && value.length === 0)) delete config[key];
+    this.save(config);
+  }
 
   private save(config: Config): void {
     this.config = config;

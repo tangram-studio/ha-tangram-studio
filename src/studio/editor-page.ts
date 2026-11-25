@@ -9,6 +9,7 @@ import {
   withField,
   type OptionGroup,
 } from "../editor/component-form";
+import "../editor/conditions-editor";
 import { withDefaults } from "../editor/defaults";
 import {
   BLOCK_FORM,
@@ -19,6 +20,8 @@ import {
   withTemplates,
   type Field,
 } from "../editor/forms";
+import type { Links } from "../editor/form-element";
+import { MENU_ENTRIES } from "../editor/menu-editor";
 import type { Hass } from "../ha/types";
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, issues } from "../schema/components";
@@ -39,7 +42,7 @@ import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
 import { givenIn } from "./list-page";
 import "./preview";
-import { iconButton, ui } from "./ui";
+import { iconButton, linkStyles, ui } from "./ui";
 import { breaks, namesIn, namesOf, rootsOf, usagesOf, type Root, type Usage } from "./usage";
 import { diffLines, parseText, patchText } from "./yaml-text";
 
@@ -140,6 +143,7 @@ class EditorPage extends LitElement {
 
   static override styles = [
     ui,
+    linkStyles,
     css`
       :host {
         display: flex;
@@ -280,60 +284,6 @@ class EditorPage extends LitElement {
       .samples {
         max-width: 760px;
         margin: 16px auto 0;
-      }
-      .option {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin: 8px 0;
-      }
-      .option > ha-form,
-      .option > .bound {
-        flex: 1;
-        min-width: 0;
-      }
-      .bound {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 48px;
-        padding: 6px 12px;
-        border-radius: 8px;
-        border: 1px solid color-mix(in srgb, var(--primary-color) 50%, transparent);
-        background: color-mix(in srgb, var(--primary-color) 10%, transparent);
-        overflow-wrap: anywhere;
-      }
-      .link {
-        position: relative;
-        flex: none;
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
-        display: grid;
-        place-items: center;
-        color: var(--secondary-text-color);
-      }
-      .link.on {
-        color: var(--primary-color);
-      }
-      .link:hover,
-      .link:focus-within {
-        background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
-      }
-      .link:focus-within {
-        outline: 2px solid var(--primary-color);
-      }
-      .link ha-icon {
-        --mdc-icon-size: 18px;
-        pointer-events: none;
-      }
-      .link select {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        opacity: 0;
-        cursor: pointer;
       }
       details {
         border-top: 1px solid var(--divider-color);
@@ -1272,12 +1222,13 @@ ${lines.map((line) =>
     const toggled = block !== undefined && group.fields.some((field) => isPseudo(field, block));
     const off = toggled && !isNode(holder);
     const fields = off ? group.fields.filter((field) => isPseudo(field, block)) : group.fields;
-    if (open) return html`${fields.map((field) => this.option(path, node, field, block))}`;
-    return this.fold(
-      group.title,
-      summary,
-      () => html`${fields.map((field) => this.option(path, node, field, block))}`,
-    );
+    const own = block === "menu" ? (MENU_ENTRIES as readonly string[]) : [];
+    const content = () =>
+      html`${fields
+        .filter(({ name }) => !own.includes(name))
+        .map((field) => this.option(path, node, field, block))}
+      ${block === "menu" && !off ? this.menuEntries(path, node) : nothing}`;
+    return open ? content() : this.fold(group.title, summary, content);
   }
 
   /** Drawn only while open: the fields of everything at once would be slow. */
@@ -1297,8 +1248,83 @@ ${lines.map((line) =>
     </details>`;
   }
 
+  /** For the editors of conditions and menus, which are elements of their own. */
+  private readonly links: Links = {
+    link: (at, kind, param) => this.link(at, kind, param),
+    bound: (param, option) => this.bound(param, option),
+    resolve: (value) => this.resolve(value),
+  };
+  private resolve(value: unknown): unknown {
+    const name = d.paramOf(value);
+    if (name !== undefined) return this.sample(name);
+    if (Array.isArray(value)) return value.map((item) => this.resolve(item));
+    if (!isNode(value)) return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]) => [key, this.resolve(child)]),
+    );
+  }
+
+  private menuEntries(path: Path, node: Node) {
+    return html`<tgs-menu-editor
+      .hass=${this.hass}
+      .value=${node.menu}
+      .entity=${this.entityOf(node)}
+      .links=${this.links}
+      .path=${[...path, "menu"]}
+      @value-changed=${(event: Change) => {
+        event.stopPropagation();
+        this.setNode(path, { ...node, menu: event.detail.value }, [...path, "menu"].join("."));
+      }}
+    ></tgs-menu-editor>`;
+  }
+
+  /** The conditions of a component, or the options that they change. */
+  private conditional(path: Path, node: Node, name: "visibility" | "when") {
+    const at = [...path, name];
+    const set = (event: Change) => {
+      event.stopPropagation();
+      const value: unknown = event.detail.value;
+      const empty = value == null || (Array.isArray(value) && value.length === 0);
+      this.setNode(path, d.setAt(node, [name], empty ? undefined : value), at.join("."));
+    };
+    if (name === "when") {
+      const type = String(node.type);
+      return html`<h3>While conditions hold</h3>
+        <tgs-when-editor
+          .hass=${this.hass}
+          .value=${node.when}
+          .entity=${this.entityOf(node)}
+          .links=${this.links}
+          .path=${at}
+          .node=${node}
+          .groups=${optionGroups(type, this.entityOf(node))}
+          @value-changed=${set}
+        ></tgs-when-editor>`;
+    }
+    const param = d.paramOf(node.visibility);
+    return html`<div class="bar">
+        <h3 class="grow">Shown only while</h3>
+        ${this.link(at, { type: "conditions" }, param)}
+      </div>
+      ${
+        param === undefined
+          ? html`<tgs-conditions-editor
+              .hass=${this.hass}
+              .value=${node.visibility}
+              .entity=${this.entityOf(node)}
+              .links=${this.links}
+              .path=${at}
+              @value-changed=${set}
+            ></tgs-conditions-editor>`
+          : this.bound(param, labelFor(name))
+      }`;
+  }
+
   /** One option: its field, and whether a parameter sets it. */
   private option(path: Path, node: Node, field: Field, block: string | undefined) {
+    if (!block && (field.name === "visibility" || field.name === "when")) {
+      return this.conditional(path, node, field.name);
+    }
     const at: Path = block ? [...path, block, field.name] : [...path, field.name];
     const raw = isPseudo(field, block) ? undefined : d.getAt(node, at.slice(path.length));
     const bound = d.paramOf(raw);
@@ -1405,7 +1431,9 @@ ${lines.map((line) =>
           ${
             bound === undefined
               ? this.form(
-                  special ? { name: field.name, selector: { object: {} } } : field,
+                  special
+                    ? { name: field.name, selector: { object: {} } }
+                    : { ...field, conditions: param.type === "conditions" },
                   shown[field.name],
                   (value) => {
                     const empty = value === "" || value === null || value === undefined;
@@ -1627,6 +1655,20 @@ ${lines.map((line) =>
 
   /** One field of Home Assistant's own form. */
   private form(field: Field, value: unknown, set: (value: unknown) => void, helper?: string) {
+    if (field.conditions) {
+      return html`<div class="grow">
+        <h3>${label(field)}</h3>
+        ${helper ? html`<p class="dim">${helper}</p>` : nothing}
+        <tgs-conditions-editor
+          .hass=${this.hass}
+          .value=${value}
+          @value-changed=${(event: Change) => {
+            event.stopPropagation();
+            set(event.detail.value);
+          }}
+        ></tgs-conditions-editor>
+      </div>`;
+    }
     const schema = this.schema(field);
     return html`<ha-form
       .hass=${this.hass}
@@ -1867,6 +1909,12 @@ function fieldsOfParam(param: Node): Field[] {
       },
       { name: "default", selector: { object: {} } },
     );
-  } else fields.push({ name: "default", selector: paramSelector(valid) });
+  } else {
+    fields.push({
+      name: "default",
+      selector: paramSelector(valid),
+      ...(valid.type === "conditions" && { conditions: true }),
+    });
+  }
   return fields;
 }

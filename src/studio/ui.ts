@@ -126,6 +126,64 @@ export const ui = css`
   }
 `;
 
+/** An option, and the parameter that sets it. */
+export const linkStyles = css`
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .option > ha-form,
+  .option > .bound {
+    flex: 1;
+    min-width: 0;
+  }
+  .bound {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--primary-color) 50%, transparent);
+    background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+    overflow-wrap: anywhere;
+  }
+  .link {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: var(--secondary-text-color);
+  }
+  .link.on {
+    color: var(--primary-color);
+  }
+  .link:hover,
+  .link:focus-within {
+    background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+  }
+  .link:focus-within {
+    outline: 2px solid var(--primary-color);
+  }
+  .link ha-icon {
+    --mdc-icon-size: 18px;
+    pointer-events: none;
+  }
+  .link select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+`;
+
 export const iconButton = (
   icon: string,
   label: string,
