@@ -1,0 +1,37 @@
+# A double socket with a child lock. While locked, its buttons need a double tap.
+tangram: socket
+level: card
+params:
+  name: { type: string, required: true }
+  lock: { type: entity, required: true }
+  left: { type: entity, required: true }
+  right: { type: entity, required: true }
+  status: { type: line, default: [last_changed], description: The line under the name. }
+render:
+  type: button
+  entity: { $param: lock }
+  name: { $param: name }
+  icon: mdi:power-socket-uk
+  subtitle: { $param: status }
+  color: disabled
+  tap_action: { action: none }
+  hold_action: { action: none }
+  icon_tap_action: { action: more-info }
+  when:
+    - if:
+        condition: or
+        conditions:
+          - { condition: state, entity: { $param: left }, state: "on" }
+          - { condition: state, entity: { $param: right }, state: "on" }
+      set: { color: amber }
+  sub_buttons:
+    - { type: tangram, tangram: guarded_toggle, params: { switch: { $param: left }, lock: { $param: lock } } }
+    - { type: tangram, tangram: guarded_toggle, params: { switch: { $param: right }, lock: { $param: lock } } }
+    - type: sub_button
+      entity: { $param: lock }
+      icon: mdi:lock
+      color: disabled
+      tap_action: { action: toggle }
+      when:
+        - if: { condition: state, state: "on" }
+          set: { color: red, tint: true }

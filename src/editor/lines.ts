@@ -35,7 +35,8 @@ const isSubButton = (item: unknown): item is Config =>
 export const subButtonsToForm = (items: unknown): unknown[] =>
   (Array.isArray(items) ? items : []).map((item) => {
     if (!isSubButton(item)) return item;
-    const { show_icon, ...row } = item;
+    const { show_icon, show_background, ...row } = item;
+    if (show_background === false) row.hide_background = true;
     // Unset means shown, so the form asks the opposite, whose unset state is off.
     if (show_icon === false) row.hide_icon = true;
     if ("content" in item) row.content = toRows(item.content);
@@ -46,7 +47,10 @@ export const subButtonsFromForm = (items: unknown): unknown[] | undefined => {
   if (!Array.isArray(items) || items.length === 0) return undefined;
   return items.map((item) => {
     if (!isSubButton(item)) return item;
-    const { hide_icon, ...result } = clean(item);
+    const { hide_icon, hide_background, ...result } = clean(item);
+    if (hide_background === true) result.show_background = false;
+    for (const key of ["visibility", "when"]) if (isEmpty(result[key])) delete result[key];
+    if (isConfig(result.menu)) result.menu = clean(result.menu);
     if (hide_icon === true) result.show_icon = false;
     if (Array.isArray(result.content)) result.content = fromRows(result.content);
     if (result.content === undefined) delete result.content;
@@ -55,6 +59,9 @@ export const subButtonsFromForm = (items: unknown): unknown[] | undefined => {
   });
 };
 
+const isEmpty = (value: unknown): boolean =>
+  typeof value === "object" && value !== null && Object.keys(value).length === 0;
+
 /** Forms leave cleared fields behind as empty values; an absent key is what they mean. */
 export function clean(config: Config): Config {
   return Object.fromEntries(
@@ -62,8 +69,23 @@ export function clean(config: Config): Config {
   );
 }
 
+const blockToForm = (block: unknown): Config => ({
+  ...(isConfig(block) ? block : {}),
+  enabled: isConfig(block) ? (block.enabled ?? true) : false,
+});
+
+/** A block that is off but has options keeps them; one that is off and empty goes. */
+function blockFromForm(form: unknown, on: string[]): Config | undefined {
+  const { enabled, ...block } = clean(isConfig(form) ? form : {});
+  for (const key of on) if (block[key] === true) delete block[key];
+  for (const key of Object.keys(block)) if (isEmpty(block[key])) delete block[key];
+  if (enabled) return isConfig(enabled) ? { enabled, ...block } : block;
+  return Object.keys(block).length ? { enabled: false, ...block } : undefined;
+}
+
 export function buttonToForm(config: Config): Config {
-  const { title, subtitle, slider, sub_buttons, bottom_sub_buttons, ...rest } = config;
+  const { title, subtitle, slider, menu, stepper, sub_buttons, bottom_sub_buttons, ...rest } =
+    config;
   return {
     ...rest,
     show_icon: config.show_icon ?? true,
@@ -73,8 +95,10 @@ export function buttonToForm(config: Config): Config {
     slider: {
       haptic: true,
       ...(isConfig(slider) ? slider : {}),
-      enabled: isConfig(slider) && slider.enabled !== false,
+      enabled: isConfig(slider) ? (slider.enabled ?? true) : false,
     },
+    menu: { show_arrow: true, ...blockToForm(menu) },
+    stepper: { haptic: true, show_value: true, ...blockToForm(stepper) },
     sub_buttons: subButtonsToForm(sub_buttons),
     bottom_sub_buttons: subButtonsToForm(bottom_sub_buttons),
   };
@@ -91,10 +115,10 @@ export function buttonFromForm(form: Config): Config {
   result.sub_buttons = subButtonsFromForm(form.sub_buttons);
   result.bottom_sub_buttons = subButtonsFromForm(form.bottom_sub_buttons);
 
-  const { enabled, ...slider } = clean(isConfig(form.slider) ? form.slider : {});
-  if (slider.haptic === true) delete slider.haptic;
-  if (enabled) result.slider = slider;
-  else result.slider = Object.keys(slider).length ? { enabled: false, ...slider } : undefined;
+  result.slider = blockFromForm(form.slider, ["haptic"]);
+  result.menu = blockFromForm(form.menu, ["show_arrow"]);
+  result.stepper = blockFromForm(form.stepper, ["haptic", "show_value"]);
+  if (isEmpty(result.when)) delete result.when;
 
   const style = clean(isConfig(form.style) ? form.style : {});
   result.style = Object.keys(style).length ? style : undefined;

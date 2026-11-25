@@ -1,0 +1,24 @@
+# The card follows one entity and opens another; its icon colour follows the program.
+tangram: appliance
+level: card
+params:
+  running: { type: entity, required: true }
+  program: { type: entity, required: true }
+  name: { type: string }
+  icon: { type: icon }
+render:
+  type: button
+  entity: { $param: running }
+  name: { $param: name }
+  icon: { $param: icon }
+  subtitle: { template: "{{ 'Running' if is_state(entity, 'on') else 'Ready' }}" }
+  color: disabled
+  tap_action: { action: more-info, entity: { $param: program } }
+  icon_tap_action: { action: toggle }
+  when:
+    - if: { condition: state, entity: { $param: program }, state: Washing }
+      set: { color: green }
+    - if: { condition: state, entity: { $param: program }, state: Error }
+      set: { color: red, subtitle: { text: Error } }
+    - if: { condition: not, conditions: [{ condition: available, entity: { $param: program } }] }
+      set: { color: disabled }

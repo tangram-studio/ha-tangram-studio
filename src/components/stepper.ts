@@ -1,0 +1,151 @@
+import { css, html, nothing, type PropertyValues } from "lit";
+import type { StepperConfig } from "../schema/components";
+import { Part, shared } from "./base";
+import { formatValue, sliderModel, snap, type SliderModel } from "./slider-model";
+import { entityName } from "./text";
+
+const SETTLE_MS = 3000;
+
+export type StepperPartConfig = Omit<StepperConfig, "type">;
+
+/** Minus, the value, plus. Quick presses add up and are sent once. */
+export class TangramStepper extends Part<StepperPartConfig> {
+  static override properties = { ...Part.properties, pending: { state: true } };
+  declare pending: number | undefined;
+  private timer = 0;
+  /** Presses are still being collected. */
+  private sending = false;
+
+  static override styles = [
+    shared,
+    css`
+      :host {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        border-radius: var(--tangram-sub-button-radius, 18px);
+        background: var(--tgs-surface);
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--tangram-sub-button-radius, 18px);
+        background: none;
+        color: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+        --mdc-icon-size: 18px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      output {
+        min-width: 44px;
+        font-size: 13px;
+        font-weight: 500;
+        text-align: center;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+    `,
+  ];
+
+  private model(): SliderModel | undefined {
+    const entity = this.hass.states[this.now.entity];
+    const temperatureUnit = this.hass.config?.unit_system?.temperature;
+    return entity && sliderModel(entity, { ...this.now, temperatureUnit });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    // A value that was already shown as set must not be lost by leaving the page.
+    if (this.sending && this.pending !== undefined) this.send(this.pending);
+    this.sending = false;
+    window.clearTimeout(this.timer);
+    this.timer = 0;
+    this.pending = undefined;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (!this.hass || !this.now || this.pending === undefined || this.sending) return;
+    const model = this.model();
+    if (model && !model.unset && Math.abs(model.value - this.pending) < model.step / 2) {
+      window.clearTimeout(this.timer);
+      this.timer = 0;
+      this.pending = undefined;
+    }
+  }
+
+  override render() {
+    if (!this.hass || !this.now) return nothing;
+    const model = this.model();
+    if (!model) return nothing;
+    const { now } = this;
+    const value = this.pending ?? model.value;
+    const unset = model.unset === true && this.pending === undefined;
+    const label = unset ? "–" : formatValue(model, value, this.hass.locale?.language);
+    const name = entityName(this.hass, now.entity, now.name);
+    const can = model.write !== undefined && now.disabled !== true;
+    return html`<button
+        aria-label="Decrease ${name}"
+        ?disabled=${!can || value <= model.min}
+        @click=${() => this.change(-1)}
+      >
+        <ha-icon .icon=${now.icon_minus ?? "mdi:minus"}></ha-icon>
+      </button>
+      ${now.show_value === false ? nothing : html`<output aria-label=${name}>${label}</output>`}
+      <button
+        aria-label="Increase ${name}"
+        ?disabled=${!can || value >= model.max}
+        @click=${() => this.change(1)}
+      >
+        <ha-icon .icon=${now.icon_plus ?? "mdi:plus"}></ha-icon>
+      </button>`;
+  }
+
+  private change(direction: 1 | -1): void {
+    const model = this.model();
+    if (!model?.write) return;
+    const value = this.pending ?? model.value;
+    // From a value between two steps, the first press goes to the next step, not past it.
+    const steps = (value - model.min) / model.step;
+    const next = direction > 0 ? Math.floor(steps + 1e-6) + 1 : Math.ceil(steps - 1e-6) - 1;
+    this.pending = snap(
+      model,
+      Math.min(model.max, Math.max(model.min, model.min + next * model.step)),
+    );
+    if (this.now.haptic !== false) {
+      this.dispatchEvent(
+        new CustomEvent("haptic", { bubbles: true, composed: true, detail: "selection" }),
+      );
+    }
+    window.clearTimeout(this.timer);
+    this.sending = true;
+    this.timer = window.setTimeout(() => {
+      this.sending = false;
+      if (this.pending === undefined) return;
+      this.send(this.pending);
+      // If the entity doesn't follow, fall back to what it reports.
+      this.timer = window.setTimeout(() => {
+        this.timer = 0;
+        this.pending = undefined;
+      }, SETTLE_MS);
+    }, this.now.delay ?? 600);
+  }
+
+  private send(value: number): void {
+    const call = this.model()?.write?.(value);
+    if (!call) return;
+    this.hass.callService(call.domain, call.service, call.data).catch(() => {
+      this.pending = undefined;
+    });
+  }
+}
+customElements.define("tgs-stepper", TangramStepper);

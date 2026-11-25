@@ -1,4 +1,6 @@
 import { ALL_CONTROLS, controlsOf } from "../schema/controls";
+import { MENU_LISTS, menusOf } from "../schema/menus";
+import { isTemplate } from "../schema/check";
 import { PLAIN_KINDS, VALUE_KINDS } from "./lines";
 import type { Definition, Param } from "../schema/tangram";
 
@@ -46,7 +48,12 @@ export const STYLE_FORM: Field[] = [
   ),
   color("background"),
   color("border_color"),
+  color("icon_background"),
   color("slider_color"),
+  {
+    name: "tint_opacity",
+    selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
+  },
   {
     name: "slider_opacity",
     selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
@@ -61,6 +68,7 @@ const sliderSelectors = (domain: string | undefined): Record<string, Record<stri
     activation: choice(["hold", "swipe", "tap"]),
     direction: choice(["right", "left", "up", "down"]),
     show_value: choice(["dragging", "always", "never"]),
+    value_position: choice(["end", "start"]),
     min: { number: { mode: "box", step: "any" } },
     max: { number: { mode: "box", step: "any" } },
     step: { number: { mode: "box", step: "any", min: 0 } },
@@ -76,6 +84,55 @@ const sliderSelectors = (domain: string | undefined): Record<string, Record<stri
 
 export const sliderForm = (domain?: string): Field[] =>
   Object.entries(sliderSelectors(domain)).map(([name, selector]) => ({ name, selector }));
+
+const menuSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => ({
+  enabled: { boolean: {} },
+  list: choice(domain === undefined ? MENU_LISTS : menusOf(domain)),
+  show_arrow: { boolean: {} },
+  // Free-form, so edited as YAML.
+  options: { object: {} },
+  labels: { object: {} },
+  icons: { object: {} },
+  items: { object: {} },
+});
+export const menuForm = (domain?: string): Field[] =>
+  Object.entries(menuSelectors(domain)).map(([name, selector]) => ({ name, selector }));
+
+const stepperSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => ({
+  enabled: { boolean: {} },
+  control: choice(domain === undefined ? ALL_CONTROLS : controlsOf(domain)),
+  position: choice(["row", "bottom"]),
+  min: { number: { mode: "box", step: "any" } },
+  max: { number: { mode: "box", step: "any" } },
+  step: { number: { mode: "box", step: "any", min: 0 } },
+  delay: { number: { mode: "box", min: 0, max: 5000, unit_of_measurement: "ms" } },
+  show_value: { boolean: {} },
+  icon_minus: { icon: {} },
+  icon_plus: { icon: {} },
+  haptic: { boolean: {} },
+});
+export const stepperForm = (domain?: string): Field[] =>
+  Object.entries(stepperSelectors(domain)).map(([name, selector]) => ({ name, selector }));
+
+/**
+ * A field whose value is a template is edited as YAML: the other selectors can't show one.
+ * `data` is what the form shows.
+ */
+export function withTemplates(fields: Field[], data: Record<string, unknown>): Field[] {
+  return fields.map((field) => {
+    if (field.schema) {
+      const inner = field.name && !field.flatten ? data[field.name] : data;
+      return {
+        ...field,
+        schema: withTemplates(
+          field.schema,
+          typeof inner === "object" && inner !== null ? (inner as Record<string, unknown>) : {},
+        ),
+      };
+    }
+    return isTemplate(data[field.name]) ? { ...field, selector: { object: {} } } : field;
+  });
+}
 
 /** A list the user can add to, edit, reorder and remove from. */
 const list = (fields: Record<string, unknown>, label: string, description: string) => ({
@@ -117,6 +174,22 @@ export const SUB_BUTTONS_SELECTOR = list(
     tap_action: { ui_action: {} },
     hold_action: { ui_action: {} },
     double_tap_action: { ui_action: {} },
+    tint: { boolean: {} },
+    background: { ui_color: {} },
+    hide_background: { boolean: {} },
+    disabled: { boolean: {} },
+    menu: {
+      object: {
+        fields: Object.fromEntries(
+          Object.entries(menuSelectors(undefined))
+            .filter(([name]) => name !== "enabled")
+            .map(([name, selector]) => [name, { label: labelFor(name), selector }]),
+        ),
+      },
+    },
+    visibility: { object: {} },
+    hidden: { boolean: {} },
+    when: { object: {} },
   },
   "entity",
   "name",
@@ -131,6 +204,8 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "layout", selector: choice(["horizontal", "vertical"]) },
     { name: "show_icon", selector: { boolean: {} } },
     { name: "picture", selector: { boolean: {} } },
+    { name: "tint", selector: { boolean: {} } },
+    { name: "disabled", selector: { boolean: {} } },
   ),
   section("Text", [
     { name: "title", selector: LINE_SELECTOR },
@@ -147,10 +222,33 @@ export const buttonForm = (entity?: string): Field[] => [
     title: "Slider",
     schema: sliderForm(entity?.split(".")[0]),
   },
+  {
+    name: "menu",
+    type: "expandable",
+    title: "Menu",
+    schema: menuForm(entity?.split(".")[0]),
+  },
+  {
+    name: "stepper",
+    type: "expandable",
+    title: "Plus and minus",
+    schema: stepperForm(entity?.split(".")[0]),
+  },
+  section("Conditions", [
+    { name: "hidden", selector: { boolean: {} } },
+    { name: "when", selector: { object: {} } },
+  ]),
   { name: "style", type: "expandable", title: "Design", schema: STYLE_FORM },
   section(
     "Actions",
-    ["tap_action", "hold_action", "double_tap_action"].map((name) => ({
+    [
+      "tap_action",
+      "hold_action",
+      "double_tap_action",
+      "icon_tap_action",
+      "icon_hold_action",
+      "icon_double_tap_action",
+    ].map((name) => ({
       name,
       selector: { ui_action: {} },
     })),
@@ -162,9 +260,19 @@ export function labelFor(name: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-type BlockParam = Extract<Param, { type: "style" | "slider" }>;
+type BlockParam = Extract<Param, { type: "style" | "slider" | "menu" | "stepper" }>;
 const isBlock = (param: Param): param is BlockParam =>
-  param.type === "style" || param.type === "slider";
+  param.type === "style" ||
+  param.type === "slider" ||
+  param.type === "menu" ||
+  param.type === "stepper";
+
+const BLOCK_FORM: Record<BlockParam["type"], () => Field[]> = {
+  style: () => STYLE_FORM,
+  slider: () => sliderForm(),
+  menu: () => menuForm(),
+  stepper: () => stepperForm(),
+};
 
 function only(fields: Field[], options: readonly string[] | undefined): Field[] {
   if (!options) return fields;
@@ -198,6 +306,9 @@ function selector(param: Exclude<Param, BlockParam>): Record<string, unknown> {
       return { template: {} };
     case "action":
       return { ui_action: {} };
+    case "line":
+    case "conditions":
+      return { object: {} };
     case "enum":
       return { select: { mode: "dropdown", options: param.options } };
   }
@@ -211,7 +322,7 @@ export const paramsForm = (definition: Definition): Field[] =>
           name,
           type: "expandable",
           title: labelFor(name),
-          schema: only(param.type === "style" ? STYLE_FORM : sliderForm(), param.options),
+          schema: only(BLOCK_FORM[param.type](), param.options),
         }
       : { name, required: param.required ?? false, selector: selector(param) },
   );

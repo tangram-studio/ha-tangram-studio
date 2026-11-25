@@ -206,3 +206,127 @@ describe("validation", () => {
     expect(resolveComponent({ ...base, slider: { enabled: false } }, {}).ok).toBe(true);
   });
 });
+
+describe("conditions, templates and sections", () => {
+  const direct = (value: object) => {
+    const result = resolveComponent(value, {});
+    return result.ok ? "" : result.errors.join("\n");
+  };
+  const b = (extra: object) => ({ type: "button", entity: "switch.a", ...extra });
+
+  it("takes a template for any option, also inside blocks and sub-buttons", () => {
+    expect(
+      direct(
+        b({
+          entity: { template: "x" },
+          icon: { template: "x" },
+          disabled: { template: "x" },
+          slider: { step: { template: "x" } },
+          menu: { list: { template: "x" } },
+          sub_buttons: [{ entity: { template: "x" }, color: { template: "x" } }],
+        }),
+      ),
+    ).toBe("");
+    // But nothing that only looks like one.
+    expect(direct(b({ icon: { templat: "x" } }))).not.toBe("");
+    expect(direct(b({ icn: { template: "x" } }))).not.toBe("");
+  });
+
+  it("checks what a condition sets, against everything else the component has", () => {
+    const when = (set: object) => b({ when: [{ if: { condition: "available" }, set }] });
+    expect(direct(when({ color: "red", hidden: true }))).toBe("");
+    expect(direct(when({ colr: "red" }))).toContain("when.0.set");
+    expect(direct(when({ type: "list" }))).toContain("when.0.set.type");
+    expect(
+      direct(
+        b({
+          entity: "light.a",
+          slider: { activation: "tap" },
+          when: [{ if: { condition: "available" }, set: { tap_action: { action: "toggle" } } }],
+        }),
+      ),
+    ).toContain("the slider already uses this press");
+    expect(
+      direct(b({ sub_buttons: [{ when: [{ if: { condition: "available" }, set: { x: 1 } }] }] })),
+    ).toContain("sub_buttons.0.when.0.set");
+  });
+
+  it("knows what a menu can offer", () => {
+    expect(direct(b({ entity: "climate.a", menu: {} }))).toBe("");
+    expect(direct(b({ menu: {} }))).toContain("known: nothing to choose");
+    expect(direct(b({ entity: "climate.a", menu: { list: "source_list" } }))).toContain(
+      "hvac_modes",
+    );
+    expect(direct({ type: "button", menu: {} })).toContain("needs an entity or items");
+  });
+
+  const room = {
+    tangram: "room",
+    level: "section",
+    params: { light: { type: "entity", required: true } },
+    slots: { more: { accepts: "card" } },
+    render: {
+      type: "section",
+      cards: [
+        { type: "ha_card", card: { type: "heading", heading: "Room" } },
+        {
+          type: "tangram",
+          tangram: "room_light",
+          params: { light: { $param: "light" } },
+          visibility: [{ condition: "user", users: ["u"] }],
+          grid_options: { columns: 12 },
+        },
+        { $slot: "more" },
+      ],
+    },
+  };
+
+  it("builds a section from cards, tangrams and any other card", () => {
+    const result = config(
+      {
+        tangram: "room",
+        params: { light: "light.a" },
+        slots: { more: [{ type: "ha_card", card: { type: "picture-glance", entities: [] } }] },
+      },
+      tangrams(room, roomLight),
+    ) as { cards: object[] };
+    expect(result.cards).toHaveLength(3);
+    expect(result.cards[1]).toMatchObject({
+      type: "button",
+      entity: "light.a",
+      visibility: [{ condition: "user", users: ["u"] }],
+      grid_options: { columns: 12 },
+    });
+  });
+
+  it("keeps the levels apart", () => {
+    const wrong = { ...room, tangram: "card_room", level: "card" };
+    expect(
+      errors({ tangram: "card_room", params: { light: "light.a" } }, tangrams(wrong, roomLight)),
+    ).toContain("card tangram cannot render a section");
+    expect(
+      errors(
+        { tangram: "room", params: { light: "light.a" }, slots: { more: [{ type: "row" }] } },
+        tangrams(room, roomLight),
+      ),
+    ).toContain('slot "more" item 1 must be a card');
+  });
+
+  it("passes a template through a parameter", () => {
+    expect(config(light({ name: { template: "{{ 1 }}" } }), tangrams(roomLight))).toMatchObject({
+      name: { template: "{{ 1 }}" },
+    });
+  });
+
+  it("lets a tangram's parts sit on a nested one without opening its options", () => {
+    const outer = {
+      tangram: "outer",
+      level: "section",
+      render: {
+        type: "section",
+        cards: [{ type: "tangram", tangram: "room_light", color: "red" }],
+      },
+    };
+    expect(errors({ tangram: "outer" }, tangrams(outer, roomLight))).toContain("color");
+  });
+});

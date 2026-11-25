@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { actionSchema, sliderOptionsSchema, styleSchema } from "./components";
+import {
+  actionSchema,
+  menuOptionsSchema,
+  sliderOptionsSchema,
+  stepperOptionsSchema,
+  styleSchema,
+  textLineSchema,
+} from "./components";
+import { conditionsSchema } from "./conditions";
 
 // The format of a tangram file. `render` is checked after parameters and slots are filled in,
 // against the component schema, so here it is any mapping.
@@ -42,6 +50,24 @@ export const paramSchema = z.discriminatedUnion("type", [
     ...common,
   }),
   z.strictObject({
+    type: z.literal("menu"),
+    options: z.array(menuOptionsSchema.keyof()).min(1).optional(),
+    default: menuOptionsSchema.optional(),
+    ...common,
+  }),
+  z.strictObject({
+    type: z.literal("stepper"),
+    options: z.array(stepperOptionsSchema.keyof()).min(1).optional(),
+    default: stepperOptionsSchema.optional(),
+    ...common,
+  }),
+  z.strictObject({ type: z.literal("line"), default: textLineSchema.optional(), ...common }),
+  z.strictObject({
+    type: z.literal("conditions"),
+    default: conditionsSchema.optional(),
+    ...common,
+  }),
+  z.strictObject({
     type: z.literal("enum"),
     options: z.array(z.string()).min(1),
     default: z.string().optional(),
@@ -50,7 +76,20 @@ export const paramSchema = z.discriminatedUnion("type", [
 ]);
 
 export const slotSchema = z.strictObject({
-  accepts: z.enum(["icon", "text", "slider", "sub_button", "button"]),
+  accepts: z.enum([
+    "icon",
+    "text",
+    "slider",
+    "sub_button",
+    "button",
+    "stepper",
+    "row",
+    "badge",
+    "list",
+    "ha_card",
+    // Anything that can stand in a section.
+    "card",
+  ]),
   max: z.number().int().positive().optional(),
   required: z.boolean().optional(),
   description: z.string().optional(),
@@ -58,7 +97,7 @@ export const slotSchema = z.strictObject({
 
 export const definitionSchema = z.strictObject({
   tangram: id,
-  level: z.enum(["primitive", "card"]),
+  level: z.enum(["primitive", "card", "section"]),
   description: z.string().optional(),
   params: z.record(id, paramSchema).optional(),
   slots: z.record(id, slotSchema).optional(),
@@ -70,6 +109,9 @@ export const instanceSchema = z.strictObject({
   tangram: z.string(),
   params: z.record(z.string(), z.unknown()).optional(),
   slots: z.record(z.string(), z.array(z.unknown())).optional(),
+  // About this one place, not about the tangram: when it shows here and how wide it is.
+  visibility: conditionsSchema.optional(),
+  grid_options: z.looseObject({}).optional(),
 });
 
 export type Param = z.infer<typeof paramSchema>;

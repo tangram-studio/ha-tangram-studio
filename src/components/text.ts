@@ -40,7 +40,7 @@ export class TangramLine extends Part<TextLineConfig> {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
+        white-space: var(--tgs-wrap, nowrap);
         color: inherit;
       }
     `,
@@ -49,8 +49,8 @@ export class TangramLine extends Part<TextLineConfig> {
   private readonly templates = new TemplateSubscriptions(this);
 
   override render() {
-    if (!this.hass || !this.config) return nothing;
-    const text = items(this.config.line)
+    if (!this.hass || !this.now) return nothing;
+    const text = items(this.now.line)
       .map((item) => this.text(item))
       .filter(Boolean)
       .join(" · ");
@@ -58,16 +58,16 @@ export class TangramLine extends Part<TextLineConfig> {
   }
 
   override updated(): void {
-    if (!this.hass || !this.config) return;
-    const templates = items(this.config.line).flatMap((item) =>
+    if (!this.hass || !this.now) return;
+    const templates = items(this.now.line).flatMap((item) =>
       typeof item === "object" && "template" in item ? [item.template] : [],
     );
-    this.templates.sync(this.hass, templates, this.config.entity);
+    this.templates.sync(this.hass, templates, this.now.entity);
   }
 
   private text(item: TextItem): string {
     const { hass } = this;
-    const { entity, name } = this.config;
+    const { entity, name } = this.now;
     if (item === "name") return entityName(hass, entity, name);
     if (typeof item === "object" && "text" in item) return item.text;
     if (typeof item === "object" && "template" in item) return this.templates.value(item.template);

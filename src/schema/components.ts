@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { conditionSchema, conditionsSchema, type Condition } from "./conditions";
 import { ALL_CONTROLS, controlsOf } from "./controls";
+import { MENU_LISTS, menusOf } from "./menus";
 
 // The configuration of every component. One definition gives validation, types and JSON Schema.
 // Objects are strict everywhere: an unknown key is an error, never silently ignored.
@@ -26,6 +28,35 @@ export const textItemSchema = z.union([
 ]);
 
 export const textLineSchema = z.union([textItemSchema, z.array(textItemSchema)]);
+
+/** Stands in for an entity given by a template while the rest is checked. */
+export const TEMPLATED_ENTITY = "tangram_studio.template";
+
+const common = {
+  /** Shown only while all of these hold. Not access control. */
+  visibility: conditionsSchema.optional(),
+  hidden: z.boolean().optional(),
+  /** Options to change while conditions hold; later entries win. */
+  when: z
+    .array(
+      z.strictObject({
+        if: z.union([conditionSchema, conditionsSchema]),
+        set: z.record(z.string(), z.unknown()),
+      }),
+    )
+    .optional(),
+};
+
+/** Where Home Assistant's grid puts a card; also used inside a section tangram. */
+const placed = {
+  ...common,
+  grid_options: z
+    .looseObject({
+      columns: z.union([z.number().int().min(1), z.literal("full")]).optional(),
+      rows: z.union([z.number().min(1), z.literal("auto")]).optional(),
+    })
+    .optional(),
+};
 
 const iconFields = {
   entity: entityId.optional(),
@@ -56,6 +87,8 @@ const sliderFields = {
   /** Send values while dragging, not only on release. */
   live: z.boolean().optional(),
   show_value: z.enum(["dragging", "always", "never"]).optional(),
+  /** In a button: before its text, or after it. */
+  value_position: z.enum(["start", "end"]).optional(),
   transition: z.number().min(0).optional(),
   haptic: z.boolean().optional(),
   read_only: z.boolean().optional(),
@@ -65,16 +98,59 @@ export const sliderOptionsSchema = z.strictObject({
   ...sliderFields,
 });
 
+const menuFields = {
+  /** The list to offer; the first the entity has if left out. */
+  list: z.enum(MENU_LISTS).optional(),
+  /** Offer only these values, in this order. */
+  options: z.array(z.string()).optional(),
+  labels: z.record(z.string(), z.string()).optional(),
+  icons: z.record(z.string(), iconName).optional(),
+  /** Entries of your own, instead of a list. */
+  items: z
+    .array(z.strictObject({ name: z.string(), icon: iconName.optional(), action: actionSchema }))
+    .min(1)
+    .optional(),
+  show_arrow: z.boolean().optional(),
+};
+export const menuOptionsSchema = z.strictObject({ enabled: z.boolean().optional(), ...menuFields });
+
+const stepperFields = {
+  control: z.enum(ALL_CONTROLS).optional(),
+  min: z.number().optional(),
+  max: z.number().optional(),
+  step: z.number().positive().optional(),
+  show_value: z.boolean().optional(),
+  /** How long to wait after the last press before the value is sent, in milliseconds. */
+  delay: z.number().min(0).max(5000).optional(),
+  icon_minus: iconName.optional(),
+  icon_plus: iconName.optional(),
+  haptic: z.boolean().optional(),
+};
+export const stepperOptionsSchema = z.strictObject({
+  enabled: z.boolean().optional(),
+  position: z.enum(["row", "bottom"]).optional(),
+  ...stepperFields,
+});
+
 type Issues = Pick<z.core.$RefinementCtx, "addIssue">;
 
 function checkSlider(
   entity: string | undefined,
-  slider: z.infer<typeof sliderOptionsSchema>,
+  slider: {
+    control?: string | undefined;
+    min?: number | undefined;
+    max?: number | undefined;
+  },
   ctx: Issues,
   path: string[],
 ): void {
+  if (entity === TEMPLATED_ENTITY) entity = undefined;
   const domain = entity?.split(".")[0] ?? "";
-  if (slider.control && entity && !controlsOf(domain).includes(slider.control)) {
+  if (
+    slider.control &&
+    entity &&
+    !(controlsOf(domain) as readonly string[]).includes(slider.control)
+  ) {
     const known = controlsOf(domain).join(", ") || "nothing to choose";
     ctx.addIssue({
       code: "custom",
@@ -90,13 +166,38 @@ function checkSlider(
 interface WithSlider {
   entity?: string | undefined;
   slider?: z.infer<typeof sliderOptionsSchema> | undefined;
+  menu?: z.infer<typeof menuOptionsSchema> | undefined;
+  stepper?: z.infer<typeof stepperOptionsSchema> | undefined;
   tap_action?: z.infer<typeof actionSchema> | undefined;
   hold_action?: z.infer<typeof actionSchema> | undefined;
   double_tap_action?: z.infer<typeof actionSchema> | undefined;
 }
 
+function checkMenu({ menu, entity }: WithSlider, ctx: Issues): void {
+  if (!menu || menu.enabled === false || menu.items || entity === TEMPLATED_ENTITY) return;
+  if (!entity) {
+    ctx.addIssue({ code: "custom", path: ["menu"], message: "a menu needs an entity or items" });
+    return;
+  }
+  const lists = menusOf(entity.split(".")[0]!);
+  if (lists.length && (!menu.list || lists.includes(menu.list))) return;
+  const known = lists.join(", ") || "nothing to choose";
+  ctx.addIssue({
+    code: "custom",
+    path: ["menu", "list"],
+    message: `a ${entity.split(".")[0]!} menu cannot offer ${menu.list ?? "a list"} (known: ${known})`,
+  });
+}
+
 function checkSliderHost(config: WithSlider, ctx: Issues): void {
-  const { slider, entity } = config;
+  checkMenu(config, ctx);
+  const { slider, entity, stepper } = config;
+  if (stepper && stepper.enabled !== false) {
+    if (!entity) {
+      ctx.addIssue({ code: "custom", path: ["stepper"], message: "a stepper needs an entity" });
+    }
+    checkSlider(entity, stepper, ctx, ["stepper"]);
+  }
   if (!slider || slider.enabled === false) return;
   if (!entity) {
     ctx.addIssue({ code: "custom", path: ["slider"], message: "a slider needs an entity" });
@@ -109,19 +210,29 @@ function checkSliderHost(config: WithSlider, ctx: Issues): void {
     hold: ["hold_action"],
     swipe: [],
   } as const;
+  if (slider.activation === "tap" && config.menu && config.menu.enabled !== false) {
+    ctx.addIssue({ code: "custom", path: ["menu"], message: "the slider already uses this press" });
+  }
   for (const key of taken[slider.activation ?? "hold"]) {
     if (!config[key] || config[key].action === "none") continue;
     ctx.addIssue({ code: "custom", path: [key], message: "the slider already uses this press" });
   }
 }
 
-export const iconSchema = z.strictObject({ type: z.literal("icon"), ...iconFields, ...actions });
+export const iconSchema = z.strictObject({
+  type: z.literal("icon"),
+  ...common,
+  ...iconFields,
+  ...actions,
+});
 
-export const textSchema = z.strictObject({ type: z.literal("text"), ...textFields });
+export const textSchema = z.strictObject({ type: z.literal("text"), ...common, ...textFields });
 
 export const sliderSchema = z
   .strictObject({
     type: z.literal("slider"),
+    ...placed,
+    disabled: z.boolean().optional(),
     entity: entityId,
     name: z.string().optional(),
     color: z.string().optional(),
@@ -129,13 +240,31 @@ export const sliderSchema = z
   })
   .superRefine((config, ctx) => checkSlider(config.entity, config, ctx, []));
 
+export const stepperSchema = z
+  .strictObject({
+    type: z.literal("stepper"),
+    ...common,
+    entity: entityId,
+    name: z.string().optional(),
+    disabled: z.boolean().optional(),
+    ...stepperFields,
+  })
+  .superRefine((config, ctx) => checkSlider(config.entity, config, ctx, []));
+
 const subButtonObject = z.strictObject({
   type: z.literal("sub_button"),
+  ...common,
+  disabled: z.boolean().optional(),
   ...iconFields,
   name: z.string().optional(),
   content: textLineSchema.optional(),
   show_icon: z.boolean().optional(),
   slider: sliderOptionsSchema.optional(),
+  menu: menuOptionsSchema.optional(),
+  /** Colour the background while the entity is on. */
+  tint: z.boolean().optional(),
+  background: z.string().optional(),
+  show_background: z.boolean().optional(),
   ...actions,
 });
 export const subButtonSchema = subButtonObject.superRefine(checkSliderHost);
@@ -159,6 +288,8 @@ export const styleSchema = z.strictObject({
   title_size: pixels.optional(),
   subtitle_size: pixels.optional(),
   sub_button_radius: pixels.optional(),
+  tint_opacity: z.number().min(0).max(100).optional(),
+  icon_background: z.string().optional(),
   slider_color: z.string().optional(),
   slider_opacity: z.number().min(0).max(100).optional(),
 });
@@ -166,6 +297,8 @@ export const styleSchema = z.strictObject({
 export const buttonSchema = z
   .strictObject({
     type: z.literal("button"),
+    ...placed,
+    disabled: z.boolean().optional(),
     entity: entityId.optional(),
     name: z.string().optional(),
     icon: iconName.optional(),
@@ -176,12 +309,88 @@ export const buttonSchema = z
     subtitle: z.union([textLineSchema, z.literal(false)]).optional(),
     layout: z.enum(["horizontal", "vertical"]).optional(),
     slider: sliderOptionsSchema.optional(),
+    menu: menuOptionsSchema.optional(),
+    stepper: stepperOptionsSchema.optional(),
+    /** Colour the whole body while the entity is on. */
+    tint: z.boolean().optional(),
     sub_buttons: z.array(nestedSubButton).optional(),
     style: styleSchema.optional(),
     bottom_sub_buttons: z.array(nestedSubButton).optional(),
     ...actions,
+    /** With any of these, the icon is a button of its own. */
+    icon_tap_action: actionSchema.optional(),
+    icon_hold_action: actionSchema.optional(),
+    icon_double_tap_action: actionSchema.optional(),
   })
   .superRefine(checkSliderHost);
+
+const rowObject = z.strictObject({
+  type: z.literal("row"),
+  ...common,
+  disabled: z.boolean().optional(),
+  ...iconFields,
+  show_icon: z.boolean().optional(),
+  name: z.string().optional(),
+  title: textLineSchema.optional(),
+  secondary: textLineSchema.optional(),
+  value: z.union([textLineSchema, z.literal(false)]).optional(),
+  value_color: z.string().optional(),
+  /** Wrap long text instead of cutting it. */
+  wrap: z.boolean().optional(),
+  sub_buttons: z.array(nestedSubButton).optional(),
+  ...actions,
+});
+export const rowSchema = rowObject;
+
+const nestedRow = rowObject.extend({ type: z.literal("row").default("row") });
+
+export const listSchema = z.strictObject({
+  type: z.literal("list"),
+  ...placed,
+  disabled: z.boolean().optional(),
+  entity: entityId.optional(),
+  name: z.string().optional(),
+  title: textLineSchema.optional(),
+  icon: iconName.optional(),
+  color: z.string().optional(),
+  rows: z.array(nestedRow),
+  style: styleSchema.optional(),
+});
+
+export const badgeSchema = z.strictObject({
+  type: z.literal("badge"),
+  ...common,
+  disabled: z.boolean().optional(),
+  ...iconFields,
+  show_icon: z.boolean().optional(),
+  name: z.string().optional(),
+  /** A small line above the content. */
+  label: textLineSchema.optional(),
+  content: z.union([textLineSchema, z.literal(false)]).optional(),
+  background: z.string().optional(),
+  tint: z.boolean().optional(),
+  ...actions,
+});
+
+/** Any other card, Home Assistant's own or a custom one, passed on as it is. */
+export const haCardSchema = z.strictObject({
+  type: z.literal("ha_card"),
+  ...placed,
+  card: z.looseObject({ type: z.string() }),
+});
+
+const sectionCard = z.discriminatedUnion("type", [
+  buttonSchema,
+  sliderSchema,
+  listSchema,
+  haCardSchema,
+]);
+
+export const sectionSchema = z.strictObject({
+  type: z.literal("section"),
+  ...common,
+  cards: z.array(sectionCard),
+});
 
 export const componentSchema = z.discriminatedUnion("type", [
   iconSchema,
@@ -189,7 +398,23 @@ export const componentSchema = z.discriminatedUnion("type", [
   sliderSchema,
   subButtonSchema,
   buttonSchema,
+  stepperSchema,
+  rowSchema,
+  listSchema,
+  badgeSchema,
+  haCardSchema,
+  sectionSchema,
 ]);
+
+/** What `{ template: ... }` stands for while it is not yet a value. */
+export interface Template {
+  template: string;
+}
+
+export interface When {
+  if: Condition | Condition[];
+  set: Record<string, unknown>;
+}
 
 export type Action = z.infer<typeof actionSchema>;
 export type TextItem = z.infer<typeof textItemSchema>;
@@ -201,6 +426,14 @@ export type SubButtonConfig = z.infer<typeof subButtonSchema>;
 export type ButtonConfig = z.infer<typeof buttonSchema>;
 export type SliderOptions = z.infer<typeof sliderOptionsSchema>;
 export type StyleConfig = z.infer<typeof styleSchema>;
+export type StepperConfig = z.infer<typeof stepperSchema>;
+export type RowConfig = z.infer<typeof rowSchema>;
+export type ListConfig = z.infer<typeof listSchema>;
+export type BadgeConfig = z.infer<typeof badgeSchema>;
+export type HaCardConfig = z.infer<typeof haCardSchema>;
+export type SectionConfig = z.infer<typeof sectionSchema>;
+export type MenuOptions = z.infer<typeof menuOptionsSchema>;
+export type StepperOptions = z.infer<typeof stepperOptionsSchema>;
 export type ComponentConfig = z.infer<typeof componentSchema>;
 export type ComponentType = ComponentConfig["type"];
 
@@ -212,7 +445,27 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   text: "primitive",
   slider: "primitive",
   sub_button: "primitive",
+  stepper: "primitive",
+  row: "primitive",
+  badge: "primitive",
   button: "card",
+  list: "card",
+  ha_card: "card",
+  section: "section",
+};
+
+export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
+  icon: iconSchema,
+  text: textSchema,
+  slider: sliderSchema,
+  sub_button: subButtonSchema,
+  button: buttonSchema,
+  stepper: stepperSchema,
+  row: rowSchema,
+  list: listSchema,
+  badge: badgeSchema,
+  ha_card: haCardSchema,
+  section: sectionSchema,
 };
 
 /** One readable line per problem, each naming the path it is about. */

@@ -1,0 +1,196 @@
+import { z } from "zod";
+import {
+  COMPONENT_SCHEMA,
+  TEMPLATED_ENTITY,
+  componentSchema,
+  issues,
+  type ComponentType,
+  type Template,
+} from "./components";
+
+// Almost any option may be `{ template: ... }` instead of a value. The schema describes the values,
+// so a component is checked with its templates taken out, and the values they give are checked when
+// they arrive (src/components/dynamic.ts).
+
+export type Node = Record<string, unknown>;
+export const isNode = (value: unknown): value is Node =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+export const isTemplate = (value: unknown): value is Template =>
+  isNode(value) && typeof value.template === "string" && Object.keys(value).length === 1;
+
+/** Text lines have template items of their own. */
+const LINES = new Set(["title", "subtitle", "content", "secondary", "value", "label", "line"]);
+/** Components inside a component; each computes its own options. */
+export const CHILDREN: Record<string, ComponentType | undefined> = {
+  sub_buttons: "sub_button",
+  bottom_sub_buttons: "sub_button",
+  rows: "row",
+  cards: undefined,
+};
+/** Options that never hold a template in place of a value. */
+export const isStatic = (key: string): boolean =>
+  LINES.has(key) ||
+  key in CHILDREN ||
+  key === "type" ||
+  key === "card" ||
+  key === "when" ||
+  key === "visibility" ||
+  key === "grid_options";
+
+/** Inside a button, a sub-button need not repeat its type. */
+export function normalize(config: Node): Node {
+  const result: Node = { ...config };
+  for (const [key, type] of Object.entries(CHILDREN)) {
+    const list = result[key];
+    if (!Array.isArray(list)) continue;
+    result[key] = list.map((item: unknown) =>
+      isNode(item) ? normalize(type ? { type, ...item } : item) : item,
+    );
+  }
+  return result;
+}
+
+function strip(value: unknown, key?: string): unknown {
+  if (isTemplate(value)) return key === "entity" ? TEMPLATED_ENTITY : undefined;
+  if (Array.isArray(value)) return value.map((item) => strip(item));
+  if (!isNode(value)) return value;
+  const result: Node = {};
+  for (const [k, child] of Object.entries(value)) {
+    const plain = strip(child, k);
+    if (plain !== undefined) result[k] = plain;
+  }
+  return result;
+}
+
+function stripComponent(config: Node): Node {
+  const result: Node = {};
+  for (const [key, value] of Object.entries(config)) {
+    if (key in CHILDREN && Array.isArray(value)) {
+      result[key] = value.map((item: unknown) => (isNode(item) ? stripComponent(item) : item));
+    } else {
+      const plain = isStatic(key) ? value : strip(value, key);
+      if (plain !== undefined) result[key] = plain;
+    }
+  }
+  return result;
+}
+
+/** Lays options over others: blocks one option at a time, everything else whole. */
+export function overlay(base: Node, over: Node): Node {
+  const result: Node = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    const old = result[key];
+    result[key] =
+      BLOCK_KEYS.has(key) && isNode(value) && isNode(old) && !isTemplate(value) && !isTemplate(old)
+        ? { ...old, ...value }
+        : value;
+  }
+  return result;
+}
+const BLOCK_KEYS = new Set(["style", "slider", "menu", "stepper"]);
+
+/** Every problem of a normalized component, its children and its conditional options. */
+export function checkComponent(config: Node, at = ""): string[] {
+  const parsed = componentSchema.safeParse(stripComponent(config));
+  if (!parsed.success) return issues(parsed.error, at);
+  return [...unknownTemplates(config, at), ...checkWhen(config, at)];
+}
+
+/** Templates under options that don't exist; taking them out hid them from the schema. */
+function unknownTemplates(config: Node, at: string): string[] {
+  const problems: string[] = [];
+  const visit = (value: unknown, path: string[], schema: unknown): void => {
+    const inner = unwrap(schema);
+    if (Array.isArray(value)) {
+      const item = inner instanceof z.ZodArray ? inner.element : undefined;
+      value.forEach((child, index) => visit(child, [...path, String(index)], item));
+    } else if (isNode(value) && !isTemplate(value) && inner instanceof z.ZodObject) {
+      const shape = inner.shape as Node;
+      for (const [key, child] of Object.entries(value)) {
+        const here = [...path, key];
+        if (key in shape) visit(child, here, shape[key]);
+        else if (isTemplate(child) && inner.def.catchall instanceof z.ZodNever) {
+          problems.push(`${[at, ...here].filter(Boolean).join(".")}: there is no such option`);
+        }
+      }
+    }
+  };
+  for (const [key, value] of Object.entries(config)) {
+    if (key in CHILDREN && Array.isArray(value)) {
+      (value as Node[]).forEach((child, index) =>
+        problems.push(
+          ...unknownTemplates(child, [at, key, String(index)].filter(Boolean).join(".")),
+        ),
+      );
+    } else if (!isStatic(key)) {
+      visit({ [key]: value }, [], COMPONENT_SCHEMA[config.type as ComponentType]);
+    }
+  }
+  return problems;
+}
+
+function checkWhen(config: Node, at: string): string[] {
+  const problems: string[] = [];
+  const path = (...parts: (string | number)[]) => [at, ...parts].filter((p) => p !== "").join(".");
+  if (Array.isArray(config.when)) {
+    const { when, ...base } = config;
+    (when as { set: Node }[]).forEach(({ set }, index) => {
+      const where = path("when", index, "set");
+      for (const key of ["type", "when", "visibility", "grid_options"]) {
+        if (key in set) problems.push(`${where}.${key}: cannot be changed by a condition`);
+      }
+      if (problems.length) return;
+      const merged = normalize(overlay(base, set));
+      problems.push(...checkComponent(merged, where));
+    });
+  }
+  for (const key of Object.keys(CHILDREN)) {
+    const list = config[key];
+    if (!Array.isArray(list)) continue;
+    list.forEach((item: Node, index) => problems.push(...checkWhen(item, path(key, index))));
+  }
+  return problems;
+}
+
+function unwrap(schema: unknown): unknown {
+  let inner = schema;
+  while (inner instanceof z.ZodOptional || inner instanceof z.ZodDefault) inner = inner.unwrap();
+  return inner;
+}
+
+/** The schema of one option, or undefined where anything goes. */
+function schemaAt(type: string, path: string[]): z.ZodType | undefined {
+  let schema: unknown = COMPONENT_SCHEMA[type as ComponentType];
+  for (const key of path) {
+    const inner = unwrap(schema);
+    schema = inner instanceof z.ZodObject ? (inner.shape as Node)[key] : undefined;
+    if (!schema) return undefined;
+  }
+  return schema as z.ZodType;
+}
+
+const TRUE = new Set(["true", "on", "yes", "1"]);
+const FALSE = new Set(["false", "off", "no", "0"]);
+
+/** A template gives text, a number or a list, whatever its output looks like. Make it what the option takes. */
+export function coerce(
+  type: string,
+  path: string[],
+  value: unknown,
+): { ok: boolean; value?: unknown } {
+  if (value === null || value === "" || value === "None") return { ok: true };
+  const schema = schemaAt(type, path);
+  if (!schema) return { ok: true, value };
+  const word = String(value).trim().toLowerCase();
+  const candidates = [
+    value,
+    ...(typeof value === "object" ? [] : [String(value)]),
+    ...(TRUE.has(word) ? [true] : FALSE.has(word) ? [false] : []),
+    ...(word !== "" && Number.isFinite(Number(word)) ? [Number(word)] : []),
+  ];
+  for (const candidate of candidates) {
+    if (schema.safeParse(candidate).success) return { ok: true, value: candidate };
+  }
+  return { ok: false };
+}

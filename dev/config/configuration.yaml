@@ -26,6 +26,38 @@ lovelace:
       show_in_sidebar: true
       filename: dashboards/tangram-dev.yaml
 
+# Invented entities with the shapes of a real home: sockets with a child lock, appliances, selects.
+input_boolean:
+  lock_1: { name: Socket 1 lock }
+  gang_1a: { name: Socket 1 left }
+  gang_1b: { name: Socket 1 right }
+  lock_2: { name: Socket 2 lock, initial: true }
+  gang_2a: { name: Socket 2 left }
+  gang_2b: { name: Socket 2 right }
+  lock_3: { name: Socket 3 lock }
+  gang_3a: { name: Socket 3 only }
+  washer_running: { name: Washer running }
+  armed: { name: Alarm armed }
+  in_room: { name: Someone in the room, initial: true }
+  raining: { name: Raining }
+  vent: { name: Vent }
+input_select:
+  program: { name: Washer program, options: [Idle, Washing, Error] }
+  region: { name: Region, options: [Netherlands, Switzerland, Sweden] }
+input_number:
+  battery: { name: Battery, min: 0, max: 100, initial: 35 }
+template:
+  - sensor:
+      - { name: Pool health, unique_id: dev_pool, state: "{{ 'ONLINE' }}" }
+      - { name: Offline sensor, unique_id: dev_gone, state: "1", availability: "{{ false }}" }
+  - switch:
+      - name: Offline switch
+        unique_id: dev_gone_switch
+        availability: "{{ false }}"
+        state: "{{ false }}"
+        turn_on: []
+        turn_off: []
+
 logger:
   default: warning
   logs:

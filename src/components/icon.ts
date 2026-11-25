@@ -26,8 +26,8 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
   ];
 
   override render() {
-    if (!this.hass || !this.config) return nothing;
-    const { entity, icon, color, picture } = this.config;
+    if (!this.hass || !this.now) return nothing;
+    const { entity, icon, color, picture } = this.now;
     const stateObj = entity ? this.hass.states[entity] : undefined;
     const source = picture ? stateObj?.attributes.entity_picture : undefined;
     if (typeof source === "string") return html`<img src=${source} alt="" />`;

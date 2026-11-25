@@ -79,3 +79,94 @@ views:
           - { type: custom:tangram-card, tangram: flexible_light, params: { light: light.bed_light } }
           - { type: custom:tangram-card, tangram: square_light, params: { light: light.bed_light } }
           - { type: custom:tangram-card, tangram: square_light, params: { light: light.bed_light, style: { background: indigo, icon_radius: 8 } } }
+
+  - title: Home
+    path: home-replica
+    type: sections
+    max_columns: 3
+    badges:
+      - type: custom:tangram-badge
+        entity: input_number.battery
+        icon: mdi:battery
+        color: disabled
+        when:
+          - if: { condition: numeric_state, below: 40 }
+            set: { color: red, content: { template: "{{ states(entity) | int }}% left" } }
+      - { type: custom:tangram-badge, entity: input_boolean.raining, icon: "mdi:weather-pouring", content: name, visibility: [{ condition: state, entity: input_boolean.raining, state: "on" }] }
+      - { type: custom:tangram-badge, name: Nothing, icon: { template: "not an icon" } }
+    sections:
+      - type: grid
+        cards:
+          - { type: heading, heading: Sockets }
+          - type: custom:tangram-card
+            tangram: socket
+            params: { name: "Socket #1", lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }
+            grid_options: { columns: 12 }
+          - type: custom:tangram-card
+            tangram: socket
+            params: { name: "Socket #2 with a very long name", lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }
+            grid_options: { columns: 12 }
+          - type: custom:tangram-card
+            tangram: socket_single
+            params: { name: "Socket #3", lock: input_boolean.lock_3, switch: input_boolean.gang_3a }
+            grid_options: { columns: 12 }
+          - { type: heading, heading: Switches and appliances }
+          - type: custom:tangram-card
+            tangram: guarded_switch
+            params: { switch: input_boolean.vent, icon: "mdi:fan", name: Vent }
+            slots:
+              extra:
+                - { entity: sensor.outside_temperature, content: state, show_icon: false }
+            grid_options: { columns: 12 }
+          - type: custom:tangram-card
+            tangram: guarded_switch
+            params: { switch: input_boolean.armed, icon: "mdi:shield-lock", name: Armed }
+            slots:
+              extra:
+                - { entity: input_select.region, menu: {}, show_icon: false }
+            grid_options: { columns: 12 }
+          - type: custom:tangram-card
+            tangram: appliance
+            params: { running: input_boolean.washer_running, program: input_select.program, name: Washer, icon: "mdi:washing-machine" }
+          - { type: custom:tangram-button, entity: input_select.program, menu: {} }
+          - { type: custom:tangram-card, tangram: guarded_switch, params: { switch: switch.offline_switch } }
+          - { type: custom:tangram-card, tangram: guarded_switch, params: { switch: switch.not_there } }
+      - strategy:
+          type: custom:tangram
+          tangram: room
+          params: { name: Living room, light: light.bed_light, climate: climate.hvac }
+          slots:
+            more:
+              - { type: tangram, tangram: curtain, params: { curtain: cover.living_room_window, name: Curtains }, grid_options: { columns: 12 } }
+              - type: button
+                entity: cover.hall_window
+                slider: { activation: swipe }
+                grid_options: { columns: 12 }
+                sub_buttons:
+                  - { entity: input_boolean.raining, icon: "mdi:weather-pouring", visibility: [{ condition: state, state: "on" }] }
+                  - { entity: cover.kitchen_window, icon: "mdi:roller-shade", tint: true, tap_action: { action: toggle } }
+              - { type: ha_card, card: { type: entity, entity: sun.sun } }
+      - type: grid
+        cards:
+          - type: custom:tangram-card
+            tangram: room
+            params:
+              name: Same room, as a card
+              light: light.kitchen_lights
+              climate: climate.heatpump
+              shown_while: [{ condition: state, entity: input_boolean.in_room, state: "on" }]
+          - type: custom:tangram-list
+            title: { text: Readouts }
+            icon: mdi:harddisk
+            grid_options: { columns: 12 }
+            rows:
+              - { type: tangram, tangram: readout, params: { sensor: input_number.battery, name: Battery } }
+              - { type: tangram, tangram: readout, params: { sensor: sensor.offline_sensor, name: Offline } }
+              - { type: tangram, tangram: readout, params: { sensor: sensor.not_there, name: Missing } }
+              - entity: sensor.pool_health
+                name: Pool
+                secondary: { template: "{{ 'All' }} disks fine" }
+                value: { template: "{{ states(entity) | title }}" }
+                icon: { template: "{{ 'mdi:check-circle' if is_state(entity, 'ONLINE') else 'mdi:alert' }}" }
+                color: { template: "{{ 'green' if is_state(entity, 'ONLINE') else 'red' }}" }
+              - { entity: input_boolean.vent, value: false, sub_buttons: [{ entity: input_boolean.vent, icon: "mdi:power", tint: true, tap_action: { action: toggle } }] }

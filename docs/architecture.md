@@ -137,7 +137,8 @@ render:
   only parameters given explicitly.
 - **Parameter types, first set:** `string`, `number` (min/max/step), `boolean`, `entity` (with
   optional domain filter), `icon`, `color`, `action` (HA action config), `template` (Jinja),
-  `enum`, `style` and `slider` (4.3); `list` and `object` are not built. *Proposed; it grows with the components.*
+  `enum`, `line` (text line), `conditions`, and the blocks `style`, `slider`, `menu` and `stepper`
+  (4.3); `list` and `object` are not built. A `{ template: ... }` may be given for a plain value. *Proposed; it grows with the components.*
 
 ### 4.3 Instances on dashboards
 
@@ -145,7 +146,7 @@ render:
 |---|---|---|
 | Primitive | Inside a tangram or card config: `type: tangram`, `tangram: my_icon` | Resolved by the renderer |
 | Card | `type: custom:tangram-card` (a custom element name needs a hyphen), `tangram: room_light`, `params: {...}`, `slots: {...}` | A custom card that resolves from the registry |
-| Section | `strategy: { type: custom:tangram, tangram: living_room, params: {...} }` on a section | A section strategy, so it produces a real HA section |
+| Section | `strategy: { type: custom:tangram, tangram: living_room, params: {...} }` on a section, or `custom:tangram-card` anywhere | A section strategy, so it produces a real HA section; or one card holding a twelve-column grid |
 | Dashboard (staged) | `strategy: { type: custom:tangram, tangram: home }` | A dashboard strategy |
 
 **Design options without CSS:** a button takes a typed `style` block (radius, border, background,
@@ -160,10 +161,11 @@ tangram's author does so (Ido, 2026-11-24).
 The components can also be used directly, without a blueprint: `type: custom:tangram-button`
 with a full configuration.
 
-**Caveat for sections and dashboards:** HA re-runs strategies when the dashboard loads, not when
-our registry changes. Card instances update live; a section-level change shows on the next
-dashboard load unless we find a supported way to trigger regeneration (the strategy API has
-`shouldRegenerate`; *to verify whether it can react to our push*).
+**Sections update live.** Each card of a strategy section resolves the tangram itself, so changes
+inside cards appear at once. Added or removed cards need the section made again: our strategy's
+`shouldRegenerate` reports a newer registry, and HA asks it whenever any entity changes (verified in
+a browser, HA 2026.11), so on an idle instance that part waits for the next state change. HA's own
+cards in a strategy section are placed as they are and change with it.
 
 ### 4.4 Errors and last valid render (R15)
 
@@ -188,7 +190,15 @@ inside blueprints:
 | `text` (title and subtitle) | Primary and secondary info: name, state, attribute, last changed, template | Mushroom `primary_info`/`secondary_info`, Bubble `state_content` |
 | `slider` | Fill-the-box slider for a button, sub-button or alone. Lights (brightness, colour temperature, hue, saturation), covers (position, tilt), valves, fans, volume, climate, water heaters, humidifiers, numbers; other numeric entities read-only. Activation `hold` (default), `swipe` or `tap`; direction, `invert`, `relative`, `live`, range, step, transition, value display | Bubble's slider types and options |
 | `sub_button` | Small buttons in a main and a bottom row, each with its own entity, icon, text and actions | Bubble sub-buttons |
+| `menu` | A dropdown on a button or sub-button: a list the entity has (select options, HVAC modes, presets, sources, effects), or entries of one's own with actions | Bubble's select |
+| `stepper` | Minus, value, plus for anything a slider can set; quick presses are sent once | Bubble's climate buttons |
 | `actions` | Tap, hold, double tap through HA's action handling | Common to all three |
+
+**Icon and body** are separate targets once any `icon_*_action` is set. Any action may name another
+`entity`. `tint` colours a body or sub-button while its entity is on.
+
+**Other components:** `row` and `list` (readouts; card `custom:tangram-list`), `badge`
+(`custom:tangram-badge`), `section`, and `ha_card`, which holds any other dashboard card.
 
 The library's own ready-made cards are themselves blueprints over these primitives wherever
 possible. That tests the blueprint model on real components from day one.
@@ -214,7 +224,14 @@ possible. That tests the blueprint model on real components from day one.
 |---|---|---|
 | Parameter references | Blueprints | `{ $param: x }`, resolved in the browser |
 | Entity state and attributes | Text, icon colour, visibility | Built-in options (`state`, `attribute: brightness`), no templating needed |
-| Jinja | Fields typed `template` only | HA's `render_template` websocket subscription, rendered server-side, same semantics as HA templates |
+| Conditions | `visibility` and `when` on any component | HA's visibility conditions, plus `available`, `template` and `attribute`; evaluated in the browser |
+| Jinja | Text items, and any option as `{ template: ... }`, except `type`, text lines (which have their own), lists of components and `grid_options` (Ido, 2026-11-25) | HA's `render_template` websocket subscription, rendered server-side, same semantics as HA templates |
+
+`when: [{ if, set }]` lays options over the rest while its conditions hold; later entries win. What
+it sets is checked together with the component's other options when the tangram is resolved, one
+entry at a time. A template's result is converted to its option's type; one that doesn't fit is shown
+as an error and the option is left unset. Conditions are presentation, not access control. A
+mapping with the single key `template` always means a computed value, also inside action data.
 
 **No JavaScript templates in the first release** (Bubble Card has them). They are hard to validate,
 hard for AI tools to edit safely, and run arbitrary code in every browser. *Proposed; revisit if

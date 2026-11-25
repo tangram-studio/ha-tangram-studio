@@ -1,0 +1,19 @@
+# A switch that needs a double tap while a lock is on.
+tangram: guarded_toggle
+level: primitive
+params:
+  switch: { type: entity, required: true }
+  lock: { type: entity, required: true }
+  icon: { type: icon, default: mdi:power }
+render:
+  type: sub_button
+  entity: { $param: switch }
+  icon: { $param: icon }
+  tint: true
+  tap_action: { action: toggle }
+  hold_action: { action: more-info }
+  when:
+    - if: { condition: state, entity: { $param: lock }, state_not: "off" }
+      set:
+        tap_action: { action: none }
+        double_tap_action: { action: toggle }

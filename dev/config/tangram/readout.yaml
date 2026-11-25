@@ -1,0 +1,21 @@
+# A row that is grey without data, red when low, and never healthy by default.
+tangram: readout
+level: primitive
+params:
+  sensor: { type: entity, required: true }
+  name: { type: string }
+  icon: { type: icon }
+  low: { type: number, default: 20 }
+  secondary: { type: line, default: last_changed }
+render:
+  type: row
+  entity: { $param: sensor }
+  name: { $param: name }
+  icon: { $param: icon }
+  secondary: { $param: secondary }
+  color: disabled
+  when:
+    - if: { condition: numeric_state, above: { $param: low } }
+      set: { color: green }
+    - if: { condition: numeric_state, below: { $param: low } }
+      set: { color: red, value_color: red }

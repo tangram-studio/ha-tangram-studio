@@ -4,6 +4,14 @@ type Config = Record<string, unknown>;
 // A toggle that is absent means on for these; the form must not show them as off.
 export const SLIDER_ON = { enabled: true, haptic: true };
 
+const BLOCKS = new Set(["style", "slider", "menu", "stepper"]);
+export const STEPPER_ON = { enabled: true, haptic: true, show_value: true };
+const ON: Record<string, Config> = {
+  slider: SLIDER_ON,
+  menu: { enabled: true, show_arrow: true },
+  stepper: STEPPER_ON,
+};
+
 type Params = Record<string, { type: string; default?: unknown }>;
 
 const isConfig = (value: unknown): value is Config =>
@@ -14,9 +22,9 @@ export function withDefaults(declared: Params | undefined, given: Config): Confi
   const shown: Config = { ...given };
   for (const [name, { type, default: value }] of Object.entries(declared ?? {})) {
     const own = given[name];
-    if (type === "style" || type === "slider") {
+    if (BLOCKS.has(type)) {
       shown[name] = {
-        ...(type === "slider" ? SLIDER_ON : {}),
+        ...(ON[type] ?? {}),
         ...(isConfig(value) ? value : {}),
         ...(isConfig(own) ? own : {}),
       };
