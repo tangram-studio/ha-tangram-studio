@@ -24,14 +24,24 @@ import { isNode, isTemplate, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, issues } from "../schema/components";
 import { definitionSchema, paramSchema, slotSchema, type Param } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
-import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
-import { deleteTangram, loadDashboards, messageOf, navigate, saveTangram } from "./backend";
+import { idOf, resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
+import {
+  deleteTangram,
+  loadDashboards,
+  messageOf,
+  navigate,
+  readFile,
+  renameTangram,
+  saveFile,
+  saveTangram,
+} from "./backend";
 import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
 import { givenIn } from "./list-page";
 import "./preview";
 import { iconButton, ui } from "./ui";
-import { breaks, rootsOf, usagesOf, type Root, type Usage } from "./usage";
+import { breaks, namesIn, namesOf, rootsOf, usagesOf, type Root, type Usage } from "./usage";
+import { diffLines, parseText, patchText } from "./yaml-text";
 
 type Change = CustomEvent<{ value: Node }>;
 type Selection =
@@ -86,6 +96,10 @@ class EditorPage extends LitElement {
     busy: { state: true },
     naming: { state: true },
     unfolded: { state: true },
+    text: { state: true },
+    textError: { state: true },
+    review: { state: true },
+    renaming: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -104,6 +118,19 @@ class EditorPage extends LitElement {
 
   /** Titles of the groups of options that are open; they stay so from part to part. */
   declare unfolded: string[];
+
+  /** The text of the file, with the edits made to it as text. */
+  declare text: string | undefined;
+  declare textError: string | undefined;
+  /** What is about to be written to the file. */
+  declare review: string | undefined;
+  declare renaming: { id: string; update: boolean } | undefined;
+  private baseText: string | undefined;
+  /** The last text that said something. */
+  private goodText: string | undefined;
+  private patched: { text: string; draft: Draft; result: string | undefined } | undefined;
+  /** For after the page has moved to another tangram. */
+  private nextMessage: string | undefined;
 
   /** The saved tangram this draft started from. */
   private base: RegistryEntry | undefined;
@@ -205,6 +232,27 @@ class EditorPage extends LitElement {
         margin-inline-start: 14px;
         padding-inline-start: 6px;
         border-inline-start: 1px solid var(--divider-color);
+      }
+      .diff {
+        max-height: 40vh;
+        overflow: auto;
+        margin: 8px 0;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .diff .added {
+        background: color-mix(in srgb, var(--success-color, #43a047) 25%, transparent);
+      }
+      .diff .removed {
+        background: color-mix(in srgb, var(--error-color) 22%, transparent);
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .check input {
+        height: 18px;
       }
       .group {
         display: flex;
@@ -357,7 +405,7 @@ class EditorPage extends LitElement {
   private readonly keyed = (event: KeyboardEvent): void => {
     if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
     event.preventDefault();
-    if (this.editable && this.dirty) void this.save();
+    if (this.editable && this.dirty && !this.textError) void this.save();
   };
 
   // --- the draft -------------------------------------------------------------------------------
@@ -368,10 +416,7 @@ class EditorPage extends LitElement {
     else if (!this.draft && entry) this.start(entry);
     // Changed elsewhere, with nothing of ours to lose.
     else if (entry && this.base && !same(entry, this.base) && !this.busy && !this.dirty) {
-      this.base = entry;
-      this.draft = entry.definition as Draft;
-      this.past = [];
-      this.future = [];
+      this.start(entry);
     }
   }
 
@@ -382,21 +427,42 @@ class EditorPage extends LitElement {
     this.future = [];
     this.samples = {};
     this.selection = { kind: "node", path: [] };
-    this.message = undefined;
+    this.message = this.nextMessage === undefined ? undefined : { text: this.nextMessage };
+    // Not known yet: it starts again when it is.
+    if (entry) this.nextMessage = undefined;
     this.asking = undefined;
     this.naming = undefined;
+    this.review = undefined;
+    this.renaming = undefined;
+    this.text = this.goodText = this.baseText = this.textError = undefined;
     try {
       const kept = JSON.parse(sessionStorage.getItem(draftKey(this.tangram)) ?? "null") as {
         revision?: string;
         draft: Draft;
+        text?: string;
       } | null;
       if (kept && entry && entry.revision === kept.revision && this.draft) {
         this.past = [this.draft];
         this.draft = kept.draft;
+        this.text = this.goodText = kept.text;
         this.message = { text: "Your unsaved changes are still here." };
       }
     } catch {
       // Storage that cannot be read holds no draft.
+    }
+    if (this.inFile && this.base?.writable) void this.loadText();
+  }
+
+  private async loadText(): Promise<void> {
+    const { tangram } = this;
+    try {
+      const { text } = await readFile(this.hass, tangram);
+      if (tangram !== this.tangram) return;
+      this.baseText = text;
+      this.text ??= text;
+      this.goodText ??= text;
+    } catch (error) {
+      this.message = { error: true, text: messageOf(error) };
     }
   }
 
@@ -404,13 +470,18 @@ class EditorPage extends LitElement {
     const { tangrams } = this.snapshot;
     return Object.hasOwn(tangrams, this.tangram) ? tangrams[this.tangram] : undefined;
   }
+  private get inFile(): boolean {
+    return this.base !== undefined && this.base.origin !== "studio";
+  }
   private get editable(): boolean {
-    return this.base?.origin === "studio";
+    return this.base?.origin === "studio" || this.base?.writable === true;
   }
   private get dirty(): boolean {
     return (
       this.draft !== undefined &&
-      JSON.stringify(this.draft) !== JSON.stringify(this.base?.definition)
+      (JSON.stringify(this.draft) !== JSON.stringify(this.base?.definition) ||
+        this.textError !== undefined ||
+        (this.baseText !== undefined && this.fileText !== this.baseText))
     );
   }
 
@@ -423,15 +494,23 @@ class EditorPage extends LitElement {
     }
     this.lastEdit = { key, time: now };
     this.future = [];
+    if (key !== "text") this.dropBrokenText();
     this.put(draft);
+  }
+  /** An edit elsewhere on the page takes the place of text that says nothing. */
+  private dropBrokenText(): void {
+    if (this.textError === undefined) return;
+    this.text = this.goodText;
+    this.textError = undefined;
   }
   private put(draft: Draft): void {
     this.draft = draft;
     this.message = undefined;
     this.asking = undefined;
+    this.review = undefined;
     try {
       if (this.dirty) {
-        const kept = { revision: this.base?.revision, draft };
+        const kept = { revision: this.base?.revision, draft, text: this.goodText };
         sessionStorage.setItem(draftKey(this.tangram), JSON.stringify(kept));
       } else sessionStorage.removeItem(draftKey(this.tangram));
     } catch {
@@ -444,7 +523,41 @@ class EditorPage extends LitElement {
     to.push(this.draft);
     from.pop();
     this.lastEdit = { key: "", time: 0 };
+    this.dropBrokenText();
     this.put(next);
+  }
+
+  private discard(): void {
+    this.text = this.goodText = this.baseText;
+    this.textError = undefined;
+    this.edit(this.base?.definition as Draft);
+    this.put(this.draft!);
+  }
+
+  /** The text of the file saying what the draft says, if it can be made to. */
+  private get fileText(): string | undefined {
+    const { text, draft } = this;
+    if (text === undefined || !draft) return undefined;
+    if (this.patched?.text !== text || this.patched.draft !== draft) {
+      this.patched = { text, draft, result: patchText(text, draft) };
+    }
+    return this.patched.result;
+  }
+
+  private typed(text: string): void {
+    this.text = text;
+    const parsed = parseText(text);
+    if ("error" in parsed) this.textError = parsed.error;
+    else if (parsed.value.tangram !== this.tangram) {
+      this.textError = `The id stays ${this.tangram}; use Rename to change it.`;
+    } else {
+      this.textError = undefined;
+      this.goodText = text;
+      const before = this.draft;
+      this.edit(parsed.value, "text");
+      // Only a comment changed.
+      if (this.draft === before && before) this.put(before);
+    }
   }
 
   private setNode(path: Path, node: unknown, key: string): void {
@@ -526,15 +639,12 @@ class EditorPage extends LitElement {
           ? html`<button
                 class="primary"
                 title="Ctrl+S"
-                ?disabled=${!dirty || busy}
+                ?disabled=${!dirty || busy || this.textError !== undefined}
                 @click=${() => this.save()}
               >
                 Save
               </button>
-              <button
-                ?disabled=${!dirty || busy}
-                @click=${() => this.edit(this.base?.definition as Draft)}
-              >
+              <button ?disabled=${!dirty || busy} @click=${() => this.discard()}>
                 Discard changes
               </button>`
           : nothing
@@ -547,7 +657,7 @@ class EditorPage extends LitElement {
         !this.future.length,
       )}
       <span class="grow dim">
-        ${dirty ? "Not saved" : editable ? "Saved" : `Defined in ${this.base?.file ?? "a file"}`}
+        ${dirty && editable ? "Not saved" : this.inFile ? `In ${this.base?.file ?? "a file"}` : "Saved"}
       </span>
       <button
         @click=${() =>
@@ -555,13 +665,24 @@ class EditorPage extends LitElement {
             what: "copy",
             path: [],
             type: "",
-            id: d.unique(`${this.tangram}_copy`, Object.keys(this.snapshot.tangrams)),
+            id: d.unique(`${this.tangram}_copy`, namesIn(this.snapshot.tangrams)),
           })}
       >
         <ha-icon icon="mdi:content-copy"></ha-icon>Duplicate
       </button>
       ${
         editable
+          ? html`<button
+              ?disabled=${busy || dirty}
+              title=${dirty ? "Save or discard your changes first" : "Give it another id"}
+              @click=${() => (this.renaming = { id: this.tangram, update: false })}
+            >
+              Rename
+            </button>`
+          : nothing
+      }
+      ${
+        editable && !this.inFile
           ? html`<button class="danger" ?disabled=${busy} @click=${() => this.askDelete()}>
               Delete
             </button>`
@@ -577,8 +698,8 @@ class EditorPage extends LitElement {
       this.editable
         ? nothing
         : html`<div class="note">
-            This tangram is defined in <strong>${this.base?.file}</strong>, which the Studio does
-            not change. You can try things out here, and keep them by duplicating it.
+            <strong>${this.base?.file}</strong> uses tags such as !include, or is a link, so the
+            Studio does not change it. You can try things out here, and keep them by duplicating it.
           </div>`
     }
     ${
@@ -639,6 +760,7 @@ class EditorPage extends LitElement {
           </div>`
         : nothing
     }
+    ${this.reviewNote()} ${this.renameNote()}
     ${
       naming
         ? html`<div class="note">
@@ -675,6 +797,116 @@ class EditorPage extends LitElement {
           </div>`
         : nothing
     }`;
+  }
+
+  private reviewNote() {
+    const { review } = this;
+    if (review === undefined) return nothing;
+    const lines = diffLines(this.baseText ?? "", review);
+    return html`<div class="note">
+      <p>This is what changes in <strong>${this.base?.file}</strong>:</p>
+      <pre class="diff">
+${lines.map((line) =>
+          line === "gap"
+            ? html`<span class="dim"> …</span> `
+            : html`<span class=${line.kind}>${MARK[line.kind]}${line.text}</span> `,
+        )}</pre>
+      <div class="bar">
+        <button class="primary" ?disabled=${this.busy} @click=${() => this.store()}>
+          Write the file
+        </button>
+        <button @click=${() => (this.review = undefined)}>Cancel</button>
+      </div>
+    </div>`;
+  }
+
+  private renameNote() {
+    const { renaming, roots } = this;
+    if (!renaming) return nothing;
+    const { tangrams } = this.snapshot;
+    const uses = roots ? usagesOf(this.tangram, roots, tangrams) : [];
+    const open = uses.filter(({ fixed }) => !fixed);
+    const fixed = uses.filter((use) => use.fixed);
+    const list = (places: Usage[]) =>
+      html`<ul>
+        ${places.map(
+          ({ where, url }) => html`<li><a href=${url} target="_blank">${where}</a></li>`,
+        )}
+      </ul>`;
+    return html`<div class="note">
+      <p>
+        The old name keeps working for as long as anything uses it, and is then free again.
+        ${uses.length ? nothing : "Nothing uses this tangram."}
+      </p>
+      ${
+        open.length
+          ? html`<label class="check">
+                <input
+                  type="checkbox"
+                  .checked=${renaming.update}
+                  @change=${(event: Event) => {
+                    const update = (event.target as HTMLInputElement).checked;
+                    this.renaming = { ...renaming, update };
+                  }}
+                />
+                <span>Change these places to the new name too</span>
+              </label>
+              ${list(open)}`
+          : nothing
+      }
+      ${
+        fixed.length
+          ? html`<p>These are kept in YAML that the Studio does not change:</p>
+              ${list(fixed)}`
+          : nothing
+      }
+      <div class="bar">
+        <input
+          aria-label="New id"
+          .value=${renaming.id}
+          @input=${(event: Event) => {
+            renaming.id = d.slug((event.target as HTMLInputElement).value);
+          }}
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === "Enter") void this.rename();
+          }}
+        />
+        <button class="primary" ?disabled=${this.busy} @click=${() => this.rename()}>Rename</button>
+        <button @click=${() => (this.renaming = undefined)}>Cancel</button>
+      </div>
+    </div>`;
+  }
+
+  private async rename(): Promise<void> {
+    const { renaming, tangram: old } = this;
+    if (!renaming || this.busy || this.dirty) return;
+    const { id, update } = renaming;
+    if (!id || id === old) return;
+    this.busy = true;
+    try {
+      const { revision = "" } = this.base!;
+      const { changed, failed } = await renameTangram(this.hass, old, id, revision, update);
+      sessionStorage.removeItem(draftKey(old));
+      const done = changed === 1 ? "1 place was changed." : `${changed} places were changed.`;
+      const said = [
+        `${old} is called ${id} now.`,
+        update ? done : "",
+        failed.length ? `Not changed: ${failed.join("; ")}.` : "",
+      ];
+      this.nextMessage = said.filter(Boolean).join(" ");
+      this.renaming = undefined;
+      // Already on its way there if the old name led to the new one.
+      if (this.tangram === old) navigate(`/tangram-studio/${id}`, true);
+      else {
+        this.message = { text: this.nextMessage };
+        this.nextMessage = undefined;
+      }
+      this.roots = rootsOf(await loadDashboards(this.hass));
+    } catch (error) {
+      this.message = { error: true, text: messageOf(error) };
+    } finally {
+      this.busy = false;
+    }
   }
 
   private stage() {
@@ -819,7 +1051,7 @@ class EditorPage extends LitElement {
     const kinds =
       group.accepts === "card" ? ["button", "slider", "list", "ha_card"] : [group.accepts];
     const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
-    const ids = Object.keys(this.snapshot.tangrams)
+    const ids = namesIn(this.snapshot.tangrams)
       .filter((id) => id !== this.tangram)
       .filter((id) => d.fits(id, group.accepts, level, this.snapshot.tangrams))
       .sort();
@@ -961,7 +1193,7 @@ class EditorPage extends LitElement {
                   what: "part",
                   path,
                   type,
-                  id: d.unique(`${this.tangram}_${type}`, Object.keys(this.snapshot.tangrams)),
+                  id: d.unique(`${this.tangram}_${type}`, namesIn(this.snapshot.tangrams)),
                 })}
             >
               Make it a tangram of its own
@@ -1152,10 +1384,8 @@ class EditorPage extends LitElement {
   /** A tangram inside this one: which, and what it declares. */
   private instanceOptions(path: Path, node: Node) {
     const { tangrams } = this.snapshot;
-    const id = String(node.tangram);
-    const parsed = definitionSchema.safeParse(
-      Object.hasOwn(tangrams, id) ? tangrams[id]!.definition : undefined,
-    );
+    const id = idOf(String(node.tangram), tangrams) ?? String(node.tangram);
+    const parsed = definitionSchema.safeParse(tangrams[id]?.definition);
     const given = isNode(node.params) ? node.params : {};
     const declared = parsed.success ? (parsed.data.params ?? {}) : {};
     const shown = withDefaults(declared, given);
@@ -1309,6 +1539,7 @@ class EditorPage extends LitElement {
   private aboutInspector() {
     const { draft, roots } = this;
     const uses = roots ? usagesOf(this.tangram, roots, this.snapshot.tangrams) : undefined;
+    const olds = namesOf(this.tangram, this.snapshot.tangrams).slice(1);
     return html`<h2>About</h2>
       ${this.form(
         { name: "description", selector: { text: { multiline: true } } },
@@ -1332,10 +1563,22 @@ class EditorPage extends LitElement {
           : uses.length
             ? html`<ul class="uses">
                 ${uses.map(
-                  ({ where, url }) => html`<li><a href=${url} target="_blank">${where}</a></li>`,
+                  ({ where, url, as }) =>
+                    html`<li>
+                      <a href=${url} target="_blank">${where}</a>${as ? `, as ${as}` : ""}
+                    </li>`,
                 )}
               </ul>`
             : html`<p class="dim">Nowhere yet.</p>`
+      }
+      ${
+        olds.length
+          ? html`<h3>Old names</h3>
+              <p class="dim">
+                ${olds.join(", ")}. An old name is freed by itself, some minutes after the last
+                place that uses it is gone.
+              </p>`
+          : nothing
       }
       <h3>To use it</h3>
       <p class="dim">
@@ -1345,6 +1588,35 @@ class EditorPage extends LitElement {
   }
 
   private yamlInspector() {
+    if (this.inFile && this.base?.writable) {
+      const shown = this.textError === undefined ? this.fileText : this.text;
+      return html`<h2>${this.base.file}</h2>
+        ${
+          this.textError === undefined
+            ? nothing
+            : html`<div class="note error" role="alert">${this.textError}</div>`
+        }
+        ${
+          shown === undefined
+            ? html`<p class="dim">
+                ${
+                  this.text === undefined
+                    ? "Reading the file…"
+                    : "These changes cannot be put into the text of the file. Undo them to edit it."
+                }
+              </p>`
+            : html`<ha-code-editor
+                mode="yaml"
+                dir="ltr"
+                .hass=${this.hass}
+                .value=${shown}
+                @value-changed=${(event: CustomEvent<{ value: string }>) => {
+                  event.stopPropagation();
+                  if (event.detail.value !== shown) this.typed(event.detail.value);
+                }}
+              ></ha-code-editor>`
+        }`;
+    }
     return html`<h2>YAML</h2>
       <p class="dim">The same format as a file in the tangram folder.</p>
       ${this.form({ name: "yaml", title: " ", selector: { object: {} } }, this.draft, (value) => {
@@ -1422,13 +1694,33 @@ class EditorPage extends LitElement {
   private async store(): Promise<void> {
     const draft = this.draft!;
     this.asking = undefined;
+    const text = this.inFile ? this.fileText : undefined;
+    if (this.inFile && text === undefined) {
+      this.message = {
+        error: true,
+        text: "These changes cannot be put into the text of the file without losing its layout. Make them in its YAML, or duplicate it.",
+      };
+      return;
+    }
+    // Nothing is written to a file that was not shown first.
+    if (text !== undefined && this.review !== text) {
+      this.review = text;
+      return;
+    }
     this.busy = true;
     try {
-      const revision = await saveTangram(this.hass, draft, this.base?.revision);
+      const { revision: from } = this.base!;
+      const revision =
+        text === undefined
+          ? await saveTangram(this.hass, draft, from)
+          : await saveFile(this.hass, this.tangram, text, from ?? "", draft);
       this.base = { ...this.base!, definition: draft, revision };
+      this.review = undefined;
+      if (text !== undefined) this.text = this.goodText = this.baseText = text;
       sessionStorage.removeItem(draftKey(this.tangram));
       this.message = { text: "Saved. Every use of it has changed." };
     } catch (error) {
+      this.review = undefined;
       this.message = { error: true, text: messageOf(error) };
     } finally {
       this.busy = false;
@@ -1490,6 +1782,8 @@ customElements.define("tgs-editor-page", EditorPage);
 const same = (a: RegistryEntry, b: RegistryEntry): boolean =>
   a.revision === b.revision &&
   (a.revision !== undefined || JSON.stringify(a.definition) === JSON.stringify(b.definition));
+
+const MARK = { same: "  ", added: "+ ", removed: "- " };
 
 const VISIBILITY: Field = { name: "visibility", selector: { object: {} } };
 

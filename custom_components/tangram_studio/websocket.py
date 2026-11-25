@@ -69,3 +69,73 @@ async def ws_delete(
         connection.send_error(msg["id"], err.code, str(err))
     else:
         connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): "tangram_studio/read_file",
+        probatio.Required("tangram"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_read_file(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return the text of a tangram file."""
+    try:
+        result = await hass.data[DATA_REGISTRY].async_read_file(msg["tangram"])
+    except TangramError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+    else:
+        connection.send_result(msg["id"], result)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): "tangram_studio/save_file",
+        probatio.Required("tangram"): str,
+        probatio.Required("text"): str,
+        probatio.Required("revision"): str,
+        probatio.Optional("definition"): dict,
+    }
+)
+@websocket_api.async_response
+async def ws_save_file(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Write a tangram file."""
+    try:
+        result = await hass.data[DATA_REGISTRY].async_save_file(
+            msg["tangram"], msg["text"], msg["revision"], msg.get("definition")
+        )
+    except TangramError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+    else:
+        connection.send_result(msg["id"], {"revision": result})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): "tangram_studio/rename",
+        probatio.Required("tangram"): str,
+        probatio.Required("to"): str,
+        probatio.Required("revision"): str,
+        probatio.Optional("update", default=False): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_rename(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Give a tangram another id."""
+    try:
+        result = await hass.data[DATA_REGISTRY].async_rename(
+            msg["tangram"], msg["to"], msg["revision"], msg["update"]
+        )
+    except TangramError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+    else:
+        connection.send_result(msg["id"], result)

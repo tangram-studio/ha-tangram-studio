@@ -108,6 +108,7 @@ class ListPage extends LitElement {
         <button class="primary" @click=${() => navigate("/tangram-studio/_new")}>
           <ha-icon icon="mdi:plus"></ha-icon>New tangram
         </button>
+        <button @click=${() => this.reload()}>Reload files</button>
       </div>
       ${
         errors.length
@@ -138,6 +139,15 @@ class ListPage extends LitElement {
               }
             </p>`
       }`;
+  }
+
+  private async reload(): Promise<void> {
+    try {
+      await this.hass.callService("tangram_studio", "reload", {});
+      this.problem = undefined;
+    } catch (error) {
+      this.problem = messageOf(error);
+    }
   }
 
   private text(id: string): string {

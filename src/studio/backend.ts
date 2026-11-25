@@ -19,6 +19,46 @@ export async function saveTangram(
 export const deleteTangram = (hass: Hass, tangram: string, revision: string): Promise<unknown> =>
   hass.connection.sendMessagePromise({ type: "tangram_studio/delete", tangram, revision });
 
+/** The text of the file a tangram is in. */
+export const readFile = (
+  hass: Hass,
+  tangram: string,
+): Promise<{ text: string; revision: string }> =>
+  hass.connection.sendMessagePromise({ type: "tangram_studio/read_file", tangram });
+
+/** Writes the text, unless it says anything but `definition`. Returns the new revision. */
+export async function saveFile(
+  hass: Hass,
+  tangram: string,
+  text: string,
+  revision: string,
+  definition: Node,
+): Promise<string> {
+  const result = await hass.connection.sendMessagePromise<{ revision: string }>({
+    type: "tangram_studio/save_file",
+    tangram,
+    text,
+    revision,
+    definition,
+  });
+  return result.revision;
+}
+
+export const renameTangram = (
+  hass: Hass,
+  tangram: string,
+  to: string,
+  revision: string,
+  update: boolean,
+): Promise<{ changed: number; failed: string[] }> =>
+  hass.connection.sendMessagePromise({
+    type: "tangram_studio/rename",
+    tangram,
+    to,
+    revision,
+    update,
+  });
+
 export const messageOf = (error: unknown): string =>
   typeof error === "object" && error !== null && "message" in error
     ? String(error.message)
@@ -27,19 +67,19 @@ export const messageOf = (error: unknown): string =>
 /** Every dashboard whose configuration can be read; a generated one has none. */
 export async function loadDashboards(hass: Hass): Promise<Dashboard[]> {
   const { connection } = hass;
-  const listed = await connection.sendMessagePromise<{ url_path: string | null; title?: string }[]>(
-    { type: "lovelace/dashboards/list" },
-  );
-  const all = [{ url_path: null, title: "Overview" }, ...listed];
+  const listed = await connection.sendMessagePromise<
+    { url_path: string | null; title?: string; mode?: string }[]
+  >({ type: "lovelace/dashboards/list" });
+  const all: typeof listed = [{ url_path: null, title: "Overview" }, ...listed];
   const loaded = await Promise.all(
-    all.map(async ({ url_path, title }) => {
+    all.map(async ({ url_path, title, mode }) => {
       try {
         const config = await connection.sendMessagePromise<unknown>({
           type: "lovelace/config",
           url_path,
         });
         const url = `/${url_path ?? "lovelace"}`;
-        return [{ title: title ?? url_path ?? "Overview", url, config }];
+        return [{ title: title ?? url_path ?? "Overview", url, config, fixed: mode === "yaml" }];
       } catch {
         return [];
       }
@@ -73,7 +113,8 @@ export async function loadHaElements(): Promise<void> {
 }
 
 /** Opens a page of Home Assistant without loading it all again. */
-export function navigate(path: string): void {
-  history.pushState(null, "", path);
-  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+export function navigate(path: string, replace = false): void {
+  if (replace) history.replaceState(null, "", path);
+  else history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
 }

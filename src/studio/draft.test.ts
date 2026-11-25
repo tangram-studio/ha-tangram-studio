@@ -1,3 +1,4 @@
+import { ALIASES } from "../tangram/resolve";
 import { describe, expect, test } from "vitest";
 import { definitionSchema } from "../schema/tangram";
 import { resolveInstance, type Tangrams } from "../tangram/resolve";
@@ -254,4 +255,16 @@ describe("usage", () => {
     ]);
     expect(breaks(roots, before, { ...before }, [])).toEqual([]);
   });
+});
+
+test("a use by an old name counts, and says so", () => {
+  const tangrams = {
+    new_name: { file: "a.yaml", definition: { tangram: "new_name" } },
+    [ALIASES]: { old_name: "new_name" },
+  };
+  const card = { type: "custom:tangram-card", tangram: "old_name" };
+  const roots = [{ where: "Home", url: "/home", config: card, fixed: true }];
+  expect(usagesOf("new_name", roots, tangrams)).toEqual([
+    { where: "Home", url: "/home", fixed: true, as: "old_name" },
+  ]);
 });

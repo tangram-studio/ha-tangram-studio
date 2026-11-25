@@ -1,7 +1,7 @@
 import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, LEVELS, type ComponentType, type Level } from "../schema/components";
 import type { Param } from "../schema/tangram";
-import type { Tangrams } from "../tangram/resolve";
+import { idOf, type Tangrams } from "../tangram/resolve";
 
 // What the Studio does to a tangram while it is being edited. Every function returns a new draft,
 // so undo is a list of drafts. A draft may be invalid at any moment; nothing here assumes otherwise.
@@ -252,8 +252,9 @@ export interface TreeNode {
 }
 
 const definitionOf = (tangrams: Tangrams, id: unknown): Node | undefined => {
-  if (typeof id !== "string" || !Object.hasOwn(tangrams, id)) return undefined;
-  const { definition } = tangrams[id]!;
+  const known = typeof id === "string" ? idOf(id, tangrams) : undefined;
+  if (known === undefined) return undefined;
+  const { definition } = tangrams[known]!;
   return isNode(definition) ? definition : undefined;
 };
 

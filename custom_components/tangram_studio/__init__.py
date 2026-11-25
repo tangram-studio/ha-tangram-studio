@@ -13,6 +13,7 @@ from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.loader import async_get_integration
 
 from .const import (
+    CONF_DELETE,
     DATA_REGISTRY,
     DATA_STATIC_REGISTERED,
     DEV_VERSION,
@@ -29,7 +30,7 @@ from .const import (
 )
 from .dev_static import DevStaticView
 from .registry import TangramRegistry
-from .websocket import ws_delete, ws_save, ws_subscribe
+from .websocket import ws_delete, ws_read_file, ws_rename, ws_save, ws_save_file, ws_subscribe
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,10 +52,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Kept for the whole run, so open dashboards stay subscribed when the entry is reloaded.
     if DATA_REGISTRY not in hass.data:
         hass.data[DATA_REGISTRY] = TangramRegistry(hass, Path(hass.config.path(TANGRAM_FOLDER)))
-        for command in (ws_subscribe, ws_save, ws_delete):
+        for command in (ws_subscribe, ws_save, ws_delete, ws_read_file, ws_save_file, ws_rename):
             websocket_api.async_register_command(hass, command)
     registry = hass.data[DATA_REGISTRY]
     await registry.async_reload()
+    registry.async_start()
 
     async def handle_reload(_call: ServiceCall) -> None:
         await registry.async_reload()
@@ -90,7 +92,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove the panel and stop loading the module on new pages."""
+    hass.data[DATA_REGISTRY].async_stop()
     hass.services.async_remove(DOMAIN, SERVICE_RELOAD)
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
     frontend.remove_extra_js_url(hass, await _module_url(hass))
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Keep what was made in the Studio, unless the options say to delete it."""
+    if not entry.options.get(CONF_DELETE):
+        return
+    registry = hass.data.get(DATA_REGISTRY) or TangramRegistry(
+        hass, Path(hass.config.path(TANGRAM_FOLDER))
+    )
+    await registry.async_forget()

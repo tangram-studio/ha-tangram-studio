@@ -20,11 +20,23 @@ export interface RegistryEntry {
   /** Where it is defined, for people: a file, or the Studio. */
   file: string;
   origin?: "file" | "studio";
-  /** Of a Studio tangram; changes with every save. */
+  /** Changes with every change of it. */
   revision?: string;
+  /** Whether the Studio can write the file it is in. */
+  writable?: boolean;
   definition: unknown;
 }
-export type Tangrams = Record<string, RegistryEntry>;
+/** Old names of renamed tangrams. Not a key like the others: lists of tangrams don't show them. */
+export const ALIASES = Symbol("aliases");
+export type Tangrams = Record<string, RegistryEntry> & { [ALIASES]?: Record<string, string> };
+
+/** The id a name stands for, which may be an old one; undefined if there is no such tangram. */
+export function idOf(name: string, tangrams: Tangrams): string | undefined {
+  if (Object.hasOwn(tangrams, name)) return name;
+  const aliases = tangrams[ALIASES] ?? {};
+  const target = Object.hasOwn(aliases, name) ? aliases[name]! : undefined;
+  return target !== undefined && Object.hasOwn(tangrams, target) ? target : undefined;
+}
 
 export type Resolved = { ok: true; config: ComponentConfig } | { ok: false; errors: string[] };
 
@@ -250,17 +262,18 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
 }
 
 function applyTangram(
-  id: string,
+  name: string,
   params: Node,
   slots: Record<string, unknown[]>,
   caller: Scope,
   tangrams: Tangrams,
   where: string,
 ): ComponentConfig {
+  const id = idOf(name, tangrams);
+  if (id === undefined) throw new ResolveError([`${where}: there is no tangram "${name}"`]);
   if (caller.stack.includes(id)) {
     throw new ResolveError([`${where}: cycle: ${[...caller.stack, id].join(" → ")}`]);
   }
-  if (!own(tangrams, id)) throw new ResolveError([`${where}: there is no tangram "${id}"`]);
   const entry = tangrams[id]!;
 
   const parsed = definitionSchema.safeParse(entry.definition);
