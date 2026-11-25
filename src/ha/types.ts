@@ -13,6 +13,7 @@ export interface HassConnection {
     callback: (message: T) => void,
     message: Record<string, unknown>,
   ): Promise<() => Promise<void> | void>;
+  sendMessagePromise<T>(message: Record<string, unknown>): Promise<T>;
 }
 
 export interface Hass {

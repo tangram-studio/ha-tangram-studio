@@ -19,8 +19,11 @@ const px = (name: string, max: number): Field => ({
   name,
   selector: { number: { min: 0, max, mode: "box", unit_of_measurement: "px" } },
 });
-const color = (name: string): Field => ({ name, selector: { ui_color: {} } });
-const choice = (values: readonly string[]) => ({
+// Before first use: forms are made when this module loads.
+const LABELS: Record<string, string | undefined> = { show_value_line: "show_value" };
+
+export const color = (name: string): Field => ({ name, selector: { ui_color: {} } });
+export const choice = (values: readonly string[]) => ({
   select: {
     mode: "dropdown",
     options: values.map((value) => ({ value, label: labelFor(value) })),
@@ -146,7 +149,7 @@ const list = (fields: Record<string, unknown>, label: string, description: strin
   },
 });
 
-const LINE_SELECTOR = list(
+export const LINE_SELECTOR = list(
   { show: choice([...PLAIN_KINDS, ...VALUE_KINDS]), value: { text: { multiline: true } } },
   "show",
   "value",
@@ -256,18 +259,18 @@ export const buttonForm = (entity?: string): Field[] => [
 ];
 
 export function labelFor(name: string): string {
-  const text = name.replaceAll("_", " ");
+  const text = (LABELS[name] ?? name).replaceAll("_", " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 type BlockParam = Extract<Param, { type: "style" | "slider" | "menu" | "stepper" }>;
-const isBlock = (param: Param): param is BlockParam =>
+export const isBlock = (param: Param): param is BlockParam =>
   param.type === "style" ||
   param.type === "slider" ||
   param.type === "menu" ||
   param.type === "stepper";
 
-const BLOCK_FORM: Record<BlockParam["type"], () => Field[]> = {
+export const BLOCK_FORM: Record<BlockParam["type"], () => Field[]> = {
   style: () => STYLE_FORM,
   slider: () => sliderForm(),
   menu: () => menuForm(),
@@ -281,7 +284,7 @@ function only(fields: Field[], options: readonly string[] | undefined): Field[] 
     .filter((f) => (f.schema ? f.schema.length > 0 : options.includes(f.name)));
 }
 
-function selector(param: Exclude<Param, BlockParam>): Record<string, unknown> {
+export function paramSelector(param: Exclude<Param, BlockParam>): Record<string, unknown> {
   switch (param.type) {
     case "string":
       return { text: {} };
@@ -324,7 +327,7 @@ export const paramsForm = (definition: Definition): Field[] =>
           title: labelFor(name),
           schema: only(BLOCK_FORM[param.type](), param.options),
         }
-      : { name, required: param.required ?? false, selector: selector(param) },
+      : { name, required: param.required ?? false, selector: paramSelector(param) },
   );
 
 /** Slots that take sub-buttons; what other slots take is edited in YAML. */

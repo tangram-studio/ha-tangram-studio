@@ -4,6 +4,8 @@ import type { Tangrams } from "./resolve";
 export interface Snapshot {
   tangrams: Tangrams;
   errors: { file: string; message: string }[];
+  /** Studio tangrams not used because a file has the same id. */
+  shadowed?: Tangrams;
 }
 
 type Listener = (snapshot: Snapshot) => void;

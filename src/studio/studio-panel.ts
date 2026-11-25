@@ -1,27 +1,175 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import type { Hass } from "../ha/types";
+import { registry, type Snapshot } from "../tangram/registry-client";
 import { VERSION } from "../version";
+import { loadDashboards, loadHaElements, navigate } from "./backend";
+import "./editor-page";
+import "./list-page";
+import "./new-page";
+import { ui } from "./ui";
+import { rootsOf, type Root } from "./usage";
 
-// Placeholder Studio shell: proves the panel is registered, admin-only and loading this chunk.
-class TangramStudioApp extends LitElement {
-  static override styles = css`
-    :host {
-      display: block;
-      padding: 24px;
-      color: var(--primary-text-color);
-      font-family: var(--ha-font-family-body, sans-serif);
-    }
-  `;
-
-  override render() {
-    return html`<h1>Tangram Studio</h1>
-      <p>Version ${VERSION}. Nothing to show yet.</p>`;
-  }
+export interface StudioProps {
+  hass?: Hass;
+  narrow?: boolean;
+  route?: { prefix: string; path: string };
 }
 
+/** The Studio: lists the tangrams, makes new ones and edits them. */
+class TangramStudioApp extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    narrow: { type: Boolean },
+    route: { attribute: false },
+    ready: { state: true },
+    snapshot: { state: true },
+    roots: { state: true },
+  };
+  declare hass: Hass | undefined;
+  declare narrow: boolean | undefined;
+  declare route: StudioProps["route"];
+  declare ready: boolean;
+  declare snapshot: Snapshot | undefined;
+  /** Where tangrams are used; undefined until the dashboards are read. */
+  declare roots: Root[] | undefined;
+  private unsubscribe: (() => void) | undefined;
+
+  static override styles = [
+    ui,
+    css`
+      :host {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+        background: var(--primary-background-color);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+        height: var(--header-height, 56px);
+        padding: 0 12px;
+        background: var(--app-header-background-color, var(--primary-color));
+        color: var(--app-header-text-color, #fff);
+        border-bottom: var(--app-header-border-bottom, none);
+      }
+      header button.icon {
+        color: inherit;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 400;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+      }
+      .version {
+        margin-left: auto;
+        font-size: 12px;
+        opacity: 0.7;
+      }
+      .loading {
+        padding: 24px;
+      }
+    `,
+  ];
+
+  constructor() {
+    super();
+    this.ready = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    void loadHaElements().then(() => (this.ready = true));
+    this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    if (!this.hass || !this.isConnected) return;
+    this.unsubscribe ??= registry.subscribe(this.hass, (snapshot) => (this.snapshot = snapshot));
+    if (changed.has("route") || !this.roots) void this.readDashboards();
+  }
+
+  private reading = false;
+  private async readDashboards(): Promise<void> {
+    if (this.reading || !this.hass) return;
+    this.reading = true;
+    try {
+      this.roots = rootsOf(await loadDashboards(this.hass));
+    } catch {
+      this.roots ??= [];
+    } finally {
+      this.reading = false;
+    }
+  }
+
+  override render() {
+    const { hass, snapshot, ready } = this;
+    const page = decodeURIComponent((this.route?.path ?? "").replaceAll("/", ""));
+    const title = page === "" ? "Tangram Studio" : page === "_new" ? "New tangram" : page;
+    return html`<header>
+        ${
+          page
+            ? html`<button
+                class="icon"
+                aria-label="Back to all tangrams"
+                @click=${() => navigate("/tangram-studio")}
+              >
+                <ha-icon icon="mdi:arrow-left"></ha-icon>
+              </button>`
+            : html`<ha-menu-button .hass=${hass} .narrow=${this.narrow ?? false}></ha-menu-button>`
+        }
+        <h1>${title}</h1>
+        ${page ? nothing : html`<span class="version">${VERSION}</span>`}
+      </header>
+      <main>
+        ${
+          hass && snapshot && ready
+            ? this.page(page, hass, snapshot)
+            : html`<p class="loading">Loading…</p>`
+        }
+      </main>`;
+  }
+
+  private page(page: string, hass: Hass, snapshot: Snapshot) {
+    if (page === "") {
+      return html`<tgs-list-page
+        .hass=${hass}
+        .snapshot=${snapshot}
+        .roots=${this.roots}
+      ></tgs-list-page>`;
+    }
+    if (page === "_new") {
+      return html`<tgs-new-page .hass=${hass} .snapshot=${snapshot}></tgs-new-page>`;
+    }
+    return html`<tgs-editor-page
+      .hass=${hass}
+      .snapshot=${snapshot}
+      .roots=${this.roots}
+      .tangram=${page}
+    ></tgs-editor-page>`;
+  }
+}
 customElements.define("tangram-studio-app", TangramStudioApp);
 
-export function mountStudio(host: HTMLElement): void {
-  if (!host.querySelector("tangram-studio-app")) {
-    host.append(document.createElement("tangram-studio-app"));
-  }
+/** Puts the Studio in the panel; the result passes on what Home Assistant gives it. */
+export function mountStudio(host: HTMLElement): (props: StudioProps) => void {
+  const app = document.createElement("tangram-studio-app") as TangramStudioApp;
+  host.replaceChildren(app);
+  return (props) => Object.assign(app, props);
 }

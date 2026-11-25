@@ -1,0 +1,131 @@
+import { isNode, type Node } from "../schema/check";
+import { definitionSchema } from "../schema/tangram";
+import {
+  resolveComponent,
+  resolveInstance,
+  type Resolved,
+  type Tangrams,
+} from "../tangram/resolve";
+import { sampleInstance } from "./draft";
+
+// Where tangrams are used, and whether a change would break any of those places.
+
+export interface Dashboard {
+  title: string;
+  url: string;
+  config: unknown;
+}
+
+export interface Usage {
+  /** Human readable: the dashboard and view, or the tangram. */
+  where: string;
+  url: string;
+}
+
+/** A card, badge or section of ours on a dashboard. */
+export interface Root extends Usage {
+  config: Node;
+}
+
+const INSTANCES = ["custom:tangram-card", "custom:tangram-badge", "custom:tangram"];
+const DIRECT = ["custom:tangram-button", "custom:tangram-list", "custom:tangram-badge"];
+
+export function rootsOf(dashboards: readonly Dashboard[]): Root[] {
+  const roots: Root[] = [];
+  const visit = (value: unknown, place: Usage): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, place);
+    } else if (isNode(value)) {
+      const type = String(value.type);
+      if (INSTANCES.includes(type) || DIRECT.includes(type))
+        roots.push({ ...place, config: value });
+      // Cards of ours hold no dashboard cards, except as Home Assistant cards in a slot.
+      for (const child of Object.values(value)) visit(child, place);
+    }
+  };
+  for (const { title, url, config } of dashboards) {
+    if (!isNode(config)) continue;
+    const views = Array.isArray(config.views) ? config.views : [];
+    views.forEach((view: unknown, index) => {
+      if (!isNode(view)) return;
+      const name = view.title ?? view.path ?? `view ${index + 1}`;
+      visit(view, {
+        where: `${title} › ${String(name as string)}`,
+        url: `${url}/${String((view.path as string | undefined) ?? index)}`,
+      });
+    });
+  }
+  return roots;
+}
+
+/** The ids of the tangrams mentioned anywhere inside. */
+export function mentions(value: unknown): Set<string> {
+  const found = new Set<string>();
+  const visit = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(visit);
+    else if (isNode(v)) {
+      const type = String(v.type);
+      if (typeof v.tangram === "string" && (type === "tangram" || INSTANCES.includes(type))) {
+        found.add(v.tangram);
+      }
+      Object.values(v).forEach(visit);
+    }
+  };
+  visit(value);
+  return found;
+}
+
+const renderOf = (tangrams: Tangrams, id: string): unknown => {
+  const { definition } = tangrams[id]!;
+  return isNode(definition) ? definition.render : undefined;
+};
+
+/** The places that name this tangram, one for each time. */
+export function usagesOf(id: string, roots: readonly Root[], tangrams: Tangrams): Usage[] {
+  return [
+    ...roots
+      .filter(({ config }) => mentions(config).has(id))
+      .map(({ where, url }) => ({ where, url })),
+    ...Object.keys(tangrams)
+      .filter((other) => other !== id && mentions(renderOf(tangrams, other)).has(id))
+      .map((other) => ({ where: `Tangram ${other}`, url: `/tangram-studio/${other}` })),
+  ];
+}
+
+const HA_KEYS = ["grid_options", "layout_options", "view_layout", "visibility", "card_mod"];
+
+function resolveRoot(config: Node, tangrams: Tangrams): Resolved {
+  const plain = Object.fromEntries(Object.entries(config).filter(([k]) => !HA_KEYS.includes(k)));
+  if (typeof plain.tangram === "string") return resolveInstance(plain, tangrams);
+  const type = String(plain.type).replace("custom:tangram-", "");
+  return resolveComponent({ ...plain, type }, tangrams);
+}
+
+/** The places that work with `before` and no longer do with `after`. */
+export function breaks(
+  roots: readonly Root[],
+  before: Tangrams,
+  after: Tangrams,
+  entities: readonly string[],
+): (Usage & { error: string })[] {
+  const broken: (Usage & { error: string })[] = [];
+  const check = (place: Usage, resolve: (tangrams: Tangrams) => Resolved): void => {
+    const now = resolve(after);
+    if (!now.ok && resolve(before).ok) broken.push({ ...place, error: now.errors.join("; ") });
+  };
+  for (const { where, url, config } of roots) {
+    check({ where, url }, (tangrams) => resolveRoot(config, tangrams));
+  }
+  // Tangrams that stand on no dashboard yet, tried with sample values.
+  for (const id of Object.keys(before)) {
+    if (before[id] === after[id]) {
+      const parsed = definitionSchema.safeParse(before[id]!.definition);
+      if (!parsed.success || mentions(parsed.data.render).size === 0) continue;
+      const instance = sampleInstance(parsed.data, id, {}, entities);
+      check({ where: `Tangram ${id}`, url: `/tangram-studio/${id}` }, (tangrams) =>
+        resolveInstance(instance, tangrams),
+      );
+    }
+  }
+  return broken;
+}

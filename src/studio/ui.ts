@@ -1,0 +1,146 @@
+import { css, html, type TemplateResult } from "lit";
+
+export const ui = css`
+  :host {
+    box-sizing: border-box;
+    color: var(--primary-text-color);
+    font-family: var(--ha-font-family-body, Roboto, sans-serif);
+    font-size: 14px;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+  h3 {
+    margin: 16px 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--secondary-text-color);
+  }
+  p {
+    margin: 4px 0;
+    line-height: 1.4;
+  }
+  .dim {
+    color: var(--secondary-text-color);
+  }
+  button,
+  select,
+  input {
+    font: inherit;
+    color: inherit;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--divider-color);
+    border-radius: 8px;
+    background: var(--card-background-color);
+    min-width: 0;
+  }
+  button {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  button:hover:not(:disabled),
+  select:hover {
+    background: color-mix(in srgb, var(--primary-text-color) 7%, var(--card-background-color));
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  button.primary {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: var(--text-primary-color, #fff);
+  }
+  button.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, #000 12%, var(--primary-color));
+  }
+  button.danger {
+    color: var(--error-color);
+  }
+  button.icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+  }
+  button.icon ha-icon {
+    --mdc-icon-size: 18px;
+  }
+  button[aria-pressed="true"] {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+  .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+    color: var(--secondary-text-color);
+    white-space: nowrap;
+  }
+  .note {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--info-color, #039be5) 12%, transparent);
+    overflow-wrap: anywhere;
+  }
+  .note.warning {
+    background: color-mix(in srgb, var(--warning-color) 16%, transparent);
+  }
+  .note.error {
+    background: color-mix(in srgb, var(--error-color) 14%, transparent);
+  }
+  .note ul {
+    margin: 4px 0;
+    padding-left: 20px;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  a {
+    color: var(--primary-color);
+  }
+`;
+
+export const iconButton = (
+  icon: string,
+  label: string,
+  run: () => void,
+  disabled = false,
+): TemplateResult =>
+  html`<button
+    class="icon"
+    title=${label}
+    aria-label=${label}
+    ?disabled=${disabled}
+    @click=${(event: Event) => {
+      event.stopPropagation();
+      run();
+    }}
+  >
+    <ha-icon icon=${icon}></ha-icon>
+  </button>`;

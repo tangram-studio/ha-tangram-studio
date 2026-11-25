@@ -29,7 +29,7 @@ from .const import (
 )
 from .dev_static import DevStaticView
 from .registry import TangramRegistry
-from .websocket import ws_subscribe
+from .websocket import ws_delete, ws_save, ws_subscribe
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,7 +51,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Kept for the whole run, so open dashboards stay subscribed when the entry is reloaded.
     if DATA_REGISTRY not in hass.data:
         hass.data[DATA_REGISTRY] = TangramRegistry(hass, Path(hass.config.path(TANGRAM_FOLDER)))
-        websocket_api.async_register_command(hass, ws_subscribe)
+        for command in (ws_subscribe, ws_save, ws_delete):
+            websocket_api.async_register_command(hass, command)
     registry = hass.data[DATA_REGISTRY]
     await registry.async_reload()
 

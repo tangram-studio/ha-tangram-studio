@@ -1,0 +1,479 @@
+import { isNode, type Node } from "../schema/check";
+import { COMPONENT_LEVEL, LEVELS, type ComponentType, type Level } from "../schema/components";
+import type { Param } from "../schema/tangram";
+import type { Tangrams } from "../tangram/resolve";
+
+// What the Studio does to a tangram while it is being edited. Every function returns a new draft,
+// so undo is a list of drafts. A draft may be invalid at any moment; nothing here assumes otherwise.
+
+export type Path = (string | number)[];
+export type Draft = Node;
+
+export const getAt = (root: unknown, path: Path): unknown =>
+  path.reduce<unknown>(
+    (value, key) =>
+      (Array.isArray(value) || isNode(value)) && Object.hasOwn(value, key)
+        ? (value as Node)[key]
+        : undefined,
+    root,
+  );
+
+// Not `slider` and the like, where an empty mapping means "on".
+const DROPPED_WHEN_EMPTY = new Set(["style", "params", "slots", "grid_options"]);
+
+/** Sets, or removes when the value is undefined. Some mappings go when they become empty. */
+export function setAt<T>(root: T, path: Path, value: unknown): T {
+  if (path.length === 0) return value as T;
+  const [key, ...rest] = path as [string | number, ...Path];
+  if (Array.isArray(root)) {
+    const list = root.slice() as unknown[];
+    if (rest.length === 0 && value === undefined) list.splice(Number(key), 1);
+    else list[Number(key)] = setAt(list[Number(key)], rest, value);
+    return list as T;
+  }
+  const node: Node = isNode(root) ? { ...root } : {};
+  const next = setAt(node[key] as unknown, rest, value);
+  const emptied =
+    value === undefined &&
+    DROPPED_WHEN_EMPTY.has(String(key)) &&
+    isNode(next) &&
+    Object.keys(next).length === 0;
+  if (next === undefined || emptied) delete node[key];
+  else node[key] = next;
+  return node as T;
+}
+
+/** The name in `{ $param: name }`, or undefined. */
+export const paramOf = (value: unknown): string | undefined =>
+  isNode(value) && typeof value.$param === "string" && Object.keys(value).length === 1
+    ? value.$param
+    : undefined;
+export const slotOf = (value: unknown): string | undefined =>
+  isNode(value) && typeof value.$slot === "string" && Object.keys(value).length === 1
+    ? value.$slot
+    : undefined;
+
+/** Whether a parameter or slot is mentioned anywhere inside. */
+export const hasReference = (value: unknown): boolean =>
+  Array.isArray(value)
+    ? value.some(hasReference)
+    : isNode(value) &&
+      (paramOf(value) !== undefined ||
+        slotOf(value) !== undefined ||
+        Object.values(value).some(hasReference));
+
+function mapNodes(value: unknown, change: (node: Node) => unknown): unknown {
+  if (Array.isArray(value)) {
+    return value
+      .map((item: unknown) => mapNodes(item, change))
+      .filter((item) => item !== undefined);
+  }
+  if (!isNode(value)) return value;
+  const changed = change(value);
+  if (changed !== value) return changed;
+  const result: Node = {};
+  for (const [key, child] of Object.entries(value)) {
+    const next = mapNodes(child, change);
+    if (next !== undefined) result[key] = next;
+  }
+  return result;
+}
+
+function find(value: unknown, is: (value: unknown) => boolean, path: Path = []): Path[] {
+  if (is(value)) return [path];
+  if (Array.isArray(value)) return value.flatMap((item, i) => find(item, is, [...path, i]));
+  if (!isNode(value)) return [];
+  return Object.entries(value).flatMap(([key, child]) => find(child, is, [...path, key]));
+}
+export const usesOfParam = (draft: Draft, name: string): Path[] =>
+  find(draft.render, (value) => paramOf(value) === name);
+export const usesOfSlot = (draft: Draft, name: string): Path[] =>
+  find(draft.render, (value) => slotOf(value) === name);
+
+const paramsOf = (draft: Draft): Node => (isNode(draft.params) ? draft.params : {});
+const slotsOf = (draft: Draft): Node => (isNode(draft.slots) ? draft.slots : {});
+const withRecord = (draft: Draft, key: "params" | "slots", record: Node): Draft => {
+  const next = { ...draft, [key]: record };
+  if (Object.keys(record).length === 0) delete next[key];
+  // The order people write them in, whichever was added last.
+  const { tangram, level, description, params, slots, render, ...rest } = next;
+  return Object.fromEntries(
+    Object.entries({ tangram, level, description, params, slots, render, ...rest }).filter(
+      ([, value]) => value !== undefined,
+    ),
+  );
+};
+
+export const slug = (text: string): string =>
+  text
+    .normalize("NFKD")
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "_")
+    .replaceAll(/^[^a-z]+|_+$/g, "");
+
+export function unique(wanted: string, taken: readonly string[]): string {
+  const base = slug(wanted) || "item";
+  let name = base;
+  for (let i = 2; taken.includes(name); i++) name = `${base}_${i}`;
+  return name;
+}
+
+const CONTAINER = new Set(["style", "slider", "menu", "stepper"]);
+
+/**
+ * Makes an option a parameter. The current value becomes the default, so nothing changes where the
+ * tangram is used already; an entity has none, because it is what differs from place to place.
+ */
+export function expose(
+  draft: Draft,
+  path: Path,
+  kind: Node,
+): { draft: Draft; name: string; sample: unknown } {
+  const params = paramsOf(draft);
+  const key = String(path.at(-1));
+  const parent = path.at(-2);
+  // `style.padding` is called padding, and `slider.control` slider_control.
+  const wanted =
+    typeof parent === "string" && CONTAINER.has(parent) && parent !== "style"
+      ? `${parent}_${key}`
+      : key;
+  const name = unique(wanted, Object.keys(params));
+  const value = getAt(draft.render, path);
+  const param: Node = { ...kind };
+  if (param.type === "entity") {
+    if (typeof value === "string" && value.includes(".")) param.domain = value.split(".")[0];
+    param.required = true;
+  } else if (value !== undefined && value !== false) param.default = value;
+  else if (value === false && param.type === "boolean") param.default = false;
+  const exposed = withRecord(draft, "params", { ...params, [name]: param });
+  return { draft: bind(exposed, path, name), name, sample: value };
+}
+
+export const bind = (draft: Draft, path: Path, name: string): Draft => ({
+  ...draft,
+  render: setAt(draft.render, path, { $param: name }),
+});
+
+/** Takes the parameter off one option, leaving its default, or what is given instead. */
+export function unbind(draft: Draft, path: Path, instead?: unknown): Draft {
+  const name = paramOf(getAt(draft.render, path));
+  const param = name === undefined ? undefined : paramsOf(draft)[name];
+  const value = isNode(param) && param.default !== undefined ? param.default : instead;
+  return { ...draft, render: setAt(draft.render, path, value) };
+}
+
+export function removeParam(draft: Draft, name: string, instead?: unknown): Draft {
+  const { [name]: param, ...rest } = paramsOf(draft);
+  const value = isNode(param) && param.default !== undefined ? param.default : instead;
+  const render = mapNodes(draft.render, (node) => (paramOf(node) === name ? value : node));
+  return withRecord({ ...draft, render }, "params", rest);
+}
+
+const renamed = (record: Node, from: string, to: string): Node =>
+  Object.fromEntries(Object.entries(record).map(([k, v]) => [k === from ? to : k, v]));
+
+export function renameParam(draft: Draft, from: string, to: string): Draft {
+  const params = paramsOf(draft);
+  if (from === to || Object.hasOwn(params, to) || !Object.hasOwn(params, from)) return draft;
+  const render = mapNodes(draft.render, (node) => (paramOf(node) === from ? { $param: to } : node));
+  return withRecord({ ...draft, render }, "params", renamed(params, from, to));
+}
+
+export const setParam = (draft: Draft, name: string, param: Node): Draft =>
+  withRecord(draft, "params", { ...paramsOf(draft), [name]: param });
+
+export function removeSlot(draft: Draft, name: string): Draft {
+  const rest = Object.fromEntries(Object.entries(slotsOf(draft)).filter(([key]) => key !== name));
+  const render = mapNodes(draft.render, (node) => (slotOf(node) === name ? undefined : node));
+  return withRecord({ ...draft, render }, "slots", rest);
+}
+
+export function renameSlot(draft: Draft, from: string, to: string): Draft {
+  const slots = slotsOf(draft);
+  if (from === to || Object.hasOwn(slots, to) || !Object.hasOwn(slots, from)) return draft;
+  const render = mapNodes(draft.render, (node) => (slotOf(node) === from ? { $slot: to } : node));
+  return withRecord({ ...draft, render }, "slots", renamed(slots, from, to));
+}
+
+export const setSlot = (draft: Draft, name: string, slot: Node): Draft =>
+  withRecord(draft, "slots", { ...slotsOf(draft), [name]: slot });
+
+/** Declares a slot and puts it at the end of a list of the component. */
+export function addSlot(draft: Draft, list: Path, accepts: string): Draft {
+  const name = unique("extra", Object.keys(slotsOf(draft)));
+  return insert(setSlot(draft, name, { accepts }), list, { $slot: name });
+}
+
+export function insert(draft: Draft, list: Path, item: unknown, index?: number): Draft {
+  const items = getAt(draft.render, list);
+  const next = Array.isArray(items) ? items.slice() : [];
+  next.splice(index ?? next.length, 0, item);
+  return { ...draft, render: setAt(draft.render, list, next) };
+}
+
+export function remove(draft: Draft, path: Path): Draft {
+  const render = setAt(draft.render, path, undefined);
+  const list = path.slice(0, -1);
+  const left = getAt(render, list);
+  const key = list.at(-1);
+  // Lists that a component cannot do without stay, empty.
+  const needed = key === "rows" || key === "cards";
+  return {
+    ...draft,
+    render:
+      Array.isArray(left) && !left.length && !needed ? setAt(render, list, undefined) : render,
+  };
+}
+
+export function move(draft: Draft, path: Path, by: number): Draft {
+  const list = path.slice(0, -1);
+  const items = getAt(draft.render, list);
+  const from = Number(path.at(-1));
+  const to = from + by;
+  if (!Array.isArray(items) || to < 0 || to >= items.length) return draft;
+  const next = items.slice() as unknown[];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return { ...draft, render: setAt(draft.render, list, next) };
+}
+
+/** A list of components inside a component. */
+export interface Group {
+  key: Path;
+  label: string;
+  accepts: string;
+}
+
+export interface TreeNode {
+  path: Path;
+  kind: "component" | "tangram" | "slot" | "other";
+  type: string;
+  node: unknown;
+  groups: (Group & { items: TreeNode[] })[];
+}
+
+const definitionOf = (tangrams: Tangrams, id: unknown): Node | undefined => {
+  if (typeof id !== "string" || !Object.hasOwn(tangrams, id)) return undefined;
+  const { definition } = tangrams[id]!;
+  return isNode(definition) ? definition : undefined;
+};
+
+function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
+  const subs: Group = { key: ["sub_buttons"], label: "Sub-buttons", accepts: "sub_button" };
+  switch (type) {
+    case "button":
+      return [
+        subs,
+        { key: ["bottom_sub_buttons"], label: "Bottom sub-buttons", accepts: "sub_button" },
+      ];
+    case "row":
+      return [subs];
+    case "list":
+      return [{ key: ["rows"], label: "Rows", accepts: "row" }];
+    case "section":
+      return [{ key: ["cards"], label: "Cards", accepts: "card" }];
+    case "tangram":
+      return Object.entries(slotsOf(definitionOf(tangrams, node.tangram) ?? {})).map(
+        ([name, slot]) => ({
+          key: ["slots", name],
+          label: name,
+          accepts: isNode(slot) ? String(slot.accepts) : "card",
+        }),
+      );
+    default:
+      return [];
+  }
+}
+
+/** The component as an outline. What can't be shown as one is `other`, and edited as YAML. */
+export function outline(
+  value: unknown,
+  tangrams: Tangrams,
+  implied?: string,
+  path: Path = [],
+): TreeNode {
+  const slot = slotOf(value);
+  if (slot !== undefined) return { path, kind: "slot", type: slot, node: value, groups: [] };
+  const type = isNode(value) ? (value.type ?? implied) : undefined;
+  if (!isNode(value) || typeof type !== "string" || paramOf(value) !== undefined) {
+    return { path, kind: "other", type: "other", node: value, groups: [] };
+  }
+  return {
+    path,
+    kind: type === "tangram" ? "tangram" : "component",
+    type,
+    node: value,
+    groups: groupsOf(value, type, tangrams).map((group) => {
+      const at = [...path, ...group.key];
+      const items = getAt(value, group.key);
+      const accepts = group.accepts === "card" ? undefined : group.accepts;
+      return {
+        ...group,
+        key: at,
+        items: (Array.isArray(items) ? items : []).map((item, i) =>
+          outline(item, tangrams, accepts, [...at, i]),
+        ),
+      };
+    }),
+  };
+}
+
+const CARDS = ["button", "slider", "list", "ha_card"];
+
+/** Whether a tangram's component can stand where `accepts` is wanted. */
+export function fits(
+  id: string,
+  accepts: string,
+  level: Level | undefined,
+  tangrams: Tangrams,
+  depth = 0,
+): boolean {
+  const definition = definitionOf(tangrams, id);
+  const render = definition?.render;
+  if (!definition || !isNode(render) || depth > 10) return false;
+  const own = LEVELS.indexOf(definition.level as Level);
+  if (level && own > LEVELS.indexOf(level)) return false;
+  if (render.type === "tangram") {
+    return fits(String(render.tangram), accepts, level, tangrams, depth + 1);
+  }
+  return accepts === "card" ? CARDS.includes(String(render.type)) : render.type === accepts;
+}
+
+/** The smallest level a tangram that renders this may have. */
+export function levelOf(render: unknown, tangrams: Tangrams): Level {
+  if (!isNode(render)) return "card";
+  if (render.type === "tangram") {
+    const level = definitionOf(tangrams, render.tangram)?.level;
+    return LEVELS.includes(level as Level) ? (level as Level) : "card";
+  }
+  return COMPONENT_LEVEL[render.type as ComponentType] ?? "card";
+}
+
+/**
+ * Makes a part of a component a tangram of its own. The parameters it uses go with it, and this
+ * draft passes them on, so nothing changes on screen.
+ */
+export function extract(
+  draft: Draft,
+  path: Path,
+  id: string,
+  type: string,
+  tangrams: Tangrams,
+): { draft: Draft; definition: Draft } | undefined {
+  const node = getAt(draft.render, path);
+  if (!isNode(node) || find(node, (value) => slotOf(value) !== undefined).length) return undefined;
+  const params = Object.fromEntries(
+    Object.entries(paramsOf(draft)).filter(
+      ([name]) => find(node, (value) => paramOf(value) === name).length,
+    ),
+  );
+  // Where it stands stays with the place; what it is goes with the tangram.
+  const { grid_options, ...rest } = node;
+  const render = { type, ...rest };
+  const definition = withRecord(
+    { tangram: id, level: levelOf(render, tangrams), render },
+    "params",
+    params,
+  );
+  const passed = Object.fromEntries(Object.keys(params).map((name) => [name, { $param: name }]));
+  const instance: Node = { type: "tangram", tangram: id };
+  if (Object.keys(passed).length) instance.params = passed;
+  if (grid_options !== undefined) instance.grid_options = grid_options;
+  return { draft: { ...draft, render: setAt(draft.render, path, instance) }, definition };
+}
+
+/** What a new component starts as: valid, and something to look at. */
+export const starter = (type: string, entity?: string): Node => {
+  switch (type) {
+    case "button":
+      return entity
+        ? { type, entity, tap_action: { action: "toggle" } }
+        : { type, title: { text: "Button" }, icon: "mdi:gesture-tap" };
+    case "list":
+      return { type, title: { text: "List" }, rows: [{ entity: entity ?? "sun.sun" }] };
+    case "section":
+      return {
+        type,
+        cards: [
+          { type: "ha_card", card: { type: "heading", heading: "Section" } },
+          starter("button", entity),
+        ],
+      };
+    case "ha_card":
+      return { type, card: { type: "heading", heading: "Heading" } };
+    case "sub_button":
+      return { type, icon: "mdi:star-outline" };
+    case "icon":
+      return { type, icon: "mdi:star-outline" };
+    case "text":
+      return { type, title: { text: "Text" } };
+    case "slider":
+    case "stepper":
+      return { type, entity: entity ?? "light.example" };
+    case "row":
+    case "badge":
+      return { type, entity: entity ?? "sun.sun" };
+    default:
+      return { type };
+  }
+};
+
+/** Something to show for a parameter nobody has given a value yet. */
+export function sampleFor(name: string, param: Param, entities: readonly string[]): unknown {
+  switch (param.type) {
+    case "entity": {
+      const domains = param.domain === undefined ? [] : [param.domain].flat();
+      if (!domains.length) domains.push("light", "switch", "sensor");
+      const of = (domain: string) => entities.find((id) => id.startsWith(`${domain}.`));
+      const found = domains.map(of).find((id) => id !== undefined);
+      return found ?? (param.domain === undefined ? entities[0] : undefined);
+    }
+    case "string":
+      return name.charAt(0).toUpperCase() + name.slice(1).replaceAll("_", " ");
+    case "number":
+      return param.min ?? 1;
+    case "boolean":
+      return false;
+    case "icon":
+      return "mdi:star-outline";
+    case "color":
+      return "primary";
+    case "template":
+      return "Example";
+    case "action":
+      return { action: "none" };
+    case "line":
+      return "name";
+    case "conditions":
+      return [];
+    case "enum":
+      return param.options[0];
+    default:
+      return undefined;
+  }
+}
+
+/** Parameters and slots to preview a tangram with: what was given, then what it needs filled in. */
+export function sampleInstance(
+  definition: { params?: Record<string, Param> | undefined; slots?: unknown },
+  tangram: string,
+  given: Node,
+  entities: readonly string[],
+): Node {
+  const params: Node = {};
+  for (const [name, param] of Object.entries(definition.params ?? {})) {
+    const own = given[name];
+    if (own !== undefined && own !== null) params[name] = own;
+    else if (param.required && param.default === undefined) {
+      const sample = sampleFor(name, param, entities);
+      if (sample !== undefined) params[name] = sample;
+    }
+  }
+  const slots: Node = {};
+  const declared = isNode(definition.slots) ? definition.slots : {};
+  for (const [name, slot] of Object.entries(declared)) {
+    if (!isNode(slot) || !slot.required) continue;
+    const accepts = slot.accepts === "card" ? "button" : String(slot.accepts);
+    slots[name] = [starter(accepts, entities[0])];
+  }
+  return { type: "custom:tangram-card", tangram, params, slots };
+}

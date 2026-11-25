@@ -1,0 +1,257 @@
+import { describe, expect, test } from "vitest";
+import { definitionSchema } from "../schema/tangram";
+import { resolveInstance, type Tangrams } from "../tangram/resolve";
+import * as d from "./draft";
+import { breaks, mentions, rootsOf, usagesOf } from "./usage";
+
+const draft = {
+  tangram: "lamp",
+  level: "card",
+  render: {
+    type: "button",
+    entity: "light.a",
+    slider: {},
+    style: { padding: 4 },
+    sub_buttons: [{ icon: "mdi:a" }, { icon: "mdi:b" }],
+  },
+};
+const entry = (definition: unknown) => ({ file: "f", definition });
+
+describe("options as parameters", () => {
+  test("exposing keeps every existing place as it is", () => {
+    const { draft: out, name } = d.expose(draft, ["style", "padding"], { type: "number", min: 0 });
+    expect(name).toBe("padding");
+    expect(out.params).toEqual({ padding: { type: "number", min: 0, default: 4 } });
+    const before = resolveInstance({ tangram: "lamp" }, { lamp: entry(draft) });
+    expect(resolveInstance({ tangram: "lamp" }, { lamp: entry(out) })).toEqual(before);
+  });
+
+  test("an exposed entity is required, of the same domain", () => {
+    const { draft: out, sample } = d.expose(draft, ["entity"], { type: "entity" });
+    expect(out.params).toEqual({ entity: { type: "entity", domain: "light", required: true } });
+    expect(sample).toBe("light.a");
+  });
+
+  test("names do not collide, and blocks are part of them", () => {
+    let out = d.expose(draft, ["sub_buttons", 0, "icon"], { type: "icon" }).draft;
+    out = d.expose(out, ["sub_buttons", 1, "icon"], { type: "icon" }).draft;
+    out = d.expose(out, ["slider", "control"], { type: "string" }).draft;
+    expect(Object.keys(out.params as object)).toEqual(["icon", "icon_2", "slider_control"]);
+    expect(definitionSchema.safeParse(out).success).toBe(true);
+  });
+
+  test("unbinding gives the value back", () => {
+    const out = d.expose(draft, ["style", "padding"], { type: "number" }).draft;
+    expect(d.unbind(out, ["style", "padding"]).render).toEqual(draft.render);
+    const entity = d.expose(draft, ["entity"], { type: "entity" }).draft;
+    expect(d.unbind(entity, ["entity"], "light.a").render).toEqual(draft.render);
+  });
+
+  test("removing a parameter unbinds all its uses, inside lists too", () => {
+    let out = d.expose(draft, ["style", "padding"], { type: "number" }).draft;
+    out = d.bind(out, ["style", "icon_size"], "padding");
+    expect(d.usesOfParam(out, "padding")).toEqual([
+      ["style", "padding"],
+      ["style", "icon_size"],
+    ]);
+    const gone = d.removeParam(out, "padding");
+    expect((gone.render as typeof draft.render).style).toEqual({ padding: 4, icon_size: 4 });
+    expect(gone).not.toHaveProperty("params");
+  });
+
+  test("renaming renames every reference, never onto another", () => {
+    const out = d.expose(draft, ["entity"], { type: "entity" }).draft;
+    const renamed = d.renameParam(out, "entity", "light");
+    expect((renamed.render as typeof draft.render).entity).toEqual({ $param: "light" });
+    expect(d.setParam(out, "light", { type: "string" })).toSatisfy(
+      (both: d.Draft) => d.renameParam(both, "entity", "light") === both,
+    );
+  });
+});
+
+describe("structure", () => {
+  test("slots are declared and placed, and removed from both", () => {
+    const out = d.addSlot(draft, ["sub_buttons"], "sub_button");
+    expect(out.slots).toEqual({ extra: { accepts: "sub_button" } });
+    expect(d.usesOfSlot(out, "extra")).toEqual([["sub_buttons", 2]]);
+    expect(d.removeSlot(out, "extra")).toEqual(draft);
+  });
+
+  test("moving stays inside the list", () => {
+    const render = d.move(draft, ["sub_buttons", 0], 1).render as typeof draft.render;
+    expect(render.sub_buttons.map((s) => s.icon)).toEqual(["mdi:b", "mdi:a"]);
+    expect(d.move(draft, ["sub_buttons", 0], -1)).toBe(draft);
+  });
+
+  test("removing the last sub-button removes the list, but a list keeps its rows", () => {
+    const once = d.remove(draft, ["sub_buttons", 0]);
+    expect(d.remove(once, ["sub_buttons", 0]).render).not.toHaveProperty("sub_buttons");
+    const list = { render: { type: "list", rows: [{ entity: "a.b" }] } };
+    expect(d.remove(list, ["rows", 0]).render).toEqual({ type: "list", rows: [] });
+  });
+
+  test("an empty slider stays, an empty style goes", () => {
+    expect(d.setAt({ slider: { live: true } }, ["slider", "live"], undefined)).toEqual({
+      slider: {},
+    });
+    expect(d.setAt({ style: { padding: 1 } }, ["style", "padding"], undefined)).toEqual({});
+  });
+
+  test("the outline names children without a type, slots and tangrams with slots", () => {
+    const tangrams: Tangrams = {
+      inner: entry({ tangram: "inner", slots: { more: { accepts: "row" } }, render: {} }),
+    };
+    const tree = d.outline(
+      {
+        type: "section",
+        cards: [
+          { type: "button", sub_buttons: [{ icon: "mdi:a" }, { $slot: "x" }] },
+          { type: "tangram", tangram: "inner", slots: { more: [{ entity: "a.b" }] } },
+        ],
+      },
+      tangrams,
+    );
+    const [button, inner] = tree.groups[0]!.items;
+    expect(button!.groups[0]!.items.map((i) => [i.kind, i.type])).toEqual([
+      ["component", "sub_button"],
+      ["slot", "x"],
+    ]);
+    expect(inner!.groups[0]!.items[0]).toMatchObject({
+      type: "row",
+      path: ["cards", 1, "slots", "more", 0],
+    });
+  });
+
+  test("a part made a tangram of its own looks the same", () => {
+    const given = { tangram: "lamp", params: { icon: "mdi:z", padding: 9 } };
+    let out = d.expose(draft, ["sub_buttons", 0, "icon"], { type: "icon" }).draft;
+    out = d.expose(out, ["style", "padding"], { type: "number" }).draft;
+    const before = resolveInstance(given, { lamp: entry(out) });
+    const parts = d.extract(out, ["sub_buttons", 0], "dot", "sub_button", {})!;
+    expect(Object.keys(parts.definition.params as object)).toEqual(["icon"]);
+    expect(parts.definition.level).toBe("primitive");
+    const after = { lamp: entry(parts.draft), dot: entry(parts.definition) };
+    expect(resolveInstance(given, after)).toEqual(before);
+    const slotted = d.addSlot(draft, ["sub_buttons"], "sub_button");
+    expect(d.extract(slotted, [], "x", "button", {})).toBeUndefined();
+  });
+
+  test("a broken draft has an outline too", () => {
+    for (const bad of [
+      undefined,
+      null,
+      5,
+      [],
+      {},
+      { type: 5 },
+      { type: "button", sub_buttons: 1 },
+    ]) {
+      expect(() => d.outline(bad, {})).not.toThrow();
+    }
+  });
+
+  test("every starter is valid", () => {
+    for (const type of [
+      "button",
+      "list",
+      "section",
+      "ha_card",
+      "sub_button",
+      "icon",
+      "text",
+      "slider",
+      "stepper",
+      "row",
+      "badge",
+    ]) {
+      const render = d.starter(type, "light.a");
+      const definition = { tangram: "t", level: d.levelOf(render, {}), render };
+      const result = resolveInstance({ tangram: "t" }, { t: entry(definition) });
+      expect(result, type).toMatchObject({ ok: true });
+    }
+  });
+
+  test("ids from names", () => {
+    expect(d.slug(" Kitchen – Light 2 ")).toBe("kitchen_light_2");
+    expect(d.slug("2 lamps")).toBe("lamps");
+    expect(d.unique("a", ["a", "a_2"])).toBe("a_3");
+  });
+});
+
+describe("usage", () => {
+  const before: Tangrams = {
+    lamp: entry({
+      ...draft,
+      params: { entity: { type: "entity", required: true } },
+      render: { type: "button", entity: { $param: "entity" } },
+    }),
+    pair: entry({
+      tangram: "pair",
+      level: "section",
+      render: {
+        type: "section",
+        cards: [{ type: "tangram", tangram: "lamp", params: { entity: "light.b" } }],
+      },
+    }),
+  };
+  const roots = rootsOf([
+    {
+      title: "Home",
+      url: "/home",
+      config: {
+        views: [
+          {
+            title: "First",
+            path: "first",
+            badges: [{ type: "custom:tangram-badge", tangram: "other" }],
+            sections: [
+              {
+                cards: [
+                  {
+                    type: "vertical-stack",
+                    cards: [
+                      {
+                        type: "custom:tangram-card",
+                        tangram: "lamp",
+                        params: { entity: "light.a" },
+                        visibility: [],
+                      },
+                    ],
+                  },
+                ],
+              },
+              { strategy: { type: "custom:tangram", tangram: "pair" } },
+            ],
+          },
+        ],
+      },
+    },
+    { title: "Generated", url: "/map", config: { strategy: { type: "map" } } },
+  ]);
+
+  test("found in stacks, badges and section strategies", () => {
+    expect(roots.map((r) => r.config.tangram)).toEqual(["other", "lamp", "pair"]);
+    expect(usagesOf("lamp", roots, before).map((u) => u.where)).toEqual([
+      "Home › First",
+      "Tangram pair",
+    ]);
+    expect([
+      ...mentions({
+        type: "tangram",
+        tangram: "x",
+        slots: { a: [{ type: "tangram", tangram: "y" }] },
+      }),
+    ]).toEqual(["x", "y"]);
+  });
+
+  test("a change that breaks places names each, and only those", () => {
+    const lamp = { ...(before.lamp!.definition as object) } as d.Draft;
+    const after = { ...before, lamp: entry(d.renameParam(lamp, "entity", "light")) };
+    expect(breaks(roots, before, after, []).map((b) => b.where)).toEqual([
+      "Home › First",
+      "Home › First",
+      "Tangram pair",
+    ]);
+    expect(breaks(roots, before, { ...before }, [])).toEqual([]);
+  });
+});

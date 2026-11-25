@@ -1,3 +1,5 @@
+import { tangramFrom } from "./button-editor";
+import { resolveComponent, resolveInstance } from "../tangram/resolve";
 import { expect, it } from "vitest";
 import { buttonSchema, sliderOptionsSchema, styleSchema } from "../schema/components";
 import { definitionSchema } from "../schema/tangram";
@@ -121,4 +123,26 @@ it("edits an option that is a template as YAML", () => {
   const form = withTemplates(buttonForm("light.a"), data);
   expect(find(form, "icon")?.selector).toEqual({ object: {} });
   expect(find(form, "name")?.selector).toEqual({ text: {} });
+});
+
+it("a button made a tangram looks the same, and keeps its place", () => {
+  const config = {
+    type: "custom:tangram-button",
+    entity: "light.a",
+    slider: {},
+    style: { padding: 4 },
+    grid_options: { columns: 12 },
+  };
+  const { draft, params } = tangramFrom(config, "mine");
+  expect(JSON.stringify(draft)).not.toContain("grid_options");
+  const made = resolveInstance(
+    { tangram: "mine", ...params },
+    { mine: { file: "mine", definition: draft } },
+  );
+  expect(made).toEqual(
+    resolveComponent(
+      { entity: config.entity, slider: {}, style: config.style, type: "button" },
+      {},
+    ),
+  );
 });
