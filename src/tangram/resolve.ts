@@ -17,7 +17,11 @@ import { checkComponent, isTemplate, normalize } from "../schema/check";
 import { definitionSchema, instanceSchema, type Definition, type Param } from "../schema/tangram";
 
 export interface RegistryEntry {
+  /** Where it is defined, for people: a file, or the Studio. */
   file: string;
+  origin?: "file" | "studio";
+  /** Of a Studio tangram; changes with every save. */
+  revision?: string;
   definition: unknown;
 }
 export type Tangrams = Record<string, RegistryEntry>;

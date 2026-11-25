@@ -1,0 +1,284 @@
+import { isNode, isTemplate, type Node } from "../schema/check";
+import type { ComponentType } from "../schema/components";
+import {
+  LINE_SELECTOR,
+  STYLE_FORM,
+  buttonForm,
+  choice,
+  color,
+  menuForm,
+  sliderForm,
+  stepperForm,
+  type Field,
+} from "./forms";
+import { fromRows, toRows } from "./lines";
+
+// The options of every component, for the Studio, which shows its children separately.
+
+export interface OptionGroup {
+  title: string;
+  /** The block these options are in, or none for the component's own. */
+  block?: "style" | "slider" | "menu" | "stepper";
+  fields: Field[];
+}
+
+const text = (name: string): Field => ({ name, selector: { text: {} } });
+const bool = (name: string): Field => ({ name, selector: { boolean: {} } });
+const icon = (name: string): Field => ({ name, selector: { icon: {} } });
+const line = (name: string): Field => ({ name, selector: LINE_SELECTOR });
+const yaml = (name: string): Field => ({ name, selector: { object: {} } });
+const entity: Field = { name: "entity", selector: { entity: {} } };
+const actions = (...names: string[]): OptionGroup => ({
+  title: "Actions",
+  fields: names.map((name) => ({ name, selector: { ui_action: {} } })),
+});
+const PRESSES = ["tap_action", "hold_action", "double_tap_action"];
+const conditions = (extra: Field[] = []): OptionGroup => ({
+  title: "Conditions",
+  fields: [...extra, bool("hidden"), yaml("visibility"), yaml("when")],
+});
+const iconFields = [entity, icon("icon"), color("color"), bool("picture")];
+const options = (fields: Field[]): Field[] => fields.filter(({ name }) => name !== "enabled");
+
+/** Flat lists of fields; groups inside a form become part of the list. */
+const flat = (fields: Field[]): Field[] =>
+  fields.flatMap((field) => (field.schema ? flat(field.schema) : [field]));
+
+export function optionGroups(type: string, entityId?: string): OptionGroup[] {
+  const domain = entityId?.split(".")[0];
+  switch (type as ComponentType) {
+    case "button": {
+      const form = buttonForm(entityId);
+      const own = form.filter((f) => !f.title && f.name !== "");
+      const groups: OptionGroup[] = [
+        { title: "Content", fields: flat([...own, ...form.filter((f) => f.type === "grid")]) },
+      ];
+      for (const field of form.filter((f) => f.type === "expandable")) {
+        if (field.title === "Sub-buttons" || !field.schema) continue;
+        const block = field.name as OptionGroup["block"] | "";
+        groups.push({
+          title: field.title!,
+          ...(block && { block }),
+          fields: field.title === "Conditions" ? conditions().fields : flat(field.schema),
+        });
+      }
+      return groups;
+    }
+    case "sub_button":
+      return [
+        {
+          title: "Content",
+          fields: [
+            ...iconFields,
+            text("name"),
+            line("content"),
+            bool("show_icon"),
+            bool("show_background"),
+            color("background"),
+            bool("tint"),
+            bool("disabled"),
+          ],
+        },
+        { title: "Slider", block: "slider", fields: sliderForm(domain) },
+        { title: "Menu", block: "menu", fields: menuForm(domain) },
+        conditions(),
+        actions(...PRESSES),
+      ];
+    case "icon":
+      return [{ title: "Content", fields: iconFields }, conditions(), actions(...PRESSES)];
+    case "text":
+      return [
+        { title: "Content", fields: [entity, text("name"), line("title"), line("subtitle")] },
+        conditions(),
+      ];
+    case "slider":
+      return [
+        {
+          title: "Content",
+          fields: [
+            entity,
+            text("name"),
+            color("color"),
+            bool("disabled"),
+            ...options(sliderForm(domain)).filter(({ name }) => name !== "value_position"),
+            { name: "value_position", selector: choice(["end", "start"]) },
+          ],
+        },
+        conditions(),
+      ];
+    case "stepper":
+      return [
+        {
+          title: "Content",
+          fields: [
+            entity,
+            text("name"),
+            bool("disabled"),
+            ...options(stepperForm(domain)).filter(({ name }) => name !== "position"),
+          ],
+        },
+        conditions(),
+      ];
+    case "row":
+      return [
+        {
+          title: "Content",
+          fields: [
+            ...iconFields,
+            text("name"),
+            line("title"),
+            line("secondary"),
+            bool("show_value_line"),
+            line("value"),
+            color("value_color"),
+            bool("show_icon"),
+            bool("wrap"),
+            bool("disabled"),
+          ],
+        },
+        conditions(),
+        actions(...PRESSES),
+      ];
+    case "list":
+      return [
+        {
+          title: "Content",
+          fields: [
+            entity,
+            text("name"),
+            line("title"),
+            icon("icon"),
+            color("color"),
+            bool("disabled"),
+          ],
+        },
+        conditions(),
+        { title: "Design", block: "style", fields: flat(STYLE_FORM) },
+      ];
+    case "badge":
+      return [
+        {
+          title: "Content",
+          fields: [
+            ...iconFields,
+            text("name"),
+            line("label"),
+            bool("show_content"),
+            line("content"),
+            bool("show_icon"),
+            color("background"),
+            bool("tint"),
+            bool("disabled"),
+          ],
+        },
+        conditions(),
+        actions(...PRESSES),
+      ];
+    case "ha_card":
+      return [{ title: "Card", fields: [yaml("card")] }, conditions()];
+    case "section":
+      return [conditions()];
+    default:
+      return [];
+  }
+}
+
+/** Cards in a section also say how much room they take. */
+export const PLACE: OptionGroup = {
+  title: "Size in the section",
+  fields: [
+    { name: "columns", selector: { number: { min: 1, max: 12, mode: "slider" } } },
+    { name: "rows", selector: { number: { min: 1, max: 12, mode: "box" } } },
+  ],
+};
+
+// What each option is, so that it can be handed to a parameter.
+const COLORS = new Set(["color", "background", "border_color", "icon_background", "slider_color"]);
+
+/** The parameter that can stand for an option, or undefined if none can. */
+export function paramFor(field: Field, value?: unknown): Node | undefined {
+  const { name, selector = {} } = field;
+  if (isTemplate(value)) return undefined;
+  if (name === "entity") return { type: "entity" };
+  if (name === "visibility") return { type: "conditions" };
+  if (COLORS.has(name) || "ui_color" in selector) return { type: "color" };
+  if ("ui_action" in selector) return { type: "action" };
+  if ("icon" in selector) return { type: "icon" };
+  if ("boolean" in selector) return { type: "boolean" };
+  if ("text" in selector) return { type: "string" };
+  if (selector === LINE_SELECTOR) return { type: "line" };
+  if (isNode(selector.number)) {
+    const { min, max } = selector.number;
+    return {
+      type: "number",
+      ...(typeof min === "number" && { min }),
+      ...(typeof max === "number" && { max }),
+    };
+  }
+  if (isNode(selector.select) && Array.isArray(selector.select.options)) {
+    return {
+      type: "enum",
+      options: selector.select.options.map((o: unknown) => (isNode(o) ? o.value : o)),
+    };
+  }
+  return undefined;
+}
+
+const PSEUDO: Record<string, string | undefined> = {
+  show_subtitle: "subtitle",
+  show_value_line: "value",
+  show_content: "content",
+};
+const BLOCKS = new Set(["slider", "menu", "stepper"]);
+
+/** Toggles that are on unless set; a form shows an absent one as off. */
+function onUnlessSet(field: Field, block: string | undefined): boolean {
+  if (!("boolean" in (field.selector ?? {}))) return false;
+  if (["show_icon", "show_background", "haptic", "show_arrow"].includes(field.name)) return true;
+  return field.name === "show_value" && (block === "stepper" || block === undefined);
+}
+
+/** Not an option of its own but a way to set one; it cannot be handed to a parameter. */
+export const isPseudo = (field: Field, block?: string): boolean =>
+  field.name in PSEUDO || (field.name === "enabled" && BLOCKS.has(block ?? ""));
+
+/** The value of an option as its form field shows it. */
+export function fieldValue(node: Node, field: Field, block?: string): unknown {
+  const { name } = field;
+  if (PSEUDO[name]) return node[PSEUDO[name]] !== false;
+  const holder = block ? node[block] : node;
+  if (isPseudo(field, block)) return isNode(holder) && holder.enabled !== false;
+  const value = isNode(holder) ? holder[name] : undefined;
+  if (field.selector === LINE_SELECTOR) return toRows(value);
+  return value === undefined && onUnlessSet(field, block) ? true : value;
+}
+
+/** The component with an option set to what its form field now says. */
+export function withField(node: Node, field: Field, value: unknown, block?: string): Node {
+  const { name } = field;
+  if (PSEUDO[name]) return put(node, PSEUDO[name], value === false ? false : undefined);
+  if (block && isPseudo(field, block)) {
+    const rest = without(isNode(node[block]) ? node[block] : {}, "enabled");
+    if (value === true) return { ...node, [block]: rest };
+    return put(node, block, Object.keys(rest).length ? { enabled: false, ...rest } : undefined);
+  }
+  let next = value;
+  if (field.selector === LINE_SELECTOR) next = fromRows(value);
+  else if (value === "" || value === null) next = undefined;
+  else if (Array.isArray(value) && value.length === 0) next = undefined;
+  else if (isNode(value) && Object.keys(value).length === 0) next = undefined;
+  else if (value === true && onUnlessSet(field, block)) next = undefined;
+  if (!block) return put(node, name, next);
+  if (next === undefined && !isNode(node[block])) return node;
+  const holder = put(isNode(node[block]) ? node[block] : {}, name, next);
+  // An empty style says nothing, but an empty slider is a slider.
+  const gone = (block === "style" || block === "grid_options") && Object.keys(holder).length === 0;
+  return put(node, block, gone ? undefined : holder);
+}
+
+const without = (node: Node, key: string): Node =>
+  Object.fromEntries(Object.entries(node).filter(([name]) => name !== key));
+
+function put(node: Node, key: string, value: unknown): Node {
+  return value === undefined ? without(node, key) : { ...node, [key]: value };
+}

@@ -31,6 +31,9 @@ class TangramCardEditor extends LitElement {
     p {
       color: var(--secondary-text-color);
     }
+    a {
+      color: var(--primary-color);
+    }
   `;
 
   setConfig(config: Config): void {
@@ -81,6 +84,13 @@ class TangramCardEditor extends LitElement {
           this.save({ ...rest, ...event.detail.value });
         }}
       ></ha-form>
+      ${
+        entry && hass.user?.is_admin
+          ? html`<p>
+              <a href="/tangram-studio/${id}" target="_blank">Open ${id} in the Studio</a>
+            </p>`
+          : nothing
+      }
       ${parsed?.success ? this.options(config, parsed.data) : nothing}
       ${
         parsed && !parsed.success

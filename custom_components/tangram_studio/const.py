@@ -24,6 +24,7 @@ DATA_STATIC_REGISTERED: Final = f"{DOMAIN}_static_registered"
 DATA_REGISTRY: HassKey[TangramRegistry] = HassKey(f"{DOMAIN}_registry")
 
 TANGRAM_FOLDER: Final = "tangram"
+STORAGE_KEY: Final = f"{DOMAIN}.tangrams"
 SERVICE_RELOAD: Final = "reload"
 
 # The version in the repository; only a release sets a real one. A development build is rebuilt

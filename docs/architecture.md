@@ -90,10 +90,18 @@ action, a Studio button, and later optionally a file watcher) re-reads the folde
 registry to every open dashboard through a websocket subscription. Cards re-render immediately.
 *HA has no file-watch helper that I verified; watching would add a dependency, so it is deferred.*
 
-**UI-managed later:** when the UI-managed design is done (with Ido), UI-created blueprints are
-stored with `Store` in `.storage/`, in the same format. The registry marks each blueprint's origin
-(file or UI) so the Studio can show it, and YAML files stay the source of truth for blueprints
-defined in YAML.
+**UI-managed** (first version, 2026-11-25, *for Ido's review*): tangrams made in the Studio are stored
+with `Store` in `.storage/tangram_studio.tangrams`, in the same format, and reach open dashboards the
+same way, at once. The registry marks each tangram's origin (`file` or `studio`).
+
+- **Saving and deleting** are admin-only websocket commands (`tangram_studio/save`, `/delete`). Every
+  Studio tangram has a revision that changes with each save; an edit of an outdated revision is
+  refused, so two editors cannot overwrite each other.
+- **A file wins** when both define an id. The Studio's copy is reported and kept, not lost.
+- **Files are only read.** The Studio opens them for trying things out; *Duplicate* keeps the result.
+  Writing back to files as exact text (decided, section 7) is still to come.
+- **The id cannot be changed** after creation; duplicating makes another one.
+- Removing the integration leaves the store, so reinstalling brings the tangrams back.
 
 ### 4.2 Format
 
@@ -253,12 +261,31 @@ for it. **Admin-only** (decided), since it can run real actions.
   installed theme, light and dark.
 - **Live editing:** a YAML editor with schema validation and live preview. Saving a YAML tangram
   writes the editor's exact text back to its file after validation, so comments and layout survive;
-  the file is never parsed and re-serialised (decided). UI-managed tangrams (later) save to the
-  store.
+  the file is never parsed and re-serialised (decided). *Studio tangrams are edited now (below);
+  files not yet.*
 - **Inspection:** instances of each blueprint, found by reading dashboard configurations over
   websocket (`lovelace/dashboards/list`, `lovelace/config`), and which settings come from the
-  definition versus the instance. *To verify that YAML-mode dashboards are readable this way.*
+  definition versus the instance. Verified 2026-11-25: YAML-mode
+  dashboards can be read this way; generated ones (strategies) have no configuration to read.
 - **Deprecations (R17):** warnings appear here only.
+
+Built so far (*first version, for Ido's review*): the list of tangrams with previews and use counts;
+making one from a component, a copy or YAML; and the editor:
+
+- **Outline, options, preview.** The component as a tree with its children, slots and nested tangrams;
+  a form for the selected part; a live preview with sample values at three widths. Undo, and drafts
+  that survive a reload of the page.
+- **Any option can become a parameter** with the link beside it. Its current value becomes the
+  default, so places that use the tangram stay as they are. An entity becomes required instead.
+- **A part can become a tangram of its own**, taking the parameters it uses with it.
+- **Checks before saving:** every use on every dashboard, and every tangram that contains this one, is
+  resolved against the draft. Places that work now and would not any more are listed first.
+- **From a dashboard:** the editor of a Tangram button offers *Make this a tangram* (the card becomes
+  its first use), and the editor of a Tangram card links to the Studio.
+
+Form elements and other cards come from HA's dashboards, which may not be loaded when the Studio is
+opened first. HA has no public way to ask for them, so the Studio uses its panel loader
+(`src/studio/backend.ts`); this is an internal of HA's frontend and may need care when it changes.
 
 ## 8. Tooling and repository
 
@@ -317,7 +344,7 @@ CI runs lint, type check, tests, build, hassfest and the HACS action on every pu
   Overriding arbitrary keys a tangram doesn't expose is not supported.
 - **Side-by-side versions (R19):** custom element names are global per page, so two versions would
   need versioned tag names and registry namespaces. Explore after the first release.
-- **UI-managed blueprints:** designed with Ido once there is content.
+- **UI-managed dashboards** (section 4.1 is about tangrams): designed with Ido.
 - **File watching** for blueprint changes (4.1).
 
 ## 10. Decisions
@@ -326,4 +353,6 @@ Decided by Ido, 2026-11-23: the overall shape (section 3 and 4); the user-facing
 always explained as a component blueprint; the Studio is admin-only; installation is one click in
 Settings; the tooling in 8.1; the Studio saves edits back to YAML tangram files as exact text (7).
 
-Nothing is open.
+Decided by Ido, 2026-11-25: UI-managed tangrams come early, starting from a working first version.
+
+Open: the shape of that first version (4.1 and 7), until Ido has reviewed it.

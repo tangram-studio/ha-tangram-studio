@@ -356,6 +356,8 @@ To be answered through product exploration or by the implementer, not assumed he
   sub-buttons, title and subtitle controls, a slider, icons and similar building blocks.
 - **Dashboard modes:** YAML first. UI-managed dashboards are required for v1, but designed later,
   together with Ido, once there is real content to manage.
+- **UI-managed tangrams, 2026-11-25:** early rather than late, inspired by the component libraries
+  above, starting from a working first version that is then improved.
 - **Studio actions:** the Studio can trigger real actions on entities. It is a playground for
   testing, viewing and managing components and blueprints.
 - **Name:** users know a component blueprint as a **tangram**. Documentation and UI must make it

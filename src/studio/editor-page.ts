@@ -1,0 +1,1578 @@
+import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { live } from "lit/directives/live.js";
+import {
+  PLACE,
+  fieldValue,
+  isPseudo,
+  optionGroups,
+  paramFor,
+  withField,
+  type OptionGroup,
+} from "../editor/component-form";
+import { withDefaults } from "../editor/defaults";
+import {
+  BLOCK_FORM,
+  isBlock,
+  labelFor,
+  paramSelector,
+  paramsForm,
+  withTemplates,
+  type Field,
+} from "../editor/forms";
+import type { Hass } from "../ha/types";
+import { isNode, isTemplate, type Node } from "../schema/check";
+import { COMPONENT_LEVEL, issues } from "../schema/components";
+import { definitionSchema, paramSchema, slotSchema, type Param } from "../schema/tangram";
+import type { Snapshot } from "../tangram/registry-client";
+import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
+import { deleteTangram, loadDashboards, messageOf, navigate, saveTangram } from "./backend";
+import * as d from "./draft";
+import type { Draft, Group, Path, TreeNode } from "./draft";
+import { givenIn } from "./list-page";
+import "./preview";
+import { iconButton, ui } from "./ui";
+import { breaks, rootsOf, usagesOf, type Root, type Usage } from "./usage";
+
+type Change = CustomEvent<{ value: Node }>;
+type Selection =
+  | { kind: "node"; path: Path }
+  | { kind: "param"; name: string }
+  | { kind: "slot"; name: string }
+  | { kind: "about" }
+  | { kind: "yaml" };
+
+const ICONS: Record<string, string | undefined> = {
+  button: "mdi:gesture-tap-button",
+  sub_button: "mdi:circle-medium",
+  list: "mdi:format-list-bulleted",
+  row: "mdi:table-row",
+  section: "mdi:view-grid-outline",
+  ha_card: "mdi:home-assistant",
+  slider: "mdi:tune-variant",
+  stepper: "mdi:plus-minus-variant",
+  badge: "mdi:label-outline",
+  icon: "mdi:emoticon-outline",
+  text: "mdi:format-text",
+  tangram: "mdi:puzzle-outline",
+  slot: "mdi:tray-arrow-down",
+  other: "mdi:code-braces",
+};
+const WIDTHS = [
+  { label: "Half", width: 240 },
+  { label: "Phone", width: 390 },
+  { label: "Full", width: 760 },
+];
+const PARAM_TYPES = paramSchema.options.map((option) => option.shape.type.value);
+const SLOT_TYPES = slotSchema.shape.accepts.options;
+const BLOCKS = ["style", "slider", "menu", "stepper"];
+const MAX_UNDO = 100;
+
+const draftKey = (id: string): string => `tangram-studio-draft:${id}`;
+const label = (field: Field): string => field.title ?? labelFor(field.name);
+
+/** Edits one tangram: its outline, its options and parameters, and a live preview. */
+class EditorPage extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    snapshot: { attribute: false },
+    roots: { attribute: false },
+    tangram: { attribute: false },
+    draft: { state: true },
+    selection: { state: true },
+    samples: { state: true },
+    width: { state: true },
+    message: { state: true },
+    asking: { state: true },
+    busy: { state: true },
+    naming: { state: true },
+    unfolded: { state: true },
+  };
+  declare hass: Hass;
+  declare snapshot: Snapshot;
+  declare roots: Root[] | undefined;
+  declare tangram: string;
+  declare draft: Draft | undefined;
+  declare selection: Selection;
+  declare samples: Node;
+  declare width: number;
+  declare message: { text: string; error?: boolean } | undefined;
+  /** What to confirm before saving or deleting. */
+  declare asking: { what: "save" | "delete"; places: (Usage & { error?: string })[] } | undefined;
+  declare busy: boolean;
+  /** Naming a copy, or a part made a tangram of its own. */
+  declare naming: { what: "copy" | "part"; path: Path; type: string; id: string } | undefined;
+
+  /** Titles of the groups of options that are open; they stay so from part to part. */
+  declare unfolded: string[];
+
+  /** The saved tangram this draft started from. */
+  private base: RegistryEntry | undefined;
+  private past: Draft[] = [];
+  private future: Draft[] = [];
+  private lastEdit = { key: "", time: 0 };
+
+  static override styles = [
+    ui,
+    css`
+      :host {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+      .tools {
+        padding: 8px 16px;
+        border-bottom: 1px solid var(--divider-color);
+        background: var(--card-background-color);
+      }
+      .messages:not(:empty) {
+        padding: 8px 16px 0;
+        display: grid;
+        gap: 8px;
+      }
+      .panes {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(200px, 270px) minmax(0, 1fr) minmax(300px, 400px);
+      }
+      nav,
+      aside,
+      .stage {
+        overflow: auto;
+        padding: 12px 16px 32px;
+      }
+      nav {
+        border-inline-end: 1px solid var(--divider-color);
+      }
+      aside {
+        border-inline-start: 1px solid var(--divider-color);
+        background: var(--card-background-color);
+      }
+      @media (max-width: 1000px) {
+        .panes {
+          display: block;
+          overflow: auto;
+        }
+        nav,
+        aside {
+          border: 0;
+          border-top: 1px solid var(--divider-color);
+          overflow: visible;
+        }
+        .stage {
+          overflow: visible;
+        }
+        .panes {
+          display: flex;
+          flex-direction: column;
+        }
+        .panes > .stage {
+          order: -1;
+        }
+        .panes > * {
+          flex: none;
+        }
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        width: 100%;
+        height: 34px;
+        padding: 0 8px;
+        border: 0;
+        background: none;
+        text-align: start;
+      }
+      .item ha-icon {
+        --mdc-icon-size: 18px;
+        flex: none;
+        color: var(--secondary-text-color);
+      }
+      .item span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .item .dim {
+        font-size: 12px;
+        margin-inline-start: auto;
+      }
+      .item[aria-current="true"] {
+        background: color-mix(in srgb, var(--primary-color) 18%, transparent);
+      }
+      .children {
+        margin-inline-start: 14px;
+        padding-inline-start: 6px;
+        border-inline-start: 1px solid var(--divider-color);
+      }
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        font-size: 12px;
+        color: var(--secondary-text-color);
+      }
+      .group select,
+      .add {
+        margin-inline-start: auto;
+        height: 26px;
+        padding: 0 4px;
+        font-size: 12px;
+        max-width: 96px;
+      }
+      .frame {
+        margin: 0 auto;
+        max-width: 100%;
+        padding: 16px;
+        border: 1px dashed var(--divider-color);
+        border-radius: 12px;
+      }
+      .samples {
+        max-width: 760px;
+        margin: 16px auto 0;
+      }
+      .option {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .option > ha-form,
+      .option > .bound {
+        flex: 1;
+        min-width: 0;
+      }
+      .bound {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid color-mix(in srgb, var(--primary-color) 50%, transparent);
+        background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+        overflow-wrap: anywhere;
+      }
+      .link {
+        position: relative;
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        color: var(--secondary-text-color);
+      }
+      .link.on {
+        color: var(--primary-color);
+      }
+      .link:hover,
+      .link:focus-within {
+        background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+      }
+      .link:focus-within {
+        outline: 2px solid var(--primary-color);
+      }
+      .link ha-icon {
+        --mdc-icon-size: 18px;
+        pointer-events: none;
+      }
+      .link select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+      details {
+        border-top: 1px solid var(--divider-color);
+      }
+      summary {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        cursor: pointer;
+        font-weight: 500;
+      }
+      summary::before {
+        content: "›";
+        width: 18px;
+        transition: transform 0.15s;
+      }
+      details[open] > summary::before {
+        transform: rotate(90deg);
+      }
+      summary .link {
+        margin: 0 0 0 auto;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        margin: 10px 0;
+        font-size: 12px;
+        color: var(--secondary-text-color);
+      }
+      label > * {
+        font-size: 14px;
+        color: var(--primary-text-color);
+      }
+      ha-form {
+        display: block;
+      }
+      ul.uses {
+        margin: 4px 0;
+        padding-left: 18px;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+      }
+    `,
+  ];
+
+  constructor() {
+    super();
+    this.selection = { kind: "node", path: [] };
+    this.samples = {};
+    this.width = 390;
+    this.busy = false;
+    this.unfolded = [];
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener("beforeunload", this.leaving);
+    window.addEventListener("keydown", this.keyed);
+  }
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener("beforeunload", this.leaving);
+    window.removeEventListener("keydown", this.keyed);
+  }
+
+  private readonly leaving = (event: BeforeUnloadEvent): void => {
+    if (this.dirty) event.preventDefault();
+  };
+  private readonly keyed = (event: KeyboardEvent): void => {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+    event.preventDefault();
+    if (this.editable && this.dirty) void this.save();
+  };
+
+  // --- the draft -------------------------------------------------------------------------------
+
+  protected override willUpdate(changed: PropertyValues): void {
+    const entry = this.entry;
+    if (changed.has("tangram")) this.start(entry);
+    else if (!this.draft && entry) this.start(entry);
+    // Changed elsewhere, with nothing of ours to lose.
+    else if (entry && this.base && !same(entry, this.base) && !this.busy && !this.dirty) {
+      this.base = entry;
+      this.draft = entry.definition as Draft;
+      this.past = [];
+      this.future = [];
+    }
+  }
+
+  private start(entry: RegistryEntry | undefined): void {
+    this.base = entry;
+    this.draft = isNode(entry?.definition) ? entry.definition : undefined;
+    this.past = [];
+    this.future = [];
+    this.samples = {};
+    this.selection = { kind: "node", path: [] };
+    this.message = undefined;
+    this.asking = undefined;
+    this.naming = undefined;
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(draftKey(this.tangram)) ?? "null") as {
+        revision?: string;
+        draft: Draft;
+      } | null;
+      if (kept && entry && entry.revision === kept.revision && this.draft) {
+        this.past = [this.draft];
+        this.draft = kept.draft;
+        this.message = { text: "Your unsaved changes are still here." };
+      }
+    } catch {
+      // Storage that cannot be read holds no draft.
+    }
+  }
+
+  private get entry(): RegistryEntry | undefined {
+    const { tangrams } = this.snapshot;
+    return Object.hasOwn(tangrams, this.tangram) ? tangrams[this.tangram] : undefined;
+  }
+  private get editable(): boolean {
+    return this.base?.origin === "studio";
+  }
+  private get dirty(): boolean {
+    return (
+      this.draft !== undefined &&
+      JSON.stringify(this.draft) !== JSON.stringify(this.base?.definition)
+    );
+  }
+
+  /** Every edit goes through here. Edits of one thing in quick succession are one step to undo. */
+  private edit(draft: Draft, key = ""): void {
+    if (!this.draft || JSON.stringify(draft) === JSON.stringify(this.draft)) return;
+    const now = Date.now();
+    if (!key || key !== this.lastEdit.key || now - this.lastEdit.time > 1000) {
+      this.past = [...this.past, this.draft].slice(-MAX_UNDO);
+    }
+    this.lastEdit = { key, time: now };
+    this.future = [];
+    this.put(draft);
+  }
+  private put(draft: Draft): void {
+    this.draft = draft;
+    this.message = undefined;
+    this.asking = undefined;
+    try {
+      if (this.dirty) {
+        const kept = { revision: this.base?.revision, draft };
+        sessionStorage.setItem(draftKey(this.tangram), JSON.stringify(kept));
+      } else sessionStorage.removeItem(draftKey(this.tangram));
+    } catch {
+      // Not being able to keep the draft does not stop the editing.
+    }
+  }
+  private step(from: Draft[], to: Draft[]): void {
+    const next = from.at(-1);
+    if (!next || !this.draft) return;
+    to.push(this.draft);
+    from.pop();
+    this.lastEdit = { key: "", time: 0 };
+    this.put(next);
+  }
+
+  private setNode(path: Path, node: unknown, key: string): void {
+    this.edit({ ...this.draft, render: d.setAt(this.draft?.render, path, node) }, key);
+  }
+
+  private get params(): Node {
+    return isNode(this.draft?.params) ? this.draft.params : {};
+  }
+  private get slots(): Node {
+    return isNode(this.draft?.slots) ? this.draft.slots : {};
+  }
+
+  // --- preview ---------------------------------------------------------------------------------
+
+  private memo: { on: unknown[]; tangrams: Tangrams; instance: Node } | undefined;
+  /** The registry with this draft in it, and an instance to show; new only when they change. */
+  private get shown(): { tangrams: Tangrams; instance: Node } {
+    const on = [this.draft, this.samples, this.snapshot, this.roots, this.tangram];
+    if (this.memo?.on.every((value, i) => value === on[i])) return this.memo;
+    const entry = { ...this.base, file: this.base?.file ?? this.tangram, definition: this.draft };
+    const tangrams = { ...this.snapshot.tangrams, [this.tangram]: entry };
+    const parsed = definitionSchema.safeParse(this.draft);
+    const given = {
+      ...this.usable(givenIn(this.tangram, this.roots)),
+      ...this.usable(this.samples),
+    };
+    const instance = d.sampleInstance(
+      parsed.success ? parsed.data : {},
+      this.tangram,
+      given,
+      Object.keys(this.hass.states),
+    );
+    this.memo = { on, tangrams, instance };
+    return this.memo;
+  }
+  /** Without values of parameters that have gone meanwhile. */
+  private usable(values: Node): Node {
+    return Object.fromEntries(
+      Object.entries(values).filter(([name]) => Object.hasOwn(this.params, name)),
+    );
+  }
+  /** What a parameter is worth in the preview. */
+  private sample(name: string | undefined): unknown {
+    if (name === undefined) return undefined;
+    return (this.shown.instance.params as Node)[name];
+  }
+
+  // --- rendering -------------------------------------------------------------------------------
+
+  override render() {
+    const { draft } = this;
+    if (!draft) {
+      return html`<div class="messages">
+        <div class="note warning">
+          ${
+            this.entry
+              ? `${this.entry.file} does not hold a tangram that can be shown.`
+              : `There is no tangram called ${this.tangram}.`
+          }
+        </div>
+      </div>`;
+    }
+    const tree = d.outline(draft.render, this.snapshot.tangrams);
+    return html`${this.tools()}
+      <div class="messages">${this.messages()}</div>
+      <div class="panes">
+        <nav aria-label="Structure">${this.structure(tree)}</nav>
+        <div class="stage">${this.stage()}</div>
+        <aside aria-label="Options">${this.inspector(tree)}</aside>
+      </div>`;
+  }
+
+  private tools() {
+    const { editable, dirty, busy } = this;
+    return html`<div class="bar tools">
+      ${
+        editable
+          ? html`<button
+                class="primary"
+                title="Ctrl+S"
+                ?disabled=${!dirty || busy}
+                @click=${() => this.save()}
+              >
+                Save
+              </button>
+              <button
+                ?disabled=${!dirty || busy}
+                @click=${() => this.edit(this.base?.definition as Draft)}
+              >
+                Discard changes
+              </button>`
+          : nothing
+      }
+      ${iconButton("mdi:undo", "Undo", () => this.step(this.past, this.future), !this.past.length)}
+      ${iconButton(
+        "mdi:redo",
+        "Redo",
+        () => this.step(this.future, this.past),
+        !this.future.length,
+      )}
+      <span class="grow dim">
+        ${dirty ? "Not saved" : editable ? "Saved" : `Defined in ${this.base?.file ?? "a file"}`}
+      </span>
+      <button
+        @click=${() =>
+          (this.naming = {
+            what: "copy",
+            path: [],
+            type: "",
+            id: d.unique(`${this.tangram}_copy`, Object.keys(this.snapshot.tangrams)),
+          })}
+      >
+        <ha-icon icon="mdi:content-copy"></ha-icon>Duplicate
+      </button>
+      ${
+        editable
+          ? html`<button class="danger" ?disabled=${busy} @click=${() => this.askDelete()}>
+              Delete
+            </button>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private messages() {
+    const { message, asking, naming, entry } = this;
+    const foreign = this.editable && entry?.revision !== this.base?.revision && !this.busy;
+    return html`${
+      this.editable
+        ? nothing
+        : html`<div class="note">
+            This tangram is defined in <strong>${this.base?.file}</strong>, which the Studio does
+            not change. You can try things out here, and keep them by duplicating it.
+          </div>`
+    }
+    ${
+      foreign
+        ? html`<div class="note warning" role="alert">
+            <p>
+              ${
+                entry
+                  ? "Someone else saved this tangram while you were editing it."
+                  : "This tangram was deleted while you were editing it."
+              }
+              Saving would overwrite their work, so it is not possible; duplicate yours to keep it.
+            </p>
+            ${
+              entry
+                ? html`<button
+                    @click=${() => {
+                      sessionStorage.removeItem(draftKey(this.tangram));
+                      this.start(entry);
+                    }}
+                  >
+                    Drop mine and load theirs
+                  </button>`
+                : nothing
+            }
+          </div>`
+        : nothing
+    }
+    ${
+      asking
+        ? html`<div class="note warning" role="alert">
+            <p>
+              ${
+                asking.what === "save"
+                  ? "Saving this would break places that work now:"
+                  : asking.places.length
+                    ? "Deleting this tangram leaves an error in these places:"
+                    : "This tangram is not used anywhere. Delete it?"
+              }
+            </p>
+            <ul>
+              ${asking.places.map(
+                ({ where, url, error }) =>
+                  html`<li>
+                    <a href=${url} target="_blank">${where}</a>${error ? `: ${error}` : ""}
+                  </li>`,
+              )}
+            </ul>
+            <div class="bar">
+              <button
+                class="danger"
+                @click=${() => (asking.what === "save" ? this.store() : this.delete())}
+              >
+                ${asking.what === "save" ? "Save anyway" : "Delete"}
+              </button>
+              <button @click=${() => (this.asking = undefined)}>Cancel</button>
+            </div>
+          </div>`
+        : nothing
+    }
+    ${
+      naming
+        ? html`<div class="note">
+            <p>
+              ${
+                naming.what === "copy"
+                  ? "Copy what is on this page to a new tangram called:"
+                  : "Make this part a tangram of its own, used here and wherever you like, called:"
+              }
+            </p>
+            <div class="bar">
+              <input
+                aria-label="Id"
+                .value=${naming.id}
+                @input=${(event: Event) => {
+                  naming.id = d.slug((event.target as HTMLInputElement).value);
+                }}
+                @keydown=${(event: KeyboardEvent) => {
+                  if (event.key === "Enter") void this.named();
+                }}
+              />
+              <button class="primary" ?disabled=${this.busy} @click=${() => this.named()}>
+                Create
+              </button>
+              <button @click=${() => (this.naming = undefined)}>Cancel</button>
+            </div>
+          </div>`
+        : nothing
+    }
+    ${
+      message
+        ? html`<div class="note ${message.error ? "error" : ""}" role="status">
+            ${message.text}
+          </div>`
+        : nothing
+    }`;
+  }
+
+  private stage() {
+    const { tangrams, instance } = this.shown;
+    const parsed = definitionSchema.safeParse(this.draft);
+    const fields = parsed.success ? paramsForm(parsed.data) : [];
+    const given = (instance.params ?? {}) as Node;
+    const data = withDefaults(parsed.success ? parsed.data.params : {}, given);
+    return html`<div class="bar" style="margin-bottom: 12px">
+        ${WIDTHS.map(
+          ({ label: name, width }) =>
+            html`<button aria-pressed=${this.width === width} @click=${() => (this.width = width)}>
+              ${name}
+            </button>`,
+        )}
+        <span class="dim">Pressing things here really does them.</span>
+      </div>
+      <div class="frame" style="width: ${this.width + 34}px">
+        <tgs-studio-preview
+          .hass=${this.hass}
+          .tangrams=${tangrams}
+          .instance=${instance}
+        ></tgs-studio-preview>
+      </div>
+      ${
+        parsed.success
+          ? nothing
+          : html`<div class="note error" role="alert">
+              <ul>
+                ${issues(parsed.error).map((error) => html`<li>${error}</li>`)}
+              </ul>
+            </div>`
+      }
+      ${
+        fields.length
+          ? html`<div class="samples">
+              <h3>Try it with</h3>
+              <ha-form
+                .hass=${this.hass}
+                .data=${data}
+                .schema=${withTemplates(fields, data)}
+                .computeLabel=${label}
+                @value-changed=${(event: Change) => {
+                  event.stopPropagation();
+                  this.samples = event.detail.value;
+                }}
+              ></ha-form>
+            </div>`
+          : nothing
+      }`;
+  }
+
+  // --- structure -------------------------------------------------------------------------------
+
+  private structure(tree: TreeNode) {
+    const current = this.selection;
+    const entry = (selection: Selection, icon: string, text: string, note = "") =>
+      html`<button
+        class="item"
+        aria-current=${JSON.stringify(selection) === JSON.stringify(current)}
+        @click=${() => (this.selection = selection)}
+      >
+        <ha-icon icon=${icon}></ha-icon><span>${text}</span><span class="dim">${note}</span>
+      </button>`;
+    const unused = (uses: Path[]) => (uses.length ? "" : "not used");
+    return html`<h3>Component</h3>
+      ${this.branch(tree)}
+      <h3 class="bar">
+        Parameters
+        <button class="add" @click=${() => this.addParam()}>Add</button>
+      </h3>
+      ${
+        Object.keys(this.params).length
+          ? nothing
+          : html`<p class="dim">
+              None: every use is the same. Use the link beside an option to let each use set it.
+            </p>`
+      }
+      ${Object.entries(this.params).map(([name, param]) =>
+        entry(
+          { kind: "param", name },
+          "mdi:link-variant",
+          name,
+          unused(d.usesOfParam(this.draft!, name)) || (isNode(param) ? String(param.type) : ""),
+        ),
+      )}
+      ${Object.keys(this.slots).length ? html`<h3>Slots</h3>` : nothing}
+      ${Object.entries(this.slots).map(([name, slot]) =>
+        entry(
+          { kind: "slot", name },
+          ICONS.slot!,
+          name,
+          unused(d.usesOfSlot(this.draft!, name)) || (isNode(slot) ? String(slot.accepts) : ""),
+        ),
+      )}
+      <h3>Tangram</h3>
+      ${entry({ kind: "about" }, "mdi:information-outline", "About and uses")}
+      ${entry({ kind: "yaml" }, "mdi:code-braces", "YAML")}`;
+  }
+
+  private branch(item: TreeNode): TemplateResult {
+    const { path, kind, type } = item;
+    const current =
+      this.selection.kind === "node" &&
+      JSON.stringify(this.selection.path) === JSON.stringify(path);
+    return html`<button
+        class="item"
+        aria-current=${current}
+        @click=${() => (this.selection = { kind: "node", path })}
+      >
+        <ha-icon icon=${ICONS[kind === "component" ? type : kind] ?? ICONS.other!}></ha-icon>
+        <span>${this.titleOf(item)}</span>
+      </button>
+      ${item.groups.map(
+        (group) =>
+          html`<div class="children">
+            <div class="group">${labelFor(group.label)}${this.adder(group)}</div>
+            ${group.items.map((child) => this.branch(child))}
+          </div>`,
+      )}`;
+  }
+
+  private titleOf({ kind, type, node }: TreeNode): string {
+    if (kind === "slot") return `Slot: ${type}`;
+    if (!isNode(node)) return "Something else";
+    if (kind === "tangram") return String(node.tangram ?? "Tangram");
+    if (type === "ha_card" && isNode(node.card)) {
+      return `${String(node.card.type)}${node.card.heading ? `: ${stringOf(node.card.heading)}` : ""}`;
+    }
+    const entity = this.sample(d.paramOf(node.entity)) ?? node.entity;
+    const text =
+      stringOf(node.name) ||
+      (isNode(node.title) ? stringOf(node.title.text) : "") ||
+      (typeof entity === "string"
+        ? stringOf(this.hass.states[entity]?.attributes.friendly_name) || entity
+        : "");
+    return text ? `${labelFor(type)}: ${text}` : labelFor(type);
+  }
+
+  /** What can be put into a list of the component. */
+  private adder(group: Group) {
+    const kinds =
+      group.accepts === "card" ? ["button", "slider", "list", "ha_card"] : [group.accepts];
+    const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
+    const ids = Object.keys(this.snapshot.tangrams)
+      .filter((id) => id !== this.tangram)
+      .filter((id) => d.fits(id, group.accepts, level, this.snapshot.tangrams))
+      .sort();
+    return html`<select
+      aria-label="Add to ${labelFor(group.label)}"
+      .value=${""}
+      @change=${(event: Event) => {
+        const select = event.target as HTMLSelectElement;
+        const [what, value = ""] = select.value.split(":");
+        select.value = "";
+        if (what) this.add(group, what, value);
+      }}
+    >
+      <option value="">Add…</option>
+      ${kinds.map((kind) => html`<option value="new:${kind}">${labelFor(kind)}</option>`)}
+      ${
+        ids.length
+          ? html`<optgroup label="Tangrams">
+              ${ids.map((id) => html`<option value="tangram:${id}">${id}</option>`)}
+            </optgroup>`
+          : nothing
+      }
+      <option value="slot:">Slot, filled in by each use</option>
+    </select>`;
+  }
+
+  private add(group: Group, what: string, value: string): void {
+    const { draft } = this;
+    if (!draft) return;
+    const items = d.getAt(draft.render, group.key);
+    const path = [...group.key, Array.isArray(items) ? items.length : 0];
+    if (what === "slot") this.edit(d.addSlot(draft, group.key, group.accepts));
+    else {
+      const item: Node =
+        what === "tangram"
+          ? this.newInstance(value)
+          : d.starter(value, value === "sub_button" ? undefined : this.anEntity(value));
+      this.edit(d.insert(draft, group.key, item));
+    }
+    this.selection = { kind: "node", path };
+  }
+
+  private anEntity(type: string): string | undefined {
+    const domain = type === "row" || type === "list" ? "sensor." : "light.";
+    return Object.keys(this.hass.states).find((id) => id.startsWith(domain));
+  }
+
+  /** A tangram to put inside, with what it needs filled in. */
+  private newInstance(id: string): Node {
+    const parsed = definitionSchema.safeParse(this.snapshot.tangrams[id]?.definition);
+    if (!parsed.success) return { type: "tangram", tangram: id };
+    const { params } = d.sampleInstance(parsed.data, id, {}, Object.keys(this.hass.states));
+    return {
+      type: "tangram",
+      tangram: id,
+      ...(Object.keys(params as Node).length > 0 && { params }),
+    };
+  }
+
+  private addParam(): void {
+    const name = d.unique("parameter", Object.keys(this.params));
+    this.edit(d.setParam(this.draft!, name, { type: "string" }));
+    this.selection = { kind: "param", name };
+  }
+
+  // --- inspector -------------------------------------------------------------------------------
+
+  private inspector(tree: TreeNode): TemplateResult {
+    const { selection } = this;
+    switch (selection.kind) {
+      case "param":
+        return Object.hasOwn(this.params, selection.name)
+          ? this.paramInspector(selection.name)
+          : this.nodeInspector(tree);
+      case "slot":
+        return Object.hasOwn(this.slots, selection.name)
+          ? this.slotInspector(selection.name)
+          : this.nodeInspector(tree);
+      case "about":
+        return this.aboutInspector();
+      case "yaml":
+        return this.yamlInspector();
+      case "node":
+        return this.nodeInspector(findNode(tree, selection.path) ?? tree);
+    }
+  }
+
+  private nodeInspector(item: TreeNode): TemplateResult {
+    const { path, kind, type } = item;
+    const list = path.at(-2);
+    const inList = typeof path.at(-1) === "number";
+    const head = html`<div class="bar">
+      <h2 class="grow">${this.titleOf(item)}</h2>
+      ${
+        inList
+          ? html`${iconButton("mdi:arrow-up", "Move up", () => this.moveBy(path, -1))}
+            ${iconButton("mdi:arrow-down", "Move down", () => this.moveBy(path, 1))}
+            ${
+              kind === "slot"
+                ? nothing
+                : iconButton("mdi:content-duplicate", "Duplicate", () => {
+                    const node = d.getAt(this.draft?.render, path);
+                    this.edit(
+                      d.insert(this.draft!, path.slice(0, -1), node, Number(path.at(-1)) + 1),
+                    );
+                  })
+            }
+            ${iconButton("mdi:delete-outline", "Remove", () => {
+              this.edit(d.remove(this.draft!, path));
+              this.selection = { kind: "node", path: path.slice(0, -2) };
+            })}`
+          : nothing
+      }
+    </div>`;
+    if (kind === "slot") {
+      return html`${head}
+        <p class="dim">What each use puts in the slot appears here.</p>
+        <button @click=${() => (this.selection = { kind: "slot", name: type })}>
+          Edit the slot
+        </button>`;
+    }
+    if (kind === "other") return html`${head}${this.rawNode(path, item.node)}`;
+    const node = item.node as Node;
+    const body =
+      kind === "tangram"
+        ? this.instanceOptions(path, node)
+        : html`${path.length === 0 ? this.rootType(type) : nothing}
+          ${optionGroups(type, this.entityOf(node)).map((group, index) =>
+            this.group(path, node, group, index === 0),
+          )}`;
+    return html`${head}${body} ${list === "cards" ? this.group(path, node, PLACE, false) : nothing}
+    ${
+      kind === "component" && path.length > 0
+        ? html`<details>
+            <summary>Reuse</summary>
+            <button
+              @click=${() =>
+                (this.naming = {
+                  what: "part",
+                  path,
+                  type,
+                  id: d.unique(`${this.tangram}_${type}`, Object.keys(this.snapshot.tangrams)),
+                })}
+            >
+              Make it a tangram of its own
+            </button>
+          </details>`
+        : nothing
+    }
+    ${this.fold("YAML of this part", html`<summary>YAML of this part</summary>`, () =>
+      this.rawNode(path, node),
+    )}`;
+  }
+
+  private entityOf(node: Node): string | undefined {
+    const entity = this.sample(d.paramOf(node.entity)) ?? node.entity;
+    return typeof entity === "string" ? entity : undefined;
+  }
+
+  private moveBy(path: Path, by: number): void {
+    const moved = d.move(this.draft!, path, by);
+    if (moved === this.draft) return;
+    this.edit(moved);
+    this.selection = {
+      kind: "node",
+      path: [...path.slice(0, -1), Number(path.at(-1)) + by],
+    };
+  }
+
+  private rawNode(path: Path, node: unknown) {
+    return this.form({ name: "yaml", title: " ", selector: { object: {} } }, node, (value) => {
+      if (isNode(value)) this.setNode(path, value, `yaml:${path.join(".")}`);
+    });
+  }
+
+  private rootType(type: string) {
+    return html`<label>
+      Component
+      <select
+        @change=${(event: Event) => {
+          const next = (event.target as HTMLSelectElement).value;
+          const entity = d.getAt(this.draft?.render, ["entity"]);
+          const render = d.starter(next, this.anEntity(next));
+          if (entity !== undefined && "entity" in render) render.entity = entity;
+          this.edit({
+            ...this.draft,
+            level: d.levelOf(render, this.snapshot.tangrams),
+            render,
+          });
+        }}
+      >
+        ${Object.keys(COMPONENT_LEVEL).map(
+          (other) =>
+            html`<option value=${other} ?selected=${other === type}>${labelFor(other)}</option>`,
+        )}
+      </select>
+    </label>`;
+  }
+
+  private group(path: Path, node: Node, group: OptionGroup | typeof PLACE, open: boolean) {
+    const block = group === PLACE ? "grid_options" : (group as OptionGroup).block;
+    const holder = block ? node[block] : node;
+    const bound = block ? d.paramOf(holder) : undefined;
+    const summary = html`<summary>
+      ${group.title}
+      ${
+        block && BLOCKS.includes(block)
+          ? this.link([...path, block], { type: block }, bound)
+          : nothing
+      }
+    </summary>`;
+    if (bound !== undefined) {
+      return html`<details open>
+        ${summary}
+        <div class="option">${this.bound(bound, group.title)}</div>
+      </details>`;
+    }
+    const toggled = block !== undefined && group.fields.some((field) => isPseudo(field, block));
+    const off = toggled && !isNode(holder);
+    const fields = off ? group.fields.filter((field) => isPseudo(field, block)) : group.fields;
+    if (open) return html`${fields.map((field) => this.option(path, node, field, block))}`;
+    return this.fold(
+      group.title,
+      summary,
+      () => html`${fields.map((field) => this.option(path, node, field, block))}`,
+    );
+  }
+
+  /** Drawn only while open: the fields of everything at once would be slow. */
+  private fold(title: string, summary: TemplateResult, content: () => TemplateResult) {
+    const open = this.unfolded.includes(title);
+    return html`<details
+      .open=${live(open)}
+      @toggle=${(event: Event) => {
+        const now = (event.target as HTMLDetailsElement).open;
+        if (now === this.unfolded.includes(title)) return;
+        this.unfolded = now
+          ? [...this.unfolded, title]
+          : this.unfolded.filter((other) => other !== title);
+      }}
+    >
+      ${summary} ${open ? content() : nothing}
+    </details>`;
+  }
+
+  /** One option: its field, and whether a parameter sets it. */
+  private option(path: Path, node: Node, field: Field, block: string | undefined) {
+    const at: Path = block ? [...path, block, field.name] : [...path, field.name];
+    const raw = isPseudo(field, block) ? undefined : d.getAt(node, at.slice(path.length));
+    const bound = d.paramOf(raw);
+    const kind =
+      isPseudo(field, block) || block === "grid_options" ? undefined : paramFor(field, raw);
+    // What a field cannot show is edited as YAML.
+    const special =
+      isTemplate(raw) || d.hasReference(raw) || (block === "grid_options" && raw === "full");
+    const shown: Field = special ? { ...field, selector: { object: {} } } : field;
+    const key = at.join(".");
+    return html`<div class="option">
+      ${
+        bound === undefined
+          ? this.form(shown, special ? raw : fieldValue(node, field, block), (value) =>
+              this.setNode(path, withField(node, shown, value, block), key),
+            )
+          : this.bound(bound, label(field))
+      }
+      ${kind || bound !== undefined ? this.link(at, kind ?? { type: "string" }, bound) : nothing}
+    </div>`;
+  }
+
+  private bound(name: string, option: string) {
+    return html`<div class="bound">
+      <ha-icon icon="mdi:link-variant"></ha-icon>
+      <span class="grow"
+        >${option}: set by
+        <a
+          href="#"
+          @click=${(event: Event) => {
+            event.preventDefault();
+            this.selection = { kind: "param", name };
+          }}
+          >${name}</a
+        ></span
+      >
+    </div>`;
+  }
+
+  /** Chooses between a value of its own and a parameter, new or declared. */
+  private link(at: Path, kind: Node, bound: string | undefined) {
+    const option = labelFor(String(at.at(-1)));
+    const suitable = Object.entries(this.params)
+      .filter(([name, param]) => name === bound || (isNode(param) && alike(kind, param)))
+      .map(([name]) => name);
+    return html`<span class="link ${bound === undefined ? "" : "on"}" title="Parameter">
+      <ha-icon icon=${bound === undefined ? "mdi:link-variant-plus" : "mdi:link-variant"}></ha-icon>
+      <select
+        aria-label="Parameter for ${option}"
+        @click=${(event: Event) => event.stopPropagation()}
+        @change=${(event: Event) => {
+          const select = event.target as HTMLSelectElement;
+          const { value } = select;
+          select.value = bound === undefined ? "own" : `=${bound}`;
+          this.choose(at, kind, value);
+        }}
+      >
+        <option value="own" ?selected=${bound === undefined}>The same in every use</option>
+        ${
+          bound === undefined
+            ? html`<option value="new">Let each use set it (new parameter)</option>`
+            : nothing
+        }
+        ${suitable.map(
+          (name) =>
+            html`<option value="=${name}" ?selected=${name === bound}>Set by ${name}</option>`,
+        )}
+      </select>
+    </span>`;
+  }
+
+  private choose(at: Path, kind: Node, value: string): void {
+    const draft = this.draft!;
+    if (value === "own") {
+      this.edit(d.unbind(draft, at, this.sample(d.paramOf(d.getAt(draft.render, at)))));
+    } else if (value === "new") {
+      const { draft: next, name, sample } = d.expose(draft, at, kind);
+      if (sample !== undefined) this.samples = { ...this.samples, [name]: sample };
+      this.edit(next);
+    } else this.edit(d.bind(draft, at, value.slice(1)));
+  }
+
+  /** A tangram inside this one: which, and what it declares. */
+  private instanceOptions(path: Path, node: Node) {
+    const { tangrams } = this.snapshot;
+    const id = String(node.tangram);
+    const parsed = definitionSchema.safeParse(
+      Object.hasOwn(tangrams, id) ? tangrams[id]!.definition : undefined,
+    );
+    const given = isNode(node.params) ? node.params : {};
+    const declared = parsed.success ? (parsed.data.params ?? {}) : {};
+    const shown = withDefaults(declared, given);
+    const fields = parsed.success ? paramsForm(parsed.data) : [];
+    return html`<p class="dim">
+        A use of <a href="/tangram-studio/${id}" target="_blank">${id}</a>. Changing that tangram
+        changes this too.
+      </p>
+      ${parsed.success ? nothing : html`<div class="note error">There is an error in ${id}.</div>`}
+      ${fields.map((field) => {
+        const param = declared[field.name]!;
+        const at = [...path, "params", field.name];
+        const bound = d.paramOf(given[field.name]);
+        const special = d.hasReference(given[field.name]) || isTemplate(given[field.name]);
+        const kind = kindOf(param);
+        return html`<div class="option">
+          ${
+            bound === undefined
+              ? this.form(
+                  special ? { name: field.name, selector: { object: {} } } : field,
+                  shown[field.name],
+                  (value) => {
+                    const empty = value === "" || value === null || value === undefined;
+                    const next = d.setAt(node, ["params", field.name], empty ? undefined : value);
+                    this.setNode(path, next, at.join("."));
+                  },
+                  param.description,
+                )
+              : this.bound(bound, label(field))
+          }
+          ${this.link(at, kind, bound)}
+        </div>`;
+      })}
+      ${this.group(path, node, { title: "Conditions", fields: [VISIBILITY] }, false)}`;
+  }
+
+  private paramInspector(name: string) {
+    const param = this.params[name];
+    if (!isNode(param)) return html`<div class="note error">Edit this in the YAML.</div>`;
+    const set = (next: Node) => this.edit(d.setParam(this.draft!, name, next), `param:${name}`);
+    const fields = fieldsOfParam(param);
+    const uses = d.usesOfParam(this.draft!, name);
+    const data: Node = {
+      ...param,
+      ...(param.domain !== undefined && { domain: [param.domain].flat() }),
+    };
+    return html`<div class="bar">
+        <h2 class="grow">Parameter</h2>
+        ${iconButton("mdi:delete-outline", "Remove", () => {
+          this.edit(d.removeParam(this.draft!, name, this.sample(name)));
+          this.selection = { kind: "node", path: [] };
+        })}
+      </div>
+      ${this.nameField(name, (to) => {
+        this.edit(d.renameParam(this.draft!, name, to));
+        if (Object.hasOwn(this.samples, name)) {
+          this.samples = { ...this.samples, [to]: this.samples[name] };
+        }
+        this.selection = { kind: "param", name: to };
+      })}
+      ${fields.map((field) =>
+        this.form(
+          isTemplate(data[field.name]) ? { ...field, selector: { object: {} } } : field,
+          "boolean" in (field.selector ?? {}) ? Boolean(data[field.name]) : data[field.name],
+          (value) => {
+            if (field.name === "type") {
+              // The rest belongs to the old type.
+              const { description, required } = param;
+              const next: Node = { type: value };
+              if (value === "enum") next.options = ["one", "two"];
+              if (description !== undefined) next.description = description;
+              if (required !== undefined) next.required = required;
+              set(next);
+              return;
+            }
+            const empty =
+              value === "" ||
+              value === undefined ||
+              value === null ||
+              (value === false && field.name === "required") ||
+              (Array.isArray(value) && value.length === 0);
+            set(d.setAt(param, [field.name], empty ? undefined : value));
+          },
+        ),
+      )}
+      <h3>Sets</h3>
+      ${
+        uses.length
+          ? html`<ul class="uses">
+              ${uses.map((path) => html`<li>${path.join(" › ")}</li>`)}
+            </ul>`
+          : html`<p class="dim">
+              Nothing yet. Choose it with the link beside an option, or use { $param: ${name} } in
+              YAML.
+            </p>`
+      }`;
+  }
+
+  private slotInspector(name: string) {
+    const slot = this.slots[name];
+    if (!isNode(slot)) return html`<div class="note error">Edit this in the YAML.</div>`;
+    const fields: Field[] = [
+      { name: "accepts", selector: select(SLOT_TYPES) },
+      { name: "max", selector: { number: { min: 1, mode: "box" } } },
+      { name: "required", selector: { boolean: {} } },
+      { name: "description", selector: { text: {} } },
+    ];
+    return html`<div class="bar">
+        <h2 class="grow">Slot</h2>
+        ${iconButton("mdi:delete-outline", "Remove", () => {
+          this.edit(d.removeSlot(this.draft!, name));
+          this.selection = { kind: "node", path: [] };
+        })}
+      </div>
+      <p class="dim">A place that each use fills with components of its own.</p>
+      ${this.nameField(name, (to) => {
+        this.edit(d.renameSlot(this.draft!, name, to));
+        this.selection = { kind: "slot", name: to };
+      })}
+      ${fields.map((field) =>
+        this.form(
+          field,
+          field.name === "required" ? Boolean(slot.required) : slot[field.name],
+          (value) => {
+            const empty = value === "" || value === undefined || value === null || value === false;
+            this.edit(
+              d.setSlot(this.draft!, name, d.setAt(slot, [field.name], empty ? undefined : value)),
+              `slot:${name}.${field.name}`,
+            );
+          },
+        ),
+      )}`;
+  }
+
+  private nameField(name: string, rename: (to: string) => void) {
+    const taken = [...Object.keys(this.params), ...Object.keys(this.slots)];
+    return html`<label>
+      Name
+      <input
+        .value=${name}
+        @change=${(event: Event) => {
+          const input = event.target as HTMLInputElement;
+          const to = d.slug(input.value);
+          if (!to || to === name || taken.includes(to)) input.value = name;
+          else rename(to);
+        }}
+      />
+    </label>`;
+  }
+
+  private aboutInspector() {
+    const { draft, roots } = this;
+    const uses = roots ? usagesOf(this.tangram, roots, this.snapshot.tangrams) : undefined;
+    return html`<h2>About</h2>
+      ${this.form(
+        { name: "description", selector: { text: { multiline: true } } },
+        draft?.description ?? "",
+        (value) => {
+          const next = { ...draft, description: value };
+          if (!value) delete next.description;
+          this.edit(next, "description");
+        },
+      )}
+      ${this.form(
+        { name: "level", selector: select(["primitive", "card", "section"]) },
+        draft?.level,
+        (value) => this.edit({ ...draft, level: value }),
+      )}
+      <p class="dim">A tangram holds others of its own level or below.</p>
+      <h3>Used in</h3>
+      ${
+        uses === undefined
+          ? html`<p class="dim">Reading the dashboards…</p>`
+          : uses.length
+            ? html`<ul class="uses">
+                ${uses.map(
+                  ({ where, url }) => html`<li><a href=${url} target="_blank">${where}</a></li>`,
+                )}
+              </ul>`
+            : html`<p class="dim">Nowhere yet.</p>`
+      }
+      <h3>To use it</h3>
+      <p class="dim">
+        Add a Tangram card to a dashboard and choose ${this.tangram}, or add it to another tangram
+        here.
+      </p>`;
+  }
+
+  private yamlInspector() {
+    return html`<h2>YAML</h2>
+      <p class="dim">The same format as a file in the tangram folder.</p>
+      ${this.form({ name: "yaml", title: " ", selector: { object: {} } }, this.draft, (value) => {
+        // The id is how dashboards find it.
+        if (isNode(value)) this.edit({ ...value, tangram: this.tangram }, "yaml");
+      })}`;
+  }
+
+  /** One field of Home Assistant's own form. */
+  private form(field: Field, value: unknown, set: (value: unknown) => void, helper?: string) {
+    const schema = this.schema(field);
+    return html`<ha-form
+      .hass=${this.hass}
+      .data=${{ [field.name]: value }}
+      .schema=${schema}
+      .computeLabel=${label}
+      .computeHelper=${(shown: Field) => (shown.name === field.name ? helper : undefined)}
+      @value-changed=${(event: Change) => {
+        event.stopPropagation();
+        const next = event.detail.value[field.name];
+        if (JSON.stringify(next) !== JSON.stringify(value)) set(next);
+      }}
+    ></ha-form>`;
+  }
+
+  private readonly schemas = new Map<string, Field[]>();
+  /** The same list each time, so the form does not start over. */
+  private schema(field: Field): Field[] {
+    const key = JSON.stringify(field);
+    let schema = this.schemas.get(key);
+    if (!schema) this.schemas.set(key, (schema = [field]));
+    return schema;
+  }
+
+  // --- saving ----------------------------------------------------------------------------------
+
+  private async save(): Promise<void> {
+    const { draft } = this;
+    if (!draft || this.busy) return;
+    const parsed = definitionSchema.safeParse(draft);
+    if (!parsed.success) {
+      this.message = { error: true, text: issues(parsed.error).join("; ") };
+      return;
+    }
+    this.busy = true;
+    try {
+      const { tangrams, instance } = this.shown;
+      const roots = rootsOf(await loadDashboards(this.hass));
+      this.roots = roots;
+      const entities = Object.keys(this.hass.states);
+      const places: (Usage & { error?: string })[] = breaks(
+        roots,
+        this.snapshot.tangrams,
+        tangrams,
+        entities,
+      );
+      const result = resolveInstance(instance, tangrams);
+      if (!result.ok && !places.length) {
+        places.push({
+          where: "The preview",
+          url: location.pathname,
+          error: result.errors.join("; "),
+        });
+      }
+      if (places.length) {
+        this.asking = { what: "save", places };
+        return;
+      }
+    } finally {
+      this.busy = false;
+    }
+    await this.store();
+  }
+
+  private async store(): Promise<void> {
+    const draft = this.draft!;
+    this.asking = undefined;
+    this.busy = true;
+    try {
+      const revision = await saveTangram(this.hass, draft, this.base?.revision);
+      this.base = { ...this.base!, definition: draft, revision };
+      sessionStorage.removeItem(draftKey(this.tangram));
+      this.message = { text: "Saved. Every use of it has changed." };
+    } catch (error) {
+      this.message = { error: true, text: messageOf(error) };
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async named(): Promise<void> {
+    const { naming, draft } = this;
+    if (!naming || !draft || this.busy) return;
+    const { id } = naming;
+    this.busy = true;
+    try {
+      if (naming.what === "copy") {
+        await saveTangram(this.hass, { ...draft, tangram: id });
+        // The changes are in the copy now.
+        sessionStorage.removeItem(draftKey(this.tangram));
+        this.naming = undefined;
+        this.draft = this.base?.definition as Draft;
+        navigate(`/tangram-studio/${id}`);
+        return;
+      }
+      const parts = d.extract(draft, naming.path, id, naming.type, this.snapshot.tangrams);
+      if (!parts) {
+        this.message = { error: true, text: "A part with a slot in it cannot be taken out." };
+        return;
+      }
+      await saveTangram(this.hass, parts.definition);
+      this.naming = undefined;
+      this.edit(parts.draft);
+      this.message = { text: `${id} is a tangram now. Save to use it here.` };
+    } catch (error) {
+      this.message = { error: true, text: messageOf(error) };
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async askDelete(): Promise<void> {
+    const roots = rootsOf(await loadDashboards(this.hass));
+    this.asking = { what: "delete", places: usagesOf(this.tangram, roots, this.snapshot.tangrams) };
+  }
+
+  private async delete(): Promise<void> {
+    this.busy = true;
+    try {
+      await deleteTangram(this.hass, this.tangram, this.base?.revision ?? "");
+      sessionStorage.removeItem(draftKey(this.tangram));
+      this.draft = undefined;
+      navigate("/tangram-studio");
+    } catch (error) {
+      this.message = { error: true, text: messageOf(error) };
+    } finally {
+      this.busy = false;
+    }
+  }
+}
+customElements.define("tgs-editor-page", EditorPage);
+
+const same = (a: RegistryEntry, b: RegistryEntry): boolean =>
+  a.revision === b.revision &&
+  (a.revision !== undefined || JSON.stringify(a.definition) === JSON.stringify(b.definition));
+
+const VISIBILITY: Field = { name: "visibility", selector: { object: {} } };
+
+/** The parameter that can be passed on to this one. */
+const kindOf = (param: Param): Node =>
+  Object.fromEntries(
+    Object.entries(param).filter(([key]) => key !== "default" && key !== "required"),
+  );
+
+const stringOf = (value: unknown): string => (typeof value === "string" ? value : "");
+
+const select = (options: readonly string[]): Record<string, unknown> => ({
+  select: {
+    mode: "dropdown",
+    options: options.map((value) => ({ value, label: labelFor(value) })),
+  },
+});
+
+/** Whether a declared parameter can set an option that wants this kind. */
+function alike(kind: Node, param: Node): boolean {
+  if (kind.type === param.type) {
+    return (
+      kind.type !== "enum" ||
+      (Array.isArray(param.options) &&
+        Array.isArray(kind.options) &&
+        param.options.every((option) => (kind.options as unknown[]).includes(option)))
+    );
+  }
+  return kind.type === "string" && param.type === "template";
+}
+
+function findNode(tree: TreeNode, path: Path): TreeNode | undefined {
+  if (JSON.stringify(tree.path) === JSON.stringify(path)) return tree;
+  for (const group of tree.groups) {
+    for (const item of group.items) {
+      const found = findNode(item, path);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+function fieldsOfParam(param: Node): Field[] {
+  const type = String(param.type);
+  const number = { number: { mode: "box", step: "any" } };
+  const fields: Field[] = [
+    { name: "type", selector: select(PARAM_TYPES) },
+    { name: "description", selector: { text: {} } },
+    { name: "required", selector: { boolean: {} } },
+  ];
+  if (type === "number")
+    fields.push({ name: "min", selector: number }, { name: "max", selector: number });
+  if (type === "entity") {
+    fields.push({
+      name: "domain",
+      title: "Only these domains",
+      selector: { text: { multiple: true } },
+    });
+  }
+  if (type === "enum") {
+    fields.push({ name: "options", selector: { text: { multiple: true } } });
+  }
+  const parsed = paramSchema.safeParse(param);
+  if (!parsed.success) return fields;
+  const valid: Param = parsed.data;
+  if (isBlock(valid)) {
+    const names = BLOCK_FORM[valid.type]()
+      .flatMap((f) => (f.schema ? f.schema : [f]))
+      .map((f) => f.name);
+    fields.push(
+      {
+        name: "options",
+        title: "Only these options",
+        selector: {
+          select: {
+            multiple: true,
+            mode: "list",
+            options: names.map((value) => ({ value, label: labelFor(value) })),
+          },
+        },
+      },
+      { name: "default", selector: { object: {} } },
+    );
+  } else fields.push({ name: "default", selector: paramSelector(valid) });
+  return fields;
+}
