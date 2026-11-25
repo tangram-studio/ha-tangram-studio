@@ -25,6 +25,21 @@ class RegistryClient {
     return () => this.listeners.delete(listener);
   }
 
+  get current(): Snapshot | undefined {
+    return this.snapshot;
+  }
+
+  /** The first snapshot, as soon as there is one. */
+  ready(hass: Hass): Promise<Snapshot> {
+    return new Promise((resolve) => {
+      const stop = this.subscribe(hass, (snapshot) => {
+        resolve(snapshot);
+        // Called at once when there already is one, before `stop` exists.
+        queueMicrotask(() => stop());
+      });
+    });
+  }
+
   private async connect(connection: HassConnection): Promise<void> {
     try {
       // The connection itself subscribes again after a reconnect.

@@ -1,10 +1,16 @@
 import { css, html, nothing } from "lit";
-import { availability } from "../ha/types";
-import { doesSomething, withDefaults } from "../ha/actions";
+import { styleMap } from "lit/directives/style-map.js";
+import { availability, isActive, stateColor } from "../ha/types";
+import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
 import type { ButtonConfig, SubButtonConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./icon";
+import type { TangramMenu } from "./menu";
+import "./menu";
+import { hasMenu } from "./menu-model";
+import "./stepper";
+import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
 import "./sub-button";
 import { entityName } from "./text";
@@ -16,6 +22,22 @@ export class TangramButton extends Part<ButtonConfig> {
       :host {
         display: block;
         height: 100%;
+      }
+      :host {
+        container-type: inline-size;
+      }
+      /* Too narrow for the text beside it: plus and minus go on a line of their own. */
+      @container (max-width: 270px) {
+        .row.steps {
+          flex-wrap: wrap;
+        }
+        .row.steps > .text {
+          min-width: calc(100% - 60px);
+        }
+        .row.steps > tgs-stepper {
+          flex: 1;
+          justify-content: space-between;
+        }
       }
       .card {
         position: relative;
@@ -35,10 +57,14 @@ export class TangramButton extends Part<ButtonConfig> {
         opacity: 0.5;
       }
       .surface,
+      .tint,
       .card > tgs-slider {
         position: absolute;
         inset: 0;
         border-radius: inherit;
+      }
+      .tint {
+        opacity: var(--tangram-tint-opacity, 30%);
       }
       .surface {
         touch-action: manipulation;
@@ -74,7 +100,42 @@ export class TangramButton extends Part<ButtonConfig> {
         width: calc(var(--tgs-icon-size) + 16px);
         height: calc(var(--tgs-icon-size) + 16px);
         border-radius: var(--tangram-icon-radius, 50%);
-        background: var(--tgs-surface);
+        background: var(--tangram-icon-background, var(--tgs-surface));
+      }
+      .icon.own {
+        padding: 0;
+        border: 0;
+        color: inherit;
+        cursor: pointer;
+        pointer-events: auto;
+        touch-action: manipulation;
+      }
+      .value {
+        flex: none;
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .arrow {
+        flex: none;
+        --mdc-icon-size: 20px;
+      }
+      .row > tgs-stepper,
+      .center > tgs-stepper {
+        flex: none;
+        pointer-events: auto;
+      }
+      .center {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        pointer-events: none;
+      }
+      .problems {
+        position: relative;
+        font-size: 12px;
+        color: var(--error-color);
+        overflow-wrap: anywhere;
       }
       .text {
         flex: 1 1 0;
@@ -120,14 +181,45 @@ export class TangramButton extends Part<ButtonConfig> {
     `,
   ];
 
-  private readonly gestures = new Gestures(this, () => this.config);
+  private readonly gestures = new Gestures(this, () => this.now);
+  private readonly iconGestures = new Gestures(this, () => this.iconHost());
+
+  static override properties = { ...Part.properties, sliderValue: { state: true } };
+  /** What the slider says it is at, while that is to be shown. */
+  declare sliderValue: string;
+
+  constructor() {
+    super();
+    this.sliderValue = "";
+    this.addEventListener("tgs-menu", () => {
+      this.renderRoot
+        .querySelector<TangramMenu>("tgs-menu")
+        ?.open(this.renderRoot.querySelector<HTMLElement>(".card")!);
+    });
+  }
+
+  private iconHost(): ActionHost {
+    const { entity, icon_tap_action, icon_hold_action, icon_double_tap_action } = this.now;
+    return {
+      entity,
+      tap_action: icon_tap_action,
+      hold_action: icon_hold_action,
+      double_tap_action: icon_double_tap_action,
+    };
+  }
 
   override render() {
-    if (!this.hass || !this.config) return nothing;
-    const { config, hass } = this;
+    if (!this.hass || !this.now) return nothing;
+    const { now: config, hass } = this;
     const state = availability(hass, config.entity);
     const slider = sliderFor(config);
-    const sliding = slider !== undefined && canSlide(hass, slider);
+    const disabled = config.disabled === true;
+    const sliding = slider !== undefined && !disabled && canSlide(hass, slider);
+    const stateObj = config.entity ? hass.states[config.entity] : undefined;
+    const tinted = config.tint === true && (!config.entity || isActive(stateObj));
+    const menu = hasMenu(config.menu) ? config.menu : undefined;
+    const value =
+      sliding && this.sliderValue ? html`<span class="value">${this.sliderValue}</span>` : nothing;
     const subtitle = config.subtitle ?? (config.entity ? "state" : false);
     const line = (value: typeof config.title) => ({
       entity: config.entity,
@@ -136,24 +228,35 @@ export class TangramButton extends Part<ButtonConfig> {
     });
 
     return html`<div
-      class="card ${config.layout ?? "horizontal"} ${state === "ok" || state === "none" ? "" : "off"}"
+      class="card ${config.layout ?? "horizontal"} ${(state === "ok" || state === "none") && !disabled ? "" : "off"}"
+      ?inert=${disabled}
+      aria-disabled=${disabled ? "true" : nothing}
     >
+      ${
+        tinted
+          ? html`<div
+              class="tint"
+              style=${styleMap({
+                background: config.color ? cssColor(config.color) : stateColor(stateObj),
+              })}
+            ></div>`
+          : nothing
+      }
       ${this.surface(state !== "missing")}
       ${
         sliding
           ? html`<tgs-slider
               .hass=${hass}
               .config=${slider}
+              .reports=${true}
+              @tgs-value=${(event: CustomEvent<string>) => (this.sliderValue = event.detail)}
               @tgs-press=${(event: PressEvent) => this.gestures.press(event.detail)}
             ></tgs-slider>`
           : nothing
       }
-      <div class="row">
-        ${
-          (config.show_icon ?? true) && (config.entity || config.icon)
-            ? html`<span class="icon"><tgs-icon .hass=${hass} .config=${config}></tgs-icon></span>`
-            : nothing
-        }
+      <div class="row ${config.stepper && config.stepper.position !== "bottom" ? "steps" : ""}">
+        ${(config.show_icon ?? true) && (config.entity || config.icon) ? this.icon(state !== "missing") : nothing}
+        ${config.slider?.value_position === "start" ? value : nothing}
         <div class="text">
           <tgs-line class="title" .hass=${hass} .config=${line(config.title ?? "name")}></tgs-line>
           ${
@@ -162,15 +265,32 @@ export class TangramButton extends Part<ButtonConfig> {
               : html`<tgs-line class="subtitle" .hass=${hass} .config=${line(subtitle)}></tgs-line>`
           }
         </div>
+        ${config.slider?.value_position === "start" ? nothing : value}
+        ${config.stepper?.position === "bottom" ? nothing : this.stepper()}
         ${this.subs(config.sub_buttons, "")}
+        ${
+          menu && (menu.show_arrow ?? true)
+            ? html`<ha-icon class="arrow" aria-hidden="true" icon="mdi:chevron-down"></ha-icon>`
+            : nothing
+        }
       </div>
+      ${config.stepper?.position === "bottom" ? html`<div class="center">${this.stepper()}</div>` : nothing}
       ${this.subs(config.bottom_sub_buttons, "bottom")}
+      ${
+        menu
+          ? html`<tgs-menu
+              .hass=${hass}
+              .config=${{ entity: config.entity, name: config.name, menu }}
+            ></tgs-menu>`
+          : nothing
+      }
+      ${this.problems.length ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>` : nothing}
     </div>`;
   }
 
   /** The tappable area. The slider lies over it and hands short presses back. */
   private surface(exists: boolean) {
-    const actions = withDefaults(this.config);
+    const actions = withDefaults(this.now);
     const usable =
       exists &&
       [actions.tap_action, actions.hold_action, actions.double_tap_action].some(doesSomething);
@@ -179,7 +299,8 @@ export class TangramButton extends Part<ButtonConfig> {
       class="surface"
       role="button"
       tabindex="0"
-      aria-label=${entityName(this.hass, this.config.entity, this.config.name) || "Button"}
+      aria-label=${entityName(this.hass, this.now.entity, this.now.name) || "Button"}
+      aria-haspopup=${hasMenu(this.now.menu) ? "menu" : nothing}
       @pointerdown=${this.gestures.down}
       @pointermove=${this.gestures.move}
       @pointerup=${this.gestures.up}
@@ -188,6 +309,44 @@ export class TangramButton extends Part<ButtonConfig> {
       @keydown=${this.gestures.key}
       @contextmenu=${(event: Event) => event.preventDefault()}
     ></div>`;
+  }
+
+  /** The icon; a button of its own when it has actions of its own. */
+  private icon(exists: boolean) {
+    const { now: config, hass } = this;
+    const inner = html`<tgs-icon .hass=${hass} .config=${iconOf(config)}></tgs-icon>`;
+    const { tap_action, hold_action, double_tap_action } = this.iconHost();
+    const actions = [tap_action, hold_action, double_tap_action];
+    if (!actions.some((action) => action !== undefined)) {
+      return html`<span class="icon">${inner}</span>`;
+    }
+    const { gestures, label } = {
+      gestures: this.iconGestures,
+      label: entityName(hass, config.entity, config.name) || "Icon",
+    };
+    return html`<button
+      class="icon own"
+      aria-label=${label}
+      ?disabled=${!exists || !Object.values(withDefaults(this.iconHost())).some((a) => typeof a === "object" && doesSomething(a))}
+      @pointerdown=${gestures.down}
+      @pointermove=${gestures.move}
+      @pointerup=${gestures.up}
+      @pointercancel=${gestures.cancel}
+      @pointerleave=${gestures.cancel}
+      @keydown=${gestures.key}
+      @contextmenu=${(event: Event) => event.preventDefault()}
+    >
+      ${inner}
+    </button>`;
+  }
+
+  private stepper() {
+    const { stepper, entity, name } = this.now;
+    if (!stepper || stepper.enabled === false || !entity) return nothing;
+    return html`<tgs-stepper
+      .hass=${this.hass}
+      .config=${{ ...stepper, entity, name }}
+    ></tgs-stepper>`;
   }
 
   private subs(list: SubButtonConfig[] | undefined, extra: string) {
@@ -204,4 +363,11 @@ export class TangramButton extends Part<ButtonConfig> {
     </div>`;
   }
 }
+/** Only what the icon itself is about. */
+const iconOf = ({ entity, icon, color, picture }: ButtonConfig) => ({
+  entity,
+  icon,
+  color,
+  picture,
+});
 customElements.define("tgs-button", TangramButton);

@@ -1,18 +1,25 @@
 import { expect, it } from "vitest";
 import { buttonSchema, sliderOptionsSchema, styleSchema } from "../schema/components";
 import { definitionSchema } from "../schema/tangram";
-import { STYLE_FORM, buttonForm, paramsForm, sliderForm, type Field } from "./forms";
+import { STYLE_FORM, buttonForm, withTemplates, paramsForm, sliderForm, type Field } from "./forms";
 import { changed, withDefaults } from "./defaults";
 import { buttonFromForm, buttonToForm, clean } from "./lines";
 
 const names = (fields: Field[]): string[] =>
   fields.flatMap((f) => (f.name ? [f.name] : names(f.schema ?? [])));
 
+// Home Assistant's own editor has these.
+const OF_HOME_ASSISTANT = ["visibility", "grid_options"];
+
 it("offers every style option, and only options that exist", () => {
   expect(names(STYLE_FORM).sort()).toEqual(Object.keys(styleSchema.shape).sort());
   expect(names(sliderForm()).sort()).toEqual(Object.keys(sliderOptionsSchema.shape).sort());
   const offered = names(buttonForm("light.a")).filter((name) => name !== "show_subtitle");
-  expect([...offered, "type"].sort()).toEqual(Object.keys(buttonSchema.shape).sort());
+  expect([...offered, "type"].sort()).toEqual(
+    Object.keys(buttonSchema.shape)
+      .filter((key) => !OF_HOME_ASSISTANT.includes(key))
+      .sort(),
+  );
 });
 
 it("makes a field for each parameter", () => {
@@ -81,4 +88,37 @@ it("shows toggles that are on unless set as on, and saves turning them off", () 
   expect(changed({ slider: { enabled: false, haptic: true } }, {}, shown)).toEqual({
     slider: { enabled: false },
   });
+});
+
+it("keeps menus, conditions, templates and the rest through the form", () => {
+  const config = {
+    type: "custom:tangram-button",
+    entity: "climate.a",
+    icon: { template: "{{ 1 }}" },
+    tint: true,
+    menu: { list: "hvac_modes", show_arrow: false },
+    stepper: { step: 0.5, position: "bottom" },
+    icon_tap_action: { action: "more-info" },
+    visibility: [{ condition: "available" }],
+    when: [{ if: { condition: "available" }, set: { color: "red" } }],
+    sub_buttons: [
+      {
+        entity: "climate.a",
+        show_background: false,
+        menu: {},
+        visibility: [{ condition: "state", state: "heat" }],
+      },
+    ],
+  };
+  expect(buttonFromForm(buttonToForm(config))).toEqual(config);
+  expect(buttonFromForm(buttonToForm({ entity: "climate.a" }))).toEqual({ entity: "climate.a" });
+});
+
+it("edits an option that is a template as YAML", () => {
+  const data = buttonToForm({ entity: "light.a", icon: { template: "x" } });
+  const find = (fields: Field[], name: string): Field | undefined =>
+    fields.flatMap((f) => [f, ...(f.schema ?? [])]).find((f) => f.name === name);
+  const form = withTemplates(buttonForm("light.a"), data);
+  expect(find(form, "icon")?.selector).toEqual({ object: {} });
+  expect(find(form, "name")?.selector).toEqual({ text: {} });
 });

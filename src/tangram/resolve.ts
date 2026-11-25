@@ -2,14 +2,18 @@ import {
   COMPONENT_LEVEL,
   LEVELS,
   actionSchema,
-  componentSchema,
   issues,
+  menuOptionsSchema,
   sliderOptionsSchema,
+  stepperOptionsSchema,
   styleSchema,
+  textLineSchema,
   type ComponentConfig,
   type ComponentType,
   type Level,
 } from "../schema/components";
+import { conditionsSchema } from "../schema/conditions";
+import { checkComponent, isTemplate, normalize } from "../schema/check";
 import { definitionSchema, instanceSchema, type Definition, type Param } from "../schema/tangram";
 
 export interface RegistryEntry {
@@ -36,7 +40,16 @@ interface Scope {
   stack: string[];
 }
 
-const BLOCKS = { style: styleSchema, slider: sliderOptionsSchema };
+const BLOCKS = {
+  style: styleSchema,
+  slider: sliderOptionsSchema,
+  menu: menuOptionsSchema,
+  stepper: stepperOptionsSchema,
+};
+// Computed values are allowed wherever a plain one is.
+const COMPUTABLE = ["string", "icon", "color", "boolean", "number", "enum", "entity"];
+/** What a slot for cards takes. */
+const CARDS: readonly unknown[] = ["button", "slider", "list", "ha_card"];
 
 const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -52,7 +65,13 @@ function reference(node: Node, kind: "$param" | "$slot", where: string): string 
   return name;
 }
 
+const withoutTemplates = (value: unknown): unknown =>
+  isNode(value)
+    ? Object.fromEntries(Object.entries(value).filter(([, child]) => !isTemplate(child)))
+    : value;
+
 function checkParam(param: Param, value: unknown): string | undefined {
+  if (isTemplate(value) && COMPUTABLE.includes(param.type)) return undefined;
   const text = typeof value === "string";
   switch (param.type) {
     case "string":
@@ -72,12 +91,20 @@ function checkParam(param: Param, value: unknown): string | undefined {
       return text && param.options.includes(value)
         ? undefined
         : `must be one of ${param.options.join(", ")}`;
+    case "line":
+      return textLineSchema.safeParse(value).success ? undefined : "must be a line of text";
+    case "conditions": {
+      const parsed = conditionsSchema.safeParse(value);
+      return parsed.success ? undefined : `is not valid: ${issues(parsed.error).join("; ")}`;
+    }
     case "style":
-    case "slider": {
-      const parsed = BLOCKS[param.type].safeParse(value);
+    case "slider":
+    case "menu":
+    case "stepper": {
+      const parsed = BLOCKS[param.type].safeParse(withoutTemplates(value));
       if (!parsed.success) return `is not valid: ${issues(parsed.error).join("; ")}`;
       const allowed: readonly string[] | undefined = param.options;
-      const extra = Object.keys(parsed.data).filter((key) => allowed && !allowed.includes(key));
+      const extra = Object.keys(value as Node).filter((key) => allowed && !allowed.includes(key));
       return extra.length ? `does not offer ${extra.join(", ")}` : undefined;
     }
     case "action":
@@ -108,10 +135,11 @@ function bindParams(definition: Definition, given: Node, where: string): Node {
       if (param.required) errors.push(`${where}: parameter "${name}" is required`);
       continue;
     }
-    const isBlock = param.type === "style" || param.type === "slider";
+    const isBlock = own(BLOCKS, param.type);
     const problem = isBlock && value === param.default ? undefined : checkParam(param, value);
     if (problem) errors.push(`${where}: parameter "${name}" ${problem}`);
-    bound[name] = isBlock && isNode(value) ? { ...param.default, ...value } : value;
+    bound[name] =
+      isBlock && isNode(value) ? { ...(param.default as Node | undefined), ...value } : value;
   }
   if (errors.length) throw new ResolveError(errors);
   return bound;
@@ -134,14 +162,19 @@ function bindSlots(
   for (const [name, slot] of Object.entries(declared)) {
     // An item that does not name its type is taken to be what the slot accepts.
     const items = (own(given, name) ? given[name]! : []).map((item) =>
-      isNode(item) && !own(item, "type") ? { type: slot.accepts, ...item } : item,
+      isNode(item) && !own(item, "type") && slot.accepts !== "card"
+        ? { type: slot.accepts, ...item }
+        : item,
     );
     if (slot.required && items.length === 0) errors.push(`${where}: slot "${name}" is required`);
     if (slot.max !== undefined && items.length > slot.max) {
       errors.push(`${where}: slot "${name}" takes at most ${slot.max}, got ${items.length}`);
     }
     items.forEach((item, index) => {
-      if (!isNode(item) || item.type !== slot.accepts) {
+      const fits =
+        isNode(item) &&
+        (slot.accepts === "card" ? CARDS.includes(item.type) : item.type === slot.accepts);
+      if (!fits) {
         errors.push(`${where}: slot "${name}" item ${index + 1} must be a ${slot.accepts}`);
       }
     });
@@ -203,8 +236,13 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
   const parsed = instanceSchema.safeParse(node);
   const where = at ? `${scope.where}: ${at}` : scope.where;
   if (!parsed.success) throw new ResolveError(issues(parsed.error).map((e) => `${where}: ${e}`));
-  const { tangram, params = {}, slots = {} } = parsed.data;
-  return applyTangram(tangram, params, slots, scope, tangrams, where);
+  const { tangram, params = {}, slots = {}, visibility, grid_options } = parsed.data;
+  const result = applyTangram(tangram, params, slots, scope, tangrams, where) as Node;
+  return {
+    ...result,
+    ...(visibility && { visibility: [...((result.visibility as unknown[]) ?? []), ...visibility] }),
+    ...(grid_options && { grid_options }),
+  };
 }
 
 function applyTangram(
@@ -256,11 +294,10 @@ function validate(value: unknown, where: string): ComponentConfig {
     const known = (Object.keys(COMPONENT_LEVEL) as ComponentType[]).join(", ");
     throw new ResolveError([`${where}: unknown component "${String(type)}" (known: ${known})`]);
   }
-  const parsed = componentSchema.safeParse(value);
-  if (!parsed.success) {
-    throw new ResolveError(issues(parsed.error).map((error) => `${where}: ${error}`));
-  }
-  return parsed.data;
+  const config = normalize(value as Node);
+  const problems = checkComponent(config);
+  if (problems.length) throw new ResolveError(problems.map((error) => `${where}: ${error}`));
+  return config as ComponentConfig;
 }
 
 function attempt(run: () => ComponentConfig): Resolved {
@@ -278,7 +315,7 @@ const rootScope = (): Scope => ({ where: "card", params: {}, slots: {}, stack: [
 export function resolveInstance(instance: unknown, tangrams: Tangrams): Resolved {
   return attempt(() => {
     const node = isNode(instance) ? { ...instance, type: "tangram" } : instance;
-    return expand(node, rootScope(), tangrams, "") as ComponentConfig;
+    return validate(expand(node, rootScope(), tangrams, ""), "card");
   });
 }
 

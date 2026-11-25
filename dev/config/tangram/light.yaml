@@ -1,0 +1,18 @@
+tangram: light
+level: card
+params:
+  light: { type: entity, domain: light, required: true }
+  name: { type: string }
+  slider:
+    type: slider
+    default: { activation: swipe, step: 5, min: 5, show_value: always }
+slots:
+  extra: { accepts: sub_button }
+render:
+  type: button
+  entity: { $param: light }
+  name: { $param: name }
+  slider: { $param: slider }
+  tap_action: { action: toggle }
+  icon_tap_action: { action: more-info }
+  sub_buttons: [{ $slot: extra }]

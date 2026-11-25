@@ -1,4 +1,4 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { stateColor, type Hass } from "../ha/types";
 import type { SliderConfig, SliderOptions } from "../schema/components";
@@ -39,7 +39,14 @@ export function sliderFor({ entity, name, color, slider }: Host): SliderPartConf
 function modelOf(hass: Hass, config: SliderPartConfig): SliderModel | undefined {
   const entity = hass.states[config.entity];
   const temperatureUnit = hass.config?.unit_system?.temperature;
-  return entity && sliderModel(entity, { ...config, temperatureUnit });
+  return (
+    entity &&
+    sliderModel(entity, {
+      ...config,
+      temperatureUnit,
+      read_only: config.read_only || config.disabled,
+    })
+  );
 }
 
 export const canSlide = (hass: Hass, config: SliderPartConfig): boolean =>
@@ -71,9 +78,12 @@ interface Press {
 export class TangramSlider extends Part<SliderPartConfig> {
   static override properties = {
     ...Part.properties,
+    reports: { type: Boolean },
     dragging: { state: true },
     pending: { state: true },
   };
+  /** Report the value in `tgs-value` events, for the owner to show, instead of showing it. */
+  declare reports: boolean;
   declare dragging: boolean;
   /** The value shown until the entity reports it. */
   declare pending: number | undefined;
@@ -166,16 +176,16 @@ export class TangramSlider extends Part<SliderPartConfig> {
   }
 
   private get activation() {
-    return this.config.activation ?? "tap";
+    return this.now.activation ?? "tap";
   }
 
   private get direction() {
     const rtl = getComputedStyle(this).direction === "rtl";
-    return this.config.direction ?? (rtl ? "left" : "right");
+    return this.now.direction ?? (rtl ? "left" : "right");
   }
 
   private model(): SliderModel | undefined {
-    return this.hass && this.config && modelOf(this.hass, this.config);
+    return this.hass && this.now && modelOf(this.hass, this.now);
   }
 
   override disconnectedCallback(): void {
@@ -185,7 +195,8 @@ export class TangramSlider extends Part<SliderPartConfig> {
     this.pending = undefined;
   }
 
-  override willUpdate(): void {
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
     const model = this.model();
     if (this.dragging && !model?.write) {
       this.release();
@@ -195,7 +206,10 @@ export class TangramSlider extends Part<SliderPartConfig> {
     }
   }
 
+  private reported = "";
+
   override updated(): void {
+    if (this.reports) this.reportValue();
     // A slider that can't be set lets every press through to what it lies over.
     this.style.pointerEvents = this.model()?.write ? "" : "none";
   }
@@ -203,7 +217,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
   override render() {
     const model = this.model();
     if (!model) return nothing;
-    const { config, hass } = this;
+    const { now: config, hass } = this;
     const value = this.pending ?? model.value;
     const unset = model.unset === true && this.pending === undefined;
     const label = unset ? "–" : formatValue(model, value, hass.locale?.language);
@@ -232,15 +246,30 @@ export class TangramSlider extends Part<SliderPartConfig> {
     >
       ${model.gradient ? this.gradient(model.gradient, at, vertical, unset) : this.fill(at, vertical)}
       ${
-        show === "always" || (show === "dragging" && this.dragging)
+        !this.reports && (show === "always" || (show === "dragging" && this.dragging))
           ? html`<div class="value">${label}</div>`
           : nothing
       }
     </div>`;
   }
 
+  private reportValue(): void {
+    const model = this.model();
+    const show = this.now?.show_value ?? "dragging";
+    let label = "";
+    if (model && (show === "always" || (show === "dragging" && this.dragging))) {
+      const unset = model.unset === true && this.pending === undefined;
+      label = unset
+        ? "–"
+        : formatValue(model, this.pending ?? model.value, this.hass.locale?.language);
+    }
+    if (label === this.reported) return;
+    this.reported = label;
+    this.dispatchEvent(new CustomEvent("tgs-value", { detail: label }));
+  }
+
   private fill(at: number, vertical: boolean) {
-    const { color, entity } = this.config;
+    const { color, entity } = this.now;
     const own = color ? cssColor(color) : stateColor(this.hass.states[entity]);
     return html`<div
       class="fill"
@@ -254,7 +283,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
 
   private gradient(colors: string[], at: number, vertical: boolean, unset: boolean) {
     const { origin, gradient } = VECTORS[this.direction];
-    const stops = this.config.invert ? [...colors].reverse() : colors;
+    const stops = this.now.invert ? [...colors].reverse() : colors;
     const thumb = vertical
       ? { left: "0", right: "0", height: "6px", [origin]: `calc(${at} * (100% - 6px))` }
       : { top: "0", bottom: "0", width: "6px", [origin]: `calc(${at} * (100% - 6px))` };
@@ -274,12 +303,12 @@ export class TangramSlider extends Part<SliderPartConfig> {
       down: (event.clientY - box.top) / box.height,
       up: (box.bottom - event.clientY) / box.height,
     }[this.direction];
-    return this.config.invert ? 1 - along : along;
+    return this.now.invert ? 1 - along : along;
   }
 
   private target(event: PointerEvent, model: SliderModel, press: Press): number {
     const position = this.position(event);
-    if (!this.config.relative) return valueAt(model, position);
+    if (!this.now.relative) return valueAt(model, position);
     const from = fraction({ ...model, value: press.from });
     return valueAt(model, from + position - press.position);
   }
@@ -311,7 +340,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     if (!this.model()?.write) return;
     if (this.activation === "tap") this.begin(event);
     else if (this.activation === "hold") {
-      this.holdTimer = window.setTimeout(() => this.begin(event), this.config.hold_time ?? HOLD_MS);
+      this.holdTimer = window.setTimeout(() => this.begin(event), this.now.hold_time ?? HOLD_MS);
     } else {
       this.holdTimer = window.setTimeout(() => {
         if (this.press) this.press.used = true;
@@ -327,7 +356,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     if (this.dragging) {
       if (!model) return;
       this.pending = this.target(event, model, press);
-      if (this.config.live) this.sendLive();
+      if (this.now.live) this.sendLive();
       return;
     }
     const dx = Math.abs(event.clientX - press.x);
@@ -402,7 +431,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     if (!model?.write) return;
     this.pending = value;
     window.clearTimeout(this.settleTimer);
-    const wait = SETTLE_MS + (this.config.transition ?? 0) * 1000;
+    const wait = SETTLE_MS + (this.now.transition ?? 0) * 1000;
     this.settleTimer = window.setTimeout(this.settle, wait);
     if (value === (this.lastSent ?? (model.unset ? undefined : model.value))) return;
     this.send(value);
@@ -429,7 +458,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
 
   /** The companion apps listen for this event. */
   private haptic(type: "light" | "selection"): void {
-    if (this.config.haptic === false) return;
+    if (this.now.haptic === false) return;
     this.dispatchEvent(new CustomEvent("haptic", { bubbles: true, composed: true, detail: type }));
   }
 }

@@ -1,0 +1,22 @@
+# Double tap on the body toggles; the icon opens the details.
+tangram: guarded_switch
+level: card
+params:
+  switch: { type: entity, required: true }
+  name: { type: string }
+  icon: { type: icon }
+  status: { type: line, default: state }
+slots:
+  extra: { accepts: sub_button }
+render:
+  type: button
+  entity: { $param: switch }
+  name: { $param: name }
+  icon: { $param: icon }
+  subtitle: { $param: status }
+  tint: true
+  tap_action: { action: none }
+  hold_action: { action: none }
+  double_tap_action: { action: toggle }
+  icon_tap_action: { action: more-info }
+  sub_buttons: [{ $slot: extra }]

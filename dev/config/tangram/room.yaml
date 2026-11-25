@@ -1,0 +1,20 @@
+# A whole room: a heading of Home Assistant's, our cards, and whatever else the room needs.
+tangram: room
+level: section
+params:
+  name: { type: string, required: true }
+  icon: { type: icon, default: mdi:sofa }
+  light: { type: entity, domain: light, required: true }
+  climate: { type: entity, domain: climate, required: true }
+  shown_while: { type: conditions, default: [] }
+slots:
+  more: { accepts: card }
+render:
+  type: section
+  visibility: { $param: shown_while }
+  cards:
+    - type: ha_card
+      card: { type: heading, heading: { $param: name }, icon: { $param: icon } }
+    - { type: tangram, tangram: light, params: { light: { $param: light } }, grid_options: { columns: 12 } }
+    - { type: tangram, tangram: radiator, params: { climate: { $param: climate } }, grid_options: { columns: 12 } }
+    - { $slot: more }

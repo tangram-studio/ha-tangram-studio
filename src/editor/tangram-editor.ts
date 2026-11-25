@@ -3,7 +3,7 @@ import type { Hass } from "../ha/types";
 import { definitionSchema, type Definition } from "../schema/tangram";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { changed, withDefaults } from "./defaults";
-import { labelFor, paramsForm, slotsForm, type Field } from "./forms";
+import { labelFor, paramsForm, slotsForm, withTemplates, type Field } from "./forms";
 import { subButtonsFromForm, subButtonsToForm } from "./lines";
 
 type Config = Record<string, unknown>;
@@ -97,7 +97,7 @@ class TangramCardEditor extends LitElement {
     return html`<ha-form
         .hass=${this.hass}
         .data=${shown}
-        .schema=${paramsForm(definition)}
+        .schema=${withTemplates(paramsForm(definition), shown)}
         .computeLabel=${label}
         .computeHelper=${(field: Field) => definition.params?.[field.name]?.description}
         @value-changed=${(event: Change) => {

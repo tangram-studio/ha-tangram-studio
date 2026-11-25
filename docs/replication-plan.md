@@ -1,7 +1,7 @@
 # Plan: replicate Ido's dashboard with Tangram Studio
 
-Proposed 2026-11-24; Ido's decisions of 2026-11-25 are in section 6. Nothing was built when this was
-written. Measured read-only on Ido's Home Assistant
+Proposed 2026-11-24; Ido's decisions of 2026-11-25 are in section 6. Phases 0 to 4 were built
+after it (section 7). Measured read-only on Ido's Home Assistant
 (2026.11.3, main dashboard). Names of people, rooms' entities and devices are left out on purpose,
 because this repository will become public.
 
@@ -160,3 +160,20 @@ and not a universal default, they live in his tangrams, not in the library's def
 4. Section tangrams may contain ordinary Home Assistant cards, with the same view on flexibility.
 5. The media player is in the first release, but not in this round: the basics come first. Own
    visualisations wait with it.
+
+## 7. State of phases 0 to 4, 2026-11-25
+
+Built and tested in a browser on the dev instance only, with invented entities (dashboard
+`tangram-dev`, view Home). Not tried on Ido's instance.
+
+| Gap | Result |
+|---|---|
+| G1 to G7, G12 | Options of the button and sub-button |
+| G8 | `stepper` and `menu`; the `radiator` dev tangram |
+| G9 | `section`, as a strategy or as a card; the `room` dev tangram |
+| G10, G13 | `row`, `list`, `badge`; the `readout` dev tangram |
+| G11 | Not in this round |
+
+Left out: param lists and loops, pop-ups, a person card, graphs, editors for lists and badges (YAML
+only). Adding or removing a card in a strategy section shows on the next state change (architecture
+4.3). A section used through the strategy applies its `visibility`, but not `hidden` or `when`.

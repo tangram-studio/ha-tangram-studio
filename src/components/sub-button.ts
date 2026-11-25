@@ -1,10 +1,15 @@
 import { css, html, nothing } from "lit";
-import { availability } from "../ha/types";
+import { styleMap } from "lit/directives/style-map.js";
+import { availability, domainOf, isActive, stateColor } from "../ha/types";
 import { doesSomething, withDefaults } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
 import type { SubButtonConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./icon";
+import type { TangramMenu } from "./menu";
+import "./menu";
+import { hasMenu } from "./menu-model";
+import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { entityName } from "./text";
 
@@ -48,31 +53,63 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       button:disabled {
         cursor: default;
       }
+      ha-icon {
+        --mdc-icon-size: 16px;
+        flex: none;
+      }
+      .problem {
+        color: var(--error-color);
+      }
       .off {
         opacity: 0.5;
       }
     `,
   ];
 
-  private readonly gestures = new Gestures(this, () => this.config);
+  private readonly gestures = new Gestures(this, () => this.now);
+
+  constructor() {
+    super();
+    this.addEventListener("tgs-menu", () => {
+      this.renderRoot.querySelector<TangramMenu>("tgs-menu")?.open(this);
+    });
+  }
 
   override render() {
-    if (!this.hass || !this.config) return nothing;
-    const { config, hass } = this;
+    if (!this.hass || !this.now) return nothing;
+    const { now: config, hass } = this;
     const state = availability(hass, config.entity);
     const actions = withDefaults(config);
     const usable =
       state !== "missing" &&
+      config.disabled !== true &&
       [actions.tap_action, actions.hold_action, actions.double_tap_action].some(doesSomething);
     const name = entityName(hass, config.entity, config.name);
     const slider = sliderFor(config);
-    const sliding = slider !== undefined && canSlide(hass, slider);
+    const sliding = slider !== undefined && config.disabled !== true && canSlide(hass, slider);
+    const menu = hasMenu(config.menu) ? config.menu : undefined;
+    const domain = config.entity ? domainOf(config.entity) : "";
+    const content =
+      config.content ??
+      (menu && !menu.items && domain.endsWith("select") ? ("state" as const) : undefined);
+    const stateObj = config.entity ? hass.states[config.entity] : undefined;
+    const tinted = config.tint === true && (!config.entity || isActive(stateObj));
+    const own = config.color ? cssColor(config.color) : stateColor(stateObj);
+    const background = tinted
+      ? `color-mix(in srgb, ${own} var(--tangram-tint-opacity, 30%), transparent)`
+      : config.background
+        ? cssColor(config.background)
+        : config.show_background === false
+          ? "none"
+          : undefined;
     const showIcon = config.show_icon ?? true;
     return html`<button
-        class="${state === "ok" || state === "none" ? "" : "off"} ${slider ? "slides" : ""}"
+        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""}"
+        style=${styleMap({ background })}
         ?disabled=${!usable}
         aria-label=${name || nothing}
-        title=${name || nothing}
+        title=${this.problems.join("\n") || name || nothing}
+        aria-haspopup=${menu ? "menu" : nothing}
         @pointerdown=${this.gestures.down}
         @pointermove=${this.gestures.move}
         @pointerup=${this.gestures.up}
@@ -87,12 +124,19 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
             : nothing
         }
         ${
-          config.content === undefined
+          content === undefined
             ? nothing
             : html`<tgs-line
                 .hass=${hass}
-                .config=${{ entity: config.entity, name: config.name, line: config.content }}
+                .config=${{ entity: config.entity, name: config.name, line: content }}
               ></tgs-line>`
+        }
+        ${
+          this.problems.length
+            ? html`<ha-icon class="problem" icon="mdi:alert-circle"></ha-icon>`
+            : menu && (menu.show_arrow ?? content !== undefined)
+              ? html`<ha-icon class="arrow" aria-hidden="true" icon="mdi:chevron-down"></ha-icon>`
+              : nothing
         }
       </button>
       ${
@@ -102,6 +146,14 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
               .config=${slider}
               @tgs-press=${(event: PressEvent) => this.gestures.press(event.detail)}
             ></tgs-slider>`
+          : nothing
+      }
+      ${
+        menu
+          ? html`<tgs-menu
+              .hass=${hass}
+              .config=${{ entity: config.entity, name: config.name, menu }}
+            ></tgs-menu>`
           : nothing
       }`;
   }

@@ -1,0 +1,145 @@
+import type { ReactiveController, ReactiveControllerHost } from "lit";
+import { holds, needs, truthy, type ConditionContext } from "../ha/conditions";
+import type { Hass } from "../ha/types";
+import {
+  coerce,
+  isNode,
+  isStatic,
+  isTemplate,
+  normalize,
+  overlay,
+  type Node,
+} from "../schema/check";
+import type { When } from "../schema/components";
+import type { Condition } from "../schema/conditions";
+import { TemplateSubscriptions } from "./templates";
+
+export interface Now {
+  config: Node;
+  hidden: boolean;
+  /** Templates that failed or gave something their option cannot be. */
+  problems: string[];
+}
+
+const listOf = (value: unknown): Condition[] =>
+  (value === undefined ? [] : [value].flat()) as Condition[];
+
+/** Where templates stand in a component's own options. */
+function templatesIn(config: Node): string[] {
+  const found: string[] = [];
+  const visit = (value: unknown): void => {
+    if (isTemplate(value)) found.push(value.template);
+    else if (Array.isArray(value)) value.forEach(visit);
+    else if (isNode(value)) Object.values(value).forEach(visit);
+  };
+  for (const [key, value] of Object.entries(config)) if (!isStatic(key)) visit(value);
+  return found;
+}
+
+/** A component's options as they are at this moment: conditions applied, templates filled in. */
+export class Dynamics implements ReactiveController {
+  private readonly templates: TemplateSubscriptions;
+  private readonly screens = new Map<string, MediaQueryList>();
+  private readonly changed: () => void;
+
+  constructor(host: ReactiveControllerHost) {
+    this.templates = new TemplateSubscriptions(host);
+    this.changed = () => host.requestUpdate();
+    host.addController(this);
+  }
+
+  hostDisconnected(): void {
+    for (const query of this.screens.values()) query.removeEventListener("change", this.changed);
+    this.screens.clear();
+  }
+
+  compute(hass: Hass, raw: Node): Now {
+    const { when, visibility, hidden, ...base } = raw;
+    const branches = (when ?? []) as When[];
+    const conditions = [...listOf(visibility), ...branches.flatMap((branch) => listOf(branch.if))];
+    const wanted = needs(conditions);
+    this.templates.sync(
+      hass,
+      [
+        ...new Set([
+          ...wanted.templates,
+          ...templatesIn(raw),
+          ...branches.flatMap((branch) => templatesIn(branch.set)),
+        ]),
+      ],
+      typeof base.entity === "string" ? base.entity : undefined,
+    );
+
+    const problems: string[] = [];
+    const note = (problem: string) => {
+      if (!problems.includes(problem)) problems.push(problem);
+    };
+    const read = (template: string): unknown => {
+      const error = this.templates.error(template);
+      if (error !== undefined) note(error);
+      return this.templates.raw(template);
+    };
+    let entity: string | undefined;
+    if (isTemplate(base.entity)) {
+      const id = read(base.entity.template);
+      entity = typeof id === "string" ? id : undefined;
+    } else entity = base.entity as string | undefined;
+    const context: ConditionContext = {
+      hass,
+      entity,
+      template: read,
+      screen: (query) => this.matches(query),
+    };
+
+    let config: Node = base;
+    let concealed: unknown = hidden;
+    for (const branch of branches) {
+      if (!listOf(branch.if).every((condition) => holds(condition, context))) continue;
+      const { hidden: over, ...set } = branch.set;
+      if (over !== undefined) concealed = over;
+      config = overlay(config, set);
+    }
+    if (branches.length) config = normalize(config);
+
+    const type = String(base.type ?? "");
+    const fill = (value: unknown, path: string[]): unknown => {
+      if (isTemplate(value)) {
+        const given = read(value.template);
+        if (given === undefined) return undefined;
+        const result = coerce(type, path, given);
+        if (!result.ok) note(`${path.join(".")}: the template gave ${JSON.stringify(given)}`);
+        return result.value;
+      }
+      if (Array.isArray(value)) return value.map((item, i) => fill(item, [...path, String(i)]));
+      if (!isNode(value)) return value;
+      const result: Node = {};
+      for (const [key, child] of Object.entries(value)) {
+        const filled = fill(child, [...path, key]);
+        if (filled !== undefined) result[key] = filled;
+      }
+      return result;
+    };
+    const filled: Node = {};
+    for (const [key, value] of Object.entries(config)) {
+      const now = isStatic(key) ? value : fill(value, [key]);
+      if (now !== undefined) filled[key] = now;
+    }
+
+    const shown = listOf(visibility).every((condition) => holds(condition, context));
+    // Not yet known counts as hidden, so nothing flashes up and goes away again.
+    const isHidden = isTemplate(concealed)
+      ? ((value) => value === undefined || truthy(value))(read(concealed.template))
+      : concealed === true;
+    return { config: filled, hidden: !shown || isHidden, problems };
+  }
+
+  private matches(query: string): boolean {
+    let list = this.screens.get(query);
+    if (!list) {
+      list = window.matchMedia(query);
+      list.addEventListener("change", this.changed);
+      this.screens.set(query, list);
+    }
+    return list.matches;
+  }
+}

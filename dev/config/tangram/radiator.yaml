@@ -1,0 +1,20 @@
+tangram: radiator
+level: card
+params:
+  climate: { type: entity, domain: climate, required: true }
+  name: { type: string }
+  stepper: { type: stepper, default: { step: 0.5 } }
+render:
+  type: button
+  entity: { $param: climate }
+  name: { $param: name }
+  subtitle: { attribute: current_temperature }
+  tap_action: { action: more-info }
+  stepper: { $param: stepper }
+  sub_buttons:
+    - type: sub_button
+      entity: { $param: climate }
+      icon: mdi:thermostat
+      name: Mode
+      tint: true
+      menu: { list: hvac_modes, show_arrow: false }

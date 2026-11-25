@@ -1,0 +1,21 @@
+# Disabled, and says so, while `disabled_by` is on.
+tangram: curtain
+level: card
+params:
+  curtain: { type: entity, domain: cover, required: true }
+  name: { type: string }
+  disabled_by: { type: entity, default: input_boolean.armed }
+slots:
+  extra: { accepts: sub_button }
+render:
+  type: button
+  entity: { $param: curtain }
+  name: { $param: name }
+  subtitle: [state, { attribute: current_position }]
+  slider: { activation: swipe, relative: true, step: 5 }
+  tap_action: { action: none }
+  icon_tap_action: { action: more-info }
+  sub_buttons: [{ $slot: extra }]
+  when:
+    - if: { condition: state, entity: { $param: disabled_by }, state: "on" }
+      set: { disabled: true, subtitle: { text: Disabled · Alarm armed } }

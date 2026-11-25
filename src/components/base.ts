@@ -1,11 +1,34 @@
-import { LitElement, css } from "lit";
+import { LitElement, css, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
+import type { Node } from "../schema/check";
+import { Dynamics } from "./dynamic";
 
 /** Base of every component element: it gets Home Assistant and its validated configuration. */
 export abstract class Part<Config> extends LitElement {
   static override properties = { hass: { attribute: false }, config: { attribute: false } };
   declare hass: Hass;
   declare config: Config;
+  /** The configuration at this moment, with conditions and templates worked out. */
+  protected now!: Config;
+  protected problems: string[] = [];
+  /** Shown even when hidden, while the dashboard is being edited. */
+  protected get reveal(): boolean {
+    return false;
+  }
+  private readonly dynamics = new Dynamics(this);
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (!this.hass || !this.config) return;
+    const computed = this.dynamics.compute(this.hass, this.config as Node);
+    const { config, problems } = computed;
+    const hidden = computed.hidden && !this.reveal;
+    this.now = config as Config;
+    this.problems = problems;
+    if (this.hidden === hidden) return;
+    this.hidden = hidden;
+    this.dispatchEvent(new CustomEvent("tgs-hidden", { bubbles: true, composed: false }));
+  }
 }
 
 export const shared = css`
@@ -18,6 +41,9 @@ export const shared = css`
     box-sizing: border-box;
     font-family: var(--ha-font-family-body, Roboto, sans-serif);
     color: var(--primary-text-color);
+  }
+  :host([hidden]) {
+    display: none !important;
   }
   :focus-visible {
     outline: 2px solid var(--primary-color);

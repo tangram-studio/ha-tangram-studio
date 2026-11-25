@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
-import { buttonForm, labelFor, type Field } from "./forms";
+import { buttonForm, labelFor, withTemplates, type Field } from "./forms";
 import { buttonFromForm, buttonToForm } from "./lines";
 
 type Config = Record<string, unknown>;
@@ -24,10 +24,14 @@ class TangramButtonEditor extends LitElement {
   override render() {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
+    const data = buttonToForm(config);
     return html`<ha-form
       .hass=${hass}
-      .data=${buttonToForm(config)}
-      .schema=${buttonForm(typeof config.entity === "string" ? config.entity : undefined)}
+      .data=${data}
+      .schema=${withTemplates(
+        buttonForm(typeof config.entity === "string" ? config.entity : undefined),
+        data,
+      )}
       .computeLabel=${(field: Field) => field.title ?? labelFor(field.name)}
       @value-changed=${this.changed}
     ></ha-form>`;

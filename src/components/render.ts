@@ -1,14 +1,30 @@
-import { html, type TemplateResult } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import type { Hass } from "../ha/types";
 import type { ComponentConfig } from "../schema/components";
+import "./badge";
 import "./button";
 import "./icon";
+import "./row";
 import "./slider";
+import "./stepper";
 import "./sub-button";
 import "./text";
 
 /** The only place that maps a component type to its element. Dashboards and the Studio share it. */
-export function renderComponent(hass: Hass, config: ComponentConfig): TemplateResult {
+export function renderComponent(
+  hass: Hass,
+  config: ComponentConfig,
+  problems: string[] = [],
+): TemplateResult {
+  const said = problems.length
+    ? html`<div role="alert" style="padding: 0 8px 4px; font-size: 12px; color: var(--error-color)">
+        ${problems.join("; ")}
+      </div>`
+    : nothing;
+  return html`${component(hass, config)}${said}`;
+}
+
+function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof nothing {
   switch (config.type) {
     case "button":
       return html`<tgs-button .hass=${hass} .config=${config}></tgs-button>`;
@@ -16,6 +32,14 @@ export function renderComponent(hass: Hass, config: ComponentConfig): TemplateRe
       return html`<tgs-sub-button .hass=${hass} .config=${config}></tgs-sub-button>`;
     case "slider":
       return html`<tgs-slider style="height: 56px" .hass=${hass} .config=${config}></tgs-slider>`;
+    case "stepper":
+      return html`<tgs-stepper .hass=${hass} .config=${config}></tgs-stepper>`;
+    case "row":
+      return html`<tgs-row .hass=${hass} .config=${config}></tgs-row>`;
+    case "list":
+      return html`<tgs-list .hass=${hass} .config=${config}></tgs-list>`;
+    case "badge":
+      return html`<tgs-badge .hass=${hass} .config=${config}></tgs-badge>`;
     case "icon":
       return html`<tgs-icon .hass=${hass} .config=${config}></tgs-icon>`;
     case "text": {
@@ -26,5 +50,9 @@ export function renderComponent(hass: Hass, config: ComponentConfig): TemplateRe
             : html`<tgs-line .hass=${hass} .config=${{ entity, name, line: subtitle }}></tgs-line>`
         }`;
     }
+    // Drawn by the frame around them, since they bring their own cards.
+    case "ha_card":
+    case "section":
+      return nothing;
   }
 }

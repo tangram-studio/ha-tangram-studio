@@ -20,9 +20,10 @@ export interface Hass {
   connection: HassConnection;
   locale?: { language: string };
   config?: { unit_system?: { temperature?: string } };
+  user?: { id: string; is_admin?: boolean };
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
-  formatEntityState(entity: HassEntity): string;
-  formatEntityAttributeValue(entity: HassEntity, attribute: string): string;
+  formatEntityState(entity: HassEntity, state?: string): string;
+  formatEntityAttributeValue(entity: HassEntity, attribute: string, value?: unknown): string;
 }
 
 export const domainOf = (entityId: string): string => entityId.split(".")[0]!;
@@ -69,5 +70,6 @@ export function stateColor(entity: HassEntity | undefined): string {
   const rgb = entity.attributes.rgb_color;
   if (Array.isArray(rgb) && rgb.length === 3) return `rgb(${rgb.map(Number).join(",")})`;
   const domain = domainOf(entity.entity_id).replaceAll("_", "-");
-  return `var(--state-${domain}-active-color, var(--state-active-color, var(--primary-color)))`;
+  const state = entity.state.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
+  return `var(--state-${domain}-${state}-color, var(--state-${domain}-active-color, var(--state-active-color, var(--primary-color))))`;
 }

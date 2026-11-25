@@ -1,12 +1,11 @@
 import { LitElement, css, html, nothing } from "lit";
-import { styleMap } from "lit/directives/style-map.js";
 import { shared } from "../components/base";
-import { renderComponent } from "../components/render";
-import { styleVariables } from "../components/style";
+import "../components/frame";
 import "../editor/button-editor";
 import { clean as withoutEmpty } from "../editor/lines";
 import "../editor/tangram-editor";
 import type { Hass } from "../ha/types";
+import { isNode } from "../schema/check";
 import type { ComponentConfig } from "../schema/components";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { resolveComponent, resolveInstance, type Resolved } from "../tangram/resolve";
@@ -20,11 +19,17 @@ abstract class TangramCardBase extends LitElement {
     hass: { attribute: false },
     resolved: { state: true },
     errors: { state: true },
+    preview: { attribute: false },
   };
   declare hass: Hass;
   /** The last configuration that resolved; kept on screen when a later one doesn't. */
   declare resolved: ComponentConfig | undefined;
   declare errors: string[];
+  /** Set by Home Assistant while the dashboard is being edited. */
+  declare preview: boolean | undefined;
+
+  /** Asks Home Assistant to keep a hidden card on the page, so it can show itself again. */
+  readonly connectedWhileHidden = true;
 
   private config?: CardConfig;
   private snapshot?: Snapshot;
@@ -42,34 +47,20 @@ abstract class TangramCardBase extends LitElement {
         display: block;
         height: 100%;
       }
-      ha-card {
-        border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px));
-        border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px));
-        border-color: var(
-          --tangram-border-color,
-          var(--ha-card-border-color, var(--divider-color))
-        );
-        background: var(
-          --tangram-background,
-          var(--ha-card-background, var(--card-background-color))
-        );
-        position: relative;
+      tgs-frame {
+        height: 100%;
+      }
+      .stale {
         display: flex;
         flex-direction: column;
         height: 100%;
-        overflow: hidden;
       }
-      .content {
+      .stale > tgs-frame {
         flex: 1;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .plain {
-        padding: 8px;
       }
       details {
-        position: relative;
         padding: 8px 12px;
+        border-radius: var(--ha-card-border-radius, 12px);
         font-size: 12px;
         background: color-mix(in srgb, var(--error-color) 15%, transparent);
       }
@@ -99,12 +90,20 @@ abstract class TangramCardBase extends LitElement {
   }
 
   getCardSize(): number {
-    return this.resolved?.type === "button" && this.resolved.bottom_sub_buttons?.length ? 2 : 1;
+    const { resolved } = this;
+    if (resolved?.type === "list") return 1 + resolved.rows.length;
+    if (resolved?.type === "section") return resolved.cards.length;
+    return resolved?.type === "button" && resolved.bottom_sub_buttons?.length ? 2 : 1;
   }
 
   // `rows: auto` lets the height follow the content, so an error message is never clipped.
   getGridOptions(): Record<string, unknown> {
-    return { columns: 6, min_columns: 3, rows: "auto" };
+    const { resolved } = this;
+    if (resolved?.type === "section") return { columns: "full", rows: "auto" };
+    const wide = resolved?.type === "list" || resolved?.type === "ha_card";
+    const own =
+      resolved && "grid_options" in resolved ? (resolved.grid_options as CardConfig) : undefined;
+    return { columns: wide ? 12 : 6, min_columns: 3, rows: "auto", ...own };
   }
 
   override disconnectedCallback(): void {
@@ -129,22 +128,27 @@ abstract class TangramCardBase extends LitElement {
   private update_(): void {
     if (!this.config || !this.snapshot) return;
     const result = this.resolve(this.config, this.snapshot);
+    const before = JSON.stringify(this.getGridOptions());
     if (result.ok) this.resolved = result.config;
+    // The grid asked for the size before the tangram was known.
+    if (JSON.stringify(this.getGridOptions()) !== before) {
+      this.dispatchEvent(new CustomEvent("card-updated", { bubbles: true, composed: true }));
+    }
     this.errors = result.ok ? [] : result.errors;
   }
 
   override render() {
     if (!this.hass || !this.config) return nothing;
     const { resolved, errors } = this;
-    const style = resolved?.type === "button" ? resolved.style : undefined;
-    return html`<ha-card style=${styleMap(styleVariables(style))}>
+    return html`<div class=${errors.length ? "stale" : "fine"} style="height: 100%">
       ${
         resolved
-          ? html`<div
-              class=${resolved.type === "button" || resolved.type === "slider" ? "content" : "plain"}
-            >
-              ${renderComponent(this.hass, resolved)}
-            </div>`
+          ? html`<tgs-frame
+              .hass=${this.hass}
+              .config=${resolved}
+              .editing=${this.preview === true}
+              @tgs-hidden=${this.hiddenChanged}
+            ></tgs-frame>`
           : errors.length
             ? nothing
             : html`<div class="loading"></div>`
@@ -161,8 +165,22 @@ abstract class TangramCardBase extends LitElement {
             </details>`
           : nothing
       }
-    </ha-card>`;
+    </div>`;
   }
+
+  /** Home Assistant then takes the place in the grid away too. */
+  private readonly hiddenChanged = (event: Event): void => {
+    const frame = event.target as HTMLElement;
+    if (frame.localName !== "tgs-frame" || frame.hidden === this.hidden) return;
+    this.hidden = frame.hidden;
+    this.dispatchEvent(
+      new CustomEvent("card-visibility-changed", {
+        bubbles: true,
+        composed: true,
+        detail: { value: !this.hidden },
+      }),
+    );
+  };
 }
 
 /** `custom:tangram-card`: an instance of a tangram (a blueprint for components). */
@@ -197,22 +215,121 @@ class TangramButtonCard extends TangramCardBase {
   }
 
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
-    const clean = withoutEmpty(config);
-    for (const key of ["style", "slider"]) {
-      if (clean[key] && typeof clean[key] === "object") {
-        clean[key] = withoutEmpty(clean[key] as CardConfig);
-      }
-    }
-    return resolveComponent({ ...clean, type: "button" }, tangrams);
+    return resolveComponent({ ...tidy(config), type: "button" }, tangrams);
   }
 }
 
+/** Options that the editor left empty mean the same as options that aren't there. */
+function tidy(config: CardConfig): CardConfig {
+  const clean = withoutEmpty(config);
+  for (const key of ["style", "slider", "menu", "stepper"]) {
+    if (isNode(clean[key])) clean[key] = withoutEmpty(clean[key]);
+  }
+  return clean;
+}
+
+/** `custom:tangram-list`: rows of readouts used directly. */
+class TangramListCard extends TangramCardBase {
+  static getStubConfig(): CardConfig {
+    return { title: { text: "Readouts" }, rows: [{ entity: "sun.sun" }] };
+  }
+
+  override setConfig(config: CardConfig): void {
+    if (!Array.isArray(config.rows)) throw new Error("Set rows to a list");
+    super.setConfig(config);
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    return resolveComponent({ ...tidy(config), type: "list" }, tangrams);
+  }
+}
+
+/** `custom:tangram-badge`: a badge used directly, or an instance of a tangram that renders one. */
+class TangramBadgeCard extends TangramCardBase {
+  static getStubConfig(): CardConfig {
+    return { entity: "sun.sun" };
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    const result = own(config, "tangram")
+      ? resolveInstance(config, tangrams)
+      : resolveComponent({ ...tidy(config), type: "badge" }, tangrams);
+    return result.ok && result.config.type !== "badge"
+      ? { ok: false, errors: [`a badge cannot show a ${result.config.type}`] }
+      : result;
+  }
+}
+
+/** One card of a section tangram; what the section strategy puts on the dashboard. */
+class TangramSectionCard extends TangramCardBase {
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    const { index, ...instance } = config;
+    const result = resolveInstance(instance, tangrams);
+    if (!result.ok || result.config.type !== "section") return result;
+    const card = result.config.cards[Number(index)];
+    const visibility = [...(result.config.visibility ?? []), ...(card?.visibility ?? [])];
+    return card
+      ? { ok: true, config: { ...card, ...(visibility.length && { visibility }) } }
+      : { ok: false, errors: ["the section no longer has this card: reload the page"] };
+  }
+}
+
+const keyOf = ({ tangram, params, slots }: CardConfig): string =>
+  JSON.stringify([tangram, params, slots]);
+
+const own = (object: object, key: string): boolean => Object.hasOwn(object, key);
+
+/**
+ * `strategy: { type: custom:tangram, tangram: living_room }` on a section. The cards stay bound to
+ * the tangram, and Home Assistant makes the section again when the tangrams change.
+ */
+class TangramSectionStrategy extends HTMLElement {
+  /** The tangrams each section was last made from. */
+  private static readonly made = new Map<string, Snapshot>();
+
+  static shouldRegenerate(config: CardConfig): boolean {
+    const { current } = registry;
+    return current !== undefined && this.made.get(keyOf(config)) !== current;
+  }
+
+  static async generate(config: CardConfig, hass: Hass): Promise<CardConfig> {
+    const snapshot = await registry.ready(hass);
+    this.made.set(keyOf(config), snapshot);
+    const instance: CardConfig = { ...config };
+    delete instance.type;
+    const result = resolveInstance(instance, snapshot.tangrams);
+    const section = result.ok && result.config.type === "section" ? result.config : undefined;
+    // An error, or a single card, shows through the ordinary card.
+    if (!section) {
+      return { type: "grid", cards: [{ type: "custom:tangram-card", ...instance }] };
+    }
+    return {
+      type: "grid",
+      cards: section.cards.map((card, index) =>
+        card.type === "ha_card" && !card.visibility && !card.when && !section.visibility
+          ? { ...card.card, ...(card.grid_options && { grid_options: card.grid_options }) }
+          : {
+              type: "custom:tangram-section-card",
+              ...instance,
+              index,
+              ...(card.grid_options && { grid_options: card.grid_options }),
+            },
+      ),
+    };
+  }
+}
+customElements.define("ll-strategy-section-tangram", TangramSectionStrategy);
+
 customElements.define("tangram-card", TangramCard);
 customElements.define("tangram-button", TangramButtonCard);
+customElements.define("tangram-list", TangramListCard);
+customElements.define("tangram-badge", TangramBadgeCard);
+customElements.define("tangram-section-card", TangramSectionCard);
 
 declare global {
   interface Window {
     customCards?: Record<string, unknown>[];
+    customBadges?: Record<string, unknown>[];
   }
 }
 window.customCards ??= [];
@@ -223,4 +340,11 @@ window.customCards.push(
     description: "An instance of a tangram: your own reusable blueprint for components.",
   },
   { type: "tangram-button", name: "Tangram button", description: "The Tangram Studio button." },
+  { type: "tangram-list", name: "Tangram list", description: "Rows of readouts." },
 );
+window.customBadges ??= [];
+window.customBadges.push({
+  type: "tangram-badge",
+  name: "Tangram badge",
+  description: "A badge whose content, icon and colour can follow anything.",
+});
