@@ -146,6 +146,21 @@ export class TangramButton extends Part<ButtonConfig> {
       .vertical .text {
         flex: none;
       }
+      .stack {
+        display: grid;
+      }
+      .stack > * {
+        grid-area: 1 / 1;
+        min-width: 0;
+      }
+      .stack > .hidden {
+        visibility: hidden;
+      }
+      .stack > .value {
+        align-self: center;
+        /* No taller than the line it covers. */
+        line-height: 1;
+      }
       .title {
         font-size: var(--tangram-title-size, 14px);
         font-weight: 500;
@@ -218,8 +233,13 @@ export class TangramButton extends Part<ButtonConfig> {
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
     const tinted = config.tint === true && (!config.entity || isActive(stateObj));
     const menu = hasMenu(config.menu) ? config.menu : undefined;
+    const vertical = config.layout === "vertical";
     const value =
-      sliding && this.sliderValue ? html`<span class="value">${this.sliderValue}</span>` : nothing;
+      sliding && this.sliderValue && !vertical
+        ? html`<span class="value">${this.sliderValue}</span>`
+        : nothing;
+    // Stacked, the value takes the place of the last line of text, so the card keeps its height.
+    const over = sliding && vertical ? this.sliderValue : "";
     const subtitle = config.subtitle ?? (config.entity ? "state" : false);
     const line = (value: typeof config.title) => ({
       entity: config.entity,
@@ -258,11 +278,25 @@ export class TangramButton extends Part<ButtonConfig> {
         ${(config.show_icon ?? true) && (config.entity || config.icon) ? this.icon(state !== "missing") : nothing}
         ${config.slider?.value_position === "start" ? value : nothing}
         <div class="text">
-          <tgs-line class="title" .hass=${hass} .config=${line(config.title ?? "name")}></tgs-line>
+          ${this.lastLine(
+            html`<tgs-line
+              class="title"
+              .hass=${hass}
+              .config=${line(config.title ?? "name")}
+            ></tgs-line>`,
+            subtitle === false ? over : "",
+          )}
           ${
             subtitle === false
               ? nothing
-              : html`<tgs-line class="subtitle" .hass=${hass} .config=${line(subtitle)}></tgs-line>`
+              : this.lastLine(
+                  html`<tgs-line
+                    class="subtitle"
+                    .hass=${hass}
+                    .config=${line(subtitle)}
+                  ></tgs-line>`,
+                  over,
+                )
           }
         </div>
         ${config.slider?.value_position === "start" ? nothing : value}
@@ -285,6 +319,14 @@ export class TangramButton extends Part<ButtonConfig> {
           : nothing
       }
       ${this.problems.length ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>` : nothing}
+    </div>`;
+  }
+
+  /** A line of text, or the slider's value in its place. */
+  private lastLine(content: unknown, value: string) {
+    return html`<div class="stack">
+      <div class=${value ? "hidden" : ""}>${content}</div>
+      ${value ? html`<div class="value" role="status">${value}</div>` : nothing}
     </div>`;
   }
 
