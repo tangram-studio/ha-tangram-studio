@@ -8,6 +8,7 @@ import { deleteTangram, messageOf, navigate } from "./backend";
 import { sampleInstance } from "./draft";
 import "./preview";
 import { ui } from "./ui";
+import { GROUPS, groupOf, type Group } from "./levels";
 import { usagesOf, type Root } from "./usage";
 
 /** Every tangram there is, drawn. */
@@ -17,12 +18,15 @@ class ListPage extends LitElement {
     snapshot: { attribute: false },
     roots: { attribute: false },
     search: { state: true },
+    only: { state: true },
     problem: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
   declare roots: Root[] | undefined;
   declare search: string;
+  /** The one group shown, or all of them. */
+  declare only: Group | "";
   declare problem: string | undefined;
   /** The same instance for as long as the tangrams are the same. */
   private samples = new WeakMap<RegistryEntry, Record<string, unknown>>();
@@ -40,7 +44,38 @@ class ListPage extends LitElement {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
         gap: 16px;
+        margin-top: 8px;
+      }
+      .grid.of-section {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+      }
+      .grid.of-primitive {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+      }
+      .grid.of-primitive .stage {
+        height: 110px;
+      }
+      .grid.of-section .stage {
+        height: 260px;
+      }
+      section {
+        margin-top: 24px;
+      }
+      section > h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .tabs {
         margin-top: 16px;
+      }
+      .tabs button {
+        height: 32px;
+        border-radius: 16px;
+      }
+      .count {
+        font-size: 12px;
+        color: var(--secondary-text-color);
       }
       .card {
         display: flex;
@@ -90,13 +125,19 @@ class ListPage extends LitElement {
   constructor() {
     super();
     this.search = "";
+    this.only = remembered();
   }
 
   override render() {
     const { tangrams, errors, shadowed = {} } = this.snapshot;
     const wanted = this.search.trim().toLowerCase();
     const ids = Object.keys(tangrams).sort();
-    const shown = ids.filter((id) => !wanted || this.text(id).includes(wanted));
+    const found = ids.filter((id) => !wanted || this.text(id).includes(wanted));
+    const grouped = new Map<Group, string[]>(GROUPS.map(({ group }) => [group, []]));
+    for (const id of found) grouped.get(groupOf(tangrams[id]!.definition))!.push(id);
+    const groups = GROUPS.filter(({ group }) => grouped.get(group)!.length > 0);
+    const only = groups.some(({ group }) => group === this.only) ? this.only : "";
+    const shown = groups.filter(({ group }) => !only || group === only);
     return html`<div class="bar">
         <input
           type="search"
@@ -110,6 +151,25 @@ class ListPage extends LitElement {
         </button>
         <button @click=${() => this.reload()}>Reload files</button>
       </div>
+      ${
+        groups.length > 1
+          ? html`<div class="bar tabs" role="group" aria-label="Show">
+              ${[
+                { group: "" as const, title: "All", count: found.length },
+                ...groups.map(({ group, title }) => ({
+                  group,
+                  title,
+                  count: grouped.get(group)!.length,
+                })),
+              ].map(
+                ({ group, title, count }) =>
+                  html`<button aria-pressed=${only === group} @click=${() => this.choose(group)}>
+                    ${title} <span class="count">${count}</span>
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
       ${
         errors.length
           ? html`<div class="note error" role="alert">
@@ -130,7 +190,16 @@ class ListPage extends LitElement {
       ${this.problem ? html`<div class="note error" role="alert">${this.problem}</div>` : nothing}
       ${
         shown.length
-          ? html`<div class="grid">${shown.map((id) => this.card(id, tangrams[id]!))}</div>`
+          ? shown.map(
+              ({ group, title, about }) =>
+                html`<section aria-label=${title}>
+                  <h2>${title} <span class="count">${grouped.get(group)!.length}</span></h2>
+                  <p class="dim">${about}</p>
+                  <div class="grid of-${group}">
+                    ${grouped.get(group)!.map((id) => this.card(id, tangrams[id]!))}
+                  </div>
+                </section>`,
+            )
           : html`<p class="dim">
               ${
                 ids.length
@@ -139,6 +208,15 @@ class ListPage extends LitElement {
               }
             </p>`
       }`;
+  }
+
+  private choose(group: Group | ""): void {
+    this.only = group;
+    try {
+      localStorage.setItem(SHOWN, group);
+    } catch {
+      // Not remembered, then.
+    }
   }
 
   private async reload(): Promise<void> {
@@ -188,7 +266,6 @@ class ListPage extends LitElement {
           : nothing
       }
       <span class="bar">
-        ${parsed.success ? html`<span class="tag">${parsed.data.level}</span>` : nothing}
         <span class="tag">${entry.origin === "studio" ? "Studio" : entry.file}</span>
         ${
           uses === undefined
@@ -228,6 +305,16 @@ class ListPage extends LitElement {
   }
 }
 customElements.define("tgs-list-page", ListPage);
+
+const SHOWN = "tangram-studio:list-shown";
+function remembered(): Group | "" {
+  try {
+    const group = localStorage.getItem(SHOWN) as Group | null;
+    return GROUPS.some((known) => known.group === group) ? group! : "";
+  } catch {
+    return "";
+  }
+}
 
 /** Real parameters to preview with, from the first place the tangram is used. */
 export function givenIn(id: string, roots: readonly Root[] | undefined): Record<string, unknown> {

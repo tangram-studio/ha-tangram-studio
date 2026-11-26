@@ -6,18 +6,34 @@ import type { Snapshot } from "../tangram/registry-client";
 import { messageOf, navigate, saveTangram } from "./backend";
 import { expose, levelOf, setParam, slug, starter } from "./draft";
 import "./preview";
+import { GROUPS, groupOf, type Group } from "./levels";
 import { ui } from "./ui";
 
-const KINDS: { type: string; label: string; about: string }[] = [
-  { type: "button", label: "Button", about: "An entity with actions, sub-buttons and a slider" },
-  { type: "list", label: "List", about: "Rows of readouts" },
-  { type: "section", label: "Section", about: "A whole section of cards" },
-  { type: "badge", label: "Badge", about: "For the top of a view" },
-  { type: "sub_button", label: "Sub-button", about: "To use inside buttons and rows" },
-  { type: "row", label: "Row", about: "To use inside lists" },
-  { type: "slider", label: "Slider", about: "A slider on its own" },
-  { type: "stepper", label: "Plus and minus", about: "To use as a control" },
-  { type: "ha_card", label: "Any other card", about: "Home Assistant's own, or a custom one" },
+const KINDS: { type: string; label: string; about: string; group: Group }[] = [
+  {
+    type: "button",
+    label: "Button",
+    about: "An entity with actions, sub-buttons and a slider",
+    group: "card",
+  },
+  { type: "list", label: "List", about: "Rows of readouts", group: "card" },
+  { type: "section", label: "Section", about: "A whole section of cards", group: "section" },
+  { type: "badge", label: "Badge", about: "For the top of a view", group: "primitive" },
+  {
+    type: "sub_button",
+    label: "Sub-button",
+    about: "To use inside buttons and rows",
+    group: "primitive",
+  },
+  { type: "row", label: "Row", about: "To use inside lists", group: "primitive" },
+  { type: "slider", label: "Slider", about: "A slider on its own", group: "primitive" },
+  { type: "stepper", label: "Plus and minus", about: "To use as a control", group: "primitive" },
+  {
+    type: "ha_card",
+    label: "Any other card",
+    about: "Home Assistant's own, or a custom one",
+    group: "card",
+  },
 ];
 
 /** Names a tangram, and picks what it starts from. */
@@ -58,6 +74,13 @@ class NewPage extends LitElement {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
         gap: 12px;
+      }
+      .kinds {
+        margin: 16px 0 8px;
+      }
+      .kinds strong {
+        color: var(--primary-text-color);
+        font-weight: 500;
       }
       .kind {
         display: flex;
@@ -123,7 +146,13 @@ class NewPage extends LitElement {
         }
       </p>
       <h3>Start from</h3>
-      <div class="grid">${KINDS.map((kind) => this.kind(kind))}</div>
+      ${GROUPS.filter(({ group }) => KINDS.some((kind) => kind.group === group)).map(
+        ({ group, title, about }) =>
+          html`<p class="dim kinds"><strong>${title}</strong> · ${about}</p>
+            <div class="grid">
+              ${KINDS.filter((kind) => kind.group === group).map((kind) => this.kind(kind))}
+            </div>`,
+      )}
       <h3>Or from one you have</h3>
       <select
         aria-label="Start from a tangram"
@@ -133,14 +162,24 @@ class NewPage extends LitElement {
         }}
       >
         <option value="" ?selected=${!this.from.startsWith("tangram:")}>Copy a tangram…</option>
-        ${Object.keys(this.snapshot.tangrams)
-          .sort()
-          .map(
-            (other) =>
-              html`<option value="tangram:${other}" ?selected=${this.from === `tangram:${other}`}>
-                ${other}
-              </option>`,
-          )}
+        ${GROUPS.map(({ group, title }) => {
+          const ids = Object.keys(this.snapshot.tangrams)
+            .filter((other) => groupOf(this.snapshot.tangrams[other]!.definition) === group)
+            .sort();
+          return ids.length
+            ? html`<optgroup label=${title}>
+                ${ids.map(
+                  (other) =>
+                    html`<option
+                      value="tangram:${other}"
+                      ?selected=${this.from === `tangram:${other}`}
+                    >
+                      ${other}
+                    </option>`,
+                )}
+              </optgroup>`
+            : nothing;
+        })}
       </select>
       <h3>Or from YAML</h3>
       <button

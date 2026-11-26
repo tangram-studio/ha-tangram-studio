@@ -15,6 +15,14 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
         --mdc-icon-size: var(--tgs-icon-size, 24px);
         width: var(--tgs-icon-size, 24px);
         height: var(--tgs-icon-size, 24px);
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+      }
+      /* As blocks, so that no line box puts them on a baseline below the middle. */
+      ha-icon,
+      ha-state-icon {
+        display: flex;
       }
       img {
         width: 100%;
