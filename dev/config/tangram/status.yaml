@@ -1,0 +1,36 @@
+# A service whose colour says how it is, picked by its state: no JavaScript, no template.
+# Without a value it is grey, as the map has nothing for unavailable or unknown.
+tangram: status
+level: card
+params:
+  service: { type: entity, required: true }
+  name: { type: string }
+  icon: { type: icon, default: mdi:docker }
+render:
+  type: button
+  entity: { $param: service }
+  name: { $param: name }
+  icon: { $param: icon }
+  subtitle: [state, { last_changed: true, format: time_or_date, prefix: "since " }]
+  color:
+    map: { running: green, starting: amber, stopping: amber, failed: red, unhealthy: red }
+    default: disabled
+  icon_animation: { map: { starting: pulse, stopping: pulse }, default: none }
+  tap_action: { action: more-info }
+variants:
+  Running:
+    params: { service: sensor.demo_service, name: Media server }
+    states: { sensor.demo_service: { state: running } }
+  Starting:
+    description: The icon pulses while it starts or stops.
+    params: { service: sensor.demo_service, name: Media server }
+    states: { sensor.demo_service: { state: starting } }
+  Failed:
+    params: { service: sensor.demo_service, name: Media server }
+    states: { sensor.demo_service: { state: failed } }
+  Unavailable:
+    params: { service: sensor.demo_service, name: Media server }
+    states: { sensor.demo_service: unavailable }
+  Missing:
+    params: { service: sensor.demo_service, name: Media server }
+    states: { sensor.demo_service: missing }

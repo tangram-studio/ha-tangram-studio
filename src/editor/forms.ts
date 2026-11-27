@@ -1,7 +1,9 @@
+import { ANIMATIONS, TIME_FORMATS } from "../schema/components";
 import { ALL_CONTROLS, controlsOf } from "../schema/controls";
 import { MENU_LISTS, menusOf } from "../schema/menus";
 import { isTemplate } from "../schema/check";
-import { PLAIN_KINDS, VALUE_KINDS } from "./lines";
+import { isMap } from "../ha/maps";
+import { MAP_KIND, PLAIN_KINDS, VALUE_KINDS } from "./lines";
 import type { Definition, Param } from "../schema/tangram";
 
 // Form descriptions for Home Assistant's own form element, so editing looks like any other card.
@@ -123,6 +125,10 @@ export const stepperForm = (domain?: string): Field[] =>
  * A field whose value is a template is edited as YAML: the other selectors can't show one.
  * `data` is what the form shows.
  */
+/** A value its field's own control can't show: a template, or a map outside a text line. */
+export const asYaml = (field: Field, value: unknown): boolean =>
+  isTemplate(value) || (isMap(value) && field.selector !== LINE_SELECTOR);
+
 export function withTemplates(fields: Field[], data: Record<string, unknown>): Field[] {
   return fields.map((field) => {
     if (field.schema) {
@@ -135,7 +141,7 @@ export function withTemplates(fields: Field[], data: Record<string, unknown>): F
         ),
       };
     }
-    return isTemplate(data[field.name]) ? { ...field, selector: { object: {} } } : field;
+    return asYaml(field, data[field.name]) ? { ...field, selector: { object: {} } } : field;
   });
 }
 
@@ -152,7 +158,17 @@ const list = (fields: Record<string, unknown>, label: string, description: strin
 });
 
 export const LINE_SELECTOR = list(
-  { show: choice([...PLAIN_KINDS, ...VALUE_KINDS]), value: { text: { multiline: true } } },
+  {
+    show: choice([...PLAIN_KINDS, ...VALUE_KINDS, MAP_KIND]),
+    value: { text: { multiline: true } },
+    entity: { entity: {} },
+    attribute: { text: {} },
+    format: choice([...TIME_FORMATS]),
+    map: { object: {} },
+    default: { text: {} },
+    prefix: { text: {} },
+    suffix: { text: {} },
+  },
   "show",
   "value",
 );
@@ -165,6 +181,7 @@ export const SUB_BUTTONS_SELECTOR = list(
     color: { ui_color: {} },
     hide_icon: { boolean: {} },
     picture: { boolean: {} },
+    icon_animation: choice([...ANIMATIONS]),
     content: LINE_SELECTOR,
     slider: {
       object: {
@@ -183,6 +200,7 @@ export const SUB_BUTTONS_SELECTOR = list(
     background: { ui_color: {} },
     hide_background: { boolean: {} },
     disabled: { boolean: {} },
+    hide_with_parent: { boolean: {} },
     menu: {
       object: {
         fields: Object.fromEntries(
@@ -206,16 +224,18 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "name", selector: { text: {} } },
     { name: "icon", selector: { icon: {} } },
     color("color"),
-    { name: "layout", selector: choice(["horizontal", "vertical"]) },
+    { name: "layout", selector: choice(["horizontal", "vertical", "icon"]) },
     { name: "show_icon", selector: { boolean: {} } },
     { name: "picture", selector: { boolean: {} } },
     { name: "tint", selector: { boolean: {} } },
     { name: "disabled", selector: { boolean: {} } },
+    { name: "icon_animation", selector: choice([...ANIMATIONS]) },
   ),
   section("Text", [
     { name: "title", selector: LINE_SELECTOR },
     { name: "show_subtitle", selector: { boolean: {} } },
     { name: "subtitle", selector: LINE_SELECTOR },
+    { name: "subtitle_animation", selector: choice(["none", "pulse", "blink"]) },
   ]),
   section("Sub-buttons", [
     { name: "sub_buttons", selector: SUB_BUTTONS_SELECTOR },

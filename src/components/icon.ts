@@ -24,6 +24,55 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
       ha-state-icon {
         display: flex;
       }
+      .spin {
+        animation: tgs-spin 1.6s linear infinite;
+      }
+      .pulse {
+        animation: tgs-pulse 1.4s ease-in-out infinite;
+      }
+      .blink {
+        animation: tgs-blink 1s steps(1) infinite;
+      }
+      .shake {
+        animation: tgs-shake 0.9s ease-in-out infinite;
+      }
+      @keyframes tgs-spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @keyframes tgs-pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @keyframes tgs-blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      @keyframes tgs-shake {
+        0%,
+        60%,
+        100% {
+          transform: rotate(0);
+        }
+        15%,
+        45% {
+          transform: rotate(-12deg);
+        }
+        30% {
+          transform: rotate(12deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spin,
+        .pulse,
+        .blink,
+        .shake {
+          animation: none;
+        }
+      }
       img {
         width: 100%;
         height: 100%;
@@ -35,7 +84,8 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const { entity, icon, color, picture } = this.now;
+    const { entity, icon, color, picture, animation } = this.now;
+    const moving = animation && animation !== "none" ? animation : "";
     const stateObj = entity ? this.hass.states[entity] : undefined;
     const source = picture ? stateObj?.attributes.entity_picture : undefined;
     if (typeof source === "string") return html`<img src=${source} alt="" />`;
@@ -45,12 +95,14 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
     // ha-icon and ha-state-icon are Home Assistant's own elements: they resolve every icon set.
     return stateObj && !icon
       ? html`<ha-state-icon
+          class=${moving}
           style=${style}
           aria-hidden="true"
           .hass=${this.hass}
           .stateObj=${stateObj}
         ></ha-state-icon>`
       : html`<ha-icon
+          class=${moving}
           style=${style}
           aria-hidden="true"
           .icon=${icon ?? "mdi:help-circle-outline"}

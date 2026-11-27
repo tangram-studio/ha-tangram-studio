@@ -107,7 +107,13 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
           : (now.show_icon ?? true) && (now.entity || now.icon)
             ? html`<tgs-icon
                 .hass=${hass}
-                .config=${{ entity: now.entity, icon: now.icon, color: now.color, picture: now.picture }}
+                .config=${{
+                  entity: now.entity,
+                  icon: now.icon,
+                  color: now.color,
+                  picture: now.picture,
+                  animation: now.icon_animation,
+                }}
               ></tgs-icon>`
             : nothing
       }

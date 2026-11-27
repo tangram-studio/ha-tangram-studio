@@ -1,5 +1,6 @@
 import { isNode, isTemplate, type Node } from "../schema/check";
-import type { ComponentType } from "../schema/components";
+import { isMap } from "../ha/maps";
+import { ANIMATIONS, type ComponentType } from "../schema/components";
 import {
   LINE_SELECTOR,
   STYLE_FORM,
@@ -38,6 +39,7 @@ const conditions = (extra: Field[] = []): OptionGroup => ({
   fields: [...extra, bool("hidden"), yaml("visibility"), yaml("when")],
 });
 const iconFields = [entity, icon("icon"), color("color"), bool("picture")];
+const animation = (name: string): Field => ({ name, selector: choice([...ANIMATIONS]) });
 const options = (fields: Field[]): Field[] => fields.filter(({ name }) => name !== "enabled");
 
 /** Flat lists of fields; groups inside a form become part of the list. */
@@ -70,6 +72,7 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
           title: "Content",
           fields: [
             ...iconFields,
+            animation("icon_animation"),
             text("name"),
             line("content"),
             bool("show_icon"),
@@ -77,6 +80,7 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
             color("background"),
             bool("tint"),
             bool("disabled"),
+            bool("hide_with_parent"),
           ],
         },
         { title: "Slider", block: "slider", fields: sliderForm(domain) },
@@ -85,7 +89,11 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
         actions(...PRESSES),
       ];
     case "icon":
-      return [{ title: "Content", fields: iconFields }, conditions(), actions(...PRESSES)];
+      return [
+        { title: "Content", fields: [...iconFields, animation("animation")] },
+        conditions(),
+        actions(...PRESSES),
+      ];
     case "text":
       return [
         { title: "Content", fields: [entity, text("name"), line("title"), line("subtitle")] },
@@ -125,6 +133,7 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
           title: "Content",
           fields: [
             ...iconFields,
+            animation("icon_animation"),
             text("name"),
             line("title"),
             line("secondary"),
@@ -161,6 +170,7 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
           title: "Content",
           fields: [
             ...iconFields,
+            animation("icon_animation"),
             text("name"),
             line("label"),
             bool("show_content"),
@@ -198,7 +208,7 @@ const COLORS = new Set(["color", "background", "border_color", "icon_background"
 /** The parameter that can stand for an option, or undefined if none can. */
 export function paramFor(field: Field, value?: unknown): Node | undefined {
   const { name, selector = {} } = field;
-  if (isTemplate(value)) return undefined;
+  if (isTemplate(value) || isMap(value)) return undefined;
   if (name === "entity") return { type: "entity" };
   if (name === "visibility") return { type: "conditions" };
   if (COLORS.has(name) || "ui_color" in selector) return { type: "color" };

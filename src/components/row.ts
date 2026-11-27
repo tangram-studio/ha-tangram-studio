@@ -105,7 +105,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
     });
     const value = now.value ?? (now.entity ? "state" : false);
     return html`<div
-        class="row ${now.wrap ? "wrap" : ""} ${disabled || state === "missing" ? "off" : ""}"
+        class="row ${now.wrap ? "wrap" : ""} ${disabled || (state !== "ok" && state !== "none") ? "off" : ""}"
         ?inert=${disabled}
       >
         ${
@@ -130,7 +130,13 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
             ? html`<span class="icon"
                 ><tgs-icon
                   .hass=${hass}
-                  .config=${{ entity: now.entity, icon: now.icon, color: now.color, picture: now.picture }}
+                  .config=${{
+                    entity: now.entity,
+                    icon: now.icon,
+                    color: now.color,
+                    picture: now.picture,
+                    animation: now.icon_animation,
+                  }}
                 ></tgs-icon
               ></span>`
             : nothing

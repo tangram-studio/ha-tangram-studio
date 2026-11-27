@@ -1,8 +1,10 @@
 import { css, html, nothing } from "lit";
-import { availability, type Hass } from "../ha/types";
+import { isMap, mapValue } from "../ha/maps";
+import { availability, type Hass, type HassEntity } from "../ha/types";
 import type { TextItem, TextLine } from "../schema/components";
 import { Part, shared } from "./base";
 import { TemplateSubscriptions } from "./templates";
+import { asDate, formatTime, relativeTime, type TimeFormat } from "./time";
 
 export interface TextLineConfig {
   entity?: string | undefined;
@@ -12,23 +14,21 @@ export interface TextLineConfig {
 
 const items = (line: TextLine): TextItem[] => (Array.isArray(line) ? line : [line]);
 
+/** Whether an item shows something of the component's own entity's state. */
+const readsOwnState = (item: TextItem): boolean =>
+  item === "state" ||
+  (typeof item === "object" &&
+    (("attribute" in item && item.entity === undefined) ||
+      ("state" in item && item.state === true) ||
+      ("map" in item && item.entity === undefined)));
+
 export function entityName(hass: Hass, entity?: string, name?: string): string {
   const friendly = entity ? hass.states[entity]?.attributes.friendly_name : undefined;
   return name ?? (typeof friendly === "string" ? friendly : (entity ?? ""));
 }
 
-function relativeTime(hass: Hass, iso: string): string {
-  const seconds = (Date.parse(iso) - Date.now()) / 1000;
-  const format = new Intl.RelativeTimeFormat(hass.locale?.language, { numeric: "auto" });
-  for (const [unit, size] of [
-    ["day", 86400],
-    ["hour", 3600],
-    ["minute", 60],
-  ] as const) {
-    if (Math.abs(seconds) >= size) return format.format(Math.trunc(seconds / size), unit);
-  }
-  return format.format(Math.trunc(Math.min(0, seconds)), "second");
-}
+const OFFLINE = new Set(["unavailable", "unknown"]);
+const NOT_FOUND = "Entity not found";
 
 /** One line of text made of names, states, attributes, times and templates. */
 export class TangramLine extends Part<TextLineConfig> {
@@ -50,10 +50,16 @@ export class TangramLine extends Part<TextLineConfig> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const text = items(this.now.line)
+    const line = items(this.now.line);
+    // A missing entity is said once, however many items read from it.
+    let text = line
       .map((item) => this.text(item))
-      .filter(Boolean)
+      .filter((part, at, parts) => part && (part !== NOT_FOUND || parts.indexOf(part) === at))
       .join(" · ");
+    // An entity without a value says so, rather than leaving a line that reads from it empty.
+    const own = this.now.entity ? this.hass.states[this.now.entity] : undefined;
+    if (!text && own && OFFLINE.has(own.state) && line.some(readsOwnState))
+      text = this.hass.formatEntityState(own);
     return html`<span title=${text}>${text}</span>`;
   }
 
@@ -69,17 +75,65 @@ export class TangramLine extends Part<TextLineConfig> {
     const { hass } = this;
     const { entity, name } = this.now;
     if (item === "name") return entityName(hass, entity, name);
-    if (typeof item === "object" && "text" in item) return item.text;
-    if (typeof item === "object" && "template" in item) return this.templates.value(item.template);
-
+    if (typeof item === "object") {
+      if ("text" in item) return item.text;
+      if ("template" in item) return this.templates.value(item.template);
+      const text = this.objectText(item);
+      return text && text !== NOT_FOUND ? `${item.prefix ?? ""}${text}${item.suffix ?? ""}` : text;
+    }
     const stateObj = entity ? hass.states[entity] : undefined;
-    if (!stateObj) return availability(hass, entity) === "missing" ? "Entity not found" : "";
+    if (!stateObj) return availability(hass, entity) === "missing" ? NOT_FOUND : "";
     if (item === "state") return hass.formatEntityState(stateObj);
     if (item === "last_changed") return relativeTime(hass, stateObj.last_changed);
-    if (item === "last_updated") return relativeTime(hass, stateObj.last_updated);
-    return stateObj.attributes[item.attribute] == null
-      ? ""
-      : hass.formatEntityAttributeValue(stateObj, item.attribute);
+    return relativeTime(hass, stateObj.last_updated);
+  }
+
+  private objectText(
+    item: Exclude<TextItem, string | { text: string } | { template: string }>,
+  ): string {
+    const { hass } = this;
+    const own = this.now.entity;
+    if (isMap(item)) {
+      const value = mapValue(hass, item, own);
+      return value === undefined || value === null ? "" : String(value);
+    }
+    const id = (target: string | true | undefined) =>
+      target === true || target === undefined ? own : target;
+    const pick = (target: string | true | undefined): HassEntity | undefined => {
+      const at = id(target);
+      return at ? hass.states[at] : undefined;
+    };
+    const missing = (target: string | true | undefined) =>
+      availability(hass, id(target)) === "missing" ? NOT_FOUND : "";
+    const time = (value: unknown, format: TimeFormat | undefined, fallback: () => string) => {
+      if (!format) return fallback();
+      const date = asDate(value);
+      return date ? formatTime(hass, date, format) : fallback();
+    };
+    if ("name" in item) {
+      const at = id(item.name);
+      return at && !hass.states[at] ? missing(item.name) : entityName(hass, at);
+    }
+    if ("attribute" in item) {
+      const stateObj = pick(item.entity);
+      if (!stateObj) return missing(item.entity);
+      const value = stateObj.attributes[item.attribute];
+      if (value == null) return "";
+      return time(value, item.format, () =>
+        hass.formatEntityAttributeValue(stateObj, item.attribute),
+      );
+    }
+    if ("state" in item) {
+      const stateObj = pick(item.state);
+      if (!stateObj) return missing(item.state);
+      if (OFFLINE.has(stateObj.state)) return hass.formatEntityState(stateObj);
+      return time(stateObj.state, item.format, () => hass.formatEntityState(stateObj));
+    }
+    const key = "last_changed" in item ? "last_changed" : "last_updated";
+    const target = "last_changed" in item ? item.last_changed : item.last_updated;
+    const stateObj = pick(target);
+    if (!stateObj) return missing(target);
+    return formatTime(hass, new Date(stateObj[key]), item.format ?? "relative");
   }
 }
 customElements.define("tgs-line", TangramLine);

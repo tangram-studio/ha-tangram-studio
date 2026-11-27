@@ -56,6 +56,39 @@ export class TangramButton extends Part<ButtonConfig> {
       .off .text {
         opacity: 0.5;
       }
+      .subtitle.pulse {
+        animation: tgs-text-pulse 1.4s ease-in-out infinite;
+      }
+      .subtitle.blink {
+        animation: tgs-text-blink 1s steps(1) infinite;
+      }
+      @keyframes tgs-text-pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @keyframes tgs-text-blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .subtitle.pulse,
+        .subtitle.blink {
+          animation: none;
+        }
+      }
+      /* Disabled: everything in it greys, its own colours too, and nothing takes input. */
+      .disabled tgs-sub-button,
+      .disabled tgs-stepper,
+      .disabled .arrow {
+        opacity: 0.5;
+      }
+      .disabled .icon,
+      .disabled tgs-sub-button,
+      .disabled .tint {
+        filter: grayscale(1);
+      }
       .surface,
       .tint,
       .card > tgs-slider {
@@ -145,6 +178,18 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       .vertical .text {
         flex: none;
+      }
+      /* Only the icon, in the middle; the text is still there for screen readers. */
+      .icon-only .row {
+        justify-content: center;
+      }
+      .icon-only .text,
+      .icon-only .value {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
       }
       .stack {
         display: grid;
@@ -248,7 +293,7 @@ export class TangramButton extends Part<ButtonConfig> {
     });
 
     return html`<div
-      class="card ${config.layout ?? "horizontal"} ${(state === "ok" || state === "none") && !disabled ? "" : "off"}"
+      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""}"
       ?inert=${disabled}
       aria-disabled=${disabled ? "true" : nothing}
     >
@@ -264,10 +309,10 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       ${this.surface(state !== "missing")}
       ${
-        sliding
+        sliding || (disabled && slider && canSlide(hass, slider))
           ? html`<tgs-slider
               .hass=${hass}
-              .config=${slider}
+              .config=${disabled ? { ...slider, disabled } : slider}
               .reports=${true}
               @tgs-value=${(event: CustomEvent<string>) => (this.sliderValue = event.detail)}
               @tgs-press=${(event: PressEvent) => this.gestures.press(event.detail)}
@@ -291,7 +336,7 @@ export class TangramButton extends Part<ButtonConfig> {
               ? nothing
               : this.lastLine(
                   html`<tgs-line
-                    class="subtitle"
+                    class="subtitle ${config.subtitle_animation ?? ""}"
                     .hass=${hass}
                     .config=${line(subtitle)}
                   ></tgs-line>`,
@@ -392,9 +437,12 @@ export class TangramButton extends Part<ButtonConfig> {
   }
 
   private subs(list: SubButtonConfig[] | undefined, extra: string) {
-    if (!list?.length) return nothing;
+    const parent = availability(this.hass, this.now.entity);
+    const offline = parent === "unavailable" || parent === "missing";
+    const shown = offline ? list?.filter((item) => !item.hide_with_parent) : list;
+    if (!shown?.length) return nothing;
     return html`<div class="subs ${extra}">
-      ${list.map(
+      ${shown.map(
         (item) =>
           html`<tgs-sub-button
             class=${sliderFor(item) ? "wide" : ""}
@@ -406,10 +454,11 @@ export class TangramButton extends Part<ButtonConfig> {
   }
 }
 /** Only what the icon itself is about. */
-const iconOf = ({ entity, icon, color, picture }: ButtonConfig) => ({
+const iconOf = ({ entity, icon, color, picture, icon_animation }: ButtonConfig) => ({
   entity,
   icon,
   color,
   picture,
+  animation: icon_animation,
 });
 customElements.define("tgs-button", TangramButton);

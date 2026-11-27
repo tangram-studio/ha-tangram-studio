@@ -123,7 +123,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
         opacity: var(--tangram-slider-opacity, 35%);
       }
       .fill {
-        transition: transform 180ms ease-out;
+        transition: clip-path 180ms ease-out;
       }
       .thumb {
         position: absolute;
@@ -244,7 +244,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
       @keydown=${this.key}
       @contextmenu=${(event: Event) => event.preventDefault()}
     >
-      ${model.gradient ? this.gradient(model.gradient, at, vertical, unset) : this.fill(at, vertical)}
+      ${model.gradient ? this.gradient(model.gradient, at, vertical, unset) : this.fill(at)}
       ${
         !this.reports && (show === "always" || (show === "dragging" && this.dragging))
           ? html`<div class="value">${label}</div>`
@@ -268,15 +268,22 @@ export class TangramSlider extends Part<SliderPartConfig> {
     this.dispatchEvent(new CustomEvent("tgs-value", { detail: label }));
   }
 
-  private fill(at: number, vertical: boolean) {
-    const { color, entity } = this.now;
+  private fill(at: number) {
+    const { color, entity, disabled } = this.now;
     const own = color ? cssColor(color) : stateColor(this.hass.states[entity]);
+    // Clipped rather than scaled, so a gradient stays where it is and is uncovered as it fills.
+    const rest = `${((1 - at) * 100).toFixed(2)}%`;
+    const side = { left: "right", right: "left", top: "bottom", bottom: "top" }[
+      VECTORS[this.direction].origin as "left" | "right" | "top" | "bottom"
+    ];
+    const inset = ["top", "right", "bottom", "left"].map((edge) => (edge === side ? rest : "0"));
     return html`<div
       class="fill"
       style=${styleMap({
-        transform: `scale${vertical ? "Y" : "X"}(${at})`,
-        transformOrigin: VECTORS[this.direction].origin,
-        background: `var(--tangram-slider-color, ${own})`,
+        clipPath: `inset(${inset.join(" ")})`,
+        background: disabled
+          ? "var(--disabled-color, #bdbdbd)"
+          : `var(--tangram-slider-color, ${own})`,
       })}
     ></div>`;
   }
