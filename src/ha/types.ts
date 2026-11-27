@@ -19,7 +19,7 @@ export interface HassConnection {
 export interface Hass {
   states: Record<string, HassEntity | undefined>;
   connection: HassConnection;
-  locale?: { language: string };
+  locale?: { language: string; time_format?: string };
   config?: { unit_system?: { temperature?: string } };
   user?: { id: string; is_admin?: boolean };
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;

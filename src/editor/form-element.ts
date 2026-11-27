@@ -1,9 +1,9 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import type { Hass } from "../ha/types";
-import { isTemplate, type Node } from "../schema/check";
+import type { Node } from "../schema/check";
 import { hasReference, paramOf, type Path } from "../studio/draft";
 import { iconButton, linkStyles, ui } from "../studio/ui";
-import { labelFor, type Field } from "./forms";
+import { asYaml, labelFor, type Field } from "./forms";
 
 /** Lets the Studio hand an option to a parameter. Dashboards have none. */
 export interface Links {
@@ -118,7 +118,7 @@ export abstract class FormElement extends LitElement {
 
   /** One field; what it cannot show is edited as YAML. */
   protected form(field: Field, value: unknown, set: (value: unknown) => void, helper?: string) {
-    const special = isTemplate(value) || hasReference(value);
+    const special = asYaml(field, value) || hasReference(value);
     return html`<ha-form
       .hass=${this.hass}
       .data=${{ [field.name]: value }}

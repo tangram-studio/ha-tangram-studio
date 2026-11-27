@@ -120,7 +120,16 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       >
         ${
           showIcon && (config.entity || config.icon)
-            ? html`<tgs-icon .hass=${hass} .config=${config}></tgs-icon>`
+            ? html`<tgs-icon
+                .hass=${hass}
+                .config=${{
+                  entity: config.entity,
+                  icon: config.icon,
+                  color: config.color,
+                  picture: config.picture,
+                  animation: config.icon_animation,
+                }}
+              ></tgs-icon>`
             : nothing
         }
         ${

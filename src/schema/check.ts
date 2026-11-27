@@ -1,3 +1,4 @@
+import { isMap } from "../ha/maps";
 import { z } from "zod";
 import {
   COMPONENT_SCHEMA,
@@ -53,6 +54,7 @@ export function normalize(config: Node): Node {
 
 function strip(value: unknown, key?: string): unknown {
   if (isTemplate(value)) return key === "entity" ? TEMPLATED_ENTITY : undefined;
+  if (isMap(value)) return undefined;
   if (Array.isArray(value)) return value.map((item) => strip(item));
   if (!isNode(value)) return value;
   const result: Node = {};
@@ -94,7 +96,35 @@ const BLOCK_KEYS = new Set(["style", "slider", "menu", "stepper"]);
 export function checkComponent(config: Node, at = ""): string[] {
   const parsed = componentSchema.safeParse(stripComponent(config));
   if (!parsed.success) return issues(parsed.error, at);
-  return [...unknownTemplates(config, at), ...checkWhen(config, at)];
+  return [...unknownTemplates(config, at), ...mapProblems(config, at), ...checkWhen(config, at)];
+}
+
+/** Values in maps that their option cannot take. */
+function mapProblems(config: Node, at: string): string[] {
+  const problems: string[] = [];
+  const type = String(config.type);
+  const visit = (value: unknown, path: string[]): void => {
+    if (isMap(value)) {
+      const values = [...Object.values(value.map), ...("default" in value ? [value.default] : [])];
+      for (const given of values) {
+        if (!coerce(type, path, given).ok) {
+          const where = [at, ...path].filter(Boolean).join(".");
+          problems.push(`${where}: the map gives ${JSON.stringify(given)}, which it cannot be`);
+        }
+      }
+    } else if (Array.isArray(value)) value.forEach((item, i) => visit(item, [...path, String(i)]));
+    else if (isNode(value) && !isTemplate(value))
+      for (const [key, child] of Object.entries(value)) visit(child, [...path, key]);
+  };
+  for (const [key, value] of Object.entries(config)) {
+    if (key in CHILDREN && Array.isArray(value)) {
+      (value as Node[]).forEach((child, index) => {
+        if (isNode(child))
+          problems.push(...mapProblems(child, [at, key, String(index)].filter(Boolean).join(".")));
+      });
+    } else if (!isStatic(key)) visit(value, [key]);
+  }
+  return problems;
 }
 
 /** Templates under options that don't exist; taking them out hid them from the schema. */

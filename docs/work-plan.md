@@ -119,3 +119,17 @@ Seen through them, for S2 (L5):
   text where the light does.
 - A readout with no data is not greyed, while a missing one is.
 - Templates do not see made-up states, so a template subtitle cannot be checked in a variant.
+
+**S2 so far, 2026-11-27, on the dev instance only.**
+- L1 value maps, L2 time formats, L3 animations, L7 icon-only layout and L9 text items that name
+  another entity: built, with editors (text lines have rows for every item; maps are YAML).
+- L4: `disabled` greys the slider fill, sub-buttons, stepper and icon, and blocks input. The curtain
+  replica says why through `when`; a `disabled_text` shorthand is not built.
+- L5: an offline entity reads "Unavailable" wherever a line reads its state, and its row is grey.
+  `hide_with_parent` hides sub-buttons with their parent. All 6 live uses of Bubble's option set it
+  to `false`, so the replicas do not need it.
+- L6: a gradient in `slider_color` stays in place and is uncovered as the slider fills (checked
+  with a throwaway tangram, not a replica).
+- L8: the icon can follow a map; there is no dedicated "changes with state" editor yet (S5).
+- New replica: `status` (map colours, pulse while starting, "since" time). The socket shows
+  "Since HH:MM".

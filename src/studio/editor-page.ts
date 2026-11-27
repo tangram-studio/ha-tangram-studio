@@ -14,6 +14,7 @@ import "../editor/conditions-editor";
 import { withDefaults } from "../editor/defaults";
 import {
   BLOCK_FORM,
+  asYaml,
   isBlock,
   labelFor,
   paramSelector,
@@ -24,7 +25,7 @@ import {
 import type { Links } from "../editor/form-element";
 import { MENU_ENTRIES } from "../editor/menu-editor";
 import type { Hass } from "../ha/types";
-import { isNode, isTemplate, type Node } from "../schema/check";
+import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, issues } from "../schema/components";
 import { definitionSchema, paramSchema, slotSchema, type Param } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
@@ -1771,7 +1772,7 @@ ${lines.map((line) =>
       isPseudo(field, block) || block === "grid_options" ? undefined : paramFor(field, raw);
     // What a field cannot show is edited as YAML.
     const special =
-      isTemplate(raw) || d.hasReference(raw) || (block === "grid_options" && raw === "full");
+      asYaml(field, raw) || d.hasReference(raw) || (block === "grid_options" && raw === "full");
     const shown: Field = special ? { ...field, selector: { object: {} } } : field;
     const key = at.join(".");
     return html`<div class="option">
@@ -1864,7 +1865,7 @@ ${lines.map((line) =>
         const param = declared[field.name]!;
         const at = [...path, "params", field.name];
         const bound = d.paramOf(given[field.name]);
-        const special = d.hasReference(given[field.name]) || isTemplate(given[field.name]);
+        const special = d.hasReference(given[field.name]) || asYaml(field, given[field.name]);
         const kind = kindOf(param);
         return html`<div class="option">
           ${
@@ -1915,7 +1916,7 @@ ${lines.map((line) =>
       })}
       ${fields.map((field) =>
         this.form(
-          isTemplate(data[field.name]) ? { ...field, selector: { object: {} } } : field,
+          asYaml(field, data[field.name]) ? { ...field, selector: { object: {} } } : field,
           "boolean" in (field.selector ?? {}) ? Boolean(data[field.name]) : data[field.name],
           (value) => {
             if (field.name === "type") {

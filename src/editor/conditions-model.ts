@@ -1,5 +1,6 @@
 import { menusOf } from "../schema/menus";
 import { isNode, isTemplate, type Node } from "../schema/check";
+import { isMap } from "../ha/maps";
 import { conditionSchema, type Condition } from "../schema/conditions";
 import { issues } from "../schema/components";
 import { hasReference, paramOf } from "../studio/draft";
@@ -251,9 +252,11 @@ export function startOf(node: Node, { field, block }: Target): unknown {
   const holder = block ? node[block] : node;
   const own = isNode(holder) ? holder[field.name] : undefined;
   if ("boolean" in (field.selector ?? {})) {
-    return isTemplate(own) || hasReference(own) ? true : fieldValue(node, field, block) !== true;
+    return isTemplate(own) || isMap(own) || hasReference(own)
+      ? true
+      : fieldValue(node, field, block) !== true;
   }
-  return isTemplate(own) || hasReference(own) ? undefined : own;
+  return isTemplate(own) || isMap(own) || hasReference(own) ? undefined : own;
 }
 
 /** Keys of a set that no target shows, to be edited as YAML. */

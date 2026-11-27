@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { COMPONENT_LEVEL } from "../schema/components";
+import { COMPONENT_LEVEL, COMPONENT_SCHEMA } from "../schema/components";
 import { expose, getAt, levelOf, starter, type Path } from "../studio/draft";
 import { resolveInstance } from "../tangram/resolve";
 import { fieldValue, isPseudo, optionGroups, paramFor, withField } from "./component-form";
@@ -74,4 +74,45 @@ test("a block is turned on, off and kept", () => {
   const off = withField(set, enabled, false, "slider");
   expect(off.slider).toEqual({ enabled: false, live: true });
   expect(withField(off, enabled, true, "slider")).toEqual(set);
+});
+
+// Shown elsewhere in the Studio: children in the outline, the size of a card in its own group.
+const ELSEWHERE = new Set([
+  "type",
+  "sub_buttons",
+  "bottom_sub_buttons",
+  "rows",
+  "cards",
+  "grid_options",
+  "style",
+  "slider",
+  "menu",
+  "stepper",
+]);
+// Asked the other way round in a form: a switch that is on when the option is false.
+const SHOWN_AS: Record<string, string> = {
+  subtitle: "show_subtitle",
+  value: "show_value_line",
+  content: "show_content",
+};
+
+describe.each(Object.keys(COMPONENT_SCHEMA))("the form of %s", (type) => {
+  test("offers every option the component has", () => {
+    const schema = COMPONENT_SCHEMA[type as keyof typeof COMPONENT_SCHEMA] as unknown as {
+      shape?: Record<string, unknown>;
+      def?: {
+        in?: { shape?: Record<string, unknown> };
+        schema?: { shape?: Record<string, unknown> };
+      };
+    };
+    const shape = schema.shape ?? schema.def?.in?.shape ?? schema.def?.schema?.shape ?? {};
+    const offered = new Set(
+      optionGroups(type, "light.a").flatMap(({ fields }) => fields.map((f) => f.name)),
+    );
+    expect(Object.keys(shape).length).toBeGreaterThan(3);
+    const missing = Object.keys(shape).filter(
+      (key) => !ELSEWHERE.has(key) && !offered.has(key) && !offered.has(SHOWN_AS[key] ?? ""),
+    );
+    expect(missing).toEqual([]);
+  });
 });

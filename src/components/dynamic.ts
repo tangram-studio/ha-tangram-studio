@@ -1,5 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { holds, needs, truthy, type ConditionContext } from "../ha/conditions";
+import { isMap, mapValue } from "../ha/maps";
 import type { Hass } from "../ha/types";
 import {
   coerce,
@@ -103,6 +104,13 @@ export class Dynamics implements ReactiveController {
 
     const type = String(base.type ?? "");
     const fill = (value: unknown, path: string[]): unknown => {
+      if (isMap(value)) {
+        const given = mapValue(hass, value, entity);
+        if (given === undefined) return undefined;
+        const result = coerce(type, path, given);
+        if (!result.ok) note(`${path.join(".")}: the map gave ${JSON.stringify(given)}`);
+        return result.value;
+      }
       if (isTemplate(value)) {
         const given = read(value.template);
         if (given === undefined) return undefined;

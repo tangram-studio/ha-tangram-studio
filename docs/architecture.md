@@ -203,7 +203,7 @@ inside blueprints:
 | Primitive | Role | Taken from |
 |---|---|---|
 | `icon` | Entity, MDI or picture icon; state colour; optional badge | Mushroom `icon_type`, Bubble `force_icon` |
-| `text` (title and subtitle) | Primary and secondary info: name, state, attribute, last changed, template | Mushroom `primary_info`/`secondary_info`, Bubble `state_content` |
+| `text` (title and subtitle) | Primary and secondary info: name, state, attribute, last changed, template, a value picked by state; each may read another entity and have a time `format`, `prefix` and `suffix` | Mushroom `primary_info`/`secondary_info`, Bubble `state_content` |
 | `slider` | Fill-the-box slider for a button, sub-button or alone. Lights (brightness, colour temperature, hue, saturation), covers (position, tilt), valves, fans, volume, climate, water heaters, humidifiers, numbers; other numeric entities read-only. Activation `hold` (default), `swipe` or `tap`; direction, `invert`, `relative`, `live`, range, step, transition, value display | Bubble's slider types and options |
 | `sub_button` | Small buttons in a main and a bottom row, each with its own entity, icon, text and actions | Bubble sub-buttons |
 | `menu` | A dropdown on a button or sub-button: a list the entity has (select options, HVAC modes, presets, sources, effects), or entries of one's own with actions | Bubble's select |
@@ -211,7 +211,12 @@ inside blueprints:
 | `actions` | Tap, hold, double tap through HA's action handling | Common to all three |
 
 **Icon and body** are separate targets once any `icon_*_action` is set. Any action may name another
-`entity`. `tint` colours a body or sub-button while its entity is on.
+`entity`. `tint` colours a body or sub-button while its entity is on. Icons can `spin`, `pulse`,
+`blink` or `shake` (`icon_animation`, `animation` on `icon`), a subtitle can `pulse` or `blink`
+(`subtitle_animation`), and none of them move when the user prefers reduced motion. `layout: icon`
+shows only the icon, keeping the name for screen readers. A sub-button with `hide_with_parent`
+is hidden while its button's entity is unavailable or missing (Bubble's
+`hide_when_parent_unavailable`).
 
 **Other components:** `row` and `list` (readouts; card `custom:tangram-list`), `badge`
 (`custom:tangram-badge`), `section`, and `ha_card`, which holds any other dashboard card.
@@ -240,6 +245,8 @@ possible. That tests the blueprint model on real components from day one.
 |---|---|---|
 | Parameter references | Blueprints | `{ $param: x }`, resolved in the browser |
 | Entity state and attributes | Text, icon colour, visibility | Built-in options (`state`, `attribute: brightness`), no templating needed |
+| Value maps | Any option that takes a value, and text items | `{ map: { failed: red, starting: amber }, default: disabled }`, read from the component's entity or `entity`, its state or `attribute`; a missing entity reads as `missing`. YAML 1.1 turns `on`/`off` keys into `true`/`false`, so those match too. Editors show a map as YAML |
+| Times | Text items | `{ last_changed: true, format: time_or_date }`; formats `relative`, `time`, `date`, `datetime`, `time_or_date` (time today, else date), following the user's locale and 12/24-hour setting |
 | Conditions | `visibility` and `when` on any component | HA's visibility conditions, plus `available`, `template` and `attribute`; evaluated in the browser |
 | Jinja | Text items, and any option as `{ template: ... }`, except `type`, text lines (which have their own), lists of components and `grid_options` (Ido, 2026-11-25) | HA's `render_template` websocket subscription, rendered server-side, same semantics as HA templates |
 

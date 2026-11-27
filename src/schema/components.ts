@@ -20,11 +20,33 @@ const actions = {
   double_tap_action: actionSchema.optional(),
 };
 
+export const TIME_FORMATS = ["relative", "time", "date", "datetime", "time_or_date"] as const;
+const timeFormat = z.enum(TIME_FORMATS).optional();
+const affixes = { prefix: z.string().optional(), suffix: z.string().optional() };
+// Another entity, or `true` for the component's own.
+const whose = z.union([entityId, z.literal(true)]);
+
 export const textItemSchema = z.union([
   z.enum(["name", "state", "last_changed", "last_updated"]),
-  z.strictObject({ attribute: z.string() }),
+  z.strictObject({
+    attribute: z.string(),
+    entity: entityId.optional(),
+    format: timeFormat,
+    ...affixes,
+  }),
   z.strictObject({ text: z.string() }),
   z.strictObject({ template: z.string() }),
+  z.strictObject({ state: whose, format: timeFormat, ...affixes }),
+  z.strictObject({ name: whose, ...affixes }),
+  z.strictObject({ last_changed: whose, format: timeFormat, ...affixes }),
+  z.strictObject({ last_updated: whose, format: timeFormat, ...affixes }),
+  z.strictObject({
+    map: z.record(z.string(), z.string()),
+    default: z.string().optional(),
+    entity: entityId.optional(),
+    attribute: z.string().optional(),
+    ...affixes,
+  }),
 ]);
 
 export const textLineSchema = z.union([textItemSchema, z.array(textItemSchema)]);
@@ -57,6 +79,9 @@ const placed = {
     })
     .optional(),
 };
+
+export const ANIMATIONS = ["none", "spin", "pulse", "blink", "shake"] as const;
+const animation = z.enum(ANIMATIONS).optional();
 
 const iconFields = {
   entity: entityId.optional(),
@@ -223,6 +248,7 @@ export const iconSchema = z.strictObject({
   type: z.literal("icon"),
   ...common,
   ...iconFields,
+  animation,
   ...actions,
 });
 
@@ -259,12 +285,15 @@ const subButtonObject = z.strictObject({
   name: z.string().optional(),
   content: textLineSchema.optional(),
   show_icon: z.boolean().optional(),
+  icon_animation: animation,
   slider: sliderOptionsSchema.optional(),
   menu: menuOptionsSchema.optional(),
   /** Colour the background while the entity is on. */
   tint: z.boolean().optional(),
   background: z.string().optional(),
   show_background: z.boolean().optional(),
+  /** Inside a button: hide while the button's entity is unavailable or missing. */
+  hide_with_parent: z.boolean().optional(),
   ...actions,
 });
 export const subButtonSchema = subButtonObject.superRefine(checkSliderHost);
@@ -305,9 +334,11 @@ export const buttonSchema = z
     color: z.string().optional(),
     picture: z.boolean().optional(),
     show_icon: z.boolean().optional(),
+    icon_animation: animation,
     title: textLineSchema.optional(),
     subtitle: z.union([textLineSchema, z.literal(false)]).optional(),
-    layout: z.enum(["horizontal", "vertical"]).optional(),
+    subtitle_animation: z.enum(["none", "pulse", "blink"]).optional(),
+    layout: z.enum(["horizontal", "vertical", "icon"]).optional(),
     slider: sliderOptionsSchema.optional(),
     menu: menuOptionsSchema.optional(),
     stepper: stepperOptionsSchema.optional(),
@@ -330,6 +361,7 @@ const rowObject = z.strictObject({
   disabled: z.boolean().optional(),
   ...iconFields,
   show_icon: z.boolean().optional(),
+  icon_animation: animation,
   name: z.string().optional(),
   title: textLineSchema.optional(),
   secondary: textLineSchema.optional(),
@@ -363,6 +395,7 @@ export const badgeSchema = z.strictObject({
   disabled: z.boolean().optional(),
   ...iconFields,
   show_icon: z.boolean().optional(),
+  icon_animation: animation,
   name: z.string().optional(),
   /** A small line above the content. */
   label: textLineSchema.optional(),

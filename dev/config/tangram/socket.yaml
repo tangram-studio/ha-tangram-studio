@@ -6,7 +6,10 @@ params:
   lock: { type: entity, required: true }
   left: { type: entity, required: true }
   right: { type: entity, required: true }
-  status: { type: line, default: [last_changed], description: The line under the name. }
+  status:
+    type: line
+    default: [{ last_changed: true, format: time_or_date, prefix: "Since " }]
+    description: The line under the name.
 render:
   type: button
   entity: { $param: lock }
