@@ -1,0 +1,106 @@
+# Work plan: the standard cards, to full polish
+
+Written 2026-11-27, for work done without Ido's input until his next review. Camera, media and
+charts are out of scope here (his instruction). The product is `docs/prd.md`, the architecture
+`docs/architecture.md`, the earlier gaps G1 to G13 `docs/replication-plan.md`.
+
+Every item ends with something on the dev dashboard and in the Studio, tested in a browser on the
+dev instance at 360 px and wider, in light and dark, with unavailable, unknown and long-name states.
+Nothing goes on Ido's Home Assistant. Nothing is committed without his yes.
+
+## 1. Where we are
+
+Built: `icon`, `text`, `slider`, `sub_button`, `stepper`, `menu`, `button`, `row`, `list`,
+`badge`, `ha_card`, `section`; `when`, `visibility`, `{template: ...}` in most fields; tangrams at
+primitive, card and section level with params and slots; the Studio with a form editor, file
+editing, rename and aliases; editors for conditions, conditional options and menus.
+
+## 2. What the live dashboard still needs
+
+Measured in Ido's dashboard config (structure only; names and entities are not recorded here).
+These are cases where a card was patched with `styles` JavaScript or a long template because the
+card itself had no option. G1 to G13 covered most of them; these remain.
+
+| # | Workaround on the live dashboard | Count | What we add |
+|---|---|---|---|
+| L1 | Icon colour picked by a JavaScript chain over several states (error red, paused amber, running green, else grey) | 7 | A state-to-value map, usable for `color`, `icon`, `background` and text: `{map: {error: red, pause: warning}, default: green}`, reading the component's entity or another one |
+| L2 | "Since 14:05" / "3 Dec" built with a 7-line Jinja template | 28 | A time format on text items: `{last_changed: ..., format: time-or-date}` (also `relative`, `time`, `date`, `datetime`), with an optional other entity, so no template is needed |
+| L3 | A busy indicator: the state text pulses while an attribute is true; an icon spins while on | 4 | `animation` on icon and text (`pulse`, `spin`, `blink`, `none`), settable from `when` |
+| L4 | Disabled while another entity holds: greyed, input blocked, slider fill grey, subtitle says why | 4 | Have `disabled` grey the slider fill and every sub-button; a `disabled_text` shorthand. Check the curtain replica matches tap for tap |
+| L5 | "Offline" subtitle and grey look while the entity has no value | 4 | One documented availability behaviour for every component (grey, "Unavailable" text, input blocked), plus sub-buttons that hide while their parent is unavailable (`hide_when_parent_unavailable` is used 6 times) |
+| L6 | Slider fill as a gradient (temperature) | 2 | `slider_color` accepts a gradient |
+| L7 | An icon-only button: background, name and container hidden, 56 px wide | 1 | An icon-only layout of `button` |
+| L8 | Icon on/off by template (`string-lights` vs `-off`) | 2 | Covered by `when` or L1; make the editor offer it |
+| L9 | Text of another entity in a subtitle (`{{ states(other) }}`) | 8 | Text items that name an entity: `{state: other}`, `{attribute: x, entity: other}` |
+
+Stays as it is: the sign-in pop-up (JavaScript that closes itself), picture-elements, alarm panel,
+markdown, headings.
+
+## 3. What the reference cards offer, against ours
+
+From the Bubble Card and Mushroom READMEs and Mushroom's per-card docs, and the Ultra Card README,
+read 2026-11-27. The Bubble sub-button and module sections were read only in summary, so those
+rows are claims until checked against the code.
+
+| # | They have | We have | What we add |
+|---|---|---|---|
+| R1 | Bubble `card_layout`: normal, large, large with 2 rows, large with a sub-button grid; `rows` | `horizontal`, `vertical`, `grid_options` | A sub-button grid and a two-row layout; sub-buttons that wrap rather than overflow |
+| R2 | Sub-button `content_layout` (icon left, top, bottom, right), `fill_width`, `width`, `custom_height`; slider sub-buttons `always_visible` | Icon and content, fixed size | Those four, as options of `sub_button` |
+| R3 | Slider: value position `center` and `hidden`; light `white_temp`; hue with forced saturation; `allow_light_slider_to_0`; read-only sliders for any numeric sensor (battery) | Most slider options; `start` and `end` value positions | `center`, a fixed saturation for hue, slide to 0 for lights, read-only for any numeric entity with `min` and `max` |
+| R4 | Cover: open, stop and close buttons, tilt buttons placed top, bottom, left, right or hidden, own icons and services; Mushroom `show_buttons_control`, `show_tilt_position_control` | A position slider; buttons only as hand-made sub-buttons | A `cover` control set (buttons, tilt) as a part of `button` |
+| R5 | Climate: dual setpoint, hide low or high, `state_color`, main buttons position and alignment | `stepper` and `menu` | Dual setpoint (low and high) in one stepper row, colour by HVAC action, button alignment |
+| R6 | Dropdowns over remote `activity_list` and alarm `alarm_modes` | 13 lists | `activity_list`; alarm modes wait with the alarm interface (PRD 12.1) |
+| R7 | Mushroom fan: percentage, oscillate, direction, `icon_animation`; vacuum `commands`; number `display_mode` slider or buttons; lock; humidifier target | Slider, stepper, sub-buttons by hand | Control sets for fan, vacuum and lock, like R4; spin from L3 |
+| R8 | Mushroom light: brightness, colour temperature and colour controls, `use_light_color` for icon and slider | Sliders per control; tint | A colour control (hue and saturation together), and checking light colour reaches icon, tint and slider in every mode |
+| R9 | Conditions `time`, `location` and `template` (Bubble) | HA's `state`, `numeric_state`, `screen`, `user`, `and`, `or`, `not`; templates through `{template}` | `time` and `location` if Home Assistant's own condition format has them (to check), so the format stays HA's |
+| R10 | Mushroom chips: a row of small items with `alignment` (start, end, center, justify); types action, back, conditional, entity, light, menu, spacer, template, weather | `badge` | A `badges` row (card and section level) with alignment and a spacer; back and weather as badge content |
+| R11 | Mushroom title card with templated title and subtitle and their own tap actions; Bubble separator | HA's heading card | A `heading` component with the text model, sub-buttons and actions |
+| R12 | Mushroom template card `badge_icon`, `badge_color`, `badge_text`: a small badge on the icon | None | A corner badge on `icon`, settable from `when` |
+| R13 | Mushroom `features` and `features_position`: HA's own card features inside the card | None | Embed HA card features in `button`, so every feature HA adds is available (to check: whether the feature elements can be created from a custom card) |
+| R14 | Bubble `scrolling_effect` for long names | Truncation | Scrolling text as an option, off when the user prefers reduced motion |
+| R15 | Ultra: a 4-tab editor (General, Actions, Logic, Design), a preset gallery, per-user visibility, embedded native cards | Editor sections, tangrams, `user` condition, `ha_card` | Group the form editor the same way; the gallery is a tangram list (section 5) |
+| R16 | Bubble `--bubble-*` CSS variables for every surface; Mushroom themes | `--tangram-*` for card style | Document them, and cover every colour and size the components draw |
+
+Not taken: Bubble pop-ups, footer and horizontal button stack, calendar and modules, Ultra's
+drag-and-drop builder and cloud features (section 5, or out of scope).
+
+## 4. Work streams, in order
+
+**S1. Studio test bed (PRD 6.1, 6.2), first, because everything after is checked with it.**
+Mocked entity states per preview: unavailable, unknown, missing, long names and values, and any
+state or attribute typed in. Named variants saved with a tangram. Light, dark and other installed
+themes. Width presets (360 px, a section column, a full row). Inspecting a tangram's instances and
+which settings each overrides. Mocks never reach a real entity; actions on mocked entities are
+blocked and say so.
+
+**S2. The live-dashboard gaps L1 to L9,** each replayed in the dev replicas until they match the
+live cards tap for tap, with the configuration size before and after.
+
+**S3. The reference gaps R1 to R16,** in the order R3, R2, R1, R4, R5, R7, R8, R12, R10, R11, R14,
+R9, R13, R6, R16 (small and widely used first).
+
+**S4. Standard cards as dev tangrams,** one per domain, each built only from the primitives, each
+viewed in every state: light (dimmable, white, colour), cover (position, tilt, buttons only), fan,
+climate (single and dual setpoint), humidifier, water heater, valve, lock, vacuum, number and
+input_number, select, switch and input_boolean, scene, script and button, sensor and binary_sensor,
+person, update, and room and device-group sections. Any card that cannot be built cleanly becomes a
+gap and goes back to S2 or S3.
+
+**S5. Editors for everything,** done with each feature rather than after: every new option in the
+form editor; conditions and menus for sub-buttons in the dashboard editor (still YAML);
+editors for lists, badges and sections; the editor grouped as General, Actions, Conditions, Look.
+
+**S6. Polish across all components:** keyboard and screen-reader use (PRD 12.3), right-to-left,
+reduced motion, frequent-update performance, loading the editors lazily (main bundle now about
+75 kB gzip), consistent sizes and spacing between components, a screenshot check per component and
+state to catch regressions, and documentation per component with examples.
+
+## 5. Needs Ido, later
+
+- Whether ready-made tangrams such as the S4 cards ship with the library, or stay examples: PRD
+  section 13 leaves the balance to him. Until then they live in `dev/`.
+- Pop-ups, a navigation footer, and drag and drop: each is a design decision.
+- Param lists and loops (for example a socket with any number of gangs).
+- UI-managed dashboards, designed with him (PRD 13).
+- The Lab trial on his Home Assistant, and installing the integration there.
+- His re-review of the visibility panel and the Home view.
