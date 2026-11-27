@@ -19,3 +19,20 @@ render:
   when:
     - if: { condition: state, entity: { $param: disabled_by }, state: "on" }
       set: { disabled: true, subtitle: { text: Disabled · Alarm armed } }
+variants:
+  Half open:
+    params: { curtain: cover.demo_curtain, name: Curtains, disabled_by: input_boolean.demo_alarm }
+    states:
+      cover.demo_curtain: { state: open, attributes: { current_position: 50, supported_features: 15 } }
+      input_boolean.demo_alarm: { state: "off" }
+  Alarm armed:
+    description: Disabled, and says why.
+    params: { curtain: cover.demo_curtain, name: Curtains, disabled_by: input_boolean.demo_alarm }
+    states:
+      cover.demo_curtain: { state: open, attributes: { current_position: 50, supported_features: 15 } }
+      input_boolean.demo_alarm: { state: "on" }
+  Unavailable:
+    params: { curtain: cover.demo_curtain, name: Curtains, disabled_by: input_boolean.demo_alarm }
+    states:
+      cover.demo_curtain: unavailable
+      input_boolean.demo_alarm: { state: "off" }

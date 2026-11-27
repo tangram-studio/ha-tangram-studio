@@ -22,3 +22,21 @@ render:
       set: { color: red, subtitle: { text: Error } }
     - if: { condition: not, conditions: [{ condition: available, entity: { $param: program } }] }
       set: { color: disabled }
+# The subtitle is a template, which Home Assistant works out from the real states. These entities
+# are made up, so it says Ready in all of them.
+variants:
+  Washing:
+    params: { running: binary_sensor.demo_washer, program: input_select.demo_program, name: Washer }
+    states:
+      binary_sensor.demo_washer: { state: "on" }
+      input_select.demo_program: { state: Washing, attributes: { options: [Idle, Washing, Error] } }
+  Error:
+    params: { running: binary_sensor.demo_washer, program: input_select.demo_program, name: Washer }
+    states:
+      binary_sensor.demo_washer: { state: "off" }
+      input_select.demo_program: { state: Error, attributes: { options: [Idle, Washing, Error] } }
+  Offline:
+    params: { running: binary_sensor.demo_washer, program: input_select.demo_program, name: Washer }
+    states:
+      binary_sensor.demo_washer: { state: "off" }
+      input_select.demo_program: unavailable

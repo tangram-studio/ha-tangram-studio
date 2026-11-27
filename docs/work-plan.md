@@ -104,3 +104,18 @@ state to catch regressions, and documentation per component with examples.
 - UI-managed dashboards, designed with him (PRD 13).
 - The Lab trial on his Home Assistant, and installing the integration there.
 - His re-review of the visibility panel and the Home view.
+
+## 6. Progress
+
+**S1, done 2026-11-27, on the dev instance only.**
+- Made-up entity states and variants, shown one at a time or all at once.
+- Themes, plus light and dark mode, applied to the preview alone.
+- Widths measured from HA's sections view.
+- Each instance listed with its own values.
+- Variants added to the dev tangrams: socket, curtain, light, radiator, readout and appliance.
+
+Seen through them, for S2 (L5):
+- Unavailable looks different from one component to the next. The radiator shows no "Unavailable"
+  text where the light does.
+- A readout with no data is not greyed, while a missing one is.
+- Templates do not see made-up states, so a template subtitle cannot be checked in a variant.

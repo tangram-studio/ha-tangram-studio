@@ -95,6 +95,26 @@ export const slotSchema = z.strictObject({
   description: z.string().optional(),
 });
 
+// A made-up entity state for the Studio: a preset by name, or what differs from the real one.
+export const mockSchema = z.union([
+  z.enum(["unavailable", "unknown", "missing", "long_name", "long_value"]),
+  z.strictObject({
+    state: z.string().optional(),
+    attributes: z.record(z.string(), z.unknown()).optional(),
+    missing: z.boolean().optional(),
+  }),
+]);
+
+// A named way to show the tangram in the Studio. Dashboards ignore it.
+export const variantSchema = z.strictObject({
+  description: z.string().optional(),
+  params: z.record(z.string(), z.unknown()).optional(),
+  slots: z.record(z.string(), z.array(z.unknown())).optional(),
+  states: z
+    .record(z.string().regex(/^[a-z_]+\.[a-z0-9_]+$/, "must be an entity id"), mockSchema)
+    .optional(),
+});
+
 export const definitionSchema = z.strictObject({
   tangram: id,
   level: z.enum(["primitive", "card", "section"]),
@@ -102,6 +122,7 @@ export const definitionSchema = z.strictObject({
   params: z.record(id, paramSchema).optional(),
   slots: z.record(id, slotSchema).optional(),
   render: z.looseObject({ type: z.string() }),
+  variants: z.record(z.string().min(1), variantSchema).optional(),
 });
 
 export const instanceSchema = z.strictObject({
@@ -116,4 +137,5 @@ export const instanceSchema = z.strictObject({
 
 export type Param = z.infer<typeof paramSchema>;
 export type Definition = z.infer<typeof definitionSchema>;
+export type Variant = z.infer<typeof variantSchema>;
 export type Instance = z.infer<typeof instanceSchema>;

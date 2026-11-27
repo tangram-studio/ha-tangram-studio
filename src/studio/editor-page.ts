@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
+import { styleMap } from "lit/directives/style-map.js";
 import {
   PLACE,
   fieldValue,
@@ -41,9 +42,29 @@ import {
 import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
 import { givenIn } from "./list-page";
+import { after, entitiesIn, mocksOf, statesOf, type MockAction, type Mocks } from "./mock";
 import "./preview";
+import "./states-panel";
+import {
+  baseVariables,
+  lookVariables,
+  modesOf,
+  pageVariables,
+  themesOf,
+  type Look,
+} from "./themes";
 import { iconButton, linkStyles, ui } from "./ui";
-import { breaks, namesIn, namesOf, rootsOf, usagesOf, type Root, type Usage } from "./usage";
+import {
+  breaks,
+  instancesOf,
+  namesIn,
+  namesOf,
+  rootsOf,
+  usagesOf,
+  type Instance,
+  type Root,
+  type Usage,
+} from "./usage";
 import { diffLines, parseText, patchText } from "./yaml-text";
 
 type Change = CustomEvent<{ value: Node }>;
@@ -70,10 +91,12 @@ const ICONS: Record<string, string | undefined> = {
   slot: "mdi:tray-arrow-down",
   other: "mdi:code-braces",
 };
+// As wide as Home Assistant's sections view makes them, measured in 2026.11 at desktop and phone
+// widths: a section is 352 to 374 px, so half of one is about 180.
 const WIDTHS = [
-  { label: "Half", width: 240 },
-  { label: "Phone", width: 390 },
-  { label: "Full", width: 760 },
+  { label: "Half", width: 180, title: "Half a section: 6 of its 12 columns" },
+  { label: "Section", width: 370, title: "A whole section, which is also about a phone's width" },
+  { label: "Wide", width: 760, title: "A section two columns wide" },
 ];
 const PARAM_TYPES = paramSchema.options.map((option) => option.shape.type.value);
 const SLOT_TYPES = slotSchema.shape.accepts.options;
@@ -81,6 +104,11 @@ const BLOCKS = ["style", "slider", "menu", "stepper"];
 const MAX_UNDO = 100;
 
 const draftKey = (id: string): string => `tangram-studio-draft:${id}`;
+/** A value in a few words. */
+const short = (value: unknown): string => {
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return text.length > 60 ? `${text.slice(0, 57)}…` : text;
+};
 const label = (field: Field): string => field.title ?? labelFor(field.name);
 
 /** Edits one tangram: its outline, its options and parameters, and a live preview. */
@@ -103,6 +131,12 @@ class EditorPage extends LitElement {
     textError: { state: true },
     review: { state: true },
     renaming: { state: true },
+    mocks: { state: true },
+    variant: { state: true },
+    look: { state: true },
+    played: { state: true },
+    namingVariant: { state: true },
+    sideBySide: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -128,6 +162,16 @@ class EditorPage extends LitElement {
   /** What is about to be written to the file. */
   declare review: string | undefined;
   declare renaming: { id: string; update: boolean } | undefined;
+  /** Made-up entity states in the preview. */
+  declare mocks: Mocks;
+  /** The variant shown, by name. */
+  declare variant: string | undefined;
+  declare look: Look;
+  /** What was pressed on made-up states, newest first. */
+  declare played: MockAction[];
+  declare namingVariant: string | undefined;
+  /** Every variant at once. */
+  declare sideBySide: boolean;
   private baseText: string | undefined;
   /** The last text that said something. */
   private goodText: string | undefined;
@@ -285,6 +329,69 @@ class EditorPage extends LitElement {
         max-width: 760px;
         margin: 16px auto 0;
       }
+      .center {
+        text-align: center;
+      }
+      .variants {
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .variants input,
+      .bar select {
+        font: inherit;
+        color: inherit;
+        background: var(--card-background-color);
+        border: 1px solid var(--divider-color);
+        border-radius: 6px;
+        padding: 4px 6px;
+      }
+      .side {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        justify-content: center;
+      }
+      .side figure {
+        margin: 0;
+        max-width: 100%;
+      }
+      .side figcaption {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .link-like {
+        border: 0;
+        background: none;
+        padding: 0;
+        min-height: 0;
+        font-weight: 500;
+        color: var(--primary-color);
+      }
+      .given {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 2px 8px;
+        margin: 4px 0;
+        font-size: 0.9em;
+      }
+      .given dt {
+        color: var(--secondary-text-color);
+      }
+      .given dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .uses li {
+        margin-bottom: 10px;
+      }
+      .played {
+        max-width: 760px;
+        margin: 4px auto;
+        padding-inline-start: 20px;
+        color: var(--secondary-text-color);
+      }
       details {
         border-top: 1px solid var(--divider-color);
       }
@@ -333,9 +440,12 @@ class EditorPage extends LitElement {
     super();
     this.selection = { kind: "node", path: [] };
     this.samples = {};
-    this.width = 390;
+    this.width = 370;
     this.busy = false;
     this.unfolded = [];
+    this.mocks = {};
+    this.look = {};
+    this.played = [];
   }
 
   override connectedCallback(): void {
@@ -376,6 +486,10 @@ class EditorPage extends LitElement {
     this.past = [];
     this.future = [];
     this.samples = {};
+    this.mocks = {};
+    this.variant = undefined;
+    this.played = [];
+    this.sideBySide = false;
     this.selection = { kind: "node", path: [] };
     this.message = this.nextMessage === undefined ? undefined : { text: this.nextMessage };
     // Not known yet: it starts again when it is.
@@ -526,23 +640,40 @@ class EditorPage extends LitElement {
   private memo: { on: unknown[]; tangrams: Tangrams; instance: Node } | undefined;
   /** The registry with this draft in it, and an instance to show; new only when they change. */
   private get shown(): { tangrams: Tangrams; instance: Node } {
-    const on = [this.draft, this.samples, this.snapshot, this.roots, this.tangram];
+    const on = [
+      this.draft,
+      this.samples,
+      this.snapshot,
+      this.roots,
+      this.tangram,
+      this.mocks,
+      this.variant,
+    ];
     if (this.memo?.on.every((value, i) => value === on[i])) return this.memo;
     const entry = { ...this.base, file: this.base?.file ?? this.tangram, definition: this.draft };
     const tangrams = { ...this.snapshot.tangrams, [this.tangram]: entry };
-    const parsed = definitionSchema.safeParse(this.draft);
-    const given = {
-      ...this.usable(givenIn(this.tangram, this.roots)),
-      ...this.usable(this.samples),
-    };
-    const instance = d.sampleInstance(
-      parsed.success ? parsed.data : {},
-      this.tangram,
-      given,
-      Object.keys(this.hass.states),
+    const instance = this.instanceWith(
+      this.samples,
+      this.mocks,
+      this.variantOf(this.variant)?.slots,
     );
     this.memo = { on, tangrams, instance };
     return this.memo;
+  }
+  /** An instance to show with these sample values, made-up states and slot contents. */
+  private instanceWith(samples: Node, mocks: Mocks, slots: unknown): Node {
+    const parsed = definitionSchema.safeParse(this.draft);
+    const given = {
+      ...this.usable(givenIn(this.tangram, this.roots)),
+      ...this.usable(samples),
+    };
+    const made = Object.keys(mocks).filter((id) => !mocks[id]!.missing);
+    const instance = d.sampleInstance(parsed.success ? parsed.data : {}, this.tangram, given, [
+      ...Object.keys(this.hass.states),
+      ...made,
+    ]);
+    if (isNode(slots)) instance.slots = { ...(instance.slots as Node), ...slots };
+    return instance;
   }
   /** Without values of parameters that have gone meanwhile. */
   private usable(values: Node): Node {
@@ -865,22 +996,45 @@ ${lines.map((line) =>
     const fields = parsed.success ? paramsForm(parsed.data) : [];
     const given = (instance.params ?? {}) as Node;
     const data = withDefaults(parsed.success ? parsed.data.params : {}, given);
-    return html`<div class="bar" style="margin-bottom: 12px">
+    const resolved = resolveInstance(instance, tangrams);
+    const entities = resolved.ok ? entitiesIn(resolved.config) : [];
+    const mocked = Object.keys(this.mocks).length > 0;
+    return html`<div class="bar" style="margin-bottom: 8px">
         ${WIDTHS.map(
-          ({ label: name, width }) =>
-            html`<button aria-pressed=${this.width === width} @click=${() => (this.width = width)}>
+          ({ label: name, width, title }) =>
+            html`<button
+              aria-pressed=${this.width === width}
+              title=${title}
+              @click=${() => (this.width = width)}
+            >
               ${name}
             </button>`,
         )}
-        <span class="dim">Pressing things here really does them.</span>
+        ${this.lookTools()}
       </div>
-      <div class="frame" style="width: ${this.width + 34}px">
-        <tgs-studio-preview
-          .hass=${this.hass}
-          .tangrams=${tangrams}
-          .instance=${instance}
-        ></tgs-studio-preview>
-      </div>
+      ${this.variantsBar()}
+      ${this.sideBySide && Object.keys(this.variants).length ? this.allVariants(tangrams) : this.single(tangrams, instance)}
+
+      <p class="dim center">
+        ${
+          mocked
+            ? "Pressing things here really does them, except on made-up states."
+            : "Pressing things here really does them."
+        }
+      </p>
+      ${
+        this.played.length
+          ? html`<ul class="played" aria-live="polite">
+              ${this.played.map(
+                (action) =>
+                  html`<li>
+                    <strong>${action.entity}</strong>
+                    ${action.text}${action.after ? "" : ", which changes nothing here"}
+                  </li>`,
+              )}
+            </ul>`
+          : nothing
+      }
       ${
         parsed.success
           ? nothing
@@ -906,7 +1060,292 @@ ${lines.map((line) =>
               ></ha-form>
             </div>`
           : nothing
-      }`;
+      }
+      <div class="samples">
+        <h3>Entity states</h3>
+        <p class="dim">
+          Show any entity as unavailable, unknown, missing, with a long name, or in a state you make
+          up. Only this preview sees them. Templates are worked out by Home Assistant, from the real
+          states.
+        </p>
+        <tgs-states-panel
+          .hass=${this.hass}
+          .entities=${entities}
+          .mocks=${this.mocks}
+          @mocks-changed=${(event: CustomEvent<Mocks>) => (this.mocks = event.detail)}
+        ></tgs-states-panel>
+      </div>`;
+  }
+
+  // --- look and variants -------------------------------------------------------------------------
+
+  private single(tangrams: Tangrams, instance: Node) {
+    return html`<div
+      class="frame"
+      style=${styleMap({ width: `${this.width + 34}px`, ...this.lookStyle() })}
+    >
+      <tgs-studio-preview
+        .hass=${this.hass}
+        .tangrams=${tangrams}
+        .instance=${instance}
+        .mocks=${this.mocks}
+        @mock-action=${(event: CustomEvent<MockAction>) => this.play(event.detail)}
+      ></tgs-studio-preview>
+    </div>`;
+  }
+
+  private variantMemo:
+    { on: unknown[]; shown: { name: string; instance: Node; mocks: Mocks }[] } | undefined;
+  private allVariants(tangrams: Tangrams) {
+    const on = [this.draft, this.snapshot, this.roots, this.hass.states];
+    if (!this.variantMemo?.on.every((value, i) => value === on[i])) {
+      const shown = Object.entries(this.variants).map(([name, variant]) => {
+        const mocks = isNode(variant.states) ? mocksOf(variant.states, this.hass.states) : {};
+        const samples = isNode(variant.params) ? variant.params : {};
+        return { name, mocks, instance: this.instanceWith(samples, mocks, variant.slots) };
+      });
+      this.variantMemo = { on, shown };
+    }
+    return html`<div class="side">
+      ${this.variantMemo.shown.map(
+        ({ name, instance, mocks }) =>
+          html`<figure>
+            <figcaption>
+              <button
+                class="link-like"
+                @click=${() => {
+                  this.sideBySide = false;
+                  this.showVariant(name);
+                }}
+              >
+                ${name}
+              </button>
+              <span class="dim">${String(this.variants[name]?.description ?? "")}</span>
+            </figcaption>
+            <div
+              class="frame"
+              style=${styleMap({ width: `${this.width + 34}px`, ...this.lookStyle() })}
+            >
+              <tgs-studio-preview
+                .hass=${this.hass}
+                .tangrams=${tangrams}
+                .instance=${instance}
+                .mocks=${mocks}
+                quiet
+                @mock-action=${(event: CustomEvent<MockAction>) =>
+                  (this.played = [event.detail, ...this.played].slice(0, 5))}
+              ></tgs-studio-preview>
+            </div>
+          </figure>`,
+      )}
+    </div>`;
+  }
+
+  private lookTools() {
+    const themes = themesOf(this.hass);
+    const names = Object.keys(themes.themes ?? {}).sort((a, b) => a.localeCompare(b));
+    const { dark, modes } = this.shownLook();
+    return html`<span class="grow"></span>
+      <select
+        aria-label="Theme"
+        .value=${live(this.look.theme ?? "")}
+        @change=${(event: Event) => {
+          const value = (event.target as HTMLSelectElement).value;
+          this.look = { ...this.look, theme: value === "" ? undefined : value };
+        }}
+      >
+        <option value="">This page's theme</option>
+        <option value="default">Home Assistant</option>
+        ${names.map((name) => html`<option value=${name}>${name}</option>`)}
+      </select>
+      ${(["light", "dark"] as const).map(
+        (mode) =>
+          html`<button
+            aria-pressed=${dark === (mode === "dark")}
+            ?disabled=${!modes.includes(mode)}
+            title=${modes.includes(mode) ? "" : "This theme has no " + mode + " mode"}
+            @click=${() => (this.look = { ...this.look, dark: mode === "dark" })}
+          >
+            <ha-icon
+              icon=${mode === "dark" ? "mdi:weather-night" : "mdi:white-balance-sunny"}
+            ></ha-icon>
+            ${mode === "dark" ? "Dark" : "Light"}
+          </button>`,
+      )}`;
+  }
+
+  /** The look as shown: a theme with one mode only is always shown in that mode. */
+  private shownLook(): { theme: string | undefined; dark: boolean; modes: string[] } {
+    const themes = themesOf(this.hass);
+    const theme = this.look.theme;
+    const own = theme && theme !== "default" ? themes.themes?.[theme] : undefined;
+    const modes: string[] = own ? modesOf(own) : ["light", "dark"];
+    let dark = this.look.dark ?? Boolean(themes.darkMode);
+    if (!modes.includes(dark ? "dark" : "light")) dark = modes[0] === "dark";
+    return { theme, dark, modes };
+  }
+
+  private lookStyle(): Record<string, string> {
+    const themes = themesOf(this.hass);
+    const { theme, dark } = this.shownLook();
+    const vars = lookVariables({ theme, dark }, themes, baseVariables(), pageVariables());
+    return Object.keys(vars).length
+      ? {
+          ...vars,
+          background: "var(--primary-background-color)",
+          color: "var(--primary-text-color)",
+        }
+      : {};
+  }
+
+  private get variants(): Record<string, Node> {
+    const variants = this.draft?.variants;
+    return isNode(variants) ? (variants as Record<string, Node>) : {};
+  }
+  private variantOf(name: string | undefined): Node | undefined {
+    return name === undefined ? undefined : this.variants[name];
+  }
+
+  private showVariant(name: string | undefined): void {
+    const variant = this.variantOf(name);
+    this.variant = name;
+    this.samples = isNode(variant?.params) ? variant.params : {};
+    this.mocks = isNode(variant?.states) ? mocksOf(variant.states, this.hass.states) : {};
+    this.played = [];
+  }
+
+  /** The samples and mocks as a variant: parameters only where they differ from the defaults. */
+  private asVariant(description: unknown): Node {
+    const declared = isNode(this.draft?.params) ? (this.draft.params as Record<string, Param>) : {};
+    const defaults = withDefaults(declared, {});
+    const params = Object.fromEntries(
+      Object.entries(this.usable(this.samples)).filter(
+        ([name, value]) => JSON.stringify(value) !== JSON.stringify(defaults[name]),
+      ),
+    );
+    const states = statesOf(this.mocks, this.hass.states);
+    const slots = this.variantOf(this.variant)?.slots;
+    return Object.fromEntries(
+      Object.entries({ description, params, slots, states }).filter(
+        ([, value]) => value !== undefined && (!isNode(value) || Object.keys(value).length > 0),
+      ),
+    );
+  }
+
+  private keepVariant(name: string): void {
+    if (!this.draft) return;
+    const before = this.variantOf(name);
+    const variants = { ...this.variants, [name]: this.asVariant(before?.description) };
+    this.edit({ ...this.draft, variants }, `variant:${name}`);
+    this.variant = name;
+    this.namingVariant = undefined;
+  }
+
+  private dropVariant(name: string): void {
+    if (!this.draft) return;
+    const variants = { ...this.variants };
+    delete variants[name];
+    const draft: Draft = { ...this.draft, variants };
+    if (Object.keys(variants).length === 0) delete draft.variants;
+    this.edit(draft);
+    this.showVariant(undefined);
+  }
+
+  private variantsBar() {
+    const names = Object.keys(this.variants);
+    const current = this.variantOf(this.variant);
+    const changed =
+      current !== undefined &&
+      JSON.stringify(this.asVariant(current.description)) !== JSON.stringify(current);
+    const anything =
+      Object.keys(this.mocks).length > 0 || Object.keys(this.usable(this.samples)).length > 0;
+    const naming = this.namingVariant;
+    return html`<div class="bar variants" role="group" aria-label="Variants">
+      <button
+        aria-pressed=${this.variant === undefined}
+        @click=${() => this.showVariant(undefined)}
+      >
+        As it is
+      </button>
+      ${names.map(
+        (name) =>
+          html`<button
+            aria-pressed=${this.variant === name}
+            title=${String(this.variants[name]?.description ?? "")}
+            @click=${() => this.showVariant(name)}
+          >
+            ${name}
+          </button>`,
+      )}
+      ${
+        names.length
+          ? html`<button
+              aria-pressed=${this.sideBySide}
+              title="Show every variant at once"
+              @click=${() => (this.sideBySide = !this.sideBySide)}
+            >
+              <ha-icon icon="mdi:view-grid-outline"></ha-icon>All at once
+            </button>`
+          : nothing
+      }
+      <span class="grow"></span>
+      ${
+        !this.editable || this.sideBySide
+          ? nothing
+          : naming !== undefined
+            ? html`<form
+                class="bar"
+                @submit=${(event: Event) => {
+                  event.preventDefault();
+                  if (naming.trim()) this.keepVariant(naming.trim());
+                }}
+              >
+                <input
+                  aria-label="Name of the variant"
+                  placeholder="Name"
+                  .value=${live(naming)}
+                  @input=${(event: Event) =>
+                    (this.namingVariant = (event.target as HTMLInputElement).value)}
+                />
+                <button class="primary" ?disabled=${!naming.trim()}>
+                  ${Object.hasOwn(this.variants, naming.trim()) ? "Replace" : "Keep"}
+                </button>
+                <button type="button" @click=${() => (this.namingVariant = undefined)}>
+                  Cancel
+                </button>
+              </form>`
+            : html`${
+                  changed
+                    ? html`<button @click=${() => this.keepVariant(this.variant!)}>
+                        Update ${this.variant}
+                      </button>`
+                    : nothing
+                }
+                <button
+                  ?disabled=${!anything}
+                  title=${anything ? "" : "Set parameters or entity states first"}
+                  @click=${() => (this.namingVariant = "")}
+                >
+                  Keep as a variant
+                </button>
+                ${
+                  this.variant !== undefined
+                    ? iconButton("mdi:delete-outline", `Remove the variant ${this.variant}`, () =>
+                        this.dropVariant(this.variant!),
+                      )
+                    : nothing
+                }`
+      }
+    </div>`;
+  }
+
+  private play(action: MockAction): void {
+    this.played = [action, ...this.played].slice(0, 5);
+    if (action.after)
+      this.mocks = {
+        ...this.mocks,
+        [action.entity]: after(this.mocks[action.entity], action.after),
+      };
   }
 
   // --- structure -------------------------------------------------------------------------------
@@ -1566,7 +2005,7 @@ ${lines.map((line) =>
 
   private aboutInspector() {
     const { draft, roots } = this;
-    const uses = roots ? usagesOf(this.tangram, roots, this.snapshot.tangrams) : undefined;
+    const instances = roots ? instancesOf(this.tangram, roots, this.snapshot.tangrams) : undefined;
     const olds = namesOf(this.tangram, this.snapshot.tangrams).slice(1);
     return html`<h2>About</h2>
       ${this.form(
@@ -1586,16 +2025,11 @@ ${lines.map((line) =>
       <p class="dim">A tangram holds others of its own level or below.</p>
       <h3>Used in</h3>
       ${
-        uses === undefined
+        instances === undefined
           ? html`<p class="dim">Reading the dashboards…</p>`
-          : uses.length
+          : instances.length
             ? html`<ul class="uses">
-                ${uses.map(
-                  ({ where, url, as }) =>
-                    html`<li>
-                      <a href=${url} target="_blank">${where}</a>${as ? `, as ${as}` : ""}
-                    </li>`,
-                )}
+                ${instances.map((place) => this.use(place))}
               </ul>`
             : html`<p class="dim">Nowhere yet.</p>`
       }
@@ -1613,6 +2047,46 @@ ${lines.map((line) =>
         Add a Tangram card to a dashboard and choose ${this.tangram}, or add it to another tangram
         here.
       </p>`;
+  }
+
+  /** One place it is used: what that place sets itself, and a way to see it so. */
+  private use(place: Instance) {
+    const own = Object.entries(place.params);
+    const literal = Object.fromEntries(
+      own.filter(([, value]) => !JSON.stringify(value).includes('"$param"')),
+    );
+    const slots = Object.keys(place.slots);
+    return html`<li>
+      <a href=${place.url} target="_blank">${place.where}</a>${place.as ? `, as ${place.as}` : ""}
+      ${
+        own.length || slots.length
+          ? html`<dl class="given">
+              ${own.map(
+                ([name, value]) =>
+                  html`<dt>${name}</dt>
+                    <dd>${short(value)}</dd>`,
+              )}
+              ${slots.map(
+                (name) =>
+                  html`<dt>${name}</dt>
+                    <dd class="dim">slot, ${(place.slots[name] as unknown[]).length} filled</dd>`,
+              )}
+            </dl>`
+          : html`<p class="dim">Everything from the tangram.</p>`
+      }
+      ${
+        Object.keys(literal).length
+          ? html`<button
+              @click=${() => {
+                this.showVariant(undefined);
+                this.samples = literal;
+              }}
+            >
+              Preview it like this
+            </button>`
+          : nothing
+      }
+    </li>`;
   }
 
   private yamlInspector() {

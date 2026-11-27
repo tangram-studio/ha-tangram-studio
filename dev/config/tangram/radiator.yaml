@@ -18,3 +18,32 @@ render:
       name: Mode
       tint: true
       menu: { list: hvac_modes, show_arrow: false }
+variants:
+  Heating:
+    params: { climate: climate.demo_radiator, name: Radiator }
+    states:
+      climate.demo_radiator:
+        state: heat
+        attributes:
+          hvac_modes: ["off", heat, auto]
+          hvac_action: heating
+          current_temperature: 19.5
+          temperature: 21
+          min_temp: 7
+          max_temp: 30
+          target_temp_step: 0.5
+          supported_features: 1
+  "Off":
+    params: { climate: climate.demo_radiator, name: Radiator }
+    states:
+      climate.demo_radiator:
+        state: "off"
+        attributes:
+          hvac_modes: ["off", heat, auto]
+          current_temperature: 17
+          min_temp: 7
+          max_temp: 30
+          supported_features: 1
+  Unavailable:
+    params: { climate: climate.demo_radiator, name: Radiator }
+    states: { climate.demo_radiator: unavailable }

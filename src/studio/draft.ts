@@ -96,11 +96,18 @@ const withRecord = (draft: Draft, key: "params" | "slots", record: Node): Draft 
   const next = { ...draft, [key]: record };
   if (Object.keys(record).length === 0) delete next[key];
   // The order people write them in, whichever was added last.
-  const { tangram, level, description, params, slots, render, ...rest } = next;
+  const { tangram, level, description, params, slots, render, variants, ...rest } = next;
   return Object.fromEntries(
-    Object.entries({ tangram, level, description, params, slots, render, ...rest }).filter(
-      ([, value]) => value !== undefined,
-    ),
+    Object.entries({
+      tangram,
+      level,
+      description,
+      params,
+      slots,
+      render,
+      variants,
+      ...rest,
+    }).filter(([, value]) => value !== undefined),
   );
 };
 
