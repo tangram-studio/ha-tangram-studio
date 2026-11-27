@@ -260,13 +260,37 @@ for it. **Admin-only** (decided), since it can run real actions.
 
 - **Browse:** every component and blueprint, with its documentation, parameters and slots (from the
   schema and the registry).
-- **Variants:** each blueprint file may declare `variants:` (named parameter, slot and entity-state
-  sets). Built-in components ship their own variants. *Format to settle with the first component.*
-- **Entity states:** the Studio passes components a wrapped `hass` object whose `states` can be
-  overridden per entity (unavailable, unknown, long names, extreme values, missing history). Actions
-  on real entities go to HA for real; actions on mocked entities are recorded and shown instead.
-- **Sizes and themes:** preview in the sections grid at each column span and in masonry, in every
-  installed theme, light and dark.
+- **Variants:** a tangram file may declare `variants:`, named sets of parameter values, slot contents
+  and entity states, which dashboards ignore (format settled 2026-11-27):
+
+  ```yaml
+  variants:
+    Locked:
+      description: A single tap does nothing; a double tap toggles.
+      params: { name: Socket, lock: switch.demo_lock }
+      states:
+        switch.demo_lock: { state: "on", attributes: { friendly_name: Lock } }
+        switch.demo_left: unavailable   # or unknown, missing, long_name, long_value
+  ```
+
+  The Studio shows one variant at a time or all at once, keeps the current values as a variant, and
+  updates or removes one. States may name entities that do not exist, so a variant needs nothing
+  from the house it is opened in. Names such as `Off` are quoted in hand-written files: Home
+  Assistant reads YAML 1.1, where `Off` is false.
+- **Entity states:** the preview is given a `hass` whose `states` are overridden per entity:
+  unavailable, unknown, missing, a long name, a long value, or any state and attributes typed in
+  (`src/studio/mock.ts`). Actions aimed at a made-up state (toggle, more-info, service calls) are
+  stopped before Home Assistant, listed under the preview, and played on the made-up state where the
+  result is plain (toggle, on and off, positions, options, values, modes). Actions on real entities
+  go to HA for real. Templates are worked out by Home Assistant from the real states, so they do not
+  see made-up ones.
+- **Sizes and themes:** the preview is half a section, a section, or two sections wide, as measured
+  in HA's sections view (a section is 352 to 374 px). Any installed theme, light or dark, applies to
+  the preview alone, as CSS variables on its frame. Dark on a light page needs HA's default dark
+  palette, which the frontend sets only while the page is dark; `dev/dark-palette.mjs` reads it from
+  the dev instance into `src/studio/dark-palette.ts`, to run again after an HA upgrade. On a dark
+  page the live values are used. Calling HA's own theme code was rejected: it changes the whole
+  app's state and messages the companion app.
 - **Live editing:** a YAML editor with schema validation and live preview. Saving a YAML tangram
   writes the editor's exact text back to its file after validation, so comments and layout survive
   (decided). Edits made in the form are put into that text with the `yaml` package: a changed value is
@@ -274,7 +298,8 @@ for it. **Admin-only** (decided), since it can run real actions.
   may change its spacing. Every save of a file shows the text diff first.
 - **Inspection:** instances of each blueprint, found by reading dashboard configurations over
   websocket (`lovelace/dashboards/list`, `lovelace/config`), and which settings come from the
-  definition versus the instance. Verified 2026-11-25: YAML-mode
+  definition versus the instance. Each instance lists the values it gives itself, and can be previewed with
+  them. Verified 2026-11-25: YAML-mode
   dashboards can be read this way; generated ones (strategies) have no configuration to read.
 - **Deprecations (R17):** warnings appear here only.
 

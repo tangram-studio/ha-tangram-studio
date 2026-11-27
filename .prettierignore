@@ -6,3 +6,4 @@ package-lock.json
 LICENSE
 *.md
 custom_components/
+src/studio/dark-palette.ts

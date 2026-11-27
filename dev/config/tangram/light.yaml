@@ -16,3 +16,39 @@ render:
   tap_action: { action: toggle }
   icon_tap_action: { action: more-info }
   sub_buttons: [{ $slot: extra }]
+variants:
+  Dimmed:
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes: { brightness: 64, color_mode: brightness, supported_color_modes: [brightness] }
+  "Off":
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp:
+        state: "off"
+        attributes: { supported_color_modes: [brightness] }
+  Coloured:
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes:
+          brightness: 200
+          color_mode: hs
+          hs_color: [280, 80]
+          rgb_color: [190, 51, 255]
+          supported_color_modes: [hs, color_temp]
+  Unavailable:
+    params: { light: light.demo_lamp, name: Lamp }
+    states: { light.demo_lamp: unavailable }
+  Long name:
+    params: { light: light.demo_lamp }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes:
+          friendly_name: A lamp with a name far too long for the card it is on
+          brightness: 128
+          supported_color_modes: [brightness]

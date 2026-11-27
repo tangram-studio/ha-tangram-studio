@@ -122,6 +122,56 @@ export function usagesOf(id: string, roots: readonly Root[], tangrams: Tangrams)
   });
 }
 
+/** One place a tangram is used, with what that place gives it. */
+export interface Instance extends Usage {
+  params: Node;
+  slots: Node;
+}
+
+/** Every instance of a tangram, by any of its names, with the values each gives. */
+export function instancesOf(id: string, roots: readonly Root[], tangrams: Tangrams): Instance[] {
+  const names = new Set(namesOf(id, tangrams));
+  const within = (value: unknown, place: Usage, out: Instance[]): Instance[] => {
+    if (Array.isArray(value)) value.forEach((v) => within(v, place, out));
+    else if (isNode(value)) {
+      const type = String(value.type);
+      const tangram = value.tangram;
+      if (
+        typeof tangram === "string" &&
+        names.has(tangram) &&
+        (type === "tangram" || INSTANCES.includes(type))
+      ) {
+        out.push({
+          ...place,
+          ...(tangram === id ? {} : { as: tangram }),
+          params: isNode(value.params) ? value.params : {},
+          slots: isNode(value.slots) ? value.slots : {},
+        });
+      }
+      Object.values(value).forEach((v) => within(v, place, out));
+    }
+    return out;
+  };
+  return [
+    ...roots.flatMap(({ where, url, fixed, config }) =>
+      within(config, { where, url, ...(fixed && { fixed }) }, []),
+    ),
+    ...Object.keys(tangrams)
+      .filter((other) => other !== id)
+      .flatMap((other) =>
+        within(
+          renderOf(tangrams, other),
+          {
+            where: `Tangram ${other}`,
+            url: `/tangram-studio/${other}`,
+            ...(tangrams[other]!.writable === false && { fixed: true }),
+          },
+          [],
+        ),
+      ),
+  ];
+}
+
 const HA_KEYS = ["grid_options", "layout_options", "view_layout", "visibility", "card_mod"];
 
 function resolveRoot(config: Node, tangrams: Tangrams): Resolved {

@@ -1,0 +1,302 @@
+// Entity states made up for the Studio preview. They live only in the browser: the preview is
+// handed a `hass` whose `states` include them, and actions on them are recorded and played on the
+// made-up state instead of reaching Home Assistant.
+import type { Hass, HassEntity } from "../ha/types";
+
+/** What differs from the real entity. `missing` means the entity is not there at all. */
+export interface Mock {
+  state?: string;
+  attributes?: Record<string, unknown>;
+  missing?: boolean;
+}
+export type Mocks = Record<string, Mock>;
+
+export interface MockAction {
+  entity: string;
+  /** What would have happened, in words. */
+  text: string;
+  /** The state afterwards, when the action changes it. */
+  after?: Mock;
+}
+
+export const PRESETS = ["unavailable", "unknown", "missing", "long_name", "long_value"] as const;
+export type Preset = (typeof PRESETS)[number];
+export const PRESET_LABELS: Record<Preset | "real" | "custom", string> = {
+  real: "Real",
+  unavailable: "Unavailable",
+  unknown: "Unknown",
+  missing: "Missing",
+  long_name: "Long name",
+  long_value: "Long value",
+  custom: "Made up",
+};
+
+export const LONG_NAME = "A name that is much longer than any card has room for, to see it wrap";
+const LONG_TEXT = "A state that goes on for much longer than the space it is given";
+const LONG_NUMBER = "1234567.891";
+
+const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
+export const isEntityId = (value: unknown): value is string =>
+  typeof value === "string" && ENTITY_ID.test(value);
+
+export function preset(kind: Preset, real: HassEntity | undefined): Mock {
+  switch (kind) {
+    case "unavailable":
+    case "unknown":
+      return { state: kind };
+    case "missing":
+      return { missing: true };
+    case "long_name":
+      return { attributes: { friendly_name: LONG_NAME } };
+    case "long_value": {
+      const numeric =
+        real !== undefined && real.state !== "" && Number.isFinite(Number(real.state));
+      return { state: numeric ? LONG_NUMBER : LONG_TEXT };
+    }
+  }
+}
+
+/** Which preset a mock is, or `custom`. */
+export function presetOf(
+  mock: Mock | undefined,
+  real: HassEntity | undefined,
+): Preset | "real" | "custom" {
+  if (mock === undefined) return "real";
+  for (const kind of PRESETS) if (same(preset(kind, real), mock)) return kind;
+  return "custom";
+}
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** The states with the mocks laid over them; the real map is not changed. */
+export function mockedStates(
+  states: Hass["states"],
+  mocks: Mocks,
+  now = new Date().toISOString(),
+): Hass["states"] {
+  if (Object.keys(mocks).length === 0) return states;
+  const out = { ...states };
+  for (const [id, mock] of Object.entries(mocks)) {
+    if (mock.missing) {
+      delete out[id];
+      continue;
+    }
+    const base: HassEntity = states[id] ?? {
+      entity_id: id,
+      state: "unknown",
+      attributes: {},
+      last_changed: now,
+      last_updated: now,
+    };
+    const changed = mock.state !== undefined && mock.state !== base.state;
+    out[id] = {
+      ...base,
+      state: mock.state ?? base.state,
+      attributes: { ...base.attributes, ...mock.attributes },
+      ...(changed ? { last_changed: now, last_updated: now } : {}),
+    };
+  }
+  return out;
+}
+
+/** The entities a service call is aimed at. */
+export function targetsOf(data: Record<string, unknown> | undefined): string[] {
+  if (!data) return [];
+  const target = (data.target ?? {}) as Record<string, unknown>;
+  return [data.entity_id, target.entity_id].flatMap((value) =>
+    (Array.isArray(value) ? value : [value]).filter(isEntityId),
+  );
+}
+
+/** A `hass` that shows the mocks and keeps calls on mocked entities from Home Assistant. */
+export function mockedHass(hass: Hass, mocks: Mocks, record: (action: MockAction) => void): Hass {
+  if (Object.keys(mocks).length === 0) return hass;
+  const states = mockedStates(hass.states, mocks);
+  return {
+    ...hass,
+    states,
+    callService: (domain, service, data) => {
+      const mocked = targetsOf(data).filter((id) => Object.hasOwn(mocks, id));
+      if (mocked.length === 0) return hass.callService(domain, service, data);
+      for (const entity of mocked) record(played(entity, states[entity], domain, service, data));
+      return Promise.resolve(undefined);
+    },
+  };
+}
+
+const describe = (domain: string, service: string, data: Record<string, unknown>): string => {
+  const rest = Object.entries(data).filter(([key]) => key !== "entity_id" && key !== "target");
+  const shown = rest.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ");
+  return `${domain}.${service}${shown ? ` (${shown})` : ""}`;
+};
+
+const ON_OFF: Record<string, [string, string]> = {
+  cover: ["open", "closed"],
+  lock: ["locked", "unlocked"],
+  valve: ["open", "closed"],
+};
+
+/** A service call on a mocked entity, and the state it would plausibly leave behind. */
+export function played(
+  entity: string,
+  now: HassEntity | undefined,
+  domain: string,
+  service: string,
+  data: Record<string, unknown> = {},
+): MockAction {
+  const text = describe(domain, service, data);
+  const after = playedState(entity, now, service, data);
+  return after ? { entity, text, after } : { entity, text };
+}
+
+function playedState(
+  entity: string,
+  now: HassEntity | undefined,
+  service: string,
+  data: Record<string, unknown>,
+): Mock | undefined {
+  if (!now || now.state === "unavailable") return undefined;
+  const kind = entity.split(".")[0]!;
+  const [on, off] = ON_OFF[kind] ?? ["on", "off"];
+  const attributes: Record<string, unknown> = {};
+  const value = (key: string): unknown => data[key];
+  switch (service) {
+    case "toggle":
+      return { state: now.state === on ? off : on };
+    case "turn_on":
+      for (const key of ["brightness", "color_temp_kelvin", "hs_color", "percentage", "effect"])
+        if (value(key) !== undefined) attributes[key] = value(key);
+      if (value("brightness_pct") !== undefined)
+        attributes.brightness = Math.round((Number(value("brightness_pct")) / 100) * 255);
+      return { state: "on", ...(Object.keys(attributes).length ? { attributes } : {}) };
+    case "turn_off":
+      return { state: "off" };
+    case "open_cover":
+    case "open_valve":
+      return { state: "open", attributes: { current_position: 100 } };
+    case "close_cover":
+    case "close_valve":
+      return { state: "closed", attributes: { current_position: 0 } };
+    case "set_cover_position":
+    case "set_valve_position": {
+      const position = Number(value("position"));
+      return {
+        state: position > 0 ? "open" : "closed",
+        attributes: { current_position: position },
+      };
+    }
+    case "set_cover_tilt_position":
+      return { attributes: { current_tilt_position: Number(value("tilt_position")) } };
+    case "lock":
+      return { state: "locked" };
+    case "unlock":
+      return { state: "unlocked" };
+    case "select_option":
+      return { state: String(value("option")) };
+    case "set_value":
+      return { state: String(value("value")) };
+    case "set_percentage":
+      return { attributes: { percentage: Number(value("percentage")) } };
+    case "volume_set":
+      return { attributes: { volume_level: Number(value("volume_level")) } };
+    case "set_hvac_mode":
+      return { state: String(value("hvac_mode")) };
+    case "set_temperature":
+      for (const key of ["temperature", "target_temp_low", "target_temp_high"])
+        if (value(key) !== undefined) attributes[key] = Number(value(key));
+      return { attributes };
+    case "set_humidity":
+      return { attributes: { humidity: Number(value("humidity")) } };
+    default:
+      if (service.startsWith("set_") && service.endsWith("_mode")) {
+        const field = service.slice(4);
+        if (value(field) !== undefined) return { attributes: { [field]: value(field) } };
+      }
+      return undefined;
+  }
+}
+
+/** A mock with a played action laid over it. */
+export function after(mock: Mock | undefined, change: Mock): Mock {
+  const attributes = { ...mock?.attributes, ...change.attributes };
+  const state = change.state ?? mock?.state;
+  return {
+    ...(state !== undefined ? { state } : {}),
+    ...(Object.keys(attributes).length ? { attributes } : {}),
+  };
+}
+
+/** Entity ids a resolved configuration names, in order, once each. */
+export function entitiesIn(config: unknown): string[] {
+  const found = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") {
+      for (const [key, inner] of Object.entries(value)) {
+        if ((key === "entity" || key === "entity_id") && isEntityId(inner)) found.add(inner);
+        else if (key === "entity_id" && Array.isArray(inner))
+          inner.filter(isEntityId).forEach((id) => found.add(id));
+        else walk(inner);
+      }
+    }
+  };
+  walk(config);
+  return [...found];
+}
+
+/** What a gesture on an entity would do, when it acts on a mocked entity; undefined otherwise. */
+export function interceptedAction(
+  config: Record<string, unknown>,
+  gesture: string,
+  mocks: Mocks,
+  states: Hass["states"],
+): MockAction | undefined {
+  const action = (config[`${gesture}_action`] ?? defaultAction(config, gesture)) as
+    Record<string, unknown> | undefined;
+  const entity = typeof config.entity === "string" ? config.entity : undefined;
+  const kind = action?.action;
+  if (kind === "toggle" || kind === "more-info") {
+    if (!entity || !Object.hasOwn(mocks, entity)) return undefined;
+    if (kind === "more-info") return { entity, text: "would open its more-info dialog" };
+    return played(entity, states[entity], "homeassistant", "toggle");
+  }
+  if (kind === "perform-action" || kind === "call-service") {
+    const name = String(action?.perform_action ?? action?.service ?? "");
+    const [domain = "", service = ""] = name.split(".");
+    const data = { ...(action?.data as object), ...(action?.service_data as object) } as Record<
+      string,
+      unknown
+    >;
+    const target = action?.target as Record<string, unknown> | undefined;
+    const ids = targetsOf({ ...data, ...(target ? { target } : {}) });
+    const mocked = ids.find((id) => Object.hasOwn(mocks, id));
+    if (!mocked) return undefined;
+    return played(mocked, states[mocked], domain, service, data);
+  }
+  return undefined;
+}
+
+// Home Assistant's own defaults when a card leaves an action out.
+const defaultAction = (config: Record<string, unknown>, gesture: string) =>
+  gesture === "tap" && config.entity ? { action: "more-info" } : undefined;
+
+/** A variant's `states`, where a preset may be given by name, as mocks. */
+export function mocksOf(states: Record<string, unknown> | undefined, real: Hass["states"]): Mocks {
+  const out: Mocks = {};
+  for (const [id, value] of Object.entries(states ?? {})) {
+    if (typeof value === "string" && (PRESETS as readonly string[]).includes(value))
+      out[id] = preset(value as Preset, real[id]);
+    else if (value && typeof value === "object") out[id] = value as Mock;
+  }
+  return out;
+}
+
+/** Mocks as a variant keeps them: a preset by its name. */
+export function statesOf(mocks: Mocks, real: Hass["states"]): Record<string, Mock | Preset> {
+  const out: Record<string, Mock | Preset> = {};
+  for (const [id, mock] of Object.entries(mocks)) {
+    const kind = presetOf(mock, real[id]);
+    out[id] = kind === "custom" || kind === "real" ? mock : kind;
+  }
+  return out;
+}

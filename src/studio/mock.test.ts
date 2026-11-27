@@ -1,0 +1,201 @@
+import { describe, expect, it, vi } from "vitest";
+import type { Hass, HassEntity } from "../ha/types";
+import {
+  LONG_NAME,
+  after,
+  entitiesIn,
+  interceptedAction,
+  mockedHass,
+  mockedStates,
+  played,
+  preset,
+  presetOf,
+  targetsOf,
+} from "./mock";
+
+const T = "2026-01-01T00:00:00.000Z";
+const entity = (
+  id: string,
+  state: string,
+  attributes: Record<string, unknown> = {},
+): HassEntity => ({
+  entity_id: id,
+  state,
+  attributes,
+  last_changed: T,
+  last_updated: T,
+});
+const states = {
+  "light.desk": entity("light.desk", "on", { friendly_name: "Desk", brightness: 100 }),
+  "sensor.power": entity("sensor.power", "12.5"),
+  "sensor.mode": entity("sensor.mode", "eco"),
+};
+const hass = (call = vi.fn(() => Promise.resolve())): Hass =>
+  ({ states, callService: call }) as unknown as Hass;
+
+describe("presets", () => {
+  it("are recognised again", () => {
+    for (const kind of ["unavailable", "unknown", "missing", "long_name"] as const)
+      expect(presetOf(preset(kind, states["light.desk"]), states["light.desk"])).toBe(kind);
+    expect(presetOf(undefined, undefined)).toBe("real");
+    expect(presetOf({ state: "off" }, undefined)).toBe("custom");
+  });
+  it("make a long value of the same kind", () => {
+    expect(Number(preset("long_value", states["sensor.power"]).state)).not.toBeNaN();
+    expect(Number(preset("long_value", states["sensor.mode"]).state)).toBeNaN();
+  });
+});
+
+describe("mockedStates", () => {
+  it("leaves the real map alone and lays mocks over it", () => {
+    const out = mockedStates(states, { "light.desk": { state: "off" } }, "now");
+    expect(out["light.desk"]).toMatchObject({ state: "off", last_changed: "now" });
+    expect(out["light.desk"]!.attributes.brightness).toBe(100);
+    expect(states["light.desk"].state).toBe("on");
+  });
+  it("removes missing ones and makes up unknown ones", () => {
+    const out = mockedStates(states, {
+      "light.desk": { missing: true },
+      "switch.new": { state: "on" },
+    });
+    expect(out["light.desk"]).toBeUndefined();
+    expect(out["switch.new"]).toMatchObject({ entity_id: "switch.new", state: "on" });
+  });
+  it("keeps the change time when the state is the same", () => {
+    const out = mockedStates(states, {
+      "light.desk": { attributes: { friendly_name: LONG_NAME } },
+    });
+    expect(out["light.desk"]!.last_changed).toBe(T);
+  });
+  it("is the same map without mocks", () => {
+    expect(mockedStates(states, {})).toBe(states);
+  });
+});
+
+describe("mockedHass", () => {
+  it("records calls on mocked entities and passes the rest on", async () => {
+    const call = vi.fn(() => Promise.resolve());
+    const seen: unknown[] = [];
+    const mocked = mockedHass(hass(call), { "light.desk": { state: "off" } }, (a) => seen.push(a));
+    await mocked.callService("light", "turn_on", { entity_id: "light.desk", brightness: 50 });
+    expect(call).not.toHaveBeenCalled();
+    expect(seen).toEqual([
+      {
+        entity: "light.desk",
+        text: "light.turn_on (brightness: 50)",
+        after: { state: "on", attributes: { brightness: 50 } },
+      },
+    ]);
+    await mocked.callService("light", "turn_on", { target: { entity_id: ["sensor.mode"] } });
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("played", () => {
+  it("covers the common services", () => {
+    const cover = entity("cover.c", "closed");
+    expect(played("cover.c", cover, "cover", "set_cover_position", { position: 40 }).after).toEqual(
+      {
+        state: "open",
+        attributes: { current_position: 40 },
+      },
+    );
+    expect(played("cover.c", cover, "homeassistant", "toggle").after).toEqual({ state: "open" });
+    expect(played("lock.l", entity("lock.l", "locked"), "lock", "unlock").after).toEqual({
+      state: "unlocked",
+    });
+    expect(
+      played("climate.c", entity("climate.c", "heat"), "climate", "set_preset_mode", {
+        preset_mode: "eco",
+      }).after,
+    ).toEqual({ attributes: { preset_mode: "eco" } });
+    expect(played("light.d", entity("light.d", "unavailable"), "light", "toggle").after).toBe(
+      undefined,
+    );
+  });
+  it("lays a change over a mock", () => {
+    expect(after({ state: "on", attributes: { a: 1 } }, { attributes: { b: 2 } })).toEqual({
+      state: "on",
+      attributes: { a: 1, b: 2 },
+    });
+  });
+});
+
+describe("finding entities", () => {
+  it("in a configuration", () => {
+    expect(
+      entitiesIn({
+        entity: "light.desk",
+        sub_buttons: [{ entity: "sensor.power" }, { entity: { $param: "x" } }],
+        when: [{ if: { condition: "state", entity: "sensor.mode" } }],
+        tap_action: { action: "perform-action", target: { entity_id: ["light.desk", "fan.f"] } },
+      }),
+    ).toEqual(["light.desk", "sensor.power", "sensor.mode", "fan.f"]);
+  });
+  it("in a service call", () => {
+    expect(targetsOf({ entity_id: "a.b", target: { entity_id: ["c.d", 3] } })).toEqual([
+      "a.b",
+      "c.d",
+    ]);
+  });
+});
+
+describe("interceptedAction", () => {
+  const mocks = { "light.desk": { state: "off" } };
+  it("takes toggles and more-info on mocked entities only", () => {
+    expect(
+      interceptedAction(
+        { entity: "light.desk", tap_action: { action: "toggle" } },
+        "tap",
+        mocks,
+        states,
+      ),
+    ).toMatchObject({ entity: "light.desk", after: { state: "off" } });
+    expect(interceptedAction({ entity: "light.desk" }, "tap", mocks, states)?.text).toMatch(
+      /more-info/,
+    );
+    expect(interceptedAction({ entity: "sensor.mode" }, "tap", mocks, states)).toBeUndefined();
+    expect(
+      interceptedAction(
+        { entity: "light.desk", tap_action: { action: "navigate", navigation_path: "/x" } },
+        "tap",
+        mocks,
+        states,
+      ),
+    ).toBeUndefined();
+  });
+  it("takes actions that target a mocked entity", () => {
+    expect(
+      interceptedAction(
+        {
+          tap_action: {
+            action: "perform-action",
+            perform_action: "light.turn_off",
+            target: { entity_id: "light.desk" },
+          },
+        },
+        "tap",
+        mocks,
+        states,
+      ),
+    ).toMatchObject({ entity: "light.desk", text: "light.turn_off", after: { state: "off" } });
+  });
+});
+
+describe("variant states", () => {
+  it("go both ways, with presets by name", async () => {
+    const { mocksOf, statesOf } = await import("./mock");
+    const mocks = mocksOf(
+      { "light.desk": "unavailable", "sensor.mode": { state: "boost" } },
+      states,
+    );
+    expect(mocks).toEqual({
+      "light.desk": { state: "unavailable" },
+      "sensor.mode": { state: "boost" },
+    });
+    expect(statesOf(mocks, states)).toEqual({
+      "light.desk": "unavailable",
+      "sensor.mode": { state: "boost" },
+    });
+  });
+});

@@ -35,3 +35,40 @@ render:
       when:
         - if: { condition: state, state: "on" }
           set: { color: red, tint: true }
+# Ways to see it in the Studio, with made-up entities.
+variants:
+  "Off":
+    params: { name: Socket, lock: switch.demo_lock, left: switch.demo_left, right: switch.demo_right }
+    states:
+      switch.demo_lock: { state: "off" }
+      switch.demo_left: { state: "off" }
+      switch.demo_right: { state: "off" }
+  One on:
+    params: { name: Socket, lock: switch.demo_lock, left: switch.demo_left, right: switch.demo_right }
+    states:
+      switch.demo_lock: { state: "off" }
+      switch.demo_left: { state: "on" }
+      switch.demo_right: { state: "off" }
+  Locked:
+    description: A single tap does nothing; a double tap toggles.
+    params: { name: Socket, lock: switch.demo_lock, left: switch.demo_left, right: switch.demo_right }
+    states:
+      switch.demo_lock: { state: "on" }
+      switch.demo_left: { state: "on" }
+      switch.demo_right: { state: "off" }
+  Offline:
+    params: { name: Socket, lock: switch.demo_lock, left: switch.demo_left, right: switch.demo_right }
+    states:
+      switch.demo_lock: unavailable
+      switch.demo_left: unavailable
+      switch.demo_right: unavailable
+  Long name:
+    params:
+      name: A socket with a name far too long for the card
+      lock: switch.demo_lock
+      left: switch.demo_left
+      right: switch.demo_right
+    states:
+      switch.demo_lock: { state: "off" }
+      switch.demo_left: { state: "on" }
+      switch.demo_right: { state: "on" }

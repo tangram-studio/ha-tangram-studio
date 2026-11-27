@@ -3,6 +3,7 @@ import "../components/frame";
 import type { Hass } from "../ha/types";
 import type { Node } from "../schema/check";
 import { resolveInstance, type Resolved, type Tangrams } from "../tangram/resolve";
+import { interceptedAction, mockedHass, type MockAction, type Mocks } from "./mock";
 import { ui } from "./ui";
 
 /** An instance, drawn as a dashboard draws it. */
@@ -12,12 +13,34 @@ export class StudioPreview extends LitElement {
     tangrams: { attribute: false },
     instance: { attribute: false },
     quiet: { type: Boolean },
+    mocks: { attribute: false },
   };
   declare hass: Hass;
   declare tangrams: Tangrams;
   declare instance: Node;
   /** Only the component; errors in one line. */
   declare quiet: boolean;
+  /** Made-up entity states; actions on them come out as `mock-action` events instead. */
+  declare mocks: Mocks | undefined;
+  private shownHass?: Hass;
+  private onAction = (event: Event): void => {
+    const mocks = this.mocks;
+    if (!mocks || !Object.keys(mocks).length) return;
+    const detail = (event as CustomEvent<{ config: Record<string, unknown>; action: string }>)
+      .detail;
+    const caught = interceptedAction(detail.config, detail.action, mocks, this.shownHass!.states);
+    if (!caught) return;
+    event.stopPropagation();
+    this.report(caught);
+  };
+  private report = (action: MockAction): void => {
+    this.dispatchEvent(new CustomEvent("mock-action", { detail: action }));
+  };
+
+  constructor() {
+    super();
+    this.addEventListener("hass-action", this.onAction);
+  }
   private result?: Resolved;
   private good?: Extract<Resolved, { ok: true }>["config"];
 
@@ -34,6 +57,8 @@ export class StudioPreview extends LitElement {
   ];
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("hass") || changed.has("mocks"))
+      this.shownHass = mockedHass(this.hass, this.mocks ?? {}, this.report);
     if (!changed.has("tangrams") && !changed.has("instance")) return;
     const before = changed.get("instance") as Node | undefined;
     if (before && before.tangram !== this.instance.tangram) delete this.good;
@@ -45,7 +70,7 @@ export class StudioPreview extends LitElement {
     const errors = this.result && !this.result.ok ? this.result.errors : [];
     return html`${
       this.good
-        ? html`<tgs-frame .hass=${this.hass} .config=${this.good} editing></tgs-frame>`
+        ? html`<tgs-frame .hass=${this.shownHass} .config=${this.good} editing></tgs-frame>`
         : nothing
     }
     ${

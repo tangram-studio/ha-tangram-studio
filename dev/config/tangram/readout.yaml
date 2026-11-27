@@ -19,3 +19,18 @@ render:
       set: { color: green }
     - if: { condition: numeric_state, below: { $param: low } }
       set: { color: red, value_color: red }
+variants:
+  Healthy:
+    params: { sensor: sensor.demo_battery, name: Battery, icon: mdi:battery }
+    states:
+      sensor.demo_battery: { state: "87", attributes: { unit_of_measurement: "%" } }
+  Low:
+    params: { sensor: sensor.demo_battery, name: Battery, icon: mdi:battery-alert }
+    states:
+      sensor.demo_battery: { state: "12", attributes: { unit_of_measurement: "%" } }
+  No data:
+    params: { sensor: sensor.demo_battery, name: Battery, icon: mdi:battery-unknown }
+    states: { sensor.demo_battery: unknown }
+  Missing:
+    params: { sensor: sensor.demo_battery, name: Battery, icon: mdi:battery-unknown }
+    states: { sensor.demo_battery: missing }
