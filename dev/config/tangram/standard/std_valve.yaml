@@ -1,0 +1,30 @@
+# A valve: as a cover, swipe for the position where it has one, buttons for the rest.
+tangram: std_valve
+level: card
+params:
+  valve: { type: entity, domain: valve, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: valve }
+  name: { $param: name }
+  slider: { activation: swipe, step: 5, show_value: always }
+  commands: {}
+  tap_action: { action: none }
+  icon_tap_action: { action: more-info }
+variants:
+  Open:
+    params: { valve: valve.demo_tap, name: Garden tap }
+    states:
+      valve.demo_tap: { state: open, attributes: { reports_position: false, supported_features: 3, device_class: water } }
+  Closed:
+    params: { valve: valve.demo_tap, name: Garden tap }
+    states:
+      valve.demo_tap: { state: closed, attributes: { reports_position: false, supported_features: 3, device_class: water } }
+  With position:
+    params: { valve: valve.demo_tap, name: Garden tap }
+    states:
+      valve.demo_tap: { state: open, attributes: { current_position: 60, reports_position: true, supported_features: 15, device_class: water } }
+  Unavailable:
+    params: { valve: valve.demo_tap, name: Garden tap }
+    states: { valve.demo_tap: unavailable }

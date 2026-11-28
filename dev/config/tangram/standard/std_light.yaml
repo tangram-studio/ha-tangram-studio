@@ -1,0 +1,53 @@
+# A light: tap to switch, swipe to dim, the icon opens its details. Coloured by the light itself.
+tangram: std_light
+level: card
+params:
+  light: { type: entity, domain: light, required: true }
+  name: { type: string }
+  slider: { type: slider, default: { activation: swipe, show_value: always } }
+slots:
+  extra: { accepts: sub_button }
+render:
+  type: button
+  entity: { $param: light }
+  name: { $param: name }
+  tint: true
+  slider: { $param: slider }
+  tap_action: { action: toggle }
+  icon_tap_action: { action: more-info }
+  sub_buttons: [{ $slot: extra }]
+variants:
+  Dimmed:
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp: { state: "on", attributes: { brightness: 100, color_mode: brightness, supported_color_modes: [brightness] } }
+  White:
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes: { brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] }
+  Colour:
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes: { brightness: 180, color_mode: hs, hs_color: [200, 80], rgb_color: [51, 187, 255], supported_color_modes: [hs, color_temp] }
+  On or off only:
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp: { state: "on", attributes: { color_mode: onoff, supported_color_modes: [onoff] } }
+  "Off":
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp: { state: "off", attributes: { supported_color_modes: [brightness] } }
+  Long name:
+    params: { light: light.demo_lamp }
+    states:
+      light.demo_lamp: { state: "on", attributes: { brightness: 100, color_mode: brightness, supported_color_modes: [brightness], friendly_name: A lamp with a name far too long for any card in a section } }
+  Unavailable:
+    params: { light: light.demo_lamp, name: Lamp }
+    states: { light.demo_lamp: unavailable }
+  Missing:
+    params: { light: light.demo_lamp, name: Lamp }
+    states: { light.demo_lamp: missing }

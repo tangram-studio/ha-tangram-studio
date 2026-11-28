@@ -1,0 +1,37 @@
+# A vacuum: buttons for what it can do, a menu of suction levels.
+tangram: std_vacuum
+level: card
+params:
+  vacuum: { type: entity, domain: vacuum, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: vacuum }
+  name: { $param: name }
+  commands: { position: bottom }
+  tap_action: { action: more-info }
+  sub_buttons:
+    - type: sub_button
+      entity: { $param: vacuum }
+      icon: mdi:fan
+      menu: { list: fan_speed_list, show_arrow: false }
+variants:
+  Docked:
+    params: { vacuum: vacuum.demo_vacuum, name: Vacuum }
+    states:
+      vacuum.demo_vacuum: { state: docked, attributes: { fan_speed: medium, fan_speed_list: [min, medium, max], supported_features: 14204 } }
+  Cleaning:
+    params: { vacuum: vacuum.demo_vacuum, name: Vacuum }
+    states:
+      vacuum.demo_vacuum: { state: cleaning, attributes: { fan_speed: max, fan_speed_list: [min, medium, max], supported_features: 14204 } }
+  Returning:
+    params: { vacuum: vacuum.demo_vacuum, name: Vacuum }
+    states:
+      vacuum.demo_vacuum: { state: returning, attributes: { fan_speed: medium, fan_speed_list: [min, medium, max], supported_features: 14204 } }
+  Error:
+    params: { vacuum: vacuum.demo_vacuum, name: Vacuum }
+    states:
+      vacuum.demo_vacuum: { state: error, attributes: { fan_speed: medium, fan_speed_list: [min, medium, max], supported_features: 14204 } }
+  Unavailable:
+    params: { vacuum: vacuum.demo_vacuum, name: Vacuum }
+    states: { vacuum.demo_vacuum: unavailable }

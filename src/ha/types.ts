@@ -33,10 +33,14 @@ export const domainOf = (entityId: string): string => entityId.split(".")[0]!;
 export type Availability = "ok" | "missing" | "unavailable" | "unknown" | "none";
 
 /** `none` means there is no entity to speak of; `missing` means the configured one isn't there. */
+// Their state is the time they were last used, so `unknown` only means never used yet.
+const USED_AT = new Set(["button", "input_button", "scene", "event"]);
+
 export function availability(hass: Hass, entityId: string | undefined): Availability {
   if (!entityId) return "none";
   const state = hass.states[entityId]?.state;
   if (state === undefined) return "missing";
+  if (state === "unknown" && USED_AT.has(domainOf(entityId))) return "ok";
   return state === "unavailable" || state === "unknown" ? state : "ok";
 }
 
@@ -51,15 +55,7 @@ const INACTIVE = new Set([
   "disarmed",
   "docked",
 ]);
-const STATELESS = new Set([
-  "button",
-  "input_button",
-  "scene",
-  "script",
-  "sensor",
-  "number",
-  "input_number",
-]);
+const STATELESS = new Set(["button", "input_button", "scene", "sensor", "number", "input_number"]);
 
 export function isActive(entity: HassEntity | undefined): boolean {
   if (!entity || entity.state === "unavailable" || entity.state === "unknown") return false;

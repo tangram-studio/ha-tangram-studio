@@ -1,0 +1,39 @@
+# A sensor or binary sensor: its value, how long since it changed; tap for its history.
+tangram: std_sensor
+level: card
+params:
+  sensor: { type: entity, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: sensor }
+  name: { $param: name }
+  subtitle: [state, { last_changed: true, format: relative }]
+  tap_action: { action: more-info }
+variants:
+  Temperature:
+    params: { sensor: sensor.demo_temperature, name: Living room }
+    states:
+      sensor.demo_temperature: { state: "21.4", attributes: { unit_of_measurement: "°C", device_class: temperature, state_class: measurement } }
+  Long value:
+    params: { sensor: sensor.demo_status, name: Washer }
+    states:
+      sensor.demo_status: { state: "Rinsing, then spinning, then drying for another forty minutes" }
+  Door open:
+    params: { sensor: binary_sensor.demo_door, name: Front door }
+    states:
+      binary_sensor.demo_door: { state: "on", attributes: { device_class: door } }
+  Door closed:
+    params: { sensor: binary_sensor.demo_door, name: Front door }
+    states:
+      binary_sensor.demo_door: { state: "off", attributes: { device_class: door } }
+  Motion:
+    params: { sensor: binary_sensor.demo_motion, name: Hallway }
+    states:
+      binary_sensor.demo_motion: { state: "on", attributes: { device_class: motion } }
+  Unknown:
+    params: { sensor: sensor.demo_temperature, name: Living room }
+    states: { sensor.demo_temperature: unknown }
+  Unavailable:
+    params: { sensor: sensor.demo_temperature, name: Living room }
+    states: { sensor.demo_temperature: unavailable }

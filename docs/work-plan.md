@@ -158,3 +158,23 @@ tangrams in the dev Studio (made-up states), deleted afterwards.
   is reachable through R13.
 - R16: `--tangram-*` variables for every colour and size drawn, in `docs/theming.md`.
 - R15 (editor grouping, gallery) is S5's.
+
+**S4, 2026-11-28, on the dev instance only.** Twenty dev tangrams in `dev/config/tangram/standard/`,
+built only from the primitives, all on made-up `demo_` entities, each with variants for its states
+(on, off, offline, missing, long name), all clean in the Studio. Light, colour light (the light
+with White and Colour sub-buttons in its slot), cover (position, tilt, buttons only), valve, fan,
+climate (single and range), humidifier, water heater, lock, vacuum, number (slider or buttons),
+select, switch and input_boolean, scene, script and button, sensor and binary_sensor, person,
+update (install button, progress), a heading, a room section and a device-group section.
+Found and fixed on the way:
+- Fan speed read "66.00%"; units are spaced as HA spaces them ("21.5°C", "50%", "21.5 °C" only
+  where HA would).
+- A button, scene or input_button that was never pressed reads `unknown` and was greyed; it is not.
+- A running script was not coloured: `script` was treated as stateless.
+- A sub-button whose menu has no items, or whose slider has nothing to set (a fan without
+  presets), now hides itself unless the entity is offline. My call; easy to reverse.
+Gaps, not fixed:
+- Param lists wait on Ido (PRD 13), so the device group takes its devices through a slot.
+- In a variant, "relative time" reads "now" and templates do not see made-up states.
+- The colour light's White and Colour sub-buttons show their gradients while the light is off.
+- Whether these cards ship with the library is Ido's call (section 5).

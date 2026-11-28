@@ -106,6 +106,21 @@ describe("controls", () => {
     expect(formatValue(model, 21, "en")).toBe("21.0 °C");
     expect(formatValue({ ...model, step: 1, unit: "%" }, 21, "en")).toBe("21%");
   });
+
+  it("spaces the unit as Home Assistant does", () => {
+    const model = { value: 0, min: 0, max: 1, step: 0.5, unit: "°C" };
+    expect(formatValue(model, 21.5, "en")).toBe("21.5 °C");
+    expect(formatValue({ ...model, unit: "°" }, 21.5, "en")).toBe("21.5°");
+    expect(formatValue({ ...model, step: 1, unit: "%" }, 21, "de")).toBe("21 %");
+    expect(formatValue({ ...model, step: 10, unit: "K" }, 2700, "en")).toBe("2700 K");
+  });
+
+  it("shows a fan's speed in whole percent, whatever its step", () => {
+    const fan = sliderModel(
+      entity("fan.a", "on", { percentage: 66.66, percentage_step: 33.33, supported_features: 1 }),
+    )!;
+    expect(formatValue(fan, fan.value, "en")).toBe("67%");
+  });
 });
 
 describe("slider options", () => {

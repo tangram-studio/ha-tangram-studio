@@ -1,0 +1,28 @@
+# A person: their picture, and where they are.
+tangram: std_person
+level: card
+params:
+  person: { type: entity, domain: person, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: person }
+  name: { $param: name }
+  picture: true
+  tap_action: { action: more-info }
+variants:
+  Home:
+    params: { person: person.demo_alex, name: Alex }
+    states:
+      person.demo_alex: { state: home }
+  Away:
+    params: { person: person.demo_alex, name: Alex }
+    states:
+      person.demo_alex: { state: not_home }
+  In a zone:
+    params: { person: person.demo_alex, name: Alex }
+    states:
+      person.demo_alex: { state: Work }
+  Unknown:
+    params: { person: person.demo_alex, name: Alex }
+    states: { person.demo_alex: unknown }

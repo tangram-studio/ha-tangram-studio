@@ -1,0 +1,42 @@
+# A light with its white and colour as sliders of their own, in sub-buttons.
+tangram: std_colour_light
+level: card
+params:
+  light: { type: entity, domain: light, required: true }
+  name: { type: string }
+render:
+  type: tangram
+  tangram: std_light
+  params: { light: { $param: light }, name: { $param: name } }
+  slots:
+    extra:
+      - type: sub_button
+        entity: { $param: light }
+        icon: mdi:thermometer
+        name: White
+        slider: { control: color_temp, activation: tap }
+      - type: sub_button
+        entity: { $param: light }
+        icon: mdi:palette
+        name: Colour
+        slider: { control: hue, activation: tap, saturation: 100 }
+variants:
+  Colour:
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes: { brightness: 180, color_mode: hs, hs_color: [200, 80], rgb_color: [51, 187, 255], min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [hs, color_temp] }
+  White:
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes: { brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [hs, color_temp] }
+  "Off":
+    params: { light: light.demo_lamp, name: Lamp }
+    states:
+      light.demo_lamp: { state: "off", attributes: { min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [hs, color_temp] } }
+  Unavailable:
+    params: { light: light.demo_lamp, name: Lamp }
+    states: { light.demo_lamp: unavailable }

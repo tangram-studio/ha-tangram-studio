@@ -1,0 +1,44 @@
+# A cover: swipe to set the position, buttons for whatever else it can do (tilt too). A cover
+# without a position, such as a garage door, gets the buttons alone.
+tangram: std_cover
+level: card
+params:
+  cover: { type: entity, domain: cover, required: true }
+  name: { type: string }
+  commands: { type: commands, default: { position: bottom } }
+render:
+  type: button
+  entity: { $param: cover }
+  name: { $param: name }
+  subtitle: [state, { attribute: current_position }]
+  slider: { activation: swipe, step: 5, show_value: always }
+  commands: { $param: commands }
+  tap_action: { action: none }
+  icon_tap_action: { action: more-info }
+variants:
+  Half open:
+    params: { cover: cover.demo_blind, name: Blind }
+    states:
+      cover.demo_blind: { state: open, attributes: { current_position: 50, supported_features: 15, device_class: blind } }
+  Closed:
+    params: { cover: cover.demo_blind, name: Blind }
+    states:
+      cover.demo_blind: { state: closed, attributes: { current_position: 0, supported_features: 15, device_class: blind } }
+  Opening:
+    params: { cover: cover.demo_blind, name: Blind }
+    states:
+      cover.demo_blind: { state: opening, attributes: { current_position: 30, supported_features: 15, device_class: blind } }
+  With tilt:
+    params: { cover: cover.demo_blind, name: Venetian blind }
+    states:
+      cover.demo_blind: { state: open, attributes: { current_position: 100, current_tilt_position: 40, supported_features: 255, device_class: blind } }
+  Buttons only:
+    params: { cover: cover.demo_garage, name: Garage door }
+    states:
+      cover.demo_garage: { state: closed, attributes: { supported_features: 3, device_class: garage } }
+  Unavailable:
+    params: { cover: cover.demo_blind, name: Blind }
+    states: { cover.demo_blind: unavailable }
+  Missing:
+    params: { cover: cover.demo_blind, name: Blind }
+    states: { cover.demo_blind: missing }

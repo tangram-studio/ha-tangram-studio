@@ -1,0 +1,23 @@
+# A select (select or input_select): the card opens a menu of the options.
+tangram: std_select
+level: card
+params:
+  select: { type: entity, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: select }
+  name: { $param: name }
+  menu: {}
+variants:
+  Chosen:
+    params: { select: input_select.demo_program, name: Program }
+    states:
+      input_select.demo_program: { state: Cotton, attributes: { options: [Cotton, Synthetics, Wool, Quick wash] } }
+  Long options:
+    params: { select: select.demo_speed, name: Speed }
+    states:
+      select.demo_speed: { state: an option with a very long name indeed, attributes: { options: [slow, an option with a very long name indeed, fast] } }
+  Unavailable:
+    params: { select: input_select.demo_program, name: Program }
+    states: { input_select.demo_program: unavailable }

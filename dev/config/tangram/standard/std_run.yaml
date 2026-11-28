@@ -1,0 +1,39 @@
+# Something to run once (scene, script or button): tap to run it; it says when it last ran.
+tangram: std_run
+level: card
+params:
+  target: { type: entity, required: true }
+  name: { type: string }
+  icon: { type: icon }
+render:
+  type: button
+  entity: { $param: target }
+  name: { $param: name }
+  icon: { $param: icon }
+  subtitle: { last_changed: true, format: relative }
+  tint: true
+  tap_action: { action: toggle }
+  icon_tap_action: { action: more-info }
+  when:
+    - if: { condition: not, conditions: [{ condition: available }] }
+      set: { subtitle: state }
+variants:
+  Scene:
+    params: { target: scene.demo_movie, name: Movie night, icon: mdi:movie-open }
+    states:
+      scene.demo_movie: { state: "2026-11-27T20:00:00+00:00" }
+  Script:
+    params: { target: script.demo_goodnight, name: Good night }
+    states:
+      script.demo_goodnight: { state: "off", attributes: { icon: mdi:weather-night } }
+  Script running:
+    params: { target: script.demo_goodnight, name: Good night }
+    states:
+      script.demo_goodnight: { state: "on", attributes: { icon: mdi:weather-night } }
+  Button:
+    params: { target: button.demo_restart, name: Restart router, icon: mdi:restart }
+    states:
+      button.demo_restart: { state: unknown }
+  Unavailable:
+    params: { target: scene.demo_movie, name: Movie night, icon: mdi:movie-open }
+    states: { scene.demo_movie: unavailable }

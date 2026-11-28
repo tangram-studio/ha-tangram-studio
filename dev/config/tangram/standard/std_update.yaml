@@ -1,0 +1,43 @@
+# An update: which version is installed and which is out; a button to install it.
+tangram: std_update
+level: card
+params:
+  update: { type: entity, domain: update, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: update }
+  name: { $param: name }
+  subtitle: [state, { attribute: latest_version }]
+  tap_action: { action: more-info }
+  when:
+    - if: { condition: numeric_state, attribute: update_percentage, above: -1 }
+      set:
+        subtitle: [{ text: Installing }, { attribute: update_percentage, suffix: "%" }]
+        sub_buttons: []
+  sub_buttons:
+    - type: sub_button
+      icon: mdi:download
+      name: Install
+      visibility: [{ condition: state, entity: { $param: update }, state: "on" }]
+      tap_action:
+        action: perform-action
+        perform_action: update.install
+        target: { entity_id: { $param: update } }
+        confirmation: true
+variants:
+  Available:
+    params: { update: update.demo_firmware, name: Router firmware }
+    states:
+      update.demo_firmware: { state: "on", attributes: { installed_version: "1.0.4", latest_version: "1.1.0", supported_features: 1 } }
+  Installing:
+    params: { update: update.demo_firmware, name: Router firmware }
+    states:
+      update.demo_firmware: { state: "on", attributes: { installed_version: "1.0.4", latest_version: "1.1.0", in_progress: true, update_percentage: 40, supported_features: 5 } }
+  Up to date:
+    params: { update: update.demo_firmware, name: Router firmware }
+    states:
+      update.demo_firmware: { state: "off", attributes: { installed_version: "1.1.0", latest_version: "1.1.0", supported_features: 1 } }
+  Unavailable:
+    params: { update: update.demo_firmware, name: Router firmware }
+    states: { update.demo_firmware: unavailable }
