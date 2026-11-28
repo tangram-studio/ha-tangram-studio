@@ -79,9 +79,11 @@ export const ui = css`
   button.icon ha-icon {
     --mdc-icon-size: 18px;
   }
+  /* The colour is in the border and fill; the text keeps the text colour, to stay legible. */
   button[aria-pressed="true"] {
     border-color: var(--primary-color);
-    color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+    font-weight: 600;
   }
   :focus-visible {
     outline: 2px solid var(--primary-color);

@@ -1,5 +1,6 @@
 import { LitElement, css, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
+import { concerns, watchedBy } from "../ha/watch";
 import type { Node } from "../schema/check";
 import { Dynamics } from "./dynamic";
 
@@ -20,6 +21,14 @@ export abstract class Part<Config> extends LitElement {
     return true;
   }
   private readonly dynamics = new Dynamics(this);
+
+  /** A new `hass` alone redraws only when something this part reads changed (`ha/watch.ts`). */
+  protected override shouldUpdate(changed: PropertyValues): boolean {
+    if (changed.size !== 1 || !changed.has("hass")) return true;
+    const before = changed.get("hass") as Hass | undefined;
+    if (!before || !this.hass) return true;
+    return concerns(before, this.hass, watchedBy(this.config));
+  }
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);

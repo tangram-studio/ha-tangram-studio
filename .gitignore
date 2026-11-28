@@ -15,3 +15,7 @@ dev/config/*
 !dev/config/configuration.yaml
 !dev/config/dashboards/
 !dev/config/tangram/
+
+# Screenshot check output (dev/screens.mjs); the baselines are kept
+dev/screens/**/*.new.png
+dev/screens/**/*.diff.png

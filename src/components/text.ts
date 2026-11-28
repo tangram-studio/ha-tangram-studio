@@ -84,7 +84,9 @@ export class TangramLine extends Part<TextLineConfig> {
     const over = track ? Math.ceil(track.scrollWidth - this.clientWidth) : 0;
     this.toggleAttribute("scrolling", over > 1);
     if (over <= 1) return;
-    this.style.setProperty("--tgs-shift", `${-over}px`);
+    // Right to left, the text runs out on the left, so it moves the other way.
+    const rtl = getComputedStyle(this).direction === "rtl";
+    this.style.setProperty("--tgs-shift", `${rtl ? over : -over}px`);
     // About 40 pixels a second while it moves, with a pause at each end.
     this.style.setProperty("--tgs-scroll-time", `${Math.max(4, over / 15).toFixed(1)}s`);
   }
@@ -95,19 +97,21 @@ export class TangramLine extends Part<TextLineConfig> {
     if (!this.hass || !this.now) return nothing;
     const line = items(this.now.line);
     // A missing entity is said once, however many items read from it.
-    let text = line
+    let parts = line
       .map((item) => this.text(item))
-      .filter((part, at, parts) => part && (part !== NOT_FOUND || parts.indexOf(part) === at))
-      .join(" · ");
+      .filter((part, at, all) => part && (part !== NOT_FOUND || all.indexOf(part) === at));
     // An entity without a value says so, rather than leaving a line that reads from it empty.
     const own = this.now.entity ? this.hass.states[this.now.entity] : undefined;
-    if (!text && own && OFFLINE.has(own.state) && line.some(readsOwnState))
-      text = this.hass.formatEntityState(own);
+    if (!parts.length && own && OFFLINE.has(own.state) && line.some(readsOwnState))
+      parts = [this.hass.formatEntityState(own)];
+    const text = parts.join(" · ");
+    // Each item keeps its own direction, so "21.5 °C" reads the same in a right-to-left language.
+    const content = parts.map((part, at) => html`${at ? " · " : ""}<bdi>${part}</bdi>`);
     const scroll =
       this.now.scroll === true && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     return scroll
-      ? html`<span class="track" title=${text}>${text}</span>`
-      : html`<span title=${text}>${text}</span>`;
+      ? html`<span class="track" title=${text}>${content}</span>`
+      : html`<span title=${text}>${content}</span>`;
   }
 
   override updated(): void {

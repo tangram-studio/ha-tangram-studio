@@ -21,6 +21,7 @@ npm run build        # or: npm run watch
 npm run hass         # development Home Assistant on 127.0.0.1:8123 only (config in dev/config/)
 
 npm run lint && npm run typecheck && npm test
+node dev/screens.mjs # screenshot check against dev/screens/ (needs the dev instance running)
 .venv/bin/ruff check . && .venv/bin/pytest
 ```
 
