@@ -255,6 +255,19 @@ class ConditionsEditor extends FormElement {
         return entity;
       case "template":
         return field("template", { template: {} }, undefined, "Holds when it gives true");
+      case "width":
+        return html`${field(
+          "above",
+          { number: { mode: "box", min: 0, unit_of_measurement: "px" } },
+          { type: "number" },
+          "Holds while the card is wider than this",
+        )}
+        ${field(
+          "below",
+          { number: { mode: "box", min: 0, unit_of_measurement: "px" } },
+          { type: "number" },
+          "Holds while the card is narrower than this",
+        )}`;
       case "screen":
         return field("media_query", {
           select: { mode: "dropdown", custom_value: true, options: SCREENS },

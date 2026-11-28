@@ -351,3 +351,289 @@ it("finds a renamed tangram by its old name, and cycles through it", () => {
   const result = resolveInstance({ tangram: "a" }, loop);
   expect(!result.ok && result.errors[0]).toContain("cycle");
 });
+
+describe("list parameters and $each", () => {
+  const socket = {
+    tangram: "socket",
+    level: "card",
+    params: {
+      name: { type: "string" },
+      gangs: {
+        type: "list",
+        min: 1,
+        max: 4,
+        of: {
+          switch: { type: "entity", domain: "switch", required: true },
+          icon: { type: "icon", default: "mdi:power-socket" },
+        },
+      },
+    },
+    render: {
+      type: "button",
+      name: { $param: "name" },
+      sub_buttons: [
+        { type: "sub_button", icon: "mdi:lock" },
+        {
+          $each: "gangs",
+          as: "gang",
+          render: {
+            type: "sub_button",
+            entity: { $item: "gang.switch" },
+            icon: { $item: "gang.icon" },
+          },
+        },
+      ],
+    },
+  };
+  const valid = {
+    ...socket,
+    render: {
+      ...socket.render,
+      sub_buttons: [
+        { type: "sub_button", icon: "mdi:lock" },
+        {
+          $each: "gangs",
+          as: "gang",
+          render: {
+            type: "sub_button",
+            entity: { $item: "gang.switch" },
+            icon: { $item: "gang.icon" },
+            content: { text: "gang" },
+            width: { $index: "gang" },
+          },
+        },
+      ],
+    },
+  };
+  const use = (gangs: unknown) => ({ tangram: "socket", params: { name: "S", gangs } });
+
+  it("repeats a part once per item, with fields, defaults and positions", () => {
+    const got = config(
+      use([{ switch: "switch.a" }, { switch: "switch.b", icon: "mdi:fan" }]),
+      tangrams(valid),
+    ) as { sub_buttons: unknown[] };
+    expect(got.sub_buttons).toEqual([
+      { type: "sub_button", icon: "mdi:lock" },
+      {
+        type: "sub_button",
+        entity: "switch.a",
+        icon: "mdi:power-socket",
+        content: { text: "gang" },
+        width: 1,
+      },
+      {
+        type: "sub_button",
+        entity: "switch.b",
+        icon: "mdi:fan",
+        content: { text: "gang" },
+        width: 2,
+      },
+    ]);
+  });
+
+  it("says which item is wrong, and checks the length", () => {
+    const registry = tangrams(valid);
+    expect(errors(use([{ switch: "light.a" }]), registry)).toContain(
+      'parameter "gangs 1.switch" must be a switch entity',
+    );
+    expect(errors(use([{ icon: "mdi:x" }]), registry)).toContain(
+      'parameter "gangs 1" needs "switch"',
+    );
+    expect(errors(use([{ switch: "switch.a", colour: "red" }]), registry)).toContain(
+      'parameter "gangs 1" has no field "colour"',
+    );
+    expect(errors(use([]), registry)).toContain('parameter "gangs" needs at least 1, got 0');
+    expect(errors(use("switch.a"), registry)).toContain('parameter "gangs" must be a list');
+  });
+
+  it("takes a plain list of values, and nothing for an empty one", () => {
+    const lights = {
+      tangram: "lights",
+      level: "card",
+      params: { lights: { type: "list", of: { type: "entity", domain: "light" } } },
+      render: {
+        type: "list",
+        rows: [
+          { $each: "lights", as: "light", render: { type: "row", entity: { $item: "light" } } },
+        ],
+      },
+    };
+    const registry = tangrams(lights);
+    expect(
+      config({ tangram: "lights", params: { lights: ["light.a", "light.b"] } }, registry),
+    ).toEqual({
+      type: "list",
+      rows: [
+        { type: "row", entity: "light.a" },
+        { type: "row", entity: "light.b" },
+      ],
+    });
+    expect(config({ tangram: "lights", params: { lights: [] } }, registry)).toEqual({
+      type: "list",
+      rows: [],
+    });
+    expect(errors({ tangram: "lights", params: { lights: ["switch.a"] } }, registry)).toContain(
+      'parameter "lights 1" must be a light entity',
+    );
+  });
+
+  it("nests, over a list inside an outer item, and passes items to nested tangrams", () => {
+    const rooms = {
+      tangram: "rooms",
+      level: "section",
+      params: {
+        rooms: {
+          type: "list",
+          of: {
+            name: { type: "string", required: true },
+            lights: { type: "list", of: { type: "entity", domain: "light" } },
+          },
+        },
+      },
+      render: {
+        type: "section",
+        cards: [
+          {
+            $each: "rooms",
+            as: "room",
+            render: {
+              type: "list",
+              title: { text: { $item: "room.name" } },
+              rows: [
+                {
+                  $each: { $item: "room.lights" },
+                  as: "light",
+                  render: {
+                    type: "tangram",
+                    tangram: "one_row",
+                    params: { light: { $item: "light" }, at: { $index: "light" } },
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    };
+    const oneRow = {
+      tangram: "one_row",
+      level: "primitive",
+      params: { light: { type: "entity" }, at: { type: "number" } },
+      render: { type: "row", entity: { $param: "light" }, name: "Row" },
+    };
+    const got = config(
+      {
+        tangram: "rooms",
+        params: { rooms: [{ name: "Den", lights: ["light.a", "light.b"] }, { name: "Hall" }] },
+      },
+      tangrams(rooms, oneRow),
+    );
+    expect(got).toEqual({
+      type: "section",
+      cards: [
+        {
+          type: "list",
+          title: { text: "Den" },
+          rows: [
+            { type: "row", entity: "light.a", name: "Row" },
+            { type: "row", entity: "light.b", name: "Row" },
+          ],
+        },
+        { type: "list", title: { text: "Hall" }, rows: [] },
+      ],
+    });
+  });
+
+  it("rejects $each in the wrong places, and names that are not loops", () => {
+    const broken = (render: unknown) =>
+      tangrams({ ...valid, render: { type: "button", sub_buttons: [render] } });
+    const each = (extra: object) => ({ $each: "gangs", render: { type: "sub_button" }, ...extra });
+    expect(errors(use([{ switch: "switch.a" }]), broken(each({ by: 1 })))).toContain(
+      "$each takes only as and render, not by",
+    );
+    expect(errors(use([{ switch: "switch.a" }]), broken({ $each: "name", render: {} }))).toContain(
+      'parameter "name" is not a list',
+    );
+    expect(errors(use([{ switch: "switch.a" }]), broken({ $each: "nope", render: {} }))).toContain(
+      'parameter "nope" is not declared',
+    );
+    expect(
+      errors(
+        use([{ switch: "switch.a" }]),
+        broken(each({ render: { type: "sub_button", icon: { $item: "other" } } })),
+      ),
+    ).toContain('no $each is called "other"');
+    expect(
+      errors(
+        use([{ switch: "switch.a" }]),
+        tangrams({ ...valid, render: { type: "button", slider: { $each: "gangs", render: {} } } }),
+      ),
+    ).toContain("$each repeats items of a list, so it stands in one");
+    // Without `as`, the items go by the parameter's name.
+    const plain = tangrams({
+      ...valid,
+      render: {
+        type: "button",
+        sub_buttons: [
+          { $each: "gangs", render: { type: "sub_button", entity: { $item: "gangs.switch" } } },
+        ],
+      },
+    });
+    expect(config(use([{ switch: "switch.a" }]), plain)).toMatchObject({
+      sub_buttons: [{ entity: "switch.a" }],
+    });
+  });
+
+  it("checks list parameters in the definition", () => {
+    const bad = tangrams({
+      ...valid,
+      params: { gangs: { type: "list", of: { type: { type: "string" } } } },
+    });
+    expect(errors(use([]), bad)).toContain("a field cannot be called type");
+  });
+});
+
+describe("$if", () => {
+  const pair = tangrams({
+    tangram: "pair",
+    level: "card",
+    params: {
+      left: { type: "entity", required: true },
+      right: { type: "entity" },
+      extra: { type: "list", of: { type: "string" } },
+    },
+    render: {
+      type: "button",
+      sub_buttons: [
+        { type: "sub_button", entity: { $param: "left" } },
+        { $if: "right", render: { type: "sub_button", entity: { $param: "right" } } },
+        { $if: "extra", render: { type: "sub_button", icon: "mdi:plus" } },
+      ],
+      icon: { $if: "right", render: "mdi:power-socket-uk" },
+    },
+  });
+  const run = (params: object) =>
+    config({ tangram: "pair", params }, pair) as Record<string, unknown>;
+
+  it("draws the part only while the parameter is given (a list: has items)", () => {
+    const one = run({ left: "switch.a" });
+    expect(one.sub_buttons).toEqual([{ type: "sub_button", entity: "switch.a" }]);
+    expect("icon" in one).toBe(false);
+    const both = run({ left: "switch.a", right: "switch.b", extra: [] });
+    expect((both.sub_buttons as unknown[]).length).toBe(2);
+    expect(both.icon).toBe("mdi:power-socket-uk");
+    expect((run({ left: "switch.a", extra: ["x"] }).sub_buttons as unknown[]).length).toBe(2);
+  });
+
+  it("names an undeclared parameter and anything beside render", () => {
+    const bad = (part: object) =>
+      errors(
+        { tangram: "t", params: {} },
+        tangrams({ tangram: "t", level: "card", render: { type: "button", sub_buttons: [part] } }),
+      );
+    expect(bad({ $if: "nope", render: { type: "sub_button" } })).toMatch(
+      /\$if: parameter "nope" is not declared/,
+    );
+    expect(bad({ $if: "nope", render: {}, as: "x" })).toMatch(/\$if takes only render, not as/);
+  });
+});

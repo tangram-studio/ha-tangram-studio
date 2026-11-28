@@ -15,7 +15,14 @@ import {
 } from "../schema/components";
 import { conditionsSchema } from "../schema/conditions";
 import { checkComponent, isTemplate, normalize } from "../schema/check";
-import { definitionSchema, instanceSchema, type Definition, type Param } from "../schema/tangram";
+import {
+  definitionSchema,
+  hasFields,
+  instanceSchema,
+  type Definition,
+  type ListParam,
+  type Param,
+} from "../schema/tangram";
 
 export interface RegistryEntry {
   /** Where it is defined, for people: a file, or the Studio. */
@@ -55,6 +62,8 @@ interface Scope {
   slots: Record<string, unknown[]>;
   definition?: Definition;
   stack: string[];
+  /** The items of the `$each` loops this part is inside, by the name each gives them. */
+  items?: Record<string, { value: unknown; index: number }>;
 }
 
 const BLOCKS = {
@@ -74,7 +83,11 @@ const isNode = (value: unknown): value is Node =>
 const own = (object: object, key: string): boolean => Object.hasOwn(object, key);
 
 /** The name in `{ $param: name }` or `{ $slot: name }`, or undefined for any other mapping. */
-function reference(node: Node, kind: "$param" | "$slot", where: string): string | undefined {
+function reference(
+  node: Node,
+  kind: "$param" | "$slot" | "$item" | "$index",
+  where: string,
+): string | undefined {
   if (!own(node, kind)) return undefined;
   const name = node[kind];
   if (Object.keys(node).length !== 1 || typeof name !== "string") {
@@ -88,7 +101,7 @@ const withoutTemplates = (value: unknown): unknown =>
     ? Object.fromEntries(Object.entries(value).filter(([, child]) => !isTemplate(child)))
     : value;
 
-function checkParam(param: Param, value: unknown): string | undefined {
+function checkParam(param: Exclude<Param, ListParam>, value: unknown): string | undefined {
   if (isTemplate(value) && COMPUTABLE.includes(param.type)) return undefined;
   const text = typeof value === "string";
   switch (param.type) {
@@ -138,6 +151,73 @@ function checkParam(param: Param, value: unknown): string | undefined {
   }
 }
 
+/**
+ * A list parameter's value with each item's defaults filled in, or the problems with it. Items are
+ * counted from 1, as people count them.
+ */
+function bindList(
+  param: ListParam,
+  value: unknown,
+  name: string,
+): { value: unknown; errors: string[] } {
+  if (!Array.isArray(value)) return { value, errors: [`parameter "${name}" must be a list`] };
+  const errors: string[] = [];
+  if (param.min !== undefined && value.length < param.min) {
+    errors.push(`parameter "${name}" needs at least ${param.min}, got ${value.length}`);
+  }
+  if (param.max !== undefined && value.length > param.max) {
+    errors.push(`parameter "${name}" takes at most ${param.max}, got ${value.length}`);
+  }
+  const items = value.map((item, index) => {
+    const at = `${name} ${index + 1}`;
+    if (!hasFields(param.of)) {
+      const bound = bindValue(param.of, item, at);
+      errors.push(...bound.errors);
+      return bound.value;
+    }
+    if (!isNode(item)) {
+      errors.push(`parameter "${at}" must be a mapping of ${Object.keys(param.of).join(", ")}`);
+      return item;
+    }
+    const fields = param.of;
+    for (const key of Object.keys(item)) {
+      if (!own(fields, key)) {
+        errors.push(
+          `parameter "${at}" has no field "${key}" (fields: ${Object.keys(fields).join(", ")})`,
+        );
+      }
+    }
+    const out: Node = {};
+    for (const [key, field] of Object.entries(fields)) {
+      const given = own(item, key) && item[key] != null ? item[key] : field.default;
+      if (given === undefined) {
+        if (field.required) errors.push(`parameter "${at}" needs "${key}"`);
+        continue;
+      }
+      const bound = bindValue(field, given, `${at}.${key}`);
+      errors.push(...bound.errors);
+      out[key] = bound.value;
+    }
+    return out;
+  });
+  return { value: items, errors };
+}
+
+/** One parameter's value, checked, with a block laid over its default. */
+function bindValue(
+  param: Param,
+  value: unknown,
+  name: string,
+): { value: unknown; errors: string[] } {
+  if (param.type === "list") return bindList(param, value, name);
+  const isBlock = own(BLOCKS, param.type);
+  const problem = isBlock && value === param.default ? undefined : checkParam(param, value);
+  return {
+    value: isBlock && isNode(value) ? { ...(param.default as Node | undefined), ...value } : value,
+    errors: problem ? [`parameter "${name}" ${problem}`] : [],
+  };
+}
+
 function bindParams(definition: Definition, given: Node, where: string): Node {
   const declared = definition.params ?? {};
   const errors: string[] = [];
@@ -154,11 +234,9 @@ function bindParams(definition: Definition, given: Node, where: string): Node {
       if (param.required) errors.push(`${where}: parameter "${name}" is required`);
       continue;
     }
-    const isBlock = own(BLOCKS, param.type);
-    const problem = isBlock && value === param.default ? undefined : checkParam(param, value);
-    if (problem) errors.push(`${where}: parameter "${name}" ${problem}`);
-    bound[name] =
-      isBlock && isNode(value) ? { ...(param.default as Node | undefined), ...value } : value;
+    const result = bindValue(param, value, name);
+    errors.push(...result.errors.map((error) => `${where}: ${error}`));
+    bound[name] = result.value;
   }
   if (errors.length) throw new ResolveError(errors);
   return bound;
@@ -213,6 +291,11 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     return value.flatMap((item, index) => {
       const slot = isNode(item) ? reference(item, "$slot", `${scope.where}: ${at}`) : undefined;
       if (slot !== undefined) return slotItems(slot, scope, at);
+      if (isNode(item) && own(item, "$each")) return each(item, scope, tangrams, `${at}.${index}`);
+      if (isNode(item) && own(item, "$if")) {
+        const part = given(item, scope, tangrams, `${at}.${index}`);
+        return part === undefined ? [] : [part];
+      }
       const expanded = expand(item, scope, tangrams, `${at}.${index}`);
       return expanded === undefined ? [] : [expanded];
     });
@@ -226,6 +309,16 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     }
     return scope.params[param];
   }
+  if (own(value, "$each")) {
+    throw new ResolveError([
+      `${scope.where}: ${at}: $each repeats items of a list, so it stands in one`,
+    ]);
+  }
+  if (own(value, "$if")) return given(value, scope, tangrams, at);
+  const item = reference(value, "$item", `${scope.where}: ${at}`);
+  if (item !== undefined) return itemValue(item, scope, at);
+  const index = reference(value, "$index", `${scope.where}: ${at}`);
+  if (index !== undefined) return loop(index, scope, at).index + 1;
   const slot = reference(value, "$slot", `${scope.where}: ${at}`);
   if (slot !== undefined) {
     const items = slotItems(slot, scope, at);
@@ -241,6 +334,92 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     if (expanded !== undefined) result[key] = expanded;
   }
   return result.type === "tangram" ? resolveNested(result, scope, tangrams, at) : result;
+}
+
+/**
+ * `{ $if: name, render: part }`: the part while the parameter is given (a list: has items), and
+ * nothing otherwise, so a part of an optional parameter goes away with it.
+ */
+function given(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown {
+  const where = `${scope.where}: ${at}`;
+  const extra = Object.keys(node).filter((key) => key !== "$if" && key !== "render");
+  if (extra.length)
+    throw new ResolveError([`${where}: $if takes only render, not ${extra.join(", ")}`]);
+  if (!own(node, "render")) throw new ResolveError([`${where}: $if needs a render`]);
+  const name = node.$if;
+  if (typeof name !== "string" || !own(scope.definition?.params ?? {}, name)) {
+    throw new ResolveError([`${where}: $if: parameter "${String(name)}" is not declared`]);
+  }
+  const value = scope.params[name];
+  if (value === undefined || (Array.isArray(value) && value.length === 0)) return undefined;
+  return expand(node.render, scope, tangrams, at);
+}
+
+const EACH_KEYS = new Set(["$each", "as", "render"]);
+
+/**
+ * `{ $each: list, as: name, render: part }`: the part once for each item of the list, where
+ * `{ $item: name }` (or `name.field`) is the item and `{ $index: name }` its place, from 1. The list
+ * is a list parameter's name, or `{ $item: ... }` for a list inside an outer loop's item.
+ */
+function each(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown[] {
+  const where = `${scope.where}: ${at}`;
+  const extra = Object.keys(node).filter((key) => !EACH_KEYS.has(key));
+  if (extra.length) {
+    throw new ResolveError([`${where}: $each takes only as and render, not ${extra.join(", ")}`]);
+  }
+  if (!own(node, "render")) throw new ResolveError([`${where}: $each needs a render`]);
+  const source = node.$each;
+  let list: unknown;
+  let name: string;
+  if (typeof source === "string") {
+    const param = scope.definition?.params?.[source];
+    if (!param || !own(scope.definition?.params ?? {}, source)) {
+      throw new ResolveError([`${where}: $each: parameter "${source}" is not declared`]);
+    }
+    if (param.type !== "list") {
+      throw new ResolveError([`${where}: $each: parameter "${source}" is not a list`]);
+    }
+    list = scope.params[source] ?? [];
+    name = source;
+  } else if (isNode(source) && own(source, "$item")) {
+    const path = reference(source, "$item", where)!;
+    list = itemValue(path, scope, at) ?? [];
+    name = path.split(".").at(-1)!;
+  } else {
+    throw new ResolveError([`${where}: $each takes a list parameter's name, or { $item: ... }`]);
+  }
+  if (!Array.isArray(list)) throw new ResolveError([`${where}: $each: ${name} is not a list`]);
+  const as = node.as ?? name;
+  if (typeof as !== "string" || !/^[a-z][a-z0-9_]*$/.test(as)) {
+    throw new ResolveError([`${where}: $each: as must be a lower-case name`]);
+  }
+  return list.flatMap((value, index) => {
+    const inner: Scope = { ...scope, items: { ...scope.items, [as]: { value, index } } };
+    const expanded = expand(node.render, inner, tangrams, `${at}.${index}`);
+    if (expanded === undefined) return [];
+    return Array.isArray(expanded) ? expanded : [expanded];
+  });
+}
+
+/** The loop called `name` that this part is inside. */
+function loop(name: string, scope: Scope, at: string): { value: unknown; index: number } {
+  const found = scope.items && own(scope.items, name) ? scope.items[name] : undefined;
+  if (!found) {
+    const known = Object.keys(scope.items ?? {}).join(", ") || "none here";
+    throw new ResolveError([`${scope.where}: ${at}: no $each is called "${name}" (${known})`]);
+  }
+  return found;
+}
+
+/** `name` or `name.field.field`: an item of a loop, or a field of one. */
+function itemValue(path: string, scope: Scope, at: string): unknown {
+  const [name, ...fields] = path.split(".");
+  let value = loop(name!, scope, at).value;
+  for (const field of fields) {
+    value = isNode(value) && own(value, field) ? value[field] : undefined;
+  }
+  return value;
 }
 
 function slotItems(name: string, scope: Scope, at: string): unknown[] {

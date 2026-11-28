@@ -1,11 +1,13 @@
-# A double socket with a child lock. While locked, its buttons need a double tap.
+# A double socket with a child lock. While locked, its buttons need a double tap. Without `right`,
+# a single socket. The icon is amber while an outlet is on, blue while only the lock is on, grey
+# otherwise; at half width, the buttons go below the name.
 tangram: socket
 level: card
 params:
   name: { type: string, required: true }
   lock: { type: entity, required: true }
   left: { type: entity, required: true }
-  right: { type: entity, required: true }
+  right: { type: entity, description: Left out for a single socket. }
   status:
     type: line
     default: [{ last_changed: true, format: time_or_date, prefix: "Since " }]
@@ -21,15 +23,21 @@ render:
   hold_action: { action: none }
   icon_tap_action: { action: more-info }
   when:
+    - if: { condition: state, entity: { $param: lock }, state: "on" }
+      set: { color: blue }
     - if:
         condition: or
         conditions:
           - { condition: state, entity: { $param: left }, state: "on" }
-          - { condition: state, entity: { $param: right }, state: "on" }
+          - $if: right
+            render: { condition: state, entity: { $param: right }, state: "on" }
       set: { color: amber }
+    - if: { condition: width, below: 275 }
+      set: { sub_buttons_position: bottom }
   sub_buttons:
     - { type: tangram, tangram: guarded_toggle, params: { switch: { $param: left }, lock: { $param: lock } } }
-    - { type: tangram, tangram: guarded_toggle, params: { switch: { $param: right }, lock: { $param: lock } } }
+    - $if: right
+      render: { type: tangram, tangram: guarded_toggle, params: { switch: { $param: right }, lock: { $param: lock } } }
     - type: sub_button
       entity: { $param: lock }
       icon: mdi:lock
@@ -75,3 +83,16 @@ variants:
       switch.demo_lock: { state: "off" }
       switch.demo_left: { state: "on" }
       switch.demo_right: { state: "on" }
+  Single:
+    description: Without right, one outlet.
+    params: { name: Kettle, lock: switch.demo_lock, left: switch.demo_left }
+    states:
+      switch.demo_lock: { state: "off" }
+      switch.demo_left: { state: "on" }
+  Locked, all off:
+    description: Blue, so the lock shows from across the room.
+    params: { name: Socket, lock: switch.demo_lock, left: switch.demo_left, right: switch.demo_right }
+    states:
+      switch.demo_lock: { state: "on" }
+      switch.demo_left: { state: "off" }
+      switch.demo_right: { state: "off" }

@@ -154,7 +154,9 @@ render:
 - **Parameter types, first set:** `string`, `number` (min/max/step), `boolean`, `entity` (with
   optional domain filter), `icon`, `color`, `action` (HA action config), `template` (Jinja),
   `enum`, `line` (text line), `conditions`, and the blocks `style`, `slider`, `menu` and `stepper`
-  (4.3); `list` and `object` are not built. A `{ template: ... }` may be given for a plain value. *Proposed; it grows with the components.*
+  (4.3), and `list` (items of one type or of a few fields, `min`, `max`), repeated in the render
+  with `$each`, `$item` and `$index` in the same single pass (decided 2026-11-28); `object` is not
+  built. A `{ template: ... }` may be given for a plain value. *Proposed; it grows with the components.*
 
 ### 4.3 Instances on dashboards
 
@@ -357,6 +359,10 @@ making one from a component, a copy or YAML; and the editor:
   resolved against the draft. Places that work now and would not any more are listed first.
 - **From a dashboard:** the editor of a Tangram button offers *Make this a tangram* (the card becomes
   its first use), and the editor of a Tangram card links to the Studio.
+- **Per width (decided 2026-11-28):** the preview's Half, Section and Wide stand for ranges of card
+  widths, split half way between them. With "Only at this width" on, an option changed in the
+  inspector becomes a `when` entry with a `width` condition for that range; the card measures its
+  own width (`ResizeObserver`), not the screen's, and redraws only when an answer changes.
 
 Form elements and other cards come from HA's dashboards, which may not be loaded when the Studio is
 opened first. HA has no public way to ask for them, so the Studio uses its panel loader

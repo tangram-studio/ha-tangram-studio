@@ -167,3 +167,30 @@ describe("location", () => {
     expect(where({ user_id: "someone else" }, { locations: ["home"] })).toBe(false);
   });
 });
+
+describe("width", () => {
+  const at = (condition: unknown, width: number | undefined): boolean =>
+    holds(conditionSchema.parse(condition) as Condition, {
+      hass,
+      template: () => undefined,
+      screen: () => false,
+      width: () => width,
+    });
+
+  it("reads the card's width, both ends left out", () => {
+    expect(at({ condition: "width", below: 250 }, 180)).toBe(true);
+    expect(at({ condition: "width", below: 250 }, 250)).toBe(false);
+    expect(at({ condition: "width", above: 250 }, 370)).toBe(true);
+    expect(at({ condition: "width", above: 200, below: 400 }, 370)).toBe(true);
+    expect(at({ condition: "width", above: 200, below: 400 }, 760)).toBe(false);
+  });
+
+  it("does not hold before the card is measured", () => {
+    expect(at({ condition: "width", below: 250 }, undefined)).toBe(false);
+  });
+
+  it("needs a bound", () => {
+    expect(conditionSchema.safeParse({ condition: "width" }).success).toBe(false);
+    expect(conditionSchema.safeParse({ condition: "width", below: "x" }).success).toBe(false);
+  });
+});

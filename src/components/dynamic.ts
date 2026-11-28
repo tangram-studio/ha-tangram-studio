@@ -43,14 +43,26 @@ export class Dynamics implements ReactiveController {
   private readonly screens = new Map<string, MediaQueryList>();
   private readonly changed: () => void;
   private clock: ReturnType<typeof setTimeout> | undefined;
+  private readonly host: ReactiveControllerHost;
+  /** Watches the card's width while a width condition is used, and the answers given so far. */
+  private resizes: ResizeObserver | undefined;
+  private watched: Element | undefined;
+  private width: number | undefined;
+  private answers = "";
+  private widths: Parameters<typeof answersAt>[1] = [];
 
   constructor(host: ReactiveControllerHost) {
+    this.host = host;
     this.templates = new TemplateSubscriptions(host);
     this.changed = () => host.requestUpdate();
     host.addController(this);
   }
 
   hostDisconnected(): void {
+    this.resizes?.disconnect();
+    this.resizes = undefined;
+    this.watched = undefined;
+    this.width = undefined;
     clearTimeout(this.clock);
     this.clock = undefined;
     for (const query of this.screens.values()) query.removeEventListener("change", this.changed);
@@ -63,6 +75,7 @@ export class Dynamics implements ReactiveController {
     const conditions = [...listOf(visibility), ...branches.flatMap((branch) => listOf(branch.if))];
     const wanted = needs(conditions);
     this.tick(wanted.clock);
+    this.measure(wanted.widths);
     this.templates.sync(
       hass,
       [
@@ -94,6 +107,7 @@ export class Dynamics implements ReactiveController {
       entity,
       template: read,
       screen: (query) => this.matches(query),
+      width: () => this.width,
     };
 
     let config: Node = base;
@@ -154,6 +168,37 @@ export class Dynamics implements ReactiveController {
     this.clock = setTimeout(this.changed, wait);
   }
 
+  /**
+   * Watches the width of the card the part is in, while a width condition asks for it, and redraws
+   * only when one of their answers changes, not at every pixel.
+   */
+  private measure(widths: Parameters<typeof answersAt>[1]): void {
+    this.widths = widths;
+    if (!widths.length) {
+      this.resizes?.disconnect();
+      this.resizes = undefined;
+      this.watched = undefined;
+      return;
+    }
+    if (typeof HTMLElement === "undefined" || !(this.host instanceof HTMLElement)) return;
+    const card = cardOf(this.host);
+    if (this.watched === card) return;
+    this.resizes?.disconnect();
+    this.watched = card;
+    if (card.isConnected) this.width = card.getBoundingClientRect().width || undefined;
+    this.answers = answersAt(this.width, widths);
+    if (typeof ResizeObserver === "undefined") return;
+    this.resizes = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      this.width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+      const answers = answersAt(this.width, this.widths);
+      if (answers === this.answers) return;
+      this.answers = answers;
+      this.changed();
+    });
+    this.resizes.observe(card);
+  }
+
   private matches(query: string): boolean {
     let list = this.screens.get(query);
     if (!list) {
@@ -164,3 +209,38 @@ export class Dynamics implements ReactiveController {
     return list.matches;
   }
 }
+
+/** What each width condition says at this width, as one string to compare. */
+function answersAt(
+  width: number | undefined,
+  widths: { above?: number | undefined; below?: number | undefined }[],
+): string {
+  return widths
+    .map(({ above, below }) =>
+      width !== undefined &&
+      (above === undefined || width > above) &&
+      (below === undefined || width < below)
+        ? "1"
+        : "0",
+    )
+    .join("");
+}
+
+/**
+ * The card a part is in: the outermost of the tangram parts around it, across shadow roots. A
+ * sub-button's width conditions read its card's width, not its own.
+ */
+function cardOf(element: HTMLElement): HTMLElement {
+  let card = element;
+  let at: Element = element;
+  for (;;) {
+    const root = at.getRootNode();
+    if (!(root instanceof ShadowRoot)) break;
+    at = root.host;
+    if (at instanceof HTMLElement && PART in at) card = at;
+  }
+  return card;
+}
+
+/** Set on every component element (`Part`), so a part can find the card it is in. */
+export const PART = "tangramPart";

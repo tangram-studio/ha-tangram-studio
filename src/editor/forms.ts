@@ -222,6 +222,18 @@ export const buttonForm = (entity?: string): Field[] => [
   // The sub-buttons themselves are parts of their own (`part-editor.ts`).
   section("Sub-buttons", [
     { name: "sub_button_rows", selector: { number: { mode: "box", min: 1, max: 3 } } },
+    {
+      name: "sub_buttons_position",
+      selector: {
+        select: {
+          mode: "dropdown",
+          options: [
+            { value: "side", label: "Beside the text" },
+            { value: "bottom", label: "In the row below" },
+          ],
+        },
+      },
+    },
   ]),
   {
     name: "slider",
@@ -331,6 +343,9 @@ export function paramSelector(param: Exclude<Param, BlockParam>): Record<string,
       return { object: {} };
     case "enum":
       return { select: { mode: "dropdown", options: param.options } };
+    case "list":
+      // The instance editor shows a list as rows of its own (tgs-list-param-editor); elsewhere YAML.
+      return { object: {} };
   }
 }
 

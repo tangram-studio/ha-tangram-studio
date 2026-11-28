@@ -36,6 +36,11 @@ card itself had no option. G1 to G13 covered most of them; these remain.
 Stays as it is: the sign-in pop-up (JavaScript that closes itself), picture-elements, alarm panel,
 markdown, headings.
 
+**Trying it on the real instance (Ido, 2026-11-28).** Once the library is stable enough, it is
+installed on Ido's Home Assistant (through the `home-assistant` session, as a spec). The dashboard in
+use is not changed at all: a new dashboard, visible only to Ido's user and the MCP user, recreates
+everything it has with the library, and only then do improvements start.
+
 ## 3. What the reference cards offer, against ours
 
 From the Bubble Card and Mushroom READMEs and Mushroom's per-card docs, and the Ultra Card README,
@@ -197,7 +202,7 @@ Found and fixed on the way:
 - A sub-button whose menu has no items, or whose slider has nothing to set (a fan without
   presets), now hides itself unless the entity is offline. My call; easy to reverse.
 Gaps, not fixed (see the entry after S6 for the ones since fixed):
-- Param lists wait on Ido (PRD 13), so the device group takes its devices through a slot.
+- Param lists wait on Ido (PRD 13), so the device group takes its devices through a slot. (Built in S7.)
 - In a variant, "relative time" reads "now" and templates do not see made-up states.
 - The colour light's White and Colour sub-buttons show their gradients while the light is off.
 - Whether these cards ship with the library is Ido's call (section 5).
@@ -265,3 +270,38 @@ Gaps, not fixed (see the entry after S6 for the ones since fixed):
   readings keep their order. Card error messages, which are English, now read left to right, and
   so does the Studio, whose previews keep the dashboard's direction. The editors' labels are
   English and not translated.
+
+**S7, parameter lists and loops, 2026-11-28, on the dev instance only.**
+- `type: list` with `of` (one type, or fields), `min`, `max` and a default; `$each` with `as` and
+  `render`, `$item` and `$index`, nested loops, and errors that name the item. Unit tests for the
+  resolver and for renaming or removing a list parameter in the Studio.
+- The dashboard editor and the Studio's "Try it with" show a list as rows of small forms (add,
+  move, remove; add stops at `max`, a note below `min`). The Studio's parameter editor sets the
+  fields, and its tree shows a loop as "For each device in devices", edited as YAML.
+- `std_device_group` takes its devices as a list (its picture is unchanged), and the new
+  `socket_gangs` has one to six outlets behind a child lock. 132 pictures in the screenshot check.
+
+**QA of the socket cards, 2026-11-28, on the dev instance only.** Asked for by Ido.
+- `socket_single` is gone (Ido's yes): `socket` takes an optional `right` and is a single socket
+  without it, through the new `$if` (a part drawn only while a parameter is given). My call, easy
+  to reverse. `socket_gangs` stays for power strips.
+- Both socket cards colour their icon as Ido's own socket card does: amber while an outlet is on,
+  blue while only the lock is on, grey otherwise.
+- A different look per width, approved by Ido: a `width` condition on the card's own width, a
+  button option `sub_buttons_position: bottom`, and the Studio's "Only at this width", which writes
+  the `when` entries for the width shown. The socket cards put their buttons below the name when
+  narrower than 275 px.
+- Fixed: the Studio filled a variant's missing parameters from the tangram's first use on a
+  dashboard, so a variant without `right` still drew it; a variant now shows only what it gives.
+  The appliance variants name their icon, which they had been getting that way.
+- The room tangrams (`room`, `std_room`) take `lights`, a list of at least one, with a card for
+  each, as Ido asked; the dev dashboard's living room has two.
+
+**Asked for by Ido, 2026-11-28, not yet placed in the order:**
+- A documentation and reference site, published with GitHub Pages.
+- Export and import of tangrams as YAML in the Studio, so people can share what they make. A
+  marketplace of components is for a later brainstorm.
+- To look into later: editing conditions with the same, or a similar, interface as Home
+  Assistant's own condition editor (card visibility), since the closer the editors stay to Home
+  Assistant's, the easier the library is to adopt. Ours also has conditions Home Assistant's
+  lacks (`template`, `width`), and its editor is internal to Home Assistant's frontend.

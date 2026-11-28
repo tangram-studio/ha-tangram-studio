@@ -310,6 +310,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const centred = config.slider?.value_position === "center";
     const commands = commandButtons(config, stateObj);
     const commandsBelow = config.commands?.position === "bottom";
+    const below = config.sub_buttons_position === "bottom";
     const features = config.entity
       ? splitFeatures((config.features ?? []) as FeatureConfig[], config.features_position)
       : { inline: [], below: [], columns: 1 };
@@ -401,11 +402,15 @@ export class TangramButton extends Part<ButtonConfig> {
         ${config.slider?.value_position === "start" ? nothing : value}
         ${config.stepper?.position === "bottom" ? nothing : this.stepper()}
         ${featureRow(features.inline, "inline")}
-        ${this.subs(
-          [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])],
-          "",
-          config.sub_button_rows,
-        )}
+        ${
+          below
+            ? nothing
+            : this.subs(
+                [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])],
+                "",
+                config.sub_button_rows,
+              )
+        }
         ${
           menu && (menu.show_arrow ?? true)
             ? html`<ha-icon class="arrow" aria-hidden="true" icon="mdi:chevron-down"></ha-icon>`
@@ -414,7 +419,14 @@ export class TangramButton extends Part<ButtonConfig> {
       </div>
       ${config.stepper?.position === "bottom" ? html`<div class="center">${this.stepper()}</div>` : nothing}
       ${featureRow(features.below, "bottom", features.columns)}
-      ${this.subs([...(commandsBelow ? commands : []), ...(config.bottom_sub_buttons ?? [])], "bottom")}
+      ${this.subs(
+        [
+          ...(commandsBelow || below ? commands : []),
+          ...(below ? (config.sub_buttons ?? []) : []),
+          ...(config.bottom_sub_buttons ?? []),
+        ],
+        "bottom",
+      )}
       ${
         menu
           ? html`<tgs-menu

@@ -1,10 +1,14 @@
-# A room: its heading, light and thermostat, and whatever else it needs.
+# A room: its heading, its lights (at least one) and thermostat, and whatever else it needs.
 tangram: std_room
 level: section
 params:
   name: { type: string, required: true }
   icon: { type: icon, default: mdi:sofa }
-  light: { type: entity, domain: light, required: true }
+  lights:
+    type: list
+    min: 1
+    of: { type: entity, domain: light }
+    description: Each controllable light gets a card.
   climate: { type: entity, domain: climate, required: true }
 slots:
   more: { accepts: card }
@@ -12,12 +16,14 @@ render:
   type: section
   cards:
     - { type: tangram, tangram: std_heading, params: { name: { $param: name }, icon: { $param: icon } }, grid_options: { columns: 12 } }
-    - { type: tangram, tangram: std_light, params: { light: { $param: light } }, grid_options: { columns: 6 } }
+    - $each: lights
+      as: light
+      render: { type: tangram, tangram: std_light, params: { light: { $item: light } }, grid_options: { columns: 6 } }
     - { type: tangram, tangram: std_climate, params: { climate: { $param: climate } }, grid_options: { columns: 6 } }
     - { $slot: more }
 variants:
   Evening:
-    params: { name: Living room, light: light.demo_lamp, climate: climate.demo_thermostat }
+    params: { name: Living room, lights: [light.demo_lamp], climate: climate.demo_thermostat }
     slots:
       more:
         - { type: tangram, tangram: std_switch, params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }, grid_options: { columns: 6 } }
@@ -30,7 +36,15 @@ variants:
       switch.demo_kettle: { state: "off" }
       sensor.demo_temperature: { state: "19.5", attributes: { unit_of_measurement: "°C", device_class: temperature }, last_changed: 15m }
   Everything offline:
-    params: { name: Living room, light: light.demo_lamp, climate: climate.demo_thermostat }
+    params: { name: Living room, lights: [light.demo_lamp], climate: climate.demo_thermostat }
     states:
       light.demo_lamp: unavailable
       climate.demo_thermostat: unavailable
+  Two lights:
+    params: { name: Living room, lights: [light.demo_lamp, light.demo_ceiling], climate: climate.demo_thermostat }
+    states:
+      light.demo_lamp: { state: "on", attributes: { brightness: 100, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Lamp } }
+      light.demo_ceiling: { state: "off", attributes: { supported_color_modes: [brightness], friendly_name: Ceiling } }
+      climate.demo_thermostat:
+        state: heat
+        attributes: { hvac_modes: ["off", heat], hvac_action: heating, current_temperature: 19.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387, friendly_name: Thermostat }

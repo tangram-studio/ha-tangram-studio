@@ -14,6 +14,7 @@ import {
   type Tab,
 } from "../editor/component-form";
 import "../editor/conditions-editor";
+import "../editor/list-param-editor";
 import { mapSwitch } from "../editor/map-editor";
 import { isMap } from "../ha/maps";
 import { mappable } from "../editor/map-model";
@@ -33,7 +34,13 @@ import { MENU_ENTRIES } from "../editor/menu-editor";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, issues } from "../schema/components";
-import { definitionSchema, paramSchema, slotSchema, type Param } from "../schema/tangram";
+import {
+  PARAM_TYPE_NAMES,
+  definitionSchema,
+  paramSchema,
+  slotSchema,
+  type Param,
+} from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
 import { idOf, resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
 import {
@@ -52,6 +59,7 @@ import { givenIn } from "./list-page";
 import { after, entitiesIn, mocksOf, statesOf, type MockAction, type Mocks } from "./mock";
 import "./preview";
 import "./states-panel";
+import { WIDTHS, rangeOf, rangeText, setAt as setAtWidth, viewAt } from "./widths";
 import {
   baseVariables,
   lookVariables,
@@ -96,16 +104,12 @@ const ICONS: Record<string, string | undefined> = {
   text: "mdi:format-text",
   tangram: "mdi:puzzle-outline",
   slot: "mdi:tray-arrow-down",
+  each: "mdi:repeat",
   other: "mdi:code-braces",
 };
 // As wide as Home Assistant's sections view makes them, measured in 2026.11 at desktop and phone
 // widths: a section is 352 to 374 px, so half of one is about 180.
-const WIDTHS = [
-  { label: "Half", width: 180, title: "Half a section: 6 of its 12 columns" },
-  { label: "Section", width: 370, title: "A whole section, which is also about a phone's width" },
-  { label: "Wide", width: 760, title: "A section two columns wide" },
-];
-const PARAM_TYPES = paramSchema.options.map((option) => option.shape.type.value);
+const PARAM_TYPES = PARAM_TYPE_NAMES;
 const SLOT_TYPES = slotSchema.shape.accepts.options;
 const BLOCKS = ["style", "slider", "menu", "stepper", "commands"];
 const MAX_UNDO = 100;
@@ -129,6 +133,7 @@ class EditorPage extends LitElement {
     selection: { state: true },
     samples: { state: true },
     width: { state: true },
+    onlyHere: { state: true },
     message: { state: true },
     asking: { state: true },
     busy: { state: true },
@@ -156,6 +161,8 @@ class EditorPage extends LitElement {
   declare tab: Tab;
   declare samples: Node;
   declare width: number;
+  /** Options changed in the inspector apply only at the width shown (`widths.ts`). */
+  declare onlyHere: boolean;
   declare message: { text: string; error?: boolean } | undefined;
   /** What to confirm before saving or deleting. */
   declare asking: { what: "save" | "delete"; places: (Usage & { error?: string })[] } | undefined;
@@ -463,6 +470,7 @@ class EditorPage extends LitElement {
     this.tab = "general";
     this.samples = {};
     this.width = 370;
+    this.onlyHere = false;
     this.busy = false;
     this.unfolded = [];
     this.mocks = {};
@@ -674,19 +682,20 @@ class EditorPage extends LitElement {
     if (this.memo?.on.every((value, i) => value === on[i])) return this.memo;
     const entry = { ...this.base, file: this.base?.file ?? this.tangram, definition: this.draft };
     const tangrams = { ...this.snapshot.tangrams, [this.tangram]: entry };
-    const instance = this.instanceWith(
-      this.samples,
-      this.mocks,
-      this.variantOf(this.variant)?.slots,
-    );
+    const variant = this.variantOf(this.variant);
+    const instance = this.instanceWith(this.samples, this.mocks, variant?.slots, !variant);
     this.memo = { on, tangrams, instance };
     return this.memo;
   }
   /** An instance to show with these sample values, made-up states and slot contents. */
-  private instanceWith(samples: Node, mocks: Mocks, slots: unknown): Node {
+  /**
+   * The instance the preview shows. A variant is exactly what it says, so a parameter it leaves out
+   * stays out; otherwise what the first use on a dashboard gives fills what the samples do not.
+   */
+  private instanceWith(samples: Node, mocks: Mocks, slots: unknown, uses: boolean): Node {
     const parsed = definitionSchema.safeParse(this.draft);
     const given = {
-      ...this.usable(givenIn(this.tangram, this.roots)),
+      ...(uses ? this.usable(givenIn(this.tangram, this.roots)) : {}),
       ...this.usable(samples),
     };
     const made = Object.keys(mocks).filter((id) => !mocks[id]!.missing);
@@ -1015,7 +1024,10 @@ ${lines.map((line) =>
   private stage() {
     const { tangrams, instance } = this.shown;
     const parsed = definitionSchema.safeParse(this.draft);
-    const fields = parsed.success ? paramsForm(parsed.data) : [];
+    const all = parsed.success ? paramsForm(parsed.data) : [];
+    const isList = (name: string) => parsed.success && parsed.data.params?.[name]?.type === "list";
+    const fields = all.filter(({ name }) => !isList(name));
+    const lists = all.filter(({ name }) => isList(name));
     const given = (instance.params ?? {}) as Node;
     const data = withDefaults(parsed.success ? parsed.data.params : {}, given);
     const resolved = resolveInstance(instance, tangrams);
@@ -1032,6 +1044,13 @@ ${lines.map((line) =>
               ${name}
             </button>`,
         )}
+        <button
+          aria-pressed=${this.onlyHere}
+          title="Options changed in the inspector apply only at the width shown"
+          @click=${() => (this.onlyHere = !this.onlyHere)}
+        >
+          <ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon>Only at this width
+        </button>
         ${this.lookTools()}
       </div>
       ${this.variantsBar()}
@@ -1067,7 +1086,7 @@ ${lines.map((line) =>
             </div>`
       }
       ${
-        fields.length
+        all.length
           ? html`<div class="samples">
               <h3>Try it with</h3>
               <ha-form
@@ -1077,9 +1096,24 @@ ${lines.map((line) =>
                 .computeLabel=${label}
                 @value-changed=${(event: Change) => {
                   event.stopPropagation();
-                  this.samples = event.detail.value;
+                  this.samples = { ...data, ...(event.detail.value as Node) };
                 }}
               ></ha-form>
+              ${lists.map(
+                ({ name }) =>
+                  html`<h4>${label({ name })}</h4>
+                    <tgs-list-param-editor
+                      .hass=${this.hass}
+                      .param=${parsed.success ? parsed.data.params![name] : undefined}
+                      .name=${name}
+                      .value=${data[name]}
+                      .path=${["params", name]}
+                      @value-changed=${(event: Change) => {
+                        event.stopPropagation();
+                        this.samples = { ...data, [name]: event.detail.value };
+                      }}
+                    ></tgs-list-param-editor>`,
+              )}
             </div>`
           : nothing
       }
@@ -1124,7 +1158,7 @@ ${lines.map((line) =>
       const shown = Object.entries(this.variants).map(([name, variant]) => {
         const mocks = isNode(variant.states) ? mocksOf(variant.states, this.hass.states) : {};
         const samples = isNode(variant.params) ? variant.params : {};
-        return { name, mocks, instance: this.instanceWith(samples, mocks, variant.slots) };
+        return { name, mocks, instance: this.instanceWith(samples, mocks, variant.slots, false) };
       });
       this.variantMemo = { on, shown };
     }
@@ -1442,6 +1476,11 @@ ${lines.map((line) =>
 
   private titleOf({ kind, type, node }: TreeNode): string {
     if (kind === "slot") return `Slot: ${type}`;
+    if (kind === "each" && isNode(node)) {
+      if (typeof node.$if === "string") return `If ${node.$if} is given`;
+      const source = isNode(node.$each) ? `${String(node.$each.$item)}` : String(node.$each);
+      return `For each ${String(node.as ?? source)} in ${source}`;
+    }
     if (!isNode(node)) return "Something else";
     if (kind === "tangram") return String(node.tangram ?? "Tangram");
     if (type === "ha_card" && isNode(node.card)) {
@@ -1586,6 +1625,17 @@ ${lines.map((line) =>
           Edit the slot
         </button>`;
     }
+    if (kind === "each") {
+      return html`${head}
+        <p class="dim">
+          ${
+            isNode(item.node) && "$if" in item.node
+              ? "Shown only when each use gives the parameter."
+              : "Repeated once per item of the list. Read the item with { $item: name.field } in YAML."
+          }
+        </p>
+        ${this.rawNode(path, item.node)}`;
+    }
     if (kind === "other") return html`${head}${this.rawNode(path, item.node)}`;
     const node = item.node as Node;
     const body =
@@ -1618,7 +1668,9 @@ ${lines.map((line) =>
   }
 
   /** A part's options in the four tabs; the first group of a tab is open. */
-  private tabbed(path: Path, node: Node, type: string, inSection: boolean) {
+  private tabbed(path: Path, base: Node, type: string, inSection: boolean) {
+    const range = rangeOf(this.width);
+    const node = this.onlyHere ? viewAt(base, range) : base;
     const groups: (OptionGroup | typeof PLACE)[] = optionGroups(type, this.entityOf(node));
     if (inSection) groups.push({ ...PLACE, tab: "look" });
     const tabOf = (group: OptionGroup) => group.tab ?? "general";
@@ -1633,6 +1685,14 @@ ${lines.map((line) =>
             </button>`,
         )}
       </div>
+      ${
+        this.onlyHere
+          ? html`<p class="note">
+              Options changed here apply only while the card is ${rangeText(range)}, as a condition
+              under Conditions. Parts added, moved or removed apply at every width.
+            </p>`
+          : nothing
+      }
       ${shown.map((group, index) => this.group(path, node, group, index === 0))}`;
   }
 
@@ -1755,7 +1815,12 @@ ${lines.map((line) =>
       .path=${[...path, "menu"]}
       @value-changed=${(event: Change) => {
         event.stopPropagation();
-        this.setNode(path, { ...node, menu: event.detail.value }, [...path, "menu"].join("."));
+        this.setOption(
+          path,
+          { ...node, menu: event.detail.value },
+          "menu",
+          [...path, "menu"].join("."),
+        );
       }}
     ></tgs-menu-editor>`;
   }
@@ -1805,7 +1870,8 @@ ${lines.map((line) =>
   /** One option: its field, and whether a parameter sets it. */
   private option(path: Path, node: Node, field: Field, block: string | undefined) {
     if (!block && (field.name === "visibility" || field.name === "when")) {
-      return this.conditional(path, node, field.name);
+      // Conditions are the component's own at every width, never the view at one.
+      return this.conditional(path, d.getAt(this.draft?.render, path) as Node, field.name);
     }
     const at: Path = block ? [...path, block, field.name] : [...path, field.name];
     const raw = isPseudo(field, block) ? undefined : d.getAt(node, at.slice(path.length));
@@ -1818,7 +1884,8 @@ ${lines.map((line) =>
     const shown: Field = special ? { ...field, selector: { object: {} } } : field;
     const key = at.join(".");
     const plain: Field = { ...field, selector: { object: {} } };
-    const set = (value: unknown) => this.setNode(path, withField(node, plain, value, block), key);
+    const set = (value: unknown) =>
+      this.setOption(path, withField(node, plain, value, block), block ?? field.name, key);
     if (isMap(raw) && mappable(field) && !d.hasReference(raw)) {
       return html`<tgs-map-editor
         .hass=${this.hass}
@@ -1836,7 +1903,7 @@ ${lines.map((line) =>
       ${
         bound === undefined
           ? this.form(shown, special ? raw : fieldValue(node, field, block), (value) =>
-              this.setNode(path, withField(node, shown, value, block), key),
+              this.setOption(path, withField(node, shown, value, block), block ?? field.name, key),
             )
           : this.bound(bound, label(field))
       }
@@ -1847,6 +1914,14 @@ ${lines.map((line) =>
       }
       ${kind || bound !== undefined ? this.link(at, kind ?? { type: "string" }, bound) : nothing}
     </div>`;
+  }
+
+  /** One option of a part changed: at every width, or only at the one shown. */
+  private setOption(path: Path, next: Node, name: string, key: string): void {
+    if (!this.onlyHere) return this.setNode(path, next, key);
+    const base = d.getAt(this.draft?.render, path);
+    if (!isNode(base)) return;
+    this.setNode(path, setAtWidth(base, rangeOf(this.width), name, next[name]), key);
   }
 
   private bound(name: string, option: string) {
@@ -1986,6 +2061,7 @@ ${lines.map((line) =>
               const { description, required } = param;
               const next: Node = { type: value };
               if (value === "enum") next.options = ["one", "two"];
+              if (value === "list") next.of = { type: "entity" };
               if (description !== undefined) next.description = description;
               if (required !== undefined) next.required = required;
               set(next);
@@ -2001,6 +2077,7 @@ ${lines.map((line) =>
           },
         ),
       )}
+      ${param.type === "list" ? this.listItems(param, set) : nothing}
       <h3>Sets</h3>
       ${
         uses.length
@@ -2012,6 +2089,101 @@ ${lines.map((line) =>
               YAML.
             </p>`
       }`;
+  }
+
+  /** What each item of a list parameter is: one value, or a few fields. */
+  private listItems(param: Node, set: (next: Node) => void) {
+    const of = isNode(param.of) ? param.of : { type: "entity" };
+    const single = typeof of.type === "string";
+    const types = PARAM_TYPES.map((value) => ({ value, label: labelFor(value) }));
+    const typeSelect = (value: unknown, label: string, change: (type: string) => void) =>
+      html`<select
+        aria-label=${label}
+        .value=${String(value)}
+        @change=${(event: Event) => change((event.target as HTMLSelectElement).value)}
+      >
+        ${types.map(
+          (t) =>
+            html`<option value=${t.value} ?selected=${t.value === String(value)}>
+              ${t.label}
+            </option>`,
+        )}
+      </select>`;
+    const setOf = (next: Node) => set({ ...param, of: next });
+    const fields = single ? [] : Object.entries(of);
+    return html`<h3>Each item</h3>
+      <div class="bar">
+        <select
+          aria-label="Each item is"
+          .value=${single ? "one" : "fields"}
+          @change=${(event: Event) => {
+            const one = (event.target as HTMLSelectElement).value === "one";
+            setOf(one ? { type: "entity" } : { name: { type: "string" } });
+          }}
+        >
+          <option value="one">One value</option>
+          <option value="fields">A few fields</option>
+        </select>
+        ${single ? typeSelect(of.type, "Type of each item", (type) => setOf({ type })) : nothing}
+      </div>
+      ${fields.map(
+        ([name, field]) =>
+          html`<div class="bar">
+            <input
+              aria-label="Field name"
+              .value=${name}
+              @change=${(event: Event) => {
+                const to = d.slug((event.target as HTMLInputElement).value);
+                if (!to || to === name || Object.hasOwn(of, to)) return;
+                setOf(Object.fromEntries(fields.map(([k, v]) => [k === name ? to : k, v])));
+              }}
+            />
+            ${typeSelect(isNode(field) ? field.type : "", `Type of ${name}`, (type) =>
+              setOf({ ...of, [name]: { type } }),
+            )}
+            <label class="check">
+              <input
+                type="checkbox"
+                .checked=${isNode(field) && field.required === true}
+                @change=${(event: Event) => {
+                  const required = (event.target as HTMLInputElement).checked;
+                  const next = { ...(isNode(field) ? field : {}) } as Node;
+                  if (required) next.required = true;
+                  else delete next.required;
+                  setOf({ ...of, [name]: next });
+                }}
+              />Required
+            </label>
+            ${iconButton(
+              "mdi:delete-outline",
+              `Remove ${name}`,
+              () => {
+                const rest = Object.fromEntries(fields.filter(([k]) => k !== name));
+                if (Object.keys(rest).length) setOf(rest);
+              },
+              fields.length === 1,
+            )}
+          </div>`,
+      )}
+      ${
+        single
+          ? nothing
+          : html`<button
+              class="wide"
+              @click=${() => setOf({ ...of, [d.unique("field", Object.keys(of))]: { type: "string" } })}
+            >
+              <ha-icon icon="mdi:plus"></ha-icon>Add a field
+            </button>`
+      }
+      ${this.form(
+        { name: "of", title: "Each item, in full (YAML)", selector: { object: {} } },
+        of,
+        (value) => isNode(value) && setOf(value),
+      )}
+      <p class="dim">
+        Repeat a part once per item with { $each: name, render: ... } in YAML, and read the item
+        with { $item: name.field }.
+      </p>`;
   }
 
   private slotInspector(name: string) {
@@ -2424,6 +2596,15 @@ function fieldsOfParam(param: Node): Field[] {
   }
   if (type === "enum") {
     fields.push({ name: "options", selector: { text: { multiple: true } } });
+  }
+  if (type === "list") {
+    const count = { number: { min: 0, mode: "box", step: 1 } };
+    fields.push(
+      { name: "min", title: "At least", selector: count },
+      { name: "max", title: "At most", selector: count },
+      { name: "default", selector: { object: {} } },
+    );
+    return fields;
   }
   const parsed = paramSchema.safeParse(param);
   if (!parsed.success) return fields;

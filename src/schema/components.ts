@@ -425,6 +425,8 @@ export const buttonSchema = z
     sub_buttons: z.array(nestedSubButton).optional(),
     /** Lay the sub-buttons beside the text in this many rows, filled column by column. */
     sub_button_rows: z.number().int().min(1).max(3).optional(),
+    /** `bottom` puts the sub-buttons in the row below, so the text has the card's whole width. */
+    sub_buttons_position: z.enum(["side", "bottom"]).optional(),
     style: styleSchema.optional(),
     bottom_sub_buttons: z.array(nestedSubButton).optional(),
     ...actions,

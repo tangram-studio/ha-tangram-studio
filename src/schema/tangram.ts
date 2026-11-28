@@ -16,7 +16,7 @@ import { conditionsSchema } from "./conditions";
 const id = z.string().regex(/^[a-z][a-z0-9_]*$/, "must be lower case letters, digits and _");
 const common = { description: z.string().optional(), required: z.boolean().optional() };
 
-export const paramSchema = z.discriminatedUnion("type", [
+const PARAMS = [
   z.strictObject({ type: z.literal("string"), default: z.string().optional(), ...common }),
   z.strictObject({
     type: z.literal("number"),
@@ -80,7 +80,55 @@ export const paramSchema = z.discriminatedUnion("type", [
     default: z.string().optional(),
     ...common,
   }),
+] as const;
+
+/** A parameter that holds one value. */
+export type ValueParam = z.infer<(typeof PARAMS)[number]>;
+
+/**
+ * A list of values, each one parameter (`of: { type: entity }`) or a few fields
+ * (`of: { switch: { type: entity }, name: { type: string } }`). A tangram repeats a part for each
+ * item with `$each`.
+ */
+export interface ListParam {
+  type: "list";
+  of: Param | Record<string, Param>;
+  min?: number | undefined;
+  max?: number | undefined;
+  default?: unknown[] | undefined;
+  description?: string | undefined;
+  required?: boolean | undefined;
+}
+export type Param = ValueParam | ListParam;
+
+const listParamSchema = z.strictObject({
+  type: z.literal("list"),
+  of: z.lazy((): z.ZodType<Param | Record<string, Param>> =>
+    z.union([
+      paramSchema,
+      z.record(id, paramSchema).refine((of) => !("type" in of), "a field cannot be called type"),
+    ]),
+  ),
+  min: z.number().int().min(0).optional(),
+  max: z.number().int().positive().optional(),
+  default: z.array(z.unknown()).optional(),
+  ...common,
+});
+
+export const paramSchema: z.ZodType<Param> = z.discriminatedUnion("type", [
+  ...PARAMS,
+  listParamSchema,
 ]);
+
+/** Every type of parameter, in the order the Studio offers them. */
+export const PARAM_TYPE_NAMES: readonly Param["type"][] = [
+  ...PARAMS.map((option) => option.shape.type.value),
+  "list",
+];
+
+/** Whether a list's items are a few fields, rather than one value each. */
+export const hasFields = (of: ListParam["of"]): of is Record<string, Param> =>
+  typeof (of as { type?: unknown }).type !== "string";
 
 export const slotSchema = z.strictObject({
   accepts: z.enum([
@@ -150,7 +198,6 @@ export const instanceSchema = z.strictObject({
   grid_options: z.looseObject({}).optional(),
 });
 
-export type Param = z.infer<typeof paramSchema>;
 export type Definition = z.infer<typeof definitionSchema>;
 export type Variant = z.infer<typeof variantSchema>;
 export type Instance = z.infer<typeof instanceSchema>;

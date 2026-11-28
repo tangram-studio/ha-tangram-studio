@@ -4,9 +4,16 @@ level: section
 params:
   name: { type: string, required: true }
   icon: { type: icon, default: mdi:power-socket-eu }
-  all_off: { type: action, default: { action: none } }
+  devices:
+    type: list
+    min: 1
+    description: Each device gets a card, and "All off" switches every one off.
+    of:
+      switch: { type: entity, required: true }
+      name: { type: string }
+      icon: { type: icon }
 slots:
-  devices: { accepts: card }
+  more: { accepts: card }
 render:
   type: section
   cards:
@@ -20,18 +27,38 @@ render:
         - type: sub_button
           icon: mdi:power
           name: All off
-          tap_action: { $param: all_off }
+          tap_action:
+            action: perform-action
+            perform_action: homeassistant.turn_off
+            target:
+              entity_id: [{ $each: devices, as: device, render: { $item: device.switch } }]
       grid_options: { columns: 12 }
-    - { $slot: devices }
+    - $each: devices
+      as: device
+      render:
+        type: tangram
+        tangram: std_switch
+        params: { switch: { $item: device.switch }, name: { $item: device.name }, icon: { $item: device.icon } }
+        grid_options: { columns: 6 }
+    - { $slot: more }
 variants:
   Sockets:
     params:
       name: Sockets
-      all_off: { action: perform-action, perform_action: switch.turn_off, target: { entity_id: [switch.demo_kettle, switch.demo_heater] } }
-    slots:
       devices:
-        - { type: tangram, tangram: std_switch, params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }, grid_options: { columns: 6 } }
-        - { type: tangram, tangram: std_switch, params: { switch: switch.demo_heater, name: Heater, icon: mdi:radiator }, grid_options: { columns: 6 } }
+        - { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+        - { switch: switch.demo_heater, name: Heater, icon: mdi:radiator }
     states:
       switch.demo_kettle: { state: "on" }
       switch.demo_heater: { state: "off" }
+  Three, one offline:
+    params:
+      name: Sockets
+      devices:
+        - { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+        - { switch: switch.demo_heater, name: Heater, icon: mdi:radiator }
+        - { switch: switch.demo_fan, name: Fan, icon: mdi:fan }
+    states:
+      switch.demo_kettle: { state: "on" }
+      switch.demo_heater: { state: "on" }
+      switch.demo_fan: unavailable
