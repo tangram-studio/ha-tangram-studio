@@ -40,6 +40,7 @@ export type Condition =
   | { condition: "available"; entity?: string | undefined }
   | { condition: "user"; users: string[] }
   | { condition: "screen"; media_query: string }
+  | { condition: "width"; above?: number | undefined; below?: number | undefined }
   | { condition: "template"; template: string }
   | {
       condition: "time";
@@ -82,6 +83,13 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ condition: z.literal("available"), entity }),
     z.strictObject({ condition: z.literal("user"), users: z.array(z.string()) }),
     z.strictObject({ condition: z.literal("screen"), media_query: z.string() }),
+    z
+      .strictObject({
+        condition: z.literal("width"),
+        above: z.number().min(0).optional(),
+        below: z.number().min(0).optional(),
+      })
+      .refine((c) => c.above !== undefined || c.below !== undefined, "needs above or below"),
     z.strictObject({ condition: z.literal("template"), template: z.string() }),
     z
       .strictObject({

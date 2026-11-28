@@ -92,7 +92,8 @@ export function overlay(base: Node, over: Node): Node {
   }
   return result;
 }
-const BLOCK_KEYS = new Set(["style", "slider", "menu", "stepper", "commands"]);
+/** The options that a `when` entry merges into, key by key, rather than replaces. */
+export const BLOCK_KEYS = new Set(["style", "slider", "menu", "stepper", "commands"]);
 
 /** Every problem of a normalized component, its children and its conditional options. */
 export function checkComponent(config: Node, at = ""): string[] {

@@ -16,6 +16,7 @@ export const CONDITION_KINDS = [
   "available",
   "template",
   "screen",
+  "width",
   "user",
   "and",
   "or",
@@ -29,6 +30,7 @@ export const KIND_LABELS: Record<ConditionKind, string> = {
   available: "Available",
   template: "Template",
   screen: "Screen size",
+  width: "Card width",
   user: "User",
   and: "All of these",
   or: "Any of these",
@@ -60,6 +62,8 @@ export function newCondition(kind: ConditionKind, state = "on"): Node {
       return { condition: kind, template: "{{ true }}" };
     case "screen":
       return { condition: kind, media_query: SCREENS[0]!.value };
+    case "width":
+      return { condition: kind, below: 250 };
     case "user":
       return { condition: kind, users: [] };
     default:
@@ -124,6 +128,13 @@ export function summary(condition: unknown, name: (entity: string) => string): s
     case "screen": {
       const screen = SCREENS.find(({ value }) => value === condition.media_query);
       return `Screen: ${screen?.label ?? several(condition.media_query)}`;
+    }
+    case "width": {
+      const narrower =
+        condition.below === undefined ? [] : [`narrower than ${several(condition.below)} px`];
+      const wider =
+        condition.above === undefined ? [] : [`wider than ${several(condition.above)} px`];
+      return `Card ${[...wider, ...narrower].join(" and ")}`;
     }
     case "user": {
       const count = Array.isArray(condition.users) ? condition.users.length : 0;

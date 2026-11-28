@@ -87,6 +87,7 @@ Used by `visibility`, `when` and a tangram's conditions. A list means all of the
 | `available` | `entity` (the component's own if left out) is neither unavailable nor missing |
 | `user` | the person looking is one of `users` (user ids) |
 | `screen` | the `media_query` matches, such as `"(min-width: 768px)"` |
+| `width` | the card is wider than `above` and/or narrower than `below` (pixels): its own width, not the screen's, so a half-width card and a full one differ on the same screen |
 | `time` | it is `after` and/or `before` a time, on one of `weekdays` |
 | `location` | the person of the user looking is in one of `locations` (`home`, `not_home`, a zone's name), in one of the zones in `target`, or `away` |
 | `template` | the template renders true |
@@ -172,6 +173,7 @@ card.
 | `slider`, `menu`, `stepper`, `commands` | [As above](#sliders-menus-steppers-and-commands) |
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline` |
 | `sub_buttons`, `bottom_sub_buttons`, `sub_button_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
+| `sub_buttons_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
 | `style` | Sizes and colours without CSS: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `subtitle_size`, `sub_button_radius`, `tint_opacity`, `icon_background`, `slider_color`, `slider_opacity` |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; with any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own |
 
@@ -313,7 +315,7 @@ sections:
   - strategy:
       type: custom:tangram
       tangram: std_room
-      params: { name: Living room, light: light.living_room, climate: climate.living_room }
+      params: { name: Living room, lights: [light.living_room], climate: climate.living_room }
       slots:
         more:
           - { type: button, entity: cover.living_room_window, grid_options: { columns: 6 } }
@@ -352,6 +354,55 @@ states; the Studio says when a template reads one.
 in the slot. `variants` are the cases the Studio shows: parameters, slot contents, and made-up states
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
 real one. The architecture (`architecture.md`) says how tangrams are resolved and kept up to date.
+
+### Lists and loops
+
+A `list` parameter holds any number of items: plain values (`of: { type: entity }`) or a few fields
+each, declared like parameters. `$each` repeats part of the render once per item, wherever a list
+stands (cards, sub-buttons, rows, badges, an action's `entity_id`):
+
+```yaml
+params:
+  devices:
+    type: list
+    min: 1                   # and max, optional
+    of:
+      switch: { type: entity, required: true }
+      name: { type: string }
+render:
+  type: section
+  cards:
+    - $each: devices
+      as: device             # the source's name if left out
+      render:
+        type: tangram
+        tangram: std_switch
+        params: { switch: { $item: device.switch }, name: { $item: device.name } }
+```
+
+`{ $item: device.switch }` reads a field, `{ $item: device }` the whole item, `{ $index: device }`
+its place from 1. An item's own list can be repeated inside (`$each: { $item: device.parts }`).
+Errors name the item: `parameter "devices 2" needs "switch"`. In the dashboard editor and the
+Studio's "Try it with", a list is edited as rows that are added, moved and removed;
+`socket_gangs` and `std_device_group` are the dev examples.
+
+`{ $if: name, render: part }` draws the part only while the parameter is given (a list: has
+items), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the
+same tangram is a single socket when `right` is left out.
+
+### A different look at each width
+
+A `when` entry with a `width` condition changes options only on a card of that width:
+
+```yaml
+when:
+  - if: { condition: width, below: 275 }
+    set: { sub_buttons_position: bottom }
+```
+
+In the Studio, "Only at this width" writes these entries: pick Half, Section or Wide, turn it on,
+and every option changed in the inspector applies only at that width (Half: narrower than 275 px;
+Section: 275 to 565 px; Wide: wider than 565 px). The Conditions tab shows the entries as they are.
 
 ## Behaviour common to all
 

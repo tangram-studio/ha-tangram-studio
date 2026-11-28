@@ -2,7 +2,7 @@ import { LitElement, css, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
 import { concerns, watchedBy } from "../ha/watch";
 import type { Node } from "../schema/check";
-import { Dynamics } from "./dynamic";
+import { Dynamics, PART } from "./dynamic";
 
 /** Base of every component element: it gets Home Assistant and its validated configuration. */
 export abstract class Part<Config> extends LitElement {
@@ -21,6 +21,8 @@ export abstract class Part<Config> extends LitElement {
     return true;
   }
   private readonly dynamics = new Dynamics(this);
+  /** Marks a component element; see `cardOf` in `dynamic.ts`. */
+  readonly [PART] = true;
 
   /** A new `hass` alone redraws only when something this part reads changed (`ha/watch.ts`). */
   protected override shouldUpdate(changed: PropertyValues): boolean {

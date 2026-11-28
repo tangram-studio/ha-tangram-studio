@@ -268,3 +268,67 @@ test("a use by an old name counts, and says so", () => {
     { where: "Home", url: "/home", fixed: true, as: "old_name" },
   ]);
 });
+
+describe("list parameters in a draft", () => {
+  const draft: d.Draft = {
+    tangram: "socket",
+    level: "card",
+    params: { gangs: { type: "list", of: { type: "entity" } }, name: { type: "string" } },
+    render: {
+      type: "button",
+      sub_buttons: [
+        {
+          $each: "gangs",
+          render: { type: "sub_button", entity: { $item: "gangs" }, name: { $param: "name" } },
+        },
+      ],
+    },
+  };
+
+  test("counts a loop as a use of its list", () => {
+    expect(d.usesOfParam(draft, "gangs")).toEqual([["sub_buttons", 0]]);
+    expect(d.usesOfParam(draft, "name")).toEqual([["sub_buttons", 0, "render", "name"]]);
+    expect(d.hasReference(draft.render)).toBe(true);
+  });
+
+  test("renames the loop with its list, keeping the items' name and what is inside", () => {
+    const renamed = d.renameParam(d.renameParam(draft, "gangs", "outlets"), "name", "title");
+    expect((renamed.render as { sub_buttons: unknown[] }).sub_buttons[0]).toEqual({
+      $each: "outlets",
+      as: "gangs",
+      render: { type: "sub_button", entity: { $item: "gangs" }, name: { $param: "title" } },
+    });
+  });
+
+  test("removes the loop with its list", () => {
+    expect(d.removeParam(draft, "gangs").render).toEqual({ type: "button", sub_buttons: [] });
+  });
+});
+
+describe("$if in a draft", () => {
+  const draft: d.Draft = {
+    tangram: "socket",
+    level: "card",
+    params: { right: { type: "entity" } },
+    render: {
+      type: "button",
+      sub_buttons: [{ $if: "right", render: { type: "sub_button", entity: { $param: "right" } } }],
+    },
+  };
+  const subs = (one: d.Draft) => (one.render as { sub_buttons: unknown[] }).sub_buttons;
+
+  test("is a use of its parameter, renamed with it", () => {
+    expect(d.usesOfParam(draft, "right")).toEqual([["sub_buttons", 0]]);
+    expect(subs(d.renameParam(draft, "right", "second"))[0]).toEqual({
+      $if: "second",
+      render: { type: "sub_button", entity: { $param: "second" } },
+    });
+  });
+
+  test("removing the parameter removes the part, or keeps it with the value put in", () => {
+    expect(subs(d.removeParam(draft, "right"))).toEqual([]);
+    expect(subs(d.removeParam(draft, "right", "switch.b"))).toEqual([
+      { type: "sub_button", entity: "switch.b" },
+    ]);
+  });
+});

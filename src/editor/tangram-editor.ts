@@ -1,11 +1,12 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
-import { definitionSchema, type Definition } from "../schema/tangram";
+import { definitionSchema, type Definition, type ListParam } from "../schema/tangram";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import "./conditions-editor";
 import { changed, withDefaults } from "./defaults";
 import { labelFor, paramsForm, withTemplates, type Field } from "./forms";
+import "./list-param-editor";
 import "./part-editor";
 import { slotAccepts } from "./parts-model";
 import { MENU_ENTRIES } from "./menu-editor";
@@ -125,12 +126,13 @@ class TangramCardEditor extends LitElement {
     const fields = paramsForm(definition);
     const typeOf = (name: string) => definition.params?.[name]?.type;
     const conditional = fields.filter(({ name }) => typeOf(name) === "conditions");
+    const lists = fields.filter(({ name }) => typeOf(name) === "list");
     const menus = fields.filter(
       (field) =>
         typeOf(field.name) === "menu" && field.schema?.some(({ name }) => isMenuEntry(name)),
     );
     const form = fields.flatMap((field) => {
-      if (conditional.includes(field)) return [];
+      if (conditional.includes(field) || lists.includes(field)) return [];
       if (!menus.includes(field)) return [field];
       const schema = field.schema!.filter(({ name }) => !isMenuEntry(name));
       return schema.length ? [{ ...field, schema }] : [];
@@ -165,6 +167,22 @@ class TangramCardEditor extends LitElement {
             ></tgs-conditions-editor>
           </details>`,
       )}
+      ${lists.map(({ name }) => {
+        const param = definition.params![name] as ListParam;
+        return html`<h3>${labelFor(name)}</h3>
+          ${param.description ? html`<p>${param.description}</p>` : nothing}
+          <tgs-list-param-editor
+            .hass=${this.hass}
+            .param=${param}
+            .name=${name}
+            .value=${shown[name]}
+            .path=${["params", name]}
+            @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+              event.stopPropagation();
+              put(name, event.detail.value);
+            }}
+          ></tgs-list-param-editor>`;
+      })}
       ${menus.map((field) => {
         const before = shown[field.name] as Config;
         return html`<details>

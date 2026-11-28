@@ -7,6 +7,8 @@ export interface ConditionContext {
   /** The rendered template, or undefined while it is not known yet. */
   template(template: string): unknown;
   screen(query: string): boolean;
+  /** The width of the card the part is in, in pixels, or undefined while it is not measured. */
+  width?(): number | undefined;
   /** Now; given in tests. */
   now?: Date;
 }
@@ -127,6 +129,12 @@ export function holds(condition: Condition, context: ConditionContext): boolean 
       return hass.user !== undefined && condition.users.includes(hass.user.id);
     case "screen":
       return context.screen(condition.media_query);
+    case "width": {
+      const width = context.width?.();
+      if (width === undefined) return false;
+      const { above, below } = condition;
+      return (above === undefined || width > above) && (below === undefined || width < below);
+    }
     case "template":
       return truthy(context.template(condition.template));
     case "time":
@@ -163,18 +171,26 @@ export function holds(condition: Condition, context: ConditionContext): boolean 
   }
 }
 
-/** Every template and screen query a condition needs. */
+/** Every template, screen query and width a condition needs. */
 export function needs(conditions: Condition[]): {
   templates: string[];
   screens: string[];
+  /** The width conditions, whose answers change as the card is resized. */
+  widths: { above?: number | undefined; below?: number | undefined }[];
   /** A time condition: how often to look again, in milliseconds, or 0 for never. */
   clock: number;
 } {
-  const found = { templates: [] as string[], screens: [] as string[], clock: 0 };
+  const found = {
+    templates: [] as string[],
+    screens: [] as string[],
+    widths: [] as { above?: number | undefined; below?: number | undefined }[],
+    clock: 0,
+  };
   const visit = (condition: Condition): void => {
     if ("conditions" in condition) condition.conditions.forEach(visit);
     else if (condition.condition === "template") found.templates.push(condition.template);
     else if (condition.condition === "screen") found.screens.push(condition.media_query);
+    else if (condition.condition === "width") found.widths.push(condition);
     else if (condition.condition === "time") {
       const exact = [condition.after, condition.before].some((t) => t?.split(":").length === 3);
       const every = exact ? 1000 : 60_000;

@@ -107,8 +107,8 @@ views:
             params: { name: "Socket #2 with a very long name", lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }
             grid_options: { columns: 12 }
           - type: custom:tangram-card
-            tangram: socket_single
-            params: { name: "Socket #3", lock: input_boolean.lock_3, switch: input_boolean.gang_3a }
+            tangram: socket
+            params: { name: "Socket #3", lock: input_boolean.lock_3, left: input_boolean.gang_3a }
             grid_options: { columns: 12 }
           - { type: heading, heading: Switches and appliances }
           - type: custom:tangram-card
@@ -134,7 +134,7 @@ views:
       - strategy:
           type: custom:tangram
           tangram: room
-          params: { name: Living room, light: light.bed_light, climate: climate.hvac }
+          params: { name: Living room, lights: [light.bed_light, light.ceiling_lights], climate: climate.hvac }
           slots:
             more:
               - { type: tangram, tangram: curtain, params: { curtain: cover.living_room_window, name: Curtains }, grid_options: { columns: 12 } }
@@ -152,7 +152,7 @@ views:
             tangram: room
             params:
               name: Same room, as a card
-              light: light.kitchen_lights
+              lights: [light.kitchen_lights]
               climate: climate.heatpump
               shown_while: [{ condition: state, entity: input_boolean.in_room, state: "on" }]
           - type: custom:tangram-list

@@ -1,0 +1,78 @@
+# A power strip with up to six outlets and a child lock. While locked, the outlets need a double
+# tap. The icon is amber while an outlet is on, blue while only the lock is on, grey otherwise; at
+# half width, the buttons go below the name.
+tangram: socket_gangs
+level: card
+params:
+  name: { type: string, required: true }
+  lock: { type: entity, required: true }
+  gangs:
+    type: list
+    min: 1
+    max: 6
+    of: { type: entity, domain: [switch, input_boolean] }
+render:
+  type: button
+  entity: { $param: lock }
+  name: { $param: name }
+  icon: mdi:power-socket-uk
+  subtitle: [{ text: outlets }]
+  color: disabled
+  tap_action: { action: none }
+  icon_tap_action: { action: more-info }
+  when:
+    - if: { condition: state, entity: { $param: lock }, state: "on" }
+      set: { color: blue }
+    - if:
+        condition: or
+        conditions:
+          - $each: gangs
+            as: gang
+            render: { condition: state, entity: { $item: gang }, state: "on" }
+      set: { color: amber }
+    - if: { condition: width, below: 275 }
+      set: { sub_buttons_position: bottom }
+  sub_buttons:
+    - $each: gangs
+      as: gang
+      render: { type: tangram, tangram: guarded_toggle, params: { switch: { $item: gang }, lock: { $param: lock } } }
+    - type: sub_button
+      entity: { $param: lock }
+      icon: mdi:lock
+      color: disabled
+      tap_action: { action: toggle }
+      when:
+        - if: { condition: state, state: "on" }
+          set: { color: red, tint: true }
+
+# Made-up states, so the Studio and the screenshot check show the same thing every time.
+variants:
+  Two:
+    params: { name: Desk, lock: input_boolean.demo_child_lock, gangs: [switch.demo_kettle, switch.demo_heater] }
+    states:
+      input_boolean.demo_child_lock: { state: "off", attributes: { friendly_name: Child lock } }
+      switch.demo_kettle: { state: "on", attributes: { friendly_name: Kettle } }
+      switch.demo_heater: { state: "off", attributes: { friendly_name: Heater } }
+  Four, locked:
+    params:
+      name: Kitchen counter
+      lock: input_boolean.demo_child_lock
+      gangs: [switch.demo_kettle, switch.demo_heater, switch.demo_toaster, switch.demo_mixer]
+    states:
+      input_boolean.demo_child_lock: { state: "on", attributes: { friendly_name: Child lock } }
+      switch.demo_kettle: { state: "on", attributes: { friendly_name: Kettle } }
+      switch.demo_heater: { state: "off", attributes: { friendly_name: Heater } }
+      switch.demo_toaster: { state: "on", attributes: { friendly_name: Toaster } }
+      switch.demo_mixer: { state: "off", attributes: { friendly_name: Mixer } }
+  All off:
+    params: { name: Desk, lock: input_boolean.demo_child_lock, gangs: [switch.demo_kettle, switch.demo_heater] }
+    states:
+      input_boolean.demo_child_lock: { state: "off", attributes: { friendly_name: Child lock } }
+      switch.demo_kettle: { state: "off", attributes: { friendly_name: Kettle } }
+      switch.demo_heater: { state: "off", attributes: { friendly_name: Heater } }
+  Locked, all off:
+    params: { name: Desk, lock: input_boolean.demo_child_lock, gangs: [switch.demo_kettle, switch.demo_heater] }
+    states:
+      input_boolean.demo_child_lock: { state: "on", attributes: { friendly_name: Child lock } }
+      switch.demo_kettle: { state: "off", attributes: { friendly_name: Kettle } }
+      switch.demo_heater: { state: "off", attributes: { friendly_name: Heater } }

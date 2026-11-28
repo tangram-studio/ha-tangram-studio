@@ -81,6 +81,7 @@ const LOOK = new Set([
   "wrap",
   "alignment",
   "sub_button_rows",
+  "sub_buttons_position",
 ]);
 
 function tabOf(group: OptionGroup): Tab {
@@ -129,7 +130,11 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         if (!field.schema) continue;
         if (field.title === "Sub-buttons") {
           // The sub-buttons themselves are parts of their own; how they are laid out is the button's.
-          groups[0]!.fields.push(...field.schema.filter((f) => f.name === "sub_button_rows"));
+          groups[0]!.fields.push(
+            ...field.schema.filter(
+              (f) => f.name === "sub_button_rows" || f.name === "sub_buttons_position",
+            ),
+          );
           continue;
         }
         const block = field.name as OptionGroup["block"] | "";

@@ -53,13 +53,25 @@ export const slotOf = (value: unknown): string | undefined =>
     ? value.$slot
     : undefined;
 
-/** Whether a parameter or slot is mentioned anywhere inside. */
+/** The list parameter in `{ $each: name, ... }`, or undefined. */
+export const eachOf = (value: unknown): string | undefined =>
+  isNode(value) && typeof value.$each === "string" ? value.$each : undefined;
+
+/** The parameter in `{ $if: name, render }`, or undefined. */
+export const ifOf = (value: unknown): string | undefined =>
+  isNode(value) && typeof value.$if === "string" ? value.$if : undefined;
+
+/** Whether a parameter, slot or loop is mentioned anywhere inside. */
 export const hasReference = (value: unknown): boolean =>
   Array.isArray(value)
     ? value.some(hasReference)
     : isNode(value) &&
       (paramOf(value) !== undefined ||
         slotOf(value) !== undefined ||
+        "$each" in value ||
+        "$if" in value ||
+        "$item" in value ||
+        "$index" in value ||
         Object.values(value).some(hasReference));
 
 function mapNodes(value: unknown, change: (node: Node) => unknown): unknown {
@@ -86,7 +98,10 @@ function find(value: unknown, is: (value: unknown) => boolean, path: Path = []):
   return Object.entries(value).flatMap(([key, child]) => find(child, is, [...path, key]));
 }
 export const usesOfParam = (draft: Draft, name: string): Path[] =>
-  find(draft.render, (value) => paramOf(value) === name);
+  find(
+    draft.render,
+    (value) => paramOf(value) === name || eachOf(value) === name || ifOf(value) === name,
+  );
 export const usesOfSlot = (draft: Draft, name: string): Path[] =>
   find(draft.render, (value) => slotOf(value) === name);
 
@@ -172,7 +187,19 @@ export function unbind(draft: Draft, path: Path, instead?: unknown): Draft {
 export function removeParam(draft: Draft, name: string, instead?: unknown): Draft {
   const { [name]: param, ...rest } = paramsOf(draft);
   const value = isNode(param) && param.default !== undefined ? param.default : instead;
-  const render = mapNodes(draft.render, (node) => (paramOf(node) === name ? value : node));
+  // A loop over it goes too: without the list there is nothing to repeat. A part shown only if it
+  // is given stays, with the value put in its place, while there is one.
+  const change = (node: Node): unknown =>
+    paramOf(node) === name
+      ? value
+      : eachOf(node) === name
+        ? undefined
+        : ifOf(node) === name
+          ? value === undefined
+            ? undefined
+            : mapNodes(node.render, change)
+          : node;
+  const render = mapNodes(draft.render, change);
   return withRecord({ ...draft, render }, "params", rest);
 }
 
@@ -182,7 +209,16 @@ const renamed = (record: Node, from: string, to: string): Node =>
 export function renameParam(draft: Draft, from: string, to: string): Draft {
   const params = paramsOf(draft);
   if (from === to || Object.hasOwn(params, to) || !Object.hasOwn(params, from)) return draft;
-  const render = mapNodes(draft.render, (node) => (paramOf(node) === from ? { $param: to } : node));
+  const rename = (node: Node): unknown =>
+    paramOf(node) === from
+      ? { $param: to }
+      : eachOf(node) === from
+        ? // Items named after the list keep their name, so `{ $item: from }` still finds them.
+          { ...node, $each: to, as: node.as ?? from, render: mapNodes(node.render, rename) }
+        : ifOf(node) === from
+          ? { ...node, $if: to, render: mapNodes(node.render, rename) }
+          : node;
+  const render = mapNodes(draft.render, rename);
   return withRecord({ ...draft, render }, "params", renamed(params, from, to));
 }
 
@@ -252,7 +288,7 @@ export interface Group {
 
 export interface TreeNode {
   path: Path;
-  kind: "component" | "tangram" | "slot" | "other";
+  kind: "component" | "tangram" | "slot" | "each" | "other";
   type: string;
   node: unknown;
   groups: (Group & { items: TreeNode[] })[];
@@ -306,6 +342,9 @@ export function outline(
 ): TreeNode {
   const slot = slotOf(value);
   if (slot !== undefined) return { path, kind: "slot", type: slot, node: value, groups: [] };
+  if (isNode(value) && ("$each" in value || "$if" in value)) {
+    return { path, kind: "each", type: "each", node: value, groups: [] };
+  }
   const type = isNode(value) ? (value.type ?? implied) : undefined;
   if (!isNode(value) || typeof type !== "string" || paramOf(value) !== undefined) {
     return { path, kind: "other", type: "other", node: value, groups: [] };
