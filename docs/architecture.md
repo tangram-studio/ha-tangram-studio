@@ -363,6 +363,20 @@ making one from a component, a copy or YAML; and the editor:
   widths, split half way between them. With "Only at this width" on, an option changed in the
   inspector becomes a `when` entry with a `width` condition for that range; the card measures its
   own width (`ResizeObserver`), not the screen's, and redraws only when an answer changes.
+- **Export and import (decided 2026-11-28, S14):** to share templates with other people, not to
+  back up a house (`src/studio/share.ts`). Export gives the tangram and every tangram it uses, at any
+  depth, as YAML documents separated by `---`; one that uses none is a plain tangram file. No entity id
+  of the house goes out: a parameter's default that names one is dropped; one written into the render
+  becomes, as the person picks in the export dialog, a required entity parameter or a placeholder
+  `<fill:light_1>` listed under `fill:` (inside a template, or in a tangram another one of the bundle
+  uses, only a placeholder); variants keep working with neutral ids (`light.example_1`) and made-up
+  states copied from the real ones, without their names or pictures. Ids are found by Home Assistant's
+  entity domains, skipping keys that name actions. User ids in `user` conditions are kept or become placeholders
+  (`<fill:user_1>`, `type: user`), as the person picks (Ido, 2026-11-28). Import (the list's Import button) takes pasted text
+  or a file, asks for an entity of the right domain, or one of this house's users, for each placeholder, skips a tangram that is
+  already the same here, and for a different one replaces a Studio tangram (showing the diff) or takes
+  another id, with the bundle's references renamed to match; beside a file's tangram it can only take
+  another id. Imports are Studio tangrams, saved used-first.
 
 Form elements and other cards come from HA's dashboards, which may not be loaded when the Studio is
 opened first. HA has no public way to ask for them, so the Studio uses its panel loader

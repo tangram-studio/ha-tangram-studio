@@ -118,7 +118,8 @@ action (Home Assistant's cards through `fire-dom-event`), closed by back.
 card widths set by dragging; no free positioning.
 
 **S14. YAML export and import in the Studio (Ido, 2026-11-28):** so people can share tangrams
-they make; a marketplace of components is for a later brainstorm. Before S8.
+they make; a marketplace of components is for a later brainstorm. Before S8. Built; see the
+progress entry and `architecture.md` section 7.
 
 **S15. Documentation and reference site (Ido, 2026-11-28), published with GitHub Pages:** after
 S11, once the features have settled; `components.md` is most of its content. GitHub Pages
@@ -316,3 +317,14 @@ Gaps, not fixed (see the entry after S6 for the ones since fixed):
 drag sets the value at once. A slider beside a tap, hold or double-tap action or a menu needs `hold`
 or `swipe`, as before; `room_light` now says `hold`. The test cards on the dev dashboard's Sliders
 tab say how each one is set, and a Hold card shows that mode.
+
+**S14, export and import, 2026-11-28.** Ido's answers: export takes the tangrams it uses along; an
+import of a tangram whose id is taken by a different one asks, per tangram, to replace it or take
+another id; and what is shared is the template, not the house, so no entity ids go out (a fixed one
+becomes a parameter or a placeholder filled in on import, as the exporter picks; variants keep
+neutral ids). User ids in `user` conditions: the exporter keeps each or makes it a placeholder,
+and the importer picks one of their own users for it. An Export button in the editor opens a dialog with the text, Copy and Download; Import
+on the list page reads pasted text or a file. Checked in the dev instance (`room` with `light` and
+`radiator` imported under new ids with references renamed; a tangram with a fixed switch and a
+template id exported with a parameter and placeholders and imported with entities picked), and
+with axe on both screens.

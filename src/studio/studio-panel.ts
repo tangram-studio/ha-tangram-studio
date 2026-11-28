@@ -6,6 +6,7 @@ import { VERSION } from "../version";
 import { loadDashboards, loadHaElements, navigate } from "./backend";
 import "./editor-page";
 import "./list-page";
+import "./import-page";
 import "./new-page";
 import { ui } from "./ui";
 import { rootsOf, type Root } from "./usage";
@@ -132,7 +133,14 @@ class TangramStudioApp extends LitElement {
   override render() {
     const { hass, snapshot, ready } = this;
     const page = this.pageId;
-    const title = page === "" ? "Tangram Studio" : page === "_new" ? "New tangram" : page;
+    const title =
+      page === ""
+        ? "Tangram Studio"
+        : page === "_new"
+          ? "New tangram"
+          : page === "_import"
+            ? "Import tangrams"
+            : page;
     return html`<header>
         ${
           page
@@ -167,6 +175,9 @@ class TangramStudioApp extends LitElement {
     }
     if (page === "_new") {
       return html`<tgs-new-page .hass=${hass} .snapshot=${snapshot}></tgs-new-page>`;
+    }
+    if (page === "_import") {
+      return html`<tgs-import-page .hass=${hass} .snapshot=${snapshot}></tgs-import-page>`;
     }
     return html`<tgs-editor-page
       .hass=${hass}
