@@ -1,0 +1,69 @@
+import { LitElement, html, nothing } from "lit";
+import type { Hass } from "../ha/types";
+import "./part-editor";
+import "./tangram-editor";
+
+type Config = Record<string, unknown>;
+
+/** The options of a card that is one of our components used directly, such as a list. */
+abstract class PartCardEditor extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    config: { state: true },
+  };
+  declare hass: Hass;
+  declare config: Config | undefined;
+  protected abstract readonly component: string;
+
+  setConfig(config: Config): void {
+    this.config = config;
+  }
+
+  override render() {
+    const { hass, config } = this;
+    if (!hass || !config) return nothing;
+    const { type, ...options } = config;
+    return html`<tgs-part-editor
+      .hass=${hass}
+      .value=${options}
+      .type=${this.component}
+      .top=${true}
+      @value-changed=${(event: CustomEvent<{ value: Config }>) => {
+        event.stopPropagation();
+        this.save({ type, ...event.detail.value });
+      }}
+    ></tgs-part-editor>`;
+  }
+
+  protected save(config: Config): void {
+    this.config = config;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config } }),
+    );
+  }
+}
+
+class ListCardEditor extends PartCardEditor {
+  protected readonly component = "list";
+}
+
+class BadgesCardEditor extends PartCardEditor {
+  protected readonly component = "badges";
+}
+
+/** A badge, or an instance of a tangram that renders one. */
+class BadgeEditor extends PartCardEditor {
+  protected readonly component = "badge";
+
+  override render() {
+    const { hass, config } = this;
+    if (hass && config && "tangram" in config) {
+      return html`<tangram-card-editor .hass=${hass} .config=${config}></tangram-card-editor>`;
+    }
+    return super.render();
+  }
+}
+
+customElements.define("tangram-list-editor", ListCardEditor);
+customElements.define("tangram-badges-editor", BadgesCardEditor);
+customElements.define("tangram-badge-editor", BadgeEditor);

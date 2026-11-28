@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { shared } from "../components/base";
 import "../components/frame";
 import "../editor/button-editor";
+import "../editor/card-editors";
 import { clean as withoutEmpty } from "../editor/lines";
 import "../editor/tangram-editor";
 import type { Hass } from "../ha/types";
@@ -231,6 +232,10 @@ function tidy(config: CardConfig): CardConfig {
 
 /** `custom:tangram-list`: rows of readouts used directly. */
 class TangramListCard extends TangramCardBase {
+  static getConfigElement(): HTMLElement {
+    return document.createElement("tangram-list-editor");
+  }
+
   static getStubConfig(): CardConfig {
     return { title: { text: "Readouts" }, rows: [{ entity: "sun.sun" }] };
   }
@@ -247,6 +252,10 @@ class TangramListCard extends TangramCardBase {
 
 /** `custom:tangram-badges`: a row of badges used directly. */
 class TangramBadgesCard extends TangramCardBase {
+  static getConfigElement(): HTMLElement {
+    return document.createElement("tangram-badges-editor");
+  }
+
   static getStubConfig(): CardConfig {
     return { badges: [{ entity: "sun.sun" }] };
   }
@@ -263,6 +272,10 @@ class TangramBadgesCard extends TangramCardBase {
 
 /** `custom:tangram-badge`: a badge used directly, or an instance of a tangram that renders one. */
 class TangramBadgeCard extends TangramCardBase {
+  static getConfigElement(): HTMLElement {
+    return document.createElement("tangram-badge-editor");
+  }
+
   static getStubConfig(): CardConfig {
     return { entity: "sun.sun" };
   }
@@ -303,6 +316,11 @@ const own = (object: object, key: string): boolean => Object.hasOwn(object, key)
 class TangramSectionStrategy extends HTMLElement {
   /** The tangrams each section was last made from. */
   private static readonly made = new Map<string, Snapshot>();
+
+  /** The section's own dialog asks for this: which tangram, and what this section gives it. */
+  static getConfigElement(): HTMLElement {
+    return document.createElement("tangram-card-editor");
+  }
 
   static shouldRegenerate(config: CardConfig): boolean {
     const { current } = registry;

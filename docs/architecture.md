@@ -167,8 +167,11 @@ render:
 
 **Design options without CSS:** a button takes a typed `style` block (radius, border, background,
 padding, icon and text sizes). Each option sets the `--tangram-*` variable of the same name, so a
-theme can set it for every card. Both cards have a visual editor: the button's lists its options,
-and an instance's is generated from the parameters its tangram declares. Any option can be
+theme can set it for every card. Every card has a visual editor, and so does a section made from a
+tangram (in the section's own dialog): a component's lists its options in four tabs (General,
+Actions, Conditions, Look) and the parts it holds (sub-buttons, rows, badges, cards) as lists, each
+part with the same editor; an instance's is generated from the parameters its tangram declares, and
+lists what each slot holds the same way (`src/editor/part-editor.ts`). Any option can be
 made a parameter. A `style` or `slider` parameter passes a whole block: given options are laid over
 the parameter's default one by one, so every level (nested tangram, instance) can override some and
 leave the rest to the level below, and `options: [...]` limits which. Nothing is exposed unless the
@@ -262,7 +265,7 @@ possible. That tests the blueprint model on real components from day one.
 |---|---|---|
 | Parameter references | Blueprints | `{ $param: x }`, resolved in the browser |
 | Entity state and attributes | Text, icon colour, visibility | Built-in options (`state`, `attribute: brightness`), no templating needed |
-| Value maps | Any option that takes a value, and text items | `{ map: { failed: red, starting: amber }, default: disabled }`, read from the component's entity or `entity`, its state or `attribute`; a missing entity reads as `missing`. YAML 1.1 turns `on`/`off` keys into `true`/`false`, so those match too. Editors show a map as YAML |
+| Value maps | Any option that takes a value, and text items | `{ map: { failed: red, starting: amber }, default: disabled }`, read from the component's entity or `entity`, its state or `attribute`; a missing entity reads as `missing`. YAML 1.1 turns `on`/`off` keys into `true`/`false`, so those match too. Editors show a map of a plain value (icon, colour, text, number, choice) as rows, "while the state is X: Y", and offer one beside each such option; others as YAML |
 | Times | Text items | `{ last_changed: true, format: time_or_date }`; formats `relative`, `time`, `date`, `datetime`, `time_or_date` (time today, else date), following the user's locale and 12/24-hour setting |
 | Conditions | `visibility` and `when` on any component | HA's visibility conditions, plus `available`, `template` and `attribute`; evaluated in the browser. `time` (after, before, weekdays, in the zone the user's profile picks) and `location` (where the viewing user's person is: `locations`, or zone entity ids in `target` with `match_mode`, or `away`) follow HA's rules; a component with a time condition re-checks each minute (each second if a time has seconds). HA's `target` also takes devices, areas and labels; we take zone ids only |
 | Jinja | Text items, and any option as `{ template: ... }`, except `type`, text lines (which have their own), lists of components and `grid_options` (Ido, 2026-11-25) | HA's `render_template` websocket subscription, rendered server-side, same semantics as HA templates |
@@ -339,8 +342,9 @@ making one from a component, a copy or YAML; and the editor:
 - **Conditions, conditional options and menu entries** have editors of their own
   (`src/editor/conditions-editor.ts`, `menu-editor.ts`), in the Studio and in the dashboard's card
   editors. Each condition shows whether it holds now; templates are not evaluated for that. In the
-  Studio most of their fields can be handed to a parameter. Sub-buttons inside a card editor on a
-  dashboard are still a list whose conditions are YAML.
+  Studio most of their fields can be handed to a parameter. On a dashboard the same editors appear
+  for each part: a sub-button's conditions and menu entries are edited as the button's are.
+- **Options in four tabs:** General, Actions, Conditions and Look, in the Studio and on dashboards.
 - **Checks before saving:** every use on every dashboard, and every tangram that contains this one, is
   resolved against the draft. Places that work now and would not any more are listed first.
 - **From a dashboard:** the editor of a Tangram button offers *Make this a tangram* (the card becomes

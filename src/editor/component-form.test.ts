@@ -2,7 +2,9 @@ import { describe, expect, test } from "vitest";
 import { COMPONENT_LEVEL, COMPONENT_SCHEMA } from "../schema/components";
 import { expose, getAt, levelOf, starter, type Path } from "../studio/draft";
 import { resolveInstance } from "../tangram/resolve";
-import { fieldValue, isPseudo, optionGroups, paramFor, withField } from "./component-form";
+import { TABS, fieldValue, isPseudo, optionGroups, paramFor, withField } from "./component-form";
+import { asYaml } from "./forms";
+import { CHILDREN } from "./parts-model";
 
 const SAMPLE: Record<string, unknown> = {
   string: "x",
@@ -120,4 +122,88 @@ describe.each(Object.keys(COMPONENT_SCHEMA))("the form of %s", (type) => {
     );
     expect(missing).toEqual([]);
   });
+});
+
+const shapeOf = (type: string): Record<string, unknown> => {
+  const schema = COMPONENT_SCHEMA[type as keyof typeof COMPONENT_SCHEMA] as unknown as {
+    shape?: Record<string, unknown>;
+    def?: {
+      in?: { shape?: Record<string, unknown> };
+      schema?: { shape?: Record<string, unknown> };
+    };
+  };
+  return schema.shape ?? schema.def?.in?.shape ?? schema.def?.schema?.shape ?? {};
+};
+const PART_LISTS = ["sub_buttons", "bottom_sub_buttons", "rows", "badges", "end_badges", "cards"];
+
+describe.each(Object.keys(COMPONENT_SCHEMA))("the editor of %s", (type) => {
+  test("puts every group in a tab, the tabs in order", () => {
+    const tabs = optionGroups(type, "light.a").map(({ tab }) => TABS.indexOf(tab!));
+    expect(tabs.every((tab) => tab >= 0)).toBe(true);
+    expect(tabs).toEqual([...tabs].sort((a, b) => a - b));
+  });
+
+  test("edits every list of parts the component holds", () => {
+    const lists = Object.keys(shapeOf(type)).filter((key) => PART_LISTS.includes(key));
+    expect((CHILDREN[type] ?? []).map(({ key }) => key).sort()).toEqual(lists.sort());
+  });
+});
+
+test("how a part looks is under Look, what it does under Actions", () => {
+  const groups = optionGroups("button", "light.a");
+  const tabOf = (name: string) =>
+    groups.find(({ fields, block }) => !block && fields.some((f) => f.name === name))?.tab;
+  expect(tabOf("color")).toBe("look");
+  expect(tabOf("scroll_text")).toBe("look");
+  expect(tabOf("entity")).toBe("general");
+  expect(tabOf("tap_action")).toBe("actions");
+  expect(tabOf("when")).toBe("conditions");
+  expect(groups.find(({ block }) => block === "style")?.tab).toBe("look");
+  expect(groups.find(({ block }) => block === "slider")?.tab).toBe("general");
+});
+
+test.each([
+  { type: "button", entity: "light.a", title: "state", subtitle: false, show_icon: false },
+  {
+    type: "button",
+    icon: "mdi:star",
+    title: { text: "Hi" },
+    subtitle: ["state", { attribute: "x" }],
+  },
+  { type: "button", entity: "light.a", slider: {}, style: { border_radius: 0 } },
+  { type: "button", entity: "light.a", slider: { enabled: false, control: "hue" } },
+  {
+    type: "button",
+    entity: "climate.a",
+    icon: { template: "{{ 1 }}" },
+    color: { map: { heat: "red" }, default: "grey" },
+    tint: true,
+    menu: { list: "hvac_modes", show_arrow: false },
+    stepper: { step: 0.5, position: "bottom" },
+    icon_tap_action: { action: "more-info" },
+    when: [{ if: { condition: "available" }, set: { color: "red" } }],
+  },
+  {
+    type: "sub_button",
+    icon: "mdi:star",
+    show_icon: false,
+    show_background: false,
+    content: ["name", { template: "{{ 1 }}" }],
+    slider: {},
+    visibility: [{ condition: "state", state: "heat" }],
+  },
+])("showing and putting back every option of %j changes nothing", (node) => {
+  for (const { block, fields } of optionGroups(node.type, "light.a")) {
+    for (const field of fields) {
+      const holder = block ? (node as Record<string, unknown>)[block] : node;
+      const raw =
+        isPseudo(field, block) || typeof holder !== "object"
+          ? undefined
+          : (holder as Record<string, unknown>)[field.name];
+      // What a field cannot show is edited as YAML, as the editors do.
+      const shown = asYaml(field, raw) ? { ...field, selector: { object: {} } } : field;
+      const value = shown === field ? fieldValue(node, field, block) : raw;
+      expect(withField(node, shown, value, block), `${block}.${field.name}`).toEqual(node);
+    }
+  }
 });

@@ -5,8 +5,9 @@ import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import "./conditions-editor";
 import { changed, withDefaults } from "./defaults";
-import { labelFor, paramsForm, slotsForm, withTemplates, type Field } from "./forms";
-import { subButtonsFromForm, subButtonsToForm } from "./lines";
+import { labelFor, paramsForm, withTemplates, type Field } from "./forms";
+import "./part-editor";
+import { slotAccepts } from "./parts-model";
 import { MENU_ENTRIES } from "./menu-editor";
 
 const isMenuEntry = (name: string): boolean => (MENU_ENTRIES as readonly string[]).includes(name);
@@ -45,6 +46,10 @@ class TangramCardEditor extends LitElement {
     }
     a {
       color: var(--primary-color);
+    }
+    h3 {
+      font-size: 14px;
+      margin: 16px 0 4px;
     }
   `;
 
@@ -117,7 +122,6 @@ class TangramCardEditor extends LitElement {
     const params = (config.params ?? {}) as Config;
     const slots = (config.slots ?? {}) as Config;
     const shown = withDefaults(definition.params, params);
-    const slotFields = slotsForm(definition);
     const fields = paramsForm(definition);
     const typeOf = (name: string) => definition.params?.[name]?.type;
     const conditional = fields.filter(({ name }) => typeOf(name) === "conditions");
@@ -183,30 +187,30 @@ class TangramCardEditor extends LitElement {
           ></tgs-menu-editor>
         </details>`;
       })}
-      ${
-        slotFields.length
-          ? html`<ha-form
+      ${Object.entries(definition.slots ?? {}).map(
+        ([name, slot]) =>
+          html`<h3>${labelFor(name)}</h3>
+            ${slot.description ? html`<p>${slot.description}</p>` : nothing}
+            <tgs-parts-editor
               .hass=${this.hass}
-              .data=${Object.fromEntries(
-                slotFields.map(({ name }) => [name, subButtonsToForm(slots[name])]),
-              )}
-              .schema=${slotFields}
-              .computeLabel=${label}
-              @value-changed=${(event: Change) => {
+              .value=${slots[name]}
+              .entity=${typeof params.entity === "string" ? params.entity : undefined}
+              .accepts=${slotAccepts(slot.accepts)}
+              .implied=${slot.accepts === "card" ? undefined : slot.accepts}
+              .path=${["slots", name]}
+              @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
                 event.stopPropagation();
-                const next = { ...slots };
-                for (const { name } of slotFields) {
-                  const items = subButtonsFromForm(event.detail.value[name]);
-                  if (items) next[name] = items;
-                  else delete next[name];
+                const { value } = event.detail;
+                const next = { ...slots, [name]: value };
+                if (value == null || (Array.isArray(value) && value.length === 0)) {
+                  delete next[name];
                 }
                 const saved: Config = { ...config, slots: next };
                 if (Object.keys(next).length === 0) delete saved.slots;
                 this.save(saved);
               }}
-            ></ha-form>`
-          : nothing
-      }`;
+            ></tgs-parts-editor>`,
+      )}`;
   }
 
   private save(edited: Config): void {

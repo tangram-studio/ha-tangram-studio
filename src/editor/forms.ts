@@ -1,4 +1,4 @@
-import { ANIMATIONS, SUB_BUTTON_LAYOUTS, TIME_FORMATS } from "../schema/components";
+import { ANIMATIONS, TIME_FORMATS } from "../schema/components";
 import { ALL_CONTROLS, controlsOf } from "../schema/controls";
 import { MENU_LISTS, menusOf } from "../schema/menus";
 import { ALL_COMMANDS, commandsOf } from "../schema/commands";
@@ -198,55 +198,6 @@ export const LINE_SELECTOR = list(
   "value",
 );
 
-export const SUB_BUTTONS_SELECTOR = list(
-  {
-    entity: { entity: {} },
-    name: { text: {} },
-    icon: { icon: {} },
-    color: { ui_color: {} },
-    hide_icon: { boolean: {} },
-    picture: { boolean: {} },
-    icon_animation: choice([...ANIMATIONS]),
-    content: LINE_SELECTOR,
-    slider: {
-      object: {
-        fields: Object.fromEntries(
-          Object.entries(sliderSelectors(undefined))
-            // Remove the slider to disable it; these two are on unless set, which a list can't show.
-            .filter(([name]) => name !== "enabled" && name !== "haptic")
-            .map(([name, selector]) => [name, { label: labelFor(name), selector }]),
-        ),
-      },
-    },
-    tap_action: { ui_action: {} },
-    hold_action: { ui_action: {} },
-    double_tap_action: { ui_action: {} },
-    tint: { boolean: {} },
-    background: { ui_color: {} },
-    hide_background: { boolean: {} },
-    disabled: { boolean: {} },
-    hide_with_parent: { boolean: {} },
-    content_layout: choice([...SUB_BUTTON_LAYOUTS]),
-    fill_width: { boolean: {} },
-    width: { number: { mode: "box", min: 1, unit_of_measurement: "px" } },
-    height: { number: { mode: "box", min: 1, unit_of_measurement: "px" } },
-    menu: {
-      object: {
-        fields: Object.fromEntries(
-          Object.entries(menuSelectors(undefined))
-            .filter(([name]) => name !== "enabled")
-            .map(([name, selector]) => [name, { label: labelFor(name), selector }]),
-        ),
-      },
-    },
-    visibility: { object: {} },
-    hidden: { boolean: {} },
-    when: { object: {} },
-  },
-  "entity",
-  "name",
-);
-
 export const buttonForm = (entity?: string): Field[] => [
   { name: "entity", selector: { entity: {} } },
   grid(
@@ -268,10 +219,9 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "subtitle_animation", selector: choice(["none", "pulse", "blink"]) },
     { name: "scroll_text", selector: { boolean: {} } },
   ]),
+  // The sub-buttons themselves are parts of their own (`part-editor.ts`).
   section("Sub-buttons", [
-    { name: "sub_buttons", selector: SUB_BUTTONS_SELECTOR },
     { name: "sub_button_rows", selector: { number: { mode: "box", min: 1, max: 3 } } },
-    { name: "bottom_sub_buttons", selector: SUB_BUTTONS_SELECTOR },
   ]),
   {
     name: "slider",
@@ -396,9 +346,3 @@ export const paramsForm = (definition: Definition): Field[] =>
         }
       : { name, required: param.required ?? false, selector: paramSelector(param) },
   );
-
-/** Slots that take sub-buttons; what other slots take is edited in YAML. */
-export const slotsForm = (definition: Definition): Field[] =>
-  Object.entries(definition.slots ?? {})
-    .filter(([, slot]) => slot.accepts === "sub_button")
-    .map(([name]) => ({ name, selector: SUB_BUTTONS_SELECTOR }));
