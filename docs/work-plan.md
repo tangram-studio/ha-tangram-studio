@@ -107,7 +107,7 @@ S7 (done), S14, S8, S9, S10, S11, S15, the trial on his Home Assistant (section 
 `$index` in a tangram's render; editors for both.
 
 **S8. Reordering by drag in the editors:** one small pointer-events module of our own, also moving
-parts between lists; the arrows stay for the keyboard.
+parts between lists; the arrows stay for the keyboard. Built; see `architecture.md` section 7.
 
 **S9. Pop-ups:** a `popup` card in the browser's own `<dialog>`, opened by `#hash` or by a `popup`
 action (Home Assistant's cards through `fire-dom-event`), closed by back.
@@ -328,3 +328,10 @@ on the list page reads pasted text or a file. Checked in the dev instance (`room
 `radiator` imported under new ids with references renamed; a tangram with a fixed switch and a
 template id exported with a parameter and placeholders and imported with entities picked), and
 with axe on both screens.
+
+**S8, reordering by drag, 2026-11-28.** A handle on every item of the editors' lists and of the
+Studio's structure; parts move within a list or to another list of the same kind (side and bottom
+sub-buttons, a section's cards, a tangram's slots), as one change. Checked in the dev instance with
+the mouse in the Studio and in Home Assistant's card dialog, with a finger (touch events) in the
+dialog, for a list parameter and a slot of a tangram instance, and that Escape cancels and one undo
+takes a move back.

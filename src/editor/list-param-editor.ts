@@ -2,6 +2,7 @@ import { css, html, nothing } from "lit";
 import { isNode } from "../schema/check";
 import { hasFields, type Definition, type ListParam, type Param } from "../schema/tangram";
 import { dropped, moved, replaced } from "./conditions-model";
+import { transfer, type DropDetail } from "./drag";
 import { FormElement } from "./form-element";
 import { labelFor, paramsForm, type Field } from "./forms";
 
@@ -56,6 +57,19 @@ class ListParamEditor extends FormElement {
     `,
   ];
 
+  /** Its items are moved by drag here, not by an editor around it. */
+  readonly dragRoot = true;
+
+  constructor() {
+    super();
+    this.addEventListener("tgs-drop", (event) => {
+      const { from, to } = (event as CustomEvent<DropDetail>).detail;
+      event.stopPropagation();
+      this.open = undefined;
+      this.emit(transfer(this.value, from, to));
+    });
+  }
+
   protected override reset(): void {
     this.open = undefined;
   }
@@ -69,7 +83,9 @@ class ListParamEditor extends FormElement {
     const items = (value ?? []) as unknown[];
     const full = param.max !== undefined && items.length >= param.max;
     const short = param.min !== undefined && items.length < param.min;
-    return html`${items.map((item, index) => this.item(items, item, index))}
+    return html`<div .dragList=${{ path: [], kind: "list" }}>
+        ${items.map((item, index) => this.item(items, item, index))}
+      </div>
       ${
         short
           ? html`<p class="dim">${labelFor(this.name)} needs at least ${param.min}.</p>`
@@ -92,8 +108,9 @@ class ListParamEditor extends FormElement {
   private item(items: unknown[], item: unknown, index: number) {
     const open = this.open === index;
     const set = (next: unknown) => this.emit(replaced(items, index, next));
-    return html`<div class="card">
+    return html`<div class="card" data-drag-item>
       <div class="head">
+        ${this.dragHandle()}
         <button
           class="toggle"
           aria-expanded=${open}

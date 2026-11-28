@@ -18,7 +18,9 @@ variants:
     params: { light: light.demo_lamp }
     states:
       light.demo_lamp: { state: "on", attributes: { brightness: 100, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Lamp } }
+      sun.sun: { state: below_horizon }
   "Off":
     params: { light: light.demo_lamp }
     states:
       light.demo_lamp: { state: "off", attributes: { supported_color_modes: [brightness], friendly_name: Lamp } }
+      sun.sun: { state: below_horizon }

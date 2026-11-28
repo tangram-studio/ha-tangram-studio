@@ -3,6 +3,7 @@ import type { Hass } from "../ha/types";
 import type { Node } from "../schema/check";
 import { hasReference, paramOf, type Path } from "../studio/draft";
 import { iconButton, linkStyles, ui } from "../studio/ui";
+import { startDrag } from "./drag";
 import { asYaml, labelFor, type Field } from "./forms";
 
 /** Lets the Studio hand an option to a parameter. Dashboards have none. */
@@ -92,6 +93,17 @@ export abstract class FormElement extends LitElement {
       ha-form {
         display: block;
       }
+      .drag {
+        display: flex;
+        flex: none;
+        padding: 6px 2px;
+        cursor: grab;
+        touch-action: none;
+        color: var(--secondary-text-color);
+      }
+      .drag ha-icon {
+        --mdc-icon-size: 18px;
+      }
     `,
   ];
 
@@ -160,6 +172,21 @@ export abstract class FormElement extends LitElement {
 
   protected yaml(value: unknown, set: (value: unknown) => void) {
     return this.form({ name: "yaml", title: "YAML", selector: { object: {} } }, value, set);
+  }
+
+  /**
+   * The handle an item of a list is dragged by. The arrows beside it do the same from the keyboard,
+   * so the handle is left out of the tab order and of what screen readers read.
+   */
+  protected dragHandle() {
+    return html`<span
+      class="drag"
+      aria-hidden="true"
+      title="Drag to move"
+      @pointerdown=${startDrag}
+    >
+      <ha-icon icon="mdi:drag"></ha-icon>
+    </span>`;
   }
 
   protected arrows(index: number, length: number, move: (by: number) => void, remove: () => void) {
