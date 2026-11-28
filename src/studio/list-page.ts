@@ -149,6 +149,9 @@ class ListPage extends LitElement {
         <button class="primary" @click=${() => navigate("/tangram-studio/_new")}>
           <ha-icon icon="mdi:plus"></ha-icon>New tangram
         </button>
+        <button @click=${() => navigate("/tangram-studio/_import")}>
+          <ha-icon icon="mdi:import"></ha-icon>Import
+        </button>
         <button @click=${() => this.reload()}>Reload files</button>
       </div>
       ${

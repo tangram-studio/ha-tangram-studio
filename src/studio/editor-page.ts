@@ -42,7 +42,13 @@ import {
   type Param,
 } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
-import { idOf, resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
+import {
+  ALIASES,
+  idOf,
+  resolveInstance,
+  type RegistryEntry,
+  type Tangrams,
+} from "../tangram/resolve";
 import {
   deleteTangram,
   loadDashboards,
@@ -57,6 +63,7 @@ import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
 import { givenIn } from "./list-page";
 import { after, entitiesIn, mocksOf, statesOf, type MockAction, type Mocks } from "./mock";
+import "./export-dialog";
 import "./preview";
 import "./states-panel";
 import { WIDTHS, rangeOf, rangeText, setAt as setAtWidth, viewAt } from "./widths";
@@ -782,6 +789,18 @@ class EditorPage extends LitElement {
       >
         <ha-icon icon="mdi:content-copy"></ha-icon>Duplicate
       </button>
+      <button
+        title="As text to share, without the entity ids of this house"
+        @click=${() =>
+          (this.renderRoot.querySelector("tgs-export-dialog") as { open(): void } | null)?.open()}
+      >
+        <ha-icon icon="mdi:export"></ha-icon>Export
+      </button>
+      <tgs-export-dialog
+        .hass=${this.hass}
+        .tangrams=${this.exportable()}
+        .tangram=${this.tangram}
+      ></tgs-export-dialog>
       ${
         editable
           ? html`<button
@@ -801,6 +820,16 @@ class EditorPage extends LitElement {
           : nothing
       }
     </div>`;
+  }
+
+  /** The tangrams to export from: this one as it is on the page, saved or not. */
+  private exportable(): Tangrams {
+    const tangrams = this.snapshot.tangrams;
+    const here = tangrams[this.tangram];
+    if (!here || !this.draft) return tangrams;
+    const next: Tangrams = { ...tangrams, [this.tangram]: { ...here, definition: this.draft } };
+    next[ALIASES] = tangrams[ALIASES];
+    return next;
   }
 
   private messages() {

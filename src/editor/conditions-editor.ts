@@ -37,14 +37,14 @@ import { FormElement } from "./form-element";
 import { LINE_SELECTOR, type Field } from "./forms";
 import { toRows } from "./lines";
 
-interface User {
+export interface User {
   id: string;
   name: string;
   system_generated?: boolean;
 }
 let users: Promise<User[]> | undefined;
 /** Only admins may ask; for anyone else the ids stay as they are. */
-const loadUsers = (hass: Hass): Promise<User[]> =>
+export const loadUsers = (hass: Hass): Promise<User[]> =>
   (users ??= hass.connection
     .sendMessagePromise<User[]>({ type: "config/auth/list" })
     .catch(() => []));
