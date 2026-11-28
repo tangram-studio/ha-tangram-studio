@@ -4,12 +4,13 @@ type Config = Record<string, unknown>;
 // A toggle that is absent means on for these; the form must not show them as off.
 export const SLIDER_ON = { enabled: true, haptic: true };
 
-const BLOCKS = new Set(["style", "slider", "menu", "stepper"]);
+const BLOCKS = new Set(["style", "slider", "menu", "stepper", "commands"]);
 export const STEPPER_ON = { enabled: true, haptic: true, show_value: true };
 const ON: Record<string, Config> = {
   slider: SLIDER_ON,
   menu: { enabled: true, show_arrow: true },
   stepper: STEPPER_ON,
+  commands: { enabled: true },
 };
 
 type Params = Record<string, { type: string; default?: unknown }>;

@@ -101,7 +101,7 @@ const WIDTHS = [
 ];
 const PARAM_TYPES = paramSchema.options.map((option) => option.shape.type.value);
 const SLOT_TYPES = slotSchema.shape.accepts.options;
-const BLOCKS = ["style", "slider", "menu", "stepper"];
+const BLOCKS = ["style", "slider", "menu", "stepper", "commands"];
 const MAX_UNDO = 100;
 
 const draftKey = (id: string): string => `tangram-studio-draft:${id}`;
@@ -1439,7 +1439,9 @@ ${lines.map((line) =>
   /** What can be put into a list of the component. */
   private adder(group: Group) {
     const kinds =
-      group.accepts === "card" ? ["button", "slider", "list", "ha_card"] : [group.accepts];
+      group.accepts === "card"
+        ? ["button", "slider", "list", "badges", "ha_card"]
+        : [group.accepts];
     const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
     const ids = namesIn(this.snapshot.tangrams)
       .filter((id) => id !== this.tangram)
@@ -1485,7 +1487,7 @@ ${lines.map((line) =>
   }
 
   private anEntity(type: string): string | undefined {
-    const domain = type === "row" || type === "list" ? "sensor." : "light.";
+    const domain = type === "row" || type === "list" || type === "badges" ? "sensor." : "light.";
     return Object.keys(this.hass.states).find((id) => id.startsWith(domain));
   }
 

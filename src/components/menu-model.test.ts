@@ -66,3 +66,24 @@ it("offers entries of one's own", () => {
     }),
   ).toMatchObject([{ label: "Go", action: { action: "navigate" } }]);
 });
+
+it("offers a remote's activities and starts the chosen one", () => {
+  const remote = hass("remote.x", "on", {
+    activity_list: ["Watch TV", "Music"],
+    current_activity: "Music",
+    supported_features: 4,
+  });
+  expect(menuItems(remote, "remote.x", {})).toMatchObject([
+    { value: "Watch TV", selected: false },
+    {
+      value: "Music",
+      label: "a:Music",
+      selected: true,
+      call: {
+        domain: "remote",
+        service: "turn_on",
+        data: { entity_id: "remote.x", activity: "Music" },
+      },
+    },
+  ]);
+});

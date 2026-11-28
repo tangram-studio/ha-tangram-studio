@@ -14,7 +14,7 @@ type Config = Record<string, unknown>;
 /** About the card's place on the dashboard, which stays with it. */
 const PLACE = ["grid_options", "layout_options", "view_layout", "visibility", "card_mod"];
 
-const BLOCKS = ["style", "slider", "menu", "stepper"];
+const BLOCKS = ["style", "slider", "menu", "stepper", "commands"];
 
 /** Without what has an editor of its own. */
 const elsewhere = (fields: Field[]): Field[] =>

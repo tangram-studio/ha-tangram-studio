@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import type { Hass } from "../ha/types";
 import type { ComponentConfig } from "../schema/components";
 import "./badge";
+import "./badges";
 import "./button";
 import "./icon";
 import "./row";
@@ -40,6 +41,8 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
       return html`<tgs-list .hass=${hass} .config=${config}></tgs-list>`;
     case "badge":
       return html`<tgs-badge .hass=${hass} .config=${config}></tgs-badge>`;
+    case "badges":
+      return html`<tgs-badges .hass=${hass} .config=${config}></tgs-badges>`;
     case "icon":
       return html`<tgs-icon .hass=${hass} .config=${config}></tgs-icon>`;
     case "text": {

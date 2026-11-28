@@ -38,6 +38,8 @@ export const shared = css`
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
     );
+    /* How much an unavailable or disabled part fades. */
+    --tgs-off-opacity: var(--tangram-off-opacity, 50%);
     box-sizing: border-box;
     font-family: var(--ha-font-family-body, Roboto, sans-serif);
     color: var(--primary-text-color);

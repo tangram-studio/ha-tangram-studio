@@ -30,9 +30,9 @@ export class TangramMenu extends Part<{
         padding: 6px;
         overflow: auto;
         overscroll-behavior: contain;
-        border: 1px solid var(--divider-color);
-        border-radius: 14px;
-        background: var(--card-background-color, #fff);
+        border: 1px solid var(--tangram-menu-border-color, var(--divider-color));
+        border-radius: var(--tangram-menu-radius, 14px);
+        background: var(--tangram-menu-background, var(--card-background-color, #fff));
         color: var(--primary-text-color);
         box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
         pointer-events: auto;
@@ -62,7 +62,10 @@ export class TangramMenu extends Part<{
         outline-offset: -2px;
       }
       button[aria-checked="true"] {
-        background: color-mix(in srgb, var(--primary-color) 18%, transparent);
+        background: var(
+          --tangram-menu-selected-color,
+          color-mix(in srgb, var(--primary-color) 18%, transparent)
+        );
         font-weight: 600;
       }
       span {

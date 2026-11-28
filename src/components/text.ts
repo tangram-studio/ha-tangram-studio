@@ -10,6 +10,8 @@ export interface TextLineConfig {
   entity?: string | undefined;
   name?: string | undefined;
   line: TextLine;
+  /** Slide a line that does not fit back and forth, unless the user prefers less motion. */
+  scroll?: boolean | undefined;
 }
 
 const items = (line: TextLine): TextItem[] => (Array.isArray(line) ? line : [line]);
@@ -43,8 +45,49 @@ export class TangramLine extends Part<TextLineConfig> {
         white-space: var(--tgs-wrap, nowrap);
         color: inherit;
       }
+      .track {
+        display: inline-block;
+      }
+      :host([scrolling]) {
+        text-overflow: clip;
+      }
+      :host([scrolling]) .track {
+        animation: tgs-scroll var(--tgs-scroll-time) ease-in-out infinite;
+      }
+      @keyframes tgs-scroll {
+        0%,
+        15% {
+          transform: translateX(0);
+        }
+        50%,
+        65% {
+          transform: translateX(var(--tgs-shift));
+        }
+        100% {
+          transform: translateX(0);
+        }
+      }
     `,
   ];
+
+  private resizes?: ResizeObserver;
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.resizes?.disconnect();
+    this.resizes = undefined;
+  }
+
+  /** How far a scrolling line must move to show its end; it starts when that is more than 0. */
+  private measure(): void {
+    const track = this.renderRoot.querySelector<HTMLElement>(".track");
+    const over = track ? Math.ceil(track.scrollWidth - this.clientWidth) : 0;
+    this.toggleAttribute("scrolling", over > 1);
+    if (over <= 1) return;
+    this.style.setProperty("--tgs-shift", `${-over}px`);
+    // About 40 pixels a second while it moves, with a pause at each end.
+    this.style.setProperty("--tgs-scroll-time", `${Math.max(4, over / 15).toFixed(1)}s`);
+  }
 
   private readonly templates = new TemplateSubscriptions(this);
 
@@ -60,10 +103,21 @@ export class TangramLine extends Part<TextLineConfig> {
     const own = this.now.entity ? this.hass.states[this.now.entity] : undefined;
     if (!text && own && OFFLINE.has(own.state) && line.some(readsOwnState))
       text = this.hass.formatEntityState(own);
-    return html`<span title=${text}>${text}</span>`;
+    const scroll =
+      this.now.scroll === true && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    return scroll
+      ? html`<span class="track" title=${text}>${text}</span>`
+      : html`<span title=${text}>${text}</span>`;
   }
 
   override updated(): void {
+    if (this.now?.scroll === true) {
+      this.resizes ??= new ResizeObserver(() => this.measure());
+      this.resizes.observe(this);
+      this.measure();
+    } else if (this.hasAttribute("scrolling")) {
+      this.removeAttribute("scrolling");
+    }
     if (!this.hass || !this.now) return;
     const templates = items(this.now.line).flatMap((item) =>
       typeof item === "object" && "template" in item ? [item.template] : [],

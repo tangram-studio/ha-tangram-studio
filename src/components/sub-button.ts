@@ -1,4 +1,4 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { availability, domainOf, isActive, stateColor } from "../ha/types";
 import { doesSomething, withDefaults } from "../ha/actions";
@@ -23,6 +23,12 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         position: relative;
         --tgs-radius: var(--tangram-sub-button-radius, 18px);
       }
+      :host([fill]) {
+        flex: 1 1 0;
+      }
+      :host([fill]) button {
+        flex: 1;
+      }
       tgs-slider {
         position: absolute;
         inset: 0;
@@ -38,17 +44,31 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         gap: 6px;
         min-width: 36px;
         max-width: 100%;
-        height: 36px;
+        width: var(--tgs-sub-width, auto);
+        height: var(--tgs-sub-height, var(--tangram-sub-button-height, 36px));
         padding: 0 8px;
         border: 0;
         border-radius: var(--tangram-sub-button-radius, 18px);
-        background: var(--tgs-surface);
-        color: inherit;
+        background: var(--tangram-sub-button-background, var(--tgs-surface));
+        color: var(--tangram-sub-button-color, inherit);
         font: inherit;
-        font-size: 13px;
+        font-size: var(--tangram-sub-button-text-size, 13px);
         cursor: pointer;
         touch-action: manipulation;
-        --tgs-icon-size: 18px;
+        --tgs-icon-size: var(--tangram-sub-button-icon-size, 18px);
+      }
+      button.right {
+        flex-direction: row-reverse;
+      }
+      button.top,
+      button.bottom {
+        flex-direction: column;
+        gap: 2px;
+        height: var(--tgs-sub-height, calc(var(--tangram-sub-button-height, 36px) + 16px));
+        padding: 4px 8px;
+      }
+      button.bottom {
+        flex-direction: column-reverse;
       }
       button:disabled {
         cursor: default;
@@ -61,7 +81,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         color: var(--error-color);
       }
       .off {
-        opacity: 0.5;
+        opacity: var(--tgs-off-opacity);
       }
     `,
   ];
@@ -73,6 +93,15 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     this.addEventListener("tgs-menu", () => {
       this.renderRoot.querySelector<TangramMenu>("tgs-menu")?.open(this);
     });
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (!this.now) return;
+    const { fill_width, width, height } = this.now;
+    this.toggleAttribute("fill", fill_width === true);
+    this.style.setProperty("--tgs-sub-width", width === undefined ? null : `${width}px`);
+    this.style.setProperty("--tgs-sub-height", height === undefined ? null : `${height}px`);
   }
 
   override render() {
@@ -104,7 +133,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
           : undefined;
     const showIcon = config.show_icon ?? true;
     return html`<button
-        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""}"
+        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.content_layout ?? ""}"
         style=${styleMap({ background })}
         ?disabled=${!usable}
         aria-label=${name || nothing}

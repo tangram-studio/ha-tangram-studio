@@ -100,7 +100,8 @@ abstract class TangramCardBase extends LitElement {
   getGridOptions(): Record<string, unknown> {
     const { resolved } = this;
     if (resolved?.type === "section") return { columns: "full", rows: "auto" };
-    const wide = resolved?.type === "list" || resolved?.type === "ha_card";
+    const wide =
+      resolved?.type === "list" || resolved?.type === "badges" || resolved?.type === "ha_card";
     const own =
       resolved && "grid_options" in resolved ? (resolved.grid_options as CardConfig) : undefined;
     return { columns: wide ? 12 : 6, min_columns: 3, rows: "auto", ...own };
@@ -222,7 +223,7 @@ class TangramButtonCard extends TangramCardBase {
 /** Options that the editor left empty mean the same as options that aren't there. */
 function tidy(config: CardConfig): CardConfig {
   const clean = withoutEmpty(config);
-  for (const key of ["style", "slider", "menu", "stepper"]) {
+  for (const key of ["style", "slider", "menu", "stepper", "commands"]) {
     if (isNode(clean[key])) clean[key] = withoutEmpty(clean[key]);
   }
   return clean;
@@ -241,6 +242,22 @@ class TangramListCard extends TangramCardBase {
 
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
     return resolveComponent({ ...tidy(config), type: "list" }, tangrams);
+  }
+}
+
+/** `custom:tangram-badges`: a row of badges used directly. */
+class TangramBadgesCard extends TangramCardBase {
+  static getStubConfig(): CardConfig {
+    return { badges: [{ entity: "sun.sun" }] };
+  }
+
+  override setConfig(config: CardConfig): void {
+    if (!Array.isArray(config.badges)) throw new Error("Set badges to a list");
+    super.setConfig(config);
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    return resolveComponent({ ...tidy(config), type: "badges" }, tangrams);
   }
 }
 
@@ -324,6 +341,7 @@ customElements.define("tangram-card", TangramCard);
 customElements.define("tangram-button", TangramButtonCard);
 customElements.define("tangram-list", TangramListCard);
 customElements.define("tangram-badge", TangramBadgeCard);
+customElements.define("tangram-badges", TangramBadgesCard);
 customElements.define("tangram-section-card", TangramSectionCard);
 
 declare global {
@@ -341,6 +359,7 @@ window.customCards.push(
   },
   { type: "tangram-button", name: "Tangram button", description: "The Tangram Studio button." },
   { type: "tangram-list", name: "Tangram list", description: "Rows of readouts." },
+  { type: "tangram-badges", name: "Tangram badges", description: "A row of small badges." },
 );
 window.customBadges ??= [];
 window.customBadges.push({

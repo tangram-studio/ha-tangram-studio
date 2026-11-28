@@ -42,6 +42,7 @@ export class Dynamics implements ReactiveController {
   private readonly templates: TemplateSubscriptions;
   private readonly screens = new Map<string, MediaQueryList>();
   private readonly changed: () => void;
+  private clock: ReturnType<typeof setTimeout> | undefined;
 
   constructor(host: ReactiveControllerHost) {
     this.templates = new TemplateSubscriptions(host);
@@ -50,6 +51,8 @@ export class Dynamics implements ReactiveController {
   }
 
   hostDisconnected(): void {
+    clearTimeout(this.clock);
+    this.clock = undefined;
     for (const query of this.screens.values()) query.removeEventListener("change", this.changed);
     this.screens.clear();
   }
@@ -59,6 +62,7 @@ export class Dynamics implements ReactiveController {
     const branches = (when ?? []) as When[];
     const conditions = [...listOf(visibility), ...branches.flatMap((branch) => listOf(branch.if))];
     const wanted = needs(conditions);
+    this.tick(wanted.clock);
     this.templates.sync(
       hass,
       [
@@ -139,6 +143,15 @@ export class Dynamics implements ReactiveController {
       ? ((value) => value === undefined || truthy(value))(read(concealed.template))
       : concealed === true;
     return { config: filled, hidden: !shown || isHidden, problems };
+  }
+
+  /** Looks again at the next turn of the clock, so a time condition changes when it should. */
+  private tick(every: number): void {
+    clearTimeout(this.clock);
+    this.clock = undefined;
+    if (!every) return;
+    const wait = every - (Date.now() % every) + 20;
+    this.clock = setTimeout(this.changed, wait);
   }
 
   private matches(query: string): boolean {

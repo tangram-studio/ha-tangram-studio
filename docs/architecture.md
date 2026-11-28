@@ -205,21 +205,37 @@ inside blueprints:
 | `icon` | Entity, MDI or picture icon; state colour; optional badge | Mushroom `icon_type`, Bubble `force_icon` |
 | `text` (title and subtitle) | Primary and secondary info: name, state, attribute, last changed, template, a value picked by state; each may read another entity and have a time `format`, `prefix` and `suffix` | Mushroom `primary_info`/`secondary_info`, Bubble `state_content` |
 | `slider` | Fill-the-box slider for a button, sub-button or alone. Lights (brightness, colour temperature, hue, saturation), covers (position, tilt), valves, fans, volume, climate, water heaters, humidifiers, numbers; other numeric entities read-only. Activation `hold` (default), `swipe` or `tap`; direction, `invert`, `relative`, `live`, range, step, transition, value display | Bubble's slider types and options |
-| `sub_button` | Small buttons in a main and a bottom row, each with its own entity, icon, text and actions | Bubble sub-buttons |
+| `sub_button` | Small buttons in a main and a bottom row, each with its own entity, icon, text and actions; content left, right, above or below the icon, a fixed or filling width and a height; the main row can be a grid of up to 3 rows (`sub_button_rows`) | Bubble sub-buttons |
 | `menu` | A dropdown on a button or sub-button: a list the entity has (select options, HVAC modes, presets, sources, effects), or entries of one's own with actions | Bubble's select |
-| `stepper` | Minus, value, plus for anything a slider can set; quick presses are sent once | Bubble's climate buttons |
+| `stepper` | Minus, value, plus for anything a slider can set; quick presses are sent once. A climate entity with a low and high target gets one for each | Bubble's climate buttons |
+| `commands` | Buttons for what the entity can be told to do: cover and valve open, stop, close (and tilt), lock, unlock and open, vacuum start, pause, stop, return, spot and locate, fan oscillate and direction. Only what the entity supports is shown; one that would change nothing is greyed; a switch-like one is shown pressed. In the main or bottom sub-button row | Bubble's cover buttons, Mushroom's vacuum `commands` |
+| `features` | Home Assistant's own card features (any `type` a tile card takes), below the text or the first one beside it (`features_position: inline`) | Mushroom `features` |
 | `actions` | Tap, hold, double tap through HA's action handling | Common to all three |
 
 **Icon and body** are separate targets once any `icon_*_action` is set. Any action may name another
 `entity`. `tint` colours a body or sub-button while its entity is on. Icons can `spin`, `pulse`,
 `blink` or `shake` (`icon_animation`, `animation` on `icon`), a subtitle can `pulse` or `blink`
 (`subtitle_animation`), and none of them move when the user prefers reduced motion. `layout: icon`
-shows only the icon, keeping the name for screen readers. A sub-button with `hide_with_parent`
+shows only the icon, keeping the name for screen readers. `scroll_text` slides a title or subtitle
+that does not fit (never with reduced motion). An icon can carry a corner badge (`badge` on `icon`,
+`icon_badge` on a button) with an icon or a short text. A slider can show its value in the centre,
+and a hue slider can set a fixed saturation with each hue. A sub-button with `hide_with_parent`
 is hidden while its button's entity is unavailable or missing (Bubble's
 `hide_when_parent_unavailable`).
 
 **Other components:** `row` and `list` (readouts; card `custom:tangram-list`), `badge`
-(`custom:tangram-badge`), `section`, and `ha_card`, which holds any other dashboard card.
+(`custom:tangram-badge`), `badges`, a row of badges aligned start, centre, end or spread, with
+`end_badges` pushed to the far end (`custom:tangram-badges`), `section`, and `ha_card`, which holds
+any other dashboard card. A heading is a button with a larger title and no background, not a
+component of its own.
+
+**Home Assistant's newer elements read context, not `hass`.** Its card features (frontend 2026.11)
+take states, the service API, `localize` and the locale through the Lit context protocol
+(`context-request` events, answered by the dashboard's root), and ignore the `hass` they are given.
+`tgs-features` answers `states` and `hassApi` itself from its own `hass`, so in the Studio the
+features show made-up states and their presses go to the mock. The keys and the API's shape are
+HA's (`createContext` returns the name). `ha_card` does not do this yet, so an embedded HA card may
+show the real state in a variant (not checked).
 
 The library's own ready-made cards are themselves blueprints over these primitives wherever
 possible. That tests the blueprint model on real components from day one.
@@ -230,7 +246,8 @@ possible. That tests the blueprint model on real components from day one.
   each with a Studio variant.
 - Sizing for sections (`getGridOptions`) and masonry (`getCardSize`) at every size HA supports.
 - Theming through HA's variables (`--ha-*` tokens and the legacy `--primary-color` family), with
-  `--tangram-*` variables layered on top for our own styling.
+  `--tangram-*` variables layered on top for our own styling, one for every colour and size drawn,
+  each defaulting to HA's. They are listed in `docs/theming.md`, which a test keeps complete.
 - Keyboard and screen-reader support for every interactive element (12.3).
 - **No dependence on HA's internal `ha-*` elements** except where the cost of avoiding them is
   disproportionate. The likely exception is `ha-icon`/`ha-state-icon` for icons (bundling all of
@@ -247,7 +264,7 @@ possible. That tests the blueprint model on real components from day one.
 | Entity state and attributes | Text, icon colour, visibility | Built-in options (`state`, `attribute: brightness`), no templating needed |
 | Value maps | Any option that takes a value, and text items | `{ map: { failed: red, starting: amber }, default: disabled }`, read from the component's entity or `entity`, its state or `attribute`; a missing entity reads as `missing`. YAML 1.1 turns `on`/`off` keys into `true`/`false`, so those match too. Editors show a map as YAML |
 | Times | Text items | `{ last_changed: true, format: time_or_date }`; formats `relative`, `time`, `date`, `datetime`, `time_or_date` (time today, else date), following the user's locale and 12/24-hour setting |
-| Conditions | `visibility` and `when` on any component | HA's visibility conditions, plus `available`, `template` and `attribute`; evaluated in the browser |
+| Conditions | `visibility` and `when` on any component | HA's visibility conditions, plus `available`, `template` and `attribute`; evaluated in the browser. `time` (after, before, weekdays, in the zone the user's profile picks) and `location` (where the viewing user's person is: `locations`, or zone entity ids in `target` with `match_mode`, or `away`) follow HA's rules; a component with a time condition re-checks each minute (each second if a time has seconds). HA's `target` also takes devices, areas and labels; we take zone ids only |
 | Jinja | Text items, and any option as `{ template: ... }`, except `type`, text lines (which have their own), lists of components and `grid_options` (Ido, 2026-11-25) | HA's `render_template` websocket subscription, rendered server-side, same semantics as HA templates |
 
 `when: [{ if, set }]` lays options over the rest while its conditions hold; later entries win. What

@@ -133,3 +133,28 @@ Seen through them, for S2 (L5):
 - L8: the icon can follow a map; there is no dedicated "changes with state" editor yet (S5).
 - New replica: `status` (map colours, pulse while starting, "since" time). The socket shows
   "Since HH:MM".
+
+**S3, 2026-11-28, on the dev instance only.** Each item checked with unit tests and with throwaway
+tangrams in the dev Studio (made-up states), deleted afterwards.
+- R3: slider value in the centre; a fixed saturation for hue. Slide to 0 and read-only sliders for
+  any numeric entity were already there.
+- R2, R1: sub-button content left, right, top or bottom, `fill_width`, `width`, `height`; the main
+  row as a grid of up to 3 rows.
+- R4, R7: a `commands` block for covers (and tilt), valves, locks, vacuums and fan oscillate and
+  direction, from HA's feature bits. Fan speed and number buttons were already slider and stepper.
+- R5: a climate range gets a low and a high stepper; colour follows `hvac_action` as HA does. Found
+  on the way: state colour variables were written with hyphens, so multi-word domains and states
+  (`alarm_control_panel`, `fan_only`) missed their theme colour. Fixed.
+- R8: the light's colour reaches the icon, tint, slider and card features. A combined colour
+  control is not built: HA's own `light-color` feature can be used through R13 (not tried).
+- R12: a corner badge on the icon. R10: a `badges` row and card with alignment; `end_badges` is the
+  spacer. Back and weather badges are not built: HA has no "back" action.
+- R11: no heading component; a button with a larger title and no background does it (checked).
+- R14: `scroll_text`. R9: `time` and `location` conditions with HA's rules; `target` takes zone ids
+  only.
+- R13: `features` and `features_position` embed HA's own card features. They read states through
+  Lit context, which the button now answers from its own `hass` (architecture section 5).
+- R6: `activity_list` menu for remotes. Alarm modes wait (PRD 12.1); HA's `alarm-modes` feature
+  is reachable through R13.
+- R16: `--tangram-*` variables for every colour and size drawn, in `docs/theming.md`.
+- R15 (editor grouping, gallery) is S5's.

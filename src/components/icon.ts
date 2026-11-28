@@ -11,6 +11,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
     shared,
     css`
       :host {
+        position: relative;
         display: inline-flex;
         --mdc-icon-size: var(--tgs-icon-size, 24px);
         width: var(--tgs-icon-size, 24px);
@@ -73,6 +74,29 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
           animation: none;
         }
       }
+      .badge {
+        position: absolute;
+        top: var(--tgs-badge-at, -6px);
+        right: var(--tgs-badge-at, -6px);
+        display: inline-flex;
+        align-items: center;
+        gap: 1px;
+        box-sizing: border-box;
+        min-width: var(--tangram-icon-badge-size, 16px);
+        height: var(--tangram-icon-badge-size, 16px);
+        padding: 0 3px;
+        border-radius: calc(var(--tangram-icon-badge-size, 16px) / 2);
+        justify-content: center;
+        color: var(--text-primary-color, #fff);
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1;
+        box-shadow: 0 0 0 1px var(--card-background-color, #fff);
+        --mdc-icon-size: 12px;
+      }
+      .badge ha-icon {
+        display: flex;
+      }
       img {
         width: 100%;
         height: 100%;
@@ -84,6 +108,21 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
+    return html`${this.glyph()}${this.badge()}`;
+  }
+
+  private badge() {
+    const badge = this.now.badge;
+    if (!badge || (!badge.icon && !badge.text)) return nothing;
+    return html`<span
+      class="badge"
+      aria-hidden="true"
+      style=${styleMap({ background: badge.color ? cssColor(badge.color) : "var(--primary-color)" })}
+      >${badge.icon ? html`<ha-icon .icon=${badge.icon}></ha-icon>` : nothing}${badge.text ?? ""}</span
+    >`;
+  }
+
+  private glyph() {
     const { entity, icon, color, picture, animation } = this.now;
     const moving = animation && animation !== "none" ? animation : "";
     const stateObj = entity ? this.hass.states[entity] : undefined;

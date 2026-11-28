@@ -1,4 +1,4 @@
-import type { Condition } from "../schema/conditions";
+import { WEEKDAYS, type Condition } from "../schema/conditions";
 import { availability, type Hass } from "./types";
 
 export interface ConditionContext {
@@ -7,6 +7,8 @@ export interface ConditionContext {
   /** The rendered template, or undefined while it is not known yet. */
   template(template: string): unknown;
   screen(query: string): boolean;
+  /** Now; given in tests. */
+  now?: Date;
 }
 
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
@@ -30,6 +32,86 @@ export const truthy = (value: unknown): boolean =>
     ? ["true", "on", "yes", "1"].includes(value.trim().toLowerCase())
     : value === true || (typeof value === "number" && value !== 0);
 
+/** The clock and weekday where times are read: the server's or the browser's, as the user chose. */
+function wallClock(hass: Hass, now: Date): { seconds: number; weekday: string } {
+  const zone =
+    hass.locale?.time_zone === "server" && hass.config?.time_zone
+      ? hass.config.time_zone
+      : undefined;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(now)
+      .map((part) => [part.type, part.value]),
+  );
+  return {
+    seconds: Number(parts.hour) * 3600 + Number(parts.minute) * 60 + Number(parts.second),
+    weekday: String(parts.weekday).slice(0, 3).toLowerCase(),
+  };
+}
+
+const secondsOf = (time: string): number => {
+  const [h = 0, m = 0, s = 0] = time.split(":").map(Number);
+  return h * 3600 + m * 60 + s;
+};
+
+/** Home Assistant's time condition: both ends included, and a range may pass midnight. */
+function inTime(condition: Extract<Condition, { condition: "time" }>, hass: Hass, now: Date) {
+  const clock = wallClock(hass, now);
+  const { after, before, weekdays } = condition;
+  if (weekdays?.length && !weekdays.includes(clock.weekday as (typeof WEEKDAYS)[number])) {
+    return false;
+  }
+  const from = after === undefined ? undefined : secondsOf(after);
+  const to = before === undefined ? undefined : secondsOf(before);
+  if (from !== undefined && to !== undefined) {
+    return to < from
+      ? clock.seconds >= from || clock.seconds <= to
+      : clock.seconds >= from && clock.seconds <= to;
+  }
+  if (from !== undefined) return clock.seconds >= from;
+  return to === undefined || clock.seconds <= to;
+}
+
+/** A zone as a person's state names it: `home`, or the zone's name. Passive zones name nothing. */
+function zoneName(hass: Hass, zone: string): string | undefined {
+  const stateObj = hass.states[zone];
+  if (!stateObj || stateObj.attributes.passive) return undefined;
+  if (zone === "zone.home") return "home";
+  const name = stateObj.attributes.friendly_name;
+  return typeof name === "string" ? name : undefined;
+}
+
+/** Home Assistant's location condition, about the person of the user viewing the dashboard. */
+function inLocation(condition: Extract<Condition, { condition: "location" }>, hass: Hass) {
+  const id = hass.user?.id;
+  const person = id
+    ? Object.values(hass.states).find(
+        (s) => s?.entity_id.startsWith("person.") === true && s.attributes.user_id === id,
+      )
+    : undefined;
+  if (!person) return false;
+  if (condition.locations?.includes(person.state)) return true;
+  if (condition.away === true && person.state === "not_home") return true;
+  if (!condition.target) return false;
+  const zones = [condition.target.entity_id ?? []].flat().filter((zone) => zone in hass.states);
+  const inZones = person.attributes.in_zones;
+  if (!Array.isArray(inZones) || inZones.length === 0) {
+    return person.state !== "not_home" && zones.some((z) => zoneName(hass, z) === person.state);
+  }
+  if (condition.match_mode === "active_zone") {
+    const active = inZones.find((z) => zoneName(hass, String(z)) === person.state);
+    return active !== undefined && zones.includes(String(active));
+  }
+  return inZones.some((z) => zones.includes(String(z)));
+}
+
 export function holds(condition: Condition, context: ConditionContext): boolean {
   const { hass } = context;
   switch (condition.condition) {
@@ -47,6 +129,10 @@ export function holds(condition: Condition, context: ConditionContext): boolean 
       return context.screen(condition.media_query);
     case "template":
       return truthy(context.template(condition.template));
+    case "time":
+      return inTime(condition, hass, context.now ?? new Date());
+    case "location":
+      return inLocation(condition, hass);
     case "available": {
       const entity = condition.entity ?? context.entity;
       return entity !== undefined && availability(hass, entity) === "ok";
@@ -78,12 +164,22 @@ export function holds(condition: Condition, context: ConditionContext): boolean 
 }
 
 /** Every template and screen query a condition needs. */
-export function needs(conditions: Condition[]): { templates: string[]; screens: string[] } {
-  const found = { templates: [] as string[], screens: [] as string[] };
+export function needs(conditions: Condition[]): {
+  templates: string[];
+  screens: string[];
+  /** A time condition: how often to look again, in milliseconds, or 0 for never. */
+  clock: number;
+} {
+  const found = { templates: [] as string[], screens: [] as string[], clock: 0 };
   const visit = (condition: Condition): void => {
     if ("conditions" in condition) condition.conditions.forEach(visit);
     else if (condition.condition === "template") found.templates.push(condition.template);
     else if (condition.condition === "screen") found.screens.push(condition.media_query);
+    else if (condition.condition === "time") {
+      const exact = [condition.after, condition.before].some((t) => t?.split(":").length === 3);
+      const every = exact ? 1000 : 60_000;
+      found.clock = found.clock ? Math.min(found.clock, every) : every;
+    }
   };
   conditions.forEach(visit);
   return found;

@@ -47,7 +47,9 @@ describe.each(Object.keys(COMPONENT_LEVEL))("%s", (type) => {
         const errors = (result.ok ? [] : result.errors).filter(
           // About the combination, not about the option.
           (e) =>
-            !/cannot control|already uses|cannot offer|greater than min|needs an entity/.test(e),
+            !/cannot control|already uses|cannot offer|greater than min|needs an entity|sets a saturation/.test(
+              e,
+            ),
         );
         expect(errors, `${type} ${path.join(".")}`).toEqual([]);
       }
@@ -82,12 +84,15 @@ const ELSEWHERE = new Set([
   "sub_buttons",
   "bottom_sub_buttons",
   "rows",
+  "badges",
+  "end_badges",
   "cards",
   "grid_options",
   "style",
   "slider",
   "menu",
   "stepper",
+  "commands",
 ]);
 // Asked the other way round in a form: a switch that is on when the option is false.
 const SHOWN_AS: Record<string, string> = {

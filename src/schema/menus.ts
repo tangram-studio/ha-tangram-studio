@@ -60,6 +60,12 @@ export const MENUS: Record<string, MenuSource> = {
     service: "set_fan_speed",
     field: "fan_speed",
   },
+  activity_list: {
+    domains: ["remote"],
+    current: "current_activity",
+    service: "turn_on",
+    field: "activity",
+  },
 };
 
 export const MENU_LISTS = Object.keys(MENUS) as [string, ...string[]];
