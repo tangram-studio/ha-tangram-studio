@@ -252,7 +252,14 @@ export class TangramSlider extends Part<SliderPartConfig> {
       @keydown=${this.key}
       @contextmenu=${(event: Event) => event.preventDefault()}
     >
-      ${model.gradient ? this.gradient(model.gradient, at, vertical, unset) : this.fill(at)}
+      ${
+        model.gradient
+          ? // While the light is off, the colours show only while dragging.
+            unset && !this.dragging && hass.states[config.entity]?.state !== "on"
+            ? nothing
+            : this.gradient(model.gradient, at, vertical, unset)
+          : this.fill(at)
+      }
       ${
         !this.reports && (show === "always" || (show === "dragging" && this.dragging))
           ? html`<div class="value"><bdi>${label}</bdi></div>`

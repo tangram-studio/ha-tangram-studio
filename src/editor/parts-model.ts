@@ -56,7 +56,8 @@ const textOf = (line: unknown): string | undefined => {
 /** A few words that tell one part from another in a list. */
 export function partLabel(item: unknown, hass: Hass | undefined, implied?: string): string {
   if (!isNode(item)) return "YAML";
-  if (typeof item.tangram === "string") return `Tangram ${item.tangram}`;
+  if (typeof item.tangram === "string")
+    return item.tangram ? `Tangram ${item.tangram}` : "Tangram (pick one)";
   const noun = nounOf(String(item.type ?? implied ?? "part"));
   const type = noun.charAt(0).toUpperCase() + noun.slice(1);
   if (typeof item.name === "string" && item.name) return item.name;

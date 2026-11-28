@@ -6,6 +6,7 @@ export const ui = css`
     color: var(--primary-text-color);
     font-family: var(--ha-font-family-body, Roboto, sans-serif);
     font-size: 14px;
+    --tgs-link-color: color-mix(in srgb, var(--primary-color) 70%, var(--primary-text-color));
   }
   * {
     box-sizing: border-box;
@@ -15,7 +16,8 @@ export const ui = css`
     font-size: 16px;
     font-weight: 500;
   }
-  h3 {
+  h3,
+  h2.small {
     margin: 16px 0 4px;
     font-size: 12px;
     font-weight: 600;
@@ -123,8 +125,10 @@ export const ui = css`
     flex: 1;
     min-width: 0;
   }
+  /* The theme's primary colour, pulled toward the text colour so that links read at 4.5:1 or
+     better on the default themes, light and dark. */
   a {
-    color: var(--primary-color);
+    color: var(--tgs-link-color);
   }
 `;
 

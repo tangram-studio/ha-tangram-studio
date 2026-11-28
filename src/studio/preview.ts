@@ -3,7 +3,13 @@ import "../components/frame";
 import type { Hass } from "../ha/types";
 import type { Node } from "../schema/check";
 import { resolveInstance, type Resolved, type Tangrams } from "../tangram/resolve";
-import { interceptedAction, mockedHass, type MockAction, type Mocks } from "./mock";
+import {
+  interceptedAction,
+  mockedHass,
+  templatesOnMocks,
+  type MockAction,
+  type Mocks,
+} from "./mock";
 import { ui } from "./ui";
 
 /** An instance, drawn as a dashboard draws it. */
@@ -53,6 +59,10 @@ export class StudioPreview extends LitElement {
       .note {
         margin-top: 8px;
       }
+      .real {
+        color: var(--secondary-text-color);
+        font-size: 12px;
+      }
     `,
   ];
 
@@ -68,9 +78,16 @@ export class StudioPreview extends LitElement {
 
   override render() {
     const errors = this.result && !this.result.ok ? this.result.errors : [];
+    // Templates are worked out by Home Assistant, which never sees the states made up here.
+    const real = this.good ? templatesOnMocks(this.good, this.mocks ?? {}) : [];
     return html`${
       this.good
-        ? html`<tgs-frame .hass=${this.shownHass} .config=${this.good} editing></tgs-frame>`
+        ? html`<tgs-frame
+            .hass=${this.shownHass}
+            .config=${this.good}
+            dir=${document.documentElement.dir === "rtl" ? "rtl" : "ltr"}
+            editing
+          ></tgs-frame>`
         : nothing
     }
     ${
@@ -84,6 +101,14 @@ export class StudioPreview extends LitElement {
                 ${errors.map((error) => html`<li>${error}</li>`)}
               </ul>
             </div>`
+    }
+    ${
+      real.length
+        ? html`<p class="real">
+            Templates show the real ${real.join(", ")}: Home Assistant works them out, and it does
+            not see made-up states.
+          </p>`
+        : nothing
     }`;
   }
 }

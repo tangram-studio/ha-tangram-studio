@@ -434,4 +434,8 @@ Also decided then: files are edited both as text and through the form, with the 
 saving; renaming keeps the old id as an alias until nothing uses it; removing the integration keeps
 the Studio's tangrams unless the user chose otherwise (4.1).
 
+Decided by Ido, 2026-11-28: parameter lists and loops, pop-ups, a navigation footer and drag and
+drop as proposed in `proposal-next.md` (its section 6, all six points), built as S7 to S11 of
+`work-plan.md`; full accessibility support and translations of the GUI come last (S12, S13).
+
 Open: the shape of that first version (4.1 and 7), until Ido has reviewed it.

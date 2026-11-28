@@ -388,7 +388,7 @@ class EditorPage extends LitElement {
         padding: 0;
         min-height: 0;
         font-weight: 500;
-        color: var(--primary-color);
+        color: var(--tgs-link-color);
       }
       .given {
         display: grid;
@@ -1383,12 +1383,12 @@ ${lines.map((line) =>
         <ha-icon icon=${icon}></ha-icon><span>${text}</span><span class="dim">${note}</span>
       </button>`;
     const unused = (uses: Path[]) => (uses.length ? "" : "not used");
-    return html`<h3>Component</h3>
+    return html`<h2 class="small">Component</h2>
       ${this.branch(tree)}
-      <h3 class="bar">
+      <h2 class="small bar">
         Parameters
         <button class="add" @click=${() => this.addParam()}>Add</button>
-      </h3>
+      </h2>
       ${
         Object.keys(this.params).length
           ? nothing
@@ -1404,7 +1404,7 @@ ${lines.map((line) =>
           unused(d.usesOfParam(this.draft!, name)) || (isNode(param) ? String(param.type) : ""),
         ),
       )}
-      ${Object.keys(this.slots).length ? html`<h3>Slots</h3>` : nothing}
+      ${Object.keys(this.slots).length ? html`<h2 class="small">Slots</h2>` : nothing}
       ${Object.entries(this.slots).map(([name, slot]) =>
         entry(
           { kind: "slot", name },
@@ -1413,7 +1413,7 @@ ${lines.map((line) =>
           unused(d.usesOfSlot(this.draft!, name)) || (isNode(slot) ? String(slot.accepts) : ""),
         ),
       )}
-      <h3>Tangram</h3>
+      <h2 class="small">Tangram</h2>
       ${entry({ kind: "about" }, "mdi:information-outline", "About and uses")}
       ${entry({ kind: "yaml" }, "mdi:code-braces", "YAML")}`;
   }

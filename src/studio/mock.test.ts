@@ -199,3 +199,36 @@ describe("variant states", () => {
     });
   });
 });
+
+describe("templatesOnMocks", () => {
+  it("names made-up entities that templates read, by id or as the part's own entity", async () => {
+    const { templatesOnMocks } = await import("./mock");
+    const mocks = { "light.a": { state: "on" }, "sensor.b": { state: "1" }, "switch.c": {} };
+    const config = {
+      type: "button",
+      entity: "light.a",
+      subtitle: { template: "{{ states(entity) }}" },
+      visibility: [{ condition: "template", template: "{{ is_state('sensor.b', '1') }}" }],
+      sub_buttons: [{ entity: "switch.c", name: "plain" }],
+    };
+    expect(templatesOnMocks(config, mocks)).toEqual(["light.a", "sensor.b"]);
+    expect(templatesOnMocks(config, {})).toEqual([]);
+    expect(templatesOnMocks({ entity: "light.a", name: "x" }, mocks)).toEqual([]);
+  });
+});
+
+describe("last_changed in a made-up state", () => {
+  it("is how long ago, or a time", async () => {
+    const { mockedStates, timeOf } = await import("./mock");
+    const now = "2026-11-28T12:00:00.000Z";
+    expect(timeOf("15m", now)).toBe("2026-11-28T11:45:00.000Z");
+    expect(timeOf("2h", now)).toBe("2026-11-28T10:00:00.000Z");
+    expect(timeOf("2026-11-01T08:00:00Z", now)).toBe("2026-11-01T08:00:00.000Z");
+    expect(timeOf("soon", now)).toBeUndefined();
+    const states = mockedStates({}, { "sensor.a": { state: "1", last_changed: "3d" } }, now);
+    expect(states["sensor.a"]!.last_changed).toBe("2026-11-25T12:00:00.000Z");
+    expect(mockedStates({}, { "sensor.b": { state: "1" } }, now)["sensor.b"]!.last_changed).toBe(
+      now,
+    );
+  });
+});

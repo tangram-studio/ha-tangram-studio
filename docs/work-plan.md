@@ -95,12 +95,35 @@ reduced motion, frequent-update performance, loading the editors lazily (main bu
 75 kB gzip), consistent sizes and spacing between components, a screenshot check per component and
 state to catch regressions, and documentation per component with examples.
 
+Approved by Ido 2026-11-28, designed in `proposal-next.md`, in this order:
+
+**S7. Parameter lists and loops:** a `list` parameter with fields per item, and `$each`, `$item`,
+`$index` in a tangram's render; editors for both.
+
+**S8. Reordering by drag in the editors:** one small pointer-events module of our own, also moving
+parts between lists; the arrows stay for the keyboard.
+
+**S9. Pop-ups:** a `popup` card in the browser's own `<dialog>`, opened by `#hash` or by a `popup`
+action (Home Assistant's cards through `fire-dom-event`), closed by back.
+
+**S10. Footer:** a fixed bar of badges that navigate or open pop-ups, marking the current one.
+
+**S11. Visual builder in the Studio:** a palette dragged into the preview, parts moved in place,
+card widths set by dragging; no free positioning.
+
+Last priority (Ido, 2026-11-28), after S11:
+
+**S12. Full accessibility support, as a feature:** beyond S6's checks, every component and the
+Studio and editors usable by keyboard and screen reader end to end, measured against WCAG 2.2 AA,
+with what is supported documented for users.
+
+**S13. Translations of the GUI:** the Studio, the editors and the components' own words (such as
+"Entity not found") in several languages, following Home Assistant's language setting.
+
 ## 5. Needs Ido, later
 
 - Whether ready-made tangrams such as the S4 cards ship with the library, or stay examples: PRD
   section 13 leaves the balance to him. Until then they live in `dev/`.
-- Pop-ups, a navigation footer, and drag and drop: each is a design decision.
-- Param lists and loops (for example a socket with any number of gangs).
 - UI-managed dashboards, designed with him (PRD 13).
 - The Lab trial on his Home Assistant, and installing the integration there.
 - His re-review of the visibility panel and the Home view.
@@ -173,7 +196,7 @@ Found and fixed on the way:
 - A running script was not coloured: `script` was treated as stateless.
 - A sub-button whose menu has no items, or whose slider has nothing to set (a fan without
   presets), now hides itself unless the entity is offline. My call; easy to reverse.
-Gaps, not fixed:
+Gaps, not fixed (see the entry after S6 for the ones since fixed):
 - Param lists wait on Ido (PRD 13), so the device group takes its devices through a slot.
 - In a variant, "relative time" reads "now" and templates do not see made-up states.
 - The colour light's White and Colour sub-buttons show their gradients while the light is off.
@@ -222,5 +245,23 @@ Gaps, not fixed:
 - Screenshot check: `node dev/screens.mjs` pictures every variant of every dev tangram (122) and
   compares them with `dev/screens/`; `--update` takes new ones after an intended change. Two runs in
   a row matched; a swapped picture was caught (exit 1, with a diff picture). Tangrams without
-  variants are pictured with the dev instance's live states, so changing those states changes them.
+  variants were pictured with live states (since given variants; see below).
 - Documentation: `docs/components.md`, every component's options with examples.
+
+**Gaps after S6, fixed 2026-11-28, on the dev instance only.**
+- A made-up state can say when it last changed (`last_changed: 15m`, or a time), so a variant can
+  read "2 hours ago"; the Studio form has a field for it. The screenshot check runs on a fixed clock,
+  and the eight dev tangrams that had no variants have some, so every picture (129) comes from
+  made-up states rather than the live ones.
+- Templates cannot see made-up states, since Home Assistant works them out; the preview now names
+  the made-up entities a template reads, rather than showing their real state silently.
+- A colour or white slider keeps its colours hidden while the light is off, until it is dragged.
+- In the dashboard editors, a tangram in a list of cards opens in the instance editor rather than
+  YAML, and a card list or slot can add one.
+- Studio: links and variant names now reach 4.5:1 (the theme colour pulled toward the text colour),
+  and the structure headings are in order. Left: Home Assistant's own YAML editor does not connect
+  its label to the text area (in Home Assistant's forms too); not patched from here.
+- Checked with Home Assistant set to Hebrew: the dashboard mirrors, sliders fill from the right,
+  readings keep their order. Card error messages, which are English, now read left to right, and
+  so does the Studio, whose previews keep the dashboard's direction. The editors' labels are
+  English and not translated.
