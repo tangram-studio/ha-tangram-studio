@@ -17,6 +17,7 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
     group: "card",
   },
   { type: "list", label: "List", about: "Rows of readouts", group: "card" },
+  { type: "badges", label: "Badges", about: "A row of small badges", group: "card" },
   { type: "section", label: "Section", about: "A whole section of cards", group: "section" },
   { type: "badge", label: "Badge", about: "For the top of a view", group: "primitive" },
   {
@@ -244,7 +245,10 @@ class NewPage extends LitElement {
     this.starters ??= Object.fromEntries(
       KINDS.map((kind) => {
         const wanted =
-          kind.type === "row" || kind.type === "badge" || kind.type === "list"
+          kind.type === "row" ||
+          kind.type === "badge" ||
+          kind.type === "list" ||
+          kind.type === "badges"
             ? "sensor."
             : "light.";
         const found = Object.keys(this.hass.states).find((id) => id.startsWith(wanted));

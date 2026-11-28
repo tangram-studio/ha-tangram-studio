@@ -1,0 +1,210 @@
+// Buttons for what an entity can be told to do: open, stop and close a cover, lock a lock, send a
+// vacuum home. Each knows its service, its icon, whether the entity supports it, and when it would
+// do nothing (a cover that is already open), so it can be shown disabled. Feature numbers are Home
+// Assistant's own (core 2026.11, `<domain>/const.py`).
+import type { HassEntity } from "../ha/types";
+
+export interface Command {
+  icon: string;
+  label: string;
+  service: string;
+  /** The supported-features bit it needs, if any. */
+  feature?: number;
+  data?: (entity: HassEntity) => Record<string, unknown>;
+  /** True when pressing it now would change nothing. */
+  idle?: (entity: HassEntity) => boolean;
+  /** True when what it switches is on, so it is shown pressed. */
+  pressed?: (entity: HassEntity) => boolean;
+}
+
+const at = (entity: HassEntity, attribute: string): number | undefined => {
+  const value = entity.attributes[attribute];
+  return typeof value === "number" ? value : undefined;
+};
+const isState =
+  (...states: string[]) =>
+  (entity: HassEntity) =>
+    states.includes(entity.state);
+const openish = (position: string) => ({
+  open: (e: HassEntity) => e.state === "opening" || at(e, position) === 100,
+  close: (e: HassEntity) =>
+    e.state === "closing" ||
+    at(e, position) === 0 ||
+    (at(e, position) === undefined && e.state === "closed"),
+});
+const cover = openish("current_position");
+const tilt = openish("current_tilt_position");
+
+export const COMMANDS = {
+  cover: {
+    open: {
+      icon: "mdi:arrow-up",
+      label: "Open",
+      service: "open_cover",
+      feature: 1,
+      idle: cover.open,
+    },
+    stop: { icon: "mdi:stop", label: "Stop", service: "stop_cover", feature: 8 },
+    close: {
+      icon: "mdi:arrow-down",
+      label: "Close",
+      service: "close_cover",
+      feature: 2,
+      idle: cover.close,
+    },
+    open_tilt: {
+      icon: "mdi:arrow-top-right",
+      label: "Open tilt",
+      service: "open_cover_tilt",
+      feature: 16,
+      idle: tilt.open,
+    },
+    stop_tilt: { icon: "mdi:stop", label: "Stop tilt", service: "stop_cover_tilt", feature: 64 },
+    close_tilt: {
+      icon: "mdi:arrow-bottom-left",
+      label: "Close tilt",
+      service: "close_cover_tilt",
+      feature: 32,
+      idle: tilt.close,
+    },
+  },
+  valve: {
+    open: {
+      icon: "mdi:valve-open",
+      label: "Open",
+      service: "open_valve",
+      feature: 1,
+      idle: cover.open,
+    },
+    stop: { icon: "mdi:stop", label: "Stop", service: "stop_valve", feature: 8 },
+    close: {
+      icon: "mdi:valve-closed",
+      label: "Close",
+      service: "close_valve",
+      feature: 2,
+      idle: cover.close,
+    },
+  },
+  lock: {
+    lock: {
+      icon: "mdi:lock",
+      label: "Lock",
+      service: "lock",
+      idle: isState("locked", "locking"),
+    },
+    unlock: {
+      icon: "mdi:lock-open-variant",
+      label: "Unlock",
+      service: "unlock",
+      idle: isState("unlocked", "unlocking", "open", "opening"),
+    },
+    open: {
+      icon: "mdi:door-open",
+      label: "Open",
+      service: "open",
+      feature: 1,
+      idle: isState("open", "opening"),
+    },
+  },
+  vacuum: {
+    start: {
+      icon: "mdi:play",
+      label: "Start",
+      service: "start",
+      feature: 8192,
+      idle: isState("cleaning"),
+    },
+    pause: {
+      icon: "mdi:pause",
+      label: "Pause",
+      service: "pause",
+      feature: 4,
+      idle: (e) => e.state !== "cleaning",
+    },
+    stop: {
+      icon: "mdi:stop",
+      label: "Stop",
+      service: "stop",
+      feature: 8,
+      idle: isState("docked", "idle"),
+    },
+    return_to_base: {
+      icon: "mdi:home-import-outline",
+      label: "Return to base",
+      service: "return_to_base",
+      feature: 16,
+      idle: isState("docked", "returning"),
+    },
+    clean_spot: {
+      icon: "mdi:target-variant",
+      label: "Clean spot",
+      service: "clean_spot",
+      feature: 1024,
+    },
+    locate: { icon: "mdi:map-marker", label: "Locate", service: "locate", feature: 512 },
+  },
+  fan: {
+    oscillate: {
+      icon: "mdi:arrow-oscillating",
+      label: "Oscillate",
+      service: "oscillate",
+      feature: 2,
+      data: (e) => ({ oscillating: e.attributes.oscillating !== true }),
+      pressed: (e) => e.attributes.oscillating === true,
+    },
+    direction: {
+      icon: "mdi:rotate-3d-variant",
+      label: "Direction",
+      service: "set_direction",
+      feature: 4,
+      data: (e) => ({ direction: e.attributes.direction === "reverse" ? "forward" : "reverse" }),
+      pressed: (e) => e.attributes.direction === "reverse",
+    },
+  },
+} as const satisfies Record<string, Record<string, Command>>;
+
+export type CommandDomain = keyof typeof COMMANDS;
+export const ALL_COMMANDS = [
+  ...new Set(Object.values(COMMANDS).flatMap((set) => Object.keys(set))),
+] as [string, ...string[]];
+
+export const commandsOf = (domain: string): readonly string[] =>
+  Object.hasOwn(COMMANDS, domain) ? Object.keys(COMMANDS[domain as CommandDomain]) : [];
+
+const supports = (entity: HassEntity, feature: number | undefined): boolean =>
+  feature === undefined || ((Number(entity.attributes.supported_features) || 0) & feature) !== 0;
+
+export interface ShownCommand {
+  name: string;
+  command: Command;
+  domain: string;
+  /** Pressing it now would change nothing, or the entity has no value. */
+  idle: boolean;
+  pressed: boolean;
+}
+
+/**
+ * The commands to show for an entity, in order: those asked for, or every one it supports. An
+ * asked-for command the entity does not support is left out, as Home Assistant's own cards do.
+ */
+export function shownCommands(entity: HassEntity, asked?: readonly string[]): ShownCommand[] {
+  const domain = entity.entity_id.split(".")[0]!;
+  const set: Record<string, Command> = Object.hasOwn(COMMANDS, domain)
+    ? COMMANDS[domain as CommandDomain]
+    : {};
+  const offline = entity.state === "unavailable" || entity.state === "unknown";
+  const names = asked ?? Object.keys(set);
+  return names.flatMap((name) => {
+    const command = set[name];
+    if (!command || !supports(entity, command.feature)) return [];
+    return [
+      {
+        name,
+        command,
+        domain,
+        idle: offline || (command.idle?.(entity) ?? false),
+        pressed: !offline && (command.pressed?.(entity) ?? false),
+      },
+    ];
+  });
+}

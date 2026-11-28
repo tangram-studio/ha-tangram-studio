@@ -23,7 +23,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         display: flex;
         align-items: center;
         gap: 12px;
-        min-height: 44px;
+        min-height: var(--tangram-row-height, 44px);
         min-width: 0;
         padding: 2px 8px;
         border-radius: 10px;
@@ -54,10 +54,11 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       }
       .title {
         font-size: var(--tangram-title-size, 14px);
+        color: var(--tangram-title-color, inherit);
       }
       .secondary {
         font-size: var(--tangram-subtitle-size, 12px);
-        color: var(--secondary-text-color);
+        color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
       .value {
         flex: 0 1 auto;
@@ -77,7 +78,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         pointer-events: auto;
       }
       .off {
-        opacity: 0.5;
+        opacity: var(--tgs-off-opacity);
       }
       .problems {
         padding: 0 8px;

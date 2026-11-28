@@ -54,7 +54,10 @@ export class TangramFrame extends Part<ComponentConfig> {
     if (now.type === "ha_card") {
       return html`<tgs-ha-card .hass=${hass} .config=${now}></tgs-ha-card>`;
     }
-    if (now.type === "badge") return renderComponent(hass, now, this.problems);
+    // Badges stand on the view's background, not on a card.
+    if (now.type === "badge" || now.type === "badges") {
+      return renderComponent(hass, now, this.problems);
+    }
     const filled = now.type === "button" || now.type === "slider" || now.type === "list";
     const style = now.type === "button" || now.type === "list" ? now.style : undefined;
     // What the computed options got wrong is said by whoever draws them; here, that is us.
@@ -114,5 +117,10 @@ type Card = SectionConfig["cards"][number];
 export function columnsOf(card: Card): number {
   const columns = card.grid_options?.columns;
   if (typeof columns === "number") return Math.min(12, columns);
-  return columns === "full" || card.type === "ha_card" || card.type === "list" ? 12 : 6;
+  return columns === "full" ||
+    card.type === "ha_card" ||
+    card.type === "list" ||
+    card.type === "badges"
+    ? 12
+    : 6;
 }

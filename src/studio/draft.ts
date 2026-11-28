@@ -125,7 +125,7 @@ export function unique(wanted: string, taken: readonly string[]): string {
   return name;
 }
 
-const CONTAINER = new Set(["style", "slider", "menu", "stepper"]);
+const CONTAINER = new Set(["style", "slider", "menu", "stepper", "commands"]);
 
 /**
  * Makes an option a parameter. The current value becomes the default, so nothing changes where the
@@ -224,7 +224,7 @@ export function remove(draft: Draft, path: Path): Draft {
   const left = getAt(render, list);
   const key = list.at(-1);
   // Lists that a component cannot do without stay, empty.
-  const needed = key === "rows" || key === "cards";
+  const needed = key === "rows" || key === "cards" || key === "badges";
   return {
     ...draft,
     render:
@@ -277,6 +277,11 @@ function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
       return [subs];
     case "list":
       return [{ key: ["rows"], label: "Rows", accepts: "row" }];
+    case "badges":
+      return [
+        { key: ["badges"], label: "Badges", accepts: "badge" },
+        { key: ["end_badges"], label: "At the end", accepts: "badge" },
+      ];
     case "section":
       return [{ key: ["cards"], label: "Cards", accepts: "card" }];
     case "tangram":
@@ -325,7 +330,7 @@ export function outline(
   };
 }
 
-const CARDS = ["button", "slider", "list", "ha_card"];
+const CARDS = ["button", "slider", "list", "badges", "ha_card"];
 
 /** Whether a tangram's component can stand where `accepts` is wanted. */
 export function fits(
@@ -398,6 +403,8 @@ export const starter = (type: string, entity?: string): Node => {
         : { type, title: { text: "Button" }, icon: "mdi:gesture-tap" };
     case "list":
       return { type, title: { text: "List" }, rows: [{ entity: entity ?? "sun.sun" }] };
+    case "badges":
+      return { type, badges: [{ entity: entity ?? "sun.sun" }] };
     case "section":
       return {
         type,

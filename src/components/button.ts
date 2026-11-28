@@ -12,6 +12,9 @@ import { hasMenu } from "./menu-model";
 import "./stepper";
 import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
+import { commandButtons } from "./command-buttons";
+import { splitFeatures, type FeatureConfig } from "./features-model";
+import "./features";
 import "./sub-button";
 import { entityName } from "./text";
 
@@ -44,17 +47,17 @@ export class TangramButton extends Part<ButtonConfig> {
         display: flex;
         flex-direction: column;
         justify-content: center;
-        gap: 8px;
+        gap: var(--tangram-gap, 8px);
         box-sizing: border-box;
         height: 100%;
-        min-height: 56px;
+        min-height: var(--tangram-min-height, 56px);
         padding: var(--tangram-padding, 8px);
         border-radius: var(--tgs-radius);
         overflow: hidden;
       }
       .off .icon,
       .off .text {
-        opacity: 0.5;
+        opacity: var(--tgs-off-opacity);
       }
       .subtitle.pulse {
         animation: tgs-text-pulse 1.4s ease-in-out infinite;
@@ -82,7 +85,7 @@ export class TangramButton extends Part<ButtonConfig> {
       .disabled tgs-sub-button,
       .disabled tgs-stepper,
       .disabled .arrow {
-        opacity: 0.5;
+        opacity: var(--tgs-off-opacity);
       }
       .disabled .icon,
       .disabled tgs-sub-button,
@@ -112,7 +115,7 @@ export class TangramButton extends Part<ButtonConfig> {
       .row {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: var(--tangram-content-gap, 10px);
         min-width: 0;
         pointer-events: none;
       }
@@ -134,6 +137,8 @@ export class TangramButton extends Part<ButtonConfig> {
         height: calc(var(--tgs-icon-size) + 16px);
         border-radius: var(--tangram-icon-radius, 50%);
         background: var(--tangram-icon-background, var(--tgs-surface));
+        /* A badge sits on the circle's corner rather than the glyph's. */
+        --tgs-badge-at: -12px;
       }
       .icon.own {
         padding: 0;
@@ -145,7 +150,7 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       .value {
         flex: none;
-        font-size: 13px;
+        font-size: var(--tangram-value-size, 13px);
         font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
@@ -184,6 +189,15 @@ export class TangramButton extends Part<ButtonConfig> {
         justify-content: center;
       }
       .icon-only .text,
+      .value.centre {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        pointer-events: none;
+      }
       .icon-only .value {
         position: absolute;
         width: 1px;
@@ -209,10 +223,11 @@ export class TangramButton extends Part<ButtonConfig> {
       .title {
         font-size: var(--tangram-title-size, 14px);
         font-weight: 500;
+        color: var(--tangram-title-color, inherit);
       }
       .subtitle {
         font-size: var(--tangram-subtitle-size, 12px);
-        color: var(--secondary-text-color);
+        color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
       .subs {
         display: flex;
@@ -224,6 +239,12 @@ export class TangramButton extends Part<ButtonConfig> {
       .row .subs {
         flex: 0 1 auto;
         max-width: 60%;
+      }
+      .subs.rows {
+        display: grid;
+        grid-template-rows: repeat(var(--tgs-sub-rows), auto);
+        grid-auto-flow: column;
+        align-items: center;
       }
       .subs > * {
         pointer-events: auto;
@@ -237,6 +258,13 @@ export class TangramButton extends Part<ButtonConfig> {
       .bottom {
         justify-content: flex-start;
         pointer-events: none;
+      }
+      tgs-features {
+        position: relative;
+      }
+      tgs-features.inline {
+        flex: 1 1 0;
+        max-width: 50%;
       }
     `,
   ];
@@ -279,17 +307,38 @@ export class TangramButton extends Part<ButtonConfig> {
     const tinted = config.tint === true && (!config.entity || isActive(stateObj));
     const menu = hasMenu(config.menu) ? config.menu : undefined;
     const vertical = config.layout === "vertical";
+    const centred = config.slider?.value_position === "center";
+    const commands = commandButtons(config, stateObj);
+    const commandsBelow = config.commands?.position === "bottom";
+    const features = config.entity
+      ? splitFeatures((config.features ?? []) as FeatureConfig[], config.features_position)
+      : { inline: [], below: [], columns: 1 };
+    const featureColor = config.color ? cssColor(config.color) : stateColor(stateObj);
+    const featureRow = (list: FeatureConfig[], position: "bottom" | "inline", columns = 1) =>
+      list.length
+        ? html`<tgs-features
+            class=${position}
+            .hass=${hass}
+            .entity=${config.entity!}
+            .features=${list}
+            .position=${position}
+            .columns=${columns}
+            .color=${config.color}
+            .tint=${featureColor}
+          ></tgs-features>`
+        : nothing;
     const value =
-      sliding && this.sliderValue && !vertical
+      sliding && this.sliderValue && !vertical && !centred
         ? html`<span class="value">${this.sliderValue}</span>`
         : nothing;
     // Stacked, the value takes the place of the last line of text, so the card keeps its height.
-    const over = sliding && vertical ? this.sliderValue : "";
+    const over = sliding && vertical && !centred ? this.sliderValue : "";
     const subtitle = config.subtitle ?? (config.entity ? "state" : false);
     const line = (value: typeof config.title) => ({
       entity: config.entity,
       name: config.name,
       line: value!,
+      scroll: config.scroll_text,
     });
 
     return html`<div
@@ -319,6 +368,11 @@ export class TangramButton extends Part<ButtonConfig> {
             ></tgs-slider>`
           : nothing
       }
+      ${
+        sliding && centred && this.sliderValue
+          ? html`<span class="value centre" role="status">${this.sliderValue}</span>`
+          : nothing
+      }
       <div class="row ${config.stepper && config.stepper.position !== "bottom" ? "steps" : ""}">
         ${(config.show_icon ?? true) && (config.entity || config.icon) ? this.icon(state !== "missing") : nothing}
         ${config.slider?.value_position === "start" ? value : nothing}
@@ -346,7 +400,12 @@ export class TangramButton extends Part<ButtonConfig> {
         </div>
         ${config.slider?.value_position === "start" ? nothing : value}
         ${config.stepper?.position === "bottom" ? nothing : this.stepper()}
-        ${this.subs(config.sub_buttons, "")}
+        ${featureRow(features.inline, "inline")}
+        ${this.subs(
+          [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])],
+          "",
+          config.sub_button_rows,
+        )}
         ${
           menu && (menu.show_arrow ?? true)
             ? html`<ha-icon class="arrow" aria-hidden="true" icon="mdi:chevron-down"></ha-icon>`
@@ -354,7 +413,8 @@ export class TangramButton extends Part<ButtonConfig> {
         }
       </div>
       ${config.stepper?.position === "bottom" ? html`<div class="center">${this.stepper()}</div>` : nothing}
-      ${this.subs(config.bottom_sub_buttons, "bottom")}
+      ${featureRow(features.below, "bottom", features.columns)}
+      ${this.subs([...(commandsBelow ? commands : []), ...(config.bottom_sub_buttons ?? [])], "bottom")}
       ${
         menu
           ? html`<tgs-menu
@@ -430,18 +490,45 @@ export class TangramButton extends Part<ButtonConfig> {
   private stepper() {
     const { stepper, entity, name } = this.now;
     if (!stepper || stepper.enabled === false || !entity) return nothing;
+    // A climate entity holding a range has no single target: show both ends, as Home Assistant does.
+    const a = this.hass.states[entity]?.attributes;
+    if (
+      !stepper.control &&
+      entity.startsWith("climate.") &&
+      a &&
+      typeof a.temperature !== "number" &&
+      typeof a.target_temp_low === "number" &&
+      typeof a.target_temp_high === "number"
+    ) {
+      const label = entityName(this.hass, entity, name);
+      return (["target_temp_low", "target_temp_high"] as const).map(
+        (control) =>
+          html`<tgs-stepper
+            .hass=${this.hass}
+            .config=${{
+              ...stepper,
+              entity,
+              control,
+              name: `${label} ${control === "target_temp_low" ? "low" : "high"}`,
+            }}
+          ></tgs-stepper>`,
+      );
+    }
     return html`<tgs-stepper
       .hass=${this.hass}
       .config=${{ ...stepper, entity, name }}
     ></tgs-stepper>`;
   }
 
-  private subs(list: SubButtonConfig[] | undefined, extra: string) {
+  private subs(list: SubButtonConfig[] | undefined, extra: string, rows = 1) {
     const parent = availability(this.hass, this.now.entity);
     const offline = parent === "unavailable" || parent === "missing";
     const shown = offline ? list?.filter((item) => !item.hide_with_parent) : list;
     if (!shown?.length) return nothing;
-    return html`<div class="subs ${extra}">
+    return html`<div
+      class="subs ${extra} ${rows > 1 ? "rows" : ""}"
+      style=${styleMap({ "--tgs-sub-rows": rows > 1 ? String(rows) : undefined })}
+    >
       ${shown.map(
         (item) =>
           html`<tgs-sub-button
@@ -454,11 +541,12 @@ export class TangramButton extends Part<ButtonConfig> {
   }
 }
 /** Only what the icon itself is about. */
-const iconOf = ({ entity, icon, color, picture, icon_animation }: ButtonConfig) => ({
+const iconOf = ({ entity, icon, color, picture, icon_animation, icon_badge }: ButtonConfig) => ({
   entity,
   icon,
   color,
   picture,
   animation: icon_animation,
+  badge: icon_badge,
 });
 customElements.define("tgs-button", TangramButton);

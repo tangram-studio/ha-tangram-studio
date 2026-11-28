@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { commandButtons } from "../components/command-buttons";
+import { buttonSchema } from "./components";
+import { shownCommands } from "./commands";
+
+const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({
+  entity_id,
+  state,
+  attributes,
+  last_changed: "",
+  last_updated: "",
+});
+const names = (shown: { name: string }[]) => shown.map((c) => c.name);
+const idle = (shown: { name: string; idle: boolean }[]) =>
+  shown.filter((c) => c.idle).map((c) => c.name);
+
+describe("shownCommands", () => {
+  it("offers what a cover supports, and knows which would do nothing", () => {
+    // Open, close and stop (1 + 2 + 8), no tilt.
+    const open = entity("cover.c", "open", { supported_features: 11, current_position: 100 });
+    expect(names(shownCommands(open))).toEqual(["open", "stop", "close"]);
+    expect(idle(shownCommands(open))).toEqual(["open"]);
+    const closed = entity("cover.c", "closed", { supported_features: 11 });
+    expect(idle(shownCommands(closed))).toEqual(["close"]);
+    const halfway = entity("cover.c", "open", { supported_features: 11, current_position: 40 });
+    expect(idle(shownCommands(halfway))).toEqual([]);
+  });
+  it("keeps the order asked for and leaves out what is not supported", () => {
+    const cover = entity("cover.c", "open", { supported_features: 3 });
+    expect(names(shownCommands(cover, ["close", "stop", "open"]))).toEqual(["close", "open"]);
+  });
+  it("makes every command idle while the entity has no value", () => {
+    const lock = entity("lock.l", "unavailable", { supported_features: 1 });
+    expect(idle(shownCommands(lock))).toEqual(["lock", "unlock", "open"]);
+  });
+  it("shows a switched command as pressed", () => {
+    const fan = entity("fan.f", "on", { supported_features: 6, oscillating: true });
+    const shown = shownCommands(fan);
+    expect(shown.map((c) => [c.name, c.pressed])).toEqual([
+      ["oscillate", true],
+      ["direction", false],
+    ]);
+  });
+  it("covers vacuum states", () => {
+    const docked = entity("vacuum.v", "docked", { supported_features: 8192 | 4 | 16 });
+    expect(names(shownCommands(docked))).toEqual(["start", "pause", "return_to_base"]);
+    expect(idle(shownCommands(docked))).toEqual(["pause", "return_to_base"]);
+  });
+});
+
+describe("commandButtons", () => {
+  it("are sub-buttons that call the service", () => {
+    const fan = entity("fan.f", "on", { supported_features: 2, oscillating: true });
+    const [button] = commandButtons({ entity: "fan.f", commands: {} }, fan);
+    expect(button).toMatchObject({
+      entity: "fan.f",
+      icon: "mdi:arrow-oscillating",
+      tint: true,
+      tap_action: {
+        action: "perform-action",
+        perform_action: "fan.oscillate",
+        target: { entity_id: "fan.f" },
+        data: { oscillating: false },
+      },
+    });
+    expect(commandButtons({ entity: "fan.f", commands: { enabled: false } }, fan)).toEqual([]);
+    expect(
+      commandButtons({ entity: "fan.f", commands: { icons: { oscillate: "mdi:fan" } } }, fan)[0]
+        ?.icon,
+    ).toBe("mdi:fan");
+  });
+});
+
+describe("the commands option", () => {
+  const parse = (entity: string | undefined, commands: object) =>
+    buttonSchema.safeParse({ type: "button", ...(entity && { entity }), commands }).success;
+  it("accepts commands of the entity's domain only", () => {
+    expect(parse("cover.c", { buttons: ["open", "close"], position: "bottom" })).toBe(true);
+    expect(parse("light.l", { buttons: ["open"] })).toBe(false);
+    expect(parse("cover.c", { icons: { lock: "mdi:lock" } })).toBe(false);
+    expect(parse(undefined, {})).toBe(false);
+    expect(parse(undefined, { enabled: false })).toBe(true);
+  });
+});

@@ -23,12 +23,15 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         align-items: center;
         gap: 8px;
         max-width: 100%;
-        height: var(--ha-badge-size, 36px);
-        min-width: var(--ha-badge-size, 36px);
+        height: var(--tangram-badge-height, var(--ha-badge-size, 36px));
+        min-width: var(--tangram-badge-height, var(--ha-badge-size, 36px));
         padding: 0 12px;
-        border: 1px solid var(--divider-color);
-        border-radius: var(--ha-badge-border-radius, 18px);
-        background: var(--ha-card-background, var(--card-background-color));
+        border: 1px solid var(--tangram-badge-border-color, var(--divider-color));
+        border-radius: var(--tangram-badge-radius, var(--ha-badge-border-radius, 18px));
+        background: var(
+          --tangram-badge-background,
+          var(--ha-card-background, var(--card-background-color))
+        );
         color: inherit;
         font: inherit;
         cursor: pointer;
@@ -39,7 +42,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         cursor: default;
       }
       .off {
-        opacity: 0.5;
+        opacity: var(--tgs-off-opacity);
       }
       .text {
         min-width: 0;

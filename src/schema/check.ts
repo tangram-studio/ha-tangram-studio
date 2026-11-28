@@ -27,6 +27,8 @@ export const CHILDREN: Record<string, ComponentType | undefined> = {
   sub_buttons: "sub_button",
   bottom_sub_buttons: "sub_button",
   rows: "row",
+  badges: "badge",
+  end_badges: "badge",
   cards: undefined,
 };
 /** Options that never hold a template in place of a value. */
@@ -90,7 +92,7 @@ export function overlay(base: Node, over: Node): Node {
   }
   return result;
 }
-const BLOCK_KEYS = new Set(["style", "slider", "menu", "stepper"]);
+const BLOCK_KEYS = new Set(["style", "slider", "menu", "stepper", "commands"]);
 
 /** Every problem of a normalized component, its children and its conditional options. */
 export function checkComponent(config: Node, at = ""): string[] {

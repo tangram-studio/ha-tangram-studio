@@ -69,6 +69,13 @@ describe("controls", () => {
     expect(sliderModel(entity("light.a", "on", dimmable), { control: "hue" })).toBeUndefined();
   });
 
+  it("sets a fixed saturation with each hue when asked", () => {
+    const light = entity("light.a", "on", colour);
+    expect(call(light, { control: "hue", saturation: 100 }, 10)).toMatchObject({
+      hs_color: [10, 100],
+    });
+  });
+
   it("sets cover tilt, valve position, humidity and temperature", () => {
     const cover = entity("cover.a", "open", { current_tilt_position: 3, supported_features: 128 });
     expect(call(cover, { control: "tilt" }, 7)).toMatchObject({ tilt_position: 7 });
@@ -98,5 +105,15 @@ describe("controls", () => {
     const model = { value: 0, min: 0, max: 1, step: 0.5, unit: " °C" };
     expect(formatValue(model, 21, "en")).toBe("21.0 °C");
     expect(formatValue({ ...model, step: 1, unit: "%" }, 21, "en")).toBe("21%");
+  });
+});
+
+describe("slider options", () => {
+  it("take a saturation only for hue", async () => {
+    const { buttonSchema } = await import("../schema/components");
+    const parse = (slider: object) =>
+      buttonSchema.safeParse({ type: "button", entity: "light.a", slider }).success;
+    expect(parse({ control: "hue", saturation: 100, value_position: "center" })).toBe(true);
+    expect(parse({ saturation: 100 })).toBe(false);
   });
 });

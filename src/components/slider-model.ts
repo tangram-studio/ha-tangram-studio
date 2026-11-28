@@ -8,6 +8,8 @@ export interface ModelOptions {
   step?: number | undefined;
   transition?: number | undefined;
   read_only?: boolean | undefined;
+  /** For hue: the saturation to set with each hue, instead of the light's own. */
+  saturation?: number | undefined;
   /** Home Assistant's own temperature unit, which climate entities use. */
   temperatureUnit?: string | undefined;
 }
@@ -207,7 +209,7 @@ function lightModel(
           step: 1,
           unit: "°",
           gradient: [0, 60, 120, 180, 240, 300, 360].map((h) => `hsl(${h} 100% 50%)`),
-          write: (v) => turnOn({ hs_color: [v, saturation] }),
+          write: (v) => turnOn({ hs_color: [v, options.saturation ?? saturation] }),
         }
       : {
           ...PERCENT,

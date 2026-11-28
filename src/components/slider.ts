@@ -129,7 +129,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
         position: absolute;
         box-sizing: border-box;
         border-radius: 3px;
-        background: var(--primary-text-color);
+        background: var(--tangram-slider-handle-color, var(--primary-text-color));
         box-shadow: 0 0 0 1px var(--card-background-color);
         pointer-events: none;
       }
@@ -143,7 +143,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
         transform: translateY(-50%);
         padding: 2px 6px;
         border-radius: 8px;
-        background: var(--card-background-color);
+        background: var(--tangram-value-background, var(--card-background-color));
         font-size: 12px;
         font-weight: 600;
         pointer-events: none;

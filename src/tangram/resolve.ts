@@ -6,6 +6,7 @@ import {
   menuOptionsSchema,
   sliderOptionsSchema,
   stepperOptionsSchema,
+  commandsOptionsSchema,
   styleSchema,
   textLineSchema,
   type ComponentConfig,
@@ -61,11 +62,12 @@ const BLOCKS = {
   slider: sliderOptionsSchema,
   menu: menuOptionsSchema,
   stepper: stepperOptionsSchema,
+  commands: commandsOptionsSchema,
 };
 // Computed values are allowed wherever a plain one is.
 const COMPUTABLE = ["string", "icon", "color", "boolean", "number", "enum", "entity"];
 /** What a slot for cards takes. */
-const CARDS: readonly unknown[] = ["button", "slider", "list", "ha_card"];
+const CARDS: readonly unknown[] = ["button", "slider", "list", "badges", "ha_card"];
 
 const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -116,7 +118,8 @@ function checkParam(param: Param, value: unknown): string | undefined {
     case "style":
     case "slider":
     case "menu":
-    case "stepper": {
+    case "stepper":
+    case "commands": {
       const parsed = BLOCKS[param.type].safeParse(withoutTemplates(value));
       if (!parsed.success) return `is not valid: ${issues(parsed.error).join("; ")}`;
       const allowed: readonly string[] | undefined = param.options;

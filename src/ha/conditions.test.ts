@@ -78,3 +78,92 @@ describe("conditions", () => {
     { condition: "state", state: "on", entty: "a.b" },
   ])("rejects %j", (condition) => expect(conditionSchema.safeParse(condition).success).toBe(false));
 });
+
+describe("time", () => {
+  // A Wednesday, 22:30 in UTC; the server's clock is used, set to UTC.
+  const now = new Date("2026-11-25T22:30:00Z");
+  const utc = {
+    ...hass,
+    locale: { language: "en", time_zone: "server" },
+    config: { time_zone: "UTC" },
+  } as unknown as Hass;
+  const at = (condition: object) =>
+    holds(conditionSchema.parse({ condition: "time", ...condition }) as Condition, {
+      hass: utc,
+      template: () => undefined,
+      screen: () => false,
+      now,
+    });
+  it("holds between after and before, both ends included", () => {
+    expect(at({ after: "22:00", before: "23:00" })).toBe(true);
+    expect(at({ after: "22:30", before: "23:00" })).toBe(true);
+    expect(at({ after: "08:00", before: "22:29:59" })).toBe(false);
+  });
+  it("passes midnight when before is earlier than after", () => {
+    expect(at({ after: "22:00", before: "06:00" })).toBe(true);
+    expect(at({ after: "23:00", before: "06:00" })).toBe(false);
+  });
+  it("takes one end alone, and weekdays", () => {
+    expect(at({ after: "22:00" })).toBe(true);
+    expect(at({ before: "22:00" })).toBe(false);
+    expect(at({ weekdays: ["wed"] })).toBe(true);
+    expect(at({ weekdays: ["sat", "sun"], after: "00:00" })).toBe(false);
+  });
+  it("reads the server's clock only when the user chose it", () => {
+    const tokyo = {
+      ...utc,
+      config: { time_zone: "Asia/Tokyo" },
+    } as unknown as Hass;
+    // 07:30 on Thursday in Tokyo.
+    const there = (condition: object) =>
+      holds(conditionSchema.parse({ condition: "time", ...condition }) as Condition, {
+        hass: tokyo,
+        template: () => undefined,
+        screen: () => false,
+        now,
+      });
+    expect(there({ after: "07:00", before: "08:00", weekdays: ["thu"] })).toBe(true);
+  });
+  it("rejects what Home Assistant rejects", () => {
+    const bad = (c: object) => conditionSchema.safeParse({ condition: "time", ...c }).success;
+    expect(bad({})).toBe(false);
+    expect(bad({ after: "25:00" })).toBe(false);
+    expect(bad({ after: "08:00", before: "08:00" })).toBe(false);
+    expect(bad({ weekdays: ["monday"] })).toBe(false);
+  });
+});
+
+describe("location", () => {
+  const where = (person: object, condition: object) => {
+    const states = {
+      "person.me": entity("person.me", "home", { user_id: "u1", ...person }),
+      "zone.home": entity("zone.home", "1", { friendly_name: "Home" }),
+      "zone.work": entity("zone.work", "0", { friendly_name: "Work" }),
+      "zone.town": entity("zone.town", "1", { friendly_name: "Town", passive: true }),
+    };
+    const at = { ...hass, states } as unknown as Hass;
+    const { state, ...attributes } = { state: "home", ...person } as Record<string, unknown>;
+    states["person.me"] = entity("person.me", String(state), { user_id: "u1", ...attributes });
+    return holds(conditionSchema.parse({ condition: "location", ...condition }) as Condition, {
+      hass: at,
+      template: () => undefined,
+      screen: () => false,
+    });
+  };
+  it("matches the viewing user's person by state name", () => {
+    expect(where({}, { locations: ["home"] })).toBe(true);
+    expect(where({ state: "Work" }, { locations: ["home"] })).toBe(false);
+    expect(where({ state: "not_home" }, { away: true })).toBe(true);
+  });
+  it("matches zones by entity id, the active one or any", () => {
+    expect(where({ state: "Work" }, { target: { entity_id: "zone.work" } })).toBe(true);
+    const both = { state: "home", in_zones: ["zone.home", "zone.town"] };
+    expect(where(both, { target: { entity_id: "zone.town" } })).toBe(true);
+    expect(where(both, { target: { entity_id: "zone.town" }, match_mode: "active_zone" })).toBe(
+      false,
+    );
+  });
+  it("needs a person for the user", () => {
+    expect(where({ user_id: "someone else" }, { locations: ["home"] })).toBe(false);
+  });
+});

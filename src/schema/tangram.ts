@@ -4,6 +4,7 @@ import {
   menuOptionsSchema,
   sliderOptionsSchema,
   stepperOptionsSchema,
+  commandsOptionsSchema,
   styleSchema,
   textLineSchema,
 } from "./components";
@@ -59,6 +60,12 @@ export const paramSchema = z.discriminatedUnion("type", [
     type: z.literal("stepper"),
     options: z.array(stepperOptionsSchema.keyof()).min(1).optional(),
     default: stepperOptionsSchema.optional(),
+    ...common,
+  }),
+  z.strictObject({
+    type: z.literal("commands"),
+    options: z.array(commandsOptionsSchema.keyof()).min(1).optional(),
+    default: commandsOptionsSchema.optional(),
     ...common,
   }),
   z.strictObject({ type: z.literal("line"), default: textLineSchema.optional(), ...common }),

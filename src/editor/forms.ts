@@ -1,6 +1,7 @@
-import { ANIMATIONS, TIME_FORMATS } from "../schema/components";
+import { ANIMATIONS, SUB_BUTTON_LAYOUTS, TIME_FORMATS } from "../schema/components";
 import { ALL_CONTROLS, controlsOf } from "../schema/controls";
 import { MENU_LISTS, menusOf } from "../schema/menus";
+import { ALL_COMMANDS, commandsOf } from "../schema/commands";
 import { isTemplate } from "../schema/check";
 import { isMap } from "../ha/maps";
 import { MAP_KIND, PLAIN_KINDS, VALUE_KINDS } from "./lines";
@@ -75,7 +76,7 @@ const sliderSelectors = (domain: string | undefined): Record<string, Record<stri
     activation: choice(["hold", "swipe", "tap"]),
     direction: choice(["right", "left", "up", "down"]),
     show_value: choice(["dragging", "always", "never"]),
-    value_position: choice(["end", "start"]),
+    value_position: choice(["end", "start", "center"]),
     min: { number: { mode: "box", step: "any" } },
     max: { number: { mode: "box", step: "any" } },
     step: { number: { mode: "box", step: "any", min: 0 } },
@@ -86,6 +87,9 @@ const sliderSelectors = (domain: string | undefined): Record<string, Record<stri
     invert: { boolean: {} },
     haptic: { boolean: {} },
     read_only: { boolean: {} },
+    ...((domain === undefined || domain === "light") && {
+      saturation: { number: { mode: "slider", min: 0, max: 100, unit_of_measurement: "%" } },
+    }),
   };
 };
 
@@ -120,6 +124,27 @@ const stepperSelectors = (domain: string | undefined): Record<string, Record<str
 });
 export const stepperForm = (domain?: string): Field[] =>
   Object.entries(stepperSelectors(domain)).map(([name, selector]) => ({ name, selector }));
+
+const commandsSelectors = (
+  domain: string | undefined,
+): Record<string, Record<string, unknown>> => ({
+  enabled: { boolean: {} },
+  buttons: {
+    select: {
+      multiple: true,
+      reorder: true,
+      options: (domain === undefined ? ALL_COMMANDS : commandsOf(domain)).map((value) => ({
+        value,
+        label: labelFor(value),
+      })),
+    },
+  },
+  position: choice(["row", "bottom"]),
+  // Keyed by command, so edited as YAML.
+  icons: { object: {} },
+});
+export const commandsForm = (domain?: string): Field[] =>
+  Object.entries(commandsSelectors(domain)).map(([name, selector]) => ({ name, selector }));
 
 /**
  * A field whose value is a template is edited as YAML: the other selectors can't show one.
@@ -201,6 +226,10 @@ export const SUB_BUTTONS_SELECTOR = list(
     hide_background: { boolean: {} },
     disabled: { boolean: {} },
     hide_with_parent: { boolean: {} },
+    content_layout: choice([...SUB_BUTTON_LAYOUTS]),
+    fill_width: { boolean: {} },
+    width: { number: { mode: "box", min: 1, unit_of_measurement: "px" } },
+    height: { number: { mode: "box", min: 1, unit_of_measurement: "px" } },
     menu: {
       object: {
         fields: Object.fromEntries(
@@ -230,15 +259,18 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "tint", selector: { boolean: {} } },
     { name: "disabled", selector: { boolean: {} } },
     { name: "icon_animation", selector: choice([...ANIMATIONS]) },
+    { name: "icon_badge", selector: { object: {} } },
   ),
   section("Text", [
     { name: "title", selector: LINE_SELECTOR },
     { name: "show_subtitle", selector: { boolean: {} } },
     { name: "subtitle", selector: LINE_SELECTOR },
     { name: "subtitle_animation", selector: choice(["none", "pulse", "blink"]) },
+    { name: "scroll_text", selector: { boolean: {} } },
   ]),
   section("Sub-buttons", [
     { name: "sub_buttons", selector: SUB_BUTTONS_SELECTOR },
+    { name: "sub_button_rows", selector: { number: { mode: "box", min: 1, max: 3 } } },
     { name: "bottom_sub_buttons", selector: SUB_BUTTONS_SELECTOR },
   ]),
   {
@@ -259,6 +291,17 @@ export const buttonForm = (entity?: string): Field[] => [
     title: "Plus and minus",
     schema: stepperForm(entity?.split(".")[0]),
   },
+  {
+    name: "commands",
+    type: "expandable",
+    title: "Commands",
+    schema: commandsForm(entity?.split(".")[0]),
+  },
+  // Home Assistant's own features, written as for a tile card.
+  section("Card features", [
+    { name: "features", selector: { object: {} } },
+    { name: "features_position", selector: choice(["bottom", "inline"]) },
+  ]),
   section("Conditions", [
     { name: "hidden", selector: { boolean: {} } },
     { name: "when", selector: { object: {} } },
@@ -285,18 +328,20 @@ export function labelFor(name: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-type BlockParam = Extract<Param, { type: "style" | "slider" | "menu" | "stepper" }>;
+type BlockParam = Extract<Param, { type: "style" | "slider" | "menu" | "stepper" | "commands" }>;
 export const isBlock = (param: Param): param is BlockParam =>
   param.type === "style" ||
   param.type === "slider" ||
   param.type === "menu" ||
-  param.type === "stepper";
+  param.type === "stepper" ||
+  param.type === "commands";
 
 export const BLOCK_FORM: Record<BlockParam["type"], () => Field[]> = {
   style: () => STYLE_FORM,
   slider: () => sliderForm(),
   menu: () => menuForm(),
   stepper: () => stepperForm(),
+  commands: () => commandsForm(),
 };
 
 function only(fields: Field[], options: readonly string[] | undefined): Field[] {

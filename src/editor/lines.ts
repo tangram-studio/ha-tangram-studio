@@ -130,8 +130,17 @@ function blockFromForm(form: unknown, on: string[]): Config | undefined {
 }
 
 export function buttonToForm(config: Config): Config {
-  const { title, subtitle, slider, menu, stepper, sub_buttons, bottom_sub_buttons, ...rest } =
-    config;
+  const {
+    title,
+    subtitle,
+    slider,
+    menu,
+    stepper,
+    commands,
+    sub_buttons,
+    bottom_sub_buttons,
+    ...rest
+  } = config;
   return {
     ...rest,
     show_icon: config.show_icon ?? true,
@@ -145,6 +154,7 @@ export function buttonToForm(config: Config): Config {
     },
     menu: { show_arrow: true, ...blockToForm(menu) },
     stepper: { haptic: true, show_value: true, ...blockToForm(stepper) },
+    commands: blockToForm(commands),
     sub_buttons: subButtonsToForm(sub_buttons),
     bottom_sub_buttons: subButtonsToForm(bottom_sub_buttons),
   };
@@ -164,6 +174,7 @@ export function buttonFromForm(form: Config): Config {
   result.slider = blockFromForm(form.slider, ["haptic"]);
   result.menu = blockFromForm(form.menu, ["show_arrow"]);
   result.stepper = blockFromForm(form.stepper, ["haptic", "show_value"]);
+  result.commands = blockFromForm(form.commands, []);
   if (isEmpty(result.when)) delete result.when;
 
   const style = clean(isConfig(form.style) ? form.style : {});

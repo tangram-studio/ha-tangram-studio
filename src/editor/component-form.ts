@@ -1,6 +1,6 @@
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
-import { ANIMATIONS, type ComponentType } from "../schema/components";
+import { ANIMATIONS, SUB_BUTTON_LAYOUTS, type ComponentType } from "../schema/components";
 import {
   LINE_SELECTOR,
   STYLE_FORM,
@@ -19,7 +19,7 @@ import { fromRows, toRows } from "./lines";
 export interface OptionGroup {
   title: string;
   /** The block these options are in, or none for the component's own. */
-  block?: "style" | "slider" | "menu" | "stepper";
+  block?: "style" | "slider" | "menu" | "stepper" | "commands";
   fields: Field[];
 }
 
@@ -40,6 +40,10 @@ const conditions = (extra: Field[] = []): OptionGroup => ({
 });
 const iconFields = [entity, icon("icon"), color("color"), bool("picture")];
 const animation = (name: string): Field => ({ name, selector: choice([...ANIMATIONS]) });
+const px = (name: string): Field => ({
+  name,
+  selector: { number: { mode: "box", min: 1, unit_of_measurement: "px" } },
+});
 const options = (fields: Field[]): Field[] => fields.filter(({ name }) => name !== "enabled");
 
 /** Flat lists of fields; groups inside a form become part of the list. */
@@ -56,7 +60,12 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
         { title: "Content", fields: flat([...own, ...form.filter((f) => f.type === "grid")]) },
       ];
       for (const field of form.filter((f) => f.type === "expandable")) {
-        if (field.title === "Sub-buttons" || !field.schema) continue;
+        if (!field.schema) continue;
+        if (field.title === "Sub-buttons") {
+          // The sub-buttons themselves are parts of their own; how they are laid out is the button's.
+          groups[0]!.fields.push(...field.schema.filter((f) => f.name === "sub_button_rows"));
+          continue;
+        }
         const block = field.name as OptionGroup["block"] | "";
         groups.push({
           title: field.title!,
@@ -83,6 +92,15 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
             bool("hide_with_parent"),
           ],
         },
+        {
+          title: "Size and layout",
+          fields: [
+            { name: "content_layout", selector: choice([...SUB_BUTTON_LAYOUTS]) },
+            bool("fill_width"),
+            px("width"),
+            px("height"),
+          ],
+        },
         { title: "Slider", block: "slider", fields: sliderForm(domain) },
         { title: "Menu", block: "menu", fields: menuForm(domain) },
         conditions(),
@@ -90,7 +108,7 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
       ];
     case "icon":
       return [
-        { title: "Content", fields: [...iconFields, animation("animation")] },
+        { title: "Content", fields: [...iconFields, animation("animation"), yaml("badge")] },
         conditions(),
         actions(...PRESSES),
       ];
@@ -164,6 +182,14 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
         conditions(),
         { title: "Design", block: "style", fields: flat(STYLE_FORM) },
       ];
+    case "badges":
+      return [
+        {
+          title: "Content",
+          fields: [{ name: "alignment", selector: choice(["start", "center", "end", "justify"]) }],
+        },
+        conditions(),
+      ];
     case "badge":
       return [
         {
@@ -225,7 +251,12 @@ export function paramFor(field: Field, value?: unknown): Node | undefined {
       ...(typeof max === "number" && { max }),
     };
   }
-  if (isNode(selector.select) && Array.isArray(selector.select.options)) {
+  // A parameter is one value, so a choice of several has none.
+  if (
+    isNode(selector.select) &&
+    Array.isArray(selector.select.options) &&
+    !selector.select.multiple
+  ) {
     return {
       type: "enum",
       options: selector.select.options.map((o: unknown) => (isNode(o) ? o.value : o)),
@@ -239,7 +270,7 @@ const PSEUDO: Record<string, string | undefined> = {
   show_value_line: "value",
   show_content: "content",
 };
-const BLOCKS = new Set(["slider", "menu", "stepper"]);
+const BLOCKS = new Set(["slider", "menu", "stepper", "commands"]);
 
 /** Toggles that are on unless set; a form shows an absent one as off. */
 function onUnlessSet(field: Field, block: string | undefined): boolean {

@@ -7,6 +7,21 @@ const bound = z.union([z.number(), z.string()]);
 // Left out, the entity is the component's own.
 const entity = z.string().optional();
 
+export const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+/** HH:MM or HH:MM:SS, as Home Assistant's time condition takes. */
+export const isClockTime = (value: string): boolean => {
+  const match = /^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(value);
+  return (
+    match !== null &&
+    Number(match[1]) <= 23 &&
+    Number(match[2]) <= 59 &&
+    Number(match[3] ?? 0) <= 59
+  );
+};
+const clockTime = z.string().refine(isClockTime, "must be a time such as 08:30");
+
 export type Condition =
   | {
       condition: "state";
@@ -26,6 +41,19 @@ export type Condition =
   | { condition: "user"; users: string[] }
   | { condition: "screen"; media_query: string }
   | { condition: "template"; template: string }
+  | {
+      condition: "time";
+      after?: string | undefined;
+      before?: string | undefined;
+      weekdays?: Weekday[] | undefined;
+    }
+  | {
+      condition: "location";
+      locations?: string[] | undefined;
+      target?: { entity_id?: string | string[] | undefined } | undefined;
+      match_mode?: "any_zone" | "active_zone" | undefined;
+      away?: boolean | undefined;
+    }
   | { condition: "and" | "or" | "not"; conditions: Condition[] };
 
 export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
@@ -55,6 +83,41 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ condition: z.literal("user"), users: z.array(z.string()) }),
     z.strictObject({ condition: z.literal("screen"), media_query: z.string() }),
     z.strictObject({ condition: z.literal("template"), template: z.string() }),
+    z
+      .strictObject({
+        condition: z.literal("time"),
+        after: clockTime.optional(),
+        before: clockTime.optional(),
+        weekdays: z.array(z.enum(WEEKDAYS)).optional(),
+      })
+      .refine(
+        (c) => c.after !== undefined || c.before !== undefined || (c.weekdays?.length ?? 0) > 0,
+        "needs after, before or weekdays",
+      )
+      .refine(
+        (c) => c.after === undefined || c.after !== c.before,
+        "after and before are the same",
+      ),
+    z
+      .strictObject({
+        condition: z.literal("location"),
+        /** Where the person of the user viewing is: home, not_home or a zone's name. */
+        locations: z.array(z.string()).optional(),
+        /** Zones, by entity id. Home Assistant also takes devices, areas and labels; we don't yet. */
+        target: z
+          .strictObject({ entity_id: z.union([z.string(), z.array(z.string())]).optional() })
+          .optional(),
+        match_mode: z.enum(["any_zone", "active_zone"]).optional(),
+        away: z.boolean().optional(),
+      })
+      .refine(
+        (c) => c.locations === undefined || (c.target === undefined && c.match_mode === undefined),
+        "locations cannot be combined with target or match_mode",
+      )
+      .refine(
+        (c) => c.locations !== undefined || c.target !== undefined || c.away === true,
+        "needs locations, a target or away",
+      ),
     z.strictObject({
       condition: z.enum(["and", "or", "not"]),
       conditions: z.array(conditionSchema),
