@@ -131,6 +131,8 @@ await context.addInitScript((tokens) => {
   localStorage.hassTokens = JSON.stringify(tokens);
 }, tokens);
 const page = await context.newPage();
+// A fixed clock, so that a made-up state that changed "now" reads the same time on every run.
+await page.clock.setFixedTime(new Date("2026-06-01T10:00:00Z"));
 // Remove the blinking caret and hover states so that only the components themselves are compared.
 const STILL = "*{caret-color:transparent!important}";
 

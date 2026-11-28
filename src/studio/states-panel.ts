@@ -7,6 +7,7 @@ import {
   isEntityId,
   preset,
   presetOf,
+  timeOf,
   type Mock,
   type Mocks,
   type Preset,
@@ -163,6 +164,17 @@ export class StatesPanel extends LitElement {
           const rest = { ...mock };
           delete rest.state;
           this.put(id, state === "" ? rest : { ...rest, state });
+        }}
+      />
+      <input
+        aria-label="Changed (how long ago, such as 15m, 2h or 3d, or a time; empty: now)"
+        placeholder="Changed: now, 15m, 2h…"
+        .value=${live(mock.last_changed ?? "")}
+        @change=${(event: Event) => {
+          const value = (event.target as HTMLInputElement).value.trim();
+          const rest = { ...mock };
+          delete rest.last_changed;
+          this.put(id, value && timeOf(value) ? { ...rest, last_changed: value } : rest);
         }}
       />
       <ha-yaml-editor

@@ -15,3 +15,14 @@ render:
   slider: { $param: slider }
   tap_action: { action: toggle }
   sub_buttons: [{ $slot: extra }]
+
+# Made-up states, so the Studio and the screenshot check show the same thing every time.
+variants:
+  "On":
+    params: { light: light.demo_lamp }
+    states:
+      light.demo_lamp: { state: "on", attributes: { brightness: 100, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Lamp } }
+  "Off":
+    params: { light: light.demo_lamp }
+    states:
+      light.demo_lamp: { state: "off", attributes: { supported_color_modes: [brightness], friendly_name: Lamp } }

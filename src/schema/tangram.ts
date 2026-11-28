@@ -109,6 +109,14 @@ export const mockSchema = z.union([
     state: z.string().optional(),
     attributes: z.record(z.string(), z.unknown()).optional(),
     missing: z.boolean().optional(),
+    /** When it last changed: a time, or how long ago (`90s`, `15m`, `2h`, `3d`). */
+    last_changed: z
+      .string()
+      .refine(
+        (value) => /^\d+\s*[smhd]$/.test(value.trim()) || !Number.isNaN(Date.parse(value)),
+        "a time, or how long ago such as 15m, 2h or 3d",
+      )
+      .optional(),
   }),
 ]);
 

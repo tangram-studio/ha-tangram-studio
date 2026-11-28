@@ -90,6 +90,9 @@ class TangramStudioApp extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    // The Studio's own words are English, so it reads left to right; its previews keep the
+    // dashboard's direction (see preview.ts).
+    this.dir = "ltr";
     void loadHaElements().then(() => (this.ready = true));
     this.requestUpdate();
   }

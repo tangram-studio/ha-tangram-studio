@@ -20,3 +20,14 @@ render:
   double_tap_action: { action: toggle }
   icon_tap_action: { action: more-info }
   sub_buttons: [{ $slot: extra }]
+
+# Made-up states, so the Studio and the screenshot check show the same thing every time.
+variants:
+  "On":
+    params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+    states:
+      switch.demo_kettle: { state: "on", attributes: { friendly_name: Kettle } }
+  "Off":
+    params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+    states:
+      switch.demo_kettle: { state: "off", attributes: { friendly_name: Kettle } }

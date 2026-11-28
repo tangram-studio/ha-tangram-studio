@@ -14,7 +14,7 @@ variants:
   Temperature:
     params: { sensor: sensor.demo_temperature, name: Living room }
     states:
-      sensor.demo_temperature: { state: "21.4", attributes: { unit_of_measurement: "°C", device_class: temperature, state_class: measurement } }
+      sensor.demo_temperature: { state: "21.4", attributes: { unit_of_measurement: "°C", device_class: temperature, state_class: measurement }, last_changed: 15m }
   Long value:
     params: { sensor: sensor.demo_status, name: Washer }
     states:
@@ -22,11 +22,11 @@ variants:
   Door open:
     params: { sensor: binary_sensor.demo_door, name: Front door }
     states:
-      binary_sensor.demo_door: { state: "on", attributes: { device_class: door } }
+      binary_sensor.demo_door: { state: "on", attributes: { device_class: door }, last_changed: 3m }
   Door closed:
     params: { sensor: binary_sensor.demo_door, name: Front door }
     states:
-      binary_sensor.demo_door: { state: "off", attributes: { device_class: door } }
+      binary_sensor.demo_door: { state: "off", attributes: { device_class: door }, last_changed: 2h }
   Motion:
     params: { sensor: binary_sensor.demo_motion, name: Hallway }
     states:

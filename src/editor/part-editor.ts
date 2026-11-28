@@ -285,10 +285,12 @@ export class PartsEditor extends FormElement {
       return this.yaml(value, (next) => this.emit(next));
     }
     const items = (value ?? []) as unknown[];
+    // Where cards go, an instance of a card tangram can go too.
+    const offered = this.accepts.includes("button") ? [...this.accepts, "tangram"] : this.accepts;
     return html`${items.map((item, index) => this.item(items, item, index))}
       <div class="add">
         ${
-          this.accepts.length > 1
+          offered.length > 1
             ? html`<select
                 aria-label="Add"
                 @change=${(event: Event) => {
@@ -298,7 +300,7 @@ export class PartsEditor extends FormElement {
                 }}
               >
                 <option value="" selected>Add…</option>
-                ${this.accepts.map((type) => html`<option value=${type}>${nounOf(type)}</option>`)}
+                ${offered.map((type) => html`<option value=${type}>${nounOf(type)}</option>`)}
               </select>`
             : html`<button class="wide" @click=${() => this.add(items, this.accepts[0]!)}>
                 <ha-icon icon="mdi:plus"></ha-icon>Add ${nounOf(this.accepts[0] ?? "")}
@@ -308,6 +310,11 @@ export class PartsEditor extends FormElement {
   }
 
   private add(items: unknown[], type: string): void {
+    if (type === "tangram") {
+      this.open = items.length;
+      this.emit([...items, { type: "tangram", tangram: "" }]);
+      return;
+    }
     const part = starter(type, this.entity);
     // A sub-button takes its holder's entity unless it names one.
     if (type === "sub_button") delete part.entity;
@@ -345,21 +352,30 @@ export class PartsEditor extends FormElement {
         open
           ? html`<div class="body">
               ${
-                type
-                  ? html`<tgs-part-editor
+                isNode(item) && item.type === "tangram"
+                  ? html`<tangram-card-editor
                       .hass=${this.hass}
-                      .value=${item}
-                      .type=${type}
-                      .entity=${this.entity}
-                      .path=${[...this.path, index]}
-                      @value-changed=${(event: Change) => {
+                      .config=${item}
+                      @config-changed=${(event: CustomEvent<{ config: unknown }>) => {
                         event.stopPropagation();
-                        this.emit(replaced(items, index, event.detail.value));
+                        this.emit(replaced(items, index, event.detail.config));
                       }}
-                    ></tgs-part-editor>`
-                  : this.yaml(item, (next) => this.emit(replaced(items, index, next)))
+                    ></tangram-card-editor>`
+                  : type
+                    ? html`<tgs-part-editor
+                        .hass=${this.hass}
+                        .value=${item}
+                        .type=${type}
+                        .entity=${this.entity}
+                        .path=${[...this.path, index]}
+                        @value-changed=${(event: Change) => {
+                          event.stopPropagation();
+                          this.emit(replaced(items, index, event.detail.value));
+                        }}
+                      ></tgs-part-editor>`
+                    : this.yaml(item, (next) => this.emit(replaced(items, index, next)))
               }
-              ${type ? this.yamlOf(items, item, index) : nothing}
+              ${type || (isNode(item) && item.type === "tangram") ? this.yamlOf(items, item, index) : nothing}
             </div>`
           : nothing
       }

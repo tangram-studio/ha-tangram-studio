@@ -160,7 +160,8 @@ abstract class TangramCardBase extends LitElement {
       }
       ${
         errors.length
-          ? html`<details role="alert" ?open=${!resolved}>
+          ? // The messages are English, so they read left to right in any language.
+            html`<details role="alert" dir="ltr" ?open=${!resolved}>
               <summary>
                 ${resolved ? "Not updated: showing the last valid version" : "Tangram error"}
               </summary>

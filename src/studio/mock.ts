@@ -8,6 +8,8 @@ export interface Mock {
   state?: string;
   attributes?: Record<string, unknown>;
   missing?: boolean;
+  /** When it last changed: a time, or how long ago (`90s`, `15m`, `2h`, `3d`). Now if left out. */
+  last_changed?: string;
 }
 export type Mocks = Record<string, Mock>;
 
@@ -68,6 +70,20 @@ export function presetOf(
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
+const AGO = /^(\d+)\s*(s|m|h|d)$/;
+const UNIT_MS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
+
+/** A time given as how long ago (`15m`) or as a date, as an ISO string; undefined if neither. */
+export function timeOf(value: string, now = new Date().toISOString()): string | undefined {
+  const ago = AGO.exec(value.trim());
+  if (ago) {
+    const ms = Number(ago[1]) * UNIT_MS[ago[2] as keyof typeof UNIT_MS];
+    return new Date(Date.parse(now) - ms).toISOString();
+  }
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? undefined : new Date(at).toISOString();
+}
+
 /** The states with the mocks laid over them; the real map is not changed. */
 export function mockedStates(
   states: Hass["states"],
@@ -89,11 +105,13 @@ export function mockedStates(
       last_updated: now,
     };
     const changed = mock.state !== undefined && mock.state !== base.state;
+    const since = mock.last_changed !== undefined ? timeOf(mock.last_changed, now) : undefined;
     out[id] = {
       ...base,
       state: mock.state ?? base.state,
       attributes: { ...base.attributes, ...mock.attributes },
       ...(changed ? { last_changed: now, last_updated: now } : {}),
+      ...(since ? { last_changed: since, last_updated: since } : {}),
     };
   }
   return out;
@@ -299,4 +317,32 @@ export function statesOf(mocks: Mocks, real: Hass["states"]): Record<string, Moc
     out[id] = kind === "custom" || kind === "real" ? mock : kind;
   }
   return out;
+}
+
+/**
+ * The made-up entities that templates in a configuration read, which Home Assistant works out
+ * with the real states: a template naming one, or one that reads `entity` in a part whose own
+ * entity is made up.
+ */
+export function templatesOnMocks(config: unknown, mocks: Mocks): string[] {
+  const ids = Object.keys(mocks);
+  if (!ids.length) return [];
+  const found = new Set<string>();
+  const visit = (value: unknown, own: string | undefined): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, own);
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    const node = value as Record<string, unknown>;
+    const entity = typeof node.entity === "string" ? node.entity : own;
+    for (const [key, child] of Object.entries(node)) {
+      if (key === "template" && typeof child === "string") {
+        for (const id of ids) if (child.includes(id)) found.add(id);
+        if (entity && Object.hasOwn(mocks, entity) && /\bentity\b/.test(child)) found.add(entity);
+      } else visit(child, entity);
+    }
+  };
+  visit(config, undefined);
+  return [...found].sort();
 }

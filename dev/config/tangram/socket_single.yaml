@@ -27,3 +27,16 @@ render:
       when:
         - if: { condition: state, state: "on" }
           set: { color: red, tint: true }
+
+# Made-up states, so the Studio and the screenshot check show the same thing every time.
+variants:
+  Unlocked:
+    params: { name: Kettle, switch: switch.demo_kettle, lock: input_boolean.demo_child_lock }
+    states:
+      switch.demo_kettle: { state: "on", attributes: { friendly_name: Kettle } }
+      input_boolean.demo_child_lock: { state: "off", attributes: { friendly_name: Child lock } }
+  Locked:
+    params: { name: Kettle, switch: switch.demo_kettle, lock: input_boolean.demo_child_lock }
+    states:
+      switch.demo_kettle: { state: "off", attributes: { friendly_name: Kettle } }
+      input_boolean.demo_child_lock: { state: "on", attributes: { friendly_name: Child lock } }

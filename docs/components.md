@@ -343,6 +343,11 @@ variants:
     states: { light.demo_lamp: "off" }
 ```
 
+A made-up state is a preset (`unavailable`, `unknown`, `missing`, `long_name`, `long_value`) or
+`{ state, attributes, last_changed }`, where `last_changed` is a time or how long ago (`15m`, `2h`,
+`3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up
+states; the Studio says when a template reads one.
+
 `{ $param: name }` stands for a parameter's value and `{ $slot: name }` for whatever an instance puts
 in the slot. `variants` are the cases the Studio shows: parameters, slot contents, and made-up states
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the

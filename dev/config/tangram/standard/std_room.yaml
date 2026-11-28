@@ -28,7 +28,7 @@ variants:
         state: heat
         attributes: { hvac_modes: ["off", heat], hvac_action: heating, current_temperature: 19.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387, friendly_name: Thermostat }
       switch.demo_kettle: { state: "off" }
-      sensor.demo_temperature: { state: "19.5", attributes: { unit_of_measurement: "°C", device_class: temperature } }
+      sensor.demo_temperature: { state: "19.5", attributes: { unit_of_measurement: "°C", device_class: temperature }, last_changed: 15m }
   Everything offline:
     params: { name: Living room, light: light.demo_lamp, climate: climate.demo_thermostat }
     states:
