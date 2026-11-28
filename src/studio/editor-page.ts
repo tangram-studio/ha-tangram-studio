@@ -3,14 +3,20 @@ import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
 import {
   PLACE,
+  TABS,
+  TAB_LABELS,
   fieldValue,
   isPseudo,
   optionGroups,
   paramFor,
   withField,
   type OptionGroup,
+  type Tab,
 } from "../editor/component-form";
 import "../editor/conditions-editor";
+import { mapSwitch } from "../editor/map-editor";
+import { isMap } from "../ha/maps";
+import { mappable } from "../editor/map-model";
 import { withDefaults } from "../editor/defaults";
 import {
   BLOCK_FORM,
@@ -138,6 +144,7 @@ class EditorPage extends LitElement {
     played: { state: true },
     namingVariant: { state: true },
     sideBySide: { state: true },
+    tab: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -145,6 +152,8 @@ class EditorPage extends LitElement {
   declare tangram: string;
   declare draft: Draft | undefined;
   declare selection: Selection;
+  /** Of a part's options. */
+  declare tab: Tab;
   declare samples: Node;
   declare width: number;
   declare message: { text: string; error?: boolean } | undefined;
@@ -194,6 +203,17 @@ class EditorPage extends LitElement {
         display: flex;
         flex-direction: column;
         height: 100%;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 8px 0;
+      }
+      .tabs [aria-selected="true"] {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+        font-weight: 600;
       }
       .tools {
         padding: 8px 16px;
@@ -440,6 +460,7 @@ class EditorPage extends LitElement {
   constructor() {
     super();
     this.selection = { kind: "node", path: [] };
+    this.tab = "general";
     this.samples = {};
     this.width = 370;
     this.busy = false;
@@ -1571,10 +1592,8 @@ ${lines.map((line) =>
       kind === "tangram"
         ? this.instanceOptions(path, node)
         : html`${path.length === 0 ? this.rootType(type) : nothing}
-          ${optionGroups(type, this.entityOf(node)).map((group, index) =>
-            this.group(path, node, group, index === 0),
-          )}`;
-    return html`${head}${body} ${list === "cards" ? this.group(path, node, PLACE, false) : nothing}
+          ${this.tabbed(path, node, type, list === "cards")}`;
+    return html`${head}${body}
     ${
       kind === "component" && path.length > 0
         ? html`<details>
@@ -1596,6 +1615,25 @@ ${lines.map((line) =>
     ${this.fold("YAML of this part", html`<summary>YAML of this part</summary>`, () =>
       this.rawNode(path, node),
     )}`;
+  }
+
+  /** A part's options in the four tabs; the first group of a tab is open. */
+  private tabbed(path: Path, node: Node, type: string, inSection: boolean) {
+    const groups: (OptionGroup | typeof PLACE)[] = optionGroups(type, this.entityOf(node));
+    if (inSection) groups.push({ ...PLACE, tab: "look" });
+    const tabOf = (group: OptionGroup) => group.tab ?? "general";
+    const tabs = TABS.filter((tab) => groups.some((group) => tabOf(group) === tab));
+    const tab = tabs.includes(this.tab) ? this.tab : tabs[0];
+    const shown = groups.filter((group) => tabOf(group) === tab);
+    return html`<div class="tabs" role="tablist" aria-label="Options">
+        ${tabs.map(
+          (one) =>
+            html`<button role="tab" aria-selected=${one === tab} @click=${() => (this.tab = one)}>
+              ${TAB_LABELS[one]}
+            </button>`,
+        )}
+      </div>
+      ${shown.map((group, index) => this.group(path, node, group, index === 0))}`;
   }
 
   private entityOf(node: Node): string | undefined {
@@ -1644,7 +1682,7 @@ ${lines.map((line) =>
   }
 
   private group(path: Path, node: Node, group: OptionGroup | typeof PLACE, open: boolean) {
-    const block = group === PLACE ? "grid_options" : (group as OptionGroup).block;
+    const block = group.title === PLACE.title ? "grid_options" : (group as OptionGroup).block;
     const holder = block ? node[block] : node;
     const bound = block ? d.paramOf(holder) : undefined;
     const summary = html`<summary>
@@ -1777,6 +1815,21 @@ ${lines.map((line) =>
       asYaml(field, raw) || d.hasReference(raw) || (block === "grid_options" && raw === "full");
     const shown: Field = special ? { ...field, selector: { object: {} } } : field;
     const key = at.join(".");
+    const plain: Field = { ...field, selector: { object: {} } };
+    const set = (value: unknown) => this.setNode(path, withField(node, plain, value, block), key);
+    if (isMap(raw) && mappable(field) && !d.hasReference(raw)) {
+      return html`<tgs-map-editor
+        .hass=${this.hass}
+        .value=${raw}
+        .field=${field}
+        .entity=${this.entityOf(node)}
+        .path=${at}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          set(event.detail.value);
+        }}
+      ></tgs-map-editor>`;
+    }
     return html`<div class="option">
       ${
         bound === undefined
@@ -1784,6 +1837,11 @@ ${lines.map((line) =>
               this.setNode(path, withField(node, shown, value, block), key),
             )
           : this.bound(bound, label(field))
+      }
+      ${
+        bound === undefined && !isPseudo(field, block) && block !== "grid_options"
+          ? mapSwitch(field, raw, set)
+          : nothing
       }
       ${kind || bound !== undefined ? this.link(at, kind ?? { type: "string" }, bound) : nothing}
     </div>`;

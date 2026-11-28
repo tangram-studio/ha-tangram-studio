@@ -178,3 +178,20 @@ Gaps, not fixed:
 - In a variant, "relative time" reads "now" and templates do not see made-up states.
 - The colour light's White and Colour sub-buttons show their gradients while the light is off.
 - Whether these cards ship with the library is Ido's call (section 5).
+
+**S5, 2026-11-28, on the dev instance only.**
+- One editor for a component (`tgs-part-editor`), used by every card on a dashboard: its options
+  in four tabs, General, Actions, Conditions and Look (the Studio has the same tabs), and the parts
+  it holds as lists, each part opening the same editor. So a sub-button on a dashboard has its own
+  conditions, options that change with conditions, and menu entries, no longer YAML.
+- New editors: the list, badges and badge cards (a badge that is a tangram gets the instance
+  editor), and a section made from a tangram, in Home Assistant's own section dialog (its strategy
+  tab). An instance's slots are lists of parts of what each slot accepts, not only sub-buttons.
+- L8: any plain option (icon, colour, text, number, choice) can change with the state: rows of
+  "state: value" with a value for any other state, on any entity or attribute. Templates stay YAML.
+- Tests: every option of every component is in its editor, in a tab; every list of parts has an
+  editor; showing and putting back every option changes nothing. That found two bugs, both fixed:
+  an empty subtitle line wiped `subtitle: false`, and turning "Show subtitle" on dropped the
+  subtitle that was there.
+- Not done: the Studio's own option groups and the dashboard editor are two renderings of the same
+  groups; the Studio adds parameters. A nested tangram inside a list is edited as YAML there.

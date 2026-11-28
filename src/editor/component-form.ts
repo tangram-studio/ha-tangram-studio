@@ -16,8 +16,20 @@ import { fromRows, toRows } from "./lines";
 
 // The options of every component, for the Studio, which shows its children separately.
 
+/** The editor shows options in four tabs. */
+export const TABS = ["general", "actions", "conditions", "look"] as const;
+export type Tab = (typeof TABS)[number];
+export const TAB_LABELS: Record<Tab, string> = {
+  general: "General",
+  actions: "Actions",
+  conditions: "Conditions",
+  look: "Look",
+};
+
 export interface OptionGroup {
   title: string;
+  /** Which tab it is in; set by `optionGroups`. */
+  tab?: Tab;
   /** The block these options are in, or none for the component's own. */
   block?: "style" | "slider" | "menu" | "stepper" | "commands";
   fields: Field[];
@@ -50,7 +62,61 @@ const options = (fields: Field[]): Field[] => fields.filter(({ name }) => name !
 const flat = (fields: Field[]): Field[] =>
   fields.flatMap((field) => (field.schema ? flat(field.schema) : [field]));
 
+/** How a part looks rather than what it shows or does. */
+const LOOK = new Set([
+  "color",
+  "icon_animation",
+  "animation",
+  "layout",
+  "tint",
+  "background",
+  "show_background",
+  "content_layout",
+  "fill_width",
+  "width",
+  "height",
+  "subtitle_animation",
+  "scroll_text",
+  "value_color",
+  "wrap",
+  "alignment",
+  "sub_button_rows",
+]);
+
+function tabOf(group: OptionGroup): Tab {
+  if (group.title === "Actions") return "actions";
+  if (group.title === "Conditions") return "conditions";
+  if (group.block === "style" || group.title === "Size and layout") return "look";
+  return "general";
+}
+
+/** The options of a component, each group in its tab, the tabs in order. */
 export function optionGroups(type: string, entityId?: string): OptionGroup[] {
+  const groups: OptionGroup[] = [];
+  const appearance: OptionGroup = { title: "Appearance", fields: [], tab: "look" };
+  for (const group of groupsOf(type, entityId)) {
+    const tab = tabOf(group);
+    if (tab !== "general" || group.block) {
+      groups.push({ ...group, tab });
+      continue;
+    }
+    // A group of the component's own options: how it looks goes to Look.
+    const look = group.fields.filter(({ name }) => LOOK.has(name));
+    const rest = group.fields.filter(({ name }) => !LOOK.has(name));
+    if (rest.length) groups.push({ ...group, fields: rest, tab });
+    appearance.fields.push(...look);
+  }
+  if (appearance.fields.length) groups.push(appearance);
+  // Appearance first in Look, then the rest.
+  const order = (g: OptionGroup) =>
+    TABS.indexOf(g.tab!) * 2 + (g.tab === "look" && g.title !== "Appearance" ? 1 : 0);
+  return groups
+    .map((group, index) => ({ group, index }))
+    .sort((a, b) => order(a.group) - order(b.group) || a.index - b.index)
+    .map(({ group }) => group);
+}
+
+function groupsOf(type: string, entityId?: string): OptionGroup[] {
   const domain = entityId?.split(".")[0];
   switch (type as ComponentType) {
     case "button": {
@@ -297,15 +363,24 @@ export function fieldValue(node: Node, field: Field, block?: string): unknown {
 /** The component with an option set to what its form field now says. */
 export function withField(node: Node, field: Field, value: unknown, block?: string): Node {
   const { name } = field;
-  if (PSEUDO[name]) return put(node, PSEUDO[name], value === false ? false : undefined);
+  if (PSEUDO[name]) {
+    const key = PSEUDO[name];
+    // On: the line comes back as it was, or as the default when it was off.
+    if (value !== false) return node[key] === false ? put(node, key, undefined) : node;
+    return put(node, key, false);
+  }
   if (block && isPseudo(field, block)) {
     const rest = without(isNode(node[block]) ? node[block] : {}, "enabled");
     if (value === true) return { ...node, [block]: rest };
     return put(node, block, Object.keys(rest).length ? { enabled: false, ...rest } : undefined);
   }
   let next = value;
-  if (field.selector === LINE_SELECTOR) next = fromRows(value);
-  else if (value === "" || value === null) next = undefined;
+  if (field.selector === LINE_SELECTOR) {
+    next = fromRows(value);
+    // No rows says nothing new about a line that is switched off.
+    const own = block ? undefined : node[name];
+    if (next === undefined && own === false) return node;
+  } else if (value === "" || value === null) next = undefined;
   else if (Array.isArray(value) && value.length === 0) next = undefined;
   else if (isNode(value) && Object.keys(value).length === 0) next = undefined;
   else if (value === true && onUnlessSet(field, block)) next = undefined;
