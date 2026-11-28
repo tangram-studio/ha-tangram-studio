@@ -77,7 +77,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
       .badge {
         position: absolute;
         top: var(--tgs-badge-at, -6px);
-        right: var(--tgs-badge-at, -6px);
+        inset-inline-end: var(--tgs-badge-at, -6px);
         display: inline-flex;
         align-items: center;
         gap: 1px;

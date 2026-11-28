@@ -329,7 +329,7 @@ export class TangramButton extends Part<ButtonConfig> {
         : nothing;
     const value =
       sliding && this.sliderValue && !vertical && !centred
-        ? html`<span class="value">${this.sliderValue}</span>`
+        ? html`<span class="value"><bdi>${this.sliderValue}</bdi></span>`
         : nothing;
     // Stacked, the value takes the place of the last line of text, so the card keeps its height.
     const over = sliding && vertical && !centred ? this.sliderValue : "";
@@ -370,7 +370,7 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       ${
         sliding && centred && this.sliderValue
-          ? html`<span class="value centre" role="status">${this.sliderValue}</span>`
+          ? html`<span class="value centre" role="status"><bdi>${this.sliderValue}</bdi></span>`
           : nothing
       }
       <div class="row ${config.stepper && config.stepper.position !== "bottom" ? "steps" : ""}">
@@ -431,7 +431,7 @@ export class TangramButton extends Part<ButtonConfig> {
   private lastLine(content: unknown, value: string) {
     return html`<div class="stack">
       <div class=${value ? "hidden" : ""}>${content}</div>
-      ${value ? html`<div class="value" role="status">${value}</div>` : nothing}
+      ${value ? html`<div class="value" role="status"><bdi>${value}</bdi></div>` : nothing}
     </div>`;
   }
 

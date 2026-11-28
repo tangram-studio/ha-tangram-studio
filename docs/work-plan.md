@@ -195,3 +195,32 @@ Gaps, not fixed:
   subtitle that was there.
 - Not done: the Studio's own option groups and the dashboard editor are two renderings of the same
   groups; the Studio adds parameters. A nested tangram inside a list is edited as YAML there.
+
+**S6, 2026-11-28, on the dev instance only.**
+- Loading: the editors are a chunk of their own, loaded when an editor opens (`getConfigElement`
+  is async, which HA awaits). Every dashboard now loads 72.1 kB gzip, down from 92.9; the editors
+  (5.6 kB) and the Studio (64 kB) come only when used.
+- Frequent updates: a part redraws only when an entity it names, or something every part reads,
+  changes (`src/ha/watch.ts`). Measured on the dev dashboard: five changes to an entity no card
+  uses asked 50 parts to update and redrew none; toggling a light redrew its card with the new
+  state. Templates that pick the entity, `ha_card` and HA's card features still redraw on every change.
+- Keyboard and screen readers: axe-core found no violations inside any of the 20 standard cards or
+  on the dev dashboard. In the Studio it found low-contrast pressed buttons and tabs (fixed: they
+  are marked by border, tint and weight, not coloured text) and a link in a group's title (moved
+  into the group). Left: links in the theme's primary colour on the default theme fall short of
+  4.5:1 (a theme matter), heading order in the Studio, and HA's own YAML editor has no label.
+- Right to left: corner badges, scrolling text and slider arrow keys follow the direction, a slider
+  without a `direction` grows the way the text reads, and readings are isolated with `<bdi>` so
+  "21.5 °C" keeps its order. Checked in the browser on parts placed in a `dir="rtl"` container,
+  not with HA set to a right-to-left language.
+- Reduced motion: a test fails any component whose CSS animates without a `prefers-reduced-motion`
+  rule.
+- Sizes and spacing, measured across button, row, list, badge, sub-button, stepper and slider:
+  titles 14 px, subtitles and badge text 12 px, small icons 18 px in badges and sub-buttons, 24 px
+  in buttons and rows, 36 px for sub-buttons, stepper buttons and badges. Consistent; nothing
+  changed.
+- Screenshot check: `node dev/screens.mjs` pictures every variant of every dev tangram (122) and
+  compares them with `dev/screens/`; `--update` takes new ones after an intended change. Two runs in
+  a row matched; a swapped picture was caught (exit 1, with a diff picture). Tangrams without
+  variants are pictured with the dev instance's live states, so changing those states changes them.
+- Documentation: `docs/components.md`, every component's options with examples.

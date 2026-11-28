@@ -212,7 +212,7 @@ class EditorPage extends LitElement {
       }
       .tabs [aria-selected="true"] {
         border-color: var(--primary-color);
-        color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 14%, transparent);
         font-weight: 600;
       }
       .tools {
@@ -1685,17 +1685,19 @@ ${lines.map((line) =>
     const block = group.title === PLACE.title ? "grid_options" : (group as OptionGroup).block;
     const holder = block ? node[block] : node;
     const bound = block ? d.paramOf(holder) : undefined;
-    const summary = html`<summary>
-      ${group.title}
-      ${
-        block && BLOCKS.includes(block)
-          ? this.link([...path, block], { type: block }, bound)
-          : nothing
-      }
-    </summary>`;
+    // The link for the whole block is the first line inside: a control in a summary would be
+    // a control inside a control.
+    const summary = html`<summary>${group.title}</summary>`;
+    const whole =
+      block && BLOCKS.includes(block)
+        ? html`<div class="bar whole">
+            <span class="grow dim">All of ${group.title.toLowerCase()}</span>
+            ${this.link([...path, block], { type: block }, bound)}
+          </div>`
+        : nothing;
     if (bound !== undefined) {
       return html`<details open>
-        ${summary}
+        ${summary} ${whole}
         <div class="option">${this.bound(bound, group.title)}</div>
       </details>`;
     }
@@ -1704,7 +1706,7 @@ ${lines.map((line) =>
     const fields = off ? group.fields.filter((field) => isPseudo(field, block)) : group.fields;
     const own = block === "menu" ? (MENU_ENTRIES as readonly string[]) : [];
     const content = () =>
-      html`${fields
+      html`${whole}${fields
         .filter(({ name }) => !own.includes(name))
         .map((field) => this.option(path, node, field, block))}
       ${block === "menu" && !off ? this.menuEntries(path, node) : nothing}`;

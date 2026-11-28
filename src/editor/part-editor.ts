@@ -37,7 +37,7 @@ const styles = css`
   }
   [role="tab"][aria-selected="true"] {
     border-color: var(--primary-color);
-    color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
     font-weight: 600;
   }
   details {

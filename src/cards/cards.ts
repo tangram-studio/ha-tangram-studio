@@ -1,15 +1,18 @@
 import { LitElement, css, html, nothing } from "lit";
 import { shared } from "../components/base";
 import "../components/frame";
-import "../editor/button-editor";
-import "../editor/card-editors";
 import { clean as withoutEmpty } from "../editor/lines";
-import "../editor/tangram-editor";
 import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
 import type { ComponentConfig } from "../schema/components";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { resolveComponent, resolveInstance, type Resolved } from "../tangram/resolve";
+
+/** The editors are loaded when a card is first edited, not on every page. */
+async function editor(tag: string): Promise<HTMLElement> {
+  await import("../editor/editors");
+  return document.createElement(tag);
+}
 
 // Keys Home Assistant itself puts on any card; they are not part of ours.
 const HA_KEYS = ["grid_options", "layout_options", "view_layout", "visibility", "card_mod"];
@@ -187,8 +190,8 @@ abstract class TangramCardBase extends LitElement {
 
 /** `custom:tangram-card`: an instance of a tangram (a blueprint for components). */
 class TangramCard extends TangramCardBase {
-  static getConfigElement(): HTMLElement {
-    return document.createElement("tangram-card-editor");
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-card-editor");
   }
 
   static getStubConfig(): CardConfig {
@@ -207,8 +210,8 @@ class TangramCard extends TangramCardBase {
 
 /** `custom:tangram-button`: the button component used directly, without a tangram. */
 class TangramButtonCard extends TangramCardBase {
-  static getConfigElement(): HTMLElement {
-    return document.createElement("tangram-button-editor");
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-button-editor");
   }
 
   static getStubConfig(hass: Hass): CardConfig {
@@ -232,8 +235,8 @@ function tidy(config: CardConfig): CardConfig {
 
 /** `custom:tangram-list`: rows of readouts used directly. */
 class TangramListCard extends TangramCardBase {
-  static getConfigElement(): HTMLElement {
-    return document.createElement("tangram-list-editor");
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-list-editor");
   }
 
   static getStubConfig(): CardConfig {
@@ -252,8 +255,8 @@ class TangramListCard extends TangramCardBase {
 
 /** `custom:tangram-badges`: a row of badges used directly. */
 class TangramBadgesCard extends TangramCardBase {
-  static getConfigElement(): HTMLElement {
-    return document.createElement("tangram-badges-editor");
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-badges-editor");
   }
 
   static getStubConfig(): CardConfig {
@@ -272,8 +275,8 @@ class TangramBadgesCard extends TangramCardBase {
 
 /** `custom:tangram-badge`: a badge used directly, or an instance of a tangram that renders one. */
 class TangramBadgeCard extends TangramCardBase {
-  static getConfigElement(): HTMLElement {
-    return document.createElement("tangram-badge-editor");
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-badge-editor");
   }
 
   static getStubConfig(): CardConfig {
@@ -318,8 +321,8 @@ class TangramSectionStrategy extends HTMLElement {
   private static readonly made = new Map<string, Snapshot>();
 
   /** The section's own dialog asks for this: which tangram, and what this section gives it. */
-  static getConfigElement(): HTMLElement {
-    return document.createElement("tangram-card-editor");
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-card-editor");
   }
 
   static shouldRegenerate(config: CardConfig): boolean {

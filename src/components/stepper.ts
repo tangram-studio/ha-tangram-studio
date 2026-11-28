@@ -101,7 +101,7 @@ export class TangramStepper extends Part<StepperPartConfig> {
       >
         <ha-icon .icon=${now.icon_minus ?? "mdi:minus"}></ha-icon>
       </button>
-      ${now.show_value === false ? nothing : html`<output aria-label=${name}>${label}</output>`}
+      ${now.show_value === false ? nothing : html`<output aria-label=${name}><bdi>${label}</bdi></output>`}
       <button
         aria-label="Increase ${name}"
         ?disabled=${!can || value >= model.max}

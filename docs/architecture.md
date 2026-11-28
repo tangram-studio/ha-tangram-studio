@@ -226,6 +226,14 @@ and a hue slider can set a fixed saturation with each hue. A sub-button with `hi
 is hidden while its button's entity is unavailable or missing (Bubble's
 `hide_when_parent_unavailable`).
 
+**Redrawing, direction, loading.** HA hands every card a new `hass` on any change in the house; a
+part redraws only when a state its configuration names changes, or something every part reads
+(language, theme, user, registries). An entity picked by a template, `ha_card` or HA's card features
+make it redraw on every change (`src/ha/watch.ts`). In right-to-left languages the layout mirrors
+with logical CSS properties, readings are wrapped in `<bdi>`, and a slider without a `direction`
+grows the way the text reads. The editors are a separate chunk loaded when one is opened, like the
+Studio. The options of every component, with examples, are in `docs/components.md`.
+
 **Other components:** `row` and `list` (readouts; card `custom:tangram-list`), `badge`
 (`custom:tangram-badge`), `badges`, a row of badges aligned start, centre, end or spread, with
 `end_badges` pushed to the far end (`custom:tangram-badges`), `section`, and `ha_card`, which holds
@@ -363,7 +371,7 @@ opened first. HA has no public way to ask for them, so the Studio uses its panel
 | Language | TypeScript (6.x) | Type safety for a schema-heavy codebase; HA frontend, Mushroom and Ultra Card all use it |
 | Components | Lit 3.3 | What HA itself and all three reference cards use; small, standard web components |
 | Bundler | Vite 8 (library mode, ES modules, a separate Studio chunk) | Mushroom's choice; fast watch builds; current release 8.3.8 |
-| Tests | Vitest for logic (resolver, schema), Playwright for rendering in a real HA | Vitest matches HA and Ultra Card. Playwright is not installed on homelab; it would be a dev dependency with its own browser download (*to arrange*) |
+| Tests | Vitest for logic (resolver, schema), Playwright for rendering in a real HA | Vitest matches HA and Ultra Card. `playwright-core` (no browser download) drives `dev/screens.mjs`, a picture of every variant of every dev tangram compared with `dev/screens/` |
 | Schema | Zod 4 (current 4.6.7) defines every component and blueprint config; `z.toJSONSchema` generates the published JSON Schema | One definition drives validation, error messages, TypeScript types and the R8 schema. *To verify bundle size and JSON Schema output quality before committing* |
 | Lint, format | ESLint, Prettier | Standard |
 | Package manager | npm | Already installed with Node 26; nothing to gain from a second tool now |

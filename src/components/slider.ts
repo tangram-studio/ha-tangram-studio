@@ -59,6 +59,14 @@ const VECTORS = {
   down: { origin: "top", gradient: "to bottom" },
 } as const;
 
+/** Per direction: the arrow key that raises the value and the one that lowers it. */
+const ARROWS = {
+  right: ["ArrowRight", "ArrowLeft"],
+  left: ["ArrowLeft", "ArrowRight"],
+  up: ["ArrowUp", "ArrowDown"],
+  down: ["ArrowDown", "ArrowUp"],
+} as const;
+
 interface Press {
   x: number;
   y: number;
@@ -247,7 +255,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
       ${model.gradient ? this.gradient(model.gradient, at, vertical, unset) : this.fill(at)}
       ${
         !this.reports && (show === "always" || (show === "dragging" && this.dragging))
-          ? html`<div class="value">${label}</div>`
+          ? html`<div class="value"><bdi>${label}</bdi></div>`
           : nothing
       }
     </div>`;
@@ -407,11 +415,15 @@ export class TangramSlider extends Part<SliderPartConfig> {
     if (event.key === "Escape" && this.dragging) return this.cancel();
     const value = this.pending ?? model.value;
     const page = Math.max(model.step, (model.max - model.min) / 10);
+    // The arrow towards where the fill grows raises the value, whichever way that is.
+    const [more, less] = ARROWS[this.direction];
     const next: Record<string, number> = {
-      ArrowRight: value + model.step,
-      ArrowUp: value + model.step,
-      ArrowLeft: value - model.step,
-      ArrowDown: value - model.step,
+      [more]: value + model.step,
+      [less]: value - model.step,
+      // The other axis: up raises, as on any slider.
+      ...(more === "ArrowUp" || more === "ArrowDown"
+        ? { ArrowRight: value + model.step, ArrowLeft: value - model.step }
+        : { ArrowUp: value + model.step, ArrowDown: value - model.step }),
       PageUp: value + page,
       PageDown: value - page,
       Home: model.min,
