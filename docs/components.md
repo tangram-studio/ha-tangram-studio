@@ -128,7 +128,7 @@ turned on.
 | Option | What it does |
 |---|---|
 | `control` | What it sets; the first is the default. light: `brightness`, `color_temp`, `hue`, `saturation`; cover: `position`, `tilt`; valve: `position`; fan: `speed`; media_player: `volume`; climate: `temperature`, `target_temp_low`, `target_temp_high`, `humidity`; water_heater: `temperature`; humidifier: `humidity`; number and input_number: `value`. Anything else is shown but cannot be dragged |
-| `activation` | `hold` (default: press, wait, then drag; a tap still does the tap action), `swipe` (drag at once), `tap` (any press sets the value) |
+| `activation` | `tap` (default: any press or drag sets the value, so the component cannot also have a tap, hold or double-tap action or a menu), `hold` (press, wait, then drag; a tap still does the tap action), `swipe` (a sideways drag slides at once; a tap still does the tap action) |
 | `hold_time` | How long `hold` waits, 50 to 2000 ms |
 | `direction` | Which way it grows: `right`, `left`, `up`, `down`. Left out, it grows the way the text reads (`left` in a right-to-left language) |
 | `min`, `max`, `step` | The range; the entity's own when left out |

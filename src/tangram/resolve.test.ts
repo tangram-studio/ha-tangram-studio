@@ -204,6 +204,11 @@ describe("validation", () => {
     expect(resolveComponent({ ...base, slider: { activation: "tap" } }, {}).ok).toBe(false);
     expect(resolveComponent({ ...base, slider: { read_only: true } }, {}).ok).toBe(true);
     expect(resolveComponent({ ...base, slider: { enabled: false } }, {}).ok).toBe(true);
+    // A slider is set by any press unless told otherwise, so a tap action needs another activation.
+    const tapping = { type: "button", entity: "light.a", tap_action: { action: "toggle" } };
+    expect(resolveComponent({ ...tapping, slider: {} }, {}).ok).toBe(false);
+    expect(resolveComponent({ ...tapping, slider: { activation: "hold" } }, {}).ok).toBe(true);
+    expect(resolveComponent({ ...tapping, slider: { activation: "swipe" } }, {}).ok).toBe(true);
   });
 });
 
@@ -221,7 +226,7 @@ describe("conditions, templates and sections", () => {
           entity: { template: "x" },
           icon: { template: "x" },
           disabled: { template: "x" },
-          slider: { step: { template: "x" } },
+          slider: { step: { template: "x" }, activation: "hold" },
           menu: { list: { template: "x" } },
           sub_buttons: [{ entity: { template: "x" }, color: { template: "x" } }],
         }),

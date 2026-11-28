@@ -100,7 +100,8 @@ reduced motion, frequent-update performance, loading the editors lazily (main bu
 75 kB gzip), consistent sizes and spacing between components, a screenshot check per component and
 state to catch regressions, and documentation per component with examples.
 
-Approved by Ido 2026-11-28, designed in `proposal-next.md`, in this order:
+Approved by Ido 2026-11-28, designed in `proposal-next.md`. **Order agreed with Ido 2026-11-28:**
+S7 (done), S14, S8, S9, S10, S11, S15, the trial on his Home Assistant (section 2), S12, S13.
 
 **S7. Parameter lists and loops:** a `list` parameter with fields per item, and `$each`, `$item`,
 `$index` in a tangram's render; editors for both.
@@ -116,7 +117,15 @@ action (Home Assistant's cards through `fire-dom-event`), closed by back.
 **S11. Visual builder in the Studio:** a palette dragged into the preview, parts moved in place,
 card widths set by dragging; no free positioning.
 
-Last priority (Ido, 2026-11-28), after S11:
+**S14. YAML export and import in the Studio (Ido, 2026-11-28):** so people can share tangrams
+they make; a marketplace of components is for a later brainstorm. Before S8.
+
+**S15. Documentation and reference site (Ido, 2026-11-28), published with GitHub Pages:** after
+S11, once the features have settled; `components.md` is most of its content. GitHub Pages
+publishes from a private repository only on a paid plan (GitHub's docs), so the repository is
+public by then or the organisation's plan allows it.
+
+Last priority (Ido, 2026-11-28), after S11 and the trial:
 
 **S12. Full accessibility support, as a feature:** beyond S6's checks, every component and the
 Studio and editors usable by keyboard and screen reader end to end, measured against WCAG 2.2 AA,
@@ -297,11 +306,13 @@ Gaps, not fixed (see the entry after S6 for the ones since fixed):
 - The room tangrams (`room`, `std_room`) take `lights`, a list of at least one, with a card for
   each, as Ido asked; the dev dashboard's living room has two.
 
-**Asked for by Ido, 2026-11-28, not yet placed in the order:**
-- A documentation and reference site, published with GitHub Pages.
-- Export and import of tangrams as YAML in the Studio, so people can share what they make. A
-  marketplace of components is for a later brainstorm.
+**Asked for by Ido, 2026-11-28** (the docs site and YAML export are S15 and S14 above):
 - To look into later: editing conditions with the same, or a similar, interface as Home
   Assistant's own condition editor (card visibility), since the closer the editors stay to Home
   Assistant's, the easier the library is to adopt. Ours also has conditions Home Assistant's
   lacks (`template`, `width`), and its editor is internal to Home Assistant's frontend.
+
+**Sliders set by any press, 2026-11-28 (Ido).** The default `activation` is now `tap`: a press or
+drag sets the value at once. A slider beside a tap, hold or double-tap action or a menu needs `hold`
+or `swipe`, as before; `room_light` now says `hold`. The test cards on the dev dashboard's Sliders
+tab say how each one is set, and a Hold card shows that mode.

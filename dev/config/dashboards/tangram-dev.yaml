@@ -52,24 +52,26 @@ views:
       - type: grid
         cards:
           - { type: heading, heading: Controls }
-          - { type: custom:tangram-button, entity: light.ceiling_lights, name: Temperature, slider: { control: color_temp, activation: tap } }
-          - { type: custom:tangram-button, entity: light.ceiling_lights, name: Hue, slider: { control: hue, activation: tap, show_value: always } }
-          - { type: custom:tangram-button, entity: climate.heatpump, name: Heat pump, slider: { activation: swipe, show_value: always } }
-          - { type: custom:tangram-button, entity: cover.living_room_window, name: Tilt, slider: { control: tilt } }
-          - { type: custom:tangram-button, entity: humidifier.humidifier, slider: { show_value: always } }
-          - { type: custom:tangram-button, entity: number.volume, slider: { relative: true } }
+          - { type: custom:tangram-button, entity: light.ceiling_lights, name: Temperature, subtitle: [state, { text: "Tap or drag to set" }], slider: { control: color_temp, activation: tap } }
+          - { type: custom:tangram-button, entity: light.ceiling_lights, name: Hue, subtitle: [state, { text: "Tap or drag to set" }], slider: { control: hue, activation: tap, show_value: always } }
+          - { type: custom:tangram-button, entity: climate.heatpump, name: Heat pump, subtitle: [state, { text: "Swipe sideways to set" }], slider: { activation: swipe, show_value: always } }
+          - { type: custom:tangram-button, entity: cover.living_room_window, name: Tilt, subtitle: [state, { text: "Tap or drag to set" }], slider: { control: tilt } }
+          - { type: custom:tangram-button, entity: humidifier.humidifier, subtitle: [state, { text: "Tap or drag to set" }], slider: { show_value: always } }
+          - { type: custom:tangram-button, entity: number.volume, subtitle: [state, { text: "Drag to change by as much" }], slider: { relative: true } }
       - type: grid
         cards:
           - { type: heading, heading: Behaviour }
-          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Swipe, slider: { activation: swipe }, tap_action: { action: toggle }, hold_action: { action: more-info } }
-          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Live, slider: { activation: swipe, live: true } }
-          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Leftwards, slider: { activation: tap, direction: left } }
-          - { type: custom:tangram-button, entity: cover.hall_window, name: Inverted, slider: { activation: tap, invert: true } }
-          - { type: custom:tangram-button, entity: media_player.walkman, name: Relative, slider: { activation: swipe, relative: true } }
-          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Vertical, layout: vertical, slider: { activation: tap, direction: up }, style: { slider_color: teal, slider_opacity: 60 } }
+          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Swipe, subtitle: [state, { text: "Swipe sideways to set" }], slider: { activation: swipe }, tap_action: { action: toggle }, hold_action: { action: more-info } }
+          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Hold, subtitle: [state, { text: "Hold, then drag; a tap toggles" }], slider: { activation: hold }, tap_action: { action: toggle } }
+          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Live, subtitle: [state, { text: "Swipe; sets while dragging" }], slider: { activation: swipe, live: true } }
+          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Leftwards, subtitle: [state, { text: "Tap or drag, from the right" }], slider: { activation: tap, direction: left } }
+          - { type: custom:tangram-button, entity: cover.hall_window, name: Inverted, subtitle: [state, { text: "Tap or drag, inverted" }], slider: { activation: tap, invert: true } }
+          - { type: custom:tangram-button, entity: media_player.walkman, name: Relative, subtitle: [state, { text: "Swipe to change by as much" }], slider: { activation: swipe, relative: true } }
+          - { type: custom:tangram-button, entity: light.kitchen_lights, name: Vertical, subtitle: [state, { text: "Tap or drag upwards" }], layout: vertical, slider: { activation: tap, direction: up }, style: { slider_color: teal, slider_opacity: 60 } }
           - type: custom:tangram-button
             entity: light.kitchen_lights
             name: Sub-button sliders
+            subtitle: [state, { text: "Tap or drag a bar" }]
             bottom_sub_buttons:
               - { entity: light.kitchen_lights, icon: "mdi:brightness-6", slider: { activation: tap } }
               - { entity: media_player.walkman, icon: "mdi:volume-high", slider: { activation: tap } }
