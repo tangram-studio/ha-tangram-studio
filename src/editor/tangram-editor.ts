@@ -1,3 +1,4 @@
+import { transfer, type DropDetail } from "./drag";
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
 import { definitionSchema, type Definition, type ListParam } from "../schema/tangram";
@@ -53,6 +54,24 @@ class TangramCardEditor extends LitElement {
       margin: 16px 0 4px;
     }
   `;
+
+  /** Parts are moved by drag between its slots in one change. */
+  readonly dragRoot = true;
+
+  constructor() {
+    super();
+    this.addEventListener("tgs-drop", (event) => {
+      const { from, to } = (event as CustomEvent<DropDetail>).detail;
+      event.stopPropagation();
+      if (!this.config) return;
+      const moved = transfer(this.config, from, to);
+      const slots = { ...(moved.slots as Record<string, unknown[]> | undefined) };
+      for (const [name, items] of Object.entries(slots)) if (!items.length) delete slots[name];
+      const saved: Config = { ...moved, slots };
+      if (Object.keys(slots).length === 0) delete saved.slots;
+      this.save(saved);
+    });
+  }
 
   setConfig(config: Config): void {
     this.config = config;

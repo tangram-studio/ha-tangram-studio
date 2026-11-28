@@ -363,6 +363,15 @@ making one from a component, a copy or YAML; and the editor:
   widths, split half way between them. With "Only at this width" on, an option changed in the
   inspector becomes a `when` entry with a `width` condition for that range; the card measures its
   own width (`ResizeObserver`), not the screen's, and redraws only when an answer changes.
+- **Reordering by drag (S8, as proposed in `proposal-next.md` 4.1):** `src/editor/drag.ts`, pointer
+  events for mouse and touch. Each item of a list of parts (sub-buttons, rows, badges, cards, slot
+  contents, a list parameter's items, and the Studio's structure) has a handle; a list carries its
+  path and kind, and a part moves to another place in it or to a list of the same kind under the
+  same root (a sub-button from the side to the bottom row). The drop goes to that root (the card's
+  editor, a tangram instance's editor, a list parameter's editor, or the Studio page) as one
+  `tgs-drop` event and is one change, one undo. A line shows where it lands; near the edge of what
+  scrolls, it scrolls; Escape cancels. The handle is left out of the tab order and of what screen
+  readers read, since the arrow buttons beside it do the same from the keyboard.
 - **Export and import (decided 2026-11-28, S14):** to share templates with other people, not to
   back up a house (`src/studio/share.ts`). Export gives the tangram and every tangram it uses, at any
   depth, as YAML documents separated by `---`; one that uses none is a plain tangram file. No entity id

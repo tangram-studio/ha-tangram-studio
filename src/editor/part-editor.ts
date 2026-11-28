@@ -15,6 +15,7 @@ import {
 } from "./component-form";
 import { dropped, moved, replaced } from "./conditions-model";
 import "./conditions-editor";
+import { transfer, type DropDetail } from "./drag";
 import { FormElement } from "./form-element";
 import { asYaml, type Field } from "./forms";
 import "./menu-editor";
@@ -83,6 +84,18 @@ export class PartEditor extends FormElement {
   constructor() {
     super();
     this.tab = "general";
+    // A card of its own holds every list inside it, so a part can move from one to another.
+    this.addEventListener("tgs-drop", (event) => {
+      if (!this.top) return;
+      const { from, to } = (event as CustomEvent<DropDetail>).detail;
+      event.stopPropagation();
+      this.emit(transfer(this.value, from, to));
+    });
+  }
+
+  /** Drags inside it end here, when it is a card of its own. */
+  get dragRoot(): boolean {
+    return this.top === true;
   }
 
   protected override reset(): void {
@@ -287,7 +300,10 @@ export class PartsEditor extends FormElement {
     const items = (value ?? []) as unknown[];
     // Where cards go, an instance of a card tangram can go too.
     const offered = this.accepts.includes("button") ? [...this.accepts, "tangram"] : this.accepts;
-    return html`${items.map((item, index) => this.item(items, item, index))}
+    const kind = JSON.stringify([this.accepts, this.implied ?? null]);
+    return html`<div .dragList=${{ path: this.path, kind }}>
+        ${items.map((item, index) => this.item(items, item, index))}
+      </div>
       <div class="add">
         ${
           offered.length > 1
@@ -326,8 +342,9 @@ export class PartsEditor extends FormElement {
   private item(items: unknown[], item: unknown, index: number) {
     const open = this.open === index;
     const type = typeOfPart(item, this.implied);
-    return html`<div class="card">
+    return html`<div class="card" data-drag-item>
       <div class="head">
+        ${this.dragHandle()}
         <button
           class="toggle"
           aria-expanded=${open}

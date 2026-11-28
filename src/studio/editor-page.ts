@@ -13,6 +13,7 @@ import {
   type OptionGroup,
   type Tab,
 } from "../editor/component-form";
+import { startDrag, transfer, type DropDetail } from "../editor/drag";
 import "../editor/conditions-editor";
 import "../editor/list-param-editor";
 import { mapSwitch } from "../editor/map-editor";
@@ -311,6 +312,25 @@ class EditorPage extends LitElement {
       .item[aria-current="true"] {
         background: color-mix(in srgb, var(--primary-color) 18%, transparent);
       }
+      .movable {
+        display: flex;
+        align-items: center;
+      }
+      .movable .item {
+        flex: 1;
+        min-width: 0;
+      }
+      .drag {
+        display: flex;
+        flex: none;
+        padding: 4px 0;
+        cursor: grab;
+        touch-action: none;
+        color: var(--secondary-text-color);
+      }
+      .drag ha-icon {
+        --mdc-icon-size: 16px;
+      }
       .children {
         margin-inline-start: 14px;
         padding-inline-start: 6px;
@@ -471,8 +491,20 @@ class EditorPage extends LitElement {
     `,
   ];
 
+  /** Parts dragged in the structure land here, as one change. */
+  readonly dragRoot = true;
+
   constructor() {
     super();
+    this.addEventListener("tgs-drop", (event) => {
+      const { from, to } = (event as CustomEvent<DropDetail>).detail;
+      // Lists in the options panel belong to the editors there.
+      if (!(event.composedPath()[0] as Element | undefined)?.closest?.("nav")) return;
+      event.stopPropagation();
+      if (!this.draft) return;
+      this.edit({ ...this.draft, render: transfer(this.draft.render, from, to) });
+      this.selection = { kind: "node", path: to };
+    });
     this.selection = { kind: "node", path: [] };
     this.tab = "general";
     this.samples = {};
@@ -1486,21 +1518,40 @@ ${lines.map((line) =>
     const current =
       this.selection.kind === "node" &&
       JSON.stringify(this.selection.path) === JSON.stringify(path);
-    return html`<button
-        class="item"
-        aria-current=${current}
-        @click=${() => (this.selection = { kind: "node", path })}
-      >
-        <ha-icon icon=${ICONS[kind === "component" ? type : kind] ?? ICONS.other!}></ha-icon>
-        <span>${this.titleOf(item)}</span>
-      </button>
-      ${item.groups.map(
-        (group) =>
-          html`<div class="children">
-            <div class="group">${labelFor(group.label)}${this.adder(group)}</div>
-            ${group.items.map((child) => this.branch(child))}
-          </div>`,
-      )}`;
+    const button = html`<button
+      class="item"
+      aria-current=${current}
+      @click=${() => (this.selection = { kind: "node", path })}
+    >
+      <ha-icon icon=${ICONS[kind === "component" ? type : kind] ?? ICONS.other!}></ha-icon>
+      <span>${this.titleOf(item)}</span>
+    </button>`;
+    // In a list, it can be dragged to another place in it or in a list that takes the same parts.
+    const movable = typeof path.at(-1) === "number";
+    return html`${
+      movable
+        ? html`<div class="movable">
+            <span class="drag" aria-hidden="true" title="Drag to move" @pointerdown=${startDrag}>
+              <ha-icon icon="mdi:drag"></ha-icon>
+            </span>
+            ${button}
+          </div>`
+        : button
+    }
+    ${item.groups.map(
+      (group) =>
+        html`<div class="children">
+          <div class="group">${labelFor(group.label)}${this.adder(group)}</div>
+          <div .dragList=${{ path: [...path, ...group.key], kind: group.accepts }}>
+            ${group.items.map(
+              (child) =>
+                html`<div data-drag-item data-drag-label=${this.titleOf(child)}>
+                  ${this.branch(child)}
+                </div>`,
+            )}
+          </div>
+        </div>`,
+    )}`;
   }
 
   private titleOf({ kind, type, node }: TreeNode): string {
