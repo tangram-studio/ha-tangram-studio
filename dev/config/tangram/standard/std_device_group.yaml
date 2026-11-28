@@ -1,0 +1,37 @@
+# A group of devices under one heading, with a button that switches them all off.
+tangram: std_device_group
+level: section
+params:
+  name: { type: string, required: true }
+  icon: { type: icon, default: mdi:power-socket-eu }
+  all_off: { type: action, default: { action: none } }
+slots:
+  devices: { accepts: card }
+render:
+  type: section
+  cards:
+    - type: button
+      name: { $param: name }
+      icon: { $param: icon }
+      subtitle: false
+      style: { background: transparent, border_width: 0, title_size: 18, padding: 4, icon_background: transparent }
+      tap_action: { action: none }
+      sub_buttons:
+        - type: sub_button
+          icon: mdi:power
+          name: All off
+          tap_action: { $param: all_off }
+      grid_options: { columns: 12 }
+    - { $slot: devices }
+variants:
+  Sockets:
+    params:
+      name: Sockets
+      all_off: { action: perform-action, perform_action: switch.turn_off, target: { entity_id: [switch.demo_kettle, switch.demo_heater] } }
+    slots:
+      devices:
+        - { type: tangram, tangram: std_switch, params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }, grid_options: { columns: 6 } }
+        - { type: tangram, tangram: std_switch, params: { switch: switch.demo_heater, name: Heater, icon: mdi:radiator }, grid_options: { columns: 6 } }
+    states:
+      switch.demo_kettle: { state: "on" }
+      switch.demo_heater: { state: "off" }

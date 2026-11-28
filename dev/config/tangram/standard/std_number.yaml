@@ -1,0 +1,31 @@
+# A number (number or input_number): swipe to set it, or plus and minus instead.
+tangram: std_number
+level: card
+params:
+  number: { type: entity, required: true }
+  name: { type: string }
+  slider: { type: slider, default: { activation: swipe, show_value: always } }
+  stepper: { type: stepper, default: { enabled: false } }
+render:
+  type: button
+  entity: { $param: number }
+  name: { $param: name }
+  slider: { $param: slider }
+  stepper: { $param: stepper }
+  tap_action: { action: more-info }
+variants:
+  Slider:
+    params: { number: number.demo_volume, name: Volume }
+    states:
+      number.demo_volume: { state: "42", attributes: { min: 0, max: 100, step: 1, unit_of_measurement: "%", mode: slider } }
+  Buttons:
+    params: { number: input_number.demo_setpoint, name: Setpoint, slider: { enabled: false }, stepper: { enabled: true } }
+    states:
+      input_number.demo_setpoint: { state: "21.5", attributes: { min: 15, max: 30, step: 0.5, unit_of_measurement: "°C", mode: box } }
+  At the top:
+    params: { number: input_number.demo_setpoint, name: Setpoint, slider: { enabled: false }, stepper: { enabled: true } }
+    states:
+      input_number.demo_setpoint: { state: "30", attributes: { min: 15, max: 30, step: 0.5, unit_of_measurement: "°C", mode: box } }
+  Unavailable:
+    params: { number: number.demo_volume, name: Volume }
+    states: { number.demo_volume: unavailable }

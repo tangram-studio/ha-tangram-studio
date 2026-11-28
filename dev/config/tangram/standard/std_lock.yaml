@@ -1,0 +1,32 @@
+# A lock: buttons to lock, unlock and (where it can) open the door; the card opens its details.
+tangram: std_lock
+level: card
+params:
+  lock: { type: entity, domain: lock, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: lock }
+  name: { $param: name }
+  commands: {}
+  tap_action: { action: more-info }
+variants:
+  Locked:
+    params: { lock: lock.demo_door, name: Front door }
+    states:
+      lock.demo_door: { state: locked, attributes: { supported_features: 1 } }
+  Unlocked:
+    params: { lock: lock.demo_door, name: Front door }
+    states:
+      lock.demo_door: { state: unlocked, attributes: { supported_features: 1 } }
+  Jammed:
+    params: { lock: lock.demo_door, name: Front door }
+    states:
+      lock.demo_door: { state: jammed, attributes: { supported_features: 1 } }
+  Without open:
+    params: { lock: lock.demo_door, name: Back door }
+    states:
+      lock.demo_door: { state: locked, attributes: { supported_features: 0 } }
+  Unavailable:
+    params: { lock: lock.demo_door, name: Front door }
+    states: { lock.demo_door: unavailable }

@@ -1,0 +1,37 @@
+# A fan: tap to switch, swipe for the speed, buttons to oscillate and reverse, a menu of presets.
+tangram: std_fan
+level: card
+params:
+  fan: { type: entity, domain: fan, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: fan }
+  name: { $param: name }
+  tint: true
+  icon_animation: spin
+  slider: { activation: swipe, show_value: always }
+  commands: {}
+  tap_action: { action: toggle }
+  icon_tap_action: { action: more-info }
+  sub_buttons:
+    - type: sub_button
+      entity: { $param: fan }
+      icon: mdi:tune-variant
+      menu: { list: preset_modes, show_arrow: false }
+variants:
+  Running:
+    params: { fan: fan.demo_fan, name: Ceiling fan }
+    states:
+      fan.demo_fan: { state: "on", attributes: { percentage: 66, percentage_step: 33.33, oscillating: true, direction: forward, preset_modes: [auto, sleep], preset_mode: auto, supported_features: 63 } }
+  "Off":
+    params: { fan: fan.demo_fan, name: Ceiling fan }
+    states:
+      fan.demo_fan: { state: "off", attributes: { percentage: 0, percentage_step: 33.33, oscillating: false, direction: forward, preset_modes: [auto, sleep], supported_features: 63 } }
+  Speed only:
+    params: { fan: fan.demo_fan, name: Desk fan }
+    states:
+      fan.demo_fan: { state: "on", attributes: { percentage: 50, supported_features: 1 } }
+  Unavailable:
+    params: { fan: fan.demo_fan, name: Ceiling fan }
+    states: { fan.demo_fan: unavailable }

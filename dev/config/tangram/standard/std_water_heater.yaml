@@ -1,0 +1,31 @@
+# A water heater: plus and minus for the target, a menu of operation modes.
+tangram: std_water_heater
+level: card
+params:
+  heater: { type: entity, domain: water_heater, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: heater }
+  name: { $param: name }
+  subtitle: [state, { attribute: current_temperature }]
+  stepper: {}
+  tap_action: { action: more-info }
+  sub_buttons:
+    - type: sub_button
+      entity: { $param: heater }
+      icon: mdi:water-boiler
+      tint: true
+      menu: { list: operation_list, show_arrow: false }
+variants:
+  Eco:
+    params: { heater: water_heater.demo_boiler, name: Boiler }
+    states:
+      water_heater.demo_boiler: { state: eco, attributes: { temperature: 55, current_temperature: 52, min_temp: 40, max_temp: 70, target_temp_step: 1, operation_list: [eco, electric, performance, "off"], operation_mode: eco, supported_features: 3 } }
+  "Off":
+    params: { heater: water_heater.demo_boiler, name: Boiler }
+    states:
+      water_heater.demo_boiler: { state: "off", attributes: { temperature: 55, current_temperature: 30, min_temp: 40, max_temp: 70, operation_list: [eco, electric, performance, "off"], operation_mode: "off", supported_features: 3 } }
+  Unavailable:
+    params: { heater: water_heater.demo_boiler, name: Boiler }
+    states: { water_heater.demo_boiler: unavailable }

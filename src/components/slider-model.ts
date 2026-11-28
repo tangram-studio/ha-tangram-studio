@@ -26,6 +26,8 @@ export interface SliderModel {
   max: number;
   step: number;
   unit: string;
+  /** Decimals to show, when the step's own would be wrong (a fan's 33.33 % steps). */
+  decimals?: number;
   /** The entity reports no value now; `value` is only where a drag would start. */
   unset?: boolean;
   /** Colours along the track, from min to max, when the colour itself is what is set. */
@@ -118,6 +120,7 @@ function baseModel(
       return {
         ...PERCENT,
         step: num(a.percentage_step) || 1,
+        decimals: 0,
         value,
         // Fans take whole percentages, while a step can be a fraction such as 33.33.
         write: (v) => call("set_percentage", { percentage: Math.round(v) }),
@@ -190,7 +193,7 @@ function lightModel(
       min,
       max,
       step: 10,
-      unit: " K",
+      unit: "K",
       gradient: ["#ffa957", "#fff1e0", "#cfe0ff"],
       write: (v) => turnOn({ color_temp_kelvin: v }),
     };
@@ -264,7 +267,7 @@ function temperatureModel(
     min,
     max,
     step: num(a.target_temp_step) || 0.5,
-    unit: options.temperatureUnit ? ` ${options.temperatureUnit}` : "°",
+    unit: options.temperatureUnit ?? "°",
   };
   const feature = range
     ? CLIMATE_TEMPERATURE_RANGE
@@ -296,12 +299,22 @@ export function snap(model: SliderModel, raw: number): number {
   return Math.min(model.max, Math.max(model.min, value));
 }
 
+// Home Assistant's own spacing (frontend 2026.11, `blankBeforeUnit`): none before a bare degree,
+// one before a percent only in these languages, one before every other unit.
+const SPACE_BEFORE_PERCENT = new Set(["cs", "de", "fi", "fr", "sk", "sv"]);
+export function blankBeforeUnit(unit: string, language?: string): string {
+  if (!unit || unit === "°") return "";
+  if (unit === "%") return language && SPACE_BEFORE_PERCENT.has(language) ? " " : "";
+  return " ";
+}
+
 export function formatValue(model: SliderModel, value: number, language?: string): string {
-  const decimals = Math.min(3, (String(model.step).split(".")[1] ?? "").length);
+  const decimals = model.decimals ?? Math.min(3, (String(model.step).split(".")[1] ?? "").length);
   const text = new Intl.NumberFormat(language, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
     useGrouping: false,
   }).format(value);
-  return text + (model.unit && /^[a-z]/i.test(model.unit) ? " " : "") + model.unit;
+  const unit = model.unit.trim();
+  return text + blankBeforeUnit(unit, language) + unit;
 }

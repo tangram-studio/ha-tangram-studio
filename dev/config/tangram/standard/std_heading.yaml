@@ -1,0 +1,19 @@
+# A section heading, made from a button: larger title, no background, optional link.
+tangram: std_heading
+level: card
+params:
+  name: { type: string, required: true }
+  icon: { type: icon }
+  tap_action: { type: action, default: { action: none } }
+render:
+  type: button
+  name: { $param: name }
+  icon: { $param: icon }
+  subtitle: false
+  tap_action: { $param: tap_action }
+  style: { background: transparent, border_width: 0, title_size: 18, padding: 4, icon_background: transparent }
+variants:
+  Plain:
+    params: { name: Living room, icon: mdi:sofa }
+  Long:
+    params: { name: A heading with far more words than a section heading should ever have, icon: mdi:sofa }

@@ -9,11 +9,16 @@ import "./icon";
 import type { TangramMenu } from "./menu";
 import "./menu";
 import { hasMenu } from "./menu-model";
+import { offersNothing } from "./offers";
 import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { entityName } from "./text";
 
 export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
+  protected override offers(): boolean {
+    return !offersNothing(this.hass, this.now);
+  }
+
   static override styles = [
     shared,
     css`

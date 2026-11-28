@@ -1,0 +1,56 @@
+# A thermostat: plus and minus for the target (two pairs for a range), a menu of modes, coloured
+# by what it is doing right now.
+tangram: std_climate
+level: card
+params:
+  climate: { type: entity, domain: climate, required: true }
+  name: { type: string }
+render:
+  type: button
+  entity: { $param: climate }
+  name: { $param: name }
+  subtitle: [state, { attribute: current_temperature }]
+  tap_action: { action: more-info }
+  stepper: { position: bottom }
+  sub_buttons:
+    - type: sub_button
+      entity: { $param: climate }
+      icon: mdi:thermostat
+      tint: true
+      menu: { list: hvac_modes, show_arrow: false }
+variants:
+  Heating:
+    params: { climate: climate.demo_thermostat, name: Thermostat }
+    states:
+      climate.demo_thermostat:
+        state: heat
+        attributes: { hvac_modes: ["off", heat, cool, heat_cool], hvac_action: heating, current_temperature: 19.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387 }
+  Idle:
+    description: On, but not heating now, so not coloured.
+    params: { climate: climate.demo_thermostat, name: Thermostat }
+    states:
+      climate.demo_thermostat:
+        state: heat
+        attributes: { hvac_modes: ["off", heat, cool, heat_cool], hvac_action: idle, current_temperature: 21.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387 }
+  Cooling:
+    params: { climate: climate.demo_thermostat, name: Thermostat }
+    states:
+      climate.demo_thermostat:
+        state: cool
+        attributes: { hvac_modes: ["off", heat, cool, heat_cool], hvac_action: cooling, current_temperature: 26, temperature: 23, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387 }
+  Range:
+    description: Heat and cool, with a low and a high target.
+    params: { climate: climate.demo_thermostat, name: Thermostat }
+    states:
+      climate.demo_thermostat:
+        state: heat_cool
+        attributes: { hvac_modes: ["off", heat, cool, heat_cool], hvac_action: idle, current_temperature: 22, target_temp_low: 20, target_temp_high: 24, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 386 }
+  "Off":
+    params: { climate: climate.demo_thermostat, name: Thermostat }
+    states:
+      climate.demo_thermostat:
+        state: "off"
+        attributes: { hvac_modes: ["off", heat, cool, heat_cool], hvac_action: "off", current_temperature: 18, min_temp: 7, max_temp: 30, supported_features: 387 }
+  Unavailable:
+    params: { climate: climate.demo_thermostat, name: Thermostat }
+    states: { climate.demo_thermostat: unavailable }

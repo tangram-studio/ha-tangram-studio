@@ -1,0 +1,34 @@
+# A switch (switch or input_boolean): tap to switch, coloured while on.
+tangram: std_switch
+level: card
+params:
+  switch: { type: entity, required: true }
+  name: { type: string }
+  icon: { type: icon }
+render:
+  type: button
+  entity: { $param: switch }
+  name: { $param: name }
+  icon: { $param: icon }
+  tint: true
+  tap_action: { action: toggle }
+  icon_tap_action: { action: more-info }
+variants:
+  "On":
+    params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+    states:
+      switch.demo_kettle: { state: "on" }
+  "Off":
+    params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+    states:
+      switch.demo_kettle: { state: "off" }
+  Helper:
+    params: { switch: input_boolean.demo_guest_mode, name: Guest mode }
+    states:
+      input_boolean.demo_guest_mode: { state: "on", attributes: { icon: mdi:account-multiple } }
+  Unavailable:
+    params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+    states: { switch.demo_kettle: unavailable }
+  Missing:
+    params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+    states: { switch.demo_kettle: missing }

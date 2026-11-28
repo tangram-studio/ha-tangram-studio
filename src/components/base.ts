@@ -15,6 +15,10 @@ export abstract class Part<Config> extends LitElement {
   protected get reveal(): boolean {
     return false;
   }
+  /** False to stay hidden: the part has nothing to offer right now (see sub-button). */
+  protected offers(): boolean {
+    return true;
+  }
   private readonly dynamics = new Dynamics(this);
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -22,9 +26,9 @@ export abstract class Part<Config> extends LitElement {
     if (!this.hass || !this.config) return;
     const computed = this.dynamics.compute(this.hass, this.config as Node);
     const { config, problems } = computed;
-    const hidden = computed.hidden && !this.reveal;
     this.now = config as Config;
     this.problems = problems;
+    const hidden = (computed.hidden || !this.offers()) && !this.reveal;
     if (this.hidden === hidden) return;
     this.hidden = hidden;
     this.dispatchEvent(new CustomEvent("tgs-hidden", { bubbles: true, composed: false }));
