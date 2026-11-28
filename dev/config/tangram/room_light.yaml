@@ -15,7 +15,7 @@ render:
   entity: { $param: light }
   name: { $param: name }
   subtitle: [state, { attribute: brightness }]
-  slider: { enabled: { $param: slide } }
+  slider: { enabled: { $param: slide }, activation: hold }
   style: { border_radius: { $param: radius } }
   tap_action: { action: toggle }
   sub_buttons:

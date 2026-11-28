@@ -295,10 +295,10 @@ function checkSliderHost(config: WithSlider, ctx: Issues): void {
     hold: ["hold_action"],
     swipe: [],
   } as const;
-  if (slider.activation === "tap" && config.menu && config.menu.enabled !== false) {
+  if ((slider.activation ?? "tap") === "tap" && config.menu && config.menu.enabled !== false) {
     ctx.addIssue({ code: "custom", path: ["menu"], message: "the slider already uses this press" });
   }
-  for (const key of taken[slider.activation ?? "hold"]) {
+  for (const key of taken[slider.activation ?? "tap"]) {
     if (!config[key] || config[key].action === "none") continue;
     ctx.addIssue({ code: "custom", path: [key], message: "the slider already uses this press" });
   }

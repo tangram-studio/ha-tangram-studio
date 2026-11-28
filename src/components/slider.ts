@@ -30,10 +30,10 @@ interface Host {
   slider?: SliderOptions | undefined;
 }
 
-/** The slider of a button or sub-button, where a press is normally a tap and holding slides. */
+/** The slider of a button or sub-button: by default any press sets the value (`activation: tap`). */
 export function sliderFor({ entity, name, color, slider }: Host): SliderPartConfig | undefined {
   if (!entity || !slider || slider.enabled === false) return undefined;
-  return { ...slider, activation: slider.activation ?? "hold", entity, name, color };
+  return { ...slider, activation: slider.activation ?? "tap", entity, name, color };
 }
 
 function modelOf(hass: Hass, config: SliderPartConfig): SliderModel | undefined {
