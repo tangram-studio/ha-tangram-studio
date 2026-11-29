@@ -1578,9 +1578,12 @@ ${lines.map((line) =>
 
   /** What can be put into a list of the component. */
   private adder(group: Group) {
+    // A pop-up holds cards, but not another pop-up.
+    const holder = d.getAt(this.draft?.render, group.key.slice(0, -1));
+    const inPopup = isNode(holder) && holder.type === "popup";
     const kinds =
       group.accepts === "card"
-        ? ["button", "slider", "list", "badges", "ha_card"]
+        ? ["button", "slider", "list", "badges", "ha_card", ...(inPopup ? [] : ["popup"])]
         : [group.accepts];
     const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
     const ids = namesIn(this.snapshot.tangrams)
@@ -1752,7 +1755,7 @@ ${lines.map((line) =>
     const range = rangeOf(this.width);
     const node = this.onlyHere ? viewAt(base, range) : base;
     const groups: (OptionGroup | typeof PLACE)[] = optionGroups(type, this.entityOf(node));
-    if (inSection) groups.push({ ...PLACE, tab: "look" });
+    if (inSection && type !== "popup") groups.push({ ...PLACE, tab: "look" });
     const tabOf = (group: OptionGroup) => group.tab ?? "general";
     const tabs = TABS.filter((tab) => groups.some((group) => tabOf(group) === tab));
     const tab = tabs.includes(this.tab) ? this.tab : tabs[0];

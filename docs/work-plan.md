@@ -110,7 +110,8 @@ S7 (done), S14, S8, S9, S10, S11, S15, the trial on his Home Assistant (section 
 parts between lists; the arrows stay for the keyboard. Built; see `architecture.md` section 7.
 
 **S9. Pop-ups:** a `popup` card in the browser's own `<dialog>`, opened by `#hash` or by a `popup`
-action (Home Assistant's cards through `fire-dom-event`), closed by back.
+action (Home Assistant's cards through `fire-dom-event`), closed by back. Built; see
+`architecture.md` section 7.
 
 **S10. Footer:** a fixed bar of badges that navigate or open pop-ups, marking the current one.
 
@@ -335,3 +336,13 @@ sub-buttons, a section's cards, a tangram's slots), as one change. Checked in th
 the mouse in the Studio and in Home Assistant's card dialog, with a finger (touch events) in the
 dialog, for a list parameter and a slot of a tangram instance, and that Escape cancels and one undo
 takes a move back.
+
+**S9, pop-ups, 2026-11-28.** A `popup` component and `custom:tangram-popup` card, also allowed in a
+section, so a room tangram carries its own pop-up (`dev/config/tangram/room_popup.yaml`, used as
+a card and as a strategy section on a Pop-ups tab of the dev dashboard). Checked in the dev instance: opened by our action, by Home
+Assistant's `navigate` to the hash, by a tangram through our action and through Home Assistant's
+`fire-dom-event`, and by a trigger; closed by back, Escape, the close button, a click outside,
+`auto_close` and a pull down on a phone-width sheet (mouse and finger); a link that lands on the hash closes to the
+same page; a card inside acts, and a more-info opened from it comes above and works; the Studio
+shows it in place and opens it in the preview; focus stays inside; right to left; axe clean. The
+"Paste a tangram" box on the New page is replaced by a link to Import (S14).

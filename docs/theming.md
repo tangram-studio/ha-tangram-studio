@@ -95,6 +95,15 @@ A sub-button's own `width` and `height` options win over these.
 | `--tangram-badge-background` | Its fill | `--ha-card-background`, then `--card-background-color` | |
 | `--tangram-badge-border-color` | Its border | `--divider-color` | |
 
+## Pop-ups
+
+A pop-up is drawn at the end of the page, not inside the card it is in, so variables set only on
+that card (by its `style` or by card-mod) do not reach it. Set them in the theme instead.
+
+| Variable | Changes | Default | Style |
+|---|---|---|---|
+| `--tangram-popup-background` | Behind the pop-up's cards | `--card-background-color` | |
+
 ## Card features
 
 Home Assistant's own card features (`features` on a button) are drawn by Home Assistant and take its

@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { shared } from "../components/base";
 import "../components/frame";
 import { clean as withoutEmpty } from "../editor/lines";
@@ -177,8 +177,15 @@ abstract class TangramCardBase extends LitElement {
   /** Home Assistant then takes the place in the grid away too. */
   private readonly hiddenChanged = (event: Event): void => {
     const frame = event.target as HTMLElement;
-    if (frame.localName !== "tgs-frame" || frame.hidden === this.hidden) return;
-    this.hidden = frame.hidden;
+    if (frame.localName !== "tgs-frame") return;
+    this.place(frame.hidden === true);
+  };
+
+  /** A pop-up takes no place in the grid, except while the dashboard is being edited. */
+  private place(hidden: boolean): void {
+    const away = hidden || (this.resolved?.type === "popup" && this.preview !== true);
+    if (away === this.hidden) return;
+    this.hidden = away;
     this.dispatchEvent(
       new CustomEvent("card-visibility-changed", {
         bubbles: true,
@@ -186,7 +193,15 @@ abstract class TangramCardBase extends LitElement {
         detail: { value: !this.hidden },
       }),
     );
-  };
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (changed.has("resolved") || changed.has("preview")) {
+      const frame = this.renderRoot?.querySelector?.("tgs-frame") as HTMLElement | null;
+      this.place(frame?.hidden === true);
+    }
+  }
 }
 
 /** `custom:tangram-card`: an instance of a tangram (a blueprint for components). */
@@ -294,6 +309,31 @@ class TangramBadgeCard extends TangramCardBase {
   }
 }
 
+/** `custom:tangram-popup`: cards that open over the dashboard, used directly. */
+class TangramPopupCard extends TangramCardBase {
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-popup-editor");
+  }
+
+  static getStubConfig(): CardConfig {
+    return {
+      hash: "popup",
+      title: { text: "Pop-up" },
+      icon: "mdi:card-outline",
+      cards: [{ type: "list", rows: [{ entity: "sun.sun" }] }],
+    };
+  }
+
+  override setConfig(config: CardConfig): void {
+    if (!Array.isArray(config.cards)) throw new Error("Set cards to a list");
+    super.setConfig(config);
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    return resolveComponent({ ...tidy(config), type: "popup" }, tangrams);
+  }
+}
+
 /** One card of a section tangram; what the section strategy puts on the dashboard. */
 class TangramSectionCard extends TangramCardBase {
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
@@ -351,7 +391,8 @@ class TangramSectionStrategy extends HTMLElement {
               type: "custom:tangram-section-card",
               ...instance,
               index,
-              ...(card.grid_options && { grid_options: card.grid_options }),
+              ...("grid_options" in card &&
+                card.grid_options && { grid_options: card.grid_options }),
             },
       ),
     };
@@ -364,6 +405,7 @@ customElements.define("tangram-button", TangramButtonCard);
 customElements.define("tangram-list", TangramListCard);
 customElements.define("tangram-badge", TangramBadgeCard);
 customElements.define("tangram-badges", TangramBadgesCard);
+customElements.define("tangram-popup", TangramPopupCard);
 customElements.define("tangram-section-card", TangramSectionCard);
 
 declare global {
@@ -382,6 +424,11 @@ window.customCards.push(
   { type: "tangram-button", name: "Tangram button", description: "The Tangram Studio button." },
   { type: "tangram-list", name: "Tangram list", description: "Rows of readouts." },
   { type: "tangram-badges", name: "Tangram badges", description: "A row of small badges." },
+  {
+    type: "tangram-popup",
+    name: "Tangram pop-up",
+    description: "Cards that open over the dashboard at a #hash or by an action.",
+  },
 );
 window.customBadges ??= [];
 window.customBadges.push({

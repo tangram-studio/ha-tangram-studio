@@ -13,7 +13,7 @@ export interface Children {
   implied?: string;
 }
 
-const SECTION_CARDS = ["button", "slider", "list", "badges", "ha_card"] as const;
+const SECTION_CARDS = ["button", "slider", "list", "badges", "ha_card", "popup"] as const;
 
 export const CHILDREN: Record<string, readonly Children[] | undefined> = {
   button: [
@@ -34,6 +34,9 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
     { key: "end_badges", title: "Badges at the far end", accepts: ["badge"], implied: "badge" },
   ],
   section: [{ key: "cards", title: "Cards", accepts: SECTION_CARDS }],
+  popup: [
+    { key: "cards", title: "Cards", accepts: SECTION_CARDS.filter((type) => type !== "popup") },
+  ],
 };
 
 /** What a slot of a tangram takes, as types of parts. */

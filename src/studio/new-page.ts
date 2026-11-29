@@ -1,7 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
-import { isNode, type Node } from "../schema/check";
-import { definitionSchema } from "../schema/tangram";
+import type { Node } from "../schema/check";
 import type { Snapshot } from "../tangram/registry-client";
 import { messageOf, navigate, saveTangram } from "./backend";
 import { expose, levelOf, setParam, slug, starter } from "./draft";
@@ -18,6 +17,12 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
   },
   { type: "list", label: "List", about: "Rows of readouts", group: "card" },
   { type: "badges", label: "Badges", about: "A row of small badges", group: "card" },
+  {
+    type: "popup",
+    label: "Pop-up",
+    about: "Cards that open over the dashboard",
+    group: "card",
+  },
   { type: "section", label: "Section", about: "A whole section of cards", group: "section" },
   { type: "badge", label: "Badge", about: "For the top of a view", group: "primitive" },
   {
@@ -44,16 +49,14 @@ class NewPage extends LitElement {
     snapshot: { attribute: false },
     name: { state: true },
     from: { state: true },
-    pasted: { state: true },
     problem: { state: true },
     busy: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
   declare name: string;
-  /** A component's type, `tangram:<id>` or `yaml`. */
+  /** A component's type, or `tangram:<id>`. */
   declare from: string;
-  declare pasted: unknown;
   declare problem: string | undefined;
   declare busy: boolean;
   private starters?: Record<string, Node>;
@@ -125,8 +128,7 @@ class NewPage extends LitElement {
   override render() {
     const id = this.wanted;
     const taken = Object.hasOwn(this.snapshot.tangrams, id);
-    const ready =
-      id !== "" && !taken && !this.busy && (this.from !== "yaml" || isNode(this.pasted));
+    const ready = id !== "" && !taken && !this.busy;
     return html`<h3>Name</h3>
       <input
         aria-label="Name"
@@ -182,27 +184,17 @@ class NewPage extends LitElement {
             : nothing;
         })}
       </select>
-      <h3>Or from YAML</h3>
-      <button
-        aria-pressed=${this.from === "yaml"}
-        @click=${() => (this.from = this.from === "yaml" ? "button" : "yaml")}
-      >
-        Paste a tangram
-      </button>
-      ${
-        this.from === "yaml"
-          ? html`<ha-form
-              .hass=${this.hass}
-              .data=${{ yaml: this.pasted }}
-              .schema=${[{ name: "yaml", selector: { object: {} } }]}
-              .computeLabel=${() => ""}
-              @value-changed=${(event: CustomEvent<{ value: { yaml?: unknown } }>) => {
-                event.stopPropagation();
-                this.pasted = event.detail.value.yaml;
-              }}
-            ></ha-form>`
-          : nothing
-      }
+      <p class="dim">
+        To bring in a tangram someone shared, use
+        <a
+          href="/tangram-studio/_import"
+          @click=${(event: Event) => {
+            event.preventDefault();
+            navigate("/tangram-studio/_import");
+          }}
+          >Import</a
+        >.
+      </p>
       ${this.problem ? html`<div class="note error" role="alert">${this.problem}</div>` : nothing}
       <div class="bar actions">
         <button class="primary" ?disabled=${!ready} @click=${() => this.create()}>Create</button>
@@ -272,19 +264,11 @@ class NewPage extends LitElement {
   private async create(): Promise<void> {
     const { from, wanted: id } = this;
     let definition: Node;
-    if (from === "yaml") definition = { ...(this.pasted as Node), tangram: id };
-    else if (from.startsWith("tangram:")) {
+    if (from.startsWith("tangram:")) {
       const entry = this.snapshot.tangrams[from.slice("tangram:".length)];
       definition = { ...(entry?.definition as Node), tangram: id };
     } else definition = this.definition(from, id);
 
-    const parsed = definitionSchema.safeParse(definition);
-    if (from === "yaml" && !parsed.success) {
-      this.problem = parsed.error.issues
-        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-        .join("; ");
-      return;
-    }
     this.busy = true;
     try {
       await saveTangram(this.hass, definition);

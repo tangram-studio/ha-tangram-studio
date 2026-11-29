@@ -1,0 +1,32 @@
+tangram: room_popup
+level: section
+description: A room as one button that opens the room's pop-up.
+params:
+  name: { type: string, default: Kitchen }
+  hash: { type: string, default: kitchen }
+  light: { type: entity, domain: light, required: true }
+render:
+  type: section
+  cards:
+    - type: button
+      name: { $param: name }
+      icon: mdi:silverware-fork-knife
+      entity: { $param: light }
+      tap_action: { action: popup, popup: { $param: hash } }
+      grid_options: { columns: 12 }
+    - type: popup
+      hash: { $param: hash }
+      title: [{ text: { $param: name } }]
+      icon: mdi:silverware-fork-knife
+      entity: { $param: light }
+      cards:
+        - { type: tangram, tangram: light, params: { light: { $param: light }, name: Ceiling } }
+        - type: list
+          rows: [{ entity: sun.sun }, { entity: input_number.battery }]
+variants:
+  Kitchen:
+    params: { light: light.example_1 }
+    states:
+      light.example_1: { state: "on", attributes: { friendly_name: Ceiling, brightness: 180 } }
+      sun.sun: { state: below_horizon, attributes: { friendly_name: Sun } }
+      input_number.battery: { state: "80", attributes: { friendly_name: Battery } }

@@ -47,6 +47,10 @@ class ListCardEditor extends PartCardEditor {
   protected readonly component = "list";
 }
 
+class PopupCardEditor extends PartCardEditor {
+  protected readonly component = "popup";
+}
+
 class BadgesCardEditor extends PartCardEditor {
   protected readonly component = "badges";
 }
@@ -66,4 +70,5 @@ class BadgeEditor extends PartCardEditor {
 
 customElements.define("tangram-list-editor", ListCardEditor);
 customElements.define("tangram-badges-editor", BadgesCardEditor);
+customElements.define("tangram-popup-editor", PopupCardEditor);
 customElements.define("tangram-badge-editor", BadgeEditor);

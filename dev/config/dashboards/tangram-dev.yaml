@@ -82,6 +82,42 @@ views:
           - { type: custom:tangram-card, tangram: square_light, params: { light: light.bed_light } }
           - { type: custom:tangram-card, tangram: square_light, params: { light: light.bed_light, style: { background: indigo, icon_radius: 8 } } }
 
+  - title: Pop-ups
+    path: popups
+    type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: custom:tangram-card
+            tangram: room_popup
+            params: { light: light.kitchen_lights }
+          - type: button
+            name: HA navigate
+            icon: mdi:link
+            tap_action: { action: navigate, navigation_path: "#kitchen" }
+          - type: button
+            name: HA fire-dom-event
+            icon: mdi:open-in-new
+            tap_action:
+              action: fire-dom-event
+              tangram_popup: { tangram: light, params: { light: light.bed_light, name: Bed } }
+          - type: custom:tangram-button
+            name: Tangram action
+            icon: mdi:gesture-tap
+            tap_action: { action: popup, tangram: light, params: { light: light.ceiling_lights } }
+          - type: custom:tangram-popup
+            hash: armed
+            title: { text: Alarm armed }
+            icon: mdi:shield-home
+            entity: input_boolean.armed
+            trigger: [{ condition: state, entity: input_boolean.armed, state: "on" }]
+            auto_close: 5
+            cards:
+              - { type: list, rows: [{ entity: input_boolean.armed }] }
+      - strategy:
+          type: custom:tangram
+          tangram: room_popup
+          params: { name: Cellar, hash: cellar, light: light.bed_light }
   - title: Home
     path: home-replica
     type: sections

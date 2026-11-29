@@ -12,6 +12,7 @@ are larger worked examples, and `dev/screens/` holds a picture of each of their 
 | A button | `custom:tangram-button` | the [button](#button) |
 | A list | `custom:tangram-list` | the [list](#list) |
 | A row of badges | `custom:tangram-badges` | the [badges](#badges) card |
+| A pop-up | `custom:tangram-popup` | the [pop-up](#pop-up): cards that open over the dashboard |
 | A badge (in the dashboard's badges) | `custom:tangram-badge` | the [badge](#badge), or a tangram that renders one |
 | A tangram | `custom:tangram-card` | an instance: `tangram`, `params`, `slots` |
 | A section made from a tangram | section `strategy: { type: custom:tangram }` | an instance of a section-level tangram |
@@ -49,8 +50,9 @@ Any option can be a [value that changes with the state](#values-that-change-with
 ### Actions
 
 `tap_action`, `hold_action` and `double_tap_action` take Home Assistant's own actions (`toggle`,
-`more-info`, `navigate`, `url`, `perform-action`, `assist`, `none`). A slider or menu that already
-uses a press makes the action that press would start an error, so nothing is silently ignored.
+`more-info`, `navigate`, `url`, `perform-action`, `assist`, `none`), and one of ours,
+`{ action: popup }`, which opens a [pop-up](#pop-up). A slider or menu that already uses a press
+makes the action that press would start an error, so nothing is silently ignored.
 
 ### Text lines
 
@@ -304,9 +306,56 @@ A line on its own: `entity`, `name`, `title` and `subtitle`. Level: primitive.
 `{ type: ha_card, card: { type: entities, entities: [...] } }`. Level: card. Parts inside it are that
 card's business; it redraws on every change, since what it reads cannot be known.
 
+## Pop-up
+
+Cards that open over the dashboard, and take no place in its grid. While the dashboard is being
+edited, and in the Studio, the pop-up shows its cards in place, with an Open button. Level: card.
+
+```yaml
+type: custom:tangram-popup
+hash: kitchen                 # opened by going to #kitchen
+title: { text: Kitchen }
+icon: mdi:silverware-fork-knife
+entity: light.kitchen         # the header shows its state; a press on the header toggles it
+cards:                        # what a section takes, except another pop-up
+  - { type: tangram, tangram: std_light, params: { light: light.kitchen } }
+trigger: [{ condition: state, entity: binary_sensor.door, state: "on" }]
+auto_close: 30
+```
+
+| Option | What it does |
+|---|---|
+| `hash` | Letters, digits, `-` and `_`. The pop-up is open while the address ends in `#hash` |
+| `title`, `icon`, `entity` | The header. Without any of them, only the close button is shown |
+| `cards` | Buttons, sliders, lists, badges, other cards and card-level tangrams |
+| `trigger` | [Conditions](#conditions): the pop-up opens when they come to hold (not when the page opens while they already hold) |
+| `auto_close` | Seconds without a touch or a key, then it closes |
+| `visibility` | While these do not hold, it does not open |
+
+**Opening it.** Any of these adds an entry to the browser's history, so the back button (or a phone's
+back gesture) closes it:
+
+- Home Assistant's own `navigate` action to `"#kitchen"`, from any card.
+- `{ action: popup, popup: kitchen }` on one of our components.
+- `{ action: popup, tangram: std_room, params: {...}, slots: {...} }`: a tangram that is on no
+  dashboard. A pop-up tangram opens as it is; a section's cards, or one card, open in a pop-up
+  without a header.
+- From Home Assistant's own cards, the same through their `fire-dom-event` action:
+  `{ action: fire-dom-event, tangram_popup: { tangram: std_room, params: {...} } }` or
+  `tangram_popup: { popup: kitchen }`.
+
+**Closing it:** the close button, Escape, a click outside it, going back, or, on a narrow screen
+where it is a sheet from the bottom, pulling it down by its grip. A pop-up opened from a link that
+ends in its hash closes to the same page without the hash. A pop-up in a section tangram is part of
+the section, so a room can carry its own pop-up.
+
+It is drawn with the browser's own `<dialog>`: focus stays inside while it is open, the page behind
+cannot be used, and its name is its title (or its entity's name). With reduced motion it does not
+slide or grow. A more-info dialog opened from inside it opens above it.
+
 ## Section
 
-`type: section` with `cards`: buttons, sliders, lists, badges, other cards and instances of
+`type: section` with `cards`: buttons, sliders, lists, badges, pop-ups, other cards and instances of
 card-level tangrams, each placed with `grid_options`. Level: section. A section-level tangram is put
 on a dashboard as a section whose strategy is `custom:tangram`:
 

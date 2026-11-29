@@ -76,7 +76,7 @@ const BLOCKS = {
 // Computed values are allowed wherever a plain one is.
 const COMPUTABLE = ["string", "icon", "color", "boolean", "number", "enum", "entity"];
 /** What a slot for cards takes. */
-const CARDS: readonly unknown[] = ["button", "slider", "list", "badges", "ha_card"];
+const CARDS: readonly unknown[] = ["button", "slider", "list", "badges", "ha_card", "popup"];
 
 const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null && !Array.isArray(value);
