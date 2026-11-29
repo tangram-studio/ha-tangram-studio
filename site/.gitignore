@@ -3,6 +3,8 @@ src/content/docs/components/
 src/content/docs/examples/
 src/content/docs/theming.md
 public/screens/
+# Made by the repository's `npm run build:live` (live.js) and by scripts/gather.mjs (tangrams.json)
+public/live/
 # Astro
 dist/
 .astro/

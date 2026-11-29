@@ -3,9 +3,12 @@
 // - components.md becomes Components: one page per `##` section, its links pointed at the pages;
 // - theming.md becomes Theming;
 // - every tangram in `dev/config/tangram/` becomes an Examples page, with its variants' pictures
-//   from `dev/screens/` and its YAML.
-// What it writes is git-ignored: `src/content/docs/{components,theming.md,examples}` and
-// `public/screens/`.
+//   from `dev/screens/` and its YAML. Each picture is held by a live example
+//   (`<tangram-live>`, from src/live/live.ts, built into `public/live/` by `npm run build:live`
+//   in the repository), which draws the variant instead when it can do without Home Assistant;
+//   the tangrams it draws from are written to `public/live/tangrams.json`.
+// What it writes is git-ignored: `src/content/docs/{components,theming.md,examples}`,
+// `public/screens/` and `public/live/tangrams.json`.
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +28,10 @@ const slug = (text) =>
     .replace(/[^\p{L}\p{N}\s-]/gu, "")
     .trim()
     .replace(/\s/g, "-");
+
+/** Text for an HTML attribute in double quotes. */
+const attr = (text) =>
+  String(text).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 
 const front = (fields) => `---\n${stringify(fields).trim()}\n---\n\n`;
 
@@ -138,11 +145,14 @@ async function examples() {
   await rm(shots, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   const listed = [];
+  /** For the live examples: every tangram, as the integration would send it. */
+  const registry = {};
   for (const file of await tangramFiles()) {
     const text = await readFile(file, "utf8");
     const tangram = parse(text);
     const id = tangram?.tangram;
     if (typeof id !== "string") continue;
+    registry[id] = { file: file.slice(ROOT.length + 1), origin: "file", definition: tangram };
     const params = Object.entries(tangram.params ?? {});
     const variants = Object.entries(tangram.variants ?? {});
     const dir = join(ROOT, "dev/screens", id);
@@ -152,7 +162,7 @@ async function examples() {
       try {
         await mkdir(join(shots, id), { recursive: true });
         await copyFile(join(dir, png), join(shots, id, png));
-        pictures.push({ name, png, about: variant?.description });
+        pictures.push({ name, png, about: variant?.description, variant: name });
       } catch {
         // A variant without a picture is listed without one.
         pictures.push({ name, about: variant?.description });
@@ -171,10 +181,24 @@ async function examples() {
     let page = front({ title: id, description: tangram.description ?? `The ${id} tangram.` });
     page += `${tangram.description ?? ""}\n\nLevel: ${tangram.level ?? "card"}.\n\n`;
     if (pictures.length) {
+      page += `<script type="module" src="${BASE}/live/live.js"></script>\n\n`;
       page += "## Variants\n\n";
-      for (const { name, png, about } of pictures) {
+      page +=
+        "Each variant is drawn live where it can be without Home Assistant: press it to try it. " +
+        "Its entities are made up, so nothing reaches a house. A variant that needs Home Assistant " +
+        "itself shows its picture from the screenshot check.\n\n";
+      for (const { name, png, about, variant } of pictures) {
         page += `### ${name}\n\n${about ? `${about}\n\n` : ""}`;
-        page += png ? `![${id}, ${name}](${BASE}/screens/${id}/${png})\n\n` : "No picture yet.\n\n";
+        if (!png) {
+          page += "No picture yet.\n\n";
+          continue;
+        }
+        const picture = `<img src="${BASE}/screens/${id}/${png}" alt="${attr(`${id}, ${name}`)}" />`;
+        page +=
+          `<tangram-live tangram="${attr(id)}"${variant === undefined ? "" : ` variant="${attr(variant)}"`}` +
+          ` tangrams="${BASE}/live/tangrams.json">${picture}</tangram-live>\n\n`;
+        // In a <div>, so that Markdown takes it as a block of HTML and not as a paragraph.
+        page = page.replace(/(<tangram-live[^\n]*<\/tangram-live>)\n\n$/, "<div>$1</div>\n\n");
       }
     }
     if (params.length) {
@@ -198,14 +222,19 @@ async function examples() {
   }
   let index = front({ title: "Examples", sidebar: { order: 0, label: "All examples" } });
   index +=
-    "The tangrams the development instance uses, with a picture of each of their variants taken " +
-    "in Home Assistant by the screenshot check. They are worked examples, not part of the library: " +
-    "which ready-made tangrams will ship is still to be decided.\n\n";
+    "The tangrams the development instance uses, each variant drawn live with the library's own " +
+    "code: press one to try it. Its entities are made up, so nothing reaches a house. A variant " +
+    "that needs Home Assistant itself (a template, one of Home Assistant's cards or card " +
+    "features) shows its picture from the screenshot check instead. They are worked examples, not " +
+    "part of the library: which ready-made tangrams will ship is still to be decided. What the " +
+    `live examples use from others is listed in [Credits](${BASE}/credits/).\n\n`;
   index += "| Tangram | Level | What it is |\n|---|---|---|\n";
   for (const { id, level, description } of listed) {
     index += `| [${id}](${BASE}/examples/${id}/) | ${level} | ${cell(description)} |\n`;
   }
   await writeFile(join(out, "index.md"), index);
+  await mkdir(join(SITE, "public/live"), { recursive: true });
+  await writeFile(join(SITE, "public/live/tangrams.json"), JSON.stringify(registry));
   return listed.length;
 }
 

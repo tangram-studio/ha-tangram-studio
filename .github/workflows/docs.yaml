@@ -11,6 +11,12 @@ on:
       - "site/**"
       - "dev/config/tangram/**"
       - "dev/screens/**"
+      # The live examples are the library's own code (src/live/live.ts and what it imports).
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "vite.live.config.ts"
       - ".github/workflows/docs.yaml"
   workflow_dispatch:
 
@@ -31,7 +37,11 @@ jobs:
         with:
           node-version: "26"
           cache: "npm"
-          cache-dependency-path: "site/package-lock.json"
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+      # The repository's packages build the live examples' module; the site's build the site.
+      - run: npm ci
       - run: npm ci
         working-directory: site
       - run: npm run build

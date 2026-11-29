@@ -10,3 +10,5 @@ src/studio/dark-palette.ts
 site/dist/
 site/.astro/
 site/public/screens/
+site/public/live/
+src/live/snapshot.json

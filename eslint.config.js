@@ -12,6 +12,7 @@ export default tseslint.config(
       "dev/config/",
       "site/dist/",
       "site/.astro/",
+      "site/public/live/",
     ],
   },
   js.configs.recommended,
