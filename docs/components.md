@@ -13,6 +13,7 @@ are larger worked examples, and `dev/screens/` holds a picture of each of their 
 | A list | `custom:tangram-list` | the [list](#list) |
 | A row of badges | `custom:tangram-badges` | the [badges](#badges) card |
 | A pop-up | `custom:tangram-popup` | the [pop-up](#pop-up): cards that open over the dashboard |
+| A footer | `custom:tangram-footer` | the [footer](#footer): badges fixed to the bottom of the view |
 | A badge (in the dashboard's badges) | `custom:tangram-badge` | the [badge](#badge), or a tangram that renders one |
 | A tangram | `custom:tangram-card` | an instance: `tangram`, `params`, `slots` |
 | A section made from a tangram | section `strategy: { type: custom:tangram }` | an instance of a section-level tangram |
@@ -353,9 +354,37 @@ It is drawn with the browser's own `<dialog>`: focus stays inside while it is op
 cannot be used, and its name is its title (or its entity's name). With reduced motion it does not
 slide or grow. A more-info dialog opened from inside it opens above it.
 
+## Footer
+
+A bar of [badges](#badge) fixed to the bottom of the view, to move between views and open pop-ups.
+It takes no place in the grid; while the dashboard is being edited, and in the Studio, it is drawn
+in place. Level: card.
+
+```yaml
+type: custom:tangram-footer
+badges:
+  - { icon: mdi:sofa, content: { text: Living }, tap_action: { action: navigate, navigation_path: /home/living } }
+  - { icon: mdi:bed, content: { text: Bedroom }, tap_action: { action: navigate, navigation_path: /home/bedroom } }
+  - { entity: light.kitchen, tap_action: { action: popup, popup: kitchen } }
+order: last_changed
+```
+
+| Option | What it does |
+|---|---|
+| `badges` | The badges, each with its own actions |
+| `highlight` | `current` (the default) marks the badge whose view or `#hash` the page is on, or whose pop-up is open; `none` marks nothing |
+| `order` | `as_written` (the default), or `last_changed`: the badges whose entity changed last come first, as with a motion sensor per room |
+
+To share one footer between views, make it a tangram and put an instance of it on each view. One
+footer is drawn per page: a second shows in the editor with a note and draws nothing. On a wide
+screen the bar sits beside the sidebar, as wide as the view, and the view leaves room at its end
+so its last cards are not under it; on a narrow one it spans the screen and scrolls sideways when
+the badges do not fit. It is a navigation landmark, and the marked badge says so to screen readers
+(`aria-current`). An open pop-up covers it.
+
 ## Section
 
-`type: section` with `cards`: buttons, sliders, lists, badges, pop-ups, other cards and instances of
+`type: section` with `cards`: buttons, sliders, lists, badges, pop-ups, footers, other cards and instances of
 card-level tangrams, each placed with `grid_options`. Level: section. A section-level tangram is put
 on a dashboard as a section whose strategy is `custom:tangram`:
 

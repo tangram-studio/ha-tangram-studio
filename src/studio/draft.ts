@@ -318,6 +318,8 @@ function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
         { key: ["badges"], label: "Badges", accepts: "badge" },
         { key: ["end_badges"], label: "At the end", accepts: "badge" },
       ];
+    case "footer":
+      return [{ key: ["badges"], label: "Badges", accepts: "badge" }];
     case "section":
     case "popup":
       return [{ key: ["cards"], label: "Cards", accepts: "card" }];
@@ -370,7 +372,7 @@ export function outline(
   };
 }
 
-const CARDS = ["button", "slider", "list", "badges", "ha_card", "popup"];
+const CARDS = ["button", "slider", "list", "badges", "ha_card", "popup", "footer"];
 
 /** Whether a tangram's component can stand where `accepts` is wanted. */
 export function fits(
@@ -455,6 +457,22 @@ export const starter = (type: string, entity?: string): Node => {
       };
     case "ha_card":
       return { type, card: { type: "heading", heading: "Heading" } };
+    case "footer":
+      return {
+        type,
+        badges: [
+          {
+            icon: "mdi:home",
+            content: { text: "Home" },
+            tap_action: { action: "navigate", navigation_path: "#home" },
+          },
+          {
+            icon: "mdi:sofa",
+            content: { text: "Living" },
+            tap_action: { action: "navigate", navigation_path: "#living" },
+          },
+        ],
+      };
     case "popup":
       return {
         type,

@@ -385,6 +385,17 @@ making one from a component or a copy, or by import (S14); and the editor:
   inside the preview (`popupHost`), so made-up states and themes apply. A tangram opened by action
   follows the states through a `state_changed` subscription while it is open. The card hides itself
   in the grid (`card-visibility-changed`) except while the dashboard is being edited.
+- **Footer (S10, as proposed in `proposal-next.md` 3):** `src/components/footer.ts`. A `footer`
+  component (card level, also a section's card, and `custom:tangram-footer`) holding badges. The
+  card hides in the grid as a pop-up does; the bar is drawn inside the `home-assistant` element (so
+  its badges' actions reach Home Assistant), fixed to the bottom, with the left edge and width of
+  `hui-view` (measured in 2026.11.2: beside the sidebar on a wide screen, the whole width on a
+  phone), watched with `ResizeObserver`; the view gets that height as bottom padding. The first
+  footer connected draws; the others only show in the editor. The current badge is found from its
+  `navigate` path or `#hash`, or its `popup` action, on every `location-changed`, `popstate` and
+  `hashchange`. The bar sits below pop-ups, which are modal: the page behind them is inert anyway.
+  Proposed `order: { by: last_changed, entity_of: badge }`; built as `order: last_changed`, on each
+  badge's own entity.
 - **Export and import (decided 2026-11-28, S14):** to share templates with other people, not to
   back up a house (`src/studio/share.ts`). Export gives the tangram and every tangram it uses, at any
   depth, as YAML documents separated by `---`; one that uses none is a plain tangram file. No entity id

@@ -300,6 +300,17 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         },
         conditions([yaml("trigger")]),
       ];
+    case "footer":
+      return [
+        {
+          title: "Footer",
+          fields: [
+            { name: "highlight", selector: choice(["current", "none"]) },
+            { name: "order", selector: choice(["as_written", "last_changed"]) },
+          ],
+        },
+        conditions(),
+      ];
     case "section":
       return [conditions()];
     default:

@@ -1,0 +1,18 @@
+tangram: nav_footer
+level: card
+description: One footer shared by the views; the view or pop-up where the page is, is marked.
+render:
+  type: footer
+  badges:
+    - icon: mdi:puzzle-outline
+      content: { text: Components }
+      tap_action: { action: navigate, navigation_path: /tangram-dev/0 }
+    - icon: mdi:open-in-app
+      content: { text: Pop-ups }
+      tap_action: { action: navigate, navigation_path: /tangram-dev/popups }
+    - icon: mdi:home
+      content: { text: Home }
+      tap_action: { action: navigate, navigation_path: /tangram-dev/home-replica }
+    - icon: mdi:silverware-fork-knife
+      content: { text: Kitchen }
+      tap_action: { action: popup, popup: kitchen }

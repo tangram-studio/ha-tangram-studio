@@ -104,6 +104,15 @@ that card (by its `style` or by card-mod) do not reach it. Set them in the theme
 |---|---|---|---|
 | `--tangram-popup-background` | Behind the pop-up's cards | `--card-background-color` | |
 
+## Footer
+
+The footer's bar is drawn at the end of the page too, so the same holds for it.
+
+| Variable | Changes | Default | Style |
+|---|---|---|---|
+| `--tangram-footer-background` | Behind the footer's badges | `--card-background-color` | |
+| `--tangram-footer-shadow` | The shadow under the bar | `0 2px 12px` at 20% black | |
+
 ## Card features
 
 Home Assistant's own card features (`features` on a button) are drawn by Home Assistant and take its

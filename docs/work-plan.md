@@ -102,6 +102,9 @@ state to catch regressions, and documentation per component with examples.
 
 Approved by Ido 2026-11-28, designed in `proposal-next.md`. **Order agreed with Ido 2026-11-28:**
 S7 (done), S14, S8, S9, S10, S11, S15, the trial on his Home Assistant (section 2), S12, S13.
+**Confirmed by Ido 2026-11-29:** S10 and S11 now, then the docs site (S15), then the trial on his
+Home Assistant; S16 is added; accessibility (S12) and translations (S13) come last, after
+everything else, as what matters only before the official release.
 
 **S7. Parameter lists and loops:** a `list` parameter with fields per item, and `$each`, `$item`,
 `$index` in a tangram's render; editors for both.
@@ -114,6 +117,7 @@ action (Home Assistant's cards through `fire-dom-event`), closed by back. Built;
 `architecture.md` section 7.
 
 **S10. Footer:** a fixed bar of badges that navigate or open pop-ups, marking the current one.
+Built; see `architecture.md` section 7.
 
 **S11. Visual builder in the Studio:** a palette dragged into the preview, parts moved in place,
 card widths set by dragging; no free positioning.
@@ -127,7 +131,16 @@ S11, once the features have settled; `components.md` is most of its content. Git
 publishes from a private repository only on a paid plan (GitHub's docs), so the repository is
 public by then or the organisation's plan allows it.
 
-Last priority (Ido, 2026-11-28), after S11 and the trial:
+**S16. Home Assistant's own way of editing, wherever it has one (Ido, 2026-11-29):** a conditions
+editor that works like Home Assistant's own (the visibility tab of its card dialog), in place of
+the YAML boxes for `visibility`, `when`, `trigger` and `$if`, and the same for any other option
+that has a native way in Home Assistant. Candidates to check in the build, each against what Home
+Assistant 2026.11 offers and promises to custom cards: card features, actions (partly done through
+the `ui_action` selector), templates (its template editor), and a card's size in a section (its
+layout tab). Where the only native way is internal to Home Assistant, the choice is put to Ido, as
+with the dialogs in S9. Not ordered yet; before S12 and S13.
+
+Last of all (Ido, 2026-11-29: after everything else; they matter before the official release):
 
 **S12. Full accessibility support, as a feature:** beyond S6's checks, every component and the
 Studio and editors usable by keyboard and screen reader end to end, measured against WCAG 2.2 AA,
@@ -138,9 +151,10 @@ with what is supported documented for users.
 
 ## 5. Needs Ido, later
 
-- Whether ready-made tangrams such as the S4 cards ship with the library, or stay examples: PRD
-  section 13 leaves the balance to him. Until then they live in `dev/`.
-- UI-managed dashboards, designed with him (PRD 13).
+- Which ready-made tangrams ship with the library. Some will (Ido, 2026-11-29); which ones is
+  decided with him before the release. Until then they live in `dev/`.
+- UI-managed dashboards, designed with him (PRD 13), before the release, once his own Home Assistant
+  runs on the library (Ido, 2026-11-29).
 - The Lab trial on his Home Assistant, and installing the integration there.
 - His re-review of the visibility panel and the Home view.
 
@@ -346,3 +360,10 @@ Assistant's `navigate` to the hash, by a tangram through our action and through 
 same page; a card inside acts, and a more-info opened from it comes above and works; the Studio
 shows it in place and opens it in the preview; focus stays inside; right to left; axe clean. The
 "Paste a tangram" box on the New page is replaced by a link to Import (S14).
+
+**S10, footer, 2026-11-29.** A `footer` component and `custom:tangram-footer` card; a shared one,
+`dev/config/tangram/nav_footer.yaml`, is on the dev dashboard's Pop-ups and Home tabs. Checked in
+the dev instance: the bar beside the sidebar and at full width on a phone, scrolling sideways; the
+view leaves room for it; the current view marked, and a pop-up's badge while it is open; navigation
+and pop-ups from its badges, by mouse and by keyboard; behind an open pop-up; one bar for two
+footers; `order: last_changed`; drawn in place while editing and in the Studio; axe clean.
