@@ -409,6 +409,15 @@ making one from a component or a copy, or by import (S14); and the editor:
   to left. Moves reuse S8's `landing` and `transfer`, as one undo step. The width handle rounds to the
   section's twelve columns. The boxes are fixed elements on `document.body`, placed each frame from
   the elements' rectangles; the structure tree stays the keyboard way.
+- **The Studio at every width (S17):** the editor lays itself out by its own width, measured with
+  `ResizeObserver` (Home Assistant's sidebar takes part of the window): three panes from 1150 px;
+  from 720 px the preview and a side panel whose tabs switch between Structure and Options; below
+  that one pane at a time, with Structure, Preview and Options in a bar at the bottom. A part picked
+  in the structure shows its options; picked in the preview, it does so beside it but not on a phone,
+  where arranging goes on. The preview's toolbar follows the preview pane's own width (a container
+  query): below 900 px the variants are a menu, below 760 px its buttons keep only their icons
+  (their names stay as `aria-label`). Below three panes, Duplicate, Export, Rename and Delete are in
+  a menu. Measured at 1366, 1100, 900, 768 and 390 px windows: nothing wider than the page.
 - **Export and import (decided 2026-11-28, S14):** to share templates with other people, not to
   back up a house (`src/studio/share.ts`). Export gives the tangram and every tangram it uses, at any
   depth, as YAML documents separated by `---`; one that uses none is a plain tangram file. No entity id
