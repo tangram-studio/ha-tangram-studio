@@ -1,0 +1,22 @@
+{
+  "name": "tangram-studio-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Tangram Studio documentation site, built with Astro Starlight from the repository's docs.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "gather": "node scripts/gather.mjs",
+    "dev": "node scripts/gather.mjs && astro dev",
+    "build": "node scripts/gather.mjs && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.13",
+    "yaml": "2.9.1"
+  }
+}

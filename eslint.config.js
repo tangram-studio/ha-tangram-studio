@@ -4,7 +4,16 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["node_modules/", ".venv/", "custom_components/", "dev/config/"] },
+  {
+    ignores: [
+      "node_modules/",
+      ".venv/",
+      "custom_components/",
+      "dev/config/",
+      "site/dist/",
+      "site/.astro/",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,

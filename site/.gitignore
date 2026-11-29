@@ -1,0 +1,8 @@
+# Made by scripts/gather.mjs from the repository's docs, dev tangrams and screenshots
+src/content/docs/components/
+src/content/docs/examples/
+src/content/docs/theming.md
+public/screens/
+# Astro
+dist/
+.astro/

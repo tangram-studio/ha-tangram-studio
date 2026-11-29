@@ -129,7 +129,9 @@ progress entry and `architecture.md` section 7.
 **S15. Documentation and reference site (Ido, 2026-11-28), published with GitHub Pages:** after
 S11, once the features have settled; `components.md` is most of its content. GitHub Pages
 publishes from a private repository only on a paid plan (GitHub's docs), so the repository is
-public by then or the organisation's plan allows it.
+public by then or the organisation's plan allows it. Built in `site/` (decisions in
+`architecture.md` section 10); it is published once the repository is public. Later: a live
+playground of the components (Ido, 2026-11-29).
 
 **S16. Home Assistant's own way of editing, wherever it has one (Ido, 2026-11-29):** a conditions
 editor that works like Home Assistant's own (the visibility tab of its card dialog), in place of
@@ -375,3 +377,11 @@ taken goes to the nearest list that takes it, or nowhere; a Button dragged from 
 section, and a Sub button pressed in the palette added to the selected card; a card's width set by
 its handle; nothing marked or boxed once Arrange is off. The fix to S8's drag in the structure for
 nested parts, committed with S10, is checked here too (a sub-button of a section's card).
+
+**S15, documentation site, 2026-11-29.** `site/`, Astro Starlight, built with `npm run build`
+there. `scripts/gather.mjs` makes the Components pages (one per section of `components.md`, their
+links pointed at the pages), Theming, and an Examples page for each dev tangram, with its variants'
+screenshots, parameters and YAML; Introduction, Getting started and The Studio are written for the
+site. Checked: 61 pages, every one of the 4,504 links and anchors inside the site resolves, no
+console errors or broken pictures, readable at phone width. `.github/workflows/docs.yaml` builds and
+deploys it with GitHub Pages, and is skipped while the repository is private.
