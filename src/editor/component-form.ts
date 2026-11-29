@@ -283,6 +283,23 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       ];
     case "ha_card":
       return [{ title: "Card", fields: [yaml("card")] }, conditions()];
+    case "popup":
+      return [
+        {
+          title: "Pop-up",
+          fields: [
+            text("hash"),
+            entity,
+            line("title"),
+            icon("icon"),
+            {
+              name: "auto_close",
+              selector: { number: { mode: "box", min: 1, unit_of_measurement: "s" } },
+            },
+          ],
+        },
+        conditions([yaml("trigger")]),
+      ];
     case "section":
       return [conditions()];
     default:

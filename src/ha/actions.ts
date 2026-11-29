@@ -18,6 +18,13 @@ export function runAction(element: HTMLElement, host: ActionHost, gesture: Gestu
     element.dispatchEvent(new CustomEvent("tgs-menu"));
     return;
   }
+  // Opened by the pop-up module, which listens for it on the window (`components/popup.ts`).
+  if (action?.action === "popup") {
+    element.dispatchEvent(
+      new CustomEvent("tgs-popup-open", { bubbles: true, composed: true, detail: action }),
+    );
+    return;
+  }
   // An action may name another entity to act on; Home Assistant itself allows that for more-info only.
   const entity = typeof action?.entity === "string" ? action.entity : host.entity;
   element.dispatchEvent(

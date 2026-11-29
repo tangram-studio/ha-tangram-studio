@@ -341,7 +341,7 @@ for it. **Admin-only** (decided), since it can run real actions.
 - **Deprecations (R17):** warnings appear here only.
 
 Built so far (*first version, for Ido's review*): the list of tangrams with previews and use counts;
-making one from a component, a copy or YAML; and the editor:
+making one from a component or a copy, or by import (S14); and the editor:
 
 - **Outline, options, preview.** The component as a tree with its children, slots and nested tangrams;
   a form for the selected part; a live preview with sample values at three widths. Undo, and drafts
@@ -372,6 +372,19 @@ making one from a component, a copy or YAML; and the editor:
   `tgs-drop` event and is one change, one undo. A line shows where it lands; near the edge of what
   scrolls, it scrolls; Escape cancels. The handle is left out of the tab order and of what screen
   readers read, since the arrow buttons beside it do the same from the keyboard.
+- **Pop-ups (S9, as proposed in `proposal-next.md` 2):** `src/components/popup.ts`. A `popup`
+  component (card level, also a section's card, and `custom:tangram-popup`) opens while the address
+  ends in its `#hash`, when its `trigger` comes to hold, or by `{ action: popup }`, which our
+  `runAction` hands on as a `tgs-popup-open` event; Home Assistant's cards reach the same listener
+  through `fire-dom-event` (`ll-custom` on the window). Every opening adds a history entry, so back
+  closes it; one opened from a link ending in its hash closes with `replaceState` instead. It is
+  the browser's own `<dialog>` opened with `showModal()`, a sheet from the bottom below 600px wide.
+  It is put inside the `home-assistant` element's shadow root, not the page's body, because that
+  element is where Home Assistant listens for `hass-action` and `hass-more-info` (measured in
+  2026.11.2's app.js; a dialog in the body sent actions no one received). In the Studio it opens
+  inside the preview (`popupHost`), so made-up states and themes apply. A tangram opened by action
+  follows the states through a `state_changed` subscription while it is open. The card hides itself
+  in the grid (`card-visibility-changed`) except while the dashboard is being edited.
 - **Export and import (decided 2026-11-28, S14):** to share templates with other people, not to
   back up a house (`src/studio/share.ts`). Export gives the tangram and every tangram it uses, at any
   depth, as YAML documents separated by `---`; one that uses none is a plain tangram file. No entity id

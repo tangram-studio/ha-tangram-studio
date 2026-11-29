@@ -29,6 +29,8 @@ export class StudioPreview extends LitElement {
   /** Made-up entity states; actions on them come out as `mock-action` events instead. */
   declare mocks: Mocks | undefined;
   private shownHass?: Hass;
+  /** A pop-up opened in the preview opens here, with its themes and made-up states. */
+  readonly popupHost = true;
   private onAction = (event: Event): void => {
     const mocks = this.mocks;
     if (!mocks || !Object.keys(mocks).length) return;

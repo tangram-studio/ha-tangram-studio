@@ -1,0 +1,68 @@
+// What pop-ups (S9) need to know, kept apart from the elements so it can be tested on its own.
+import type { Hass } from "../ha/types";
+import { isNode } from "../schema/check";
+import { COMPONENT_LEVEL, type ComponentConfig, type PopupConfig } from "../schema/components";
+import type { Resolved } from "../tangram/resolve";
+
+/** What `{ action: popup }` and `fire-dom-event`'s `tangram_popup` give. */
+export interface PopupRequest {
+  /** The pop-up with this hash, on the same dashboard. */
+  popup?: string;
+  /** Or a tangram, which need not be on any dashboard. */
+  tangram?: string;
+  params?: Record<string, unknown>;
+  slots?: Record<string, unknown>;
+}
+
+/** The request in an action or a `fire-dom-event`, or undefined for one that names nothing. */
+export function requestOf(value: unknown): PopupRequest | undefined {
+  if (!isNode(value)) return undefined;
+  const { popup, tangram, params, slots } = value;
+  if (typeof popup === "string" && popup) return { popup: popup.replace(/^#/, "") };
+  if (typeof tangram !== "string" || !tangram) return undefined;
+  return {
+    tangram,
+    ...(isNode(params) && { params }),
+    ...(isNode(slots) && { slots }),
+  };
+}
+
+/**
+ * What a tangram opened by an action shows: its pop-up, or the cards of its section, or the one
+ * card it is, in a pop-up without a header.
+ */
+export function popupOf(result: Resolved): { ok: true; config: PopupConfig } | { error: string } {
+  if (!result.ok) return { error: result.errors.join("; ") };
+  const config: ComponentConfig = result.config;
+  if (config.type === "popup") return { ok: true, config };
+  if (config.type === "section") {
+    const cards = config.cards.filter((card) => card.type !== "popup");
+    return { ok: true, config: { type: "popup", cards } as PopupConfig };
+  }
+  if (COMPONENT_LEVEL[config.type] !== "card") {
+    return { error: `a pop-up shows cards, and this tangram is a ${config.type}` };
+  }
+  return { ok: true, config: { type: "popup", cards: [config] } as PopupConfig };
+}
+
+/** The address without its hash, so closing a pop-up opened from a link stays on the page. */
+export const withoutHash = (href: string): string => href.replace(/#.*$/, "");
+
+/** Whether the address shows the pop-up of this hash. */
+export const isShown = (hash: string | undefined, at: string): boolean =>
+  hash !== undefined && hash !== "" && decodeURIComponent(at.replace(/^#/, "")) === hash;
+
+/** A name for the dialog, for screen readers: its title, else its entity's name. */
+export function nameOf(config: PopupConfig, hass: Hass | undefined): string {
+  const first: unknown = [config.title].flat()[0];
+  if (isNode(first) && typeof first.text === "string" && first.text) return first.text;
+  const friendly = config.entity && hass?.states[config.entity]?.attributes.friendly_name;
+  return typeof friendly === "string" ? friendly : config.hash ? `Pop-up ${config.hash}` : "Pop-up";
+}
+
+/** How far down a sheet has to be pulled to close, in pixels, or how fast (pixels a millisecond). */
+export const SWIPE = { distance: 80, speed: 0.5 };
+
+/** Whether a pull down by `dy` pixels in `ms` milliseconds closes the sheet. */
+export const swipeCloses = (dy: number, ms: number): boolean =>
+  dy > SWIPE.distance || (dy > 20 && dy / Math.max(ms, 1) > SWIPE.speed);

@@ -508,12 +508,46 @@ export const haCardSchema = z.strictObject({
   card: z.looseObject({ type: z.string() }),
 });
 
+/** The cards a pop-up holds: what a section takes, except another pop-up. */
+const popupCard = z.discriminatedUnion("type", [
+  buttonSchema,
+  sliderSchema,
+  listSchema,
+  badgesSchema,
+  haCardSchema,
+]);
+
+/**
+ * Cards that open over the dashboard while the address ends in `#hash`, or when an action opens
+ * them. It takes no place in the grid.
+ */
+export const popupSchema = z.strictObject({
+  type: z.literal("popup"),
+  /** Opened by going to `#hash`; letters, digits, `-` and `_`. */
+  hash: z
+    .string()
+    .regex(/^[a-z0-9_-]+$/i, "must be letters, digits, - and _, without the #")
+    .optional(),
+  title: textLineSchema.optional(),
+  icon: iconName.optional(),
+  /** The header shows its state, and a press on the header toggles it. */
+  entity: entityId.optional(),
+  cards: z.array(popupCard),
+  /** Opens when these come to hold. */
+  trigger: conditionsSchema.optional(),
+  /** Closes after this many seconds without a touch or a key. */
+  auto_close: z.number().min(1).optional(),
+  /** While these do not hold, it does not open. */
+  ...common,
+});
+
 const sectionCard = z.discriminatedUnion("type", [
   buttonSchema,
   sliderSchema,
   listSchema,
   badgesSchema,
   haCardSchema,
+  popupSchema,
 ]);
 
 export const sectionSchema = z.strictObject({
@@ -534,6 +568,7 @@ export const componentSchema = z.discriminatedUnion("type", [
   badgeSchema,
   badgesSchema,
   haCardSchema,
+  popupSchema,
   sectionSchema,
 ]);
 
@@ -564,6 +599,7 @@ export type BadgeConfig = z.infer<typeof badgeSchema>;
 export type BadgesConfig = z.infer<typeof badgesSchema>;
 export type HaCardConfig = z.infer<typeof haCardSchema>;
 export type SectionConfig = z.infer<typeof sectionSchema>;
+export type PopupConfig = z.infer<typeof popupSchema>;
 export type MenuOptions = z.infer<typeof menuOptionsSchema>;
 export type StepperOptions = z.infer<typeof stepperOptionsSchema>;
 export type ComponentConfig = z.infer<typeof componentSchema>;
@@ -584,6 +620,7 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   list: "card",
   badges: "card",
   ha_card: "card",
+  popup: "card",
   section: "section",
 };
 
@@ -599,6 +636,7 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   badge: badgeSchema,
   badges: badgesSchema,
   ha_card: haCardSchema,
+  popup: popupSchema,
   section: sectionSchema,
 };
 

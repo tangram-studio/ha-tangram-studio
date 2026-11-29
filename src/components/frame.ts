@@ -3,6 +3,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import type { ComponentConfig, SectionConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./ha-card";
+import "./popup";
 import { renderComponent } from "./render";
 import { styleVariables } from "./style";
 
@@ -49,7 +50,14 @@ export class TangramFrame extends Part<ComponentConfig> {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
     if (now.type === "section") {
-      return html`<tgs-section .hass=${hass} .config=${now}></tgs-section>`;
+      return html`<tgs-section
+        .hass=${hass}
+        .config=${now}
+        .editing=${this.editing}
+      ></tgs-section>`;
+    }
+    if (now.type === "popup") {
+      return html`<tgs-popup .hass=${hass} .config=${now} .editing=${this.editing}></tgs-popup>`;
     }
     if (now.type === "ha_card") {
       return html`<tgs-ha-card .hass=${hass} .config=${now}></tgs-ha-card>`;
@@ -71,6 +79,9 @@ customElements.define("tgs-frame", TangramFrame);
 
 /** Cards on the same twelve columns as a section of a dashboard. */
 export class TangramSection extends Part<Omit<SectionConfig, "type">> {
+  static override properties = { ...Part.properties, editing: { type: Boolean } };
+  declare editing: boolean;
+
   static override styles = [
     shared,
     css`
@@ -83,6 +94,9 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
         grid-auto-rows: auto;
         gap: var(--ha-section-grid-row-gap, 8px) var(--ha-section-grid-column-gap, 8px);
       }
+      tgs-popup.shown {
+        margin-top: var(--ha-section-grid-row-gap, 8px);
+      }
       .problems {
         font-size: 12px;
         color: var(--error-color);
@@ -92,16 +106,31 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
+    const { cards } = this.now;
+    // A pop-up takes no place: it is shown in place only while being edited, under the grid.
+    const popups = cards.filter((card) => card.type === "popup");
     return html`<div class="grid">
-        ${this.now.cards.map(
-          (card) =>
-            html`<tgs-frame
-              style="grid-column: span ${columnsOf(card)}"
-              .hass=${this.hass}
-              .config=${card}
-            ></tgs-frame>`,
-        )}
+        ${cards
+          .filter((card) => card.type !== "popup")
+          .map(
+            (card) =>
+              html`<tgs-frame
+                style="grid-column: span ${columnsOf(card)}"
+                .hass=${this.hass}
+                .config=${card}
+                .editing=${this.editing}
+              ></tgs-frame>`,
+          )}
       </div>
+      ${popups.map(
+        (card) =>
+          html`<tgs-popup
+            class=${this.editing ? "shown" : ""}
+            .hass=${this.hass}
+            .config=${card}
+            .editing=${this.editing}
+          ></tgs-popup>`,
+      )}
       ${
         this.problems.length
           ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>`
@@ -115,7 +144,7 @@ type Card = SectionConfig["cards"][number];
 
 /** How many of the twelve columns a card takes unless it says so. */
 export function columnsOf(card: Card): number {
-  const columns = card.grid_options?.columns;
+  const columns = "grid_options" in card ? card.grid_options?.columns : undefined;
   if (typeof columns === "number") return Math.min(12, columns);
   return columns === "full" ||
     card.type === "ha_card" ||
