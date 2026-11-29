@@ -56,6 +56,7 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
     // Drawn by the frame around them, since they bring their own cards.
     case "ha_card":
     case "popup":
+    case "footer":
     case "section":
       return nothing;
   }

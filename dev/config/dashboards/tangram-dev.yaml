@@ -118,6 +118,9 @@ views:
           type: custom:tangram
           tangram: room_popup
           params: { name: Cellar, hash: cellar, light: light.bed_light }
+      - type: grid
+        cards:
+          - { type: custom:tangram-card, tangram: nav_footer }
   - title: Home
     path: home-replica
     type: sections
@@ -135,6 +138,7 @@ views:
     sections:
       - type: grid
         cards:
+          - { type: custom:tangram-card, tangram: nav_footer }
           - { type: heading, heading: Sockets }
           - type: custom:tangram-card
             tangram: socket

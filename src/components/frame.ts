@@ -2,6 +2,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import type { ComponentConfig, SectionConfig } from "../schema/components";
 import { Part, shared } from "./base";
+import "./footer";
 import "./ha-card";
 import "./popup";
 import { renderComponent } from "./render";
@@ -56,6 +57,9 @@ export class TangramFrame extends Part<ComponentConfig> {
         .editing=${this.editing}
       ></tgs-section>`;
     }
+    if (now.type === "footer") {
+      return html`<tgs-footer .hass=${hass} .config=${now} .editing=${this.editing}></tgs-footer>`;
+    }
     if (now.type === "popup") {
       return html`<tgs-popup .hass=${hass} .config=${now} .editing=${this.editing}></tgs-popup>`;
     }
@@ -94,7 +98,8 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
         grid-auto-rows: auto;
         gap: var(--ha-section-grid-row-gap, 8px) var(--ha-section-grid-column-gap, 8px);
       }
-      tgs-popup.shown {
+      tgs-popup.shown,
+      tgs-footer.shown {
         margin-top: var(--ha-section-grid-row-gap, 8px);
       }
       .problems {
@@ -107,11 +112,14 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { cards } = this.now;
-    // A pop-up takes no place: it is shown in place only while being edited, under the grid.
+    // A pop-up or a footer takes no place: it is shown in place only while being edited, under
+    // the grid.
+    const apart = (type: string) => type === "popup" || type === "footer";
     const popups = cards.filter((card) => card.type === "popup");
+    const footers = cards.filter((card) => card.type === "footer");
     return html`<div class="grid">
         ${cards
-          .filter((card) => card.type !== "popup")
+          .filter((card) => !apart(card.type))
           .map(
             (card) =>
               html`<tgs-frame
@@ -130,6 +138,15 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
             .config=${card}
             .editing=${this.editing}
           ></tgs-popup>`,
+      )}
+      ${footers.map(
+        (card) =>
+          html`<tgs-footer
+            class=${this.editing ? "shown" : ""}
+            .hass=${this.hass}
+            .config=${card}
+            .editing=${this.editing}
+          ></tgs-footer>`,
       )}
       ${
         this.problems.length

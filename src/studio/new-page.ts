@@ -23,6 +23,12 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
     about: "Cards that open over the dashboard",
     group: "card",
   },
+  {
+    type: "footer",
+    label: "Footer",
+    about: "Badges at the bottom of the view",
+    group: "card",
+  },
   { type: "section", label: "Section", about: "A whole section of cards", group: "section" },
   { type: "badge", label: "Badge", about: "For the top of a view", group: "primitive" },
   {

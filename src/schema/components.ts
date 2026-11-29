@@ -501,6 +501,20 @@ export const badgesSchema = z.strictObject({
   end_badges: z.array(nestedBadge).optional(),
 });
 
+/**
+ * A bar of badges fixed to the bottom of the view, which navigate or open pop-ups. It takes no place
+ * in the grid; one is drawn per view.
+ */
+export const footerSchema = z.strictObject({
+  type: z.literal("footer"),
+  ...common,
+  badges: z.array(nestedBadge),
+  /** Marks the badge whose view or pop-up is open (`current`, the default), or none. */
+  highlight: z.enum(["current", "none"]).optional(),
+  /** `last_changed`: the badges whose entity changed last come first. */
+  order: z.enum(["as_written", "last_changed"]).optional(),
+});
+
 /** Any other card, Home Assistant's own or a custom one, passed on as it is. */
 export const haCardSchema = z.strictObject({
   type: z.literal("ha_card"),
@@ -548,6 +562,7 @@ const sectionCard = z.discriminatedUnion("type", [
   badgesSchema,
   haCardSchema,
   popupSchema,
+  footerSchema,
 ]);
 
 export const sectionSchema = z.strictObject({
@@ -569,6 +584,7 @@ export const componentSchema = z.discriminatedUnion("type", [
   badgesSchema,
   haCardSchema,
   popupSchema,
+  footerSchema,
   sectionSchema,
 ]);
 
@@ -600,6 +616,7 @@ export type BadgesConfig = z.infer<typeof badgesSchema>;
 export type HaCardConfig = z.infer<typeof haCardSchema>;
 export type SectionConfig = z.infer<typeof sectionSchema>;
 export type PopupConfig = z.infer<typeof popupSchema>;
+export type FooterConfig = z.infer<typeof footerSchema>;
 export type MenuOptions = z.infer<typeof menuOptionsSchema>;
 export type StepperOptions = z.infer<typeof stepperOptionsSchema>;
 export type ComponentConfig = z.infer<typeof componentSchema>;
@@ -621,6 +638,7 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   badges: "card",
   ha_card: "card",
   popup: "card",
+  footer: "card",
   section: "section",
 };
 
@@ -637,6 +655,7 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   badges: badgesSchema,
   ha_card: haCardSchema,
   popup: popupSchema,
+  footer: footerSchema,
   section: sectionSchema,
 };
 
