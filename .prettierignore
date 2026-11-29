@@ -7,3 +7,6 @@ LICENSE
 *.md
 custom_components/
 src/studio/dark-palette.ts
+site/dist/
+site/.astro/
+site/public/screens/

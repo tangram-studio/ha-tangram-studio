@@ -500,4 +500,11 @@ Decided by Ido, 2026-11-28: parameter lists and loops, pop-ups, a navigation foo
 drop as proposed in `proposal-next.md` (its section 6, all six points), built as S7 to S11 of
 `work-plan.md`; full accessibility support and translations of the GUI come last (S12, S13).
 
+Decided by Ido, 2026-11-29, for the documentation site (S15): Astro Starlight (0.43.2 on Astro
+7.4.13, pinned, in its own `site/` package so the library's dependencies stay as they are);
+screenshots from the screenshot check for now, a live playground later; built now and published with
+GitHub Pages once the repository is public (on GitHub's Free plan, which the organisation is on,
+Pages publishes only from public repositories). The site's pages are made from `components.md`,
+`theming.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
+
 Open: the shape of that first version (4.1 and 7), until Ido has reviewed it.

@@ -1,0 +1,58 @@
+# The documentation site (site/), published with GitHub Pages. Pages publishes from a public
+# repository on GitHub's Free plan, so while this one is private the job is skipped and nothing is
+# built or published. Once it is public, Pages is turned on in the
+# repository's settings with "GitHub Actions" as the source.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "site/**"
+      - "dev/config/tangram/**"
+      - "dev/screens/**"
+      - ".github/workflows/docs.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v7"
+      - uses: "actions/setup-node@v7"
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: "site/package-lock.json"
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+      - uses: "actions/configure-pages@v6"
+      - uses: "actions/upload-pages-artifact@v5"
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: "ubuntu-latest"
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: "actions/deploy-pages@v5"

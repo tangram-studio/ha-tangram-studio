@@ -22,6 +22,7 @@ npm run hass         # development Home Assistant on 127.0.0.1:8123 only (config
 
 npm run lint && npm run typecheck && npm test
 node dev/screens.mjs # screenshot check against dev/screens/ (needs the dev instance running)
+(cd site && npm install && npm run build)    # documentation site, from docs/ and the dev tangrams
 .venv/bin/ruff check . && .venv/bin/pytest
 ```
 
