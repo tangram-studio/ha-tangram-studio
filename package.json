@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "vite build",
+    "build:live": "vite build -c vite.live.config.ts",
     "watch": "vite build --watch --mode development",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",

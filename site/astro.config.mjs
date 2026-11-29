@@ -21,6 +21,13 @@ export default defineConfig({
       ],
       editLink: { baseUrl: "https://github.com/tangram-studio/ha-tangram-studio/edit/main/site/" },
       lastUpdated: false,
+      // Roboto, which Home Assistant draws its cards in, for the live examples (OFL-1.1). Only
+      // declared: a page that draws no example downloads none of it.
+      customCss: [
+        "@fontsource/roboto/latin-400.css",
+        "@fontsource/roboto/latin-500.css",
+        "@fontsource/roboto/latin-700.css",
+      ],
       sidebar: [
         {
           label: "Start",
@@ -37,6 +44,7 @@ export default defineConfig({
           collapsed: true,
           items: [{ autogenerate: { directory: "examples" } }],
         },
+        { slug: "credits" },
       ],
     }),
   ],

@@ -134,6 +134,12 @@ public by then or the organisation's plan allows it. Built in `site/` (decisions
 since the repository went public (2026-11-29). Later: a live
 playground of the components (Ido, 2026-11-29).
 
+**S18. Live examples on the site (Ido, 2026-11-29):** the Examples pages draw each variant live
+instead of its screenshot, and it can be pressed; a variant that needs Home Assistant itself keeps
+its screenshot; the licences of what is taken from others checked. Built; see `architecture.md`
+section 10 and the progress entry. The playground (editing the parameters on the page) is still
+later.
+
 **S17. The Studio at every width (Ido, 2026-11-29):** it was cramped in a window that is not
 full screen, and has to work on a phone; before the trial. Built; see `architecture.md` section 7.
 
@@ -398,3 +404,22 @@ Now three layouts by the editor's own width (`architecture.md` section 7). Check
 instance at 1366, 1100, 900, 768 and 390 px: no sideways scrolling in any pane; picking a part shows
 its options; on a phone the preview comes first, the menu holds Export and closes with Escape or a
 press outside, and arranging works in the preview pane.
+
+**S18, live examples, 2026-11-29.** `<tangram-live>` (`src/live/live.ts`, built by
+`npm run build:live` into the site) holds each variant's screenshot and draws the variant instead
+with the Studio's preview, given a `hass` made from `src/live/snapshot.json`. The snapshot is read
+from the dev instance by `dev/live-snapshot.mjs`: the default theme's variables, the styles of
+`ha-card` and the icon elements, the states of the three real entities the examples name, and for
+each entity in each state its variants give it (and toggled, unavailable, unknown) the icon and the
+text Home Assistant shows, attribute units and words, and every `mdi:` icon the tangrams and the
+cards' code name. Every entity is made up, so a press plays on the page as in the Studio, with what
+it would have called written under the card. Found on the way: `ha-state-icon` works out a state's
+icon only inside `<home-assistant>`, where its context is, and draws its domain's icon anywhere
+else. Checked: 133 of the 138 variants draw live and the other 5 keep their picture (`appliance`, a
+template; `room`, a Home Assistant card); each live one side by side with its screenshot, the same
+but for the clock (the screenshots' is fixed) and a fan that spins (the screenshots are taken with
+reduced motion); a press switches a light on, a swipe dims it, dark mode follows the site's, no
+sideways scrolling at 390 px, the picture stays without the script, no console errors on any page,
+and every link of the built site resolves. Licences: Home Assistant's frontend Apache-2.0, Material
+Design Icons Apache-2.0 (Pictogrammers Free License), Roboto OFL-1.1, each text on the site and
+listed in Credits.

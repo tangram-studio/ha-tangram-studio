@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import type { HassEntity } from "../ha/types";
+import type { Tangrams } from "../tangram/resolve";
+import {
+  formatters,
+  namedIconPath,
+  needsHomeAssistant,
+  shownFor,
+  stateIconPath,
+  type Snapshot,
+} from "./model";
+
+const entity = (entity_id: string, state: string, attributes = {}): HassEntity => ({
+  entity_id,
+  state,
+  attributes,
+  last_changed: "",
+  last_updated: "",
+});
+
+const ha: Snapshot = {
+  config: {},
+  light: {},
+  styles: {},
+  entities: {},
+  paths: { p0: "M0", p1: "M1", p2: "M2" },
+  named: { "mdi:star": "p2" },
+  icons: { "light.lamp|on": "p0", "light.lamp|off": "p1" },
+  texts: { "light.lamp|on": "On", "light.lamp|off": "Off" },
+  numbers: { "cover|current_position": "{}%", "climate|temperature": "{} °C" },
+  words: { "fan|preset_mode|auto": "Automatic" },
+};
+
+describe("icons", () => {
+  it("are the entity's own for its state, or another of its domain's", () => {
+    expect(stateIconPath(ha, entity("light.lamp", "off"))).toBe("M1");
+    expect(stateIconPath(ha, entity("light.desk", "on"))).toBe("M0");
+    expect(stateIconPath(ha, entity("switch.kettle", "on"))).toBeUndefined();
+    expect(namedIconPath(ha, "mdi:star")).toBe("M2");
+    expect(namedIconPath(ha, "mdi:nothing")).toBeUndefined();
+    expect(namedIconPath(ha, undefined)).toBeUndefined();
+  });
+});
+
+describe("formatters", () => {
+  const { formatState, formatAttribute } = formatters(ha);
+
+  it("show a state as Home Assistant did, as its domain does, as a number, or readably", () => {
+    expect(formatState(entity("light.lamp", "on"))).toBe("On");
+    expect(formatState(entity("light.desk", "off"))).toBe("Off");
+    expect(formatState(entity("light.lamp", "on"), "off")).toBe("Off");
+    expect(formatState(entity("sensor.t", "19.25", { unit_of_measurement: "°C" }))).toBe(
+      "19.25 °C",
+    );
+    expect(formatState(entity("sensor.n", "1234.5678"))).toBe("1,234.57");
+    expect(formatState(entity("vacuum.v", "returning_home"))).toBe("Returning home");
+  });
+
+  it("show an attribute by its unit, brightness as a percentage, and words translated", () => {
+    expect(
+      formatAttribute(entity("cover.c", "open", { current_position: 50 }), "current_position"),
+    ).toBe("50%");
+    expect(formatAttribute(entity("climate.c", "heat"), "temperature", 21.5)).toBe("21.5 °C");
+    expect(formatAttribute(entity("light.l", "on", { brightness: 100 }), "brightness")).toBe("39%");
+    expect(formatAttribute(entity("fan.f", "on"), "preset_mode", "auto")).toBe("Automatic");
+    expect(formatAttribute(entity("fan.f", "on"), "preset_mode", "sleep_well")).toBe("Sleep well");
+    expect(formatAttribute(entity("x.y", "on", { list: ["a", "b"] }), "list")).toBe("a, b");
+    expect(formatAttribute(entity("x.y", "on"), "nothing")).toBe("");
+  });
+});
+
+describe("needsHomeAssistant", () => {
+  it("is true for templates, Home Assistant's cards and card features, anywhere inside", () => {
+    expect(needsHomeAssistant({ type: "button", entity: "light.lamp" })).toBe(false);
+    expect(needsHomeAssistant({ type: "button", subtitle: { template: "{{ 1 }}" } })).toBe(true);
+    expect(needsHomeAssistant({ type: "button", name: "{% if x %}" })).toBe(true);
+    expect(needsHomeAssistant({ type: "section", cards: [{ type: "ha_card", card: {} }] })).toBe(
+      true,
+    );
+    expect(needsHomeAssistant({ type: "button", features: [{ type: "light-brightness" }] })).toBe(
+      true,
+    );
+    expect(needsHomeAssistant({ type: "button", features: [] })).toBe(false);
+    expect(needsHomeAssistant(["plain", 3, null])).toBe(false);
+  });
+});
+
+describe("shownFor", () => {
+  const tangrams = {
+    lamp: {
+      file: "lamp.yaml",
+      definition: {
+        tangram: "lamp",
+        level: "card",
+        params: { light: { type: "entity", domain: "light", required: true } },
+        render: { type: "button", entity: { $param: "light" } },
+        variants: {
+          Off: {
+            params: { light: "light.made_up" },
+            states: { "light.made_up": { state: "off" } },
+          },
+          Gone: { params: { light: "light.made_up" }, states: { "light.made_up": "missing" } },
+        },
+      },
+    },
+  } as unknown as Tangrams;
+  const states = { "sun.sun": entity("sun.sun", "above_horizon") };
+
+  it("gives the variant's parameters, with every entity made up", () => {
+    const shown = shownFor(tangrams, "lamp", "Off", states)!;
+    expect(shown.instance).toMatchObject({ tangram: "lamp", params: { light: "light.made_up" } });
+    expect(shown.mocks).toEqual({ "sun.sun": {}, "light.made_up": { state: "off" } });
+  });
+
+  it("takes a preset by its name, and without a variant fills in what is required", () => {
+    expect(shownFor(tangrams, "lamp", "Gone", states)!.mocks["light.made_up"]).toEqual({
+      missing: true,
+    });
+    const first = shownFor(tangrams, "lamp", null, { "light.real": entity("light.real", "on") })!;
+    expect(first.instance).toMatchObject({ params: { light: "light.real" } });
+  });
+
+  it("is undefined for a tangram or variant that is not there", () => {
+    expect(shownFor(tangrams, "nothing", null, states)).toBeUndefined();
+    expect(shownFor(tangrams, "lamp", "Nothing", states)).toBeUndefined();
+  });
+});

@@ -520,4 +520,13 @@ GitHub Pages once the repository is public (on GitHub's Free plan, which the org
 Pages publishes only from public repositories). The site's pages are made from `components.md`,
 `theming.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
 
+Decided by Ido, 2026-11-29, for the site's examples (S18): each variant is drawn live and can be
+pressed; one that needs Home Assistant itself (templates, its cards or card features) keeps its
+screenshot. Built with the library's own code (the Studio's preview and its made-up states) and a
+snapshot of what the cards need from Home Assistant, read from the dev instance
+(`dev/live-snapshot.mjs`), rather than Home Assistant's frontend on the page; the snapshot is
+refreshed after a Home Assistant upgrade or when an example names a new entity or state. What it
+takes from Home Assistant's frontend and Material Design Icons is Apache-2.0, Roboto OFL-1.1; the
+site carries their texts and a Credits page.
+
 Open: the shape of that first version (4.1 and 7), until Ido has reviewed it.

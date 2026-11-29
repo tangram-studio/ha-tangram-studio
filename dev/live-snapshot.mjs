@@ -1,0 +1,306 @@
+// Writes src/live/snapshot.json: what the documentation site's live examples need from Home
+// Assistant, read from the dev instance, so the examples draw without one:
+// - the default theme's variables in light mode (dark mode is src/studio/dark-palette.ts);
+// - the states of the entities the dev tangrams name;
+// - for every state those entities take in the variants (and the one a toggle leaves), the icon
+//   Home Assistant shows (as its SVG path) and the text it formats the state as;
+// - the SVG path of every `mdi:` icon the dev tangrams name;
+// - the styles of Home Assistant's <ha-card>, <ha-icon>, <ha-state-icon> and <ha-svg-icon>;
+// - the few settings the cards read (units, time zone, version).
+// All of it comes from Home Assistant's frontend (Apache-2.0); the icons are Material Design Icons
+// (Pictogrammers, Apache-2.0).
+// Run against the dev instance after a Home Assistant upgrade, or after a dev tangram names an
+// entity or a state that is not in the snapshot yet:
+//   node dev/live-snapshot.mjs
+// It logs in as dev/screens.mjs does (dev/config/.dev-login) and needs a Chromium for
+// playwright-core (`CHROMIUM=/path/to/chrome` if it is not where playwright-core looks).
+import { readFile, readdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import { parse } from "yaml";
+
+const DEV = dirname(fileURLToPath(import.meta.url));
+const ROOT = dirname(DEV);
+const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
+const OUT = join(ROOT, "src/live/snapshot.json");
+
+async function login() {
+  const text = await readFile(join(DEV, "config/.dev-login"), "utf8");
+  const fields = Object.fromEntries(
+    text
+      .trim()
+      .split("\n")
+      .map((line) => {
+        const at = line.search(/[=:]/);
+        return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+      }),
+  );
+  const client_id = `${BASE}/`;
+  const post = (path, body) =>
+    fetch(BASE + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then((r) => r.json());
+  const flow = await post("/auth/login_flow", {
+    client_id,
+    handler: ["homeassistant", null],
+    redirect_uri: client_id,
+  });
+  const done = await post(`/auth/login_flow/${flow.flow_id}`, {
+    client_id,
+    username: fields.username,
+    password: fields.password,
+  });
+  if (done.type !== "create_entry") throw new Error(`Login failed: ${done.type}`);
+  const tokens = await fetch(`${BASE}/auth/token`, {
+    method: "POST",
+    body: new URLSearchParams({ grant_type: "authorization_code", code: done.result, client_id }),
+  }).then((r) => r.json());
+  return {
+    ...tokens,
+    hassUrl: BASE,
+    clientId: client_id,
+    expires: Date.now() + tokens.expires_in * 1000,
+  };
+}
+
+async function yamlFiles(dir) {
+  const found = [];
+  for (const entry of await readdir(dir, { withFileTypes: true, recursive: true }))
+    if (entry.isFile() && entry.name.endsWith(".yaml"))
+      found.push(join(entry.parentPath, entry.name));
+  return found.sort();
+}
+
+/** Every string in a parsed YAML tree. */
+function strings(value, out = []) {
+  if (typeof value === "string") out.push(value);
+  else if (Array.isArray(value)) for (const one of value) strings(one, out);
+  else if (value && typeof value === "object")
+    for (const [key, one] of Object.entries(value)) strings(one, strings(key, out));
+  return out;
+}
+
+// What the variants set each entity to: a whole state, or a preset by name.
+const tangrams = [];
+for (const file of await yamlFiles(join(DEV, "config/tangram")))
+  tangrams.push(parse(await readFile(file, "utf8")));
+const named = new Set();
+const iconNames = new Set();
+const states = new Map();
+for (const tangram of tangrams) {
+  for (const text of strings(tangram)) {
+    for (const [id] of text.matchAll(/\b[a-z_]+\.[a-z0-9_]+\b/g)) named.add(id);
+    for (const [icon] of text.matchAll(/\bmdi:[a-z0-9-]+/g)) iconNames.add(icon);
+  }
+  for (const variant of Object.values(tangram?.variants ?? {}))
+    for (const [id, value] of Object.entries(variant?.states ?? {})) {
+      if (!states.has(id)) states.set(id, []);
+      if (value && typeof value === "object") states.get(id).push(value);
+    }
+}
+
+// And the icons the cards' code names itself (a fallback, the commands', the stepper's...).
+for (const folder of ["cards", "components", "ha", "schema", "tangram"])
+  for (const file of await readdir(join(ROOT, "src", folder)))
+    if (file.endsWith(".ts") && !file.endsWith(".test.ts"))
+      for (const [icon] of (await readFile(join(ROOT, "src", folder, file), "utf8")).matchAll(
+        /\bmdi:[a-z0-9-]{2,}/g,
+      ))
+        iconNames.add(icon);
+
+const tokens = await login();
+const browser = await chromium.launch(
+  process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {},
+);
+try {
+  const context = await browser.newContext({ colorScheme: "light" });
+  await context.addInitScript((t) => (localStorage.hassTokens = JSON.stringify(t)), tokens);
+  const page = await context.newPage();
+  await page.goto(`${BASE}/profile`);
+  await page.waitForFunction(() => document.querySelector("home-assistant")?.hass?.states, null, {
+    timeout: 30000,
+  });
+  const snapshot = await page.evaluate(
+    async ({ named, mocked, iconNames }) => {
+      const app = document.querySelector("home-assistant");
+      // A domain's state names are loaded only when the instance has an entity of it, and the
+      // examples' entities are mostly made up: load them for every domain they use.
+      const domains = new Set([...named, ...Object.keys(mocked)].map((id) => id.split(".")[0]));
+      for (const domain of domains)
+        await app.hass.loadBackendTranslation("entity_component", domain);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const hass = app.hass;
+      const light = {};
+      for (const sheet of document.styleSheets) {
+        let rules;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue;
+        }
+        for (const rule of rules)
+          if (rule.selectorText === "html")
+            for (const name of rule.style)
+              if (name.startsWith("--")) light[name] = rule.style.getPropertyValue(name).trim();
+      }
+      const isTime = (value) => typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value);
+      const OWN = new Set(["friendly_name", "icon", "entity_picture", "unit_of_measurement"]);
+      const entities = {};
+      for (const id of named) {
+        const one = hass.states[id];
+        if (!one) continue;
+        // Without its context (who changed it, by which automation).
+        const rest = { ...one };
+        delete rest.context;
+        // Times of day (the sun's next rising...) say where the instance is, and no example shows them.
+        const attributes = Object.fromEntries(
+          Object.entries(rest.attributes).filter(([, value]) => !isTime(value)),
+        );
+        entities[id] = { ...rest, attributes };
+      }
+      // Each entity in each state it takes: as it is, as each variant sets it, and toggled.
+      const OPPOSITE = {
+        on: "off",
+        off: "on",
+        open: "closed",
+        closed: "open",
+        locked: "unlocked",
+        unlocked: "locked",
+      };
+      const cases = [];
+      for (const id of new Set([...Object.keys(entities), ...Object.keys(mocked)])) {
+        const base = entities[id] ?? { entity_id: id, state: "unknown", attributes: {} };
+        const seen = [
+          base,
+          ...(mocked[id] ?? []).map((m) => ({
+            ...base,
+            state: m.state ?? base.state,
+            attributes: { ...base.attributes, ...m.attributes },
+          })),
+        ];
+        for (const one of [...seen]) {
+          const other = OPPOSITE[one.state];
+          if (other) seen.push({ ...one, state: other });
+          seen.push({ ...one, state: "unavailable" }, { ...one, state: "unknown" });
+        }
+        cases.push(...seen);
+      }
+      // The path Home Assistant draws for an element (inside its <ha-icon> once it has worked the
+      // icon out), once it has stayed the same for half a second: it draws its domain's icon
+      // first, and the one for the state when the icons have come.
+      const pathOf = async (element) => {
+        let path;
+        let since = 0;
+        for (let tries = 0; tries < 200 && since < 20; tries++) {
+          await new Promise((resolve) => setTimeout(resolve, 25));
+          const root = element.shadowRoot;
+          const inner = root?.querySelector("ha-icon")?.shadowRoot ?? root;
+          const now = inner?.querySelector("ha-svg-icon")?.path;
+          since = now && now === path ? since + 1 : 0;
+          path = now;
+        }
+        return path;
+      };
+      const paths = {};
+      const icons = {};
+      const texts = {};
+      const host = document.createElement("div");
+      // Inside <home-assistant>: <ha-state-icon> takes the entities, config and connection from
+      // its context there, and without them draws only its domain's icon.
+      (app.shadowRoot ?? app).append(host);
+      // State icons are kept by path, and paths are kept once each.
+      const pathIds = new Map();
+      const keep = (path) => {
+        if (!pathIds.has(path)) {
+          const id = `p${pathIds.size}`;
+          pathIds.set(path, id);
+          paths[id] = path;
+        }
+        return pathIds.get(path);
+      };
+      const jobs = [];
+      // Attributes as Home Assistant shows them: a number by its unit (a template where {} is the
+      // number; brightness is worked out apart), a word in words. A list of options is shown as
+      // its current option would be (`preset_modes` as `preset_mode`).
+      const numbers = {};
+      const words = {};
+      const PROBE = 70;
+      for (const one of cases) {
+        const domain = one.entity_id.split(".")[0];
+        for (const [name, value] of Object.entries(one.attributes)) {
+          if (typeof value === "number") {
+            const shown = hass.formatEntityAttributeValue(one, name, PROBE);
+            if (shown.includes(String(PROBE)))
+              numbers[`${domain}|${name}`] = shown.replace(String(PROBE), "{}");
+          } else if (typeof value === "string" && !OWN.has(name) && !isTime(value)) {
+            words[`${domain}|${name}|${value}`] = hass.formatEntityAttributeValue(one, name, value);
+          } else if (Array.isArray(value)) {
+            const current = name.endsWith("_list") ? name.slice(0, -5) : name.replace(/s$/, "");
+            for (const option of value)
+              if (typeof option === "string")
+                words[`${domain}|${current}|${option}`] = hass.formatEntityAttributeValue(
+                  one,
+                  current,
+                  option,
+                );
+          }
+        }
+      }
+      for (const one of cases) {
+        const key = `${one.entity_id}|${one.state}`;
+        if (key in texts) continue;
+        texts[key] = hass.formatEntityState(one);
+        const element = document.createElement("ha-state-icon");
+        element.hass = hass;
+        element.stateObj = one;
+        host.append(element);
+        jobs.push(pathOf(element).then((path) => path && (icons[key] = keep(path))));
+      }
+      const byName = {};
+      for (const name of iconNames) {
+        const element = document.createElement("ha-icon");
+        element.icon = name;
+        host.append(element);
+        jobs.push(pathOf(element).then((path) => path && (byName[name] = keep(path))));
+      }
+      await Promise.all(jobs);
+      host.remove();
+      // The styles of Home Assistant's own elements the cards draw with.
+      const styles = {};
+      for (const tag of ["ha-card", "ha-icon", "ha-state-icon", "ha-svg-icon"]) {
+        const element = customElements.get(tag);
+        const sheets = element?.elementStyles ?? [];
+        styles[tag] = sheets.map((sheet) => sheet.cssText).join("\n");
+      }
+      return {
+        version: hass.config.version,
+        config: {
+          unit_system: hass.config.unit_system,
+          time_zone: hass.config.time_zone,
+          version: hass.config.version,
+        },
+        light,
+        styles,
+        entities,
+        paths,
+        named: byName,
+        icons,
+        texts,
+        numbers,
+        words,
+      };
+    },
+    { named: [...named], mocked: Object.fromEntries(states), iconNames: [...iconNames] },
+  );
+  await writeFile(OUT, `${JSON.stringify(snapshot, null, 1)}\n`);
+  console.log(
+    `${OUT}: Home Assistant ${snapshot.version}, ${Object.keys(snapshot.light).length} variables, ` +
+      `${Object.keys(snapshot.entities).length} entities, ${Object.keys(snapshot.paths).length} paths, ${Object.keys(snapshot.named).length} named icons, ${Object.keys(snapshot.icons).length} state icons, ` +
+      `${Object.keys(snapshot.texts).length} texts`,
+  );
+} finally {
+  await browser.close();
+}
