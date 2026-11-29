@@ -123,6 +123,14 @@ const PARAM_TYPES = PARAM_TYPE_NAMES;
 const SLOT_TYPES = slotSchema.shape.accepts.options;
 const BLOCKS = ["style", "slider", "menu", "stepper", "commands"];
 const MAX_UNDO = 100;
+type Layout = "wide" | "medium" | "narrow";
+/**
+ * Widths of the page itself, without Home Assistant's sidebar: three panes need the structure
+ * (270 px) and the options (400 px) beside a preview a section fits in; two need the options beside
+ * a preview as wide as a phone.
+ */
+const WIDE = 1150;
+const MEDIUM = 720;
 /** What a section's or a pop-up's cards can be, as the Add menu offers them. */
 const CARD_KINDS = ["button", "slider", "list", "badges", "ha_card", "popup", "footer"];
 const OUTSIDE_POPUPS = ["popup", "footer"];
@@ -163,6 +171,10 @@ class EditorPage extends LitElement {
     namingVariant: { state: true },
     sideBySide: { state: true },
     arranging: { state: true },
+    layout: { type: String, reflect: true },
+    pane: { state: true },
+    side: { state: true },
+    menuOpen: { state: true },
     tab: { state: true },
   };
   declare hass: Hass;
@@ -206,6 +218,19 @@ class EditorPage extends LitElement {
   /** The visual builder: presses in the preview select, and parts are dragged into place. */
   declare arranging: boolean;
   private builder: Builder | undefined;
+  /** By the page's own width (S17): three panes, two with tabs on the side, or one at a time. */
+  declare layout: Layout;
+  /** On a phone, the pane shown. */
+  declare pane: "structure" | "preview" | "options";
+  /** At medium width, what the side panel shows. */
+  declare side: "structure" | "options";
+  /** The menu of Duplicate, Export, Rename and Delete, where they do not fit beside the rest. */
+  declare menuOpen: boolean;
+  private readonly sized = new ResizeObserver(([entry]) => {
+    const width = entry?.contentRect.width ?? 0;
+    const layout = width >= WIDE ? "wide" : width >= MEDIUM ? "medium" : "narrow";
+    if (layout !== this.layout) this.layout = layout;
+  });
   private baseText: string | undefined;
   /** The last text that said something. */
   private goodText: string | undefined;
@@ -268,30 +293,133 @@ class EditorPage extends LitElement {
         border-inline-start: 1px solid var(--divider-color);
         background: var(--card-background-color);
       }
-      @media (max-width: 1000px) {
-        .panes {
-          display: block;
-          overflow: auto;
+      .stage {
+        container-type: inline-size;
+      }
+      .narrow-only {
+        display: none;
+      }
+      /* A narrow preview pane: its buttons keep their icons, and the variants become a menu. */
+      @container (max-width: 900px) {
+        .stage .wide-only {
+          display: none;
         }
-        nav,
-        aside {
-          border: 0;
-          border-top: 1px solid var(--divider-color);
-          overflow: visible;
+        .stage .narrow-only {
+          display: revert;
         }
-        .stage {
-          overflow: visible;
+      }
+      @container (max-width: 760px) {
+        .stage .label {
+          display: none;
         }
-        .panes {
-          display: flex;
-          flex-direction: column;
+        .stage select {
+          max-width: 160px;
         }
-        .panes > .stage {
-          order: -1;
-        }
-        .panes > * {
-          flex: none;
-        }
+      }
+      .tools {
+        flex-wrap: nowrap;
+      }
+      .tools .grow {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tools > button {
+        flex: none;
+      }
+      .more {
+        position: relative;
+        flex: none;
+      }
+      .more > button {
+        width: 36px;
+        padding: 0;
+        justify-content: center;
+      }
+      .more .menu {
+        position: absolute;
+        inset-inline-end: 0;
+        top: calc(100% + 4px);
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        min-width: 180px;
+        padding: 6px;
+        border: 1px solid var(--divider-color);
+        border-radius: 10px;
+        background: var(--card-background-color);
+        box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+      }
+      .more .menu button {
+        justify-content: flex-start;
+      }
+      :host([layout="medium"]) .panes {
+        grid-template-columns: minmax(0, 1fr) minmax(300px, min(380px, 40%));
+      }
+      .sidepanel {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-inline-start: 1px solid var(--divider-color);
+        background: var(--card-background-color);
+      }
+      .sidepanel > nav,
+      .sidepanel > aside {
+        flex: 1;
+        min-height: 0;
+        border: 0;
+      }
+      :host([layout="narrow"]) .panes {
+        display: block;
+        overflow: auto;
+      }
+      :host([layout="narrow"]) .panes > * {
+        overflow: visible;
+        border: 0;
+        padding-inline: 12px;
+      }
+      .switch {
+        display: flex;
+        flex: none;
+        border-bottom: 1px solid var(--divider-color);
+      }
+      :host([layout="narrow"]) .switch {
+        border-bottom: 0;
+        border-top: 1px solid var(--divider-color);
+        background: var(--card-background-color);
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      .switch button {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        height: auto;
+        min-height: 48px;
+        padding: 6px 4px;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: var(--secondary-text-color);
+        font-size: 12px;
+      }
+      :host([layout="medium"]) .switch button {
+        flex-direction: row;
+        justify-content: center;
+        font-size: 14px;
+        gap: 6px;
+      }
+      .switch button[aria-selected="true"] {
+        color: var(--primary-color);
+        font-weight: 600;
+        box-shadow: inset 0 -2px var(--primary-color);
+      }
+      :host([layout="narrow"]) .switch button[aria-selected="true"] {
+        box-shadow: inset 0 2px var(--primary-color);
       }
       .item {
         display: flex;
@@ -554,15 +682,28 @@ class EditorPage extends LitElement {
     this.look = {};
     this.played = [];
     this.arranging = false;
+    this.layout = "wide";
+    this.pane = "preview";
+    this.side = "structure";
+    this.menuOpen = false;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     window.addEventListener("beforeunload", this.leaving);
     window.addEventListener("keydown", this.keyed);
+    this.sized.observe(this);
+    window.addEventListener("pointerdown", this.outside, true);
   }
+  /** A press outside the open menu closes it. */
+  private readonly outside = (event: PointerEvent): void => {
+    const menu = this.renderRoot.querySelector(".more");
+    if (this.menuOpen && menu && !event.composedPath().includes(menu)) this.menuOpen = false;
+  };
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.sized.disconnect();
+    window.removeEventListener("pointerdown", this.outside, true);
     this.builder?.dispose();
     this.builder = undefined;
     window.removeEventListener("beforeunload", this.leaving);
@@ -573,6 +714,11 @@ class EditorPage extends LitElement {
     if (this.dirty) event.preventDefault();
   };
   private readonly keyed = (event: KeyboardEvent): void => {
+    if (event.key === "Escape" && this.menuOpen) {
+      this.menuOpen = false;
+      (this.renderRoot.querySelector(".more > button") as HTMLElement | null)?.focus();
+      return;
+    }
     if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
     event.preventDefault();
     if (this.editable && this.dirty && !this.textError) void this.save();
@@ -595,6 +741,8 @@ class EditorPage extends LitElement {
     selected: () => (this.selection.kind === "node" ? this.selection.path : undefined),
     select: (path: Path) => {
       this.selection = { kind: "node", path };
+      // Beside the preview, the options follow; on a phone the preview stays, to go on arranging.
+      if (this.layout === "medium") this.side = "options";
     },
     takes: (group: Group, dragged: Dragged) => this.takes(group, dragged),
     put: (dragged: Dragged, list: Path, index: number) => this.place(dragged, list, index),
@@ -956,13 +1104,67 @@ class EditorPage extends LitElement {
       </div>`;
     }
     const tree = d.outline(draft.render, this.snapshot.tangrams);
+    const nav = html`<nav aria-label="Structure" @click=${this.picked}>
+      ${this.structure(tree)}
+    </nav>`;
+    const stage = html`<div class="stage">${this.stage()}</div>`;
+    const aside = html`<aside aria-label="Options">${this.inspector(tree)}</aside>`;
+    const { layout } = this;
     return html`${this.tools()}
       <div class="messages">${this.messages()}</div>
-      <div class="panes">
-        <nav aria-label="Structure">${this.structure(tree)}</nav>
-        <div class="stage">${this.stage()}</div>
-        <aside aria-label="Options">${this.inspector(tree)}</aside>
-      </div>`;
+      ${
+        layout === "wide"
+          ? html`<div class="panes">${nav}${stage}${aside}</div>`
+          : layout === "medium"
+            ? html`<div class="panes">
+                ${stage}
+                <div class="sidepanel">
+                  ${this.switcher(["structure", "options"], this.side, (one) => (this.side = one))}
+                  ${this.side === "structure" ? nav : aside}
+                </div>
+              </div>`
+            : html`<div class="panes">
+                  ${this.pane === "structure" ? nav : this.pane === "options" ? aside : stage}
+                </div>
+                ${this.switcher(
+                  ["structure", "preview", "options"],
+                  this.pane,
+                  (one) => (this.pane = one),
+                )}`
+      }`;
+  }
+
+  /** A part picked in the structure shows its options, where they are not beside it. */
+  private readonly picked = (event: Event): void => {
+    if (this.layout === "wide") return;
+    const item = event
+      .composedPath()
+      .some((element) => element instanceof HTMLElement && element.matches("button.item"));
+    if (!item) return;
+    if (this.layout === "medium") this.side = "options";
+    else this.pane = "options";
+  };
+
+  /** Tabs between panes, named after what is selected where that helps. */
+  private switcher<T extends "structure" | "preview" | "options">(
+    panes: T[],
+    current: T,
+    choose: (pane: T) => void,
+  ) {
+    const icons = {
+      structure: "mdi:file-tree-outline",
+      preview: "mdi:eye-outline",
+      options: "mdi:tune-variant",
+    };
+    const names = { structure: "Structure", preview: "Preview", options: "Options" };
+    return html`<div class="switch" role="tablist" aria-label="Panes">
+      ${panes.map(
+        (pane) =>
+          html`<button role="tab" aria-selected=${pane === current} @click=${() => choose(pane)}>
+            <ha-icon icon=${icons[pane]}></ha-icon><span>${names[pane]}</span>
+          </button>`,
+      )}
+    </div>`;
   }
 
   private tools() {
@@ -993,7 +1195,39 @@ class EditorPage extends LitElement {
       <span class="grow dim">
         ${dirty && editable ? "Not saved" : this.inFile ? `In ${this.base?.file ?? "a file"}` : "Saved"}
       </span>
-      <button
+      ${
+        this.layout === "wide"
+          ? this.more()
+          : html`<span class="more">
+              <button
+                class="icon"
+                aria-label="More"
+                title="More"
+                aria-haspopup="true"
+                aria-expanded=${this.menuOpen}
+                @click=${() => (this.menuOpen = !this.menuOpen)}
+              >
+                <ha-icon icon="mdi:dots-vertical"></ha-icon>
+              </button>
+              ${
+                this.menuOpen
+                  ? html`<div class="menu" @click=${this.closeMenu}>${this.more()}</div>`
+                  : nothing
+              }
+            </span>`
+      }
+      <tgs-export-dialog
+        .hass=${this.hass}
+        .tangrams=${this.exportable()}
+        .tangram=${this.tangram}
+      ></tgs-export-dialog>
+    </div>`;
+  }
+
+  /** Duplicate, export, rename and delete: beside the rest when there is room, else in a menu. */
+  private more() {
+    const { editable, dirty, busy } = this;
+    return html`<button
         @click=${() =>
           (this.naming = {
             what: "copy",
@@ -1011,11 +1245,6 @@ class EditorPage extends LitElement {
       >
         <ha-icon icon="mdi:export"></ha-icon>Export
       </button>
-      <tgs-export-dialog
-        .hass=${this.hass}
-        .tangrams=${this.exportable()}
-        .tangram=${this.tangram}
-      ></tgs-export-dialog>
       ${
         editable
           ? html`<button
@@ -1033,9 +1262,12 @@ class EditorPage extends LitElement {
               Delete
             </button>`
           : nothing
-      }
-    </div>`;
+      }`;
   }
+
+  private readonly closeMenu = (): void => {
+    this.menuOpen = false;
+  };
 
   /** The tangrams to export from: this one as it is on the page, saved or not. */
   private exportable(): Tangrams {
@@ -1290,19 +1522,22 @@ ${lines.map((line) =>
         )}
         <button
           aria-pressed=${this.onlyHere}
+          aria-label="Only at this width"
           title="Options changed in the inspector apply only at the width shown"
           @click=${() => (this.onlyHere = !this.onlyHere)}
         >
-          <ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon>Only at this width
+          <ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon
+          ><span class="label">Only at this width</span>
         </button>
         ${
           this.editable
             ? html`<button
                 aria-pressed=${this.arranging}
+                aria-label="Arrange"
                 title="Press a part in the preview to select it, drag it to move it, drag a card's edge to set its width"
                 @click=${() => (this.arranging = !this.arranging)}
               >
-                <ha-icon icon="mdi:cursor-move"></ha-icon>Arrange
+                <ha-icon icon="mdi:cursor-move"></ha-icon><span class="label">Arrange</span>
               </button>`
             : nothing
         }
@@ -1478,14 +1713,15 @@ ${lines.map((line) =>
         (mode) =>
           html`<button
             aria-pressed=${dark === (mode === "dark")}
+            aria-label=${mode === "dark" ? "Dark" : "Light"}
             ?disabled=${!modes.includes(mode)}
             title=${modes.includes(mode) ? "" : "This theme has no " + mode + " mode"}
             @click=${() => (this.look = { ...this.look, dark: mode === "dark" })}
           >
             <ha-icon
               icon=${mode === "dark" ? "mdi:weather-night" : "mdi:white-balance-sunny"}
-            ></ha-icon>
-            ${mode === "dark" ? "Dark" : "Light"}
+            ></ha-icon
+            ><span class="label">${mode === "dark" ? "Dark" : "Light"}</span>
           </button>`,
       )}`;
   }
@@ -1577,30 +1813,49 @@ ${lines.map((line) =>
       Object.keys(this.mocks).length > 0 || Object.keys(this.usable(this.samples)).length > 0;
     const naming = this.namingVariant;
     return html`<div class="bar variants" role="group" aria-label="Variants">
-      <button
-        aria-pressed=${this.variant === undefined}
-        @click=${() => this.showVariant(undefined)}
-      >
-        As it is
-      </button>
-      ${names.map(
-        (name) =>
-          html`<button
-            aria-pressed=${this.variant === name}
-            title=${String(this.variants[name]?.description ?? "")}
-            @click=${() => this.showVariant(name)}
-          >
-            ${name}
-          </button>`,
-      )}
+      <span class="wide-only bar">
+        <button
+          aria-pressed=${this.variant === undefined}
+          @click=${() => this.showVariant(undefined)}
+        >
+          As it is
+        </button>
+        ${names.map(
+          (name) =>
+            html`<button
+              aria-pressed=${this.variant === name}
+              title=${String(this.variants[name]?.description ?? "")}
+              @click=${() => this.showVariant(name)}
+            >
+              ${name}
+            </button>`,
+        )}
+      </span>
+      ${
+        names.length
+          ? html`<select
+              class="narrow-only"
+              aria-label="Variant"
+              .value=${live(this.variant ?? "")}
+              @change=${(event: Event) => {
+                const value = (event.target as HTMLSelectElement).value;
+                this.showVariant(value === "" ? undefined : value);
+              }}
+            >
+              <option value="">As it is</option>
+              ${names.map((name) => html`<option value=${name}>${name}</option>`)}
+            </select>`
+          : nothing
+      }
       ${
         names.length
           ? html`<button
               aria-pressed=${this.sideBySide}
+              aria-label="All at once"
               title="Show every variant at once"
               @click=${() => (this.sideBySide = !this.sideBySide)}
             >
-              <ha-icon icon="mdi:view-grid-outline"></ha-icon>All at once
+              <ha-icon icon="mdi:view-grid-outline"></ha-icon><span class="label">All at once</span>
             </button>`
           : nothing
       }

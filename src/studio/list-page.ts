@@ -94,6 +94,8 @@ class ListPage extends LitElement {
       }
       .stage {
         display: grid;
+        /* As wide as the card, whatever the tangram inside would like. */
+        grid-template-columns: minmax(0, 1fr);
         align-items: center;
         height: 170px;
         padding: 12px;

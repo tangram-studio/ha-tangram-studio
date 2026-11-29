@@ -133,6 +133,9 @@ public by then or the organisation's plan allows it. Built in `site/` (decisions
 `architecture.md` section 10); it is published once the repository is public. Later: a live
 playground of the components (Ido, 2026-11-29).
 
+**S17. The Studio at every width (Ido, 2026-11-29):** it was cramped in a window that is not
+full screen, and has to work on a phone; before the trial. Built; see `architecture.md` section 7.
+
 **S16. Home Assistant's own way of editing, wherever it has one (Ido, 2026-11-29):** a conditions
 editor that works like Home Assistant's own (the visibility tab of its card dialog), in place of
 the YAML boxes for `visibility`, `when`, `trigger` and `$if`, and the same for any other option
@@ -385,3 +388,10 @@ screenshots, parameters and YAML; Introduction, Getting started and The Studio a
 site. Checked: 61 pages, every one of the 4,504 links and anchors inside the site resolves, no
 console errors or broken pictures, readable at phone width. `.github/workflows/docs.yaml` builds and
 deploys it with GitHub Pages, and is skipped while the repository is private.
+
+**S17, the Studio at every width, 2026-11-29.** Measured before: at a 1366 px window the preview
+had 440 px between the structure and the options, at 1100 px 174 px, and a phone scrolled sideways.
+Now three layouts by the editor's own width (`architecture.md` section 7). Checked in the dev
+instance at 1366, 1100, 900, 768 and 390 px: no sideways scrolling in any pane; picking a part shows
+its options; on a phone the preview comes first, the menu holds Export and closes with Escape or a
+press outside, and arranging works in the preview pane.

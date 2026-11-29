@@ -15,7 +15,7 @@ sidebar:
 
 ## The editor
 
-Opening a tangram shows three panes.
+Opening a tangram shows three panes on a wide screen.
 
 **Structure**, on the left: the component and its parts as a tree (a button's sub-buttons, a
 list's rows, a section's cards), with an **Add** menu on each list and a handle to drag a part to
@@ -47,6 +47,13 @@ a parameter, so each use can set it.
 **Save** writes the file. When the tangram is used elsewhere, the places that would change are
 listed first. **Undo**, **Redo** and **Discard changes** work on the draft, which is kept while the
 page is reloaded.
+
+## On smaller screens
+
+In a narrower window the editor shows the preview beside one panel, with tabs for Structure and
+Options. On a phone it shows one pane at a time, with Structure, Preview and Options in a bar at
+the bottom; picking a part in the structure opens its options. Duplicate, Export, Rename and Delete
+move into the ⋮ menu.
 
 ## Sharing
 

@@ -28,8 +28,11 @@ class FooterNav extends LitElement {
       nav {
         display: flex;
         justify-content: center;
+        min-width: 0;
       }
+      /* Narrower than its badges, it scrolls sideways instead of widening what holds it. */
       ul {
+        min-width: 0;
         display: flex;
         gap: 8px;
         margin: 0;
