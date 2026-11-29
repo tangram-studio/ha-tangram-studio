@@ -1,7 +1,6 @@
-# The documentation site (site/), published with GitHub Pages. Pages publishes from a public
-# repository on GitHub's Free plan, so while this one is private the job is skipped and nothing is
-# built or published. Once it is public, Pages is turned on in the
-# repository's settings with "GitHub Actions" as the source.
+# The documentation site (site/), published with GitHub Pages at
+# https://tangram-studio.github.io/ha-tangram-studio/ (Pages source: GitHub Actions). On GitHub's
+# Free plan Pages publishes only from a public repository, so the job is skipped if it is private.
 name: Docs
 
 on:

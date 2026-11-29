@@ -130,7 +130,8 @@ progress entry and `architecture.md` section 7.
 S11, once the features have settled; `components.md` is most of its content. GitHub Pages
 publishes from a private repository only on a paid plan (GitHub's docs), so the repository is
 public by then or the organisation's plan allows it. Built in `site/` (decisions in
-`architecture.md` section 10); it is published once the repository is public. Later: a live
+`architecture.md` section 10); published at https://tangram-studio.github.io/ha-tangram-studio/
+since the repository went public (2026-11-29). Later: a live
 playground of the components (Ido, 2026-11-29).
 
 **S17. The Studio at every width (Ido, 2026-11-29):** it was cramped in a window that is not
@@ -387,7 +388,9 @@ links pointed at the pages), Theming, and an Examples page for each dev tangram,
 screenshots, parameters and YAML; Introduction, Getting started and The Studio are written for the
 site. Checked: 61 pages, every one of the 4,504 links and anchors inside the site resolves, no
 console errors or broken pictures, readable at phone width. `.github/workflows/docs.yaml` builds and
-deploys it with GitHub Pages, and is skipped while the repository is private.
+deploys it with GitHub Pages. Published 2026-11-29, once the repository was public: Pages turned on
+with GitHub Actions as the source, the run built and deployed it, and a crawl of the live site found
+60 pages and 148 pictures and files with no broken link.
 
 **S17, the Studio at every width, 2026-11-29.** Measured before: at a 1366 px window the preview
 had 440 px between the structure and the options, at 1100 px 174 px, and a phone scrolled sideways.

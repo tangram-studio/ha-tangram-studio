@@ -3,7 +3,9 @@
 Composable Home Assistant dashboard components built on component blueprints, with a built-in
 Studio for building and testing them inside Home Assistant.
 
-Status: early development, not yet installable. See [`docs/prd.md`](docs/prd.md).
+Status: early development, not released yet. See [`docs/prd.md`](docs/prd.md).
+
+Documentation: https://tangram-studio.github.io/ha-tangram-studio/
 
 ## Licence
 
