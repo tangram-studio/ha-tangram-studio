@@ -10,6 +10,7 @@ import {
   type MockAction,
   type Mocks,
 } from "./mock";
+import { annotate } from "./builder-model";
 import { ui } from "./ui";
 
 /** An instance, drawn as a dashboard draws it. */
@@ -20,6 +21,7 @@ export class StudioPreview extends LitElement {
     instance: { attribute: false },
     quiet: { type: Boolean },
     mocks: { attribute: false },
+    builder: { type: Boolean },
   };
   declare hass: Hass;
   declare tangrams: Tangrams;
@@ -28,6 +30,9 @@ export class StudioPreview extends LitElement {
   declare quiet: boolean;
   /** Made-up entity states; actions on them come out as `mock-action` events instead. */
   declare mocks: Mocks | undefined;
+  /** For the visual builder: every component drawn says which part it is (`$at`). */
+  declare builder: boolean;
+  private marked?: { from: unknown; config: unknown };
   private shownHass?: Hass;
   /** A pop-up opened in the preview opens here, with its themes and made-up states. */
   readonly popupHost = true;
@@ -78,6 +83,14 @@ export class StudioPreview extends LitElement {
     if (this.result.ok) this.good = this.result.config;
   }
 
+  private markedConfig(config: unknown): unknown {
+    const { marked } = this;
+    if (marked && marked.from === config) return marked.config;
+    const annotated = annotate(config);
+    this.marked = { from: config, config: annotated };
+    return annotated;
+  }
+
   override render() {
     const errors = this.result && !this.result.ok ? this.result.errors : [];
     // Templates are worked out by Home Assistant, which never sees the states made up here.
@@ -86,7 +99,7 @@ export class StudioPreview extends LitElement {
       this.good
         ? html`<tgs-frame
             .hass=${this.shownHass}
-            .config=${this.good}
+            .config=${this.builder ? this.markedConfig(this.good) : this.good}
             dir=${document.documentElement.dir === "rtl" ? "rtl" : "ltr"}
             editing
           ></tgs-frame>`

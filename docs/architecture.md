@@ -396,6 +396,19 @@ making one from a component or a copy, or by import (S14); and the editor:
   `hashchange`. The bar sits below pop-ups, which are modal: the page behind them is inert anyway.
   Proposed `order: { by: last_changed, entity_of: badge }`; built as `order: last_changed`, on each
   badge's own entity.
+- **Visual builder (S11, as proposed in `proposal-next.md` 4.2):** `src/studio/builder.ts`, with what
+  can be tested apart in `builder-model.ts`. With "Arrange" on, the preview resolves as before and
+  then marks every component in the result with `$at`, its JSON path there (the Dynamics copy
+  entries, so the mark reaches the element that draws it). A press, found with `elementFromPoint`
+  through the shadow roots, goes up to the nearest element whose `config` has `$at`; that path is
+  the draft's own while nothing on the way expands (a nested tangram, a parameter, `$each`, `$if`, a
+  slot), else the part that expands. Pointer, click and Enter or Space are caught in the capture
+  phase on the preview's frame, so parts do not act. A drag marks every list that takes the part
+  (the same rule as the Add menus), and the list under the pointer is the part's own, then the one
+  it is in, then upwards; the place in it is in reading order among the drawn items, mirrored right
+  to left. Moves reuse S8's `landing` and `transfer`, as one undo step. The width handle rounds to the
+  section's twelve columns. The boxes are fixed elements on `document.body`, placed each frame from
+  the elements' rectangles; the structure tree stays the keyboard way.
 - **Export and import (decided 2026-11-28, S14):** to share templates with other people, not to
   back up a house (`src/studio/share.ts`). Export gives the tangram and every tangram it uses, at any
   depth, as YAML documents separated by `---`; one that uses none is a plain tangram file. No entity id
