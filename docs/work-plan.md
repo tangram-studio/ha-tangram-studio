@@ -120,7 +120,7 @@ action (Home Assistant's cards through `fire-dom-event`), closed by back. Built;
 Built; see `architecture.md` section 7.
 
 **S11. Visual builder in the Studio:** a palette dragged into the preview, parts moved in place,
-card widths set by dragging; no free positioning.
+card widths set by dragging; no free positioning. Built; see `architecture.md` section 7.
 
 **S14. YAML export and import in the Studio (Ido, 2026-11-28):** so people can share tangrams
 they make; a marketplace of components is for a later brainstorm. Before S8. Built; see the
@@ -367,3 +367,11 @@ the dev instance: the bar beside the sidebar and at full width on a phone, scrol
 view leaves room for it; the current view marked, and a pop-up's badge while it is open; navigation
 and pop-ups from its badges, by mouse and by keyboard; behind an open pop-up; one bar for two
 footers; `order: last_changed`; drawn in place while editing and in the Studio; axe clean.
+
+**S11, visual builder, 2026-11-29.** "Arrange" in the Studio's preview, with a palette above it.
+Checked in the dev instance: a press selects a card or a sub-button without acting; sub-buttons and
+cards moved in the preview, the selection following; Escape cancels; a part dropped where it is not
+taken goes to the nearest list that takes it, or nowhere; a Button dragged from the palette into a
+section, and a Sub button pressed in the palette added to the selected card; a card's width set by
+its handle; nothing marked or boxed once Arrange is off. The fix to S8's drag in the structure for
+nested parts, committed with S10, is checked here too (a sub-button of a section's card).

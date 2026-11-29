@@ -13,7 +13,7 @@ import {
   type OptionGroup,
   type Tab,
 } from "../editor/component-form";
-import { startDrag, transfer, type DropDetail } from "../editor/drag";
+import { landing, startDrag, transfer, type DropDetail } from "../editor/drag";
 import "../editor/conditions-editor";
 import "../editor/list-param-editor";
 import { mapSwitch } from "../editor/map-editor";
@@ -64,6 +64,8 @@ import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
 import { givenIn } from "./list-page";
 import { after, entitiesIn, mocksOf, statesOf, type MockAction, type Mocks } from "./mock";
+import { Builder, type Dragged } from "./builder";
+import { listFor } from "./builder-model";
 import "./export-dialog";
 import "./preview";
 import "./states-panel";
@@ -121,6 +123,9 @@ const PARAM_TYPES = PARAM_TYPE_NAMES;
 const SLOT_TYPES = slotSchema.shape.accepts.options;
 const BLOCKS = ["style", "slider", "menu", "stepper", "commands"];
 const MAX_UNDO = 100;
+/** What a section's or a pop-up's cards can be, as the Add menu offers them. */
+const CARD_KINDS = ["button", "slider", "list", "badges", "ha_card", "popup", "footer"];
+const OUTSIDE_POPUPS = ["popup", "footer"];
 
 const draftKey = (id: string): string => `tangram-studio-draft:${id}`;
 /** A value in a few words. */
@@ -157,6 +162,7 @@ class EditorPage extends LitElement {
     played: { state: true },
     namingVariant: { state: true },
     sideBySide: { state: true },
+    arranging: { state: true },
     tab: { state: true },
   };
   declare hass: Hass;
@@ -197,6 +203,9 @@ class EditorPage extends LitElement {
   declare namingVariant: string | undefined;
   /** Every variant at once. */
   declare sideBySide: boolean;
+  /** The visual builder: presses in the preview select, and parts are dragged into place. */
+  declare arranging: boolean;
+  private builder: Builder | undefined;
   private baseText: string | undefined;
   /** The last text that said something. */
   private goodText: string | undefined;
@@ -380,6 +389,35 @@ class EditorPage extends LitElement {
         border: 1px dashed var(--divider-color);
         border-radius: 12px;
       }
+      .frame.arranging {
+        border-style: solid;
+        border-color: var(--primary-color);
+        cursor: default;
+        touch-action: none;
+        user-select: none;
+      }
+      .palette {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        margin: 0 auto 8px;
+        max-width: 760px;
+      }
+      .palette .tangrams {
+        flex-basis: 100%;
+        text-align: center;
+      }
+      .palette .tangrams summary {
+        cursor: pointer;
+        color: var(--secondary-text-color);
+        font-size: 13px;
+        margin-bottom: 6px;
+      }
+      .palette .chip {
+        cursor: grab;
+        touch-action: none;
+      }
       .samples {
         max-width: 760px;
         margin: 16px auto 0;
@@ -515,6 +553,7 @@ class EditorPage extends LitElement {
     this.mocks = {};
     this.look = {};
     this.played = [];
+    this.arranging = false;
   }
 
   override connectedCallback(): void {
@@ -524,6 +563,8 @@ class EditorPage extends LitElement {
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.builder?.dispose();
+    this.builder = undefined;
     window.removeEventListener("beforeunload", this.leaving);
     window.removeEventListener("keydown", this.keyed);
   }
@@ -536,6 +577,148 @@ class EditorPage extends LitElement {
     event.preventDefault();
     if (this.editable && this.dirty && !this.textError) void this.save();
   };
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    const frame = this.arranging
+      ? (this.renderRoot.querySelector(".stage .frame.arranging") as HTMLElement | null)
+      : null;
+    if (frame && !this.builder) this.builder = new Builder(this.builderHost);
+    this.builder?.attach(frame ?? undefined);
+  }
+
+  // --- the visual builder (S11) ----------------------------------------------------------------
+
+  private readonly builderHost = {
+    tree: () => d.outline(this.draft?.render, this.snapshot.tangrams),
+    render: () => this.draft?.render,
+    selected: () => (this.selection.kind === "node" ? this.selection.path : undefined),
+    select: (path: Path) => {
+      this.selection = { kind: "node", path };
+    },
+    takes: (group: Group, dragged: Dragged) => this.takes(group, dragged),
+    put: (dragged: Dragged, list: Path, index: number) => this.place(dragged, list, index),
+    resize: (path: Path, columns: number) => this.resize(path, columns),
+  };
+
+  /** Whether a list of the draft takes this part, as its Add menu would. */
+  private takes(group: Group, dragged: Dragged): boolean {
+    if (dragged.tangram !== undefined) {
+      const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
+      return (
+        dragged.tangram !== this.tangram &&
+        d.fits(dragged.tangram, group.accepts, level, this.snapshot.tangrams)
+      );
+    }
+    if (group.accepts !== "card") return dragged.type === group.accepts;
+    const holder = d.getAt(this.draft?.render, group.key.slice(0, -1));
+    const inPopup = isNode(holder) && holder.type === "popup";
+    return CARD_KINDS.includes(dragged.type) && !(inPopup && OUTSIDE_POPUPS.includes(dragged.type));
+  }
+
+  private place(dragged: Dragged, list: Path, index: number): void {
+    const { draft } = this;
+    if (!draft) return;
+    if (dragged.kind === "move") {
+      const to = landing(dragged.from, list, index);
+      this.edit({ ...draft, render: transfer(draft.render, dragged.from, to) });
+      this.selection = { kind: "node", path: to };
+      return;
+    }
+    const item: Node =
+      dragged.tangram !== undefined
+        ? this.newInstance(dragged.tangram)
+        : d.starter(
+            dragged.type,
+            dragged.type === "sub_button" ? undefined : this.anEntity(dragged.type),
+          );
+    this.edit(d.insert(draft, list, item, index));
+    this.selection = { kind: "node", path: [...list, index] };
+  }
+
+  /** A card's width in its section's twelve columns, from the handle on its edge. */
+  private resize(path: Path, columns: number): void {
+    const { draft } = this;
+    if (!draft) return;
+    const options = d.getAt(draft.render, [...path, "grid_options"]);
+    if (d.hasReference(options)) {
+      this.message = {
+        text: "This card's width is set by a parameter; change it there.",
+        error: true,
+      };
+      return;
+    }
+    this.edit({
+      ...draft,
+      render: d.setAt(draft.render, [...path, "grid_options", "columns"], columns),
+    });
+  }
+
+  /** From the keyboard, or a press without a drag: into the nearest list that takes it. */
+  private addFromPalette(dragged: Dragged): void {
+    const tree = d.outline(this.draft?.render, this.snapshot.tangrams);
+    const at = this.selection.kind === "node" ? this.selection.path : [];
+    const group = listFor(tree, at, (one) => this.takes(one, dragged));
+    if (!group) {
+      this.message = {
+        text: `Nothing here takes ${dragged.label.toLowerCase()}; select another part.`,
+        error: true,
+      };
+      return;
+    }
+    this.place(dragged, group.key, group.items.length);
+  }
+
+  /** The parts that can be dragged into the preview. */
+  private palette() {
+    const tangrams = this.snapshot.tangrams;
+    const level = d.levelOf(this.draft?.render, tangrams);
+    const tree = d.outline(this.draft?.render, tangrams);
+    const accepted = new Set<string>();
+    const visit = (node: TreeNode) => {
+      for (const group of node.groups) {
+        accepted.add(group.accepts);
+        group.items.forEach(visit);
+      }
+    };
+    visit(tree);
+    const kinds = [
+      ...(accepted.has("card") ? CARD_KINDS : []),
+      ...["sub_button", "row", "badge"].filter((kind) => accepted.has(kind)),
+    ];
+    const ids = namesIn(tangrams)
+      .filter((id) => id !== this.tangram)
+      .filter((id) => [...accepted].some((accepts) => d.fits(id, accepts, level, tangrams)))
+      .sort();
+    const chip = (dragged: Dragged, icon: string | undefined) =>
+      html`<button
+        class="chip"
+        title="Drag into the preview, or press to add to the part selected"
+        @pointerdown=${(event: PointerEvent) => {
+          if (event.button !== 0 || event.pointerType === "touch") return;
+          event.preventDefault();
+          this.builder?.drag(event, dragged);
+        }}
+        @click=${() => this.addFromPalette(dragged)}
+      >
+        <ha-icon icon=${icon ?? "mdi:shape-outline"}></ha-icon>${dragged.label}
+      </button>`;
+    return html`<div class="palette" role="group" aria-label="Parts to add">
+      ${kinds.map((type) => chip({ kind: "new", type, label: labelFor(type) }, ICONS[type]))}
+      ${
+        ids.length
+          ? html`<details class="tangrams">
+              <summary>Tangrams (${ids.length})</summary>
+              <div class="palette">
+                ${ids.map((id) =>
+                  chip({ kind: "new", type: "tangram", tangram: id, label: id }, ICONS.tangram),
+                )}
+              </div>
+            </details>`
+          : nothing
+      }
+    </div>`;
+  }
 
   // --- the draft -------------------------------------------------------------------------------
 
@@ -1112,6 +1295,17 @@ ${lines.map((line) =>
         >
           <ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon>Only at this width
         </button>
+        ${
+          this.editable
+            ? html`<button
+                aria-pressed=${this.arranging}
+                title="Press a part in the preview to select it, drag it to move it, drag a card's edge to set its width"
+                @click=${() => (this.arranging = !this.arranging)}
+              >
+                <ha-icon icon="mdi:cursor-move"></ha-icon>Arrange
+              </button>`
+            : nothing
+        }
         ${this.lookTools()}
       </div>
       ${this.variantsBar()}
@@ -1119,9 +1313,11 @@ ${lines.map((line) =>
 
       <p class="dim center">
         ${
-          mocked
-            ? "Pressing things here really does them, except on made-up states."
-            : "Pressing things here really does them."
+          this.arranging && this.editable && !this.sideBySide
+            ? "Arranging: a press selects a part, a drag moves it, the handle on a selected card's edge sets its width."
+            : mocked
+              ? "Pressing things here really does them, except on made-up states."
+              : "Pressing things here really does them."
         }
       </p>
       ${
@@ -1197,18 +1393,21 @@ ${lines.map((line) =>
   // --- look and variants -------------------------------------------------------------------------
 
   private single(tangrams: Tangrams, instance: Node) {
-    return html`<div
-      class="frame"
-      style=${styleMap({ width: `${this.width + 34}px`, ...this.lookStyle() })}
-    >
-      <tgs-studio-preview
-        .hass=${this.hass}
-        .tangrams=${tangrams}
-        .instance=${instance}
-        .mocks=${this.mocks}
-        @mock-action=${(event: CustomEvent<MockAction>) => this.play(event.detail)}
-      ></tgs-studio-preview>
-    </div>`;
+    const arranging = this.arranging && this.editable;
+    return html`${arranging ? this.palette() : nothing}
+      <div
+        class=${arranging ? "frame arranging" : "frame"}
+        style=${styleMap({ width: `${this.width + 34}px`, ...this.lookStyle() })}
+      >
+        <tgs-studio-preview
+          .hass=${this.hass}
+          .tangrams=${tangrams}
+          .instance=${instance}
+          .mocks=${this.mocks}
+          ?builder=${arranging}
+          @mock-action=${(event: CustomEvent<MockAction>) => this.play(event.detail)}
+        ></tgs-studio-preview>
+      </div>`;
   }
 
   private variantMemo:

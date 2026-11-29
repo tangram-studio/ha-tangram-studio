@@ -482,6 +482,17 @@ In the Studio, "Only at this width" writes these entries: pick Half, Section or 
 and every option changed in the inspector applies only at that width (Half: narrower than 275 px;
 Section: 275 to 565 px; Wide: wider than 565 px). The Conditions tab shows the entries as they are.
 
+"Arrange" turns the Studio's preview into a builder. A press on a part selects it in the inspector
+instead of doing what it does; dragging a part moves it to another place that takes it (a button's
+sub-buttons, a list's rows, a section's or a pop-up's cards, a tangram's slot), with a line where it
+lands and Escape to cancel. Above the preview, a palette holds the components and the tangrams that
+fit somewhere in this one: drag one into the preview, or press it to add it to the selected part, or
+the nearest one around it that takes it. A card selected in a section has a handle on its far edge
+that sets its width in the section's twelve columns (`grid_options.columns`, at every width). Parts
+go only into lists; there is no free positioning. Where a list is made by `$each`, `$if` or a slot,
+its parts are not moved from the preview; the structure tree does that, and stays the way to do all
+of this from the keyboard.
+
 ## Behaviour common to all
 
 - **Keyboard and screen readers.** Everything that can be pressed is a button, reachable with Tab,
