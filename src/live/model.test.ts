@@ -3,6 +3,7 @@ import type { HassEntity } from "../ha/types";
 import type { Tangrams } from "../tangram/resolve";
 import {
   formatters,
+  howTo,
   namedIconPath,
   needsHomeAssistant,
   shownFor,
@@ -36,6 +37,8 @@ describe("icons", () => {
     expect(stateIconPath(ha, entity("light.lamp", "off"))).toBe("M1");
     expect(stateIconPath(ha, entity("light.desk", "on"))).toBe("M0");
     expect(stateIconPath(ha, entity("switch.kettle", "on"))).toBeUndefined();
+    // A state it was never captured in, such as a mode a press set: its own icon, not none.
+    expect(stateIconPath(ha, entity("light.lamp", "flashing"))).toBe("M0");
     expect(namedIconPath(ha, "mdi:star")).toBe("M2");
     expect(namedIconPath(ha, "mdi:nothing")).toBeUndefined();
     expect(namedIconPath(ha, undefined)).toBeUndefined();
@@ -123,5 +126,101 @@ describe("shownFor", () => {
   it("is undefined for a tangram or variant that is not there", () => {
     expect(shownFor(tangrams, "nothing", null, states)).toBeUndefined();
     expect(shownFor(tangrams, "lamp", "Nothing", states)).toBeUndefined();
+  });
+});
+
+describe("howTo", () => {
+  const states = {
+    "light.lamp": entity("light.lamp", "on"),
+    "lock.door": entity("lock.door", "locked"),
+    "input_boolean.guard": entity("input_boolean.guard", "on"),
+    "light.gone": entity("light.gone", "unavailable"),
+  };
+
+  it("says a card's gestures in order, with the default hold where a tap does not open details", () => {
+    expect(
+      howTo(
+        {
+          type: "button",
+          entity: "light.lamp",
+          slider: { activation: "swipe" },
+          tap_action: { action: "toggle" },
+          icon_tap_action: { action: "more-info" },
+        },
+        states,
+      ),
+    ).toBe(
+      "Tap: switch on or off · Hold: details · Swipe sideways: brightness · Tap the icon: details",
+    );
+    // A tap slider takes every press.
+    expect(howTo({ type: "button", entity: "light.lamp", slider: {} }, states)).toBe(
+      "Press or drag: brightness",
+    );
+    expect(howTo({ type: "button", entity: "lock.door" }, states)).toBe("Tap: details");
+  });
+
+  it("follows the when rules as the states are now", () => {
+    const guarded = {
+      type: "button",
+      entity: "light.lamp",
+      tap_action: { action: "toggle" },
+      when: [
+        {
+          if: { condition: "state", entity: "input_boolean.guard", state: "on" },
+          set: { tap_action: { action: "none" }, double_tap_action: { action: "toggle" } },
+        },
+      ],
+    };
+    expect(howTo(guarded, states)).toBe("Double-tap: switch on or off · Hold: details");
+    const off = { ...states, "input_boolean.guard": entity("input_boolean.guard", "off") };
+    expect(howTo(guarded, off)).toBe("Tap: switch on or off · Hold: details");
+    expect(howTo({ type: "button", entity: "light.lamp", disabled: true }, states)).toMatch(
+      /^Disabled/,
+    );
+  });
+
+  it("names a toggle by its domain, and leaves out what does nothing to an absent entity", () => {
+    expect(
+      howTo({ type: "button", entity: "lock.door", tap_action: { action: "toggle" } }, states),
+    ).toBe("Tap: lock or unlock · Hold: details");
+    expect(
+      howTo(
+        { type: "button", entity: "light.gone", slider: {}, tap_action: { action: "toggle" } },
+        states,
+      ),
+    ).toBe("Hold: details");
+  });
+
+  it("gathers what the parts do, gesture by gesture", () => {
+    expect(
+      howTo(
+        {
+          type: "section",
+          cards: [
+            { type: "button", entity: "light.lamp", tap_action: { action: "toggle" } },
+            { type: "button", entity: "lock.door", tap_action: { action: "navigate" } },
+            { type: "button", entity: "light.lamp", tap_action: { action: "toggle" } },
+          ],
+        },
+        states,
+      ),
+    ).toBe("Tap the buttons: switch on or off, go to another view");
+    expect(
+      howTo(
+        {
+          type: "button",
+          entity: "lock.door",
+          tap_action: { action: "more-info" },
+          sub_buttons: [
+            {
+              type: "sub_button",
+              entity: "lock.door",
+              tap_action: { action: "perform-action", perform_action: "lock.unlock" },
+            },
+          ],
+        },
+        states,
+      ),
+    ).toBe("Tap: details · Tap its small buttons: unlock");
   });
 });

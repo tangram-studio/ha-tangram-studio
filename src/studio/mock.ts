@@ -219,19 +219,25 @@ function playedState(
       return { attributes: { volume_level: Number(value("volume_level")) } };
     case "set_hvac_mode":
       return { state: String(value("hvac_mode")) };
+    // A water heater's state is its operation mode.
+    case "set_operation_mode":
+      if (kind === "water_heater" && value("operation_mode") !== undefined) {
+        const mode = String(value("operation_mode"));
+        return { state: mode, attributes: { operation_mode: mode } };
+      }
+      break;
     case "set_temperature":
       for (const key of ["temperature", "target_temp_low", "target_temp_high"])
         if (value(key) !== undefined) attributes[key] = Number(value(key));
       return { attributes };
     case "set_humidity":
       return { attributes: { humidity: Number(value("humidity")) } };
-    default:
-      if (service.startsWith("set_") && service.endsWith("_mode")) {
-        const field = service.slice(4);
-        if (value(field) !== undefined) return { attributes: { [field]: value(field) } };
-      }
-      return undefined;
   }
+  if (service.startsWith("set_") && service.endsWith("_mode")) {
+    const field = service.slice(4);
+    if (value(field) !== undefined) return { attributes: { [field]: value(field) } };
+  }
+  return undefined;
 }
 
 /** A mock with a played action laid over it. */

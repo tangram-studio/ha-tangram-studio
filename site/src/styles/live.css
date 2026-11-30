@@ -1,0 +1,14 @@
+/*
+ * A live example's picture is a light-mode screenshot, kept for when the example cannot be drawn
+ * live. Until live.js has said which it is, the picture keeps its place unseen, so that a page in
+ * dark mode does not flash it; without live.js it shows after two seconds.
+ */
+tangram-live:not(:defined) > img {
+  visibility: hidden;
+  animation: tangram-live-fallback 0s 2s forwards;
+}
+@keyframes tangram-live-fallback {
+  to {
+    visibility: visible;
+  }
+}

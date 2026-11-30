@@ -1,10 +1,17 @@
 // What the documentation site's live examples (live.ts) work out without a page: Home Assistant's
 // icons and texts from the snapshot, whether a variant can be drawn without Home Assistant, and what
 // to draw for a variant.
-import type { HassEntity } from "../ha/types";
-import { isNode, type Node } from "../schema/check";
+import { holds } from "../ha/conditions";
+import type { Hass, HassEntity } from "../ha/types";
+import { isNode, overlay, type Node } from "../schema/check";
+import type { When } from "../schema/components";
+import type { Condition } from "../schema/conditions";
 import { definitionSchema } from "../schema/tangram";
 import { sampleInstance } from "../studio/draft";
+import { commandButtons } from "../components/command-buttons";
+import { withDefaults } from "../ha/actions";
+import { controlsOf } from "../schema/controls";
+import { MENUS } from "../schema/menus";
 import { mocksOf, type Mocks } from "../studio/mock";
 import type { Tangrams } from "../tangram/resolve";
 
@@ -41,9 +48,16 @@ function ownOrKin(table: Record<string, string>, entity: string, state: string) 
   return kin === undefined ? undefined : table[kin];
 }
 
-/** The path of the icon Home Assistant shows for an entity in its state. */
+/**
+ * The path of the icon Home Assistant shows for an entity in its state; for a state the snapshot
+ * does not have, the entity's own icon in another state, so that it never goes blank.
+ */
 export function stateIconPath(ha: Snapshot, entity: HassEntity): string | undefined {
-  const id = ownOrKin(ha.icons, entity.entity_id, entity.state);
+  const prefix = `${entity.entity_id}|`;
+  const id =
+    ownOrKin(ha.icons, entity.entity_id, entity.state) ??
+    ha.icons[`${prefix}on`] ??
+    Object.entries(ha.icons).find(([key]) => key.startsWith(prefix))?.[1];
   return id === undefined ? undefined : ha.paths[id];
 }
 
@@ -129,4 +143,233 @@ export function shownFor(
   );
   if (isNode(chosen.slots)) instance.slots = { ...(instance.slots as Node), ...chosen.slots };
   return { instance, mocks };
+}
+
+// --- what the visitor can do with it ----------------------------------------------------------
+
+const CONTROL_NAMES: Record<string, string> = {
+  color_temp: "colour temperature",
+  target_temp_low: "lowest temperature",
+  target_temp_high: "highest temperature",
+};
+const controlName = (control: string) => CONTROL_NAMES[control] ?? control.replaceAll("_", " ");
+
+/** What a toggle does, by domain. */
+const TOGGLED: Record<string, string> = {
+  lock: "lock or unlock",
+  cover: "open or close",
+  valve: "open or close",
+  scene: "turn it on",
+  script: "run or stop it",
+  button: "press it",
+  input_button: "press it",
+};
+
+/** A menu's list by the field it sets, in plain words. */
+const MENU_NAMES: Record<string, string> = {
+  hvac_mode: "mode",
+  operation_mode: "mode",
+  preset_mode: "preset",
+  option: "option",
+};
+
+/** What an action does, in a few words; undefined for none. */
+function actionWords(action: unknown, entity: string | undefined): string | undefined {
+  if (!isNode(action) || typeof action.action !== "string") return undefined;
+  switch (action.action) {
+    case "none":
+      return undefined;
+    case "toggle":
+      return (entity && TOGGLED[domainOf(entity)]) ?? "switch on or off";
+    case "more-info":
+      return "details";
+    case "navigate":
+      return "go to another view";
+    case "url":
+      return "open a link";
+    case "popup":
+      return "open a popup";
+    case "assist":
+      return "Assist";
+    case "perform-action":
+    case "call-service": {
+      const service = action.perform_action ?? action.service;
+      return typeof service === "string"
+        ? (service.split(".")[1] ?? service).replaceAll("_", " ")
+        : "an action";
+    }
+    default:
+      return action.action.replaceAll(/[_-]/g, " ");
+  }
+}
+
+/** The menu's list: the one asked for, or the first the entity has. */
+function menuWords(menu: Node, entity: HassEntity | undefined): string {
+  if (Array.isArray(menu.items)) return "choose from a menu";
+  const asked = typeof menu.list === "string" ? menu.list : undefined;
+  const list =
+    asked ??
+    (entity &&
+      Object.keys(MENUS).find(
+        (name) =>
+          MENUS[name]!.domains.includes(domainOf(entity.entity_id)) &&
+          Array.isArray(entity.attributes[name]),
+      ));
+  const field = list ? MENUS[list]?.field : undefined;
+  return field
+    ? `choose the ${MENU_NAMES[field] ?? field.replaceAll("_", " ")}`
+    : "choose from a menu";
+}
+
+const enabled = (part: unknown): part is Node => isNode(part) && part.enabled !== false;
+
+/** The gestures, in the order the line gives them: a part's own, or (with `of`) its parts'. */
+const GESTURES = {
+  tap: (of?: string) => (of ? `Tap ${of}` : "Tap"),
+  double: (of?: string) => (of ? `Double-tap ${of}` : "Double-tap"),
+  hold: (of?: string) => (of ? `Hold ${of}` : "Hold"),
+  press: (of?: string) => (of ? `Press or drag ${of}` : "Press or drag"),
+  holdDrag: (of?: string) => (of ? `Hold ${of}, then drag` : "Hold, then drag"),
+  swipe: (of?: string) => (of ? `Swipe ${of} sideways` : "Swipe sideways"),
+  swipeUp: (of?: string) => (of ? `Swipe ${of} up or down` : "Swipe up or down"),
+  icon: (of?: string) => (of ? `Tap the icon of ${of}` : "Tap the icon"),
+  stepper: (of?: string) => (of ? `Plus and minus on ${of}` : "Plus and minus"),
+} as const;
+type Gesture = keyof typeof GESTURES;
+type Said = Map<Gesture, Set<string>>;
+
+const say = (said: Said, gesture: Gesture, what: string | undefined) => {
+  if (what === undefined) return;
+  const set = said.get(gesture) ?? new Set<string>();
+  set.add(what);
+  said.set(gesture, set);
+};
+
+/** What does nothing to an entity that is not there: only opening something still does. */
+const GONE = new Set(["details", "go to another view", "open a link", "open a popup", "Assist"]);
+
+/** The gestures of one pressable part. */
+function gesturesOf(
+  part: Node,
+  states: Record<string, HassEntity | undefined>,
+  said: Said,
+  main: boolean,
+): void {
+  const entity = typeof part.entity === "string" ? part.entity : undefined;
+  const state = entity ? states[entity] : undefined;
+  const gone = entity !== undefined && (!state || state.state === "unavailable");
+  const words = (action: unknown) => {
+    const what = actionWords(action, entity);
+    return gone && what !== undefined && !GONE.has(what) ? undefined : what;
+  };
+  const slider =
+    !gone && enabled(part.slider) && entity && !part.slider.read_only ? part.slider : undefined;
+  const activation = slider ? String(slider.activation ?? "tap") : undefined;
+  const menu = !gone && enabled(part.menu) ? part.menu : undefined;
+  const filled = withDefaults({ ...part, entity } as Parameters<typeof withDefaults>[0]);
+  // A tap slider takes every press; a hold slider takes the hold.
+  if (activation !== "tap") {
+    say(
+      said,
+      "tap",
+      part.tap_action
+        ? words(part.tap_action)
+        : menu
+          ? menuWords(menu, state)
+          : words(filled.tap_action),
+    );
+    say(said, "double", words(part.double_tap_action));
+    if (activation !== "hold") {
+      // A part's default hold is its details: said for the card itself, where a tap does not open them.
+      const hold = words(part.hold_action ?? (main ? filled.hold_action : undefined));
+      if (!(
+        hold === "details" &&
+        part.hold_action === undefined &&
+        said.get("tap")?.has("details")
+      ))
+        say(said, "hold", hold);
+    }
+  }
+  if (slider && entity) {
+    const control = String(slider.control ?? controlsOf(domainOf(entity))[0] ?? "value");
+    const vertical = slider.direction === "up" || slider.direction === "down";
+    const gesture: Gesture =
+      activation === "tap"
+        ? "press"
+        : activation === "hold"
+          ? "holdDrag"
+          : vertical
+            ? "swipeUp"
+            : "swipe";
+    say(said, gesture, controlName(control));
+  }
+  say(said, "icon", words(part.icon_tap_action));
+  if (!gone && enabled(part.stepper) && entity)
+    say(
+      said,
+      "stepper",
+      controlName(String(part.stepper.control ?? controlsOf(domainOf(entity))[0] ?? "value")),
+    );
+}
+
+const PRESSABLE = new Set(["button", "sub_button", "row", "badge", "icon"]);
+
+/**
+ * How to use a drawn tangram, worked out from its resolved configuration as its states have it now
+ * (its `when` rules applied): what pressing the card does, then what its parts do, gesture by
+ * gesture. For example "Tap: switch on or off · Swipe sideways: brightness · Tap the icon: details".
+ */
+export function howTo(config: unknown, states: Record<string, HassEntity | undefined>): string {
+  const hass = { states } as unknown as Hass;
+  const own: Said = new Map();
+  const inside: Said = new Map();
+  let disabled = false;
+  const visit = (raw: unknown, root: boolean): void => {
+    if (Array.isArray(raw)) {
+      for (const each of raw) visit(each, false);
+      return;
+    }
+    if (!isNode(raw)) return;
+    const entity = typeof raw.entity === "string" ? raw.entity : undefined;
+    const context = { hass, entity, template: () => undefined, screen: () => false };
+    const holding = (conditions: unknown) =>
+      (Array.isArray(conditions) ? conditions : conditions === undefined ? [] : [conditions]).every(
+        (condition) => holds(condition as Condition, context),
+      );
+    if (!holding(raw.visibility)) return;
+    let node: Node = raw;
+    if (Array.isArray(raw.when))
+      for (const branch of raw.when as When[])
+        if (holding(branch.if)) node = overlay(node, branch.set as Node);
+    if (node.hidden === true) return;
+    const pressable = typeof node.type === "string" && PRESSABLE.has(node.type);
+    if (pressable && node.disabled === true) {
+      if (root) disabled = true;
+      return;
+    }
+    if (pressable) {
+      gesturesOf(node, states, root ? own : inside, root);
+      const state = entity ? states[entity] : undefined;
+      if (
+        isNode(node.commands) &&
+        node.commands.enabled !== false &&
+        state?.state !== "unavailable"
+      )
+        for (const button of commandButtons(node as Parameters<typeof commandButtons>[0], state))
+          say(inside, "tap", String(button.name).toLowerCase());
+    }
+    for (const [key, value] of Object.entries(node))
+      if (!["tap_action", "hold_action", "double_tap_action", "when", "visibility"].includes(key))
+        visit(value, false);
+  };
+  visit(config, true);
+  if (disabled) return "Disabled, as it says: it takes no presses.";
+  // The parts of a card are its small buttons; a section's are its buttons.
+  const of =
+    isNode(config) && PRESSABLE.has(String(config.type)) ? "its small buttons" : "the buttons";
+  const line = (said: Said, parts?: string) =>
+    (Object.keys(GESTURES) as Gesture[])
+      .filter((gesture) => said.has(gesture))
+      .map((gesture) => `${GESTURES[gesture](parts)}: ${[...said.get(gesture)!].join(", ")}`);
+  return [...line(own), ...line(inside, of)].join(" · ");
 }

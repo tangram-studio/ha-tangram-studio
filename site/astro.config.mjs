@@ -27,6 +27,7 @@ export default defineConfig({
         "@fontsource/roboto/latin-400.css",
         "@fontsource/roboto/latin-500.css",
         "@fontsource/roboto/latin-700.css",
+        "./src/styles/live.css",
       ],
       sidebar: [
         {
