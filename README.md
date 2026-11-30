@@ -29,6 +29,11 @@ node dev/live-snapshot.mjs                    # what the site's live examples ne
 .venv/bin/ruff check . && .venv/bin/pytest
 ```
 
+To try a build in another Home Assistant before the release: `npm run build` writes
+`custom_components/tangram_studio/frontend/`; copy `custom_components/tangram_studio/` into that
+instance's `custom_components/` folder, restart it, and add the integration under Settings → Devices
+& services → Add integration → Tangram Studio.
+
 The development instance is throwaway: its runtime files in `dev/config/` are git-ignored. It is
 bound to loopback before every start (`dev/pin-loopback.py`), because an admin on it can run code
 as the account it runs under; reach it through a reverse proxy with authentication in front. On a

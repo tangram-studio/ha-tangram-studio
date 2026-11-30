@@ -92,6 +92,21 @@ async function components() {
       // Headings one level up: a page's sections are its `##`.
       .replace(/^###/gm, "##")
       .replace(/^####/gm, "###");
+  // An example marked `<!-- live: { entity: made-up state, ... } -->` is drawn above its YAML.
+  const examples = (body) =>
+    body.replace(/<!-- live: ([\s\S]*?) -->\n+```yaml\n([\s\S]*?)\n```/g, (_, made, yaml) => {
+      const config = parse(yaml);
+      config.type = String(config.type).replace(/^custom:tangram-/, "");
+      const live =
+        `<div><tangram-live component="${attr(JSON.stringify(config))}"` +
+        ` states="${attr(JSON.stringify(parse(made)))}" tangrams="${BASE}/live/tangrams.json">` +
+        "</tangram-live></div>";
+      return `${live}\n\n\`\`\`yaml\n${yaml}\n\`\`\``;
+    });
+  const script = (body) =>
+    body.includes("<tangram-live")
+      ? `<script type="module" src="${BASE}/live/live.js"></script>\n\n${body}`
+      : body;
   await rm(join(DOCS, "components"), { recursive: true, force: true });
   for (const page of pages) {
     const file = join(DOCS, page.page === "components" ? "components/index.md" : `${page.page}.md`);
@@ -105,8 +120,8 @@ async function components() {
         editUrl: `${EDIT}/docs/components.md`,
       }) +
         lead +
-        links(page.body) +
-        `\n\n---\n\nFrom [\`docs/components.md\`](${REPO}/docs/components.md).\n`,
+        script(examples(links(page.body))) +
+        "\n",
     );
   }
   return pages.length;
@@ -122,9 +137,7 @@ async function theming() {
     .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`);
   await writeFile(
     join(DOCS, "theming.md"),
-    front({ title: "Theming", editUrl: `${EDIT}/docs/theming.md` }) +
-      body.trim() +
-      `\n\n---\n\nFrom [\`docs/theming.md\`](${REPO}/docs/theming.md).\n`,
+    front({ title: "Theming", editUrl: `${EDIT}/docs/theming.md` }) + body.trim() + "\n",
   );
 }
 
@@ -281,6 +294,9 @@ async function examples() {
     const tangram = parse(text);
     const id = tangram?.tangram;
     if (typeof id !== "string") continue;
+    // Without a description, the comment the file opens with says what it is.
+    tangram.description ??=
+      /^((?:# .*\n)+)/.exec(text)?.[1].replace(/^# /gm, "").replace(/\n/g, " ").trim() || undefined;
     registry[id] = { file: file.slice(ROOT.length + 1), origin: "file", definition: tangram };
     const params = Object.entries(tangram.params ?? {});
     const variants = Object.entries(tangram.variants ?? {});
@@ -337,14 +353,12 @@ async function examples() {
       description: tangram.description ?? `The ${id} tangram.`,
       editUrl: `${EDIT}/${file.slice(ROOT.length + 1)}`,
     });
-    page += `${tangram.description ?? ""}\n\nLevel: ${tangram.level ?? "card"}.\n\n`;
+    const level = tangram.level ?? "card";
+    page += `${tangram.description ?? ""}\n\nA ${level}-level tangram ([levels](${BASE}/getting-started/#words-used-here)). Press an example below to try it; the line under it says how.\n\n`;
     if (pictures.length) {
       page += `<script type="module" src="${BASE}/live/live.js"></script>\n\n`;
       page += "## Variants\n\n";
-      page +=
-        "Each variant is drawn live where it can be without Home Assistant: press it to try it. " +
-        "Its entities are made up, so nothing reaches a house. A variant that needs Home Assistant " +
-        "itself is shown as Home Assistant drew it, and takes no presses.\n\n";
+
       for (const { name, png, about, variant, also = [], held, frozen } of pictures) {
         page += `### ${name}\n\n${about ? `${about}\n\n` : ""}`;
         if (also.length)
@@ -377,6 +391,7 @@ async function examples() {
       id,
       description: tangram.description,
       level: tangram.level ?? "card",
+      standard: file.includes("/standard/"),
       picture: pictures.find((p) => p.png),
     });
   }
@@ -386,15 +401,23 @@ async function examples() {
     editUrl: false,
   });
   index +=
-    "The tangrams the development instance uses, each variant drawn live with the library's own " +
-    "code: press one to try it. Its entities are made up, so nothing reaches a house. A variant " +
-    "that needs Home Assistant itself (a template, one of Home Assistant's cards or card " +
-    "features) is shown as Home Assistant drew it instead, without presses. They are worked examples, not " +
-    "part of the library: which ready-made tangrams will ship is still to be decided. What the " +
-    `live examples use from others is listed in [Credits](${BASE}/credits/).\n\n`;
-  index += "| Tangram | Level | What it is |\n|---|---|---|\n";
-  for (const { id, level, description } of listed) {
-    index += `| [${id}](${BASE}/examples/${id}/) | ${level} | ${cell(description)} |\n`;
+    "The tangrams the development instance uses, drawn with the library's own code. Press one to " +
+    "try it: its entities are made up, so nothing reaches a house, and the line under it says what " +
+    "each press does. The few that need Home Assistant itself (a template, or one of its cards) are " +
+    "shown as it drew them, without presses.\n\n" +
+    "- **Standard cards** (`std_…`): one for each common kind of device, each in its usual states. " +
+    "Whether a ready-made set ships, and which cards it holds, is still an open question.\n" +
+    "- **Worked examples**: the components tried on cases a real dashboard needs, such as a switch " +
+    "that a child lock guards, a socket with several outlets, or a room.\n\n" +
+    `What the examples use from others is listed in [Credits](${BASE}/credits/).\n\n`;
+  for (const [heading, standard] of [
+    ["Standard cards", true],
+    ["Worked examples", false],
+  ]) {
+    index += `## ${heading}\n\n| Tangram | Level | What it is |\n|---|---|---|\n`;
+    for (const { id, level, description } of listed.filter((one) => one.standard === standard))
+      index += `| [${id}](${BASE}/examples/${id}/) | ${level} | ${cell(description)} |\n`;
+    index += "\n";
   }
   await writeFile(join(out, "index.md"), index);
   await mkdir(join(SITE, "public/live"), { recursive: true });

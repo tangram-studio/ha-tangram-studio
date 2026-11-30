@@ -1,7 +1,15 @@
 // The Tangram Studio documentation site (S15). Most pages are made by scripts/gather.mjs from the
 // repository's docs and dev tangrams; the rest are in src/content/docs/.
+import { readdirSync } from "node:fs";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
+
+/** The example pages for the dev tangrams in one folder, by name (their pages keep their address). */
+const examplesIn = (folder) =>
+  readdirSync(new URL(`../dev/config/tangram/${folder}`, import.meta.url))
+    .filter((file) => file.endsWith(".yaml"))
+    .sort()
+    .map((file) => ({ slug: `examples/${file.slice(0, -5)}` }));
 
 export default defineConfig({
   // A GitHub Pages project site.
@@ -43,7 +51,11 @@ export default defineConfig({
         {
           label: "Examples",
           collapsed: true,
-          items: [{ autogenerate: { directory: "examples" } }],
+          items: [
+            { label: "All examples", link: "/examples/" },
+            { label: "Standard cards", collapsed: true, items: examplesIn("standard") },
+            { label: "Worked examples", collapsed: true, items: examplesIn("") },
+          ],
         },
         { slug: "credits" },
       ],

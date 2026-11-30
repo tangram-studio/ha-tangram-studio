@@ -1,3 +1,4 @@
+# A light: tap to switch, swipe to dim, the icon opens its details; a slot for extra sub-buttons.
 tangram: light
 level: card
 params:

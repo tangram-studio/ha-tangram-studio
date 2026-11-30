@@ -137,7 +137,7 @@ describe("howTo", () => {
     "light.gone": entity("light.gone", "unavailable"),
   };
 
-  it("says a card's gestures in order, with the default hold where a tap does not open details", () => {
+  it("says a card's gestures in order, and a hold only where one is set", () => {
     expect(
       howTo(
         {
@@ -149,9 +149,7 @@ describe("howTo", () => {
         },
         states,
       ),
-    ).toBe(
-      "Tap: switch on or off · Hold: details · Swipe sideways: brightness · Tap the icon: details",
-    );
+    ).toBe("Tap: switch on or off · Swipe sideways: brightness · Tap the icon: details");
     // A tap slider takes every press.
     expect(howTo({ type: "button", entity: "light.lamp", slider: {} }, states)).toBe(
       "Press or drag: brightness",
@@ -171,9 +169,9 @@ describe("howTo", () => {
         },
       ],
     };
-    expect(howTo(guarded, states)).toBe("Double-tap: switch on or off · Hold: details");
+    expect(howTo(guarded, states)).toBe("Double-tap: switch on or off");
     const off = { ...states, "input_boolean.guard": entity("input_boolean.guard", "off") };
-    expect(howTo(guarded, off)).toBe("Tap: switch on or off · Hold: details");
+    expect(howTo(guarded, off)).toBe("Tap: switch on or off");
     expect(howTo({ type: "button", entity: "light.lamp", disabled: true }, states)).toMatch(
       /^Disabled/,
     );
@@ -182,13 +180,13 @@ describe("howTo", () => {
   it("names a toggle by its domain, and leaves out what does nothing to an absent entity", () => {
     expect(
       howTo({ type: "button", entity: "lock.door", tap_action: { action: "toggle" } }, states),
-    ).toBe("Tap: lock or unlock · Hold: details");
+    ).toBe("Tap: lock or unlock");
     expect(
       howTo(
         { type: "button", entity: "light.gone", slider: {}, tap_action: { action: "toggle" } },
         states,
       ),
-    ).toBe("Hold: details");
+    ).toBe("Unavailable: pressing changes nothing.");
   });
 
   it("gathers what the parts do, gesture by gesture", () => {
@@ -205,6 +203,19 @@ describe("howTo", () => {
         states,
       ),
     ).toBe("Tap the buttons: switch on or off, go to another view");
+    expect(
+      howTo(
+        {
+          type: "list",
+          rows: [{ type: "row", entity: "lock.door", hold_action: { action: "toggle" } }],
+        },
+        states,
+      ),
+    ).toBe("Tap the rows: details · Hold the rows: lock or unlock");
+    // On its own, a slider is pressed as one in a button.
+    expect(howTo({ type: "slider", entity: "light.lamp" }, states)).toBe(
+      "Press or drag: brightness",
+    );
     expect(
       howTo(
         {

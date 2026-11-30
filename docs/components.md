@@ -182,6 +182,8 @@ card.
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
 
+<!-- live: { light.kitchen: { state: "on", attributes: { friendly_name: Kitchen, brightness: 150, color_mode: color_temp, color_temp_kelvin: 3000, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [color_temp] } } } -->
+
 ```yaml
 type: custom:tangram-button
 entity: light.kitchen
@@ -211,7 +213,11 @@ A small button inside a button or a row. Level: primitive.
 Inside a button, `type: sub_button` can be left out. A sub-button with nothing to show or do is
 hidden.
 
+<!-- live: { fan.bedroom: { state: "on", attributes: { friendly_name: Bedroom fan, percentage: 50, preset_mode: auto, preset_modes: [auto, sleep, breeze], supported_features: 9 } } } -->
+
 ```yaml
+type: custom:tangram-button
+entity: fan.bedroom
 sub_buttons:
   - { entity: fan.bedroom, menu: { list: preset_modes, show_arrow: true } }
   - { icon: mdi:power, tap_action: { action: perform-action, perform_action: script.all_off } }
@@ -230,6 +236,24 @@ One line of a list: icon, title, secondary line and a value. Level: primitive.
 | `sub_buttons` | Sub-buttons at its end |
 | actions | `tap_action`, `hold_action`, `double_tap_action` |
 
+Rows live in a [list](#list):
+
+<!-- live: { binary_sensor.front_door: { state: "off", attributes: { friendly_name: Front door, device_class: door }, last_changed: 2h }, lock.back_door: { state: locked, attributes: { friendly_name: Back door } } } -->
+
+```yaml
+type: custom:tangram-list
+title: { text: Doors }
+rows:
+  - { entity: binary_sensor.front_door, secondary: { last_changed: true } }
+  - entity: lock.back_door
+    sub_buttons:
+      - icon: mdi:lock-open-variant
+        tap_action:
+          action: perform-action
+          perform_action: lock.unlock
+          target: { entity_id: lock.back_door }
+```
+
 ## List
 
 A card of rows under a title. Level: card.
@@ -239,6 +263,8 @@ A card of rows under a title. Level: card.
 | `title`, `icon`, `color` | The heading; `entity` and `name` give the title items something to read |
 | `rows` | The [rows](#row); `type: row` can be left out |
 | `style` | As for a button |
+
+<!-- live: { sensor.cpu_temperature: { state: "48.5", attributes: { friendly_name: CPU temperature, unit_of_measurement: °C, device_class: temperature }, last_changed: 5m }, sensor.disk_free: { state: "212", attributes: { friendly_name: Disk, unit_of_measurement: GB } } } -->
 
 ```yaml
 type: custom:tangram-list
@@ -261,6 +287,17 @@ alone as `custom:tangram-badge` in a dashboard's badges.
 | `background`, `tint` | Its background; colour it while on |
 | actions | `tap_action`, `hold_action`, `double_tap_action` |
 
+Badges sit in a [badges](#badges) card, a [footer](#footer), or the dashboard's own badges:
+
+<!-- live: { sensor.outside_temperature: { state: "3.5", attributes: { friendly_name: Outside, unit_of_measurement: °C, device_class: temperature } }, binary_sensor.front_door: { state: "on", attributes: { friendly_name: Front door, device_class: door } } } -->
+
+```yaml
+type: custom:tangram-badges
+badges:
+  - { entity: sensor.outside_temperature, label: { text: Outside } }
+  - { entity: binary_sensor.front_door, tint: true }
+```
+
 ## Badges
 
 A card holding a row of badges. Level: card.
@@ -270,6 +307,8 @@ A card holding a row of badges. Level: card.
 | `badges` | The [badges](#badge); `type: badge` can be left out |
 | `end_badges` | Badges pushed to the far end of the row |
 | `alignment` | How `badges` share the row: `start`, `center`, `end`, `justify` |
+
+<!-- live: { person.someone: { state: home, attributes: { friendly_name: Alex } }, sensor.outside_temperature: { state: "3.5", attributes: { friendly_name: Outside, unit_of_measurement: °C, device_class: temperature } }, binary_sensor.frost: { state: "on", attributes: { friendly_name: Frost, device_class: cold } } } -->
 
 ```yaml
 type: custom:tangram-badges
@@ -287,19 +326,53 @@ A slider as a card of its own, a wide bar. `entity` is required. It takes the [s
 options](#sliders-menus-steppers-and-commands) directly (not under `slider:`), plus `name` and
 `color`. Level: primitive, usable as a card.
 
+<!-- live: { media_player.living_room: { state: playing, attributes: { friendly_name: Living room speaker, volume_level: 0.4, supported_features: 4 } } } -->
+
+```yaml
+type: slider          # in a tangram or a section
+entity: media_player.living_room
+name: Volume
+show_value: always
+```
+
 ## Stepper
 
 Minus and plus buttons with a value, on their own. `entity` is required; takes the stepper options
 directly, plus `name`. Level: primitive.
+
+<!-- live: { climate.bedroom: { state: heat, attributes: { friendly_name: Bedroom, temperature: 20, current_temperature: 19.5, min_temp: 7, max_temp: 30, target_temp_step: 0.5, hvac_modes: ["off", heat], supported_features: 1 } } } -->
+
+```yaml
+type: stepper         # in a tangram or a section
+entity: climate.bedroom
+name: Bedroom
+```
 
 ## Icon
 
 An icon on its own: `entity`, `icon`, `color`, `picture`, `animation`, `badge` and actions. Level:
 primitive.
 
+<!-- live: { fan.bedroom: { state: "on", attributes: { friendly_name: Bedroom fan, percentage: 50 } } } -->
+
+```yaml
+type: icon            # in a tangram or a section
+entity: fan.bedroom
+animation: spin
+tap_action: { action: toggle }
+```
+
 ## Text
 
 A line on its own: `entity`, `name`, `title` and `subtitle`. Level: primitive.
+
+<!-- live: { sensor.washer: { state: rinsing, attributes: { friendly_name: Washer }, last_changed: 25m } } -->
+
+```yaml
+type: text            # in a tangram or a section
+entity: sensor.washer
+subtitle: [state, { last_changed: true }]
+```
 
 ## Other cards
 
@@ -311,6 +384,8 @@ card's business; it redraws on every change, since what it reads cannot be known
 
 Cards that open over the dashboard, and take no place in its grid. While the dashboard is being
 edited, and in the Studio, the pop-up shows its cards in place, with an Open button. Level: card.
+
+<!-- live: { light.kitchen: { state: "on", attributes: { friendly_name: Kitchen, brightness: 150, color_mode: color_temp, color_temp_kelvin: 3000, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [color_temp] } }, binary_sensor.door: { state: "off", attributes: { friendly_name: Door } } } -->
 
 ```yaml
 type: custom:tangram-popup
@@ -359,6 +434,8 @@ slide or grow. A more-info dialog opened from inside it opens above it.
 A bar of [badges](#badge) fixed to the bottom of the view, to move between views and open pop-ups.
 It takes no place in the grid; while the dashboard is being edited, and in the Studio, it is drawn
 in place. Level: card.
+
+<!-- live: { light.kitchen: { state: "on", attributes: { friendly_name: Kitchen, brightness: 150, color_mode: color_temp, color_temp_kelvin: 3000, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [color_temp] } } } -->
 
 ```yaml
 type: custom:tangram-footer

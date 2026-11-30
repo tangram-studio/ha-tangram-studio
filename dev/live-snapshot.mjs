@@ -2,9 +2,10 @@
 // Assistant, read from the dev instance, so the examples draw without one:
 // - the default theme's variables in light mode (dark mode is src/studio/dark-palette.ts);
 // - the states of the entities the dev tangrams name;
-// - for every state those entities take in the variants (and the one a toggle leaves), the icon
-//   Home Assistant shows (as its SVG path) and the text it formats the state as;
-// - the SVG path of every `mdi:` icon the dev tangrams name;
+// - for every state those entities take in the variants and in the documentation's examples (and
+//   the one a toggle leaves), the icon Home Assistant shows (as its SVG path) and the text it
+//   formats the state as;
+// - the SVG path of every `mdi:` icon the dev tangrams and the documentation's examples name;
 // - the styles of Home Assistant's <ha-card>, <ha-icon>, <ha-state-icon> and <ha-svg-icon>;
 // - the few settings the cards read (units, time zone, version).
 // And for each variant that needs Home Assistant itself (a template, one of its cards, card
@@ -13,7 +14,7 @@
 // All of it comes from Home Assistant's frontend (Apache-2.0); the icons are Material Design Icons
 // (Pictogrammers, Apache-2.0).
 // Run against the dev instance after a Home Assistant upgrade, or after a dev tangram names an
-// entity or a state that is not in the snapshot yet:
+// entity, a state or an icon that is not in the snapshot yet:
 //   node dev/live-snapshot.mjs
 // It logs in as dev/screens.mjs does (dev/config/.dev-login) and needs a Chromium for
 // playwright-core (`CHROMIUM=/path/to/chrome` if it is not where playwright-core looks).
@@ -23,52 +24,12 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { fileOf, needsHomeAssistant, serialize } from "./frozen.mjs";
+import { login } from "./login.mjs";
 
 const DEV = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(DEV);
 const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
 const OUT = join(ROOT, "src/live/snapshot.json");
-
-async function login() {
-  const text = await readFile(join(DEV, "config/.dev-login"), "utf8");
-  const fields = Object.fromEntries(
-    text
-      .trim()
-      .split("\n")
-      .map((line) => {
-        const at = line.search(/[=:]/);
-        return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
-      }),
-  );
-  const client_id = `${BASE}/`;
-  const post = (path, body) =>
-    fetch(BASE + path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }).then((r) => r.json());
-  const flow = await post("/auth/login_flow", {
-    client_id,
-    handler: ["homeassistant", null],
-    redirect_uri: client_id,
-  });
-  const done = await post(`/auth/login_flow/${flow.flow_id}`, {
-    client_id,
-    username: fields.username,
-    password: fields.password,
-  });
-  if (done.type !== "create_entry") throw new Error(`Login failed: ${done.type}`);
-  const tokens = await fetch(`${BASE}/auth/token`, {
-    method: "POST",
-    body: new URLSearchParams({ grant_type: "authorization_code", code: done.result, client_id }),
-  }).then((r) => r.json());
-  return {
-    ...tokens,
-    hassUrl: BASE,
-    clientId: client_id,
-    expires: Date.now() + tokens.expires_in * 1000,
-  };
-}
 
 async function yamlFiles(dir) {
   const found = [];
@@ -114,6 +75,24 @@ for (const folder of ["cards", "components", "ha", "schema", "tangram"])
         /\bmdi:[a-z0-9-]{2,}/g,
       ))
         iconNames.add(icon);
+
+// And the icons and made-up states the documentation's own examples name: a
+// `<!-- live: {...} -->` marker in docs/, a `states="..."` attribute on a hand-written page.
+const madeUp = (made) => {
+  for (const [id, value] of Object.entries(made ?? {})) {
+    if (!states.has(id)) states.set(id, []);
+    if (value && typeof value === "object") states.get(id).push(value);
+  }
+};
+for (const folder of ["docs", "site/src/content/docs"])
+  for (const file of await readdir(join(ROOT, folder)))
+    if (file.endsWith(".md")) {
+      const text = await readFile(join(ROOT, folder, file), "utf8");
+      for (const [icon] of text.matchAll(/\bmdi:[a-z0-9-]{2,}/g)) iconNames.add(icon);
+      for (const [, made] of text.matchAll(/<!-- live: ([\s\S]*?) -->/g)) madeUp(parse(made));
+      for (const [, made] of text.matchAll(/ states="([^"]*)"/g))
+        madeUp(JSON.parse(made.replaceAll("&quot;", '"').replaceAll("&amp;", "&")));
+    }
 
 const tokens = await login();
 const browser = await chromium.launch(

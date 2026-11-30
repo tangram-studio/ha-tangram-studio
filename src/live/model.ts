@@ -249,12 +249,7 @@ const say = (said: Said, gesture: Gesture, what: string | undefined) => {
 const GONE = new Set(["details", "go to another view", "open a link", "open a popup", "Assist"]);
 
 /** The gestures of one pressable part. */
-function gesturesOf(
-  part: Node,
-  states: Record<string, HassEntity | undefined>,
-  said: Said,
-  main: boolean,
-): void {
+function gesturesOf(part: Node, states: Record<string, HassEntity | undefined>, said: Said): void {
   const entity = typeof part.entity === "string" ? part.entity : undefined;
   const state = entity ? states[entity] : undefined;
   const gone = entity !== undefined && (!state || state.state === "unavailable");
@@ -279,16 +274,8 @@ function gesturesOf(
           : words(filled.tap_action),
     );
     say(said, "double", words(part.double_tap_action));
-    if (activation !== "hold") {
-      // A part's default hold is its details: said for the card itself, where a tap does not open them.
-      const hold = words(part.hold_action ?? (main ? filled.hold_action : undefined));
-      if (!(
-        hold === "details" &&
-        part.hold_action === undefined &&
-        said.get("tap")?.has("details")
-      ))
-        say(said, "hold", hold);
-    }
+    // Only a hold that is set: the default, details, would be on nearly every card.
+    if (activation !== "hold") say(said, "hold", words(part.hold_action));
   }
   if (slider && entity) {
     const control = String(slider.control ?? controlsOf(domainOf(entity))[0] ?? "value");
@@ -313,6 +300,15 @@ function gesturesOf(
 }
 
 const PRESSABLE = new Set(["button", "sub_button", "row", "badge", "icon"]);
+const PARTS: Record<string, string> = {
+  sub_button: "its small buttons",
+  row: "the rows",
+  badge: "the badges",
+  button: "the buttons",
+  icon: "the icons",
+  slider: "the sliders",
+  stepper: "the steppers",
+};
 
 /**
  * How to use a drawn tangram, worked out from its resolved configuration as its states have it now
@@ -324,6 +320,8 @@ export function howTo(config: unknown, states: Record<string, HassEntity | undef
   const own: Said = new Map();
   const inside: Said = new Map();
   let disabled = false;
+  /** The kinds of part that do something, to name them by. */
+  const kinds = new Set<string>();
   const visit = (raw: unknown, root: boolean): void => {
     if (Array.isArray(raw)) {
       for (const each of raw) visit(each, false);
@@ -342,21 +340,33 @@ export function howTo(config: unknown, states: Record<string, HassEntity | undef
       for (const branch of raw.when as When[])
         if (holding(branch.if)) node = overlay(node, branch.set as Node);
     if (node.hidden === true) return;
+    // A slider or stepper on its own is pressed as the one inside a button is.
+    if ((node.type === "slider" || node.type === "stepper") && node.disabled !== true) {
+      const part = { entity, [node.type]: node, tap_action: { action: "none" } };
+      gesturesOf(part, states, root ? own : inside);
+      if (!root) kinds.add(String(node.type));
+      return;
+    }
     const pressable = typeof node.type === "string" && PRESSABLE.has(node.type);
     if (pressable && node.disabled === true) {
       if (root) disabled = true;
       return;
     }
     if (pressable) {
-      gesturesOf(node, states, root ? own : inside, root);
+      const before = [...inside.values()].reduce((n, set) => n + set.size, 0);
+      gesturesOf(node, states, root ? own : inside);
+      if (!root && [...inside.values()].reduce((n, set) => n + set.size, 0) > before)
+        kinds.add(String(node.type));
       const state = entity ? states[entity] : undefined;
       if (
         isNode(node.commands) &&
         node.commands.enabled !== false &&
         state?.state !== "unavailable"
       )
-        for (const button of commandButtons(node as Parameters<typeof commandButtons>[0], state))
+        for (const button of commandButtons(node as Parameters<typeof commandButtons>[0], state)) {
           say(inside, "tap", String(button.name).toLowerCase());
+          kinds.add("sub_button");
+        }
     }
     for (const [key, value] of Object.entries(node))
       if (!["tap_action", "hold_action", "double_tap_action", "when", "visibility"].includes(key))
@@ -364,9 +374,13 @@ export function howTo(config: unknown, states: Record<string, HassEntity | undef
   };
   visit(config, true);
   if (disabled) return "Disabled, as it says: it takes no presses.";
-  // The parts of a card are its small buttons; a section's are its buttons.
-  const of =
-    isNode(config) && PRESSABLE.has(String(config.type)) ? "its small buttons" : "the buttons";
+  // A card whose own entity is not there, with nothing left to press.
+  const entity = isNode(config) && typeof config.entity === "string" ? config.entity : undefined;
+  const state = entity ? states[entity] : undefined;
+  if (entity && !own.size && !inside.size && (!state || state.state === "unavailable"))
+    return `${state ? "Unavailable" : "Not there"}: pressing changes nothing.`;
+  // The parts by what they are: a card's small buttons, a list's rows; "its parts" when mixed.
+  const of = kinds.size === 1 ? (PARTS[[...kinds][0]!] ?? "its parts") : "its parts";
   const line = (said: Said, parts?: string) =>
     (Object.keys(GESTURES) as Gesture[])
       .filter((gesture) => said.has(gesture))

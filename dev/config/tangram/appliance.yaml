@@ -11,7 +11,7 @@ render:
   entity: { $param: running }
   name: { $param: name }
   icon: { $param: icon }
-  subtitle: { template: "{{ 'Running' if is_state(entity, 'on') else 'Ready' }}" }
+  subtitle: { map: { "on": Running }, default: Ready }
   color: disabled
   tap_action: { action: more-info, entity: { $param: program } }
   icon_tap_action: { action: toggle }
@@ -22,8 +22,6 @@ render:
       set: { color: red, subtitle: { text: Error } }
     - if: { condition: not, conditions: [{ condition: available, entity: { $param: program } }] }
       set: { color: disabled }
-# The subtitle is a template, which Home Assistant works out from the real states. These entities
-# are made up, so it says Ready in all of them.
 variants:
   Washing:
     params: { running: binary_sensor.demo_washer, program: input_select.demo_program, name: Washer, icon: mdi:washing-machine }

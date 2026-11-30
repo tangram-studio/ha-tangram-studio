@@ -461,3 +461,37 @@ listed in Credits.
     mode, which a picture could not.
   - Checked: each one is the same as its screenshot in light mode and follows dark mode; no page
     errors; a crawl of the built site found 61 pages and no broken link.
+
+**S18, second round of review, 2026-11-30 (not committed yet).** From Ido's review of the docs.
+Still open, and left open by Ido's decision: whether `step`, `show_value: always` and `relative`
+become defaults, and the plan for the trial on the real Home Assistant.
+- **Installing:** the site points at the Marketplace. Trying a build in another instance moved to
+  the README.
+- **Component pages:** every component has at least one live example above its YAML (a
+  `<!-- live: {made-up states} -->` marker in `docs/components.md`). The "From docs/…" footer is
+  gone.
+- **Getting started:** a "Words used here" list (component, part, card, tangram, instance, level,
+  parameter, slot, variant). "A first card" shows the card live. "A first tangram" goes step by
+  step, from New tangram to using it on a dashboard.
+- **The Studio page** is a guide with 10 pictures: the list, New tangram, the editor and each
+  pane, made-up states, all variants at once, Arrange, Export, and a phone.
+  - The pictures come from `dev/studio-shots.mjs`, which opens things and saves nothing, and
+    leaves out Home Assistant's sidebar.
+  - `dev/login.mjs` is the login it shares with `dev/screens.mjs` and `dev/live-snapshot.mjs`.
+- **Examples:**
+  - the sidebar is grouped into standard cards and worked examples, and the index explains the
+    `std_` prefix;
+  - each page says its level once, with a link to what levels are;
+  - the how-to line no longer lists a default "Hold: details";
+  - the caption names an entity by its name, not its id;
+  - `appliance` shows "Running" instead of "Ready" while washing, and is drawn live instead of
+    from Home Assistant's HTML.
+- **Snapshot:** `dev/live-snapshot.mjs` also reads the icons and made-up states the docs' examples
+  name, so they show Home Assistant's own icons and texts ("Closed" for a door, not "Off").
+- **Checked:**
+  - 611 tests, lint, types and formatting;
+  - the 12 component examples, the first card, and 118 example variants, all live with no page
+    errors;
+  - dark mode before the script loads;
+  - no movement after a press;
+  - a crawl of the built site found 61 pages and no broken link.

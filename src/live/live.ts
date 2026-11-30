@@ -138,6 +138,27 @@ const declarations = (vars: Record<string, string>) =>
     .map(([name, value]) => `${name}:${value};`)
     .join("");
 
+/** An entity without a name, by its id in words: `input_boolean.child_lock` is "Child lock". */
+const nameOf = (entity: string) => {
+  const words = (entity.split(".")[1] ?? entity).replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** The name a component example is drawn under, as a tangram of its own. */
+const EXAMPLE = "docs_example";
+
+/** The tangrams with a component example among them, its made-up states as its one variant. */
+function withExample(all: Tangrams, component: string | null, made: string | null): Tangrams {
+  if (!component) return all;
+  const definition = {
+    tangram: EXAMPLE,
+    level: "card",
+    render: JSON.parse(component) as unknown,
+    variants: { Example: { states: made ? (JSON.parse(made) as unknown) : {} } },
+  };
+  return { ...all, [EXAMPLE]: { file: "", origin: "file", definition } } as unknown as Tangrams;
+}
+
 /**
  * `<tangram-live tangram="…" variant="…" tangrams="…/tangrams.json">` holding the variant's picture.
  * Without `variant`, the tangram as the Studio first shows it. With `held="entity"`, the variant
@@ -150,6 +171,8 @@ export class TangramLive extends LitElement {
     tangrams: {},
     held: {},
     frozen: {},
+    component: {},
+    states: {},
     dark: { type: Boolean, reflect: true },
     live: { type: Boolean, reflect: true },
     shown: { state: true },
@@ -163,6 +186,10 @@ export class TangramLive extends LitElement {
   declare held: string | null;
   /** Where the variant as Home Assistant drew it is, for a variant that needs Home Assistant. */
   declare frozen: string | null;
+  /** A component used directly, as JSON (an example on a Components page), in place of `tangram`. */
+  declare component: string | null;
+  /** Its entities' made-up states, as JSON: `{ "light.kitchen": { state, attributes } }`. */
+  declare states: string | null;
   declare dark: boolean;
   /** Drawn live; otherwise the picture inside is shown. */
   declare live: boolean;
@@ -184,6 +211,8 @@ export class TangramLive extends LitElement {
     this.variant = null;
     this.held = null;
     this.frozen = null;
+    this.component = null;
+    this.states = null;
     this.dark = false;
     this.live = false;
     this.settled = false;
@@ -254,8 +283,10 @@ export class TangramLive extends LitElement {
 
   private async load(): Promise<void> {
     try {
-      const all = await tangramsFrom(this.tangrams);
-      const shown = shownFor(all, this.tangram, this.variant, states);
+      const all = withExample(await tangramsFrom(this.tangrams), this.component, this.states);
+      const shown = this.component
+        ? shownFor(all, EXAMPLE, "Example", states)
+        : shownFor(all, this.tangram, this.variant, states);
       if (!shown) return;
       const resolved = resolveInstance(shown.instance, all);
       if (!resolved.ok || needsHomeAssistant(resolved.config)) {
@@ -290,7 +321,7 @@ export class TangramLive extends LitElement {
     const name = String(
       card?.entity === action.entity && typeof card.name === "string"
         ? card.name
-        : (shown?.attributes.friendly_name ?? action.entity),
+        : (shown?.attributes.friendly_name ?? nameOf(action.entity)),
     );
     // As the Studio lists it: a call by its name, or what would have happened.
     const what = action.text.startsWith("would ") ? action.text : `called ${action.text}`;
