@@ -13,6 +13,7 @@ import "../studio/preview";
 import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
 import {
   formatters,
+  howTo,
   namedIconPath,
   needsHomeAssistant,
   shownFor,
@@ -138,36 +139,46 @@ const declarations = (vars: Record<string, string>) =>
 
 /**
  * `<tangram-live tangram="…" variant="…" tangrams="…/tangrams.json">` holding the variant's picture.
- * Without `variant`, the tangram as the Studio first shows it.
+ * Without `variant`, the tangram as the Studio first shows it. With `held="entity"`, the variant
+ * shows that entity in a state no press could set again, so it takes no presses and says so.
  */
 export class TangramLive extends LitElement {
   static override properties = {
     tangram: {},
     variant: {},
     tangrams: {},
+    held: {},
     dark: { type: Boolean, reflect: true },
     live: { type: Boolean, reflect: true },
     shown: { state: true },
+    settled: { state: true },
     told: { state: true },
   };
   declare tangram: string;
   declare variant: string | null;
   declare tangrams: string;
+  declare held: string | null;
   declare dark: boolean;
   /** Drawn live; otherwise the picture inside is shown. */
   declare live: boolean;
   declare shown: Shown | undefined;
+  /** Known to be drawn live or not; until then the picture keeps its place unseen. */
+  declare settled: boolean;
   /** What the last press would have done. */
   declare told: string;
   private hass?: Hass;
   private all?: Tangrams;
+  /** The variant's configuration, resolved: what the line on how to use it is worked out from. */
+  private config?: unknown;
   private readonly watch = new MutationObserver(() => this.readTheme());
 
   constructor() {
     super();
     this.variant = null;
+    this.held = null;
     this.dark = false;
     this.live = false;
+    this.settled = false;
     this.told = "";
   }
 
@@ -191,11 +202,28 @@ export class TangramLive extends LitElement {
         font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
         -webkit-font-smoothing: antialiased;
       }
+      .how,
       .told {
-        min-height: 1.5em;
+        box-sizing: border-box;
+        width: 404px;
+        max-width: 100%;
         margin: 6px 0 0;
         font-size: 0.85em;
+      }
+      .waiting {
+        visibility: hidden;
+      }
+      .how:empty {
+        display: none;
+      }
+      /* One line, always there: what a press did must not move what is below. */
+      .told {
+        height: 1.5em;
+        line-height: 1.5em;
         opacity: 0.8;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
     `,
   ];
@@ -224,11 +252,14 @@ export class TangramLive extends LitElement {
       const resolved = resolveInstance(shown.instance, all);
       if (!resolved.ok || needsHomeAssistant(resolved.config)) return;
       this.all = all;
+      this.config = resolved.config;
       this.hass = hassWith(all);
       this.shown = shown;
       this.live = true;
     } catch {
       // The picture stays.
+    } finally {
+      this.settled = true;
     }
   }
 
@@ -240,7 +271,13 @@ export class TangramLive extends LitElement {
   private played = (event: CustomEvent<MockAction>): void => {
     const action = event.detail;
     const shown = this.shown ? mockedStates(states, this.shown.mocks)[action.entity] : undefined;
-    const name = String(shown?.attributes.friendly_name ?? action.entity);
+    // The card's own entity by the card's name, as the page shows it.
+    const card = this.config as { entity?: unknown; name?: unknown } | undefined;
+    const name = String(
+      card?.entity === action.entity && typeof card.name === "string"
+        ? card.name
+        : (shown?.attributes.friendly_name ?? action.entity),
+    );
     // As the Studio lists it: a call by its name, or what would have happened.
     const what = action.text.startsWith("would ") ? action.text : `called ${action.text}`;
     this.told = `${name}: ${what}${action.after ? "" : ", which changes nothing here"}`;
@@ -254,11 +291,26 @@ export class TangramLive extends LitElement {
       };
   };
 
+  /** How to use it as it is now (its `when` rules follow the states); or, held, that it cannot be. */
+  private guide(shown: Shown): string {
+    const now = mockedStates(states, shown.mocks);
+    if (this.held) {
+      const entity = now[this.held];
+      const named = (this.config as { name?: unknown } | undefined)?.name;
+      const name = String(
+        typeof named === "string" ? named : (entity?.attributes.friendly_name ?? this.held),
+      );
+      const state = entity ? formatState(entity) : "";
+      return `${name} is ${state}. Shown as it is: pressing does nothing here.`;
+    }
+    return howTo(this.config, now);
+  }
+
   override render() {
     const { shown } = this;
     return html`${
       shown
-        ? html`<div class="frame">
+        ? html`<div class="frame" ?inert=${this.held !== null}>
               <tgs-studio-preview
                 .hass=${this.hass}
                 .tangrams=${this.all}
@@ -268,8 +320,13 @@ export class TangramLive extends LitElement {
                 @mock-action=${this.played}
               ></tgs-studio-preview>
             </div>
-            <p class="told" aria-live="polite">${this.told}</p>`
-        : html`<slot></slot>`
+            <p class="how">${this.guide(shown)}</p>
+            ${
+              this.held === null
+                ? html`<p class="told" aria-live="polite" title=${this.told}>${this.told}</p>`
+                : nothing
+            }`
+        : html`<slot class=${this.settled ? "" : "waiting"}></slot>`
     }`;
   }
 }

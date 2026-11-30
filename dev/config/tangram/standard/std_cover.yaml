@@ -1,4 +1,4 @@
-# A cover: swipe to set the position, buttons for whatever else it can do (tilt too). A cover
+# A cover: drag or press to set the position, buttons for whatever else it can do (tilt too). A cover
 # without a position, such as a garage door, gets the buttons alone.
 tangram: std_cover
 level: card
@@ -11,9 +11,8 @@ render:
   entity: { $param: cover }
   name: { $param: name }
   subtitle: [state, { attribute: current_position }]
-  slider: { activation: swipe, step: 5, show_value: always }
+  slider: { step: 5, show_value: always }
   commands: { $param: commands }
-  tap_action: { action: none }
   icon_tap_action: { action: more-info }
 variants:
   Half open:

@@ -109,6 +109,17 @@ describe("played", () => {
         preset_mode: "eco",
       }).after,
     ).toEqual({ attributes: { preset_mode: "eco" } });
+    // A water heater's state is its mode; a climate's operation mode is only an attribute.
+    const heater = entity("water_heater.w", "eco");
+    expect(
+      played("water_heater.w", heater, "water_heater", "set_operation_mode", {
+        operation_mode: "off",
+      }).after,
+    ).toEqual({ state: "off", attributes: { operation_mode: "off" } });
+    expect(
+      played("fan.f", entity("fan.f", "on"), "fan", "set_operation_mode", { operation_mode: "x" })
+        .after,
+    ).toEqual({ attributes: { operation_mode: "x" } });
     expect(played("light.d", entity("light.d", "unavailable"), "light", "toggle").after).toBe(
       undefined,
     );

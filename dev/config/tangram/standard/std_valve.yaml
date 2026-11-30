@@ -1,4 +1,4 @@
-# A valve: as a cover, swipe for the position where it has one, buttons for the rest.
+# A valve: as a cover, drag or press for the position where it has one, buttons for the rest.
 tangram: std_valve
 level: card
 params:
@@ -8,9 +8,8 @@ render:
   type: button
   entity: { $param: valve }
   name: { $param: name }
-  slider: { activation: swipe, step: 5, show_value: always }
+  slider: { step: 5, show_value: always }
   commands: {}
-  tap_action: { action: none }
   icon_tap_action: { action: more-info }
 variants:
   Open:

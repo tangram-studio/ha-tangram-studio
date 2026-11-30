@@ -19,6 +19,8 @@ const ROOT = dirname(SITE);
 const DOCS = join(SITE, "src/content/docs");
 export const BASE = "/ha-tangram-studio";
 const REPO = "https://github.com/tangram-studio/ha-tangram-studio/blob/main";
+/** A generated page's "Edit page" opens what it is made from; Starlight's own would be a 404. */
+const EDIT = REPO.replace("/blob/", "/edit/");
 
 /** As GitHub and Starlight make heading ids. */
 const slug = (text) =>
@@ -96,7 +98,11 @@ async function components() {
     const lead = page.page === "components" ? `${links(intro.body)}\n\n` : "";
     await writeFile(
       file,
-      front({ title: page.title, sidebar: { order: page.order } }) +
+      front({
+        title: page.title,
+        sidebar: { order: page.order },
+        editUrl: `${EDIT}/docs/components.md`,
+      }) +
         lead +
         links(page.body) +
         `\n\n---\n\nFrom [\`docs/components.md\`](${REPO}/docs/components.md).\n`,
@@ -115,7 +121,7 @@ async function theming() {
     .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`);
   await writeFile(
     join(DOCS, "theming.md"),
-    front({ title: "Theming" }) +
+    front({ title: "Theming", editUrl: `${EDIT}/docs/theming.md` }) +
       body.trim() +
       `\n\n---\n\nFrom [\`docs/theming.md\`](${REPO}/docs/theming.md).\n`,
   );
@@ -133,10 +139,128 @@ async function tangramFiles() {
   return found.sort();
 }
 
+const list = (names) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
 const cell = (value) =>
   String(value ?? "")
     .replaceAll("|", "\\|")
     .replaceAll("\n", " ");
+
+// --- variants that show what pressing another one shows -------------------------------------
+
+/** The domains whose state a press sets, and the two states a switch-like one moves between. */
+const PRESSED = {
+  light: ["on", "off"],
+  switch: ["on", "off"],
+  input_boolean: ["on", "off"],
+  fan: ["on", "off"],
+  humidifier: ["on", "off"],
+  siren: ["on", "off"],
+  climate: ["on", "off"],
+  water_heater: ["on", "off"],
+  select: ["on", "off"],
+  input_select: ["on", "off"],
+  number: ["on", "off"],
+  input_number: ["on", "off"],
+  cover: ["open", "closed"],
+  valve: ["open", "closed"],
+  lock: ["locked", "unlocked"],
+};
+/** What a press sets, or what follows from it; a reading such as a current temperature does not. */
+const FOLLOWS = new Set([
+  "brightness",
+  "color_temp_kelvin",
+  "color_temp",
+  "hs_color",
+  "rgb_color",
+  "xy_color",
+  "color_mode",
+  "percentage",
+  "effect",
+  "current_position",
+  "current_tilt_position",
+  "temperature",
+  "target_temp_low",
+  "target_temp_high",
+  "humidity",
+  "volume_level",
+]);
+
+/**
+ * An entity the variant shows in a state that no press could set again (a jammed lock, a cover
+ * opening): the example holds it and takes no presses, or pressing would lose it for good.
+ */
+function heldIn(variant) {
+  for (const [entity, mock] of Object.entries(variant?.states ?? {})) {
+    const state = typeof mock === "string" ? undefined : mock?.state;
+    const pair = PRESSED[entity.split(".")[0]];
+    if (typeof state !== "string" || !pair || state === "unavailable") continue;
+    const attributes = mock.attributes ?? {};
+    const settable = ["options", "hvac_modes", "operation_list"].flatMap((name) =>
+      Array.isArray(attributes[name]) ? attributes[name] : [],
+    );
+    if (!pair.includes(state) && !settable.includes(state) && Number.isNaN(Number(state || "x")))
+      return entity;
+  }
+  return undefined;
+}
+
+/** A state the card cannot be pressed into: unavailable, unknown, missing, a made-up long text. */
+const special = (variant) =>
+  heldIn(variant) !== undefined ||
+  Object.values(variant?.states ?? {}).some(
+    (mock) => typeof mock === "string" || ["unavailable", "unknown"].includes(mock?.state),
+  );
+
+/**
+ * What a variant shows apart from what pressing changes; two variants alike in it show the same
+ * card, one pressed into the other.
+ */
+function apartFromPresses(variant, pressed) {
+  const own = new Set(pressed.map((param) => variant?.params?.[param]).flat());
+  const states = Object.entries(variant?.states ?? {}).map(([entity, mock]) => [
+    entity,
+    // The state too, unless a press on the card sets it: one of its own entities, of a domain a
+    // press sets.
+    own.has(entity) && PRESSED[entity.split(".")[0]] ? undefined : mock?.state,
+    Object.entries(mock?.attributes ?? {})
+      .filter(([name]) => !FOLLOWS.has(name) && !name.endsWith("_mode"))
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  ]);
+  states.sort(([a], [b]) => (a < b ? -1 : 1));
+  return JSON.stringify([variant?.params ?? {}, variant?.slots ?? {}, states]);
+}
+
+/**
+ * The parameters a part of the tangram takes as its entity, and so may press: not those only its
+ * `when` or `visibility` rules read, such as an entity that locks it.
+ */
+function pressedParams(node, out = new Set()) {
+  if (Array.isArray(node)) for (const each of node) pressedParams(each, out);
+  else if (node !== null && typeof node === "object") {
+    if (typeof node.entity?.$param === "string") out.add(node.entity.$param);
+    for (const [key, value] of Object.entries(node))
+      if (!["when", "visibility", "if", "conditions"].includes(key)) pressedParams(value, out);
+    // A nested tangram may press any entity it is given.
+    if (typeof node.tangram === "string" || typeof node.type === "string")
+      for (const value of Object.values(node.params ?? {}))
+        if (typeof value?.$param === "string") out.add(value.$param);
+  }
+  return out;
+}
+
+/** Whether the tangram can be drawn live; a variant that needs Home Assistant cannot be pressed. */
+const needsHomeAssistant = (node) =>
+  typeof node === "string"
+    ? /\{\{|\{%/.test(node)
+    : Array.isArray(node)
+      ? node.some(needsHomeAssistant)
+      : node !== null && typeof node === "object"
+        ? node.type === "ha_card" ||
+          (Array.isArray(node.features) && node.features.length > 0) ||
+          Object.values(node).some(needsHomeAssistant)
+        : false;
 
 async function examples() {
   const out = join(DOCS, "examples");
@@ -157,15 +281,39 @@ async function examples() {
     const variants = Object.entries(tangram.variants ?? {});
     const dir = join(ROOT, "dev/screens", id);
     const pictures = [];
+    // A variant that only shows what pressing an earlier one shows is left out: that one is
+    // pressed into it, and two alike once pressed would only confuse.
+    const live = !needsHomeAssistant(tangram);
+    const pressed = [...pressedParams(tangram.render)];
+    const kept = [];
     for (const [name, variant] of variants) {
+      const like =
+        live &&
+        !special(variant) &&
+        kept.find(
+          (one) =>
+            !special(one.variant) &&
+            apartFromPresses(one.variant, pressed) === apartFromPresses(variant, pressed),
+        );
+      if (like) like.also.push(name);
+      else kept.push({ name, variant, also: [] });
+    }
+    for (const { name, variant, also } of kept) {
       const png = `${name.replace(/[^\p{L}\p{N}_-]+/gu, "_")}.png`;
       try {
         await mkdir(join(shots, id), { recursive: true });
         await copyFile(join(dir, png), join(shots, id, png));
-        pictures.push({ name, png, about: variant?.description, variant: name });
+        pictures.push({
+          name,
+          png,
+          about: variant?.description,
+          variant: name,
+          also,
+          held: heldIn(variant),
+        });
       } catch {
         // A variant without a picture is listed without one.
-        pictures.push({ name, about: variant?.description });
+        pictures.push({ name, about: variant?.description, also });
       }
     }
     // A tangram without variants may still have a picture of its own.
@@ -178,7 +326,11 @@ async function examples() {
       }
     }
     const where = file.slice(ROOT.length + 1);
-    let page = front({ title: id, description: tangram.description ?? `The ${id} tangram.` });
+    let page = front({
+      title: id,
+      description: tangram.description ?? `The ${id} tangram.`,
+      editUrl: `${EDIT}/${file.slice(ROOT.length + 1)}`,
+    });
     page += `${tangram.description ?? ""}\n\nLevel: ${tangram.level ?? "card"}.\n\n`;
     if (pictures.length) {
       page += `<script type="module" src="${BASE}/live/live.js"></script>\n\n`;
@@ -187,8 +339,10 @@ async function examples() {
         "Each variant is drawn live where it can be without Home Assistant: press it to try it. " +
         "Its entities are made up, so nothing reaches a house. A variant that needs Home Assistant " +
         "itself shows its picture from the screenshot check.\n\n";
-      for (const { name, png, about, variant } of pictures) {
+      for (const { name, png, about, variant, also = [], held } of pictures) {
         page += `### ${name}\n\n${about ? `${about}\n\n` : ""}`;
+        if (also.length)
+          page += `Press it to see ${list(also.map((one) => `“${one}”`))} as well.\n\n`;
         if (!png) {
           page += "No picture yet.\n\n";
           continue;
@@ -196,7 +350,7 @@ async function examples() {
         const picture = `<img src="${BASE}/screens/${id}/${png}" alt="${attr(`${id}, ${name}`)}" />`;
         page +=
           `<tangram-live tangram="${attr(id)}"${variant === undefined ? "" : ` variant="${attr(variant)}"`}` +
-          ` tangrams="${BASE}/live/tangrams.json">${picture}</tangram-live>\n\n`;
+          `${held ? ` held="${attr(held)}"` : ""} tangrams="${BASE}/live/tangrams.json">${picture}</tangram-live>\n\n`;
         // In a <div>, so that Markdown takes it as a block of HTML and not as a paragraph.
         page = page.replace(/(<tangram-live[^\n]*<\/tangram-live>)\n\n$/, "<div>$1</div>\n\n");
       }
@@ -220,7 +374,11 @@ async function examples() {
       picture: pictures.find((p) => p.png),
     });
   }
-  let index = front({ title: "Examples", sidebar: { order: 0, label: "All examples" } });
+  let index = front({
+    title: "Examples",
+    sidebar: { order: 0, label: "All examples" },
+    editUrl: false,
+  });
   index +=
     "The tangrams the development instance uses, each variant drawn live with the library's own " +
     "code: press one to try it. Its entities are made up, so nothing reaches a house. A variant " +

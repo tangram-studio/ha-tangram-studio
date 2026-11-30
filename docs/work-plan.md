@@ -423,3 +423,31 @@ sideways scrolling at 390 px, the picture stays without the script, no console e
 and every link of the built site resolves. Licences: Home Assistant's frontend Apache-2.0, Material
 Design Icons Apache-2.0 (Pictogrammers Free License), Roboto OFL-1.1, each text on the site and
 listed in Credits.
+
+**S18, first round of review, 2026-11-30.** From Ido's look at the published examples:
+- **Gestures:** the dev tangrams use the default gestures unless a tangram is about another one.
+  `room_light`'s slider swipes instead of waiting for a hold. `curtain`, `std_cover` and
+  `std_valve` use the default tap slider, and `std_colour_light` no longer states it.
+- **How to use:** each live example has a line under it, worked out from its resolved
+  configuration as its states are now, with its `when` rules applied: for example "Tap: switch on
+  or off · Hold: details · Swipe sideways: brightness · Tap the icon: details". So `guarded_toggle`
+  "Locked" says "Double-tap: switch on or off".
+- **Caption:** the line saying what a press did keeps its place, so nothing below it moves.
+- **Variants folded:** a variant that only shows what pressing an earlier one shows is left off
+  the site and named under that one ("Press it to see “Off” as well"). That covers the same
+  parameters and slots, and a difference only in the state of the card's own entities, in domains a
+  press sets, or in what a press sets.
+- **Held variants:** a variant showing a state no press could set again (`std_lock` "Jammed",
+  `std_cover` "Opening") takes no presses and says so.
+- **Fixes:**
+  - a water heater's mode now changes its made-up state (the Studio too);
+  - a state the snapshot never captured keeps the entity's icon;
+  - the light-mode picture no longer flashes before an example is drawn in dark mode;
+  - "Edit page" opens the file a generated page is made from, where it used to give a 404.
+- **Checked:**
+  - 611 tests;
+  - all 138 screenshots unchanged;
+  - 115 live examples and 5 pictures, with no page errors;
+  - pressing, the held lock, the folds, the water heater's menu, dark mode before and after the
+    script, no movement after a press at 1300 and 390 px;
+  - all 43 edit links point at tracked files.

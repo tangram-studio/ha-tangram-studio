@@ -161,7 +161,8 @@ try {
         );
         entities[id] = { ...rest, attributes };
       }
-      // Each entity in each state it takes: as it is, as each variant sets it, and toggled.
+      // Each entity in each state it takes: as it is, as each variant sets it, toggled, and set
+      // by a press.
       const OPPOSITE = {
         on: "off",
         off: "on",
@@ -185,6 +186,10 @@ try {
           const other = OPPOSITE[one.state];
           if (other) seen.push({ ...one, state: other });
           seen.push({ ...one, state: "unavailable" }, { ...one, state: "unknown" });
+          // And every state a press can set it to: a climate's modes, a select's options.
+          for (const name of ["hvac_modes", "options"])
+            for (const state of one.attributes[name] ?? [])
+              if (typeof state === "string") seen.push({ ...one, state });
         }
         cases.push(...seen);
       }
