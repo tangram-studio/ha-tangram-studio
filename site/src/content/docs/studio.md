@@ -81,7 +81,10 @@ The right pane edits the selected part in four tabs, as Home Assistant's own car
 - **General**: what it shows: its entity, name, icon, picture, and what it holds (a button's
   slider, its text).
 - **Actions**: what a tap, a hold and a double tap do, on the part and on its icon.
-- **Conditions**: when the part is shown at all.
+- **Conditions**: when the part is shown at all, and options that change while conditions hold.
+  The conditions are edited in Home Assistant's own editor, as in a card's Visibility tab, except
+  where a parameter or the part's own entity is involved (see
+  [conditions](/ha-tangram-studio/components/common/#conditions)).
 - **Look**: how it looks: colours, layout, animation, sizes.
 
 **Component** at the top changes what kind of part it is. The link beside an option makes it a

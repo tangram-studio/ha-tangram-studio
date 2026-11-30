@@ -1,4 +1,10 @@
-import { WEEKDAYS, type Condition } from "../schema/conditions";
+import {
+  WEEKDAYS,
+  isServer,
+  type AnyCondition,
+  type Condition,
+  type ServerCondition,
+} from "../schema/conditions";
 import { availability, type Hass } from "./types";
 
 export interface ConditionContext {
@@ -11,6 +17,22 @@ export interface ConditionContext {
   width?(): number | undefined;
   /** Now; given in tests. */
   now?: Date;
+  /**
+   * What Home Assistant says of a condition in its automation format (`forServer` of it), or
+   * undefined while it has not said.
+   */
+  server?(condition: ServerCondition): boolean | undefined;
+}
+
+/**
+ * A condition as it is sent to Home Assistant: `entity` (the visibility format's word) becomes
+ * `entity_id`, and a state condition without either is about the part's own entity.
+ */
+export function forServer(condition: ServerCondition, entity: string | undefined): ServerCondition {
+  const { entity: own, ...rest } = condition;
+  if (rest.entity_id !== undefined) return rest;
+  const id = own ?? (["state", "numeric_state"].includes(rest.condition) ? entity : undefined);
+  return id === undefined ? rest : { ...rest, entity_id: id };
 }
 
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
@@ -114,7 +136,9 @@ function inLocation(condition: Extract<Condition, { condition: "location" }>, ha
   return inZones.some((z) => zones.includes(String(z)));
 }
 
-export function holds(condition: Condition, context: ConditionContext): boolean {
+export function holds(any: AnyCondition, context: ConditionContext): boolean {
+  if (isServer(any)) return context.server?.(forServer(any, context.entity)) === true;
+  const condition = any as Condition;
   const { hass } = context;
   switch (condition.condition) {
     case "and":
@@ -171,22 +195,30 @@ export function holds(condition: Condition, context: ConditionContext): boolean 
   }
 }
 
-/** Every template, screen query and width a condition needs. */
-export function needs(conditions: Condition[]): {
+/** Every template, screen query, width and condition for Home Assistant that conditions need. */
+export function needs(conditions: AnyCondition[]): {
   templates: string[];
   screens: string[];
   /** The width conditions, whose answers change as the card is resized. */
   widths: { above?: number | undefined; below?: number | undefined }[];
   /** A time condition: how often to look again, in milliseconds, or 0 for never. */
   clock: number;
+  /** Conditions Home Assistant checks, as written (before `forServer`). */
+  servers: ServerCondition[];
 } {
   const found = {
     templates: [] as string[],
     screens: [] as string[],
     widths: [] as { above?: number | undefined; below?: number | undefined }[],
     clock: 0,
+    servers: [] as ServerCondition[],
   };
-  const visit = (condition: Condition): void => {
+  const visit = (any: AnyCondition): void => {
+    if (isServer(any)) {
+      found.servers.push(any);
+      return;
+    }
+    const condition = any as Condition;
     if ("conditions" in condition) condition.conditions.forEach(visit);
     else if (condition.condition === "template") found.templates.push(condition.template);
     else if (condition.condition === "screen") found.screens.push(condition.media_query);

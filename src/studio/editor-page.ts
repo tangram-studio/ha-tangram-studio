@@ -1613,8 +1613,8 @@ ${lines.map((line) =>
         <h3>Entity states</h3>
         <p class="dim">
           Show any entity as unavailable, unknown, missing, with a long name, or in a state you make
-          up. Only this preview sees them. Templates are worked out by Home Assistant, from the real
-          states.
+          up. Only this preview sees them. Templates, and conditions in Home Assistant's own format,
+          are worked out by Home Assistant, from the real states.
         </p>
         <tgs-states-panel
           .hass=${this.hass}

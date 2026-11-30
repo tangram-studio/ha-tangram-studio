@@ -93,8 +93,32 @@ Used by `visibility`, `when` and a tangram's conditions. A list means all of the
 | `width` | the card is wider than `above` and/or narrower than `below` (pixels): its own width, not the screen's, so a half-width card and a full one differ on the same screen |
 | `time` | it is `after` and/or `before` a time, on one of `weekdays` |
 | `location` | the person of the user looking is in one of `locations` (`home`, `not_home`, a zone's name), in one of the zones in `target`, or `away` |
-| `template` | the template renders true |
+| `template` | the `template` renders true; it can read the component's entity as `entity` |
 | `and`, `or`, `not` | of the `conditions` it holds |
+
+These are checked in the browser. Without `entity`, `state`, `numeric_state` and `available` are
+about the component's own entity.
+
+**Home Assistant's conditions.** Any condition in Home Assistant's own format, the one its
+automations and its dashboards' Visibility tab use, works too, and Home Assistant checks it
+itself: `state` and `numeric_state` with `entity_id` (and `for`, how long it has been so),
+`template` with `value_template`, `sun`, `zone`, `device`, `time` with `weekday`, and the
+conditions integrations add. A `state` or `numeric_state` among them without `entity_id` is about
+the component's own entity. A mistake in one is shown on the card as Home Assistant reports it.
+
+```yaml
+visibility:
+  - condition: state
+    entity_id: binary_sensor.front_door
+    state: "on"
+    for: { minutes: 5 }
+  - condition: sun
+    after: sunset
+```
+
+The editors use Home Assistant's own conditions editor wherever it can say what is meant. This
+library's editor stays for a value a parameter gives, a condition about the component's own entity,
+and a template that reads `entity`; the button under each list switches between the two.
 
 ### Values that change with the state
 

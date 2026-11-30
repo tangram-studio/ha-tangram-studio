@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-// The conditions of Home Assistant's own `visibility`, plus `available` and `template`.
+// The conditions of Home Assistant's own `visibility`, plus `available`, `width` and `template`,
+// checked here. And any condition in Home Assistant's automation format (`entity_id`,
+// `value_template`, `for`, `sun`, `zone`...), as its visibility editor writes them: Home Assistant
+// checks those itself (`subscribe_condition`), and says what is wrong with one.
 
 const text = z.union([z.string(), z.array(z.string())]);
 const bound = z.union([z.number(), z.string()]);
@@ -55,9 +58,43 @@ export type Condition =
       match_mode?: "any_zone" | "active_zone" | undefined;
       away?: boolean | undefined;
     }
-  | { condition: "and" | "or" | "not"; conditions: Condition[] };
+  | { condition: "and" | "or" | "not"; conditions: AnyCondition[] };
 
-export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
+/** A condition in Home Assistant's automation format, checked by Home Assistant. */
+export interface ServerCondition {
+  condition: string;
+  [key: string]: unknown;
+}
+export type AnyCondition = Condition | ServerCondition;
+
+/** The kinds checked here. */
+const LOCAL_KINDS = new Set([
+  "state",
+  "numeric_state",
+  "available",
+  "user",
+  "screen",
+  "width",
+  "template",
+  "time",
+  "location",
+  "and",
+  "or",
+  "not",
+]);
+/** Keys only Home Assistant's automation format has. */
+const SERVER_KEYS = ["entity_id", "value_template", "for", "match", "weekday", "alias", "enabled"];
+
+/** A condition Home Assistant checks: a kind not checked here, or one in its automation format. */
+export const isServer = (value: unknown): value is ServerCondition => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const kind = (value as { condition?: unknown }).condition;
+  if (typeof kind !== "string" || kind === "") return false;
+  if (kind === "and" || kind === "or" || kind === "not") return false;
+  return !LOCAL_KINDS.has(kind) || SERVER_KEYS.some((key) => key in value);
+};
+
+const localSchema: z.ZodType<Condition> = z.lazy(() =>
   z.discriminatedUnion("condition", [
     z
       .strictObject({
@@ -131,6 +168,17 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
       conditions: z.array(conditionSchema),
     }),
   ]),
+);
+
+export const conditionSchema: z.ZodType<AnyCondition> = z.lazy(() =>
+  z.unknown().transform((value, context) => {
+    if (isServer(value)) return value;
+    const parsed = localSchema.safeParse(value);
+    if (parsed.success) return parsed.data;
+    for (const issue of parsed.error.issues)
+      context.addIssue({ code: "custom", message: issue.message, path: issue.path });
+    return z.NEVER;
+  }),
 );
 
 /** All of these must hold. */

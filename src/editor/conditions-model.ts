@@ -1,7 +1,7 @@
 import { menusOf } from "../schema/menus";
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
-import { conditionSchema, type Condition } from "../schema/conditions";
+import { conditionSchema, isServer, type Condition } from "../schema/conditions";
 import { issues } from "../schema/components";
 import { hasReference, paramOf } from "../studio/draft";
 import { fieldValue, type OptionGroup } from "./component-form";
@@ -154,11 +154,18 @@ export function problemOf(condition: unknown): string | undefined {
   return parsed.success ? undefined : issues(parsed.error).join("; ");
 }
 
-/** Whether it can be told without asking Home Assistant to render a template. */
+/** Whether it can be told without asking Home Assistant to render a template or check it. */
 export const knowable = (condition: unknown): condition is Condition =>
   problemOf(condition) === undefined &&
   !hasReference(condition) &&
-  !JSON.stringify(condition).includes('"condition":"template"');
+  !JSON.stringify(condition).includes('"condition":"template"') &&
+  !hasServer(condition);
+
+const hasServer = (condition: unknown): boolean =>
+  isServer(condition) ||
+  (isNode(condition) &&
+    Array.isArray(condition.conditions) &&
+    condition.conditions.some(hasServer));
 
 /** Text as a number where it is one, and not while it is still being typed, such as `1.`. */
 export function bound(text: unknown): unknown {

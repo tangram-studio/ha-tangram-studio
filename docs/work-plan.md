@@ -240,8 +240,11 @@ Found and fixed on the way:
   presets), now hides itself unless the entity is offline. My call; easy to reverse.
 Gaps, not fixed (see the entry after S6 for the ones since fixed):
 - Param lists wait on Ido (PRD 13), so the device group takes its devices through a slot. (Built in S7.)
-- In a variant, "relative time" reads "now" and templates do not see made-up states.
+- In a variant, "relative time" reads "now" and templates do not see made-up states. (Fixed after
+  S6: a made-up state takes `last_changed`; templates still cannot, by design, and the preview says
+  which made-up entities a template reads.)
 - The colour light's White and Colour sub-buttons show their gradients while the light is off.
+  (Fixed after S6.)
 - Whether these cards ship with the library is Ido's call (section 5).
 
 **S5, 2026-11-28, on the dev instance only.**
@@ -462,7 +465,7 @@ listed in Credits.
   - Checked: each one is the same as its screenshot in light mode and follows dark mode; no page
     errors; a crawl of the built site found 61 pages and no broken link.
 
-**S18, second round of review, 2026-11-30 (not committed yet).** From Ido's review of the docs.
+**S18, second round of review, 2026-11-30.** From Ido's review of the docs.
 Still open, and left open by Ido's decision: whether `step`, `show_value: always` and `relative`
 become defaults, and the plan for the trial on the real Home Assistant.
 - **Installing:** the site points at the Marketplace. Trying a build in another instance moved to
@@ -495,3 +498,34 @@ become defaults, and the plan for the trial on the real Home Assistant.
   - dark mode before the script loads;
   - no movement after a press;
   - a crawl of the built site found 61 pages and no broken link.
+
+**S16, conditions, 2026-11-30.** Ido chose to use Home Assistant's own editors
+(A), in two layers.
+- **Measured in Home Assistant 2026.11.2:**
+  - Its Visibility editor (`ha-card-conditions-editor`) writes conditions in its automation
+    format, with `entity_id`, `for`, `value_template`, `sun`, `zone` and `device`.
+  - Its dashboards check the older card kinds in the browser and the rest through the websocket
+    command `subscribe_condition`, which any user may call and which says again whenever the answer
+    changes.
+- **Layer 1, the format and checking it:**
+  - A condition in that format is passed through, and Home Assistant checks it, with one
+    subscription per different condition on the page (`src/components/server-conditions.ts`).
+  - This library's own kinds are still checked in the browser, and its schema keeps its messages.
+  - Without `entity_id`, a `state` or `numeric_state` is about the part's own entity.
+  - In the Studio, the preview names made-up entities such a condition reads.
+  - Checked on the dev instance:
+    - each kind holds or not as it should, including `for` and a mistyped kind, which shows Home
+      Assistant's error;
+    - one subscription for two identical conditions;
+    - the answer follows the light when it is toggled (and back);
+    - the subscription ends with the card.
+- **Layer 2, the editor:**
+  - Home Assistant's editor is loaded through its conditional card's editor
+    (`src/editor/ha-conditions.ts`), with its dashboards' words.
+  - It is used in the Studio and the dashboard editors wherever it can say what is meant.
+  - This library's editor stays for a parameter's value, the part's own entity, and a template
+    reading `entity`; a button switches between them.
+  - Our `template` conditions are given to it as `value_template`.
+  - Checked in the Studio (adding a sun condition writes it into the draft), with a parameter (our
+    editor, with the reason), and in the dashboard card editor's "change options while".
+- **Left in S16:** card features, templates (its template editor), and a card's size in a section.

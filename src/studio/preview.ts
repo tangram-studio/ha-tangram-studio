@@ -93,7 +93,8 @@ export class StudioPreview extends LitElement {
 
   override render() {
     const errors = this.result && !this.result.ok ? this.result.errors : [];
-    // Templates are worked out by Home Assistant, which never sees the states made up here.
+    // Templates and Home Assistant's conditions are worked out by Home Assistant, which never sees
+    // the states made up here.
     const real = this.good ? templatesOnMocks(this.good, this.mocks ?? {}) : [];
     return html`${
       this.good
@@ -120,8 +121,8 @@ export class StudioPreview extends LitElement {
     ${
       real.length
         ? html`<p class="real">
-            Templates show the real ${real.join(", ")}: Home Assistant works them out, and it does
-            not see made-up states.
+            Templates and Home Assistant's conditions read the real ${real.join(", ")}: Home
+            Assistant works them out, and it does not see made-up states.
           </p>`
         : nothing
     }`;

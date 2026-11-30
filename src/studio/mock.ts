@@ -2,6 +2,8 @@
 // handed a `hass` whose `states` include them, and actions on them are recorded and played on the
 // made-up state instead of reaching Home Assistant.
 import type { Hass, HassEntity } from "../ha/types";
+import { forServer } from "../ha/conditions";
+import { isServer } from "../schema/conditions";
 
 /** What differs from the real entity. `missing` means the entity is not there at all. */
 export interface Mock {
@@ -326,9 +328,10 @@ export function statesOf(mocks: Mocks, real: Hass["states"]): Record<string, Moc
 }
 
 /**
- * The made-up entities that templates in a configuration read, which Home Assistant works out
- * with the real states: a template naming one, or one that reads `entity` in a part whose own
- * entity is made up.
+ * The made-up entities that templates and conditions in Home Assistant's format read in a
+ * configuration, which Home Assistant works out with the real states: a template naming one, or
+ * one that reads `entity` in a part whose own entity is made up; a condition naming one, or one
+ * about the part's own entity when that is made up.
  */
 export function templatesOnMocks(config: unknown, mocks: Mocks): string[] {
   const ids = Object.keys(mocks);
@@ -341,9 +344,14 @@ export function templatesOnMocks(config: unknown, mocks: Mocks): string[] {
     }
     if (!value || typeof value !== "object") return;
     const node = value as Record<string, unknown>;
-    const entity = typeof node.entity === "string" ? node.entity : own;
+    if (isServer(node)) {
+      const named = forServer(node, own).entity_id;
+      for (const id of [named].flat())
+        if (typeof id === "string" && Object.hasOwn(mocks, id)) found.add(id);
+    }
+    const entity = typeof node.entity === "string" && !isServer(node) ? node.entity : own;
     for (const [key, child] of Object.entries(node)) {
-      if (key === "template" && typeof child === "string") {
+      if ((key === "template" || key === "value_template") && typeof child === "string") {
         for (const id of ids) if (child.includes(id)) found.add(id);
         if (entity && Object.hasOwn(mocks, entity) && /\bentity\b/.test(child)) found.add(entity);
       } else visit(child, entity);

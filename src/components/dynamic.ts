@@ -1,5 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import { holds, needs, truthy, type ConditionContext } from "../ha/conditions";
+import { forServer, holds, needs, truthy, type ConditionContext } from "../ha/conditions";
 import { isMap, mapValue } from "../ha/maps";
 import type { Hass } from "../ha/types";
 import {
@@ -12,7 +12,8 @@ import {
   type Node,
 } from "../schema/check";
 import type { When } from "../schema/components";
-import type { Condition } from "../schema/conditions";
+import type { AnyCondition } from "../schema/conditions";
+import { ServerConditions } from "./server-conditions";
 import { TemplateSubscriptions } from "./templates";
 
 export interface Now {
@@ -22,8 +23,8 @@ export interface Now {
   problems: string[];
 }
 
-const listOf = (value: unknown): Condition[] =>
-  (value === undefined ? [] : [value].flat()) as Condition[];
+const listOf = (value: unknown): AnyCondition[] =>
+  (value === undefined ? [] : [value].flat()) as AnyCondition[];
 
 /** Where templates stand in a component's own options. */
 function templatesIn(config: Node): string[] {
@@ -40,6 +41,7 @@ function templatesIn(config: Node): string[] {
 /** A component's options as they are at this moment: conditions applied, templates filled in. */
 export class Dynamics implements ReactiveController {
   private readonly templates: TemplateSubscriptions;
+  private readonly servers: ServerConditions;
   private readonly screens = new Map<string, MediaQueryList>();
   private readonly changed: () => void;
   private clock: ReturnType<typeof setTimeout> | undefined;
@@ -54,6 +56,7 @@ export class Dynamics implements ReactiveController {
   constructor(host: ReactiveControllerHost) {
     this.host = host;
     this.templates = new TemplateSubscriptions(host);
+    this.servers = new ServerConditions(host);
     this.changed = () => host.requestUpdate();
     host.addController(this);
   }
@@ -102,12 +105,19 @@ export class Dynamics implements ReactiveController {
       const id = read(base.entity.template);
       entity = typeof id === "string" ? id : undefined;
     } else entity = base.entity as string | undefined;
+    const servers = wanted.servers.map((condition) => forServer(condition, entity));
+    this.servers.sync(hass, servers);
+    for (const condition of servers) {
+      const error = this.servers.error(condition);
+      if (error !== undefined) note(`Condition error: ${error}`);
+    }
     const context: ConditionContext = {
       hass,
       entity,
       template: read,
       screen: (query) => this.matches(query),
       width: () => this.width,
+      server: (condition) => this.servers.result(condition),
     };
 
     let config: Node = base;
