@@ -16,7 +16,9 @@ and is kept in
 [`src/live/snapshot.json`](https://github.com/tangram-studio/ha-tangram-studio/blob/main/src/live/snapshot.json):
 
 - **Home Assistant's frontend**: its default theme's colours and sizes, the styles of its card and
-  icon elements, and the way it names states and shows values. Copyright the Home Assistant
+  icon elements, the way it names states and shows values, and, for the few examples that need
+  Home Assistant itself, the cards as it drew them (in
+  [`src/live/frozen/`](https://github.com/tangram-studio/ha-tangram-studio/tree/main/src/live/frozen)). Copyright the Home Assistant
   authors, under the [Apache License 2.0](/ha-tangram-studio/licences/Apache-2.0.txt)
   ([home-assistant/frontend](https://github.com/home-assistant/frontend)).
 - **Material Design Icons**: the icons, as Home Assistant draws them. By

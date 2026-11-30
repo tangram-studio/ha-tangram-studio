@@ -4,7 +4,8 @@
 // (dev/live-snapshot.mjs): its theme, the states of the entities the examples use, icons and the
 // text of states. Every entity is made up, as in the Studio, so pressing a part plays on the page.
 // A variant that needs Home Assistant itself (its card features, one of its cards, templates) is
-// left as the picture the element holds.
+// shown as Home Assistant drew it once (`frozen`, written by dev/live-snapshot.mjs), without
+// presses; failing that, as the picture the element holds.
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import type { Hass, HassEntity } from "../ha/types";
 import { DARK } from "../studio/dark-palette";
@@ -148,9 +149,11 @@ export class TangramLive extends LitElement {
     variant: {},
     tangrams: {},
     held: {},
+    frozen: {},
     dark: { type: Boolean, reflect: true },
     live: { type: Boolean, reflect: true },
     shown: { state: true },
+    drawn: { state: true },
     settled: { state: true },
     told: { state: true },
   };
@@ -158,10 +161,14 @@ export class TangramLive extends LitElement {
   declare variant: string | null;
   declare tangrams: string;
   declare held: string | null;
+  /** Where the variant as Home Assistant drew it is, for a variant that needs Home Assistant. */
+  declare frozen: string | null;
   declare dark: boolean;
   /** Drawn live; otherwise the picture inside is shown. */
   declare live: boolean;
   declare shown: Shown | undefined;
+  /** The variant as Home Assistant drew it, when it cannot be drawn here. */
+  declare drawn: string | undefined;
   /** Known to be drawn live or not; until then the picture keeps its place unseen. */
   declare settled: boolean;
   /** What the last press would have done. */
@@ -176,6 +183,7 @@ export class TangramLive extends LitElement {
     super();
     this.variant = null;
     this.held = null;
+    this.frozen = null;
     this.dark = false;
     this.live = false;
     this.settled = false;
@@ -250,7 +258,13 @@ export class TangramLive extends LitElement {
       const shown = shownFor(all, this.tangram, this.variant, states);
       if (!shown) return;
       const resolved = resolveInstance(shown.instance, all);
-      if (!resolved.ok || needsHomeAssistant(resolved.config)) return;
+      if (!resolved.ok || needsHomeAssistant(resolved.config)) {
+        if (this.frozen) {
+          const response = await fetch(this.frozen);
+          if (response.ok) this.drawn = await response.text();
+        }
+        return;
+      }
       this.all = all;
       this.config = resolved.config;
       this.hass = hassWith(all);
@@ -306,8 +320,23 @@ export class TangramLive extends LitElement {
     return howTo(this.config, now);
   }
 
+  protected override updated(): void {
+    // Home Assistant's elements, renamed so that nothing takes them over, with their shadow roots.
+    const frozen = this.renderRoot.querySelector<HTMLElement>(".frozen");
+    if (frozen && this.drawn !== undefined && frozen.dataset.drawn !== "yes") {
+      frozen.setHTMLUnsafe(this.drawn);
+      frozen.dataset.drawn = "yes";
+    }
+  }
+
   override render() {
     const { shown } = this;
+    if (!shown && this.drawn !== undefined)
+      return html`<div class="frame" inert><div class="frozen"></div></div>
+        <p class="how">
+          Drawn by Home Assistant: this one needs Home Assistant itself (a template, or one of its
+          cards or card features), so it takes no presses here.
+        </p>`;
     return html`${
       shown
         ? html`<div class="frame" ?inert=${this.held !== null}>
