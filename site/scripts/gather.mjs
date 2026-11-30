@@ -9,10 +9,11 @@
 //   the tangrams it draws from are written to `public/live/tangrams.json`.
 // What it writes is git-ignored: `src/content/docs/{components,theming.md,examples}`,
 // `public/screens/` and `public/live/tangrams.json`.
-import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse, stringify } from "yaml";
+import { fileOf, needsHomeAssistant } from "../../dev/frozen.mjs";
 
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
@@ -250,17 +251,21 @@ function pressedParams(node, out = new Set()) {
   return out;
 }
 
-/** Whether the tangram can be drawn live; a variant that needs Home Assistant cannot be pressed. */
-const needsHomeAssistant = (node) =>
-  typeof node === "string"
-    ? /\{\{|\{%/.test(node)
-    : Array.isArray(node)
-      ? node.some(needsHomeAssistant)
-      : node !== null && typeof node === "object"
-        ? node.type === "ha_card" ||
-          (Array.isArray(node.features) && node.features.length > 0) ||
-          Object.values(node).some(needsHomeAssistant)
-        : false;
+/**
+ * The variant as Home Assistant drew it (src/live/frozen/, by dev/live-snapshot.mjs), published
+ * beside the live examples; its address, or undefined when there is none.
+ */
+async function frozenOf(id, variant) {
+  const file = join(id, fileOf(variant));
+  try {
+    await access(join(ROOT, "src/live/frozen", file));
+    await mkdir(join(SITE, "public/live/frozen", id), { recursive: true });
+    await copyFile(join(ROOT, "src/live/frozen", file), join(SITE, "public/live/frozen", file));
+    return `${BASE}/live/frozen/${id}/${encodeURIComponent(fileOf(variant))}`;
+  } catch {
+    return undefined;
+  }
+}
 
 async function examples() {
   const out = join(DOCS, "examples");
@@ -310,6 +315,7 @@ async function examples() {
           variant: name,
           also,
           held: heldIn(variant),
+          frozen: await frozenOf(id, name),
         });
       } catch {
         // A variant without a picture is listed without one.
@@ -338,8 +344,8 @@ async function examples() {
       page +=
         "Each variant is drawn live where it can be without Home Assistant: press it to try it. " +
         "Its entities are made up, so nothing reaches a house. A variant that needs Home Assistant " +
-        "itself shows its picture from the screenshot check.\n\n";
-      for (const { name, png, about, variant, also = [], held } of pictures) {
+        "itself is shown as Home Assistant drew it, and takes no presses.\n\n";
+      for (const { name, png, about, variant, also = [], held, frozen } of pictures) {
         page += `### ${name}\n\n${about ? `${about}\n\n` : ""}`;
         if (also.length)
           page += `Press it to see ${list(also.map((one) => `“${one}”`))} as well.\n\n`;
@@ -350,7 +356,7 @@ async function examples() {
         const picture = `<img src="${BASE}/screens/${id}/${png}" alt="${attr(`${id}, ${name}`)}" />`;
         page +=
           `<tangram-live tangram="${attr(id)}"${variant === undefined ? "" : ` variant="${attr(variant)}"`}` +
-          `${held ? ` held="${attr(held)}"` : ""} tangrams="${BASE}/live/tangrams.json">${picture}</tangram-live>\n\n`;
+          `${held ? ` held="${attr(held)}"` : ""}${frozen ? ` frozen="${attr(frozen)}"` : ""} tangrams="${BASE}/live/tangrams.json">${picture}</tangram-live>\n\n`;
         // In a <div>, so that Markdown takes it as a block of HTML and not as a paragraph.
         page = page.replace(/(<tangram-live[^\n]*<\/tangram-live>)\n\n$/, "<div>$1</div>\n\n");
       }
@@ -383,7 +389,7 @@ async function examples() {
     "The tangrams the development instance uses, each variant drawn live with the library's own " +
     "code: press one to try it. Its entities are made up, so nothing reaches a house. A variant " +
     "that needs Home Assistant itself (a template, one of Home Assistant's cards or card " +
-    "features) shows its picture from the screenshot check instead. They are worked examples, not " +
+    "features) is shown as Home Assistant drew it instead, without presses. They are worked examples, not " +
     "part of the library: which ready-made tangrams will ship is still to be decided. What the " +
     `live examples use from others is listed in [Credits](${BASE}/credits/).\n\n`;
   index += "| Tangram | Level | What it is |\n|---|---|---|\n";

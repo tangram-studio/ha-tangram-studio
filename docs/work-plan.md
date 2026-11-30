@@ -451,3 +451,13 @@ listed in Credits.
   - pressing, the held lock, the folds, the water heater's menu, dark mode before and after the
     script, no movement after a press at 1300 and 390 px;
   - all 43 edit links point at tracked files.
+- **Drawn by Home Assistant:** the 5 variants that need Home Assistant itself (`appliance`, a
+  template; `room`, one of its cards) are no longer pictures.
+  - `dev/live-snapshot.mjs` writes them as the dev instance's Studio draws them, as HTML in
+    `src/live/frozen/`, using `dev/frozen.mjs`.
+  - The HTML keeps their shadow roots and styles. Home Assistant's elements are renamed, so that
+    the site's own stand-ins do not take them over.
+  - The site shows them without presses, and says why under each. Being HTML, they follow dark
+    mode, which a picture could not.
+  - Checked: each one is the same as its screenshot in light mode and follows dark mode; no page
+    errors; a crawl of the built site found 61 pages and no broken link.

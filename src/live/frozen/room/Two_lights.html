@@ -1,0 +1,752 @@
+<frozen-tgs-studio-preview quiet=""><template shadowrootmode="open"><style>:host { box-sizing: border-box; color: var(--primary-text-color); font-family: var(--ha-font-family-body, Roboto, sans-serif); font-size: 14px; --tgs-link-color: color-mix(in srgb, var(--primary-color) 70%, var(--primary-text-color)); }
+* { box-sizing: border-box; }
+h2 { margin: 0px; font-size: 16px; font-weight: 500; }
+h3, h2.small { margin: 16px 0px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--secondary-text-color); }
+p { margin: 4px 0px; line-height: 1.4; }
+.dim { color: var(--secondary-text-color); }
+button, select, input { font: inherit; color: inherit; height: 36px; padding: 0px 12px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--card-background-color); min-width: 0px; }
+button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+button:hover:not(:disabled), select:hover { background: color-mix(in srgb, var(--primary-text-color) 7%, var(--card-background-color)); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
+button.primary:hover:not(:disabled) { background: color-mix(in srgb, #000 12%, var(--primary-color)); }
+button.danger { color: var(--error-color); }
+button.icon { width: 32px; height: 32px; padding: 0px; border-color: transparent; background: none; }
+button.icon frozen-ha-icon { --mdc-icon-size: 18px; }
+button[aria-pressed="true"] { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); color: var(--secondary-text-color); white-space: nowrap; }
+.note { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--info-color, #039be5) 12%, transparent); overflow-wrap: anywhere; }
+.note.warning { background: color-mix(in srgb, var(--warning-color) 16%, transparent); }
+.note.error { background: color-mix(in srgb, var(--error-color) 14%, transparent); }
+.note ul { margin: 4px 0px; padding-left: 20px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.grow { flex: 1 1 0%; min-width: 0px; }
+a { color: var(--tgs-link-color); }</style><style>:host { display: block; }
+.note { margin-top: 8px; }
+.real { color: var(--secondary-text-color); font-size: 12px; }</style><frozen-tgs-frame editing="" dir="ltr"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+frozen-ha-card { border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px)); border-color: var(
+          --tangram-border-color,
+          var(--ha-card-border-color, var(--divider-color))
+        ); background: var(
+          --tangram-background,
+          var(--ha-card-background, var(--card-background-color))
+        ); position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0px, 1fr); height: 100%; overflow: hidden; }
+.plain { padding: 8px; }</style><frozen-tgs-section><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0px, 1fr)); grid-auto-rows: auto; gap: var(--ha-section-grid-row-gap, 8px) var(--ha-section-grid-column-gap, 8px); }
+tgs-popup.shown, tgs-footer.shown { margin-top: var(--ha-section-grid-row-gap, 8px); }
+.problems { font-size: 12px; color: var(--error-color); }</style><div class="grid">
+        <frozen-tgs-frame style="grid-column: span 12"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+frozen-ha-card { border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px)); border-color: var(
+          --tangram-border-color,
+          var(--ha-card-border-color, var(--divider-color))
+        ); background: var(
+          --tangram-background,
+          var(--ha-card-background, var(--card-background-color))
+        ); position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0px, 1fr); height: 100%; overflow: hidden; }
+.plain { padding: 8px; }</style><frozen-tgs-ha-card><frozen-hui-heading-card><template shadowrootmode="open"><style>.scroll-fade-start, .scroll-fade-end { --scroll-fade-direction: to right; --scroll-fade-start: 0px; --scroll-fade-end: 0px; mask-image: linear-gradient(var(--scroll-fade-direction), transparent 0%, black var(--scroll-fade-start), black calc(100% - var(--scroll-fade-end)), transparent 100%); }
+.scroll-fade-start:dir(rtl), .scroll-fade-end:dir(rtl) { --scroll-fade-direction: to left; }
+.scroll-fade-start { --scroll-fade-start: var(--ha-space-4); }
+.scroll-fade-end { --scroll-fade-end: var(--ha-space-4); }
+frozen-ha-card { background: none; backdrop-filter: none; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; box-shadow: none; padding: 0px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-height: 24px; }
+[role="button"] { cursor: pointer; }
+ha-icon-next { transition: transform 0.18s ease-in-out; display: inline-block; }
+.container { padding: 0 var(--ha-space-1); justify-content: space-between; align-items: center; gap: var(--ha-space-2); flex-flow: row; display: flex; overflow: visible; }
+.content:hover ha-icon-next { transform: translateX(calc(4px * var(--scale-direction))); }
+.container .content { flex: 0 1 max-content; min-width: 0px; }
+.container .content:not(:only-child) { flex: 1 0 var(--ha-heading-card-title-min-width,150px); min-width: 0px; max-width: max-content; }
+.content { align-items: center; gap: var(--ha-space-2); color: var(--ha-heading-card-title-color,var(--primary-text-color)); font-size: var(--ha-heading-card-title-font-size,var(--ha-font-size-l)); font-weight: var(--ha-heading-card-title-font-weight,var(--ha-font-weight-normal)); line-height: var(--ha-heading-card-title-line-height,var(--ha-line-height-normal)); letter-spacing: 0.1px; --mdc-icon-size: 18px; flex-direction: row; display: flex; }
+.content frozen-ha-icon, .content ha-icon-next { flex: 0 0 auto; display: flex; }
+.content .heading { font-style: normal; font-size: inherit; font-weight: inherit; line-height: inherit; white-space: nowrap; text-overflow: ellipsis; flex-shrink: 1; min-width: 0px; margin: 0px; overflow: hidden; }
+.content.subtitle { color: var(--ha-heading-card-subtitle-color,var(--secondary-text-color)); font-size: var(--ha-heading-card-subtitle-font-size,var(--ha-font-size-m)); font-weight: var(--ha-heading-card-subtitle-font-weight,var(--ha-font-weight-medium)); line-height: var(--ha-heading-card-subtitle-line-height,var(--ha-line-height-condensed)); }
+.badges { scrollbar-color: var(--scrollbar-thumb-color) transparent; scrollbar-width: none; flex: 0 1 auto; min-width: 0px; max-width: 100%; display: flex; position: relative; overflow: auto; }
+.badges.draggable:is(.scroll-fade-start, .scroll-fade-end) { cursor: grab; }
+.badges-row { justify-content: flex-start; align-items: center; gap: var(--ha-space-2); flex-flow: row; margin: 0px; display: flex; }
+.badges-row > * { min-width: fit-content; }
+.badges.dragging { cursor: grabbing; pointer-events: none; }</style> <frozen-ha-card><template shadowrootmode="open"><style>:host { background: var(--ha-card-background,var(--card-background-color,white)); backdrop-filter: var(--ha-card-backdrop-filter,none); box-shadow: var(--ha-card-box-shadow,none); box-sizing: border-box; border-radius: var(--ha-card-border-radius,var(--ha-border-radius-lg)); border-width: var(--ha-card-border-width,1px); border-style: solid; border-color: var(--ha-card-border-color,var(--divider-color,#e0e0e0)); color: var(--primary-text-color); transition: 0.3s ease-out; display: block; position: relative; }
+:host([raised]) { box-shadow: var(--ha-card-box-shadow,0px 2px 1px -1px #0003, 0px 1px 1px 0px #00000024, 0px 1px 3px 0px #0000001f); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; }
+.card-header, :host ::slotted(.card-header) { color: var(--ha-card-header-color,var(--primary-text-color)); font-family: var(--ha-card-header-font-family,inherit); font-size: var(--ha-card-header-font-size,var(--ha-font-size-2xl)); letter-spacing: -0.012em; line-height: var(--ha-line-height-condensed); padding: var(--ha-space-5) var(--ha-space-4) var(--ha-space-6); font-weight: var(--ha-font-weight-normal); margin-block: 0px; display: block; }
+:host ::slotted(.card-content:not(:nth-child(1 of .card-content, .card-header))), slot:not(:first-child)::slotted(.card-content) { margin-top: calc(var(--ha-space-2) * -1); padding-top: 0px; }
+:host ::slotted(.card-content) { padding: var(--ha-space-4); }
+:host ::slotted(.card-actions) { border-top: 1px solid var(--divider-color,#e8e8e8); padding: var(--ha-space-2); }</style>  <slot></slot> </template> <div class="container"> <div class="content title"> <frozen-ha-icon><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M12.5 7C12.5 5.89 13.39 5 14.5 5H18C19.1 5 20 5.9 20 7V9.16C18.84 9.57 18 10.67 18 11.97V14H12.5V7M6 11.96V14H11.5V7C11.5 5.89 10.61 5 9.5 5H6C4.9 5 4 5.9 4 7V9.15C5.16 9.56 6 10.67 6 11.96M20.66 10.03C19.68 10.19 19 11.12 19 12.12V15H5V12C5 10.9 4.11 10 3 10S1 10.9 1 12V17C1 18.1 1.9 19 3 19V21H5V19H19V21H21V19C22.1 19 23 18.1 23 17V12C23 10.79 21.91 9.82 20.66 10.03Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon> <h2 class="heading">Living room</h2>  </div>  </div> </frozen-ha-card> </template></frozen-hui-heading-card></frozen-tgs-ha-card></template></frozen-tgs-frame><frozen-tgs-frame style="grid-column: span 12"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+frozen-ha-card { border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px)); border-color: var(
+          --tangram-border-color,
+          var(--ha-card-border-color, var(--divider-color))
+        ); background: var(
+          --tangram-background,
+          var(--ha-card-background, var(--card-background-color))
+        ); position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0px, 1fr); height: 100%; overflow: hidden; }
+.plain { padding: 8px; }</style><frozen-ha-card style=""><template shadowrootmode="open"><style>:host { background: var(--ha-card-background,var(--card-background-color,white)); backdrop-filter: var(--ha-card-backdrop-filter,none); box-shadow: var(--ha-card-box-shadow,none); box-sizing: border-box; border-radius: var(--ha-card-border-radius,var(--ha-border-radius-lg)); border-width: var(--ha-card-border-width,1px); border-style: solid; border-color: var(--ha-card-border-color,var(--divider-color,#e0e0e0)); color: var(--primary-text-color); transition: 0.3s ease-out; display: block; position: relative; }
+:host([raised]) { box-shadow: var(--ha-card-box-shadow,0px 2px 1px -1px #0003, 0px 1px 1px 0px #00000024, 0px 1px 3px 0px #0000001f); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; }
+.card-header, :host ::slotted(.card-header) { color: var(--ha-card-header-color,var(--primary-text-color)); font-family: var(--ha-card-header-font-family,inherit); font-size: var(--ha-card-header-font-size,var(--ha-font-size-2xl)); letter-spacing: -0.012em; line-height: var(--ha-line-height-condensed); padding: var(--ha-space-5) var(--ha-space-4) var(--ha-space-6); font-weight: var(--ha-font-weight-normal); margin-block: 0px; display: block; }
+:host ::slotted(.card-content:not(:nth-child(1 of .card-content, .card-header))), slot:not(:first-child)::slotted(.card-content) { margin-top: calc(var(--ha-space-2) * -1); padding-top: 0px; }
+:host ::slotted(.card-content) { padding: var(--ha-space-4); }
+:host ::slotted(.card-actions) { border-top: 1px solid var(--divider-color,#e8e8e8); padding: var(--ha-space-2); }</style>  <slot></slot> </template>
+      <frozen-tgs-button><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+:host { container-type: inline-size; }
+@container (max-width: 270px) {
+  .row.steps { flex-wrap: wrap; }
+  .row.steps > .text { min-width: calc(100% - 60px); }
+  .row.steps > frozen-tgs-stepper { flex: 1 1 0%; justify-content: space-between; }
+}
+.card { position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--tangram-gap, 8px); box-sizing: border-box; height: 100%; min-height: var(--tangram-min-height, 56px); padding: var(--tangram-padding, 8px); border-radius: var(--tgs-radius); overflow: hidden; }
+.off .icon, .off .text { opacity: var(--tgs-off-opacity); }
+.subtitle.pulse { animation: 1.4s ease-in-out 0s infinite normal none running tgs-text-pulse; }
+.subtitle.blink { animation: 1s steps(1) 0s infinite normal none running tgs-text-blink; }
+@keyframes tgs-text-pulse { 
+  50% { opacity: 0.35; }
+}
+@keyframes tgs-text-blink { 
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subtitle.pulse, .subtitle.blink { animation: auto ease 0s 1 normal none running none; }
+}
+.disabled frozen-tgs-sub-button, .disabled frozen-tgs-stepper, .disabled .arrow { opacity: var(--tgs-off-opacity); }
+.disabled .icon, .disabled frozen-tgs-sub-button, .disabled .tint { filter: grayscale(1); }
+.surface, .tint, .card > frozen-tgs-slider { position: absolute; inset: 0px; border-radius: inherit; }
+.tint { opacity: var(--tangram-tint-opacity, 30%); }
+.surface { touch-action: manipulation; }
+.surface[role="button"] { cursor: pointer; }
+:focus-visible { outline-offset: -2px; }
+.row { display: flex; align-items: center; gap: var(--tangram-content-gap, 10px); min-width: 0px; pointer-events: none; }
+.vertical .row { flex-direction: column; text-align: center; }
+.row, .bottom { position: relative; }
+.icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; --tgs-icon-size: var(--tangram-icon-size, 24px); width: calc(var(--tgs-icon-size) + 16px); height: calc(var(--tgs-icon-size) + 16px); border-radius: var(--tangram-icon-radius, 50%); background: var(--tangram-icon-background, var(--tgs-surface)); --tgs-badge-at: -12px; }
+.icon.own { padding: 0px; border: 0px; color: inherit; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+.value { flex: 0 0 auto; font-size: var(--tangram-value-size, 13px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.arrow { flex: 0 0 auto; --mdc-icon-size: 20px; }
+.row > frozen-tgs-stepper, .center > frozen-tgs-stepper { flex: 0 0 auto; pointer-events: auto; }
+.center { position: relative; display: flex; justify-content: center; pointer-events: none; }
+.problems { position: relative; font-size: 12px; color: var(--error-color); overflow-wrap: anywhere; }
+.text { flex: 1 1 0px; min-width: 0px; max-width: 100%; line-height: 1.3; }
+.vertical .text { flex: 0 0 auto; }
+.icon-only .row { justify-content: center; }
+.icon-only .text, .value.centre { position: absolute; inset: 0px; z-index: 2; display: grid; place-items: center; font-size: 16px; pointer-events: none; }
+.icon-only .value { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; min-width: 0px; }
+.stack > .hidden { visibility: hidden; }
+.stack > .value { align-self: center; line-height: 1; }
+.title { font-size: var(--tangram-title-size, 14px); font-weight: 500; color: var(--tangram-title-color, inherit); }
+.subtitle { font-size: var(--tangram-subtitle-size, 12px); color: var(--tangram-subtitle-color, var(--secondary-text-color)); }
+.subs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0px; }
+.row .subs { flex: 0 1 auto; max-width: 60%; }
+.subs.rows { display: grid; grid-template-rows: repeat(var(--tgs-sub-rows), auto); grid-auto-flow: column; align-items: center; }
+.subs > * { pointer-events: auto; }
+.vertical .bottom { justify-content: center; }
+.bottom > .wide { flex: 1 1 110px; }
+.bottom { justify-content: flex-start; pointer-events: none; }
+tgs-features { position: relative; }
+tgs-features.inline { flex: 1 1 0px; max-width: 50%; }</style><div class="card horizontal  ">
+      
+      <div class="surface" role="button" tabindex="0" aria-label="Lamp"></div>
+      <frozen-tgs-slider><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; position: relative; overflow: hidden; border-radius: var(--tgs-radius); }
+.track { position: absolute; inset: 0px; border-radius: inherit; cursor: pointer; touch-action: pan-y; user-select: none; }
+.track.vertical { touch-action: pan-x; }
+.track[aria-disabled="true"] { cursor: default; }
+:focus-visible { outline-offset: -2px; }
+.fill, .gradient { position: absolute; inset: 0px; opacity: var(--tangram-slider-opacity, 35%); }
+.fill { transition: clip-path 180ms ease-out; }
+.thumb { position: absolute; box-sizing: border-box; border-radius: 3px; background: var(--tangram-slider-handle-color, var(--primary-text-color)); box-shadow: 0 0 0 1px var(--card-background-color); pointer-events: none; }
+.dragging .fill { transition: none; }
+.value { position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); padding: 2px 6px; border-radius: 8px; background: var(--tangram-value-background, var(--card-background-color)); font-size: 12px; font-weight: 600; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .fill { transition: none; }
+}</style><div role="slider" tabindex="0" class="track  " aria-label="Lamp" aria-orientation="horizontal" aria-valuemin="5" aria-valuemax="100" aria-valuenow="39" aria-valuetext="39%" aria-readonly="false" aria-disabled="false">
+      <div class="fill" style="clip-path:inset(0 64.21% 0 0);background:var(--tangram-slider-color, var(--state-light-on-color, var(--state-light-active-color, var(--state-active-color, var(--primary-color)))));"></div>
+      
+    </div></template></frozen-tgs-slider>
+      
+      <div class="row ">
+        <button class="icon own" aria-label="Lamp">
+      <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { position: relative; display: inline-flex; --mdc-icon-size: var(--tgs-icon-size, 24px); width: var(--tgs-icon-size, 24px); height: var(--tgs-icon-size, 24px); align-items: center; justify-content: center; line-height: 0; }
+frozen-ha-icon, frozen-ha-state-icon { display: flex; }
+.spin { animation: 1.6s linear 0s infinite normal none running tgs-spin; }
+.pulse { animation: 1.4s ease-in-out 0s infinite normal none running tgs-pulse; }
+.blink { animation: 1s steps(1) 0s infinite normal none running tgs-blink; }
+.shake { animation: 0.9s ease-in-out 0s infinite normal none running tgs-shake; }
+@keyframes tgs-spin { 
+  100% { transform: rotate(1turn); }
+}
+@keyframes tgs-pulse { 
+  50% { opacity: 0.35; }
+}
+@keyframes tgs-blink { 
+  50% { opacity: 0; }
+}
+@keyframes tgs-shake { 
+  0%, 60%, 100% { transform: rotate(0deg); }
+  15%, 45% { transform: rotate(-12deg); }
+  30% { transform: rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin, .pulse, .blink, .shake { animation: auto ease 0s 1 normal none running none; }
+}
+.badge { position: absolute; top: var(--tgs-badge-at, -6px); inset-inline-end: var(--tgs-badge-at, -6px); display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; min-width: var(--tangram-icon-badge-size, 16px); height: var(--tangram-icon-badge-size, 16px); padding: 0px 3px; border-radius: calc(var(--tangram-icon-badge-size, 16px) / 2); justify-content: center; color: var(--text-primary-color, #fff); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 1px var(--card-background-color, #fff); --mdc-icon-size: 12px; }
+.badge frozen-ha-icon { display: flex; }
+img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-state-icon aria-hidden="true" class="" style="color:var(--state-light-on-color, var(--state-light-active-color, var(--state-active-color, var(--primary-color))));"><template shadowrootmode="open"><frozen-ha-icon><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon></template></frozen-ha-state-icon></template></frozen-tgs-icon>
+    </button>
+        
+        <div class="text">
+          <div class="stack">
+      <div class=""><frozen-tgs-line class="title"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: var(--tgs-wrap, nowrap); color: inherit; }
+.track { display: inline-block; }
+:host([scrolling]) { text-overflow: clip; }
+:host([scrolling]) .track { animation: tgs-scroll var(--tgs-scroll-time) ease-in-out infinite; }
+@keyframes tgs-scroll { 
+  0%, 15% { transform: translateX(0px); }
+  50%, 65% { transform: translateX(var(--tgs-shift)); }
+  100% { transform: translateX(0px); }
+}</style><span title="Lamp"><bdi>Lamp</bdi></span></template></frozen-tgs-line></div>
+      
+    </div>
+          <div class="stack">
+      <div class=""><frozen-tgs-line class="subtitle "><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: var(--tgs-wrap, nowrap); color: inherit; }
+.track { display: inline-block; }
+:host([scrolling]) { text-overflow: clip; }
+:host([scrolling]) .track { animation: tgs-scroll var(--tgs-scroll-time) ease-in-out infinite; }
+@keyframes tgs-scroll { 
+  0%, 15% { transform: translateX(0px); }
+  50%, 65% { transform: translateX(var(--tgs-shift)); }
+  100% { transform: translateX(0px); }
+}</style><span title="On"><bdi>On</bdi></span></template></frozen-tgs-line></div>
+      
+    </div>
+        </div>
+        <span class="value"><bdi>39%</bdi></span>
+        
+        
+        
+        
+      </div>
+      
+      
+      
+      
+      
+    </div></template></frozen-tgs-button>
+    </frozen-ha-card></template></frozen-tgs-frame><frozen-tgs-frame style="grid-column: span 12"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+frozen-ha-card { border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px)); border-color: var(
+          --tangram-border-color,
+          var(--ha-card-border-color, var(--divider-color))
+        ); background: var(
+          --tangram-background,
+          var(--ha-card-background, var(--card-background-color))
+        ); position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0px, 1fr); height: 100%; overflow: hidden; }
+.plain { padding: 8px; }</style><frozen-ha-card style=""><template shadowrootmode="open"><style>:host { background: var(--ha-card-background,var(--card-background-color,white)); backdrop-filter: var(--ha-card-backdrop-filter,none); box-shadow: var(--ha-card-box-shadow,none); box-sizing: border-box; border-radius: var(--ha-card-border-radius,var(--ha-border-radius-lg)); border-width: var(--ha-card-border-width,1px); border-style: solid; border-color: var(--ha-card-border-color,var(--divider-color,#e0e0e0)); color: var(--primary-text-color); transition: 0.3s ease-out; display: block; position: relative; }
+:host([raised]) { box-shadow: var(--ha-card-box-shadow,0px 2px 1px -1px #0003, 0px 1px 1px 0px #00000024, 0px 1px 3px 0px #0000001f); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; }
+.card-header, :host ::slotted(.card-header) { color: var(--ha-card-header-color,var(--primary-text-color)); font-family: var(--ha-card-header-font-family,inherit); font-size: var(--ha-card-header-font-size,var(--ha-font-size-2xl)); letter-spacing: -0.012em; line-height: var(--ha-line-height-condensed); padding: var(--ha-space-5) var(--ha-space-4) var(--ha-space-6); font-weight: var(--ha-font-weight-normal); margin-block: 0px; display: block; }
+:host ::slotted(.card-content:not(:nth-child(1 of .card-content, .card-header))), slot:not(:first-child)::slotted(.card-content) { margin-top: calc(var(--ha-space-2) * -1); padding-top: 0px; }
+:host ::slotted(.card-content) { padding: var(--ha-space-4); }
+:host ::slotted(.card-actions) { border-top: 1px solid var(--divider-color,#e8e8e8); padding: var(--ha-space-2); }</style>  <slot></slot> </template>
+      <frozen-tgs-button><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+:host { container-type: inline-size; }
+@container (max-width: 270px) {
+  .row.steps { flex-wrap: wrap; }
+  .row.steps > .text { min-width: calc(100% - 60px); }
+  .row.steps > frozen-tgs-stepper { flex: 1 1 0%; justify-content: space-between; }
+}
+.card { position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--tangram-gap, 8px); box-sizing: border-box; height: 100%; min-height: var(--tangram-min-height, 56px); padding: var(--tangram-padding, 8px); border-radius: var(--tgs-radius); overflow: hidden; }
+.off .icon, .off .text { opacity: var(--tgs-off-opacity); }
+.subtitle.pulse { animation: 1.4s ease-in-out 0s infinite normal none running tgs-text-pulse; }
+.subtitle.blink { animation: 1s steps(1) 0s infinite normal none running tgs-text-blink; }
+@keyframes tgs-text-pulse { 
+  50% { opacity: 0.35; }
+}
+@keyframes tgs-text-blink { 
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subtitle.pulse, .subtitle.blink { animation: auto ease 0s 1 normal none running none; }
+}
+.disabled frozen-tgs-sub-button, .disabled frozen-tgs-stepper, .disabled .arrow { opacity: var(--tgs-off-opacity); }
+.disabled .icon, .disabled frozen-tgs-sub-button, .disabled .tint { filter: grayscale(1); }
+.surface, .tint, .card > frozen-tgs-slider { position: absolute; inset: 0px; border-radius: inherit; }
+.tint { opacity: var(--tangram-tint-opacity, 30%); }
+.surface { touch-action: manipulation; }
+.surface[role="button"] { cursor: pointer; }
+:focus-visible { outline-offset: -2px; }
+.row { display: flex; align-items: center; gap: var(--tangram-content-gap, 10px); min-width: 0px; pointer-events: none; }
+.vertical .row { flex-direction: column; text-align: center; }
+.row, .bottom { position: relative; }
+.icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; --tgs-icon-size: var(--tangram-icon-size, 24px); width: calc(var(--tgs-icon-size) + 16px); height: calc(var(--tgs-icon-size) + 16px); border-radius: var(--tangram-icon-radius, 50%); background: var(--tangram-icon-background, var(--tgs-surface)); --tgs-badge-at: -12px; }
+.icon.own { padding: 0px; border: 0px; color: inherit; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+.value { flex: 0 0 auto; font-size: var(--tangram-value-size, 13px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.arrow { flex: 0 0 auto; --mdc-icon-size: 20px; }
+.row > frozen-tgs-stepper, .center > frozen-tgs-stepper { flex: 0 0 auto; pointer-events: auto; }
+.center { position: relative; display: flex; justify-content: center; pointer-events: none; }
+.problems { position: relative; font-size: 12px; color: var(--error-color); overflow-wrap: anywhere; }
+.text { flex: 1 1 0px; min-width: 0px; max-width: 100%; line-height: 1.3; }
+.vertical .text { flex: 0 0 auto; }
+.icon-only .row { justify-content: center; }
+.icon-only .text, .value.centre { position: absolute; inset: 0px; z-index: 2; display: grid; place-items: center; font-size: 16px; pointer-events: none; }
+.icon-only .value { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; min-width: 0px; }
+.stack > .hidden { visibility: hidden; }
+.stack > .value { align-self: center; line-height: 1; }
+.title { font-size: var(--tangram-title-size, 14px); font-weight: 500; color: var(--tangram-title-color, inherit); }
+.subtitle { font-size: var(--tangram-subtitle-size, 12px); color: var(--tangram-subtitle-color, var(--secondary-text-color)); }
+.subs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0px; }
+.row .subs { flex: 0 1 auto; max-width: 60%; }
+.subs.rows { display: grid; grid-template-rows: repeat(var(--tgs-sub-rows), auto); grid-auto-flow: column; align-items: center; }
+.subs > * { pointer-events: auto; }
+.vertical .bottom { justify-content: center; }
+.bottom > .wide { flex: 1 1 110px; }
+.bottom { justify-content: flex-start; pointer-events: none; }
+tgs-features { position: relative; }
+tgs-features.inline { flex: 1 1 0px; max-width: 50%; }</style><div class="card horizontal  ">
+      
+      <div class="surface" role="button" tabindex="0" aria-label="Ceiling"></div>
+      <frozen-tgs-slider><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; position: relative; overflow: hidden; border-radius: var(--tgs-radius); }
+.track { position: absolute; inset: 0px; border-radius: inherit; cursor: pointer; touch-action: pan-y; user-select: none; }
+.track.vertical { touch-action: pan-x; }
+.track[aria-disabled="true"] { cursor: default; }
+:focus-visible { outline-offset: -2px; }
+.fill, .gradient { position: absolute; inset: 0px; opacity: var(--tangram-slider-opacity, 35%); }
+.fill { transition: clip-path 180ms ease-out; }
+.thumb { position: absolute; box-sizing: border-box; border-radius: 3px; background: var(--tangram-slider-handle-color, var(--primary-text-color)); box-shadow: 0 0 0 1px var(--card-background-color); pointer-events: none; }
+.dragging .fill { transition: none; }
+.value { position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); padding: 2px 6px; border-radius: 8px; background: var(--tangram-value-background, var(--card-background-color)); font-size: 12px; font-weight: 600; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .fill { transition: none; }
+}</style><div role="slider" tabindex="0" class="track  " aria-label="Ceiling" aria-orientation="horizontal" aria-valuemin="5" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0%" aria-readonly="false" aria-disabled="false">
+      <div class="fill" style="clip-path:inset(0 100.00% 0 0);background:var(--tangram-slider-color, var(--state-light-off-color, var(--state-light-inactive-color, var(--state-inactive-color, var(--disabled-color)))));"></div>
+      
+    </div></template></frozen-tgs-slider>
+      
+      <div class="row ">
+        <button class="icon own" aria-label="Ceiling">
+      <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { position: relative; display: inline-flex; --mdc-icon-size: var(--tgs-icon-size, 24px); width: var(--tgs-icon-size, 24px); height: var(--tgs-icon-size, 24px); align-items: center; justify-content: center; line-height: 0; }
+frozen-ha-icon, frozen-ha-state-icon { display: flex; }
+.spin { animation: 1.6s linear 0s infinite normal none running tgs-spin; }
+.pulse { animation: 1.4s ease-in-out 0s infinite normal none running tgs-pulse; }
+.blink { animation: 1s steps(1) 0s infinite normal none running tgs-blink; }
+.shake { animation: 0.9s ease-in-out 0s infinite normal none running tgs-shake; }
+@keyframes tgs-spin { 
+  100% { transform: rotate(1turn); }
+}
+@keyframes tgs-pulse { 
+  50% { opacity: 0.35; }
+}
+@keyframes tgs-blink { 
+  50% { opacity: 0; }
+}
+@keyframes tgs-shake { 
+  0%, 60%, 100% { transform: rotate(0deg); }
+  15%, 45% { transform: rotate(-12deg); }
+  30% { transform: rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin, .pulse, .blink, .shake { animation: auto ease 0s 1 normal none running none; }
+}
+.badge { position: absolute; top: var(--tgs-badge-at, -6px); inset-inline-end: var(--tgs-badge-at, -6px); display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; min-width: var(--tangram-icon-badge-size, 16px); height: var(--tangram-icon-badge-size, 16px); padding: 0px 3px; border-radius: calc(var(--tangram-icon-badge-size, 16px) / 2); justify-content: center; color: var(--text-primary-color, #fff); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 1px var(--card-background-color, #fff); --mdc-icon-size: 12px; }
+.badge frozen-ha-icon { display: flex; }
+img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-state-icon aria-hidden="true" class="" style="color:var(--state-light-off-color, var(--state-light-inactive-color, var(--state-inactive-color, var(--disabled-color))));"><template shadowrootmode="open"><frozen-ha-icon><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M12,2C9.76,2 7.78,3.05 6.5,4.68L16.31,14.5C17.94,13.21 19,11.24 19,9A7,7 0 0,0 12,2M3.28,4L2,5.27L5.04,8.3C5,8.53 5,8.76 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H14.73L18.73,22L20,20.72L3.28,4M9,20V21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon></template></frozen-ha-state-icon></template></frozen-tgs-icon>
+    </button>
+        
+        <div class="text">
+          <div class="stack">
+      <div class=""><frozen-tgs-line class="title"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: var(--tgs-wrap, nowrap); color: inherit; }
+.track { display: inline-block; }
+:host([scrolling]) { text-overflow: clip; }
+:host([scrolling]) .track { animation: tgs-scroll var(--tgs-scroll-time) ease-in-out infinite; }
+@keyframes tgs-scroll { 
+  0%, 15% { transform: translateX(0px); }
+  50%, 65% { transform: translateX(var(--tgs-shift)); }
+  100% { transform: translateX(0px); }
+}</style><span title="Ceiling"><bdi>Ceiling</bdi></span></template></frozen-tgs-line></div>
+      
+    </div>
+          <div class="stack">
+      <div class=""><frozen-tgs-line class="subtitle "><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: var(--tgs-wrap, nowrap); color: inherit; }
+.track { display: inline-block; }
+:host([scrolling]) { text-overflow: clip; }
+:host([scrolling]) .track { animation: tgs-scroll var(--tgs-scroll-time) ease-in-out infinite; }
+@keyframes tgs-scroll { 
+  0%, 15% { transform: translateX(0px); }
+  50%, 65% { transform: translateX(var(--tgs-shift)); }
+  100% { transform: translateX(0px); }
+}</style><span title="Off"><bdi>Off</bdi></span></template></frozen-tgs-line></div>
+      
+    </div>
+        </div>
+        <span class="value"><bdi>0%</bdi></span>
+        
+        
+        
+        
+      </div>
+      
+      
+      
+      
+      
+    </div></template></frozen-tgs-button>
+    </frozen-ha-card></template></frozen-tgs-frame><frozen-tgs-frame style="grid-column: span 12"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+frozen-ha-card { border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px)); border-color: var(
+          --tangram-border-color,
+          var(--ha-card-border-color, var(--divider-color))
+        ); background: var(
+          --tangram-background,
+          var(--ha-card-background, var(--card-background-color))
+        ); position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0px, 1fr); height: 100%; overflow: hidden; }
+.plain { padding: 8px; }</style><frozen-ha-card style=""><template shadowrootmode="open"><style>:host { background: var(--ha-card-background,var(--card-background-color,white)); backdrop-filter: var(--ha-card-backdrop-filter,none); box-shadow: var(--ha-card-box-shadow,none); box-sizing: border-box; border-radius: var(--ha-card-border-radius,var(--ha-border-radius-lg)); border-width: var(--ha-card-border-width,1px); border-style: solid; border-color: var(--ha-card-border-color,var(--divider-color,#e0e0e0)); color: var(--primary-text-color); transition: 0.3s ease-out; display: block; position: relative; }
+:host([raised]) { box-shadow: var(--ha-card-box-shadow,0px 2px 1px -1px #0003, 0px 1px 1px 0px #00000024, 0px 1px 3px 0px #0000001f); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; }
+.card-header, :host ::slotted(.card-header) { color: var(--ha-card-header-color,var(--primary-text-color)); font-family: var(--ha-card-header-font-family,inherit); font-size: var(--ha-card-header-font-size,var(--ha-font-size-2xl)); letter-spacing: -0.012em; line-height: var(--ha-line-height-condensed); padding: var(--ha-space-5) var(--ha-space-4) var(--ha-space-6); font-weight: var(--ha-font-weight-normal); margin-block: 0px; display: block; }
+:host ::slotted(.card-content:not(:nth-child(1 of .card-content, .card-header))), slot:not(:first-child)::slotted(.card-content) { margin-top: calc(var(--ha-space-2) * -1); padding-top: 0px; }
+:host ::slotted(.card-content) { padding: var(--ha-space-4); }
+:host ::slotted(.card-actions) { border-top: 1px solid var(--divider-color,#e8e8e8); padding: var(--ha-space-2); }</style>  <slot></slot> </template>
+      <frozen-tgs-button><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+:host { container-type: inline-size; }
+@container (max-width: 270px) {
+  .row.steps { flex-wrap: wrap; }
+  .row.steps > .text { min-width: calc(100% - 60px); }
+  .row.steps > frozen-tgs-stepper { flex: 1 1 0%; justify-content: space-between; }
+}
+.card { position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--tangram-gap, 8px); box-sizing: border-box; height: 100%; min-height: var(--tangram-min-height, 56px); padding: var(--tangram-padding, 8px); border-radius: var(--tgs-radius); overflow: hidden; }
+.off .icon, .off .text { opacity: var(--tgs-off-opacity); }
+.subtitle.pulse { animation: 1.4s ease-in-out 0s infinite normal none running tgs-text-pulse; }
+.subtitle.blink { animation: 1s steps(1) 0s infinite normal none running tgs-text-blink; }
+@keyframes tgs-text-pulse { 
+  50% { opacity: 0.35; }
+}
+@keyframes tgs-text-blink { 
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subtitle.pulse, .subtitle.blink { animation: auto ease 0s 1 normal none running none; }
+}
+.disabled frozen-tgs-sub-button, .disabled frozen-tgs-stepper, .disabled .arrow { opacity: var(--tgs-off-opacity); }
+.disabled .icon, .disabled frozen-tgs-sub-button, .disabled .tint { filter: grayscale(1); }
+.surface, .tint, .card > frozen-tgs-slider { position: absolute; inset: 0px; border-radius: inherit; }
+.tint { opacity: var(--tangram-tint-opacity, 30%); }
+.surface { touch-action: manipulation; }
+.surface[role="button"] { cursor: pointer; }
+:focus-visible { outline-offset: -2px; }
+.row { display: flex; align-items: center; gap: var(--tangram-content-gap, 10px); min-width: 0px; pointer-events: none; }
+.vertical .row { flex-direction: column; text-align: center; }
+.row, .bottom { position: relative; }
+.icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; --tgs-icon-size: var(--tangram-icon-size, 24px); width: calc(var(--tgs-icon-size) + 16px); height: calc(var(--tgs-icon-size) + 16px); border-radius: var(--tangram-icon-radius, 50%); background: var(--tangram-icon-background, var(--tgs-surface)); --tgs-badge-at: -12px; }
+.icon.own { padding: 0px; border: 0px; color: inherit; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+.value { flex: 0 0 auto; font-size: var(--tangram-value-size, 13px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.arrow { flex: 0 0 auto; --mdc-icon-size: 20px; }
+.row > frozen-tgs-stepper, .center > frozen-tgs-stepper { flex: 0 0 auto; pointer-events: auto; }
+.center { position: relative; display: flex; justify-content: center; pointer-events: none; }
+.problems { position: relative; font-size: 12px; color: var(--error-color); overflow-wrap: anywhere; }
+.text { flex: 1 1 0px; min-width: 0px; max-width: 100%; line-height: 1.3; }
+.vertical .text { flex: 0 0 auto; }
+.icon-only .row { justify-content: center; }
+.icon-only .text, .value.centre { position: absolute; inset: 0px; z-index: 2; display: grid; place-items: center; font-size: 16px; pointer-events: none; }
+.icon-only .value { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; min-width: 0px; }
+.stack > .hidden { visibility: hidden; }
+.stack > .value { align-self: center; line-height: 1; }
+.title { font-size: var(--tangram-title-size, 14px); font-weight: 500; color: var(--tangram-title-color, inherit); }
+.subtitle { font-size: var(--tangram-subtitle-size, 12px); color: var(--tangram-subtitle-color, var(--secondary-text-color)); }
+.subs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0px; }
+.row .subs { flex: 0 1 auto; max-width: 60%; }
+.subs.rows { display: grid; grid-template-rows: repeat(var(--tgs-sub-rows), auto); grid-auto-flow: column; align-items: center; }
+.subs > * { pointer-events: auto; }
+.vertical .bottom { justify-content: center; }
+.bottom > .wide { flex: 1 1 110px; }
+.bottom { justify-content: flex-start; pointer-events: none; }
+tgs-features { position: relative; }
+tgs-features.inline { flex: 1 1 0px; max-width: 50%; }</style><div class="card horizontal  ">
+      
+      <div class="surface" role="button" tabindex="0" aria-label="Thermostat"></div>
+      
+      
+      <div class="row steps">
+        <span class="icon"><frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { position: relative; display: inline-flex; --mdc-icon-size: var(--tgs-icon-size, 24px); width: var(--tgs-icon-size, 24px); height: var(--tgs-icon-size, 24px); align-items: center; justify-content: center; line-height: 0; }
+frozen-ha-icon, frozen-ha-state-icon { display: flex; }
+.spin { animation: 1.6s linear 0s infinite normal none running tgs-spin; }
+.pulse { animation: 1.4s ease-in-out 0s infinite normal none running tgs-pulse; }
+.blink { animation: 1s steps(1) 0s infinite normal none running tgs-blink; }
+.shake { animation: 0.9s ease-in-out 0s infinite normal none running tgs-shake; }
+@keyframes tgs-spin { 
+  100% { transform: rotate(1turn); }
+}
+@keyframes tgs-pulse { 
+  50% { opacity: 0.35; }
+}
+@keyframes tgs-blink { 
+  50% { opacity: 0; }
+}
+@keyframes tgs-shake { 
+  0%, 60%, 100% { transform: rotate(0deg); }
+  15%, 45% { transform: rotate(-12deg); }
+  30% { transform: rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin, .pulse, .blink, .shake { animation: auto ease 0s 1 normal none running none; }
+}
+.badge { position: absolute; top: var(--tgs-badge-at, -6px); inset-inline-end: var(--tgs-badge-at, -6px); display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; min-width: var(--tangram-icon-badge-size, 16px); height: var(--tangram-icon-badge-size, 16px); padding: 0px 3px; border-radius: calc(var(--tangram-icon-badge-size, 16px) / 2); justify-content: center; color: var(--text-primary-color, #fff); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 1px var(--card-background-color, #fff); --mdc-icon-size: 12px; }
+.badge frozen-ha-icon { display: flex; }
+img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-state-icon aria-hidden="true" class="" style="color:var(--state-climate-heat-color, var(--state-climate-active-color, var(--state-active-color, var(--primary-color))));"><template shadowrootmode="open"><frozen-ha-icon><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M16.95,16.95L14.83,14.83C15.55,14.1 16,13.1 16,12C16,11.26 15.79,10.57 15.43,10L17.6,7.81C18.5,9 19,10.43 19,12C19,13.93 18.22,15.68 16.95,16.95M12,5C13.57,5 15,5.5 16.19,6.4L14,8.56C13.43,8.21 12.74,8 12,8A4,4 0 0,0 8,12C8,13.1 8.45,14.1 9.17,14.83L7.05,16.95C5.78,15.68 5,13.93 5,12A7,7 0 0,1 12,5M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon></template></frozen-ha-state-icon></template></frozen-tgs-icon></span>
+        
+        <div class="text">
+          <div class="stack">
+      <div class=""><frozen-tgs-line class="title"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: var(--tgs-wrap, nowrap); color: inherit; }
+.track { display: inline-block; }
+:host([scrolling]) { text-overflow: clip; }
+:host([scrolling]) .track { animation: tgs-scroll var(--tgs-scroll-time) ease-in-out infinite; }
+@keyframes tgs-scroll { 
+  0%, 15% { transform: translateX(0px); }
+  50%, 65% { transform: translateX(var(--tgs-shift)); }
+  100% { transform: translateX(0px); }
+}</style><span title="Thermostat"><bdi>Thermostat</bdi></span></template></frozen-tgs-line></div>
+      
+    </div>
+          <div class="stack">
+      <div class=""><frozen-tgs-line class="subtitle "><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: var(--tgs-wrap, nowrap); color: inherit; }
+.track { display: inline-block; }
+:host([scrolling]) { text-overflow: clip; }
+:host([scrolling]) .track { animation: tgs-scroll var(--tgs-scroll-time) ease-in-out infinite; }
+@keyframes tgs-scroll { 
+  0%, 15% { transform: translateX(0px); }
+  50%, 65% { transform: translateX(var(--tgs-shift)); }
+  100% { transform: translateX(0px); }
+}</style><span title="19.5 °C"><bdi>19.5 °C</bdi></span></template></frozen-tgs-line></div>
+      
+    </div>
+        </div>
+        
+        <frozen-tgs-stepper><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: inline-flex; align-items: center; gap: 2px; border-radius: var(--tangram-sub-button-radius, 18px); background: var(--tangram-sub-button-background, var(--tgs-surface)); color: var(--tangram-sub-button-color, inherit); }
+button { display: inline-flex; align-items: center; justify-content: center; width: var(--tangram-sub-button-height, 36px); height: var(--tangram-sub-button-height, 36px); padding: 0px; border: 0px; border-radius: var(--tangram-sub-button-radius, 18px); background: none; color: inherit; cursor: pointer; touch-action: manipulation; --mdc-icon-size: var(--tangram-sub-button-icon-size, 18px); }
+button:disabled { opacity: 0.4; cursor: default; }
+output { min-width: 44px; font-size: var(--tangram-value-size, 13px); font-weight: 500; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }</style><button aria-label="Decrease Thermostat">
+        <frozen-ha-icon><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M19,13H5V11H19V13Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon>
+      </button>
+      <output aria-label="Thermostat"><bdi>21.0 °C</bdi></output>
+      <button aria-label="Increase Thermostat">
+        <frozen-ha-icon><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon>
+      </button></template></frozen-tgs-stepper>
+        
+        <div class="subs  " style="">
+      <frozen-tgs-sub-button class=""><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: inline-flex; min-width: 0px; position: relative; --tgs-radius: var(--tangram-sub-button-radius, 18px); }
+:host([fill]) { flex: 1 1 0px; }
+:host([fill]) button { flex: 1 1 0%; }
+frozen-tgs-slider { position: absolute; inset: 0px; }
+button.slides { flex: 1 1 0%; min-width: 110px; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; max-width: 100%; width: var(--tgs-sub-width, auto); height: var(--tgs-sub-height, var(--tangram-sub-button-height, 36px)); padding: 0px 8px; border: 0px; border-radius: var(--tangram-sub-button-radius, 18px); background: var(--tangram-sub-button-background, var(--tgs-surface)); color: var(--tangram-sub-button-color, inherit); font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-language-override: inherit; font-size: var(--tangram-sub-button-text-size, 13px); cursor: pointer; touch-action: manipulation; --tgs-icon-size: var(--tangram-sub-button-icon-size, 18px); }
+button.right { flex-direction: row-reverse; }
+button.top, button.bottom { flex-direction: column; gap: 2px; height: var(--tgs-sub-height, calc(var(--tangram-sub-button-height, 36px) + 16px)); padding: 4px 8px; }
+button.bottom { flex-direction: column-reverse; }
+button:disabled { cursor: default; }
+frozen-ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; }
+.problem { color: var(--error-color); }
+.off { opacity: var(--tgs-off-opacity); }</style><button class="  " style="background:color-mix(in srgb, var(--state-climate-heat-color, var(--state-climate-active-color, var(--state-active-color, var(--primary-color)))) var(--tangram-tint-opacity, 30%), transparent);" aria-label="Mode" title="Mode" aria-haspopup="menu">
+        <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { position: relative; display: inline-flex; --mdc-icon-size: var(--tgs-icon-size, 24px); width: var(--tgs-icon-size, 24px); height: var(--tgs-icon-size, 24px); align-items: center; justify-content: center; line-height: 0; }
+frozen-ha-icon, frozen-ha-state-icon { display: flex; }
+.spin { animation: 1.6s linear 0s infinite normal none running tgs-spin; }
+.pulse { animation: 1.4s ease-in-out 0s infinite normal none running tgs-pulse; }
+.blink { animation: 1s steps(1) 0s infinite normal none running tgs-blink; }
+.shake { animation: 0.9s ease-in-out 0s infinite normal none running tgs-shake; }
+@keyframes tgs-spin { 
+  100% { transform: rotate(1turn); }
+}
+@keyframes tgs-pulse { 
+  50% { opacity: 0.35; }
+}
+@keyframes tgs-blink { 
+  50% { opacity: 0; }
+}
+@keyframes tgs-shake { 
+  0%, 60%, 100% { transform: rotate(0deg); }
+  15%, 45% { transform: rotate(-12deg); }
+  30% { transform: rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin, .pulse, .blink, .shake { animation: auto ease 0s 1 normal none running none; }
+}
+.badge { position: absolute; top: var(--tgs-badge-at, -6px); inset-inline-end: var(--tgs-badge-at, -6px); display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; min-width: var(--tangram-icon-badge-size, 16px); height: var(--tangram-icon-badge-size, 16px); padding: 0px 3px; border-radius: calc(var(--tangram-icon-badge-size, 16px) / 2); justify-content: center; color: var(--text-primary-color, #fff); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 1px var(--card-background-color, #fff); --mdc-icon-size: 12px; }
+.badge frozen-ha-icon { display: flex; }
+img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-icon aria-hidden="true" class="" style="color:var(--state-climate-heat-color, var(--state-climate-active-color, var(--state-active-color, var(--primary-color))));"><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M16.95,16.95L14.83,14.83C15.55,14.1 16,13.1 16,12C16,11.26 15.79,10.57 15.43,10L17.6,7.81C18.5,9 19,10.43 19,12C19,13.93 18.22,15.68 16.95,16.95M12,5C13.57,5 15,5.5 16.19,6.4L14,8.56C13.43,8.21 12.74,8 12,8A4,4 0 0,0 8,12C8,13.1 8.45,14.1 9.17,14.83L7.05,16.95C5.78,15.68 5,13.93 5,12A7,7 0 0,1 12,5M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon></template></frozen-tgs-icon>
+        
+        
+      </button>
+      
+      <frozen-tgs-menu><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: contents; }
+[popover] { position: fixed; inset: auto; margin: 0px; box-sizing: border-box; min-width: 160px; max-width: min(320px, -16px + 100vw); max-height: min(400px, -16px + 100vh); padding: 6px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--tangram-menu-border-color, var(--divider-color)); border-radius: var(--tangram-menu-radius, 14px); background: var(--tangram-menu-background, var(--card-background-color, #fff)); color: var(--primary-text-color); box-shadow: rgba(0, 0, 0, 0.25) 0px 6px 24px; pointer-events: auto; text-align: start; }
+button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0px; border-radius: 10px; background: none; color: inherit; font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-language-override: inherit; font-size: 14px; text-align: start; cursor: pointer; --mdc-icon-size: 20px; }
+button:hover { background: var(--tgs-surface); }
+button:focus-visible { outline-offset: -2px; }
+button[aria-checked="true"] { background: var(
+          --tangram-menu-selected-color,
+          color-mix(in srgb, var(--primary-color) 18%, transparent)
+        ); font-weight: 600; }
+span { overflow-wrap: anywhere; }</style><div popover="auto" role="menu" aria-label="Mode">
+      <button role="menuitemradio" aria-checked="false">
+            <frozen-ha-icon aria-hidden="true"><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon>
+            <span>Off</span>
+          </button><button role="menuitemradio" aria-checked="true">
+            <frozen-ha-icon aria-hidden="true"><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon>
+            <span>Heat</span>
+          </button>
+    </div></template></frozen-tgs-menu></template></frozen-tgs-sub-button>
+    </div>
+        
+      </div>
+      
+      
+      
+      
+      
+    </div></template></frozen-tgs-button>
+    </frozen-ha-card></template></frozen-tgs-frame>
+      </div>
+      
+      
+      </template></frozen-tgs-section></template></frozen-tgs-frame>
+    
+    </template></frozen-tgs-studio-preview>

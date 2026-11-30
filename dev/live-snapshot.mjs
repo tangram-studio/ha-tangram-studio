@@ -7,6 +7,9 @@
 // - the SVG path of every `mdi:` icon the dev tangrams name;
 // - the styles of Home Assistant's <ha-card>, <ha-icon>, <ha-state-icon> and <ha-svg-icon>;
 // - the few settings the cards read (units, time zone, version).
+// And for each variant that needs Home Assistant itself (a template, one of its cards, card
+// features), the variant as the Studio draws it, as HTML, in src/live/frozen/TANGRAM/VARIANT.html:
+// the site shows it, without presses, where it cannot draw the variant itself (dev/frozen.mjs).
 // All of it comes from Home Assistant's frontend (Apache-2.0); the icons are Material Design Icons
 // (Pictogrammers, Apache-2.0).
 // Run against the dev instance after a Home Assistant upgrade, or after a dev tangram names an
@@ -14,11 +17,12 @@
 //   node dev/live-snapshot.mjs
 // It logs in as dev/screens.mjs does (dev/config/.dev-login) and needs a Chromium for
 // playwright-core (`CHROMIUM=/path/to/chrome` if it is not where playwright-core looks).
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
+import { fileOf, needsHomeAssistant, serialize } from "./frozen.mjs";
 
 const DEV = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(DEV);
@@ -301,6 +305,34 @@ try {
     { named: [...named], mocked: Object.fromEntries(states), iconNames: [...iconNames] },
   );
   await writeFile(OUT, `${JSON.stringify(snapshot, null, 1)}\n`);
+
+  // The variants that need Home Assistant, as its Studio draws them (reduced motion, as the
+  // screenshots are taken).
+  const frozen = join(ROOT, "src/live/frozen");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let drawn = 0;
+  for (const tangram of tangrams) {
+    const variants = Object.keys(tangram?.variants ?? {});
+    if (!variants.length || !needsHomeAssistant(tangram)) continue;
+    const dir = join(frozen, tangram.tangram);
+    for (const variant of variants) await rm(join(dir, fileOf(variant)), { force: true });
+    await mkdir(dir, { recursive: true });
+    await page.goto(`${BASE}/tangram-studio/${tangram.tangram}`);
+    await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
+    await page.locator('tgs-editor-page button[title="Show every variant at once"]').click();
+    const figures = page.locator("tgs-editor-page .side figure");
+    await figures.first().waitFor();
+    // Long enough for templates to come back and icons to load.
+    await page.waitForTimeout(2500);
+    for (let i = 0; i < (await figures.count()); i++) {
+      const figure = figures.nth(i);
+      const variant = (await figure.locator("figcaption button").textContent()).trim();
+      const html = await figure.locator("tgs-studio-preview").evaluate(serialize);
+      await writeFile(join(dir, fileOf(variant)), `${html}\n`);
+      drawn++;
+    }
+  }
+  console.log(`${frozen}: ${drawn} variants drawn by Home Assistant`);
   console.log(
     `${OUT}: Home Assistant ${snapshot.version}, ${Object.keys(snapshot.light).length} variables, ` +
       `${Object.keys(snapshot.entities).length} entities, ${Object.keys(snapshot.paths).length} paths, ${Object.keys(snapshot.named).length} named icons, ${Object.keys(snapshot.icons).length} state icons, ` +
