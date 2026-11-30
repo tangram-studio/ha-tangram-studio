@@ -35,6 +35,7 @@ import {
 import { iconButton } from "../studio/ui";
 import { FormElement } from "./form-element";
 import { LINE_SELECTOR, type Field } from "./forms";
+import { loadHaConditions, notForHa, toHa } from "./ha-conditions";
 import { toRows } from "./lines";
 
 export interface User {
@@ -60,17 +61,31 @@ class ConditionsEditor extends FormElement {
     single: { attribute: false },
     open: { state: true },
     users: { state: true },
+    ha: { state: true },
+    ours: { state: true },
   };
   /** The one condition is not in a list. */
   declare single: boolean | undefined;
   declare open: number | undefined;
   declare users: User[] | undefined;
+  /** Whether Home Assistant's own editor is there to use. */
+  declare ha: boolean | undefined;
+  /** This library's editor was asked for. */
+  declare ours: boolean | undefined;
   /** Conditions being edited as YAML. */
   private readonly raw = new Set<number>();
+  /** The last list given to Home Assistant's editor, so it is not handed a new one each time. */
+  private given: { json: string; list: unknown[] } | undefined;
 
   protected override reset(): void {
     this.open = undefined;
     this.raw.clear();
+    this.ours = undefined;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.ha === undefined) void loadHaConditions(this.hass).then((ok) => (this.ha = ok));
   }
 
   override render() {
@@ -78,6 +93,41 @@ class ConditionsEditor extends FormElement {
     const list = value === undefined ? [] : value;
     if (!Array.isArray(list)) return this.yaml(value, (next) => this.emit(next));
     const items = list as unknown[];
+    if (!this.ha || this.single) return this.own(items);
+    const why = notForHa(items);
+    if (why || this.ours) {
+      return html`${this.own(items)}
+        <div class="bar">
+          <span class="grow dim">
+            ${why ? `Home Assistant's editor is not used here: ${why}.` : nothing}
+          </span>
+          ${why ? nothing : html`<button @click=${() => (this.ours = false)}>Home Assistant's editor</button>`}
+        </div>`;
+    }
+    return html`<ha-card-conditions-editor
+        .hass=${this.hass}
+        .conditions=${this.forHa(items)}
+        @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+          event.stopPropagation();
+          this.emit(event.detail.value);
+        }}
+      ></ha-card-conditions-editor>
+      <div class="bar">
+        <span class="grow dim">
+          ${this.links ? "For a parameter, or the part's own entity:" : "For the part's own entity:"}
+        </span>
+        <button @click=${() => (this.ours = true)}>This library's editor</button>
+      </div>`;
+  }
+
+  private forHa(items: unknown[]): unknown[] {
+    const json = JSON.stringify(items);
+    if (this.given?.json !== json) this.given = { json, list: toHa(items) };
+    return this.given.list;
+  }
+
+  /** This library's own editor. */
+  private own(items: unknown[]) {
     return html`${items.map((item, index) => this.item(items, item, index))}
       <select
         class="wide"

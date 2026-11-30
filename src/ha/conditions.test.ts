@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Condition } from "../schema/conditions";
-import { conditionSchema } from "../schema/conditions";
-import { holds } from "./conditions";
+import { conditionSchema, isServer, type ServerCondition } from "../schema/conditions";
+import { forServer, holds, needs } from "./conditions";
 import type { Hass } from "./types";
 
 const entity = (id: string, state: string, attributes = {}) => ({
@@ -74,9 +74,73 @@ describe("conditions", () => {
   it.each([
     { condition: "state" },
     { condition: "numeric_state", entity: "sensor.t" },
-    { condition: "stat", state: "on" },
     { condition: "state", state: "on", entty: "a.b" },
+    { condition: "and", conditions: [{ condition: "state" }] },
   ])("rejects %j", (condition) => expect(conditionSchema.safeParse(condition).success).toBe(false));
+
+  it("keeps its own messages for a condition of its own", () => {
+    const parsed = conditionSchema.safeParse({ condition: "state", entity: "a.b" });
+    expect(parsed.error?.issues.map((issue) => issue.message)).toEqual([
+      "needs state or state_not",
+    ]);
+  });
+});
+
+describe("Home Assistant's automation format", () => {
+  it.each([
+    { condition: "state", entity_id: "light.a", state: "on", for: { minutes: 5 } },
+    { condition: "template", value_template: "{{ true }}" },
+    { condition: "sun", after: "sunset" },
+    { condition: "time", after: "08:00", weekday: ["mon"] },
+    // Integrations add kinds of their own; a mistyped kind is Home Assistant's to report.
+    { condition: "stat", state: "on" },
+  ])("passes %j to Home Assistant", (condition) => {
+    expect(isServer(condition)).toBe(true);
+    expect(conditionSchema.safeParse(condition).success).toBe(true);
+  });
+
+  it.each([
+    { condition: "state", entity: "light.a", state: "on" },
+    { condition: "template", template: "{{ true }}" },
+    { condition: "and", conditions: [{ condition: "sun", after: "sunset" }] },
+  ])("checks %j itself", (condition) => expect(isServer(condition)).toBe(false));
+
+  it("names the entity as Home Assistant does, the part's own when there is none", () => {
+    const own = { condition: "state", state: "on", for: "00:05:00" };
+    expect(forServer(own, "light.a")).toEqual({ ...own, entity_id: "light.a" });
+    expect(forServer({ ...own, entity: "light.b" }, "light.a")).toEqual({
+      ...own,
+      entity_id: "light.b",
+    });
+    const sun = { condition: "sun", after: "sunset" };
+    expect(forServer(sun, "light.a")).toEqual(sun);
+  });
+
+  it("holds as Home Assistant says, and not while it has not said", () => {
+    const sun: ServerCondition = { condition: "sun", after: "sunset" };
+    const asked: ServerCondition[] = [];
+    const context = (answer: boolean | undefined) => ({
+      hass,
+      template: () => undefined,
+      screen: () => false,
+      server: (condition: ServerCondition) => (asked.push(condition), answer),
+    });
+    expect(holds(sun, context(true))).toBe(true);
+    expect(holds(sun, context(false))).toBe(false);
+    expect(holds(sun, context(undefined))).toBe(false);
+    expect(holds({ condition: "not", conditions: [sun] }, context(false))).toBe(true);
+    expect(asked).toEqual([sun, sun, sun, sun]);
+  });
+
+  it("is listed by what the conditions need, inside groups too", () => {
+    const sun = { condition: "sun", after: "sunset" };
+    expect(
+      needs([
+        { condition: "screen", media_query: "(min-width: 1px)" },
+        { condition: "or", conditions: [sun] },
+      ]).servers,
+    ).toEqual([sun]);
+  });
 });
 
 describe("time", () => {

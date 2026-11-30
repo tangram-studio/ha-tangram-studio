@@ -226,6 +226,23 @@ describe("templatesOnMocks", () => {
     expect(templatesOnMocks(config, {})).toEqual([]);
     expect(templatesOnMocks({ entity: "light.a", name: "x" }, mocks)).toEqual([]);
   });
+
+  it("names made-up entities that Home Assistant's conditions read", async () => {
+    const { templatesOnMocks } = await import("./mock");
+    const mocks = { "light.a": { state: "on" }, "sensor.b": { state: "1" }, "switch.c": {} };
+    const named = (visibility: unknown[]) =>
+      templatesOnMocks({ type: "button", entity: "light.a", visibility }, mocks);
+    expect(named([{ condition: "state", entity_id: "switch.c", state: "on", for: 5 }])).toEqual([
+      "switch.c",
+    ]);
+    // About the part's own entity, made up here.
+    expect(named([{ condition: "state", state: "on", for: 5 }])).toEqual(["light.a"]);
+    expect(named([{ condition: "template", value_template: "{{ states('sensor.b') }}" }])).toEqual([
+      "sensor.b",
+    ]);
+    // Checked here, with the made-up states.
+    expect(named([{ condition: "state", entity: "switch.c", state: "on" }])).toEqual([]);
+  });
 });
 
 describe("last_changed in a made-up state", () => {
