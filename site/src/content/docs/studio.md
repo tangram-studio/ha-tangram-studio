@@ -1,63 +1,197 @@
 ---
 title: The Studio
-description: The panel in Home Assistant where tangrams are built, tried and shared.
+description: The panel in Home Assistant where tangrams are built, tried and shared, step by step.
 sidebar:
   order: 2
 ---
 
-**Tangram Studio** in Home Assistant's sidebar (for administrators) lists the tangrams in
-`config/tangram/`, with where each one is used. From there:
+The Studio is **Tangram Studio** in Home Assistant's sidebar, for administrators. It is where
+tangrams are made, tried against your own entities and made-up states, and shared. The words used
+here (tangram, part, parameter, slot, variant) are explained in
+[Getting started](/ha-tangram-studio/getting-started/#words-used-here).
 
-- **New tangram** starts one, from a kind of component (a button, a list, a section, a pop-up, a
-  footer...) or from a tangram you have.
-- **Import** reads a tangram someone shared, from pasted YAML or a file.
-- **Reload files** reads the folder again after its files were changed by hand.
+## The list of tangrams
+
+![The Studio's list of tangrams: a search box, New tangram, Import and Reload files, filters by level, and a card per tangram drawn as it looks](/ha-tangram-studio/studio/list.png)
+
+The Studio opens on every tangram it knows, each drawn as it looks, with the file it is in and how
+many places use it. Above them:
+
+- **Search** finds a tangram by its name, file or description; **All**, **Sections**, **Cards** and **Parts**
+  show one [level](/ha-tangram-studio/getting-started/#words-used-here) at a time.
+- **New tangram** starts one (below).
+- **Import** reads a tangram someone shared, from pasted YAML or a file (see [Sharing](#sharing)).
+- **Reload files** reads `config/tangram/` again after its files were changed by hand.
+
+Pressing a tangram opens it in the editor.
+
+## Making a new tangram
+
+![The New tangram page: a name, then what to start from, grouped as sections, cards and parts, each drawn as it would look](/ha-tangram-studio/studio/new.png)
+
+1. Press **New tangram**.
+2. Type a **name**. Dashboards refer to the tangram by it, so it is made of lower-case letters,
+   digits and `_` (the Studio turns "Reading lamp" into `reading_lamp`).
+3. Pick what to **start from**: a section, a card (a button, a list, badges, a pop-up, a footer, or
+   any other card, Home Assistant's own included), a part, or one of your tangrams to copy.
+4. Press **Create**. The tangram is saved and the editor opens on it. Its entity is already a
+   parameter, since that is what nearly always differs from one place to the next.
 
 ## The editor
 
-Opening a tangram shows three panes on a wide screen.
+![The editor on a wide screen: the structure on the left, the preview in the middle, the selected part's options on the right](/ha-tangram-studio/studio/editor.png)
 
-**Structure**, on the left: the component and its parts as a tree (a button's sub-buttons, a
-list's rows, a section's cards), with an **Add** menu on each list and a handle to drag a part to
-another place. Below it are the tangram's parameters and slots, **About** (its description and
-the places that use it) and **YAML**, the whole file as text.
+On a wide screen the editor has three panes: the **structure** on the left, the **preview** in the
+middle and the **options** of the selected part on the right. The bar above them has:
 
-**The preview**, in the middle, draws the tangram as a dashboard would, with Home Assistant's own
-states:
+- **Save**, which writes the tangram. If the change would break a place that uses it, those places
+  are listed first, and **Save anyway** goes ahead.
+- **Discard changes**, **Undo** and **Redo**, for the draft. The draft survives reloading the page,
+  so nothing is lost before **Save**.
+- Where the tangram is kept: Home Assistant's storage, or its file in `config/tangram/`.
+- **Duplicate** (a copy under another name), **Export** (see [Sharing](#sharing)), **Rename**, and
+  **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
+  leave with an error first.
 
-- **Half**, **Section** and **Wide** set its width; **Only at this width** makes the options changed
-  in the inspector apply at that width only (see
+### The structure
+
+![The structure pane: the component and its parts as a tree, the parameters and slots, About and uses, and YAML](/ha-tangram-studio/studio/structure.png)
+
+The **component** at the top is the tangram's card (or section, or part), with its parts below it
+as a tree: a button's sub-buttons, a list's rows, a section's cards. Pressing one selects it, and
+its options open on the right.
+
+- **Add…** beside a list of parts adds one: a component, one of your tangrams, or **Slot, filled in
+  by each use** (see [slots](#slots-letting-each-use-add-its-own-parts)).
+- The handle beside a part drags it to another place in the tree.
+- **Parameters** lists what each use sets, with its type; **Add** makes a new one. Pressing one
+  opens it on the right: its name, type, default and whether it is required, the options it sets,
+  and **Remove**.
+- **Slots** lists the places where each use adds parts of its own.
+- **About and uses** has the tangram's description and every dashboard, view and tangram that uses
+  it.
+- **YAML** is the whole tangram as text, to read or edit directly.
+
+### The options
+
+![The options of the selected part, on its Actions tab: tap, hold and double-tap actions, and the same for the icon](/ha-tangram-studio/studio/inspector.png)
+
+The right pane edits the selected part in four tabs, as Home Assistant's own card editors do:
+
+- **General**: what it shows: its entity, name, icon, picture, and what it holds (a button's
+  slider, its text).
+- **Actions**: what a tap, a hold and a double tap do, on the part and on its icon.
+- **Conditions**: when the part is shown at all.
+- **Look**: how it looks: colours, layout, animation, sizes.
+
+**Component** at the top changes what kind of part it is. The link beside an option makes it a
+parameter (see [parameters](#parameters-letting-each-use-choose)). **YAML of this part**, at the
+bottom, is the part alone as text.
+
+### The preview
+
+The preview draws the tangram as a dashboard does, with your entities' real states. Pressing it
+really does what it says: a light turns on. Above it:
+
+- **Half**, **Section** and **Wide** set the width it is drawn at.
+  **Only at this width** (the ↔ button) makes the options changed from then on apply at that width
+  only (see
   [a different look at each width](/ha-tangram-studio/components/tangrams/#a-different-look-at-each-width)).
-- The theme, and light or dark, can be changed for the preview alone.
-- **Try it with** gives the parameters sample values.
-- **Entity states** makes up a state for any entity it uses (unavailable, a long name, a value),
-  seen only here; pressing a part on a made-up state does not reach Home Assistant.
-- **Variants** are named cases kept in the file: parameters, slot contents and made-up states. The
-  screenshot check takes a picture of each; **All at once** shows them side by side, and **Keep as a
-  variant** saves what the preview shows now.
-- **Arrange** turns the preview into a builder: a press selects a part instead of doing what it
-  does, a drag moves it to another list that takes it, a palette above the preview gives parts to
-  drag in, and a selected card in a section has a handle on its edge that sets its width. Parts go
-  only into lists; there is no free positioning.
+- **Arrange** (the ✥ button) turns the preview into a builder (see [Arranging](#arranging-in-the-preview)).
+- The **theme** menu, and **Light** and **Dark**, change how the preview is drawn, not the
+  dashboard's.
+- The **variant** menu ("As it is" is the tangram with its real entities) and **All at once** (the
+  grid button) show its [variants](#variants-the-cases-to-check).
+- **Keep as a variant** saves what the preview shows now as a variant.
 
-**The inspector**, on the right, edits the selected part in four tabs, **General**, **Actions**,
-**Conditions** and **Look**, as the dashboard's card editors do. The link beside an option makes it
-a parameter, so each use can set it.
+Below it:
 
-**Save** writes the file. When the tangram is used elsewhere, the places that would change are
-listed first. **Undo**, **Redo** and **Discard changes** work on the draft, which is kept while the
-page is reloaded.
+- **Try it with** gives the parameters values to draw with: which light, which name.
+- **Entity states** shows any entity the preview uses as unavailable, unknown, missing, with a
+  long name or value, or in a state you make up, and **Make up an entity** adds one that does not
+  exist. Only the preview sees these; pressing a part with a made-up state does not reach Home
+  Assistant.
 
-## On smaller screens
+![The preview with the light shown as unavailable, and the Entity states list below it](/ha-tangram-studio/studio/states.png)
 
-In a narrower window the editor shows the preview beside one panel, with tabs for Structure and
-Options. On a phone it shows one pane at a time, with Structure, Preview and Options in a bar at
-the bottom; picking a part in the structure opens its options. Duplicate, Export, Rename and Delete
-move into the ⋮ menu.
+## Parameters: letting each use choose
+
+A parameter is a value each use of the tangram sets, such as which light, or which name. To make
+one, press the link beside the option in the options pane and pick **Let each use set it (new
+parameter)**. The option then reads "set by" the parameter, and the parameter is listed under
+**Parameters** in the structure. To set it back to one value for every use, pick **The same in
+every use**.
+
+A dashboard gives the parameters by name:
+
+```yaml
+type: custom:tangram-card
+tangram: my_light
+params: { entity: light.kitchen, name: Kitchen }
+```
+
+## Slots: letting each use add its own parts
+
+A slot is a place in a list of parts where each use adds parts of its own, such as an extra
+sub-button. Pick **Add… → Slot, filled in by each use** in the list it belongs in, and name it. Each
+use then fills it:
+
+```yaml
+type: custom:tangram-card
+tangram: my_light
+params: { entity: light.kitchen }
+slots:
+  extra:
+    - icon: mdi:timer-outline
+      tap_action: { action: more-info }
+```
+
+## Variants: the cases to check
+
+A variant is a named case kept with the tangram: values for its parameters and slots, and made-up
+states, such as "Off" or "Unavailable". To make one, set the preview up as you want it (**Try it
+with**, **Entity states**), press **Keep as a variant** and name it. The variant menu then shows it
+again at any time.
+
+**All at once** shows every variant one after another, to check a change against all of them in one
+look:
+
+![Every variant of a light card at once: Dimmed, White, Colour, On or off only, Off](/ha-tangram-studio/studio/variants.png)
+
+The [examples](/ha-tangram-studio/examples/) on this site are drawn from the variants of the
+tangrams they show.
+
+## Arranging in the preview
+
+![Arranging: a palette of parts above the preview, and the card selected with an outline](/ha-tangram-studio/studio/arrange.png)
+
+With **Arrange** on, the preview is a builder instead of a dashboard:
+
+- a press selects a part instead of doing what it does, and opens its options;
+- a drag moves a part to another place that takes it;
+- the palette above the preview has parts to drag in, and **Tangrams** your own tangrams;
+- a selected card in a section has a handle on its edge that sets how wide it is.
+
+Parts go into lists (a button's sub-buttons, a section's cards); there is no free positioning.
+Press **Arrange** again to use the preview as a dashboard.
 
 ## Sharing
 
-**Export** gives the tangram, and every tangram it uses, as YAML to copy or download. It leaves out
-the entity ids of your house: each one becomes a parameter or a placeholder, as you choose, and
-variants get made-up entities. **Import** has the importer pick their own entities for the
-placeholders, skips tangrams that are already the same, and replaces or renames one that differs.
+![The Export dialog: the tangram as YAML, without this house's entity ids, with Copy and Download](/ha-tangram-studio/studio/export.png)
+
+**Export** gives the tangram, and every tangram it uses, as YAML to **Copy** or **Download**. It
+leaves out the entity ids of your house: each one becomes a parameter or a placeholder, and the
+variants get made-up entities such as `light.example_1`.
+
+**Import**, on the list of tangrams, reads such YAML. Whoever imports it picks their own entities
+for the placeholders; tangrams they already have unchanged are skipped, and one that differs is
+replaced or renamed, as they choose.
+
+## On a phone or a narrow window
+
+![The editor on a phone: one pane at a time, with Structure, Preview and Options in a bar at the bottom](/ha-tangram-studio/studio/phone.png)
+
+In a narrower window the editor shows the preview beside one panel, with **Structure** and
+**Options** tabs. On a phone it shows one pane at a time, with **Structure**, **Preview** and
+**Options** in a bar at the bottom; picking a part in the structure opens its options. Duplicate,
+Export, Rename and Delete move into the ⋮ menu.

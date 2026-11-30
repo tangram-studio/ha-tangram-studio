@@ -5,9 +5,11 @@ sidebar:
   order: 1
 ---
 
+<script type="module" src="/ha-tangram-studio/live/live.js"></script>
+
 :::caution[Not released yet]
-Tangram Studio will be installed from the Home Assistant Marketplace. Until it is released, it can
-only be installed from the repository.
+Tangram Studio is not released yet, so there is nothing to install for now. Once it is, it will be
+installed from the Home Assistant Marketplace.
 :::
 
 ## What it is
@@ -15,13 +17,27 @@ only be installed from the repository.
 One Home Assistant integration, `tangram_studio`, which also serves the cards and the Studio panel.
 It needs the latest Home Assistant release.
 
-## Installing it from the repository
+## Words used here
 
-1. Build the frontend: `npm install` and `npm run build` in the repository (Node.js 26). This
-   writes `custom_components/tangram_studio/frontend/`.
-2. Copy `custom_components/tangram_studio/` into the `custom_components/` folder of your Home
-   Assistant configuration, and restart Home Assistant.
-3. Add the integration: **Settings → Devices & services → Add integration → Tangram Studio**.
+- **Component**: one of the building blocks, such as a [button](/ha-tangram-studio/components/button/),
+  a [list](/ha-tangram-studio/components/list/) or a [badge](/ha-tangram-studio/components/badge/).
+  The **parts** of a component are the components inside it: a button's sub-buttons, a list's rows.
+- **Card**: a component that stands on a dashboard on its own. Each card has an editor in Home
+  Assistant's dashboard editor.
+- **Tangram**: a blueprint made of components, with a name. Every place that uses it follows when it
+  changes. A place that uses one is an **instance**.
+- **Level**: how big a tangram is. A **primitive** is a part, such as a sub-button; a **card** is a
+  whole card; a **section** is a group of cards and their layout.
+- **Parameter**: a value each instance gives, such as which light. A **slot** is a place where an
+  instance puts parts of its own, such as an extra sub-button.
+- **Variant**: a named case kept with a tangram, such as "Off" or "Unavailable", with made-up
+  states. The Studio shows it, and the [examples](/ha-tangram-studio/examples/) on this site are
+  drawn from them.
+
+## Installing it
+
+From the Home Assistant Marketplace, once it is released; then add the integration under
+**Settings → Devices & services → Add integration → Tangram Studio**.
 
 The integration adds:
 
@@ -33,7 +49,11 @@ The integration adds:
 
 ## A first card
 
-In a dashboard's editor, add a card and pick **Tangram button**, or write it in YAML:
+In a dashboard's editor, add a card and pick **Tangram button**, or write it in YAML. This one is a
+light with a timer sub-button; it is drawn here by the library itself, with a made-up kitchen light,
+so it can be pressed:
+
+<div><tangram-live component="{&quot;type&quot;:&quot;button&quot;,&quot;entity&quot;:&quot;light.kitchen&quot;,&quot;sub_buttons&quot;:[{&quot;icon&quot;:&quot;mdi:timer-outline&quot;,&quot;tap_action&quot;:{&quot;action&quot;:&quot;more-info&quot;}}]}" states="{&quot;light.kitchen&quot;:{&quot;state&quot;:&quot;on&quot;,&quot;attributes&quot;:{&quot;friendly_name&quot;:&quot;Kitchen&quot;,&quot;brightness&quot;:150,&quot;color_mode&quot;:&quot;brightness&quot;,&quot;supported_color_modes&quot;:[&quot;brightness&quot;]}}}" tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live></div>
 
 ```yaml
 type: custom:tangram-button
@@ -47,15 +67,29 @@ Every option of every component is in [Components](/ha-tangram-studio/components
 
 ## A first tangram
 
-Open **Tangram Studio**, press **New tangram**, pick what to make, and build it. The Studio keeps
-what it makes in Home Assistant's own storage. Tangrams can also be written as YAML files in
-`config/tangram/`, which the Studio reads and can edit. A tangram is used on a dashboard by name:
+A card written as above is one card in one place. A tangram is the same card given a name, so that
+every dashboard that uses it changes with it. To make one:
+
+1. Open **Tangram Studio** in the sidebar and press **New tangram**.
+2. Give it a name, such as `my_light`, pick what to start from (a **Button** for one card), and
+   press **Create**. The editor opens on it.
+3. Its entity is already a **parameter**, named `entity`, so each dashboard picks its own. Pick a
+   light under **Try it with**; the preview draws the card with it.
+4. Change what you want in the options on the right. The link beside an option makes it a
+   parameter too.
+5. Press **Save**.
+
+Then use it on a dashboard by name, giving its parameters:
 
 ```yaml
 type: custom:tangram-card
 tangram: my_light
-params: { light: light.kitchen }
+params: { entity: light.kitchen }
 ```
 
-How tangrams, parameters and slots work is in [Tangrams](/ha-tangram-studio/components/tangrams/);
-the [Studio](/ha-tangram-studio/studio/) page shows the editor.
+Changing `my_light` in the Studio later changes every dashboard that uses it. The Studio keeps the
+tangrams it makes in Home Assistant's own storage; tangrams can also be written by hand as YAML files
+in `config/tangram/`, which the Studio reads and can edit.
+
+The [Studio](/ha-tangram-studio/studio/) page goes through the editor step by step, with pictures;
+how tangrams, parameters and slots work is in [Tangrams](/ha-tangram-studio/components/tangrams/).

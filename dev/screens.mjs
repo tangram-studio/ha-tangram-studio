@@ -12,6 +12,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { login } from "./login.mjs";
 
 const DEV = dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
@@ -32,47 +33,6 @@ async function tangrams(dir) {
     else if (entry.name.endsWith(".yaml")) out.push(entry.name.slice(0, -5));
   }
   return out.sort();
-}
-
-async function login() {
-  const text = await readFile(join(DEV, "config/.dev-login"), "utf8");
-  const fields = Object.fromEntries(
-    text
-      .trim()
-      .split("\n")
-      .map((line) => {
-        const at = line.search(/[=:]/);
-        return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
-      }),
-  );
-  const client_id = `${BASE}/`;
-  const post = (path, body) =>
-    fetch(BASE + path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }).then((r) => r.json());
-  const flow = await post("/auth/login_flow", {
-    client_id,
-    handler: ["homeassistant", null],
-    redirect_uri: client_id,
-  });
-  const done = await post(`/auth/login_flow/${flow.flow_id}`, {
-    client_id,
-    username: fields.username,
-    password: fields.password,
-  });
-  if (done.type !== "create_entry") throw new Error(`Login failed: ${done.type}`);
-  const tokens = await fetch(`${BASE}/auth/token`, {
-    method: "POST",
-    body: new URLSearchParams({ grant_type: "authorization_code", code: done.result, client_id }),
-  }).then((r) => r.json());
-  return {
-    ...tokens,
-    hassUrl: BASE,
-    clientId: client_id,
-    expires: Date.now() + tokens.expires_in * 1000,
-  };
 }
 
 /** The share of pixels that differ, and a picture of where, worked out in the browser. */
