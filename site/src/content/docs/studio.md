@@ -85,7 +85,11 @@ The right pane edits the selected part in four tabs, as Home Assistant's own car
   The conditions are edited in Home Assistant's own editor, as in a card's Visibility tab, except
   where a parameter or the part's own entity is involved (see
   [conditions](/ha-tangram-studio/components/common/#conditions)).
-- **Look**: how it looks: colours, layout, animation, sizes.
+- **Look**: how it looks: colours, layout, animation, sizes. A card in a section also has its
+  **size in the section** here, in Home Assistant's own editor, as in a card's Layout tab.
+
+A button's **card features** are edited in Home Assistant's own features editor, as in a tile card,
+and an option holding a template in its template editor.
 
 **Component** at the top changes what kind of part it is. The link beside an option makes it a
 parameter (see [parameters](#parameters-letting-each-use-choose)). **YAML of this part**, at the

@@ -1,9 +1,19 @@
 import { tangramFrom } from "./button-editor";
 import { resolveComponent, resolveInstance } from "../tangram/resolve";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { buttonSchema, sliderOptionsSchema, styleSchema } from "../schema/components";
 import { definitionSchema } from "../schema/tangram";
-import { STYLE_FORM, buttonForm, paramsForm, sliderForm, type Field } from "./forms";
+import {
+  STYLE_FORM,
+  buttonForm,
+  fromTemplateText,
+  fromTemplateTexts,
+  paramsForm,
+  sliderForm,
+  templateTexts,
+  withTemplates,
+  type Field,
+} from "./forms";
 import { changed, withDefaults } from "./defaults";
 import { clean } from "./lines";
 
@@ -92,4 +102,33 @@ it("a button made a tangram looks the same, and keeps its place", () => {
       {},
     ),
   );
+});
+
+describe("templates in a form", () => {
+  const fields: Field[] = [
+    { name: "icon", selector: { icon: {} } },
+    { name: "name", selector: { text: {} } },
+    { name: "", type: "expandable", schema: [{ name: "color", selector: { text: {} } }] },
+  ];
+  const data = { icon: { template: "{{ 'mdi:lamp' }}" }, name: "Lamp", color: { template: "red" } };
+
+  it("edits a template in Home Assistant's template editor, as its text", () => {
+    const shown = withTemplates(fields, data);
+    expect(shown[0]!.selector).toEqual({ template: {} });
+    expect(shown[1]!.selector).toEqual({ text: {} });
+    expect(shown[2]!.schema![0]!.selector).toEqual({ template: {} });
+    expect(templateTexts(fields, data)).toEqual({
+      icon: "{{ 'mdi:lamp' }}",
+      name: "Lamp",
+      color: "red",
+    });
+  });
+
+  it("gives the text back as a template, and none once emptied", () => {
+    expect(
+      fromTemplateTexts(fields, data, { icon: "{{ 'mdi:sofa' }}", name: "Sofa", color: " " }),
+    ).toEqual({ icon: { template: "{{ 'mdi:sofa' }}" }, name: "Sofa" });
+    expect(fromTemplateText("{{ 1 }}")).toEqual({ template: "{{ 1 }}" });
+    expect(fromTemplateText("")).toBeUndefined();
+  });
 });

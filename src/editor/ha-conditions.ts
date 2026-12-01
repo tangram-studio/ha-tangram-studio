@@ -1,53 +1,15 @@
 import { isNode } from "../schema/check";
 import { isServer } from "../schema/conditions";
 import { hasReference } from "../studio/draft";
+import { loadHaEditor } from "./ha-editors";
 
 // Home Assistant's own editor of conditions, the one in a card's Visibility tab
-// (`ha-card-conditions-editor`). It is not part of what Home Assistant promises custom cards:
-// it is loaded with the editor of Home Assistant's conditional card, which is, and where it is
-// missing or a list holds what it cannot edit, this library's own editor is used.
+// (`ha-card-conditions-editor`, see ./ha-editors). Where it is missing or a list holds what it
+// cannot edit, this library's own editor is used.
 
-const ELEMENT = "ha-card-conditions-editor";
-
-let loading: Promise<boolean> | undefined;
-
-/**
- * Whether Home Assistant's editor can be used, loading it the first time, with the words it uses
- * (its dashboards' own, which only a dashboard has loaded).
- */
-export function loadHaConditions(hass: unknown): Promise<boolean> {
-  const words = (hass as { loadFragmentTranslation?: (fragment: string) => Promise<unknown> })
-    ?.loadFragmentTranslation;
-  if (typeof words === "function") void words.call(hass, "lovelace").catch(() => undefined);
-  return (loading ??= (async () => {
-    if (customElements.get(ELEMENT)) return true;
-    try {
-      const helpers = await (
-        window as unknown as { loadCardHelpers?: () => Promise<CardHelpers> }
-      ).loadCardHelpers?.();
-      if (!helpers) return false;
-      const card = helpers.createCardElement({
-        type: "conditional",
-        conditions: [],
-        card: { type: "markdown", content: "" },
-      });
-      await customElements.whenDefined(card.localName);
-      const made = customElements.get(card.localName) as { getConfigElement?: () => unknown };
-      await made.getConfigElement?.();
-      await Promise.race([
-        customElements.whenDefined(ELEMENT),
-        new Promise((resolve) => setTimeout(resolve, 5000)),
-      ]);
-      return customElements.get(ELEMENT) !== undefined;
-    } catch {
-      return false;
-    }
-  })());
-}
-
-interface CardHelpers {
-  createCardElement(config: object): HTMLElement;
-}
+/** Whether Home Assistant's editor of conditions can be used, loading it the first time. */
+export const loadHaConditions = (hass: unknown): Promise<boolean> =>
+  loadHaEditor(hass, "ha-card-conditions-editor");
 
 /** Kinds Home Assistant's editor turns into its automation format, naming an entity. */
 const ABOUT_AN_ENTITY = new Set(["state", "numeric_state"]);

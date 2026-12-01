@@ -137,7 +137,9 @@ color: { map: { heat: deep-orange, cool: blue }, default: disabled, attribute: h
 
 `{ template: "{{ states('sensor.x') }}" }` in place of a value is worked out by Home Assistant and
 kept up to date. An `entity` given by a template is allowed too; the component then redraws on every
-change in the house, since what it reads cannot be known in advance.
+change in the house, since what it reads cannot be known in advance. In the Studio and the card
+editors, an option holding a template is edited in Home Assistant's own template editor; emptying it
+leaves the option without one.
 
 ### Colours
 
@@ -198,7 +200,7 @@ card.
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
 | `tint` | Colour the whole body while the entity is on |
 | `slider`, `menu`, `stepper`, `commands` | [As above](#sliders-menus-steppers-and-commands) |
-| `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline` |
+| `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
 | `sub_buttons`, `bottom_sub_buttons`, `sub_button_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
 | `sub_buttons_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
 | `style` | Sizes and colours without CSS: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `subtitle_size`, `sub_button_radius`, `tint_opacity`, `icon_background`, `slider_color`, `slider_opacity` |

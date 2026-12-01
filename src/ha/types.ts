@@ -26,6 +26,8 @@ export interface Hass {
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
   formatEntityState(entity: HassEntity, state?: string): string;
   formatEntityAttributeValue(entity: HassEntity, attribute: string, value?: unknown): string;
+  /** Home Assistant's own words; an empty string for a key it does not have. */
+  localize?: (key: string, values?: Record<string, unknown>) => string;
 }
 
 export const domainOf = (entityId: string): string => entityId.split(".")[0]!;

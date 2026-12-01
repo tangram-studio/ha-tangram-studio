@@ -2,7 +2,7 @@ import { ANIMATIONS, TIME_FORMATS } from "../schema/components";
 import { ALL_CONTROLS, controlsOf } from "../schema/controls";
 import { MENU_LISTS, menusOf } from "../schema/menus";
 import { ALL_COMMANDS, commandsOf } from "../schema/commands";
-import { isTemplate } from "../schema/check";
+import { isNode, isTemplate } from "../schema/check";
 import { isMap } from "../ha/maps";
 import { MAP_KIND, PLAIN_KINDS, VALUE_KINDS } from "./lines";
 import type { Definition, Param } from "../schema/tangram";
@@ -146,14 +146,29 @@ const commandsSelectors = (
 export const commandsForm = (domain?: string): Field[] =>
   Object.entries(commandsSelectors(domain)).map(([name, selector]) => ({ name, selector }));
 
-/**
- * A field whose value is a template is edited as YAML: the other selectors can't show one.
- * `data` is what the form shows.
- */
 /** A value its field's own control can't show: a template, or a map outside a text line. */
 export const asYaml = (field: Field, value: unknown): boolean =>
   isTemplate(value) || (isMap(value) && field.selector !== LINE_SELECTOR);
 
+/** What is said under a template, which is edited as its text alone. */
+export const TEMPLATE_HELP =
+  "A template, worked out by Home Assistant. Empty it to set the option without one.";
+
+/** A field whose value is a template, in Home Assistant's template editor. */
+export const templateField = (field: Field): Field => ({
+  name: field.name,
+  ...(field.title !== undefined && { title: field.title }),
+  selector: { template: {} },
+});
+
+/** A template's text, back as a template; none when it was emptied. */
+export const fromTemplateText = (text: unknown): unknown =>
+  typeof text === "string" && text.trim() !== "" ? { template: text } : undefined;
+
+/**
+ * Fields for a form of several: a template is edited in Home Assistant's template editor, as its
+ * text (see `templateTexts`), and what else a field cannot show as YAML.
+ */
 export function withTemplates(fields: Field[], data: Record<string, unknown>): Field[] {
   return fields.map((field) => {
     if (field.schema) {
@@ -166,8 +181,63 @@ export function withTemplates(fields: Field[], data: Record<string, unknown>): F
         ),
       };
     }
-    return asYaml(field, data[field.name]) ? { ...field, selector: { object: {} } } : field;
+    const value = data[field.name];
+    if (isTemplate(value)) return templateField(field);
+    return asYaml(field, value) ? { ...field, selector: { object: {} } } : field;
   });
+}
+
+/** The data for `withTemplates`'s fields: each template as its text. */
+export function templateTexts(
+  fields: Field[],
+  data: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...data };
+  const visit = (list: Field[], from: Record<string, unknown>, to: Record<string, unknown>) => {
+    for (const field of list) {
+      if (field.schema) {
+        if (!field.name || field.flatten) visit(field.schema, from, to);
+        else if (isNode(from[field.name])) {
+          const inner = { ...(from[field.name] as Record<string, unknown>) };
+          visit(field.schema, from[field.name] as Record<string, unknown>, inner);
+          to[field.name] = inner;
+        }
+        continue;
+      }
+      const value = from[field.name];
+      if (isTemplate(value)) to[field.name] = value.template;
+    }
+  };
+  visit(fields, data, out);
+  return out;
+}
+
+/** What a form of `withTemplates`'s fields gave, with the texts of `before`'s templates as templates. */
+export function fromTemplateTexts(
+  fields: Field[],
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...after };
+  const visit = (list: Field[], was: Record<string, unknown>, to: Record<string, unknown>) => {
+    for (const field of list) {
+      if (field.schema) {
+        if (!field.name || field.flatten) visit(field.schema, was, to);
+        else if (isNode(was[field.name]) && isNode(to[field.name])) {
+          const inner = { ...(to[field.name] as Record<string, unknown>) };
+          visit(field.schema, was[field.name] as Record<string, unknown>, inner);
+          to[field.name] = inner;
+        }
+        continue;
+      }
+      if (!isTemplate(was[field.name])) continue;
+      const next = fromTemplateText(to[field.name]);
+      if (next === undefined) delete to[field.name];
+      else to[field.name] = next;
+    }
+  };
+  visit(fields, before, out);
+  return out;
 }
 
 /** A list the user can add to, edit, reorder and remove from. */

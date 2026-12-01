@@ -3,6 +3,7 @@ import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
 import {
   PLACE,
+  cardConfig,
   TABS,
   TAB_LABELS,
   fieldValue,
@@ -15,6 +16,8 @@ import {
 } from "../editor/component-form";
 import { landing, startDrag, transfer, type DropDetail } from "../editor/drag";
 import "../editor/conditions-editor";
+import "../editor/features-editor";
+import { loadHaEditor } from "../editor/ha-editors";
 import "../editor/list-param-editor";
 import { mapSwitch } from "../editor/map-editor";
 import { isMap } from "../ha/maps";
@@ -28,12 +31,17 @@ import {
   paramSelector,
   paramsForm,
   withTemplates,
+  templateTexts,
+  fromTemplateTexts,
+  templateField,
+  fromTemplateText,
+  TEMPLATE_HELP,
   type Field,
 } from "../editor/forms";
 import type { Links } from "../editor/form-element";
 import { MENU_ENTRIES } from "../editor/menu-editor";
 import type { Hass } from "../ha/types";
-import { isNode, type Node } from "../schema/check";
+import { isNode, isTemplate, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, issues } from "../schema/components";
 import {
   PARAM_TYPE_NAMES,
@@ -160,6 +168,7 @@ class EditorPage extends LitElement {
     busy: { state: true },
     naming: { state: true },
     unfolded: { state: true },
+    haLayout: { state: true },
     text: { state: true },
     textError: { state: true },
     review: { state: true },
@@ -198,6 +207,8 @@ class EditorPage extends LitElement {
 
   /** Titles of the groups of options that are open; they stay so from part to part. */
   declare unfolded: string[];
+  /** Whether Home Assistant's editor of a card's size in a section can be used. */
+  declare haLayout: boolean | undefined;
 
   /** The text of the file, with the edits made to it as text. */
   declare text: string | undefined;
@@ -694,6 +705,9 @@ class EditorPage extends LitElement {
     window.addEventListener("keydown", this.keyed);
     this.sized.observe(this);
     window.addEventListener("pointerdown", this.outside, true);
+    if (this.haLayout === undefined) {
+      void loadHaEditor(this.hass, "hui-card-layout-editor").then((ok) => (this.haLayout = ok));
+    }
   }
   /** A press outside the open menu closes it. */
   private readonly outside = (event: PointerEvent): void => {
@@ -1583,12 +1597,15 @@ ${lines.map((line) =>
               <h3>Try it with</h3>
               <ha-form
                 .hass=${this.hass}
-                .data=${data}
+                .data=${templateTexts(fields, data)}
                 .schema=${withTemplates(fields, data)}
                 .computeLabel=${label}
                 @value-changed=${(event: Change) => {
                   event.stopPropagation();
-                  this.samples = { ...data, ...(event.detail.value as Node) };
+                  this.samples = fromTemplateTexts(fields, data, {
+                    ...data,
+                    ...(event.detail.value as Node),
+                  });
                 }}
               ></ha-form>
               ${lists.map(
@@ -2298,6 +2315,10 @@ ${lines.map((line) =>
         <div class="option">${this.bound(bound, group.title)}</div>
       </details>`;
     }
+    if (block === "grid_options" && this.haLayout && !d.hasReference(holder)) {
+      const content = () => this.sizeEditor(path);
+      return open ? content() : this.fold(group.title, summary, content);
+    }
     const toggled = block !== undefined && group.fields.some((field) => isPseudo(field, block));
     const off = toggled && !isNode(holder);
     const fields = off ? group.fields.filter((field) => isPseudo(field, block)) : group.fields;
@@ -2308,6 +2329,36 @@ ${lines.map((line) =>
         .map((field) => this.option(path, node, field, block))}
       ${block === "menu" && !off ? this.menuEntries(path, node) : nothing}`;
     return open ? content() : this.fold(group.title, summary, content);
+  }
+
+  /**
+   * A card's size in its section, in Home Assistant's own editor (its Layout tab), given the card as
+   * a dashboard would have it so that it knows the size the card asks for.
+   */
+  private sizeEditor(path: Path) {
+    const found = d.getAt(this.draft?.render, path);
+    const base: Node = isNode(found) ? found : {};
+    const key = [...path, "grid_options"].join(".");
+    return html`<hui-card-layout-editor
+      .hass=${this.hass}
+      .config=${this.cardOf(this.resolve(base) as Node)}
+      .sectionConfig=${SECTION}
+      @value-changed=${(event: Change) => {
+        event.stopPropagation();
+        const next = (event.detail.value as Node).grid_options;
+        const kept = isNode(next) && Object.keys(next).length ? next : undefined;
+        this.setNode(path, d.setAt(base, ["grid_options"], kept), key);
+      }}
+    ></hui-card-layout-editor>`;
+  }
+
+  private card: { json: string; config: Node } | undefined;
+  /** The same object while the card is the same, so that its preview is not made again. */
+  private cardOf(node: Node): Node {
+    const config = cardConfig(node);
+    const json = JSON.stringify(config);
+    if (this.card?.json !== json) this.card = { json, config };
+    return this.card.config;
   }
 
   /** Drawn only while open: the fields of everything at once would be slow. */
@@ -2423,6 +2474,21 @@ ${lines.map((line) =>
     const plain: Field = { ...field, selector: { object: {} } };
     const set = (value: unknown) =>
       this.setOption(path, withField(node, plain, value, block), block ?? field.name, key);
+    if (!block && field.name === "features" && bound === undefined) {
+      return html`<div class="option">
+        <tgs-features-editor
+          class="grow"
+          .hass=${this.hass}
+          .value=${raw}
+          .entity=${this.entityOf(node)}
+          @value-changed=${(event: Change) => {
+            event.stopPropagation();
+            set(event.detail.value);
+          }}
+        ></tgs-features-editor>
+        ${kind ? this.link(at, kind, bound) : nothing}
+      </div>`;
+    }
     if (isMap(raw) && mappable(field) && !d.hasReference(raw)) {
       return html`<tgs-map-editor
         .hass=${this.hass}
@@ -2915,6 +2981,20 @@ ${lines.map((line) =>
         ></tgs-conditions-editor>
       </div>`;
     }
+    if (isTemplate(value)) {
+      return html`<ha-form
+        .hass=${this.hass}
+        .data=${{ [field.name]: value.template }}
+        .schema=${this.schema(templateField(field))}
+        .computeLabel=${label}
+        .computeHelper=${() => TEMPLATE_HELP}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          const next: unknown = event.detail.value[field.name];
+          if (next !== value.template) set(fromTemplateText(next));
+        }}
+      ></ha-form>`;
+    }
     const schema = this.schema(field);
     return html`<ha-form
       .hass=${this.hass}
@@ -3173,3 +3253,6 @@ function fieldsOfParam(param: Node): Field[] {
   }
   return fields;
 }
+
+/** A section of one column span, as the cards of a section tangram are laid out. */
+const SECTION = { type: "grid" };

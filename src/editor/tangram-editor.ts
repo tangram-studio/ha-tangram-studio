@@ -6,7 +6,14 @@ import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import "./conditions-editor";
 import { changed, withDefaults } from "./defaults";
-import { labelFor, paramsForm, withTemplates, type Field } from "./forms";
+import {
+  fromTemplateTexts,
+  labelFor,
+  paramsForm,
+  templateTexts,
+  withTemplates,
+  type Field,
+} from "./forms";
 import "./list-param-editor";
 import "./part-editor";
 import { slotAccepts } from "./parts-model";
@@ -163,13 +170,18 @@ class TangramCardEditor extends LitElement {
     };
     return html`<ha-form
         .hass=${this.hass}
-        .data=${shown}
+        .data=${templateTexts(form, shown)}
         .schema=${withTemplates(form, shown)}
         .computeLabel=${label}
         .computeHelper=${(field: Field) => definition.params?.[field.name]?.description}
         @value-changed=${(event: Change) => {
           event.stopPropagation();
-          this.save({ ...config, params: changed(event.detail.value, params, shown) });
+          const value = fromTemplateTexts(
+            form,
+            shown,
+            event.detail.value as Record<string, unknown>,
+          );
+          this.save({ ...config, params: changed(value, params, shown) });
         }}
       ></ha-form>
       ${conditional.map(
