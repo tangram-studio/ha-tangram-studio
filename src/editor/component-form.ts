@@ -327,6 +327,19 @@ export const PLACE: OptionGroup = {
   ],
 };
 
+/** The cards that a part of a section can be used as on its own. */
+const CARDS = new Set(["button", "list", "badges", "badge"]);
+
+/** A card of a section tangram as a dashboard would have it, with the size it asks for. */
+export function cardConfig(node: Node): Node {
+  if (node.type === "ha_card" && isNode(node.card)) {
+    return { ...node.card, ...(isNode(node.grid_options) && { grid_options: node.grid_options }) };
+  }
+  if (node.type === "tangram") return { ...node, type: "custom:tangram-card" };
+  const type = CARDS.has(String(node.type)) ? String(node.type) : "button";
+  return { ...node, type: `custom:tangram-${type}` };
+}
+
 // What each option is, so that it can be handed to a parameter.
 const COLORS = new Set(["color", "background", "border_color", "icon_background", "slider_color"]);
 

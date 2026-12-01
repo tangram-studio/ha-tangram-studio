@@ -528,4 +528,40 @@ become defaults, and the plan for the trial on the real Home Assistant.
   - Our `template` conditions are given to it as `value_template`.
   - Checked in the Studio (adding a sun condition writes it into the draft), with a parameter (our
     editor, with the reason), and in the dashboard card editor's "change options while".
-- **Left in S16:** card features, templates (its template editor), and a card's size in a section.
+- **Left in S16:** card features, templates (its template editor), and a card's size in a section;
+  done in the entry below.
+
+**S16, the rest, 2026-11-30.** Ido: "go ahead with the rest of S16", under his choice A (Home
+Assistant's own editors where they exist, this library's where they are missing).
+- **Measured in Home Assistant 2026.11.2:**
+  - Templates have a public selector, `template`, already used for template conditions and
+    parameters.
+  - The features editor (`hui-card-features-editor`) is internal and comes with the tile card's
+    editor. It adds, removes and orders features. Opening one asks its holder to show the feature's
+    own editor, which the feature names as a custom one does (`getConfigElement` or `getConfigForm`).
+  - The size editor (`hui-card-layout-editor`, the Layout tab) is internal and comes with the
+    conditional card's editor. It is given the card and works out the size the card asks for from a
+    preview of it.
+  - All three are loaded the same way (`src/editor/ha-editors.ts`).
+- **Templates:** an option holding a template is edited as its text in Home Assistant's template
+  editor, in the Studio and the card editors, instead of as YAML. Emptying it leaves the option
+  without a template.
+- **Card features** (`src/editor/features-editor.ts`):
+  - Home Assistant's list, and each feature's own editor, with a back arrow.
+  - YAML where they are missing, a parameter gives the list, or the part has no entity.
+- **A card's size in a section:**
+  - In the Studio, Home Assistant's own Layout editor, given the card as a dashboard has it
+    (`cardConfig`), so its recommended size is the one the card asks for.
+  - The fields of before where it is missing or a parameter is involved.
+  - On a dashboard, Home Assistant's dialog already has its Layout tab for our cards.
+- **Checked on the dev instance:**
+  - In `std_light`, adding "Light color favorites" writes it into the draft and the preview draws
+    it; opening it shows its own editor.
+  - An icon given by a template shows in the template editor, with the hint.
+  - In `room`:
+    - the heading's recommended size reads "Full width × Fit content", and a button card's reads
+      "6 columns × Fit content";
+    - Full width writes `columns: full`, and the recommended size again removes `grid_options`.
+  - In the dashboard card editor of a `custom:tangram-button`, removing its only feature gives the
+    card without `features`.
+  - Nothing was saved.

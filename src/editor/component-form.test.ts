@@ -2,7 +2,15 @@ import { describe, expect, test } from "vitest";
 import { COMPONENT_LEVEL, COMPONENT_SCHEMA } from "../schema/components";
 import { expose, getAt, levelOf, starter, type Path } from "../studio/draft";
 import { resolveInstance } from "../tangram/resolve";
-import { TABS, fieldValue, isPseudo, optionGroups, paramFor, withField } from "./component-form";
+import {
+  TABS,
+  cardConfig,
+  fieldValue,
+  isPseudo,
+  optionGroups,
+  paramFor,
+  withField,
+} from "./component-form";
 import { asYaml } from "./forms";
 import { CHILDREN } from "./parts-model";
 
@@ -206,4 +214,21 @@ test.each([
       expect(withField(node, shown, value, block), `${block}.${field.name}`).toEqual(node);
     }
   }
+});
+
+describe("a card's size in a section", () => {
+  test("the card is given to Home Assistant as a dashboard has it", () => {
+    expect(cardConfig({ type: "button", entity: "light.lamp" })).toEqual({
+      type: "custom:tangram-button",
+      entity: "light.lamp",
+    });
+    expect(
+      cardConfig({ type: "ha_card", card: { type: "heading" }, grid_options: { columns: 6 } }),
+    ).toEqual({ type: "heading", grid_options: { columns: 6 } });
+    expect(cardConfig({ type: "tangram", tangram: "light" })).toEqual({
+      type: "custom:tangram-card",
+      tangram: "light",
+    });
+    expect(cardConfig({ type: "list", rows: [] }).type).toBe("custom:tangram-list");
+  });
 });

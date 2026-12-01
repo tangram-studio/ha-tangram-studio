@@ -15,6 +15,7 @@ import {
 } from "./component-form";
 import { dropped, moved, replaced } from "./conditions-model";
 import "./conditions-editor";
+import "./features-editor";
 import { transfer, type DropDetail } from "./drag";
 import { FormElement } from "./form-element";
 import { asYaml, type Field } from "./forms";
@@ -178,6 +179,17 @@ export class PartEditor extends FormElement {
     const raw = isPseudo(field, block) || !isNode(holder) ? undefined : holder[field.name];
     const set = (value: unknown) => this.emit(withField(node, plain, value, block));
     const plain: Field = { ...field, selector: { object: {} } };
+    if (!block && field.name === "features") {
+      return html`<tgs-features-editor
+        .hass=${this.hass}
+        .value=${raw}
+        .entity=${this.own}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          set(event.detail.value);
+        }}
+      ></tgs-features-editor>`;
+    }
     if (isMap(raw) && mappable(field)) {
       return html`<tgs-map-editor
         .hass=${this.hass}
