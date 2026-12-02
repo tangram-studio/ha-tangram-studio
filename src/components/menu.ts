@@ -7,75 +7,109 @@ import { entityName } from "./text";
 
 const GAP = 4;
 
+/** A list shown above everything else next to what opened it: the menu, and a part's actions. */
+export const menuStyles = css`
+  :host {
+    display: contents;
+  }
+  [popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+    min-width: 160px;
+    max-width: min(320px, calc(100vw - 16px));
+    max-height: min(400px, calc(100vh - 16px));
+    padding: 6px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--tangram-menu-border-color, var(--divider-color));
+    border-radius: var(--tangram-menu-radius, 14px);
+    background: var(--tangram-menu-background, var(--card-background-color, #fff));
+    color: var(--primary-text-color);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+    pointer-events: auto;
+    text-align: start;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    text-align: start;
+    cursor: pointer;
+    --mdc-icon-size: 20px;
+  }
+  button:hover {
+    background: var(--tgs-surface);
+  }
+  button:focus-visible {
+    outline-offset: -2px;
+  }
+  button[aria-checked="true"] {
+    background: var(
+      --tangram-menu-selected-color,
+      color-mix(in srgb, var(--primary-color) 18%, transparent)
+    );
+    font-weight: 600;
+  }
+  span {
+    overflow-wrap: anywhere;
+  }
+`;
+
+/** Puts a list beside what opened it, below it if there is room, or else above, on the screen. */
+export function placeNear(popup: HTMLElement, anchor: DOMRect): void {
+  const { offsetWidth: width, offsetHeight: height } = popup;
+  const left = Math.min(Math.max(8, anchor.right - width), window.innerWidth - width - 8);
+  const below = anchor.bottom + GAP;
+  const top = below + height <= window.innerHeight - 8 ? below : anchor.top - GAP - height;
+  popup.style.left = `${left}px`;
+  popup.style.top = `${Math.max(8, Math.min(top, window.innerHeight - height - 8))}px`;
+}
+
+/** Where focus was in a part when a list opened from it, to go back to when the list closes. */
+export function focusedIn(element: Element): HTMLElement | undefined {
+  const root = element.getRootNode();
+  const active = root instanceof ShadowRoot || root instanceof Document ? root.activeElement : null;
+  return active instanceof HTMLElement ? active : undefined;
+}
+
+/**
+ * Whether focus is lost to the page or left on `element` (a list that has just closed), rather
+ * than somewhere else on the page, where it went on purpose.
+ */
+export function focusLeftOn(element: Element): boolean {
+  let active: Element | null = document.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  if (!active || active === document.body) return true;
+  for (let at: Node | null = active; at;) {
+    if (at === element) return true;
+    at = at instanceof ShadowRoot ? at.host : (at.parentNode ?? null);
+  }
+  return false;
+}
+
 /** A list to choose from, shown above everything else next to what opened it. */
 export class TangramMenu extends Part<{
   entity?: string | undefined;
   name?: string | undefined;
   menu: MenuOptions;
 }> {
-  static override styles = [
-    shared,
-    css`
-      :host {
-        display: contents;
-      }
-      [popover] {
-        position: fixed;
-        inset: auto;
-        margin: 0;
-        box-sizing: border-box;
-        min-width: 160px;
-        max-width: min(320px, calc(100vw - 16px));
-        max-height: min(400px, calc(100vh - 16px));
-        padding: 6px;
-        overflow: auto;
-        overscroll-behavior: contain;
-        border: 1px solid var(--tangram-menu-border-color, var(--divider-color));
-        border-radius: var(--tangram-menu-radius, 14px);
-        background: var(--tangram-menu-background, var(--card-background-color, #fff));
-        color: var(--primary-text-color);
-        box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
-        pointer-events: auto;
-        text-align: start;
-      }
-      button {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        min-height: 44px;
-        padding: 6px 12px;
-        border: 0;
-        border-radius: 10px;
-        background: none;
-        color: inherit;
-        font: inherit;
-        font-size: 14px;
-        text-align: start;
-        cursor: pointer;
-        --mdc-icon-size: 20px;
-      }
-      button:hover {
-        background: var(--tgs-surface);
-      }
-      button:focus-visible {
-        outline-offset: -2px;
-      }
-      button[aria-checked="true"] {
-        background: var(
-          --tangram-menu-selected-color,
-          color-mix(in srgb, var(--primary-color) 18%, transparent)
-        );
-        font-weight: 600;
-      }
-      span {
-        overflow-wrap: anywhere;
-      }
-    `,
-  ];
+  static override styles = [shared, menuStyles];
 
   private closedAt = 0;
   private opener: HTMLElement | undefined;
+  /** What had focus when it opened, which gets it back when the list closes. */
+  private returnTo: HTMLElement | undefined;
 
   private get popup(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>("[popover]");
@@ -85,6 +119,7 @@ export class TangramMenu extends Part<{
   open(anchor: HTMLElement): void {
     if (Date.now() - this.closedAt < 300) return;
     this.opener = anchor;
+    this.returnTo = focusedIn(this);
     // After the press has ended, or the browser would count it as a press outside the list.
     window.setTimeout(() => {
       const { popup } = this;
@@ -92,18 +127,9 @@ export class TangramMenu extends Part<{
       if (Date.now() - this.closedAt < 300) return;
       if (!popup?.isConnected || popup.matches(":popover-open") || !this.items().length) return;
       popup.showPopover();
-      this.place(popup, anchor.getBoundingClientRect());
+      placeNear(popup, anchor.getBoundingClientRect());
       (popup.querySelector<HTMLElement>('[aria-checked="true"]') ?? this.buttons()[0])?.focus();
     });
-  }
-
-  private place(popup: HTMLElement, anchor: DOMRect): void {
-    const { offsetWidth: width, offsetHeight: height } = popup;
-    const left = Math.min(Math.max(8, anchor.right - width), window.innerWidth - width - 8);
-    const below = anchor.bottom + GAP;
-    const top = below + height <= window.innerHeight - 8 ? below : anchor.top - GAP - height;
-    popup.style.left = `${left}px`;
-    popup.style.top = `${Math.max(8, Math.min(top, window.innerHeight - height - 8))}px`;
   }
 
   private items(): MenuItem[] {
@@ -138,7 +164,13 @@ export class TangramMenu extends Part<{
   }
 
   private readonly toggled = (event: Event): void => {
-    if ((event as ToggleEvent).newState === "closed") this.closedAt = Date.now();
+    if ((event as ToggleEvent).newState !== "closed") return;
+    this.closedAt = Date.now();
+    // Escape, or a press elsewhere: focus goes back unless it already went somewhere else.
+    const back = this.returnTo ?? this.opener;
+    window.setTimeout(() => {
+      if (focusLeftOn(this)) back?.focus();
+    });
   };
 
   private readonly key = (event: KeyboardEvent): void => {
@@ -157,7 +189,7 @@ export class TangramMenu extends Part<{
 
   private choose(item: MenuItem): void {
     this.popup?.hidePopover();
-    this.opener?.focus();
+    (this.returnTo ?? this.opener)?.focus();
     if (item.action) {
       runAction(this, { entity: this.now.entity, tap_action: item.action }, "tap");
     } else if (item.call && !item.selected) {

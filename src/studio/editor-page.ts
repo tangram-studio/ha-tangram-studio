@@ -1944,6 +1944,7 @@ ${lines.map((line) =>
       html`<button
         class="item"
         aria-current=${JSON.stringify(selection) === JSON.stringify(current)}
+        aria-label=${note ? `${text}, ${note}` : nothing}
         @click=${() => (this.selection = selection)}
       >
         <ha-icon icon=${icon}></ha-icon><span>${text}</span><span class="dim">${note}</span>

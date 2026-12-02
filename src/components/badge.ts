@@ -1,6 +1,7 @@
 import { css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { doesSomething, withDefaults } from "../ha/actions";
+import { describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
 import { availability, isActive, stateColor } from "../ha/types";
 import type { BadgeConfig } from "../schema/components";
@@ -85,54 +86,57 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
       line: value,
     });
     return html`<button
-      class=${(state === "ok" || state === "none") && !now.disabled ? "" : "off"}
-      style=${styleMap({
-        background: tinted
-          ? `color-mix(in srgb, ${own} var(--tangram-tint-opacity, 30%), var(--card-background-color))`
-          : now.background
-            ? cssColor(now.background)
-            : undefined,
-      })}
-      ?disabled=${!usable}
-      aria-label=${name || nothing}
-      title=${this.problems.join("\n") || name || nothing}
-      @pointerdown=${this.gestures.down}
-      @pointermove=${this.gestures.move}
-      @pointerup=${this.gestures.up}
-      @pointercancel=${this.gestures.cancel}
-      @pointerleave=${this.gestures.cancel}
-      @keydown=${this.gestures.key}
-      @contextmenu=${(event: Event) => event.preventDefault()}
-    >
-      ${
-        this.problems.length
-          ? html`<ha-icon class="problem" icon="mdi:alert-circle"></ha-icon>`
-          : (now.show_icon ?? true) && (now.entity || now.icon)
-            ? html`<tgs-icon
-                .hass=${hass}
-                .config=${{
-                  entity: now.entity,
-                  icon: now.icon,
-                  color: now.color,
-                  picture: now.picture,
-                  animation: now.icon_animation,
-                }}
-              ></tgs-icon>`
-            : nothing
-      }
-      <span class="text">
+        class=${(state === "ok" || state === "none") && !now.disabled ? "" : "off"}
+        style=${styleMap({
+          background: tinted
+            ? `color-mix(in srgb, ${own} var(--tangram-tint-opacity, 30%), var(--card-background-color))`
+            : now.background
+              ? cssColor(now.background)
+              : undefined,
+        })}
+        ?disabled=${!usable}
+        aria-labelledby=${now.label === "name" || content === "name" ? "text" : "name text"}
+        aria-describedby="actions"
+        title=${this.problems.join("\n") || name || nothing}
+        @pointerdown=${this.gestures.down}
+        @pointermove=${this.gestures.move}
+        @pointerup=${this.gestures.up}
+        @pointercancel=${this.gestures.cancel}
+        @pointerleave=${this.gestures.cancel}
+        @keydown=${this.gestures.key}
+        @contextmenu=${(event: Event) => event.preventDefault()}
+      >
         ${
-          now.label === undefined
-            ? nothing
-            : html`<tgs-line class="label" .hass=${hass} .config=${line(now.label)}></tgs-line>`
+          this.problems.length
+            ? html`<ha-icon class="problem" icon="mdi:alert-circle"></ha-icon>`
+            : (now.show_icon ?? true) && (now.entity || now.icon)
+              ? html`<tgs-icon
+                  .hass=${hass}
+                  .config=${{
+                    entity: now.entity,
+                    icon: now.icon,
+                    color: now.color,
+                    picture: now.picture,
+                    animation: now.icon_animation,
+                  }}
+                ></tgs-icon>`
+              : nothing
         }
-        ${
-          content === false
-            ? nothing
-            : html`<tgs-line class="content" .hass=${hass} .config=${line(content)}></tgs-line>`
-        }
-      </span>
-    </button>`;
+        <span class="text" id="text">
+          ${
+            now.label === undefined
+              ? nothing
+              : html`<tgs-line class="label" .hass=${hass} .config=${line(now.label)}></tgs-line>`
+          }
+          ${
+            content === false
+              ? nothing
+              : html`<tgs-line class="content" .hass=${hass} .config=${line(content)}></tgs-line>`
+          }
+        </span>
+      </button>
+      <span id="name" hidden>${name || "Badge"}</span>
+      <span id="actions" hidden>${describeActions(now)}</span>`;
   }
 }
 customElements.define("tgs-badge", TangramBadge);

@@ -48,6 +48,7 @@ export default defineConfig({
         },
         { label: "Components", items: [{ autogenerate: { directory: "components" } }] },
         { slug: "theming" },
+        { slug: "accessibility" },
         {
           label: "Examples",
           collapsed: true,

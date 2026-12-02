@@ -225,6 +225,7 @@ export class TangramFooter extends Part<FooterConfig> {
     this.bar = undefined;
     if (this.view) this.view.style.paddingBottom = "";
     this.view = undefined;
+    document.documentElement.style.scrollPaddingBottom = "";
   }
 
   /** Beside the sidebar, as wide as the view; the view leaves room for it at its end. */
@@ -234,7 +235,10 @@ export class TangramFooter extends Part<FooterConfig> {
     const box = view?.getBoundingClientRect();
     bar.style.left = `${box ? box.left : 0}px`;
     bar.style.width = box ? `${box.width}px` : "100%";
-    if (view) view.style.paddingBottom = `${bar.getBoundingClientRect().height}px`;
+    const height = `${bar.getBoundingClientRect().height}px`;
+    if (view) view.style.paddingBottom = height;
+    // What gets focus is scrolled above the bar, not behind it (WCAG 2.4.11).
+    document.documentElement.style.scrollPaddingBottom = height;
   };
 }
 customElements.define("tgs-footer", TangramFooter);

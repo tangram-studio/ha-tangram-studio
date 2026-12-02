@@ -1,3 +1,4 @@
+import { showActions } from "../components/action-list";
 import { doesSomething, runAction, withDefaults, type ActionHost } from "./actions";
 
 const HOLD_MS = 500;
@@ -10,6 +11,8 @@ export class Gestures {
   private holdTimer = 0;
   private tapTimer = 0;
   private held = false;
+  /** The key being held down, Enter or Space. */
+  private pressedKey: string | undefined;
 
   constructor(
     private readonly element: HTMLElement,
@@ -40,12 +43,39 @@ export class Gestures {
     if (tapped) this.tap();
   };
 
-  /** Enter and Space act as a tap, as on any button. */
+  /**
+   * The keyboard, as a finger: Enter or Space taps, held for half a second holds, pressed twice
+   * quickly double-taps. Shift+F10 or the Menu key lists every action, for whoever cannot hold.
+   */
   readonly key = (event: KeyboardEvent): void => {
-    if (event.target !== event.currentTarget || event.repeat) return;
+    if (event.target !== event.currentTarget) return;
+    const control = event.currentTarget as HTMLElement;
+    if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") {
+      event.preventDefault();
+      showActions(control, this.element, this.host());
+      return;
+    }
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
-    this.run("tap");
+    if (event.repeat || this.pressedKey) return;
+    if (!doesSomething(withDefaults(this.host()).hold_action)) return this.tap();
+    this.pressedKey = event.key;
+    this.held = false;
+    this.holdTimer = window.setTimeout(() => {
+      this.held = true;
+      this.run("hold");
+    }, HOLD_MS);
+    const release = (up: Event) => {
+      if (up instanceof KeyboardEvent && up.key !== this.pressedKey) return;
+      control.removeEventListener("keyup", release);
+      control.removeEventListener("blur", release);
+      const tapped = up.type === "keyup" && !this.held;
+      window.clearTimeout(this.holdTimer);
+      this.pressedKey = undefined;
+      if (tapped) this.tap();
+    };
+    control.addEventListener("keyup", release);
+    control.addEventListener("blur", release);
   };
 
   /** A tap reported by something lying over the element, such as a slider. */

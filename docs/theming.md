@@ -32,6 +32,7 @@ block also takes.
 | `--tangram-gap` | Space between a button's lines (main line, sub-buttons below, card features) | 8px | |
 | `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px | |
 | `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30% | yes |
+| `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) | |
 | `--tangram-off-opacity` | How far an unavailable or disabled part fades | 50% | |
 | `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% | |
 

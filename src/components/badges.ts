@@ -40,7 +40,7 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
       }
       .problems {
         font-size: 12px;
-        color: var(--error-color);
+        color: var(--tgs-error-text);
       }
     `,
   ];

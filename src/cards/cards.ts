@@ -69,7 +69,7 @@ abstract class TangramCardBase extends LitElement {
         background: color-mix(in srgb, var(--error-color) 15%, transparent);
       }
       summary {
-        color: var(--error-color);
+        color: var(--tgs-error-text);
         font-weight: 600;
         cursor: pointer;
       }

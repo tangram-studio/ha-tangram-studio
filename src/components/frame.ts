@@ -104,7 +104,7 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
       }
       .problems {
         font-size: 12px;
-        color: var(--error-color);
+        color: var(--tgs-error-text);
       }
     `,
   ];

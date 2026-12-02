@@ -288,6 +288,7 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "subtitle", selector: LINE_SELECTOR },
     { name: "subtitle_animation", selector: choice(["none", "pulse", "blink"]) },
     { name: "scroll_text", selector: { boolean: {} } },
+    { name: "heading", selector: { number: { mode: "box", min: 1, max: 6 } } },
   ]),
   // The sub-buttons themselves are parts of their own (`part-editor.ts`).
   section("Sub-buttons", [
