@@ -21,6 +21,7 @@ render:
       name: { $param: name }
       icon: { $param: icon }
       subtitle: false
+      heading: 2
       style: { background: transparent, border_width: 0, title_size: 18, padding: 4, icon_background: transparent }
       tap_action: { action: none }
       sub_buttons:

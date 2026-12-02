@@ -18,7 +18,10 @@ export function renderComponent(
   problems: string[] = [],
 ): TemplateResult {
   const said = problems.length
-    ? html`<div role="alert" style="padding: 0 8px 4px; font-size: 12px; color: var(--error-color)">
+    ? html`<div
+        role="alert"
+        style="padding: 0 8px 4px; font-size: 12px; color: var(--tgs-error-text, var(--error-color))"
+      >
         ${problems.join("; ")}
       </div>`
     : nothing;

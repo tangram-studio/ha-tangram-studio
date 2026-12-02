@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { availability, domainOf, isActive, stateColor } from "../ha/types";
 import { doesSomething, withDefaults } from "../ha/actions";
+import { describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
 import type { SubButtonConfig } from "../schema/components";
 import { Part, shared } from "./base";
@@ -141,7 +142,8 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.content_layout ?? ""}"
         style=${styleMap({ background })}
         ?disabled=${!usable}
-        aria-label=${name || nothing}
+        aria-labelledby=${content === undefined ? "name" : content === "name" ? "line" : "name line"}
+        aria-describedby="actions"
         title=${this.problems.join("\n") || name || nothing}
         aria-haspopup=${menu ? "menu" : nothing}
         @pointerdown=${this.gestures.down}
@@ -170,6 +172,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
           content === undefined
             ? nothing
             : html`<tgs-line
+                id="line"
                 .hass=${hass}
                 .config=${{ entity: config.entity, name: config.name, line: content }}
               ></tgs-line>`
@@ -182,6 +185,8 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
               : nothing
         }
       </button>
+      <span id="name" hidden>${name || "Button"}</span>
+      <span id="actions" hidden>${describeActions(config)}</span>
       ${
         sliding
           ? html`<tgs-slider

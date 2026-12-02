@@ -2,6 +2,7 @@ import { css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { availability, isActive, stateColor } from "../ha/types";
 import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
+import { actionWords, describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
 import type { ButtonConfig, SubButtonConfig } from "../schema/components";
 import { Part, shared } from "./base";
@@ -172,7 +173,7 @@ export class TangramButton extends Part<ButtonConfig> {
       .problems {
         position: relative;
         font-size: 12px;
-        color: var(--error-color);
+        color: var(--tgs-error-text);
         overflow-wrap: anywhere;
       }
       .text {
@@ -335,6 +336,8 @@ export class TangramButton extends Part<ButtonConfig> {
     // Stacked, the value takes the place of the last line of text, so the card keeps its height.
     const over = sliding && vertical && !centred ? this.sliderValue : "";
     const subtitle = config.subtitle ?? (config.entity ? "state" : false);
+    // A heading only while it is not a button.
+    const heading = doesSomething(withDefaults(config).tap_action) ? undefined : config.heading;
     const line = (value: typeof config.title) => ({
       entity: config.entity,
       name: config.name,
@@ -381,6 +384,8 @@ export class TangramButton extends Part<ButtonConfig> {
           ${this.lastLine(
             html`<tgs-line
               class="title"
+              role=${heading ? "heading" : nothing}
+              aria-level=${heading ?? nothing}
               .hass=${hass}
               .config=${line(config.title ?? "name")}
             ></tgs-line>`,
@@ -391,6 +396,7 @@ export class TangramButton extends Part<ButtonConfig> {
               ? nothing
               : this.lastLine(
                   html`<tgs-line
+                    id="subtitle"
                     class="subtitle ${config.subtitle_animation ?? ""}"
                     .hass=${hass}
                     .config=${line(subtitle)}
@@ -455,19 +461,21 @@ export class TangramButton extends Part<ButtonConfig> {
       [actions.tap_action, actions.hold_action, actions.double_tap_action].some(doesSomething);
     if (!usable) return nothing;
     return html`<div
-      class="surface"
-      role="button"
-      tabindex="0"
-      aria-label=${entityName(this.hass, this.now.entity, this.now.name) || "Button"}
-      aria-haspopup=${hasMenu(this.now.menu) ? "menu" : nothing}
-      @pointerdown=${this.gestures.down}
-      @pointermove=${this.gestures.move}
-      @pointerup=${this.gestures.up}
-      @pointercancel=${this.gestures.cancel}
-      @pointerleave=${this.gestures.cancel}
-      @keydown=${this.gestures.key}
-      @contextmenu=${(event: Event) => event.preventDefault()}
-    ></div>`;
+        class="surface"
+        role="button"
+        tabindex="0"
+        aria-label=${entityName(this.hass, this.now.entity, this.now.name) || "Button"}
+        aria-describedby="subtitle actions"
+        aria-haspopup=${hasMenu(this.now.menu) ? "menu" : nothing}
+        @pointerdown=${this.gestures.down}
+        @pointermove=${this.gestures.move}
+        @pointerup=${this.gestures.up}
+        @pointercancel=${this.gestures.cancel}
+        @pointerleave=${this.gestures.cancel}
+        @keydown=${this.gestures.key}
+        @contextmenu=${(event: Event) => event.preventDefault()}
+      ></div>
+      <span id="actions" hidden>${describeActions(this.now)}</span>`;
   }
 
   /** The icon; a button of its own when it has actions of its own. */
@@ -479,24 +487,26 @@ export class TangramButton extends Part<ButtonConfig> {
     if (!actions.some((action) => action !== undefined)) {
       return html`<span class="icon">${inner}</span>`;
     }
-    const { gestures, label } = {
-      gestures: this.iconGestures,
-      label: entityName(hass, config.entity, config.name) || "Icon",
-    };
-    return html`<button
-      class="icon own"
-      aria-label=${label}
-      ?disabled=${!exists || !Object.values(withDefaults(this.iconHost())).some((a) => typeof a === "object" && doesSomething(a))}
-      @pointerdown=${gestures.down}
-      @pointermove=${gestures.move}
-      @pointerup=${gestures.up}
-      @pointercancel=${gestures.cancel}
-      @pointerleave=${gestures.cancel}
-      @keydown=${gestures.key}
-      @contextmenu=${(event: Event) => event.preventDefault()}
-    >
-      ${inner}
-    </button>`;
+    const gestures = this.iconGestures;
+    const host = withDefaults(this.iconHost());
+    const does = doesSomething(host.tap_action) ? actionWords(host.tap_action!) : "Actions";
+    const label = `${entityName(hass, config.entity, config.name) || "Icon"}: ${does}`;
+    return html`<span id="icon-actions" hidden>${describeActions(this.iconHost())}</span>
+      <button
+        class="icon own"
+        aria-label=${label}
+        aria-describedby="icon-actions"
+        ?disabled=${!exists || !Object.values(withDefaults(this.iconHost())).some((a) => typeof a === "object" && doesSomething(a))}
+        @pointerdown=${gestures.down}
+        @pointermove=${gestures.move}
+        @pointerup=${gestures.up}
+        @pointercancel=${gestures.cancel}
+        @pointerleave=${gestures.cancel}
+        @keydown=${gestures.key}
+        @contextmenu=${(event: Event) => event.preventDefault()}
+      >
+        ${inner}
+      </button>`;
   }
 
   private stepper() {

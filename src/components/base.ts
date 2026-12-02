@@ -53,6 +53,11 @@ export const shared = css`
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
     );
+    /* Error text: the theme's error colour taken towards its text colour, legible (4.5:1) on cards. */
+    --tgs-error-text: var(
+      --tangram-error-text-color,
+      color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color))
+    );
     /* How much an unavailable or disabled part fades. */
     --tgs-off-opacity: var(--tangram-off-opacity, 50%);
     box-sizing: border-box;

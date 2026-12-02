@@ -111,7 +111,18 @@ class TangramStudioApp extends LitElement {
     const now = this.snapshot && idOf(this.pageId, this.snapshot.tangrams);
     if (now !== undefined && now !== this.pageId) navigate(`/tangram-studio/${now}`, true);
     if (changed.has("route") || !this.roots) void this.readDashboards();
+    if (changed.has("route") && this.shown !== undefined && this.shown !== this.pageId) {
+      // Another page: focus goes to its heading, if the press that led there left it nowhere.
+      let active: Element | null = document.activeElement;
+      while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+      if (!active || active === document.body || !active.isConnected)
+        this.renderRoot.querySelector<HTMLElement>("h1")?.focus();
+    }
+    this.shown = this.pageId;
   }
+
+  /** The page last shown. */
+  private shown: string | undefined;
 
   private reading = false;
   private async readDashboards(): Promise<void> {
@@ -153,7 +164,7 @@ class TangramStudioApp extends LitElement {
               </button>`
             : html`<ha-menu-button .hass=${hass} .narrow=${this.narrow ?? false}></ha-menu-button>`
         }
-        <h1>${title}</h1>
+        <h1 tabindex="-1">${title}</h1>
         ${page ? nothing : html`<span class="version">${VERSION}</span>`}
       </header>
       <main>

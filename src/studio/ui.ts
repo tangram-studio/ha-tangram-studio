@@ -60,13 +60,14 @@ export const ui = css`
     opacity: 0.45;
     cursor: default;
   }
+  /* Darkened, so that white text on it reads at 4.5:1 with Home Assistant's own blue. */
   button.primary {
-    background: var(--primary-color);
-    border-color: var(--primary-color);
+    background: color-mix(in srgb, #000 25%, var(--primary-color));
+    border-color: color-mix(in srgb, #000 25%, var(--primary-color));
     color: var(--text-primary-color, #fff);
   }
   button.primary:hover:not(:disabled) {
-    background: color-mix(in srgb, #000 12%, var(--primary-color));
+    background: color-mix(in srgb, #000 35%, var(--primary-color));
   }
   button.danger {
     color: var(--error-color);

@@ -409,6 +409,8 @@ export const buttonSchema = z
     /** Slide a title or subtitle that does not fit back and forth (never with reduced motion). */
     scroll_text: z.boolean().optional(),
     layout: z.enum(["horizontal", "vertical", "icon"]).optional(),
+    /** A heading of this level for screen readers, while a tap does nothing. */
+    heading: z.number().int().min(1).max(6).optional(),
     slider: sliderOptionsSchema.optional(),
     menu: menuOptionsSchema.optional(),
     stepper: stepperOptionsSchema.optional(),

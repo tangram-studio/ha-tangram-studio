@@ -565,3 +565,40 @@ Assistant's own editors where they exist, this library's where they are missing)
   - In the dashboard card editor of a `custom:tangram-button`, removing its only feature gives the
     card without `features`.
   - Nothing was saved.
+
+**S12, 2026-12-02.** Ido: "go ahead with S12". His choices: keys and a list of actions for hold and
+double tap; the swipe and hold sliders stay, with the ways that need no drag documented; a
+`heading` option.
+- **Measured first, on the dev instance in Chromium:**
+  - axe-core against WCAG 2.2 AA;
+  - a Tab walk of each dashboard and Studio page;
+  - the accessibility tree of each component;
+  - the keys on each kind of part.
+- **Found and fixed:**
+  - Error text was 3.36 to 4.3:1. It is now `--tgs-error-text`, settable as
+    `--tangram-error-text-color`.
+  - The Studio's main buttons were 3.25:1.
+  - A part's state was not read with it. An icon with its own action had the part's name. A
+    sub-button's name left out its visible text (2.5.3).
+  - Hold could not be reached from the keyboard.
+  - Escape in a menu left focus nowhere.
+  - Going to another Studio page left focus nowhere.
+  - The structure tree read "lightentity".
+  - On a phone, 14 of 140 Tab stops were hidden behind the footer (2.4.11). The page's
+    `scroll-padding-bottom` is now the bar's height, and 0 are hidden.
+- **Added:**
+  - Enter or Space held for 0.5 s holds, and pressed twice double-taps.
+  - Shift+F10 or the Menu key opens a list of the part's actions (`src/components/action-list.ts`).
+    What hold and double tap do is in the part's description (`src/ha/action-words.ts`).
+  - `heading: 1-6` on a button, used by `std_heading`.
+  - The Accessibility page on the site.
+- **Checked after:**
+  - axe finds nothing on the component pages, light and dark.
+  - In the Studio, axe finds only Home Assistant's YAML editor, which has no label.
+  - Holding Enter opens the details dialog. A short Enter or Space toggles once.
+  - Picking "Hold: Details" from the list opens the details dialog.
+  - Escape in either list returns focus to the part.
+  - The pictures are unchanged.
+- **Not done:**
+  - No person using a screen reader has tried it. That needs Ido, or users.
+  - Footer badges that navigate are still buttons, not links.

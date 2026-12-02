@@ -197,6 +197,7 @@ card.
 | `show_icon`, `icon_animation`, `icon_badge` | Hide the icon; `spin`, `pulse`, `blink` or `shake` it; a small mark on its corner (`{ icon, text, color }`) |
 | `title`, `subtitle` | [Text lines](#text-lines); `subtitle: false` leaves none |
 | `subtitle_animation`, `scroll_text` | `pulse` or `blink` the subtitle; slide text that does not fit back and forth |
+| `heading` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next |
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
 | `tint` | Colour the whole body while the entity is on |
 | `slider`, `menu`, `stepper`, `commands` | [As above](#sliders-menus-steppers-and-commands) |
@@ -599,8 +600,12 @@ of this from the keyboard.
 ## Behaviour common to all
 
 - **Keyboard and screen readers.** Everything that can be pressed is a button, reachable with Tab,
-  pressed with Enter or Space, and named after its entity or what it does. Sliders and steppers say
-  their value. Lists of choices are menus that the arrow keys move through.
+  named after its entity or what it does, with its state read after the name. Enter or Space taps,
+  held for half a second holds, pressed twice quickly double-taps, and Shift+F10 or the Menu key
+  lists every action to pick from; a screen reader is told what a hold or double tap does. Sliders
+  and steppers say their value. Lists of choices are menus that the arrow keys move through, and
+  Escape closes them and goes back to what opened them. More in
+  [Accessibility](https://tangram-studio.github.io/ha-tangram-studio/accessibility/).
 - **Right to left.** In a right-to-left language the layout mirrors, badges on an icon's corner move
   to its other side, scrolling text runs the other way, and readings such as "21.5 °C" keep their own
   direction.

@@ -1,5 +1,6 @@
 import { css, html, nothing } from "lit";
 import { doesSomething, withDefaults } from "../ha/actions";
+import { describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
 import { availability } from "../ha/types";
 import type { ListConfig, RowConfig } from "../schema/components";
@@ -83,7 +84,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       .problems {
         padding: 0 8px;
         font-size: 12px;
-        color: var(--error-color);
+        color: var(--tgs-error-text);
         overflow-wrap: anywhere;
       }
     `,
@@ -112,18 +113,20 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         ${
           usable
             ? html`<div
-                class="surface"
-                role="button"
-                tabindex="0"
-                aria-label=${entityName(hass, now.entity, now.name) || "Row"}
-                @pointerdown=${this.gestures.down}
-                @pointermove=${this.gestures.move}
-                @pointerup=${this.gestures.up}
-                @pointercancel=${this.gestures.cancel}
-                @pointerleave=${this.gestures.cancel}
-                @keydown=${this.gestures.key}
-                @contextmenu=${(event: Event) => event.preventDefault()}
-              ></div>`
+                  class="surface"
+                  role="button"
+                  tabindex="0"
+                  aria-label=${entityName(hass, now.entity, now.name) || "Row"}
+                  aria-describedby="secondary value actions"
+                  @pointerdown=${this.gestures.down}
+                  @pointermove=${this.gestures.move}
+                  @pointerup=${this.gestures.up}
+                  @pointercancel=${this.gestures.cancel}
+                  @pointerleave=${this.gestures.cancel}
+                  @keydown=${this.gestures.key}
+                  @contextmenu=${(event: Event) => event.preventDefault()}
+                ></div>
+                <span id="actions" hidden>${describeActions(now)}</span>`
             : nothing
         }
         ${
@@ -148,6 +151,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
             now.secondary === undefined
               ? nothing
               : html`<tgs-line
+                  id="secondary"
                   class="secondary"
                   .hass=${hass}
                   .config=${line(now.secondary)}
@@ -158,6 +162,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
           value === false
             ? nothing
             : html`<tgs-line
+                id="value"
                 class="value"
                 style=${now.value_color ? `color: ${cssColor(now.value_color)}` : nothing}
                 .hass=${hass}
@@ -206,7 +211,7 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
       .problems {
         padding: 0 8px;
         font-size: 12px;
-        color: var(--error-color);
+        color: var(--tgs-error-text);
       }
     `,
   ];
