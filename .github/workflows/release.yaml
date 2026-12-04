@@ -1,0 +1,46 @@
+name: Release
+
+# Builds the integration, frontend included, and attaches it to the release as the zip the
+# Marketplace installs (`zip_release` and `filename` in hacs.json). The repository stays at version
+# 0.0.0, a development build; the release's tag, such as 0.1.0 (no leading v), is written into the
+# zip's manifest.json and the frontend's version.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v7"
+      - name: Write the tag in as the version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The tag $TAG is not a version such as 0.1.0"
+            exit 1
+          fi
+          manifest=custom_components/tangram_studio/manifest.json
+          jq --arg v "$TAG" '.version = $v' "$manifest" > manifest.tmp && mv manifest.tmp "$manifest"
+          npm version "$TAG" --no-git-tag-version
+      - uses: "actions/setup-node@v7"
+        with:
+          node-version: "26"
+          cache: "npm"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Zip the integration
+        run: |
+          cd custom_components/tangram_studio
+          zip -r -X ../../tangram_studio.zip . -x '__pycache__/*' '*/__pycache__/*' '*.pyc'
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" tangram_studio.zip --clobber

@@ -7,9 +7,9 @@ sidebar:
 
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
-:::caution[Not released yet]
-Tangram Studio is not released yet, so there is nothing to install for now. Once it is, it will be
-installed from the Home Assistant Marketplace.
+:::caution[Early version]
+Tangram Studio is at an early version, 0.1. It is installed from the Home Assistant Marketplace by
+link; it is not in the Marketplace's own list yet.
 :::
 
 ## What it is
@@ -36,8 +36,20 @@ It needs the latest Home Assistant release.
 
 ## Installing it
 
-From the Home Assistant Marketplace, once it is released; then add the integration under
-**Settings → Devices & services → Add integration → Tangram Studio**.
+It needs Home Assistant 2026.11 or later, with the Marketplace connected to a GitHub account
+(**Connect GitHub**), which adding a repository by link needs.
+
+1. Open
+   [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration).
+   The Marketplace offers to add it as a custom repository first. Or add
+   `tangram-studio/ha-tangram-studio` yourself, under **Add from link**.
+2. **Download** it, and restart Home Assistant when it asks.
+3. Add the integration under **Settings → Devices & services → Add integration → Tangram Studio**.
+   There is nothing to fill in.
+
+To install a newer or an earlier version without waiting for the Marketplace to notice it, use
+**Install another version** in the three-dots menu of its page in the Marketplace, which reads the
+versions from GitHub there and then.
 
 The integration adds:
 
