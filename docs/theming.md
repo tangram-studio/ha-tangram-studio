@@ -1,7 +1,8 @@
 # Theming
 
-Every colour and size the components draw can be changed with a `--tangram-*` CSS variable. Set one
-in a Home Assistant theme to change every card, or in a button's `style` block to change one card.
+Every colour and size the components draw can be changed with a `--tangram-*` CSS variable. Set them
+with a [theme of this library's](#themes) for every card or for one, in a Home Assistant theme, or
+in a button's `style` block to change one card.
 A `style` option sets the variable of the same name, with `_` for `-`: `title_size: 16` sets
 `--tangram-title-size: 16px`. Sizes in `style` are in pixels and opacities in percent.
 
@@ -19,6 +20,54 @@ my_theme:
 The tables list each variable, what it changes and its default. "Style" marks the ones a `style`
 block also takes.
 
+## Themes
+
+A tangram theme is a named set of values for these variables, with light and dark ones if wanted,
+and nothing else. Three ship with Tangram Studio:
+
+| Theme | Id | What it changes |
+|---|---|---|
+| Default | `default` | Nothing: every value follows your Home Assistant theme |
+| Blue | `blue` | One blue for every slider, tint and chosen menu entry, whatever the entity's own colour |
+| Slight rounding | `slight_rounding` | Smaller corners on cards, icons, sub-buttons, menus and badges |
+
+Make your own in the Studio's **Themes** page, or as a file in `config/tangram/themes/`, read like a
+tangram file (tags such as `!include` are refused):
+
+```yaml
+theme: sea                  # its id: lower-case letters, digits and _
+name: Sea
+values:                     # the variable without --tangram-, for both modes
+  slider-color: "#2a7ad5"
+  border-radius: 20px
+modes:                      # only in light, or only in dark
+  dark:
+    slider-color: "#3d8fe8"
+```
+
+**Which wins**, from weakest to strongest:
+
+1. each variable's default, from Home Assistant's own theme;
+2. the **global** tangram theme, chosen in the Studio's Themes page, for every tangram card;
+3. a **Home Assistant theme** that sets `--tangram-*` variables: the user's own, or a view's
+   `theme:`;
+4. a card's **`theme:`** option, or the `theme:` of a tangram used inside another;
+5. **`style`** on the part.
+
+A card's `theme:` names a tangram theme. If there is none of that name but Home Assistant has a
+theme of it, that one is applied to the card, as Home Assistant's own cards apply `theme:`.
+
+```yaml
+type: custom:tangram-card
+tangram: std_light
+theme: slight_rounding
+params: { light: light.kitchen }
+```
+
+**One dashboard styled apart from the rest:** give its views a Home Assistant theme with `theme:`
+on each view, and set the `--tangram-*` variables in that theme. That is step 3 above, so it beats
+the global tangram theme.
+
 ## Card
 
 | Variable | Changes | Default | Style |
@@ -32,6 +81,7 @@ block also takes.
 | `--tangram-gap` | Space between a button's lines (main line, sub-buttons below, card features) | 8px | |
 | `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px | |
 | `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30% | yes |
+| `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's | yes |
 | `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) | |
 | `--tangram-off-opacity` | How far an unavailable or disabled part fades | 50% | |
 | `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% | |
@@ -44,6 +94,14 @@ block also takes.
 | `--tangram-icon-radius` | Corners of the circle behind the icon | 50% | yes |
 | `--tangram-icon-background` | Circle behind the icon | `--tangram-surface-color` | yes |
 | `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px | |
+| `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour | yes |
+| `--tangram-light-icon-factor` | A light's colour, as icon and tint: its `rgb_color` times this | 0.8, in dark mode 1 | |
+
+A light that is on is drawn in its own colour, shaded as Bubble Card shades it: each channel of its
+`rgb_color` times `--tangram-light-icon-factor`, rounded, for the icon, the tint and the
+sub-buttons; that times `--tangram-light-fill-factor`, rounded, for a slider's fill. A light within
+40 of white on every channel uses `rgb(225, 225, 210)` instead. Set both factors to 1 to draw the
+colour as the light reports it.
 
 ## Text
 
@@ -51,9 +109,13 @@ block also takes.
 |---|---|---|---|
 | `--tangram-title-size` | Title (name) size, on buttons and rows | 14px | yes |
 | `--tangram-title-color` | Title colour | the text colour | |
+| `--tangram-title-weight` | Title weight, a number from 100 to 900 | 500 on buttons, 400 on rows | yes |
 | `--tangram-subtitle-size` | Subtitle (state) size, on buttons and rows | 12px | yes |
+| `--tangram-subtitle-weight` | Subtitle weight, on buttons and rows | 400 | yes |
 | `--tangram-subtitle-color` | Subtitle colour | `--secondary-text-color` | |
 | `--tangram-value-size` | A slider's or stepper's value beside the text | 13px | |
+| `--tangram-heading-size` | The title of a button that is a heading (`heading`, as `std_heading`) | the title size | yes |
+| `--tangram-heading-weight` | Its weight | the title weight | yes |
 
 ## Sub-buttons, plus and minus
 
@@ -61,10 +123,10 @@ block also takes.
 |---|---|---|---|
 | `--tangram-sub-button-height` | Height of a sub-button, and size of the plus and minus buttons. A stacked sub-button is 16px taller | 36px | |
 | `--tangram-sub-button-radius` | Their corners | 18px | yes |
-| `--tangram-sub-button-background` | Their fill | `--tangram-surface-color` | |
+| `--tangram-sub-button-background` | Their fill | `--tangram-surface-color` | yes |
 | `--tangram-sub-button-color` | Their text and icon colour | the text colour | |
 | `--tangram-sub-button-icon-size` | Their icon size | 18px | |
-| `--tangram-sub-button-text-size` | Their text size | 13px | |
+| `--tangram-sub-button-text-size` | Their text size | 13px | yes |
 
 A sub-button's own `width` and `height` options win over these.
 
@@ -76,6 +138,7 @@ A sub-button's own `width` and `height` options win over these.
 | `--tangram-slider-opacity` | Fill strength | 35% | yes |
 | `--tangram-slider-handle-color` | The handle | `--primary-text-color` | |
 | `--tangram-value-background` | Behind the value shown over the slider | `--card-background-color` | |
+| `--tangram-light-fill-factor` | A light's fill: its icon colour times this, see below | 1.16, in dark mode 0.84 | |
 
 ## Menu
 
@@ -90,11 +153,26 @@ A sub-button's own `width` and `height` options win over these.
 
 | Variable | Changes | Default | Style |
 |---|---|---|---|
-| `--tangram-row-height` | Lowest height of a row | 44px | |
+| `--tangram-row-height` | Lowest height of a row | 44px | yes |
+| `--tangram-input-background` | A row's box for typing a value | `--tangram-surface-color` | |
+| `--tangram-input-border-color` | Its border | `--divider-color` | |
+| `--tangram-input-radius` | Its corners | 10px | |
+| `--tangram-list-title-size` | A list's own title, apart from its rows' | 16px | yes |
+| `--tangram-list-title-weight` | Its weight | 500 | yes |
 | `--tangram-badge-height` | Height of a badge | `--ha-badge-size`, then 36px | |
 | `--tangram-badge-radius` | Its corners | `--ha-badge-border-radius`, then 18px | |
 | `--tangram-badge-background` | Its fill | `--ha-card-background`, then `--card-background-color` | |
 | `--tangram-badge-border-color` | Its border | `--divider-color` | |
+
+## Pictures
+
+| Variable | Changes | Default | Style |
+|---|---|---|---|
+| `--tangram-picture-overlay` | Behind the button along a picture's bottom | a gradient to 60% black | |
+| `--tangram-picture-text-color` | That button's text and icons | white | |
+| `--tangram-progress-height` | A media player's progress bar | 4px | |
+| `--tangram-progress-color` | Its filled part | `--primary-color` | |
+| `--tangram-progress-background` | The rest of it | 30% white | |
 
 ## Pop-ups
 

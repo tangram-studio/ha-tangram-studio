@@ -123,13 +123,22 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
   }
 
   private glyph() {
-    const { entity, icon, color, picture, animation } = this.now;
+    const { entity, icon, color, picture, animation, state_color } = this.now;
     const moving = animation && animation !== "none" ? animation : "";
     const stateObj = entity ? this.hass.states[entity] : undefined;
     const source = picture ? stateObj?.attributes.entity_picture : undefined;
     if (typeof source === "string") return html`<img src=${source} alt="" />`;
     const style = styleMap({
-      color: color ? cssColor(color) : entity ? stateColor(stateObj) : "inherit",
+      // On a tinted card, --tgs-tinted-icon (from --tangram-tinted-icon-color) wins when set.
+      color: `var(--tgs-tinted-icon, ${
+        color
+          ? cssColor(color)
+          : !entity
+            ? "inherit"
+            : state_color === false
+              ? "var(--state-icon-color)"
+              : stateColor(stateObj)
+      })`,
     });
     // ha-icon and ha-state-icon are Home Assistant's own elements: they resolve every icon set.
     return stateObj && !icon

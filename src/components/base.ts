@@ -1,5 +1,8 @@
 import { LitElement, css, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
+import { logProblems } from "../ha/log";
+import { registry } from "../tangram/registry-client";
+import { applyGlobalTheme, setVariables, themeOn } from "../tangram/themes";
 import { concerns, watchedBy } from "../ha/watch";
 import type { Node } from "../schema/check";
 import { Dynamics, PART } from "./dynamic";
@@ -21,6 +24,8 @@ export abstract class Part<Config> extends LitElement {
     return true;
   }
   private readonly dynamics = new Dynamics(this);
+  /** The variables this part's `theme:` set on it, to take away when it changes. */
+  private themed: Record<string, string> = {};
   /** Marks a component element; see `cardOf` in `dynamic.ts`. */
   readonly [PART] = true;
 
@@ -29,6 +34,8 @@ export abstract class Part<Config> extends LitElement {
     if (changed.size !== 1 || !changed.has("hass")) return true;
     const before = changed.get("hass") as Hass | undefined;
     if (!before || !this.hass) return true;
+    // Light and dark, and Home Assistant's themes, change what a theme sets.
+    if (before.themes !== this.hass.themes) return true;
     return concerns(before, this.hass, watchedBy(this.config));
   }
 
@@ -38,7 +45,16 @@ export abstract class Part<Config> extends LitElement {
     const computed = this.dynamics.compute(this.hass, this.config as Node);
     const { config, problems } = computed;
     this.now = config as Config;
-    this.problems = problems;
+    const theme = (config as { theme?: unknown }).theme;
+    const snapshot = registry.current;
+    applyGlobalTheme(snapshot, this.hass);
+    const applied =
+      typeof theme === "string" && theme
+        ? themeOn(this.hass, snapshot, theme)
+        : { variables: {}, problem: undefined };
+    this.themed = setVariables(this, this.themed, applied.variables);
+    this.problems = applied.problem ? [...problems, `theme: ${applied.problem}`] : problems;
+    logProblems(this.problems);
     const hidden = (computed.hidden || !this.offers()) && !this.reveal;
     if (this.hidden === hidden) return;
     this.hidden = hidden;

@@ -174,8 +174,8 @@ export function holds(any: AnyCondition, context: ConditionContext): boolean {
       if (!entity) return false;
       const raw = valueOf(context, entity, condition.attribute);
       const value = raw == null ? (condition.attribute ? "" : "unavailable") : String(raw);
-      const isOneOf = (list: string | string[]) =>
-        [list].flat().some((item) => value === resolved(hass, item));
+      const isOneOf = (list: string | number | boolean | (string | number | boolean)[]) =>
+        [list].flat().some((item) => value === resolved(hass, String(item)));
       if (condition.state !== undefined && !isOneOf(condition.state)) return false;
       return condition.state_not === undefined || !isOneOf(condition.state_not);
     }

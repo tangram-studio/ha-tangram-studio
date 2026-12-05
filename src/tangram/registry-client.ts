@@ -1,5 +1,6 @@
 import type { Hass, HassConnection } from "../ha/types";
 import { ALIASES, type Tangrams } from "./resolve";
+import type { ThemeEntry } from "./themes";
 
 export interface Snapshot {
   tangrams: Tangrams;
@@ -8,6 +9,10 @@ export interface Snapshot {
   shadowed?: Tangrams;
   /** Old names that still work, and what they stand for now. */
   aliases?: Record<string, string>;
+  /** Shipped, file and Studio themes (S19). */
+  themes?: Record<string, ThemeEntry>;
+  /** The global theme, if one is chosen. */
+  theme?: string | null;
 }
 
 type Listener = (snapshot: Snapshot) => void;

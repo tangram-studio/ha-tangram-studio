@@ -5,7 +5,10 @@ import { z } from "zod";
 // `value_template`, `for`, `sun`, `zone`...), as its visibility editor writes them: Home Assistant
 // checks those itself (`subscribe_condition`), and says what is wrong with one.
 
-const text = z.union([z.string(), z.array(z.string())]);
+/** A state, or an attribute's value: `true` and `12` mean what they say, as "true" and "12". */
+type StateValue = string | number | boolean;
+const stateValue = z.union([z.string(), z.number(), z.boolean()]);
+const stateText = z.union([stateValue, z.array(stateValue)]);
 const bound = z.union([z.number(), z.string()]);
 // Left out, the entity is the component's own.
 const entity = z.string().optional();
@@ -30,8 +33,8 @@ export type Condition =
       condition: "state";
       entity?: string | undefined;
       attribute?: string | undefined;
-      state?: string | string[] | undefined;
-      state_not?: string | string[] | undefined;
+      state?: StateValue | StateValue[] | undefined;
+      state_not?: StateValue | StateValue[] | undefined;
     }
   | {
       condition: "numeric_state";
@@ -101,8 +104,8 @@ const localSchema: z.ZodType<Condition> = z.lazy(() =>
         condition: z.literal("state"),
         entity,
         attribute: z.string().optional(),
-        state: text.optional(),
-        state_not: text.optional(),
+        state: stateText.optional(),
+        state_not: stateText.optional(),
       })
       .refine(
         (c) => c.state !== undefined || c.state_not !== undefined,

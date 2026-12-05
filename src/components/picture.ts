@@ -1,0 +1,225 @@
+// A picture card (parity list, Ido 2026-12-04): an entity's picture drawn by Home Assistant's own
+// picture-entity card (a camera's still image or live stream, a media player's artwork), or an
+// address, with parts of ours over it: positioned elements, as Home Assistant's picture-elements
+// card, a button along the bottom, as its picture-glance card, and a media player's progress.
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import { describeActions } from "../ha/action-words";
+import { doesSomething, withDefaults } from "../ha/actions";
+import { Gestures } from "../ha/gestures";
+import type { Hass } from "../ha/types";
+import type { PictureConfig } from "../schema/components";
+import { Part, shared } from "./base";
+import "./button";
+import "./ha-card";
+import { clock, mediaProgress } from "./progress-model";
+import { renderComponent } from "./render";
+import { entityName } from "./text";
+
+/** Home Assistant's `aspect_ratio` (`16:9`, `16x9`, `1.78`, `50%`) as a CSS `aspect-ratio`. */
+export function aspectOf(text: string | undefined): string | undefined {
+  if (!text) return undefined;
+  const pair = /^\s*(\d+(?:\.\d+)?)\s*[:x]\s*(\d+(?:\.\d+)?)\s*$/.exec(text);
+  if (pair) return `${pair[1]} / ${pair[2]}`;
+  const percent = /^\s*(\d+(?:\.\d+)?)\s*%\s*$/.exec(text);
+  if (percent && Number(percent[1]) > 0) return `100 / ${percent[1]}`;
+  const ratio = Number(text);
+  return ratio > 0 ? String(ratio) : undefined;
+}
+
+/** What Home Assistant's own card is given to draw the picture, and nothing more. */
+export function pictureCard(config: PictureConfig): Record<string, unknown> | undefined {
+  if (!config.entity) return undefined;
+  return {
+    type: "picture-entity",
+    entity: config.entity,
+    // Without an address, the entity's own picture as it changes, such as a media player's
+    // artwork (its card's `show_entity_picture`; a camera's image is drawn either way).
+    ...(config.image
+      ? { image: config.image }
+      : !config.entity.startsWith("camera.") && { show_entity_picture: true }),
+    ...(config.camera_view && { camera_view: config.camera_view }),
+    ...(config.aspect_ratio && { aspect_ratio: config.aspect_ratio }),
+    show_name: false,
+    show_state: false,
+    // Presses are ours, on the layer above.
+    tap_action: { action: "none" },
+    hold_action: { action: "none" },
+    double_tap_action: { action: "none" },
+  };
+}
+
+/** A media player's progress, moving on each second while it plays. */
+class TangramProgress extends LitElement {
+  static override properties = { hass: { attribute: false }, entity: { attribute: false } };
+  declare hass: Hass;
+  declare entity: string;
+  private timer: ReturnType<typeof setInterval> | undefined;
+
+  static override styles = css`
+    :host {
+      display: block;
+      height: var(--tangram-progress-height, 4px);
+      background: var(--tangram-progress-background, rgb(255 255 255 / 30%));
+    }
+    div {
+      height: 100%;
+      background: var(--tangram-progress-color, var(--primary-color));
+    }
+  `;
+
+  protected override updated(changed: PropertyValues): void {
+    if (!changed.has("hass")) return;
+    const playing = this.hass?.states[this.entity]?.state === "playing";
+    if (playing && !this.timer) this.timer = setInterval(() => this.requestUpdate(), 1000);
+    if (!playing && this.timer) {
+      clearInterval(this.timer);
+      this.timer = undefined;
+    }
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearInterval(this.timer);
+    this.timer = undefined;
+  }
+
+  override render() {
+    const progress = mediaProgress(this.hass?.states[this.entity], Date.now());
+    if (!progress) return nothing;
+    const { position, duration } = progress;
+    return html`<div
+      role="progressbar"
+      aria-label="Progress"
+      aria-valuemin="0"
+      aria-valuemax=${Math.round(duration)}
+      aria-valuenow=${Math.round(position)}
+      aria-valuetext="${clock(position)} of ${clock(duration)}"
+      style="width: ${((position / duration) * 100).toFixed(2)}%"
+    ></div>`;
+  }
+}
+customElements.define("tgs-progress", TangramProgress);
+
+export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
+  private readonly gestures = new Gestures(this, () => this.now);
+
+  static override styles = [
+    shared,
+    css`
+      :host {
+        display: block;
+      }
+      .picture {
+        position: relative;
+        overflow: hidden;
+        /* Home Assistant's card draws the picture only; the frame around it is ours. */
+        --ha-card-border-radius: 0;
+        --ha-card-border-width: 0;
+        --ha-card-box-shadow: none;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .surface {
+        position: absolute;
+        inset: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .element {
+        position: absolute;
+        transform: translate(-50%, -50%);
+      }
+      .bottom {
+        position: absolute;
+        inset: auto 0 0;
+        background: var(
+          --tangram-picture-overlay,
+          linear-gradient(to bottom, transparent, rgb(0 0 0 / 60%))
+        );
+        --primary-text-color: var(--tangram-picture-text-color, #fff);
+        --secondary-text-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
+        --tangram-subtitle-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
+        --tangram-title-color: var(--tangram-picture-text-color, #fff);
+        color: var(--tangram-picture-text-color, #fff);
+      }
+      .problems {
+        padding: 4px 8px;
+        font-size: 12px;
+        color: var(--tgs-error-text);
+      }
+    `,
+  ];
+
+  override render() {
+    if (!this.hass || !this.now) return nothing;
+    const { now, hass } = this;
+    const card = pictureCard(now as PictureConfig);
+    const aspect = aspectOf(now.aspect_ratio);
+    const usable = Object.values(withDefaults(now)).some(
+      (a) => typeof a === "object" && doesSomething(a),
+    );
+    const picture = card
+      ? html`<tgs-ha-card .hass=${hass} .config=${{ card }}></tgs-ha-card>`
+      : now.image
+        ? html`<img
+            src=${now.image}
+            alt=""
+            style=${styleMap({ aspectRatio: aspect ?? "16 / 9" })}
+          />`
+        : nothing;
+    return html`<div class="picture">
+        ${picture}
+        ${
+          usable
+            ? html`<div
+                  class="surface"
+                  role="button"
+                  tabindex="0"
+                  aria-label=${entityName(hass, now.entity, undefined) || "Picture"}
+                  aria-describedby="actions"
+                  @pointerdown=${this.gestures.down}
+                  @pointermove=${this.gestures.move}
+                  @pointerup=${this.gestures.up}
+                  @pointercancel=${this.gestures.cancel}
+                  @pointerleave=${this.gestures.cancel}
+                  @keydown=${this.gestures.key}
+                  @contextmenu=${(event: Event) => event.preventDefault()}
+                ></div>
+                <span id="actions" hidden>${describeActions(now)}</span>`
+            : nothing
+        }
+        ${(now.elements ?? []).map(({ position, ...element }) => {
+          const at = (value: number | string) => (typeof value === "number" ? `${value}%` : value);
+          return html`<div
+            class="element"
+            style=${styleMap({ top: at(position?.top ?? 50), left: at(position?.left ?? 50) })}
+          >
+            ${renderComponent(hass, element)}
+          </div>`;
+        })}
+        ${
+          now.button || now.progress
+            ? html`<div class="bottom">
+                ${now.button ? html`<tgs-button .hass=${hass} .config=${now.button}></tgs-button>` : nothing}
+                ${
+                  now.progress && now.entity
+                    ? html`<tgs-progress .hass=${hass} .entity=${now.entity}></tgs-progress>`
+                    : nothing
+                }
+              </div>`
+            : nothing
+        }
+      </div>
+      ${
+        this.problems.length
+          ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>`
+          : nothing
+      }`;
+  }
+}
+customElements.define("tgs-picture", TangramPicture);

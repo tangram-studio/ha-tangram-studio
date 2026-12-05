@@ -89,7 +89,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         class=${(state === "ok" || state === "none") && !now.disabled ? "" : "off"}
         style=${styleMap({
           background: tinted
-            ? `color-mix(in srgb, ${own} var(--tangram-tint-opacity, 30%), var(--card-background-color))`
+            ? `color-mix(in srgb, var(--tangram-tint-color, ${own}) var(--tangram-tint-opacity, 30%), var(--card-background-color))`
             : now.background
               ? cssColor(now.background)
               : undefined,
@@ -117,6 +117,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
                     icon: now.icon,
                     color: now.color,
                     picture: now.picture,
+                    state_color: now.state_color,
                     animation: now.icon_animation,
                   }}
                 ></tgs-icon>`

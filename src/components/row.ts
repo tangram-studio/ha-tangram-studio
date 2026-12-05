@@ -6,12 +6,17 @@ import { availability } from "../ha/types";
 import type { ListConfig, RowConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./icon";
+import "./graph";
+import { inputOf, inputProblem, setValueCall, type InputSpec } from "./input-model";
 import { cssColor } from "./style";
 import "./sub-button";
 import { entityName } from "./text";
 
 /** A readout: icon, name, a line under it, and a value. */
 export class TangramRow extends Part<Omit<RowConfig, "type">> {
+  static override properties = { ...Part.properties, typed: { state: true } };
+  /** What is wrong with what was typed in the box, until it is right or the state changes. */
+  declare typed: string | undefined;
   static override styles = [
     shared,
     css`
@@ -55,10 +60,12 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       }
       .title {
         font-size: var(--tangram-title-size, 14px);
+        font-weight: var(--tangram-title-weight, normal);
         color: var(--tangram-title-color, inherit);
       }
       .secondary {
         font-size: var(--tangram-subtitle-size, 12px);
+        font-weight: var(--tangram-subtitle-weight, normal);
         color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
       .value {
@@ -69,6 +76,27 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       }
       .wrap {
         --tgs-wrap: normal;
+      }
+      .row > input.box {
+        pointer-events: auto;
+        flex: 0 1 12em;
+        min-width: 4em;
+        box-sizing: border-box;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid var(--tangram-input-border-color, var(--divider-color));
+        border-radius: var(--tangram-input-radius, 10px);
+        background: var(--tangram-input-background, var(--tgs-surface));
+        color: var(--primary-text-color);
+        font: inherit;
+        font-size: var(--tangram-title-size, 14px);
+      }
+      .row > input.box:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 1px;
+      }
+      .row > input.box[aria-invalid="true"] {
+        border-color: var(--tgs-error-text);
       }
       .subs {
         display: flex;
@@ -106,6 +134,8 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       line: value,
     });
     const value = now.value ?? (now.entity ? "state" : false);
+    const stateObj = now.entity ? hass.states[now.entity] : undefined;
+    const box = now.input !== false && state === "ok" ? inputOf(stateObj) : undefined;
     return html`<div
         class="row ${now.wrap ? "wrap" : ""} ${disabled || (state !== "ok" && state !== "none") ? "off" : ""}"
         ?inert=${disabled}
@@ -139,6 +169,8 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
                     icon: now.icon,
                     color: now.color,
                     picture: now.picture,
+                    // Off unless asked for, as on Home Assistant's entities card.
+                    state_color: now.state_color ?? false,
                     animation: now.icon_animation,
                   }}
                 ></tgs-icon
@@ -159,15 +191,17 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
           }
         </div>
         ${
-          value === false
-            ? nothing
-            : html`<tgs-line
-                id="value"
-                class="value"
-                style=${now.value_color ? `color: ${cssColor(now.value_color)}` : nothing}
-                .hass=${hass}
-                .config=${line(value)}
-              ></tgs-line>`
+          box && stateObj
+            ? this.box(box, stateObj.state)
+            : value === false
+              ? nothing
+              : html`<tgs-line
+                  id="value"
+                  class="value"
+                  style=${now.value_color ? `color: ${cssColor(now.value_color)}` : nothing}
+                  .hass=${hass}
+                  .config=${line(value)}
+                ></tgs-line>`
         }
         ${
           now.sub_buttons?.length
@@ -180,10 +214,48 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         }
       </div>
       ${
-        this.problems.length
-          ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>`
+        this.problems.length || this.typed
+          ? html`<div class="problems" id="typed" role="alert">
+              ${[...this.problems, ...(this.typed ? [this.typed] : [])].join("; ")}
+            </div>`
           : nothing
       }`;
+  }
+
+  /** The box for typing a value; sent on Enter, or when it loses focus, once it is right. */
+  private box(spec: InputSpec, current: string) {
+    const name = entityName(this.hass, this.now.entity, this.now.name) || "Value";
+    const send = (event: Event) => {
+      const input = event.target as HTMLInputElement;
+      const text = input.value;
+      if (text === current) {
+        this.typed = undefined;
+        return;
+      }
+      const problem = inputProblem(spec, text);
+      this.typed = problem && `${name}: ${problem}`;
+      if (problem) return;
+      const call = setValueCall(this.now.entity!, spec, text);
+      this.hass.callService(call.domain, call.service, call.data).catch((error: unknown) => {
+        this.typed = `${name}: ${error instanceof Error ? error.message : String(error)}`;
+      });
+    };
+    // `change` comes on Enter and when it loses focus.
+    return html`<input
+      class="box"
+      type=${spec.password ? "password" : spec.kind === "number" ? "number" : "text"}
+      .value=${current}
+      aria-label=${name}
+      aria-invalid=${this.typed ? "true" : "false"}
+      aria-describedby=${this.typed ? "typed" : nothing}
+      min=${(spec.kind === "number" ? spec.min : undefined) ?? nothing}
+      max=${(spec.kind === "number" ? spec.max : undefined) ?? nothing}
+      step=${spec.step ?? (spec.kind === "number" ? "any" : nothing)}
+      minlength=${(spec.kind === "text" ? spec.min : undefined) ?? nothing}
+      maxlength=${(spec.kind === "text" ? spec.max : undefined) ?? nothing}
+      placeholder=${spec.unit ?? nothing}
+      @change=${send}
+    />`;
   }
 }
 customElements.define("tgs-row", TangramRow);
@@ -205,8 +277,8 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
         gap: 10px;
         min-width: 0;
         padding: 6px 8px 8px;
-        font-size: 16px;
-        font-weight: 500;
+        font-size: var(--tangram-list-title-size, 16px);
+        font-weight: var(--tangram-list-title-weight, 500);
       }
       .problems {
         padding: 0 8px;
@@ -240,6 +312,11 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
             </div>`
       }
       ${now.rows.map((row) => html`<tgs-row .hass=${hass} .config=${row}></tgs-row>`)}
+      ${
+        now.graph
+          ? html`<tgs-graph .hass=${hass} .options=${now.graph} .entity=${now.entity}></tgs-graph>`
+          : nothing
+      }
       ${
         this.problems.length
           ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>`

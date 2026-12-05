@@ -1,0 +1,13 @@
+# Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+theme: blue
+name: Blue
+description: One blue for every slider, tint and chosen menu entry, whatever the entity's own colour.
+values:
+  slider-color: "#2a7ad5"
+  tint-color: "#2a7ad5"
+  menu-selected-color: "rgba(42, 122, 213, 0.25)"
+modes:
+  dark:
+    slider-color: "#3d8fe8"
+    tint-color: "#3d8fe8"
+    menu-selected-color: "rgba(61, 143, 232, 0.3)"

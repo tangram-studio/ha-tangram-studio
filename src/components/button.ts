@@ -16,6 +16,7 @@ import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { commandButtons } from "./command-buttons";
 import { splitFeatures, type FeatureConfig } from "./features-model";
 import "./features";
+import "./graph";
 import "./sub-button";
 import { entityName } from "./text";
 
@@ -103,6 +104,10 @@ export class TangramButton extends Part<ButtonConfig> {
       .tint {
         opacity: var(--tangram-tint-opacity, 30%);
       }
+      .tinted .icon {
+        /* Left unset, the icon keeps its own colour (an unset variable falls back). */
+        --tgs-tinted-icon: var(--tangram-tinted-icon-color);
+      }
       .surface {
         touch-action: manipulation;
         -webkit-touch-callout: none;
@@ -140,6 +145,11 @@ export class TangramButton extends Part<ButtonConfig> {
         background: var(--tangram-icon-background, var(--tgs-surface));
         /* A badge sits on the circle's corner rather than the glyph's. */
         --tgs-badge-at: -12px;
+      }
+      /* An entity's picture fills the circle rather than sitting in it at icon size. */
+      .icon.picture tgs-icon {
+        width: 100%;
+        height: 100%;
       }
       .icon.own {
         padding: 0;
@@ -189,7 +199,6 @@ export class TangramButton extends Part<ButtonConfig> {
       .icon-only .row {
         justify-content: center;
       }
-      .icon-only .text,
       .value.centre {
         position: absolute;
         inset: 0;
@@ -199,6 +208,7 @@ export class TangramButton extends Part<ButtonConfig> {
         font-size: 16px;
         pointer-events: none;
       }
+      .icon-only .text,
       .icon-only .value {
         position: absolute;
         width: 1px;
@@ -223,11 +233,16 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       .title {
         font-size: var(--tangram-title-size, 14px);
-        font-weight: 500;
+        font-weight: var(--tangram-title-weight, 500);
         color: var(--tangram-title-color, inherit);
+      }
+      .title[role="heading"] {
+        font-size: var(--tangram-heading-size, var(--tangram-title-size, 14px));
+        font-weight: var(--tangram-heading-weight, var(--tangram-title-weight, 500));
       }
       .subtitle {
         font-size: var(--tangram-subtitle-size, 12px);
+        font-weight: var(--tangram-subtitle-weight, normal);
         color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
       .subs {
@@ -346,7 +361,7 @@ export class TangramButton extends Part<ButtonConfig> {
     });
 
     return html`<div
-      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""}"
+      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""}"
       ?inert=${disabled}
       aria-disabled=${disabled ? "true" : nothing}
     >
@@ -355,7 +370,7 @@ export class TangramButton extends Part<ButtonConfig> {
           ? html`<div
               class="tint"
               style=${styleMap({
-                background: config.color ? cssColor(config.color) : stateColor(stateObj),
+                background: `var(--tangram-tint-color, ${config.color ? cssColor(config.color) : stateColor(stateObj)})`,
               })}
             ></div>`
           : nothing
@@ -406,7 +421,7 @@ export class TangramButton extends Part<ButtonConfig> {
           }
         </div>
         ${config.slider?.value_position === "start" ? nothing : value}
-        ${config.stepper?.position === "bottom" ? nothing : this.stepper()}
+        ${config.stepper?.position === "bottom" || config.stepper?.position === "end" ? nothing : this.stepper()}
         ${featureRow(features.inline, "inline")}
         ${
           below
@@ -417,6 +432,7 @@ export class TangramButton extends Part<ButtonConfig> {
                 config.sub_button_rows,
               )
         }
+        ${config.stepper?.position === "end" ? this.stepper() : nothing}
         ${
           menu && (menu.show_arrow ?? true)
             ? html`<ha-icon class="arrow" aria-hidden="true" icon="mdi:chevron-down"></ha-icon>`
@@ -433,6 +449,15 @@ export class TangramButton extends Part<ButtonConfig> {
         ],
         "bottom",
       )}
+      ${
+        config.graph
+          ? html`<tgs-graph
+              .hass=${hass}
+              .options=${config.graph}
+              .entity=${config.entity}
+            ></tgs-graph>`
+          : nothing
+      }
       ${
         menu
           ? html`<tgs-menu
@@ -482,10 +507,13 @@ export class TangramButton extends Part<ButtonConfig> {
   private icon(exists: boolean) {
     const { now: config, hass } = this;
     const inner = html`<tgs-icon .hass=${hass} .config=${iconOf(config)}></tgs-icon>`;
+    const pictured =
+      config.picture === true &&
+      typeof (config.entity && hass.states[config.entity]?.attributes.entity_picture) === "string";
     const { tap_action, hold_action, double_tap_action } = this.iconHost();
     const actions = [tap_action, hold_action, double_tap_action];
     if (!actions.some((action) => action !== undefined)) {
-      return html`<span class="icon">${inner}</span>`;
+      return html`<span class="icon ${pictured ? "picture" : ""}">${inner}</span>`;
     }
     const gestures = this.iconGestures;
     const host = withDefaults(this.iconHost());
@@ -493,7 +521,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const label = `${entityName(hass, config.entity, config.name) || "Icon"}: ${does}`;
     return html`<span id="icon-actions" hidden>${describeActions(this.iconHost())}</span>
       <button
-        class="icon own"
+        class="icon own ${pictured ? "picture" : ""}"
         aria-label=${label}
         aria-describedby="icon-actions"
         ?disabled=${!exists || !Object.values(withDefaults(this.iconHost())).some((a) => typeof a === "object" && doesSomething(a))}
@@ -563,11 +591,20 @@ export class TangramButton extends Part<ButtonConfig> {
   }
 }
 /** Only what the icon itself is about. */
-const iconOf = ({ entity, icon, color, picture, icon_animation, icon_badge }: ButtonConfig) => ({
+const iconOf = ({
   entity,
   icon,
   color,
   picture,
+  state_color,
+  icon_animation,
+  icon_badge,
+}: ButtonConfig) => ({
+  entity,
+  icon,
+  color,
+  picture,
+  state_color,
   animation: icon_animation,
   badge: icon_badge,
 });

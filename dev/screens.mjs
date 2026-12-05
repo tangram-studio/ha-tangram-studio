@@ -72,9 +72,10 @@ function compare(page, before, after) {
   );
 }
 
-const names = (await tangrams(join(DEV, "config/tangram"))).filter(
-  (name) => !only.length || only.includes(name),
-);
+const names = [
+  ...(await tangrams(join(DEV, "../custom_components/tangram_studio/shipped/tangrams"))),
+  ...(await tangrams(join(DEV, "config/tangram"))),
+].filter((name) => !only.length || only.includes(name));
 const tokens = await login();
 // Text is anti-aliased in grey only: Chromium otherwise switches to coloured (LCD) edges depending
 // on how it layers the page, which changes the pictures without anything having changed.

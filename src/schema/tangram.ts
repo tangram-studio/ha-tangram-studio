@@ -196,6 +196,7 @@ export const instanceSchema = z.strictObject({
   // About this one place, not about the tangram: when it shows here and how wide it is.
   visibility: conditionsSchema.optional(),
   grid_options: z.looseObject({}).optional(),
+  theme: z.string().optional(),
 });
 
 export type Definition = z.infer<typeof definitionSchema>;

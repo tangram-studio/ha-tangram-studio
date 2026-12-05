@@ -21,9 +21,13 @@ many places use it. Above them:
   show one [level](/ha-tangram-studio/getting-started/#words-used-here) at a time.
 - **New tangram** starts one (below).
 - **Import** reads a tangram someone shared, from pasted YAML or a file (see [Sharing](#sharing)).
+- **Themes** opens the [themes](#themes).
 - **Reload files** reads `config/tangram/` again after its files were changed by hand.
 
-Pressing a tangram opens it in the editor.
+The **Standard** group holds the tangrams that ship with Tangram Studio (`std_light`,
+`std_climate`, ...). They are read-only and updated with the integration: use them on a dashboard as
+they are, or open one and **Duplicate** it to make your own. Pressing a tangram opens it in the
+editor.
 
 ## Making a new tangram
 
@@ -52,6 +56,9 @@ middle and the **options** of the selected part on the right. The bar above them
 - **Duplicate** (a copy under another name), **Export** (see [Sharing](#sharing)), **Rename**, and
   **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
   leave with an error first.
+- **Rename** keeps the old name working for as long as anything uses it. Its **Change these places
+  to the new name too** edits every dashboard that uses the tangram, the ones in use included, so
+  check the list it shows first.
 
 ### The structure
 
@@ -181,6 +188,26 @@ With **Arrange** on, the preview is a builder instead of a dashboard:
 
 Parts go into lists (a button's sub-buttons, a section's cards); there is no free positioning.
 Press **Arrange** again to use the preview as a dashboard.
+
+## Themes
+
+![The Themes page: the three shipped themes with their Global switches, and Blue open, its values in Both, Light and Dark columns beside a preview of standard tangrams](/ha-tangram-studio/studio/themes.png)
+
+**Themes**, on the list of tangrams, opens the themes: named sets of colours, sizes and corners for
+every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Three ship with Tangram
+Studio: **Default** (every value follows your Home Assistant theme), **Blue** (one blue for every
+slider, tint and chosen menu entry) and **Slight rounding** (smaller corners).
+
+- **Global** on a theme uses it for every tangram card; **Use none** stops. A card's own `theme:`
+  overrides it.
+- Pressing a theme's name opens it: its values for each [theme variable](/ha-tangram-studio/theming/),
+  in **Both** modes or only **Light** or **Dark**, with a preview of a few standard tangrams in it.
+- **New theme** starts an empty one and **Duplicate** copies one; the Studio keeps them in Home
+  Assistant's storage. **Save**, **Discard changes** and **Delete** work as for tangrams. A shipped
+  theme, or one in a file in `config/tangram/themes/`, is changed only by duplicating it.
+
+In the editor, the second list beside **This page's theme** shows the previews in another theme of
+this library's, or in none.
 
 ## Sharing
 

@@ -83,6 +83,8 @@ export interface Look {
   /** A theme by name; undefined is the one the page uses. */
   theme?: string | undefined;
   dark?: boolean | undefined;
+  /** A theme of this library's; undefined is the global one, "" none at all. */
+  tangram?: string | undefined;
 }
 
 /**

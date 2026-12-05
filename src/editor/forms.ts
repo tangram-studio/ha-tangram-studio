@@ -17,6 +17,8 @@ export interface Field {
   selector?: Record<string, unknown>;
   /** A list of conditions, in the Studio. */
   conditions?: boolean;
+  /** A toggle that is on while it is not set, in the Studio. */
+  on?: boolean;
   schema?: Field[];
 }
 
@@ -43,6 +45,11 @@ const section = (title: string, schema: Field[]): Field => ({
 });
 const grid = (...schema: Field[]): Field => ({ name: "", type: "grid", schema });
 
+const weight = (name: string): Field => ({
+  name,
+  selector: { number: { min: 100, max: 900, step: 100, mode: "box" } },
+});
+
 export const STYLE_FORM: Field[] = [
   grid(
     px("border_radius", 100),
@@ -53,11 +60,22 @@ export const STYLE_FORM: Field[] = [
     px("icon_size", 96),
     px("title_size", 48),
     px("subtitle_size", 48),
+    px("list_title_size", 48),
+    px("heading_size", 64),
+    px("row_height", 200),
+    px("sub_button_text_size", 48),
+    weight("title_weight"),
+    weight("subtitle_weight"),
+    weight("list_title_weight"),
+    weight("heading_weight"),
   ),
   color("background"),
   color("border_color"),
   color("icon_background"),
   color("slider_color"),
+  color("tint_color"),
+  color("tinted_icon_color"),
+  color("sub_button_background"),
   {
     name: "tint_opacity",
     selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
@@ -112,7 +130,7 @@ export const menuForm = (domain?: string): Field[] =>
 const stepperSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => ({
   enabled: { boolean: {} },
   control: choice(domain === undefined ? ALL_CONTROLS : controlsOf(domain)),
-  position: choice(["row", "bottom"]),
+  position: choice(["row", "end", "bottom"]),
   min: { number: { mode: "box", step: "any" } },
   max: { number: { mode: "box", step: "any" } },
   step: { number: { mode: "box", step: "any", min: 0 } },
@@ -277,10 +295,12 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "layout", selector: choice(["horizontal", "vertical", "icon"]) },
     { name: "show_icon", selector: { boolean: {} } },
     { name: "picture", selector: { boolean: {} } },
+    { name: "state_color", selector: { boolean: {} }, on: true },
     { name: "tint", selector: { boolean: {} } },
     { name: "disabled", selector: { boolean: {} } },
     { name: "icon_animation", selector: choice([...ANIMATIONS]) },
     { name: "icon_badge", selector: { object: {} } },
+    { name: "graph", selector: { object: {} } },
   ),
   section("Text", [
     { name: "title", selector: LINE_SELECTOR },
@@ -339,6 +359,8 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "hidden", selector: { boolean: {} } },
     { name: "when", selector: { object: {} } },
   ]),
+  // A theme of this library's, or of Home Assistant, by name.
+  { name: "theme", selector: { text: {} } },
   { name: "style", type: "expandable", title: "Design", schema: STYLE_FORM },
   section(
     "Actions",

@@ -12,8 +12,8 @@ import { chromium } from "playwright-core";
 import { BASE, login } from "./login.mjs";
 
 const OUT = join(dirname(dirname(fileURLToPath(import.meta.url))), "site/public/studio");
-/** The tangram the editor pictures show. */
-const TANGRAM = "std_light";
+/** The tangram the editor pictures show: a file one, since a standard one is read-only. */
+const TANGRAM = "light";
 
 await mkdir(OUT, { recursive: true });
 const tokens = await login();
@@ -66,6 +66,12 @@ try {
   await page.waitForTimeout(800);
   await shoot(panel(page), "new");
   await page.keyboard.press("Escape");
+
+  // The themes, one of them open.
+  await page.goto(`${BASE}/tangram-studio/_themes`);
+  await page.locator("tgs-themes-page button.name", { hasText: "Blue" }).click({ timeout: 30000 });
+  await page.waitForTimeout(1500);
+  await shoot(panel(page), "themes");
 
   // The editor: its three panes, then each closer.
   await editor(page);

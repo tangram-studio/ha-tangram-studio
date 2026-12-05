@@ -8,6 +8,7 @@ import { isNode, type Node } from "../schema/check";
 import type { PopupConfig } from "../schema/components";
 import { registry } from "../tangram/registry-client";
 import { resolveInstance } from "../tangram/resolve";
+import { runAction } from "../ha/actions";
 import { Part, shared } from "./base";
 import "./button";
 import "./frame";
@@ -104,10 +105,14 @@ class PopupBody extends Part<PopupConfig> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const { entity, icon, title } = this.now;
-    const head = entity !== undefined || icon !== undefined || title !== undefined;
+    const { now } = this;
+    const { entity, icon, title, name, subtitle, color, sub_buttons } = now;
+    const head =
+      now.show_header !== false &&
+      [entity, icon, title, name, sub_buttons].some((option) => option !== undefined);
+    const closable = this.closable && now.show_header !== false && now.show_close_button !== false;
     return html`${
-        head || this.closable
+        head || closable
           ? html`<header part="header">
               ${
                 head
@@ -118,13 +123,19 @@ class PopupBody extends Part<PopupConfig> {
                         ...(entity !== undefined && { entity }),
                         ...(icon !== undefined && { icon }),
                         ...(title !== undefined && { title }),
-                        tap_action: { action: entity ? "toggle" : "none" },
+                        ...(name !== undefined && { name }),
+                        ...(subtitle !== undefined && { subtitle }),
+                        ...(color !== undefined && { color }),
+                        ...(sub_buttons !== undefined && { sub_buttons }),
+                        tap_action: now.tap_action ?? { action: entity ? "toggle" : "none" },
+                        ...(now.hold_action && { hold_action: now.hold_action }),
+                        ...(now.double_tap_action && { double_tap_action: now.double_tap_action }),
                       }}
                     ></tgs-button>`
                   : html`<span class="spacer"></span>`
               }
               ${
-                this.closable
+                closable
                   ? html`<button
                       class="close"
                       aria-label="Close"
@@ -271,6 +282,11 @@ export class PopupDialog extends LitElement {
   protected override firstUpdated(): void {
     this.dialog?.showModal();
     this.touched();
+    this.run(this.config.open_action);
+  }
+
+  private run(action: PopupConfig["open_action"]): void {
+    if (action) runAction(this, { entity: this.config.entity, tap_action: action }, "tap");
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -285,6 +301,7 @@ export class PopupDialog extends LitElement {
   /** Closes it and takes it away; called once the history has moved. */
   shut(): void {
     clearTimeout(this.timer);
+    if (this.dialog?.open) this.run(this.config.close_action);
     this.dialog?.close();
     this.remove();
   }
@@ -303,7 +320,19 @@ export class PopupDialog extends LitElement {
   /** A click on the backdrop lands on the dialog itself, outside its box. */
   private readonly outside = (event: MouseEvent): void => {
     const dialog = this.dialog;
-    if (!dialog || event.target !== dialog) return;
+    if (!dialog) return;
+    if (event.target !== dialog) {
+      // Any press on what it holds; the press is acted on first.
+      if (
+        this.config.close_on_click &&
+        event
+          .composedPath()
+          .some((at) => at instanceof HTMLElement && at.classList.contains("cards"))
+      )
+        setTimeout(this.ask, 0);
+      return;
+    }
+    if (this.config.close_by_clicking_outside === false) return;
     const box = dialog.getBoundingClientRect();
     const inside =
       event.clientX >= box.left &&
@@ -484,6 +513,11 @@ export class TangramPopup extends Part<PopupConfig> {
     const holds = !(event.target as HTMLElement).hidden;
     const before = this.holds;
     this.holds = holds;
+    // Stopped holding: closes, as Bubble Card's `trigger_close`, on unless set false.
+    if (!holds && before === true && this.dialog && this.config.trigger_close !== false) {
+      this.ask();
+      return;
+    }
     if (!holds || before !== false || this.dialog || this.editing || this.hidden) return;
     if (this.config.hash) goTo(this.config.hash);
     else this.open("entry");

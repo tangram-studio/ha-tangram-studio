@@ -28,6 +28,8 @@ export interface Hass {
   formatEntityAttributeValue(entity: HassEntity, attribute: string, value?: unknown): string;
   /** Home Assistant's own words; an empty string for a key it does not have. */
   localize?: (key: string, values?: Record<string, unknown>) => string;
+  /** Home Assistant's themes, and whether the page is dark now. */
+  themes?: { darkMode?: boolean; themes?: Record<string, Record<string, unknown>> };
 }
 
 export const domainOf = (entityId: string): string => entityId.split(".")[0]!;
@@ -78,6 +80,29 @@ const HVAC_ACTION_COLOR: Record<string, string> = {
 };
 const INACTIVE_COLOR = "var(--state-inactive-color, var(--disabled-color))";
 
+/** A light's colour when every channel is this close to white is drawn as [225,225,210] instead. */
+const NEAR_WHITE = 40;
+
+const scaled = (color: string, factor: string): string =>
+  `rgb(from ${color} ${["r", "g", "b"].map((c) => `round(calc(${c} * ${factor}))`).join(" ")})`;
+
+/**
+ * A light's own colour, shaded as Bubble Card shades it: the icon is the colour times
+ * `--tangram-light-icon-factor`, and a slider's fill is the icon's colour times
+ * `--tangram-light-fill-factor`, each rounded. The defaults for dark mode come from the page's
+ * root (`applyGlobalTheme`). A factor of 1 for both draws the colour as it is.
+ */
+export function lightShade(rgb: number[], part: "icon" | "fill" = "icon"): string {
+  const base = rgb.every((c) => c >= 255 - NEAR_WHITE) ? [225, 225, 210] : rgb;
+  const icon = scaled(
+    `rgb(${base.join(",")})`,
+    "var(--tangram-light-icon-factor, var(--tgs-light-icon-factor, 0.8))",
+  );
+  return part === "icon"
+    ? icon
+    : scaled(icon, "var(--tangram-light-fill-factor, var(--tgs-light-fill-factor, 1.16))");
+}
+
 const slug = (text: string): string => text.toLowerCase().replaceAll(/[^a-z0-9]+/g, "_");
 
 /**
@@ -86,13 +111,13 @@ const slug = (text: string): string => text.toLowerCase().replaceAll(/[^a-z0-9]+
  * underscores (`--state-alarm_control_panel-armed_away-color`), as Home Assistant's do. A light shows
  * its own colour.
  */
-export function stateColor(entity: HassEntity | undefined): string {
+export function stateColor(entity: HassEntity | undefined, part: "icon" | "fill" = "icon"): string {
   if (!entity || entity.state === "unavailable" || entity.state === "unknown")
     return INACTIVE_COLOR;
   let active = isActive(entity);
   const rgb = entity.attributes.rgb_color;
   if (active && Array.isArray(rgb) && rgb.length === 3) {
-    return `rgb(${rgb.map(Number).join(",")})`;
+    return lightShade(rgb.map(Number), part);
   }
   const domain = domainOf(entity.entity_id);
   let state = slug(entity.state);

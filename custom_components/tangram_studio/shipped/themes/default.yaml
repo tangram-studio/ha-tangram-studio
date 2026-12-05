@@ -1,0 +1,5 @@
+# Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+# Today's look: every value follows Home Assistant's own theme.
+theme: default
+name: Default
+description: Every value follows your Home Assistant theme.

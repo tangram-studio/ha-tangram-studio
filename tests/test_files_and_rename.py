@@ -130,18 +130,20 @@ async def test_bad_text_is_refused(hass: HomeAssistant, client, tmp_path: Path, 
 async def test_included_and_linked_files_are_not_writable(
     hass: HomeAssistant, client, tmp_path: Path
 ) -> None:
-    """Only plain files in the folder are."""
+    """Only plain files in the folder are; a file with tags is not read at all."""
     folder = tmp_path / "tangram"
     (tmp_path / "part.txt").write_text("type: button\n")
     (tmp_path / "outside.yaml").write_text("tangram: linked\n")
     (folder / "inc.yaml").write_text("tangram: inc\nrender: !include ../part.txt\n")
     (folder / "linked.yaml").symlink_to(tmp_path / "outside.yaml")
     await hass.services.async_call(DOMAIN, "reload", blocking=True)
-    for tangram_id in ("inc", "linked"):
-        entry = _entry(hass, tangram_id)
-        assert entry["writable"] is False
-        read = await _call(client, "read_file", tangram=tangram_id)
-        assert read["error"]["code"] == "invalid"
+    assert _entry(hass, "inc") is None
+    errors = hass.data[DATA_REGISTRY].snapshot["errors"]
+    assert [e["file"] for e in errors] == ["inc.yaml"]
+    assert "!include" in errors[0]["message"]
+    assert _entry(hass, "linked")["writable"] is False
+    read = await _call(client, "read_file", tangram="linked")
+    assert read["error"]["code"] == "invalid"
 
 
 def test_rename_in_text_leaves_the_rest() -> None:

@@ -14,6 +14,7 @@ import {
   type Level,
 } from "../schema/components";
 import { conditionsSchema } from "../schema/conditions";
+import { isMap } from "../ha/maps";
 import { checkComponent, isTemplate, normalize } from "../schema/check";
 import {
   definitionSchema,
@@ -27,7 +28,7 @@ import {
 export interface RegistryEntry {
   /** Where it is defined, for people: a file, or the Studio. */
   file: string;
-  origin?: "file" | "studio";
+  origin?: "shipped" | "file" | "studio";
   /** Changes with every change of it. */
   revision?: string;
   /** Whether the Studio can write the file it is in. */
@@ -82,6 +83,8 @@ const CARDS: readonly unknown[] = [
   "list",
   "badges",
   "ha_card",
+  "picture",
+  "group",
   "popup",
   "footer",
 ];
@@ -111,6 +114,18 @@ const withoutTemplates = (value: unknown): unknown =>
 
 function checkParam(param: Exclude<Param, ListParam>, value: unknown): string | undefined {
   if (isTemplate(value) && COMPUTABLE.includes(param.type)) return undefined;
+  // A value per state: each of its values is checked as the parameter's own.
+  if (isMap(value) && COMPUTABLE.includes(param.type)) {
+    const values = [
+      ...Object.values(value.map),
+      ...(value.default === undefined ? [] : [value.default]),
+    ];
+    for (const one of values) {
+      const why = checkParam(param, one);
+      if (why) return `${why}, in each of its values`;
+    }
+    return undefined;
+  }
   const text = typeof value === "string";
   switch (param.type) {
     case "string":
@@ -442,12 +457,13 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
   const parsed = instanceSchema.safeParse(node);
   const where = at ? `${scope.where}: ${at}` : scope.where;
   if (!parsed.success) throw new ResolveError(issues(parsed.error).map((e) => `${where}: ${e}`));
-  const { tangram, params = {}, slots = {}, visibility, grid_options } = parsed.data;
+  const { tangram, params = {}, slots = {}, visibility, grid_options, theme } = parsed.data;
   const result = applyTangram(tangram, params, slots, scope, tangrams, where) as Node;
   return {
     ...result,
     ...(visibility && { visibility: [...((result.visibility as unknown[]) ?? []), ...visibility] }),
     ...(grid_options && { grid_options }),
+    ...(theme && { theme }),
   };
 }
 

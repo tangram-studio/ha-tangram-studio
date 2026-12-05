@@ -1,5 +1,11 @@
 import { isNode, type Node } from "../schema/check";
-import { COMPONENT_LEVEL, LEVELS, type ComponentType, type Level } from "../schema/components";
+import {
+  COMPONENT_LEVEL,
+  LEVELS,
+  SAMPLE_PICTURE,
+  type ComponentType,
+  type Level,
+} from "../schema/components";
 import type { Param } from "../schema/tangram";
 import { idOf, type Tangrams } from "../tangram/resolve";
 
@@ -321,6 +327,7 @@ function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
     case "footer":
       return [{ key: ["badges"], label: "Badges", accepts: "badge" }];
     case "section":
+    case "group":
     case "popup":
       return [{ key: ["cards"], label: "Cards", accepts: "card" }];
     case "tangram":
@@ -372,7 +379,17 @@ export function outline(
   };
 }
 
-const CARDS = ["button", "slider", "list", "badges", "ha_card", "popup", "footer"];
+const CARDS = [
+  "button",
+  "slider",
+  "list",
+  "badges",
+  "ha_card",
+  "picture",
+  "group",
+  "popup",
+  "footer",
+];
 
 /** Whether a tangram's component can stand where `accepts` is wanted. */
 export function fits(
@@ -472,6 +489,15 @@ export const starter = (type: string, entity?: string): Node => {
             tap_action: { action: "navigate", navigation_path: "#living" },
           },
         ],
+      };
+    case "group":
+      return { type, title: { text: "Group" }, cards: [starter("button", entity)] };
+    case "picture":
+      return {
+        type,
+        image: SAMPLE_PICTURE,
+        aspect_ratio: "16:9",
+        button: { title: { text: "Picture" }, show_icon: false },
       };
     case "popup":
       return {

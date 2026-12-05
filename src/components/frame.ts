@@ -1,9 +1,10 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import type { ComponentConfig, SectionConfig } from "../schema/components";
+import type { ComponentConfig, GroupConfig, SectionConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./footer";
 import "./ha-card";
+import "./picture";
 import "./popup";
 import { renderComponent } from "./render";
 import { styleVariables } from "./style";
@@ -57,6 +58,9 @@ export class TangramFrame extends Part<ComponentConfig> {
         .editing=${this.editing}
       ></tgs-section>`;
     }
+    if (now.type === "group") {
+      return html`<tgs-group .hass=${hass} .config=${now} .editing=${this.editing}></tgs-group>`;
+    }
     if (now.type === "footer") {
       return html`<tgs-footer .hass=${hass} .config=${now} .editing=${this.editing}></tgs-footer>`;
     }
@@ -70,8 +74,16 @@ export class TangramFrame extends Part<ComponentConfig> {
     if (now.type === "badge" || now.type === "badges") {
       return renderComponent(hass, now, this.problems);
     }
+    const style =
+      now.type === "button" || now.type === "list" || now.type === "picture"
+        ? now.style
+        : undefined;
+    if (now.type === "picture") {
+      return html`<ha-card style=${styleMap(styleVariables(style))}>
+        <tgs-picture .hass=${hass} .config=${now}></tgs-picture>
+      </ha-card>`;
+    }
     const filled = now.type === "button" || now.type === "slider" || now.type === "list";
-    const style = now.type === "button" || now.type === "list" ? now.style : undefined;
     // What the computed options got wrong is said by whoever draws them; here, that is us.
     const content: TemplateResult = renderComponent(hass, now, this.problems);
     return html`<ha-card style=${styleMap(styleVariables(style))}>
@@ -157,16 +169,83 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
 }
 customElements.define("tgs-section", TangramSection);
 
+/**
+ * Cards under a title, on twelve columns of their own, standing on the view as a vertical stack
+ * does. The title is a heading, sized by the heading variables.
+ */
+export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
+  static override properties = { ...Part.properties, editing: { type: Boolean } };
+  declare editing: boolean;
+
+  static override styles = [
+    shared,
+    css`
+      :host {
+        display: block;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        padding: 4px 4px 8px;
+        font-size: var(--tangram-heading-size, var(--ha-card-header-font-size, 24px));
+        font-weight: var(--tangram-heading-weight, 400);
+        color: var(--tangram-title-color, var(--primary-text-color));
+      }
+      .head tgs-icon {
+        --tgs-icon-size: 1em;
+      }
+      .head tgs-line {
+        flex: 1;
+        min-width: 0;
+      }
+      .problems {
+        font-size: 12px;
+        color: var(--tgs-error-text);
+      }
+    `,
+  ];
+
+  override render() {
+    if (!this.hass || !this.now) return nothing;
+    const { now, hass } = this;
+    const title = now.title ?? (now.name || now.entity ? ("name" as const) : undefined);
+    return html`<div style=${styleMap(styleVariables(now.style))}>
+      ${
+        title === undefined && !now.icon
+          ? nothing
+          : html`<div class="head" role="heading" aria-level="2">
+              ${now.icon ? html`<tgs-icon .hass=${hass} .config=${{ icon: now.icon }}></tgs-icon>` : nothing}
+              ${
+                title === undefined
+                  ? nothing
+                  : html`<tgs-line
+                      .hass=${hass}
+                      .config=${{ entity: now.entity, name: now.name, line: title }}
+                    ></tgs-line>`
+              }
+            </div>`
+      }
+      <tgs-section
+        .hass=${hass}
+        .config=${{ cards: now.cards }}
+        .editing=${this.editing}
+      ></tgs-section>
+      ${
+        this.problems.length
+          ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>`
+          : nothing
+      }
+    </div>`;
+  }
+}
+customElements.define("tgs-group", TangramGroup);
+
 type Card = SectionConfig["cards"][number];
 
-/** How many of the twelve columns a card takes unless it says so. */
+/** How many of the twelve columns a card takes: all of them unless it says so, as Home Assistant's cards. */
 export function columnsOf(card: Card): number {
   const columns = "grid_options" in card ? card.grid_options?.columns : undefined;
-  if (typeof columns === "number") return Math.min(12, columns);
-  return columns === "full" ||
-    card.type === "ha_card" ||
-    card.type === "list" ||
-    card.type === "badges"
-    ? 12
-    : 6;
+  return typeof columns === "number" ? Math.min(12, columns) : 12;
 }

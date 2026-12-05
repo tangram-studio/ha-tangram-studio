@@ -161,13 +161,28 @@ with what is supported documented for users.
 **S13. Translations of the GUI:** the Studio, the editors and the components' own words (such as
 "Entity not found") in several languages, following Home Assistant's language setting.
 
+**S19. Themes of the library's own (Ido, 2026-12-04):** designed and approved in
+`proposal-themes.md`, and built for 0.1.1: themes from the integration (`shipped/themes/`: Default,
+Blue, Slight rounding), from `config/tangram/themes/` and from the Studio (`src/tangram/themes.ts`,
+`src/studio/themes-page.ts`); a global theme as a style sheet on the page root; `theme:` on every
+part and tangram use, which also takes a Home Assistant theme's name; a theme picker in the
+editor's previews. The 20 `std_*` tangrams ship in `shipped/tangrams/`, read-only, listed as
+Standard.
+
+### Fixes from the trial
+
+In `trial-findings.md`, with what 0.1.1 does about each. Ido, 2026-12-04: all of them together, in
+one release.
+
+The parity list (`trial-findings.md`, the home-assistant session, 2026-12-04) also goes in 0.1.1,
+by Ido's decision. Built: type controls, full width by default, the light shade, `state_color`, and
+the six new parts of `proposal-parity.md` as Ido decided them. Later, by his decision: a choice of
+graph, with one of this library's own among them.
+
 ## 5. Needs Ido, later
 
-- Which ready-made tangrams ship with the library. Some will (Ido, 2026-11-29); which ones is
-  decided with him before the release. Until then they live in `dev/`.
 - UI-managed dashboards, designed with him (PRD 13), before the release, once his own Home Assistant
   runs on the library (Ido, 2026-11-29).
-- The Lab trial on his Home Assistant, and installing the integration there.
 - His re-review of the visibility panel and the Home view.
 
 ## 6. Progress

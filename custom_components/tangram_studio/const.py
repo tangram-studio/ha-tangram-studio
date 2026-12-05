@@ -26,6 +26,7 @@ DATA_REGISTRY: HassKey[TangramRegistry] = HassKey(f"{DOMAIN}_registry")
 TANGRAM_FOLDER: Final = "tangram"
 STORAGE_KEY: Final = f"{DOMAIN}.tangrams"
 ALIAS_STORAGE_KEY: Final = f"{DOMAIN}.aliases"
+THEME_STORAGE_KEY: Final = f"{DOMAIN}.themes"
 # Late enough for an edit of a dashboard to be undone and for open browsers to catch up.
 ALIAS_CHECK_AFTER: Final = 5 * 60
 ALIAS_CHECK_EVERY: Final = 60 * 60

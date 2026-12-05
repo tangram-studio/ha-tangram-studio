@@ -6,9 +6,11 @@ import type { HassEntity } from "../ha/types";
 
 export interface Command {
   icon: string;
+  /** An icon that follows the state, such as pause while playing. */
+  iconFor?: (entity: HassEntity) => string;
   label: string;
   service: string;
-  /** The supported-features bit it needs, if any. */
+  /** The supported-features bits it needs, if any: any one of them will do. */
   feature?: number;
   data?: (entity: HassEntity) => Record<string, unknown>;
   /** True when pressing it now would change nothing. */
@@ -33,6 +35,7 @@ const openish = (position: string) => ({
     (at(e, position) === undefined && e.state === "closed"),
 });
 const cover = openish("current_position");
+const asleep = isState("off", "standby");
 const tilt = openish("current_tilt_position");
 
 export const COMMANDS = {
@@ -159,6 +162,55 @@ export const COMMANDS = {
       feature: 4,
       data: (e) => ({ direction: e.attributes.direction === "reverse" ? "forward" : "reverse" }),
       pressed: (e) => e.attributes.direction === "reverse",
+    },
+  },
+  media_player: {
+    previous: {
+      icon: "mdi:skip-previous",
+      label: "Previous",
+      service: "media_previous_track",
+      feature: 16,
+      idle: asleep,
+    },
+    play_pause: {
+      icon: "mdi:play",
+      iconFor: (e) => (e.state === "playing" ? "mdi:pause" : "mdi:play"),
+      label: "Play or pause",
+      service: "media_play_pause",
+      feature: 1 | 16384,
+      idle: asleep,
+    },
+    next: {
+      icon: "mdi:skip-next",
+      label: "Next",
+      service: "media_next_track",
+      feature: 32,
+      idle: asleep,
+    },
+    stop: {
+      icon: "mdi:stop",
+      label: "Stop",
+      service: "media_stop",
+      feature: 4096,
+      idle: (e) => e.state !== "playing" && e.state !== "paused" && e.state !== "buffering",
+    },
+    mute: {
+      icon: "mdi:volume-high",
+      iconFor: (e) =>
+        e.attributes.is_volume_muted === true ? "mdi:volume-off" : "mdi:volume-high",
+      label: "Mute",
+      service: "volume_mute",
+      feature: 8,
+      data: (e) => ({ is_volume_muted: e.attributes.is_volume_muted !== true }),
+      pressed: (e) => e.attributes.is_volume_muted === true,
+      idle: asleep,
+    },
+    power: {
+      icon: "mdi:power",
+      label: "Power",
+      service: "toggle",
+      feature: 128 | 256,
+      pressed: (e) => !asleep(e),
     },
   },
 } as const satisfies Record<string, Record<string, Command>>;

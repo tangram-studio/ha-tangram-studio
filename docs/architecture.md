@@ -529,4 +529,11 @@ refreshed after a Home Assistant upgrade or when an example names a new entity o
 takes from Home Assistant's frontend and Material Design Icons is Apache-2.0, Roboto OFL-1.1; the
 site carries their texts and a Credits page.
 
+Decided by Ido, 2026-12-04, for themes (S19, `proposal-themes.md`): a tangram theme is the
+library's own, a named set of `--tangram-*` values with light and dark modes, shipped (Default,
+Blue, Slight rounding), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
+strongest: the defaults, the global tangram theme, a Home Assistant theme setting `--tangram-*`
+(the user's or the view's), the card's `theme:`, the part's `style`. The 20 `std_*` tangrams ship
+read-only and update with the integration.
+
 Open: the shape of that first version (4.1 and 7), until Ido has reviewed it.

@@ -99,12 +99,17 @@ export function formatters(ha: Snapshot) {
   };
 }
 
-/** Whether drawing it needs Home Assistant itself: its card features, its cards, or templates. */
+/**
+ * Whether drawing it needs Home Assistant itself: its card features, its cards (a picture of an
+ * entity is its picture-entity card), its graph, or templates.
+ */
 export function needsHomeAssistant(config: unknown): boolean {
   if (typeof config === "string") return /\{\{|\{%/.test(config);
   if (Array.isArray(config)) return config.some(needsHomeAssistant);
   if (!isNode(config)) return false;
   if (config.type === "ha_card") return true;
+  if (config.type === "picture" && config.entity !== undefined) return true;
+  if (config.graph !== undefined && config.graph !== false) return true;
   if (Array.isArray(config.features) && config.features.length) return true;
   return Object.values(config).some(needsHomeAssistant);
 }

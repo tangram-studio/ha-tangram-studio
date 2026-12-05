@@ -41,7 +41,16 @@ describe("stateColor", () => {
     );
   });
   it("shows a light's own colour, and grey without a value", () => {
-    expect(stateColor(entity("light.l", "on", { rgb_color: [1, 2, 3] }))).toBe("rgb(1,2,3)");
+    const icon = stateColor(entity("light.l", "on", { rgb_color: [1, 2, 3] }));
+    expect(icon).toMatch(
+      /^rgb\(from rgb\(1,2,3\) round\(calc\(r \* var\(--tangram-light-icon-factor/,
+    );
+    const fill = stateColor(entity("light.l", "on", { rgb_color: [1, 2, 3] }), "fill");
+    expect(fill).toContain("--tangram-light-fill-factor");
+    expect(fill).toContain(icon);
+    expect(stateColor(entity("light.l", "on", { rgb_color: [250, 240, 230] }))).toContain(
+      "rgb(225,225,210)",
+    );
     expect(names(stateColor(entity("light.l", "unavailable")))[0]).toBe("--state-inactive-color");
   });
 });
