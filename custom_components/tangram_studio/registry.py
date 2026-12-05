@@ -20,9 +20,15 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.ulid import ulid_now
-from homeassistant.util.yaml import load_yaml, parse_yaml
+from homeassistant.util.yaml import parse_yaml
 
-from .const import ALIAS_CHECK_AFTER, ALIAS_CHECK_EVERY, ALIAS_STORAGE_KEY, STORAGE_KEY
+from .const import (
+    ALIAS_CHECK_AFTER,
+    ALIAS_CHECK_EVERY,
+    ALIAS_STORAGE_KEY,
+    STORAGE_KEY,
+    THEME_STORAGE_KEY,
+)
 from .usage import async_dashboards, async_rename_in_dashboards, mentions, text_with_name, with_name
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,6 +36,11 @@ _LOGGER = logging.getLogger(__name__)
 type Snapshot = dict[str, Any]
 
 ID_PATTERN = re.compile(r"[a-z][a-z0-9_]*")
+# The tangrams and themes that ship with the integration, read-only.
+SHIPPED_FOLDER = Path(__file__).parent / "shipped"
+THEMES_FOLDER = "themes"
+# Names of the tangrams that ship; nothing else may take one.
+SHIPPED_PREFIX = "std_"
 MAX_DEFINITION = 256 * 1024
 
 
@@ -43,43 +54,69 @@ class TangramError(Exception):
 
 
 def load_folder(folder: Path) -> Snapshot:
-    """Read every tangram file. A bad file becomes an error entry and never hides the others.
+    """Read every tangram file, leaving out the themes folder. A bad file becomes an error entry and
+    never hides the others.
 
-    Blocking: run it in the executor. Files are loaded without a secrets store, so `!secret` is an
-    error: the result is sent to every logged-in user, not only to administrators.
+    Blocking: run it in the executor. What is read is sent to every logged-in user, not only to
+    administrators, so tags such as `!include`, `!env_var` and `!secret` are refused: they could
+    show other files.
     """
-    tangrams: dict[str, dict[str, Any]] = {}
+    found, errors = _load_definitions(folder, "tangram", skip=THEMES_FOLDER)
+    return {"tangrams": found, "errors": errors}
+
+
+def load_themes(folder: Path) -> dict[str, Any]:
+    """Read every theme file in a folder, as load_folder reads tangrams."""
+    found, errors = _load_definitions(folder, "theme")
+    return {"themes": found, "errors": errors}
+
+
+def _load_definitions(
+    folder: Path, key: str, skip: str | None = None
+) -> tuple[dict[str, dict[str, Any]], list[dict[str, str]]]:
+    found: dict[str, dict[str, Any]] = {}
     errors: list[dict[str, str]] = []
 
     for path in sorted(folder.rglob("*.yaml")) if folder.is_dir() else []:
-        file = path.relative_to(folder).as_posix()
-        if any(part.startswith(".") for part in path.relative_to(folder).parts):
+        parts = path.relative_to(folder).parts
+        if any(part.startswith(".") for part in parts) or (len(parts) > 1 and parts[0] == skip):
             continue
+        file = path.relative_to(folder).as_posix()
         try:
             text = path.read_bytes()
+            if _has_tags(text):
+                raise ValueError("tags such as !include, !env_var or !secret are not read here")
             # The JSON round trip drops HA's annotated YAML types and rejects dates and the like.
             # allow_nan: browsers cannot parse NaN or Infinity, so they are refused here.
-            definition = json.loads(json.dumps(load_yaml(path), allow_nan=False))
+            definition = json.loads(json.dumps(parse_yaml(text.decode()), allow_nan=False))
             if not isinstance(definition, dict):
                 raise ValueError("the file must contain a mapping")
-            tangram_id = definition.get("tangram")
-            if not isinstance(tangram_id, str) or not tangram_id:
-                raise ValueError("missing 'tangram: <id>'")
-            if tangram_id in tangrams:
+            item_id = definition.get(key)
+            if not isinstance(item_id, str) or not item_id:
+                raise ValueError(f"missing '{key}: <id>'")
+            if item_id in found:
                 raise ValueError(
-                    f"tangram '{tangram_id}' is already defined in {tangrams[tangram_id]['file']}"
+                    f"{key} '{item_id}' is already defined in {found[item_id]['file']}"
                 )
         except (HomeAssistantError, OSError, TypeError, ValueError) as err:
             errors.append({"file": file, "message": str(err)})
         else:
-            tangrams[tangram_id] = {
+            found[item_id] = {
                 "file": file,
                 "definition": definition,
                 "revision": _revision(text, definition),
                 "writable": _writable(path, text),
             }
 
-    return {"tangrams": tangrams, "errors": errors}
+    return found, errors
+
+
+def _has_tags(text: bytes) -> bool:
+    """Whether YAML text has tags (`!include` and the like), or cannot be read to tell."""
+    try:
+        return any(isinstance(token, yaml.TagToken) for token in yaml.scan(text.decode()))
+    except UnicodeDecodeError, yaml.YAMLError:
+        return True
 
 
 def _revision(text: bytes, definition: Any) -> str:
@@ -88,13 +125,7 @@ def _revision(text: bytes, definition: Any) -> str:
 
 def _writable(path: Path, text: bytes) -> bool:
     """Whether the Studio may write the file: one plain file, without `!include` and the like."""
-    if path.is_symlink():
-        return False
-    try:
-        tokens = list(yaml.scan(text.decode()))
-    except UnicodeDecodeError, yaml.YAMLError:
-        return False
-    return not any(isinstance(token, yaml.TagToken) for token in tokens)
+    return not path.is_symlink() and not _has_tags(text)
 
 
 def _parse(text: str, tangram_id: str) -> dict[str, Any]:
@@ -108,13 +139,41 @@ def _parse(text: str, tangram_id: str) -> dict[str, Any]:
     return definition
 
 
+SHIPPED_MESSAGE = "not used: names starting with std_ are for the tangrams that ship"
+
+
+def _not_shipped(tangram_id: str) -> None:
+    if tangram_id.startswith(SHIPPED_PREFIX):
+        message = "the tangrams that ship cannot be changed; duplicate one to make your own"
+        raise TangramError("invalid", message)
+
+
+def _load_shipped(folder: Path) -> dict[str, dict[str, Any]]:
+    """The tangrams and themes that ship. An error in one is a bug of this integration."""
+    tangrams, errors = _load_definitions(folder / "tangrams", "tangram")
+    themes, theme_errors = _load_definitions(folder / THEMES_FOLDER, "theme")
+    for error in errors + theme_errors:
+        _LOGGER.error("shipped %s: %s", error["file"], error["message"])
+    for entry in (*tangrams.values(), *themes.values()):
+        entry["file"] = f"Shipped: {entry['file']}"
+        entry["writable"] = False
+    return {"tangrams": tangrams, "themes": themes}
+
+
 class TangramRegistry:
     """Holds the tangrams of files and of the Studio for the life of the Home Assistant run."""
 
-    def __init__(self, hass: HomeAssistant, folder: Path) -> None:
+    def __init__(self, hass: HomeAssistant, folder: Path, shipped: Path | None = None) -> None:
         """Start empty; call async_reload to load."""
         self._hass = hass
         self._folder = folder
+        self._shipped_folder = shipped or SHIPPED_FOLDER
+        # What ships with the integration: {"tangrams": {...}, "themes": {...}}
+        self._shipped: dict[str, dict[str, Any]] = {"tangrams": {}, "themes": {}}
+        self._theme_files: dict[str, Any] = {"themes": {}, "errors": []}
+        self._theme_store: Store[dict[str, Any]] = Store(hass, 1, THEME_STORAGE_KEY)
+        # Made in the Studio, and the global theme: {"themes": {id: {...}}, "global": id | None}
+        self._themes: dict[str, Any] | None = None
         self._store: Store[dict[str, dict[str, Any]]] = Store(hass, 1, STORAGE_KEY)
         self._lock = asyncio.Lock()
         self._files: Snapshot = {"tangrams": {}, "errors": []}
@@ -126,7 +185,14 @@ class TangramRegistry:
         self._cancel_check: CALLBACK_TYPE | None = None
         self._stop_listening: CALLBACK_TYPE | None = None
         self._listeners: set[Callable[[Snapshot], None]] = set()
-        self.snapshot: Snapshot = {"tangrams": {}, "errors": [], "shadowed": {}, "aliases": {}}
+        self.snapshot: Snapshot = {
+            "tangrams": {},
+            "errors": [],
+            "shadowed": {},
+            "aliases": {},
+            "themes": {},
+            "theme": None,
+        }
 
     @callback
     def async_start(self) -> None:
@@ -154,13 +220,25 @@ class TangramRegistry:
             if self._managed is None:
                 self._managed = await self._store.async_load() or {}
                 self._aliases = await self._alias_store.async_load() or {}
+                self._themes = await self._theme_store.async_load() or {
+                    "themes": {},
+                    "global": None,
+                }
+                self._shipped = await self._hass.async_add_executor_job(
+                    _load_shipped, self._shipped_folder
+                )
             await self._load_files()
             self._publish()
 
     async def _load_files(self) -> None:
         self._files = await self._hass.async_add_executor_job(load_folder, self._folder)
+        self._theme_files = await self._hass.async_add_executor_job(
+            load_themes, self._folder / THEMES_FOLDER
+        )
         for error in self._files["errors"]:
             _LOGGER.error("tangram/%s: %s", error["file"], error["message"])
+        for error in self._theme_files["errors"]:
+            _LOGGER.error("tangram/%s/%s: %s", THEMES_FOLDER, error["file"], error["message"])
 
     async def async_save(self, definition: dict[str, Any], revision: str | None) -> str:
         """Store a tangram made in the Studio; returns its new revision.
@@ -172,6 +250,7 @@ class TangramRegistry:
             raise TangramError("invalid", "the id must be lower case letters, digits and _")
         if len(json.dumps(definition)) > MAX_DEFINITION:
             raise TangramError("invalid", "the tangram is too large")
+        _not_shipped(tangram_id)
         async with self._lock:
             managed = self._managed or {}
             current = managed.get(tangram_id)
@@ -190,6 +269,7 @@ class TangramRegistry:
 
     async def async_delete(self, tangram_id: str, revision: str) -> None:
         """Delete a tangram made in the Studio. Files are never touched."""
+        _not_shipped(tangram_id)
         async with self._lock:
             managed = dict(self._managed or {})
             if tangram_id not in managed or managed[tangram_id]["revision"] != revision:
@@ -268,6 +348,8 @@ class TangramRegistry:
         """
         if not ID_PATTERN.fullmatch(new_id):
             raise TangramError("invalid", "the id must be lower case letters, digits and _")
+        _not_shipped(tangram_id)
+        _not_shipped(new_id)
         async with self._lock:
             managed = dict(self._managed or {})
             files = self._files["tangrams"]
@@ -410,8 +492,10 @@ class TangramRegistry:
         async with self._lock:
             await self._store.async_remove()
             await self._alias_store.async_remove()
+            await self._theme_store.async_remove()
             self._managed = {}
             self._aliases = {}
+            self._themes = {"themes": {}, "global": None}
             self._publish()
 
     async def _write(self, managed: dict[str, dict[str, Any]]) -> None:
@@ -419,18 +503,101 @@ class TangramRegistry:
         self._managed = managed
         self._publish()
 
+    def _all_themes(self) -> tuple[dict[str, Any], list[dict[str, str]]]:
+        """Shipped, file and Studio themes together; a shipped one wins, then a file."""
+        themes = {
+            theme_id: {**entry, "origin": "shipped"}
+            for theme_id, entry in self._shipped["themes"].items()
+        }
+        errors = [
+            {**error, "file": f"{THEMES_FOLDER}/{error['file']}"}
+            for error in self._theme_files["errors"]
+        ]
+        made = sorted(((self._themes or {}).get("themes") or {}).items())
+        sources = [
+            *(
+                (theme_id, {**entry, "file": f"{THEMES_FOLDER}/{entry['file']}", "origin": "file"})
+                for theme_id, entry in self._theme_files["themes"].items()
+            ),
+            *(
+                (theme_id, {**entry, "file": f"Studio: {theme_id}", "origin": "studio"})
+                for theme_id, entry in made
+            ),
+        ]
+        for theme_id, entry in sources:
+            if theme_id in themes:
+                message = f"not used, because {themes[theme_id]['file']} defines '{theme_id}' too"
+                errors.append({"file": entry["file"], "message": message})
+            else:
+                themes[theme_id] = entry
+        return themes, errors
+
+    async def async_save_theme(self, definition: dict[str, Any], revision: str | None) -> str:
+        """Store a theme made in the Studio; returns its new revision, as async_save does."""
+        theme_id = definition.get("theme")
+        if not isinstance(theme_id, str) or not ID_PATTERN.fullmatch(theme_id):
+            raise TangramError("invalid", "the id must be lower case letters, digits and _")
+        if len(json.dumps(definition)) > MAX_DEFINITION:
+            raise TangramError("invalid", "the theme is too large")
+        async with self._lock:
+            state = self._themes or {"themes": {}, "global": None}
+            made = dict(state.get("themes") or {})
+            current = made.get(theme_id)
+            if theme_id in self._shipped["themes"] or theme_id in self._theme_files["themes"]:
+                raise TangramError("exists", f"there already is a theme '{theme_id}'")
+            if revision is None and current is not None:
+                raise TangramError("exists", f"there already is a theme '{theme_id}'")
+            if revision is not None and (current is None or current["revision"] != revision):
+                raise TangramError("conflict", f"'{theme_id}' was changed or deleted meanwhile")
+            made[theme_id] = {"revision": ulid_now(), "definition": definition}
+            await self._write_themes({**state, "themes": made})
+            return made[theme_id]["revision"]
+
+    async def async_delete_theme(self, theme_id: str, revision: str) -> None:
+        """Delete a theme made in the Studio; the global one goes back to none."""
+        async with self._lock:
+            state = self._themes or {"themes": {}, "global": None}
+            made = dict(state.get("themes") or {})
+            if theme_id not in made or made[theme_id]["revision"] != revision:
+                raise TangramError("conflict", f"'{theme_id}' was changed or deleted meanwhile")
+            del made[theme_id]
+            chosen = state.get("global")
+            await self._write_themes(
+                {"themes": made, "global": None if chosen == theme_id else chosen}
+            )
+
+    async def async_set_global_theme(self, theme_id: str | None) -> None:
+        """Choose the theme of every tangram card, or none."""
+        async with self._lock:
+            if theme_id is not None and theme_id not in self.snapshot["themes"]:
+                raise TangramError("invalid", f"there is no theme '{theme_id}'")
+            state = self._themes or {"themes": {}, "global": None}
+            await self._write_themes({**state, "global": theme_id})
+
+    async def _write_themes(self, state: dict[str, Any]) -> None:
+        await self._theme_store.async_save(state)
+        self._themes = state
+        self._publish()
+
     @callback
     def _publish(self) -> None:
         """Put files and the Studio's tangrams together. A file wins; nothing is lost."""
         tangrams = {
-            tangram_id: {**entry, "origin": "file"}
-            for tangram_id, entry in self._files["tangrams"].items()
+            tangram_id: {**entry, "origin": "shipped"}
+            for tangram_id, entry in self._shipped["tangrams"].items()
         }
         errors = list(self._files["errors"])
         shadowed: dict[str, Any] = {}
+        for tangram_id, entry in self._files["tangrams"].items():
+            if tangram_id.startswith(SHIPPED_PREFIX):
+                errors.append({"file": entry["file"], "message": SHIPPED_MESSAGE})
+            else:
+                tangrams[tangram_id] = {**entry, "origin": "file"}
         for tangram_id, entry in sorted((self._managed or {}).items()):
             managed = {"file": f"Studio: {tangram_id}", "origin": "studio", **entry}
-            if tangram_id in tangrams:
+            if tangram_id.startswith(SHIPPED_PREFIX):
+                errors.append({"file": managed["file"], "message": SHIPPED_MESSAGE})
+            elif tangram_id in tangrams:
                 file = tangrams[tangram_id]["file"]
                 errors.append(
                     {
@@ -447,11 +614,15 @@ class TangramRegistry:
             for old, target in self._aliases.items()
             if old not in tangrams and target in tangrams
         }
+        themes, theme_errors = self._all_themes()
+        chosen = (self._themes or {}).get("global")
         self.snapshot = {
             "tangrams": tangrams,
-            "errors": errors,
+            "errors": errors + theme_errors,
             "shadowed": shadowed,
             "aliases": aliases,
+            "themes": themes,
+            "theme": chosen if chosen in themes else None,
         }
         for listener in list(self._listeners):
             listener(self.snapshot)

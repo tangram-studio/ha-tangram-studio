@@ -13,7 +13,17 @@ export interface Children {
   implied?: string;
 }
 
-const SECTION_CARDS = ["button", "slider", "list", "badges", "ha_card", "popup", "footer"] as const;
+const SECTION_CARDS = [
+  "button",
+  "slider",
+  "list",
+  "badges",
+  "ha_card",
+  "picture",
+  "group",
+  "popup",
+  "footer",
+] as const;
 
 export const CHILDREN: Record<string, readonly Children[] | undefined> = {
   button: [
@@ -35,7 +45,27 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
   ],
   section: [{ key: "cards", title: "Cards", accepts: SECTION_CARDS }],
   footer: [{ key: "badges", title: "Badges", accepts: ["badge"], implied: "badge" }],
+  picture: [
+    {
+      key: "elements",
+      title: "Elements over the picture",
+      accepts: ["icon", "text", "badge", "sub_button"],
+    },
+  ],
+  group: [
+    {
+      key: "cards",
+      title: "Cards",
+      accepts: SECTION_CARDS.filter((type) => type !== "popup" && type !== "footer"),
+    },
+  ],
   popup: [
+    {
+      key: "sub_buttons",
+      title: "Header sub-buttons",
+      accepts: ["sub_button"],
+      implied: "sub_button",
+    },
     {
       key: "cards",
       title: "Cards",

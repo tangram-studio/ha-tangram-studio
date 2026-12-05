@@ -3,7 +3,7 @@ import { LEVELS, type Level } from "../schema/components";
 
 // Tangrams by how big they are: a whole section, a card, or a part to put inside one.
 
-export type Group = Level | "broken";
+export type Group = Level | "standard" | "broken";
 
 export const GROUPS: { group: Group; title: string; about: string }[] = [
   { group: "dashboard", title: "Dashboards", about: "Whole dashboards." },
@@ -14,6 +14,12 @@ export const GROUPS: { group: Group; title: string; about: string }[] = [
     title: "Parts",
     about:
       "Sub-buttons, rows, badges and other pieces that go inside cards, or at the top of a view.",
+  },
+  {
+    group: "standard",
+    title: "Standard",
+    about:
+      "They ship with Tangram Studio and are updated with it: use them as they are, or duplicate one to make your own.",
   },
   { group: "broken", title: "With errors", about: "Fix these in their YAML." },
 ];

@@ -285,7 +285,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
 
   private fill(at: number) {
     const { color, entity, disabled } = this.now;
-    const own = color ? cssColor(color) : stateColor(this.hass.states[entity]);
+    const own = color ? cssColor(color) : stateColor(this.hass.states[entity], "fill");
     // Clipped rather than scaled, so a gradient stays where it is and is uncovered as it fills.
     const rest = `${((1 - at) * 100).toFixed(2)}%`;
     const side = { left: "right", right: "left", top: "bottom", bottom: "top" }[

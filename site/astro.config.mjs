@@ -4,9 +4,12 @@ import { readdirSync } from "node:fs";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 
-/** The example pages for the dev tangrams in one folder, by name (their pages keep their address). */
+/**
+ * The example pages for the tangrams in one folder of the repository, by name (their pages keep
+ * their address): the standard ones ship with the integration, the rest are the dev tangrams.
+ */
 const examplesIn = (folder) =>
-  readdirSync(new URL(`../dev/config/tangram/${folder}`, import.meta.url))
+  readdirSync(new URL(`../${folder}`, import.meta.url))
     .filter((file) => file.endsWith(".yaml"))
     .sort()
     .map((file) => ({ slug: `examples/${file.slice(0, -5)}` }));
@@ -54,8 +57,12 @@ export default defineConfig({
           collapsed: true,
           items: [
             { label: "All examples", link: "/examples/" },
-            { label: "Standard cards", collapsed: true, items: examplesIn("standard") },
-            { label: "Worked examples", collapsed: true, items: examplesIn("") },
+            {
+              label: "Standard cards",
+              collapsed: true,
+              items: examplesIn("custom_components/tangram_studio/shipped/tangrams"),
+            },
+            { label: "Worked examples", collapsed: true, items: examplesIn("dev/config/tangram") },
           ],
         },
         { slug: "credits" },

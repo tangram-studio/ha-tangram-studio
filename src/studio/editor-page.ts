@@ -87,6 +87,7 @@ import {
   type Look,
 } from "./themes";
 import { iconButton, linkStyles, ui } from "./ui";
+import { readTheme, themeVariables, THEME_VARIABLES } from "../tangram/themes";
 import {
   breaks,
   instancesOf,
@@ -140,7 +141,17 @@ type Layout = "wide" | "medium" | "narrow";
 const WIDE = 1150;
 const MEDIUM = 720;
 /** What a section's or a pop-up's cards can be, as the Add menu offers them. */
-const CARD_KINDS = ["button", "slider", "list", "badges", "ha_card", "popup", "footer"];
+const CARD_KINDS = [
+  "button",
+  "slider",
+  "list",
+  "badges",
+  "ha_card",
+  "picture",
+  "group",
+  "popup",
+  "footer",
+];
 const OUTSIDE_POPUPS = ["popup", "footer"];
 
 const draftKey = (id: string): string => `tangram-studio-draft:${id}`;
@@ -774,7 +785,8 @@ class EditorPage extends LitElement {
     }
     if (group.accepts !== "card") return dragged.type === group.accepts;
     const holder = d.getAt(this.draft?.render, group.key.slice(0, -1));
-    const inPopup = isNode(holder) && holder.type === "popup";
+    // A pop-up or a group holds cards, but not a pop-up or a footer.
+    const inPopup = isNode(holder) && (holder.type === "popup" || holder.type === "group");
     return CARD_KINDS.includes(dragged.type) && !(inPopup && OUTSIDE_POPUPS.includes(dragged.type));
   }
 
@@ -1207,7 +1219,15 @@ class EditorPage extends LitElement {
         !this.future.length,
       )}
       <span class="grow dim">
-        ${dirty && editable ? "Not saved" : this.inFile ? `In ${this.base?.file ?? "a file"}` : "Saved"}
+        ${
+          dirty && editable
+            ? "Not saved"
+            : this.base?.origin === "shipped"
+              ? "Standard, read-only"
+              : this.inFile
+                ? `In ${this.base?.file ?? "a file"}`
+                : "Saved"
+        }
       </span>
       ${
         this.layout === "wide"
@@ -1247,7 +1267,13 @@ class EditorPage extends LitElement {
             what: "copy",
             path: [],
             type: "",
-            id: d.unique(`${this.tangram}_copy`, namesIn(this.snapshot.tangrams)),
+            // A copy of a shipped one cannot keep the std_ that marks them.
+            id: d.unique(
+              this.tangram.startsWith("std_")
+                ? this.tangram.replace(/^std_/, "my_")
+                : `${this.tangram}_copy`,
+              namesIn(this.snapshot.tangrams),
+            ),
           })}
       >
         <ha-icon icon="mdi:content-copy"></ha-icon>Duplicate
@@ -1299,10 +1325,16 @@ class EditorPage extends LitElement {
     return html`${
       this.editable
         ? nothing
-        : html`<div class="note">
-            <strong>${this.base?.file}</strong> uses tags such as !include, or is a link, so the
-            Studio does not change it. You can try things out here, and keep them by duplicating it.
-          </div>`
+        : this.base?.origin === "shipped"
+          ? html`<div class="note">
+              <strong>${this.tangram}</strong> ships with Tangram Studio and is updated with it, so
+              the Studio does not change it. Use it on a dashboard as it is, or duplicate it to make
+              your own. You can try things out here.
+            </div>`
+          : html`<div class="note">
+              <strong>${this.base?.file}</strong> is a link to a file elsewhere, so the Studio does
+              not change it. You can try things out here, and keep them by duplicating it.
+            </div>`
     }
     ${
       foreign
@@ -1451,7 +1483,10 @@ ${lines.map((line) =>
                     this.renaming = { ...renaming, update };
                   }}
                 />
-                <span>Change these places to the new name too</span>
+                <span
+                  >Change these places to the new name too. This edits those dashboards, the ones in
+                  use included.</span
+                >
               </label>
               ${list(open)}`
           : nothing
@@ -1726,6 +1761,7 @@ ${lines.map((line) =>
         <option value="default">Home Assistant</option>
         ${names.map((name) => html`<option value=${name}>${name}</option>`)}
       </select>
+      ${this.tangramThemes()}
       ${(["light", "dark"] as const).map(
         (mode) =>
           html`<button
@@ -1743,6 +1779,30 @@ ${lines.map((line) =>
       )}`;
   }
 
+  /** Which of this library's themes the previews show, the global one unless another is chosen. */
+  private tangramThemes() {
+    const themes = this.snapshot.themes ?? {};
+    const global = this.snapshot.theme;
+    const label = (id: string) => {
+      const name = (themes[id]?.definition as { name?: unknown } | undefined)?.name;
+      return typeof name === "string" && name ? name : id;
+    };
+    return html`<select
+      aria-label="Tangram theme"
+      .value=${live(this.look.tangram ?? "_global")}
+      @change=${(event: Event) => {
+        const value = (event.target as HTMLSelectElement).value;
+        this.look = { ...this.look, tangram: value === "_global" ? undefined : value };
+      }}
+    >
+      <option value="_global">${global ? `Global: ${label(global)}` : "No tangram theme"}</option>
+      ${global ? html`<option value="">No tangram theme</option>` : nothing}
+      ${Object.keys(themes)
+        .sort()
+        .map((id) => html`<option value=${id}>${label(id)}</option>`)}
+    </select>`;
+  }
+
   /** The look as shown: a theme with one mode only is always shown in that mode. */
   private shownLook(): { theme: string | undefined; dark: boolean; modes: string[] } {
     const themes = themesOf(this.hass);
@@ -1758,6 +1818,14 @@ ${lines.map((line) =>
     const themes = themesOf(this.hass);
     const { theme, dark } = this.shownLook();
     const vars = lookVariables({ theme, dark }, themes, baseVariables(), pageVariables());
+    // A chosen tangram theme over the global one; "" takes every variable back to its default.
+    const chosen = this.look.tangram;
+    if (chosen !== undefined) {
+      const { theme: own } = chosen ? readTheme(this.snapshot, chosen) : {};
+      const set = own ? themeVariables(own, dark) : {};
+      for (const name of THEME_VARIABLES)
+        vars[`--tangram-${name}`] = set[`--tangram-${name}`] ?? "initial";
+    }
     return Object.keys(vars).length
       ? {
           ...vars,
@@ -2050,12 +2118,21 @@ ${lines.map((line) =>
 
   /** What can be put into a list of the component. */
   private adder(group: Group) {
-    // A pop-up holds cards, but not another pop-up or a footer.
+    // A pop-up or a group holds cards, but not a pop-up or a footer.
     const holder = d.getAt(this.draft?.render, group.key.slice(0, -1));
-    const inPopup = isNode(holder) && holder.type === "popup";
+    const inPopup = isNode(holder) && (holder.type === "popup" || holder.type === "group");
     const kinds =
       group.accepts === "card"
-        ? ["button", "slider", "list", "badges", "ha_card", ...(inPopup ? [] : ["popup", "footer"])]
+        ? [
+            "button",
+            "slider",
+            "list",
+            "badges",
+            "ha_card",
+            "picture",
+            "group",
+            ...(inPopup ? [] : ["popup", "footer"]),
+          ]
         : [group.accepts];
     const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
     const ids = namesIn(this.snapshot.tangrams)

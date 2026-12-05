@@ -143,12 +143,16 @@ async function theming() {
 
 // --- the dev tangrams -----------------------------------------------------------------------------
 
+/** The standard tangrams, which ship with the integration, and the dev ones. */
+const SHIPPED = join(ROOT, "custom_components/tangram_studio/shipped/tangrams");
+
 async function tangramFiles() {
-  const dir = join(ROOT, "dev/config/tangram");
   const found = [];
-  for (const entry of await readdir(dir, { withFileTypes: true, recursive: true })) {
-    if (entry.isFile() && entry.name.endsWith(".yaml"))
-      found.push(join(entry.parentPath, entry.name));
+  for (const dir of [SHIPPED, join(ROOT, "dev/config/tangram")]) {
+    for (const entry of await readdir(dir, { withFileTypes: true, recursive: true })) {
+      if (entry.isFile() && entry.name.endsWith(".yaml"))
+        found.push(join(entry.parentPath, entry.name));
+    }
   }
   return found.sort();
 }
@@ -354,7 +358,10 @@ async function examples() {
       editUrl: `${EDIT}/${file.slice(ROOT.length + 1)}`,
     });
     const level = tangram.level ?? "card";
-    page += `${tangram.description ?? ""}\n\nA ${level}-level tangram ([levels](${BASE}/getting-started/#words-used-here)). Press an example below to try it; the line under it says how.\n\n`;
+    const use = file.startsWith(SHIPPED)
+      ? `It ships with Tangram Studio: use it by its name, \`tangram: ${id}\`, with nothing to copy. It is read-only and updated with the integration; to change it, duplicate it in the Studio.`
+      : "To use it, copy its YAML below into a file in `config/tangram/`, or paste it into the Studio's **Import**, and adapt its parameters to your entities.";
+    page += `${tangram.description ?? ""}\n\nA ${level}-level tangram ([levels](${BASE}/getting-started/#words-used-here)). Press an example below to try it; the line under it says how.\n\n${use}\n\n`;
     if (pictures.length) {
       page += `<script type="module" src="${BASE}/live/live.js"></script>\n\n`;
       page += "## Variants\n\n";
@@ -391,7 +398,7 @@ async function examples() {
       id,
       description: tangram.description,
       level: tangram.level ?? "card",
-      standard: file.includes("/standard/"),
+      standard: file.startsWith(SHIPPED),
       picture: pictures.find((p) => p.png),
     });
   }
@@ -401,14 +408,16 @@ async function examples() {
     editUrl: false,
   });
   index +=
-    "The tangrams the development instance uses, drawn with the library's own code. Press one to " +
+    "Tangrams drawn with the library's own code. Press one to " +
     "try it: its entities are made up, so nothing reaches a house, and the line under it says what " +
     "each press does. The few that need Home Assistant itself (a template, or one of its cards) are " +
     "shown as it drew them, without presses.\n\n" +
     "- **Standard cards** (`std_…`): one for each common kind of device, each in its usual states. " +
-    "Whether a ready-made set ships, and which cards it holds, is still an open question.\n" +
+    "They ship with Tangram Studio, so a dashboard uses them by name (`tangram: std_light`) with " +
+    "nothing to copy.\n" +
     "- **Worked examples**: the components tried on cases a real dashboard needs, such as a switch " +
-    "that a child lock guards, a socket with several outlets, or a room.\n\n" +
+    "that a child lock guards, a socket with several outlets, or a room. They are not installed: " +
+    "copy one into `config/tangram/`, or paste it into the Studio's **Import**.\n\n" +
     `What the examples use from others is listed in [Credits](${BASE}/credits/).\n\n`;
   for (const [heading, standard] of [
     ["Standard cards", true],

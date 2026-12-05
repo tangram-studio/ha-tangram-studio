@@ -97,6 +97,7 @@ const ELSEWHERE = new Set([
   "badges",
   "end_badges",
   "cards",
+  "elements",
   "grid_options",
   "style",
   "slider",
@@ -142,7 +143,15 @@ const shapeOf = (type: string): Record<string, unknown> => {
   };
   return schema.shape ?? schema.def?.in?.shape ?? schema.def?.schema?.shape ?? {};
 };
-const PART_LISTS = ["sub_buttons", "bottom_sub_buttons", "rows", "badges", "end_badges", "cards"];
+const PART_LISTS = [
+  "sub_buttons",
+  "bottom_sub_buttons",
+  "rows",
+  "badges",
+  "end_badges",
+  "cards",
+  "elements",
+];
 
 describe.each(Object.keys(COMPONENT_SCHEMA))("the editor of %s", (type) => {
   test("puts every group in a tab, the tabs in order", () => {

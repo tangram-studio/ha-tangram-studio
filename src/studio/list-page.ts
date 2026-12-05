@@ -136,7 +136,10 @@ class ListPage extends LitElement {
     const ids = Object.keys(tangrams).sort();
     const found = ids.filter((id) => !wanted || this.text(id).includes(wanted));
     const grouped = new Map<Group, string[]>(GROUPS.map(({ group }) => [group, []]));
-    for (const id of found) grouped.get(groupOf(tangrams[id]!.definition))!.push(id);
+    for (const id of found) {
+      const entry = tangrams[id]!;
+      grouped.get(entry.origin === "shipped" ? "standard" : groupOf(entry.definition))!.push(id);
+    }
     const groups = GROUPS.filter(({ group }) => grouped.get(group)!.length > 0);
     const only = groups.some(({ group }) => group === this.only) ? this.only : "";
     const shown = groups.filter(({ group }) => !only || group === only);
@@ -153,6 +156,9 @@ class ListPage extends LitElement {
         </button>
         <button @click=${() => navigate("/tangram-studio/_import")}>
           <ha-icon icon="mdi:import"></ha-icon>Import
+        </button>
+        <button @click=${() => navigate("/tangram-studio/_themes")}>
+          <ha-icon icon="mdi:palette-outline"></ha-icon>Themes
         </button>
         <button @click=${() => this.reload()}>Reload files</button>
       </div>
@@ -271,7 +277,9 @@ class ListPage extends LitElement {
           : nothing
       }
       <span class="bar">
-        <span class="tag">${entry.origin === "studio" ? "Studio" : entry.file}</span>
+        <span class="tag"
+          >${entry.origin === "studio" ? "Studio" : entry.origin === "shipped" ? "Standard" : entry.file}</span
+        >
         ${
           uses === undefined
             ? nothing

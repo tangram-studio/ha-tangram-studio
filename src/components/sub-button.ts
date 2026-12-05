@@ -124,14 +124,17 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     const sliding = slider !== undefined && config.disabled !== true && canSlide(hass, slider);
     const menu = hasMenu(config.menu) ? config.menu : undefined;
     const domain = config.entity ? domainOf(config.entity) : "";
+    // `content: false` leaves only the icon, where a select's menu would show its value.
     const content =
-      config.content ??
-      (menu && !menu.items && domain.endsWith("select") ? ("state" as const) : undefined);
+      config.content === false
+        ? undefined
+        : (config.content ??
+          (menu && !menu.items && domain.endsWith("select") ? ("state" as const) : undefined));
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
     const tinted = config.tint === true && (!config.entity || isActive(stateObj));
     const own = config.color ? cssColor(config.color) : stateColor(stateObj);
     const background = tinted
-      ? `color-mix(in srgb, ${own} var(--tangram-tint-opacity, 30%), transparent)`
+      ? `color-mix(in srgb, var(--tangram-tint-color, ${own}) var(--tangram-tint-opacity, 30%), transparent)`
       : config.background
         ? cssColor(config.background)
         : config.show_background === false
@@ -163,6 +166,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
                   icon: config.icon,
                   color: config.color,
                   picture: config.picture,
+                  state_color: config.state_color,
                   animation: config.icon_animation,
                 }}
               ></tgs-icon>`

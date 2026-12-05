@@ -59,6 +59,8 @@ const common = {
   /** Shown only while all of these hold. Not access control. */
   visibility: conditionsSchema.optional(),
   hidden: z.boolean().optional(),
+  /** A theme of this library's, or of Home Assistant, for this part and everything in it. */
+  theme: z.string().optional(),
   /** Options to change while conditions hold; later entries win. */
   when: z
     .array(
@@ -90,6 +92,11 @@ const iconFields = {
   icon: iconName.optional(),
   color: z.string().optional(),
   picture: z.boolean().optional(),
+  /**
+   * Without a `color`, the icon takes its entity's state colour; off, `--state-icon-color`, as Home
+   * Assistant's `state_color`. On by default, except on a list's rows.
+   */
+  state_color: z.boolean().optional(),
 };
 
 /** A small mark on the icon's corner: an icon, a few characters, or both. */
@@ -166,7 +173,8 @@ const stepperFields = {
 };
 export const stepperOptionsSchema = z.strictObject({
   enabled: z.boolean().optional(),
-  position: z.enum(["row", "bottom"]).optional(),
+  /** row: on the main line before its sub-buttons; end: after them; bottom: a line of its own. */
+  position: z.enum(["row", "end", "bottom"]).optional(),
   ...stepperFields,
 });
 
@@ -344,7 +352,7 @@ const subButtonObject = z.strictObject({
   disabled: z.boolean().optional(),
   ...iconFields,
   name: z.string().optional(),
-  content: textLineSchema.optional(),
+  content: z.union([textLineSchema, z.literal(false)]).optional(),
   show_icon: z.boolean().optional(),
   icon_animation: animation,
   slider: sliderOptionsSchema.optional(),
@@ -388,55 +396,84 @@ export const styleSchema = z.strictObject({
   icon_background: z.string().optional(),
   slider_color: z.string().optional(),
   slider_opacity: z.number().min(0).max(100).optional(),
+  title_weight: z.number().int().min(100).max(900).optional(),
+  tint_color: z.string().optional(),
+  tinted_icon_color: z.string().optional(),
+  list_title_size: pixels.optional(),
+  list_title_weight: z.number().int().min(100).max(900).optional(),
+  subtitle_weight: z.number().int().min(100).max(900).optional(),
+  heading_size: pixels.optional(),
+  heading_weight: z.number().int().min(100).max(900).optional(),
+  row_height: pixels.optional(),
+  sub_button_background: z.string().optional(),
+  sub_button_text_size: pixels.optional(),
 });
 
-export const buttonSchema = z
-  .strictObject({
-    type: z.literal("button"),
-    ...placed,
-    disabled: z.boolean().optional(),
-    entity: entityId.optional(),
-    name: z.string().optional(),
-    icon: iconName.optional(),
-    color: z.string().optional(),
-    picture: z.boolean().optional(),
-    show_icon: z.boolean().optional(),
-    icon_animation: animation,
-    icon_badge: iconBadge,
-    title: textLineSchema.optional(),
-    subtitle: z.union([textLineSchema, z.literal(false)]).optional(),
-    subtitle_animation: z.enum(["none", "pulse", "blink"]).optional(),
-    /** Slide a title or subtitle that does not fit back and forth (never with reduced motion). */
-    scroll_text: z.boolean().optional(),
-    layout: z.enum(["horizontal", "vertical", "icon"]).optional(),
-    /** A heading of this level for screen readers, while a tap does nothing. */
-    heading: z.number().int().min(1).max(6).optional(),
-    slider: sliderOptionsSchema.optional(),
-    menu: menuOptionsSchema.optional(),
-    stepper: stepperOptionsSchema.optional(),
-    commands: commandsOptionsSchema.optional(),
-    /** Home Assistant's own card features, as a tile card takes them (`type: light-brightness`...). */
-    features: z
-      .array(z.looseObject({ type: z.string().min(1) }))
-      .min(1)
-      .optional(),
-    /** Inline, the first feature sits beside the text and the rest go below. */
-    features_position: z.enum(["bottom", "inline"]).optional(),
-    /** Colour the whole body while the entity is on. */
-    tint: z.boolean().optional(),
-    sub_buttons: z.array(nestedSubButton).optional(),
-    /** Lay the sub-buttons beside the text in this many rows, filled column by column. */
-    sub_button_rows: z.number().int().min(1).max(3).optional(),
-    /** `bottom` puts the sub-buttons in the row below, so the text has the card's whole width. */
-    sub_buttons_position: z.enum(["side", "bottom"]).optional(),
-    style: styleSchema.optional(),
-    bottom_sub_buttons: z.array(nestedSubButton).optional(),
-    ...actions,
-    /** With any of these, the icon is a button of its own. */
-    icon_tap_action: actionSchema.optional(),
-    icon_hold_action: actionSchema.optional(),
-    icon_double_tap_action: actionSchema.optional(),
-  })
+/** A history line along the bottom of the card: Home Assistant's own graph footer. */
+export const graphOptionsSchema = z.strictObject({
+  /** The card's own entity unless given. */
+  entity: entityId.optional(),
+  hours_to_show: z.number().int().min(1).optional(),
+  /** 1: a point an hour; 2: more points, as Home Assistant's graph footer takes. */
+  detail: z.union([z.literal(1), z.literal(2)]).optional(),
+  /** The line's colour; Home Assistant's accent colour unless given. */
+  color: z.string().optional(),
+  limits: z.strictObject({ min: z.number().optional(), max: z.number().optional() }).optional(),
+});
+export type GraphOptions = z.infer<typeof graphOptionsSchema>;
+
+const buttonObject = z.strictObject({
+  type: z.literal("button"),
+  ...placed,
+  disabled: z.boolean().optional(),
+  entity: entityId.optional(),
+  name: z.string().optional(),
+  icon: iconName.optional(),
+  color: z.string().optional(),
+  picture: z.boolean().optional(),
+  state_color: z.boolean().optional(),
+  graph: graphOptionsSchema.optional(),
+  show_icon: z.boolean().optional(),
+  icon_animation: animation,
+  icon_badge: iconBadge,
+  title: textLineSchema.optional(),
+  subtitle: z.union([textLineSchema, z.literal(false)]).optional(),
+  subtitle_animation: z.enum(["none", "pulse", "blink"]).optional(),
+  /** Slide a title or subtitle that does not fit back and forth (never with reduced motion). */
+  scroll_text: z.boolean().optional(),
+  layout: z.enum(["horizontal", "vertical", "icon"]).optional(),
+  /** A heading of this level for screen readers, while a tap does nothing. */
+  heading: z.number().int().min(1).max(6).optional(),
+  slider: sliderOptionsSchema.optional(),
+  menu: menuOptionsSchema.optional(),
+  stepper: stepperOptionsSchema.optional(),
+  commands: commandsOptionsSchema.optional(),
+  /** Home Assistant's own card features, as a tile card takes them (`type: light-brightness`...). */
+  features: z
+    .array(z.looseObject({ type: z.string().min(1) }))
+    .min(1)
+    .optional(),
+  /** Inline, the first feature sits beside the text and the rest go below. */
+  features_position: z.enum(["bottom", "inline"]).optional(),
+  /** Colour the whole body while the entity is on. */
+  tint: z.boolean().optional(),
+  sub_buttons: z.array(nestedSubButton).optional(),
+  /** Lay the sub-buttons beside the text in this many rows, filled column by column. */
+  sub_button_rows: z.number().int().min(1).max(3).optional(),
+  /** `bottom` puts the sub-buttons in the row below, so the text has the card's whole width. */
+  sub_buttons_position: z.enum(["side", "bottom"]).optional(),
+  style: styleSchema.optional(),
+  bottom_sub_buttons: z.array(nestedSubButton).optional(),
+  ...actions,
+  /** With any of these, the icon is a button of its own. */
+  icon_tap_action: actionSchema.optional(),
+  icon_hold_action: actionSchema.optional(),
+  icon_double_tap_action: actionSchema.optional(),
+});
+export const buttonSchema = buttonObject.superRefine(checkSliderHost);
+/** A button inside another component, which need not say its type. */
+const nestedButton = buttonObject
+  .extend({ type: z.literal("button").default("button") })
   .superRefine(checkSliderHost);
 
 const rowObject = z.strictObject({
@@ -451,6 +488,8 @@ const rowObject = z.strictObject({
   secondary: textLineSchema.optional(),
   value: z.union([textLineSchema, z.literal(false)]).optional(),
   value_color: z.string().optional(),
+  /** `false`: an `input_text`, `text`, or box-mode number shows its value, not a box to type in. */
+  input: z.boolean().optional(),
   /** Wrap long text instead of cutting it. */
   wrap: z.boolean().optional(),
   sub_buttons: z.array(nestedSubButton).optional(),
@@ -470,6 +509,7 @@ export const listSchema = z.strictObject({
   icon: iconName.optional(),
   color: z.string().optional(),
   rows: z.array(nestedRow),
+  graph: graphOptionsSchema.optional(),
   style: styleSchema.optional(),
 });
 
@@ -517,11 +557,84 @@ export const footerSchema = z.strictObject({
   order: z.enum(["as_written", "last_changed"]).optional(),
 });
 
+/** Where an element stands over a picture: percentages of its width and height, as Home Assistant's picture-elements card places them, or any CSS length. */
+const position = z.strictObject({
+  top: z.union([z.number(), z.string()]),
+  left: z.union([z.number(), z.string()]),
+});
+/** Left out, the middle of the picture. */
+const placedOver = { position: position.optional() };
+
+/** A picture, an entity's (a camera's, a media player's artwork) or an address, with parts over it. */
+export const pictureSchema = z.strictObject({
+  type: z.literal("picture"),
+  ...placed,
+  /** Its picture: a camera's image, or the entity's own picture, through Home Assistant's own card. */
+  entity: entityId.optional(),
+  /** An address, when there is no entity, or in place of its picture. */
+  image: z.string().optional(),
+  /** A camera's still image, refreshed, or its live stream. */
+  camera_view: z.enum(["auto", "live"]).optional(),
+  /** Its shape, as Home Assistant's cards take it: `16:9`, `1`, `50%`. */
+  aspect_ratio: z.string().optional(),
+  /** A button along its bottom, over the picture: a title, sub-buttons, commands, a slider. */
+  button: nestedButton.optional(),
+  /** A media player's progress through what it plays, along the bottom edge. */
+  progress: z.boolean().optional(),
+  /** Parts placed over the picture. */
+  elements: z
+    .array(
+      z.discriminatedUnion("type", [
+        iconSchema.extend(placedOver),
+        textSchema.extend(placedOver),
+        badgeSchema.extend(placedOver),
+        subButtonObject.extend(placedOver),
+      ]),
+    )
+    .optional(),
+  style: styleSchema.optional(),
+  ...actions,
+});
+
 /** Any other card, Home Assistant's own or a custom one, passed on as it is. */
 export const haCardSchema = z.strictObject({
   type: z.literal("ha_card"),
   ...placed,
   card: z.looseObject({ type: z.string() }),
+});
+
+const groupBase = z.strictObject({
+  type: z.literal("group"),
+  ...placed,
+  title: textLineSchema.optional(),
+  icon: iconName.optional(),
+  /** What the title's items read, such as `name`. */
+  entity: entityId.optional(),
+  name: z.string().optional(),
+  style: styleSchema.optional(),
+});
+/** What a group holds: the cards of a section, other groups among them, but not pop-ups. */
+export type GroupCardConfig =
+  ButtonConfig | SliderConfig | ListConfig | BadgesConfig | HaCardConfig | GroupConfig;
+export interface GroupConfig extends z.infer<typeof groupBase> {
+  cards: GroupCardConfig[];
+}
+
+/** Cards under a title, on twelve columns of their own, as one card: a room. */
+export const groupSchema = groupBase.extend({
+  get cards(): z.ZodArray<z.ZodType<GroupCardConfig>> {
+    return z.array(
+      z.discriminatedUnion("type", [
+        buttonSchema,
+        sliderSchema,
+        listSchema,
+        badgesSchema,
+        haCardSchema,
+        pictureSchema,
+        groupSchema,
+      ]) as z.ZodType<GroupCardConfig>,
+    );
+  },
 });
 
 /** The cards a pop-up holds: what a section takes, except another pop-up. */
@@ -531,6 +644,8 @@ const popupCard = z.discriminatedUnion("type", [
   listSchema,
   badgesSchema,
   haCardSchema,
+  pictureSchema,
+  groupSchema,
 ]);
 
 /**
@@ -544,15 +659,32 @@ export const popupSchema = z.strictObject({
     .string()
     .regex(/^[a-z0-9_-]+$/i, "must be letters, digits, - and _, without the #")
     .optional(),
+  /** The header is a button: these are its options, as Bubble Card's pop-up header takes. */
   title: textLineSchema.optional(),
   icon: iconName.optional(),
-  /** The header shows its state, and a press on the header toggles it. */
+  /** The header shows its state, and a press on the header toggles it unless `tap_action` says. */
   entity: entityId.optional(),
+  name: z.string().optional(),
+  subtitle: z.union([textLineSchema, z.literal(false)]).optional(),
+  color: z.string().optional(),
+  sub_buttons: z.array(nestedSubButton).optional(),
+  ...actions,
+  show_header: z.boolean().optional(),
+  show_close_button: z.boolean().optional(),
   cards: z.array(popupCard),
   /** Opens when these come to hold. */
   trigger: conditionsSchema.optional(),
+  /** Closes when the trigger stops holding; on unless false. */
+  trigger_close: z.boolean().optional(),
   /** Closes after this many seconds without a touch or a key. */
   auto_close: z.number().min(1).optional(),
+  /** Closes after any press inside it. */
+  close_on_click: z.boolean().optional(),
+  /** Closes on a press outside it; on unless false. */
+  close_by_clicking_outside: z.boolean().optional(),
+  /** Run as it opens, and as it closes. */
+  open_action: actionSchema.optional(),
+  close_action: actionSchema.optional(),
   /** While these do not hold, it does not open. */
   ...common,
 });
@@ -563,6 +695,8 @@ const sectionCard = z.discriminatedUnion("type", [
   listSchema,
   badgesSchema,
   haCardSchema,
+  pictureSchema,
+  groupSchema,
   popupSchema,
   footerSchema,
 ]);
@@ -585,6 +719,8 @@ export const componentSchema = z.discriminatedUnion("type", [
   badgeSchema,
   badgesSchema,
   haCardSchema,
+  pictureSchema,
+  groupSchema,
   popupSchema,
   footerSchema,
   sectionSchema,
@@ -618,6 +754,11 @@ export type BadgesConfig = z.infer<typeof badgesSchema>;
 export type HaCardConfig = z.infer<typeof haCardSchema>;
 export type SectionConfig = z.infer<typeof sectionSchema>;
 export type PopupConfig = z.infer<typeof popupSchema>;
+/** A plain gradient for a new picture, until it is given an address or an entity. */
+export const SAMPLE_PICTURE =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23234'/%3E%3Cstop offset='1' stop-color='%23b68'/%3E%3C/linearGradient%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E";
+
+export type PictureConfig = z.infer<typeof pictureSchema>;
 export type FooterConfig = z.infer<typeof footerSchema>;
 export type MenuOptions = z.infer<typeof menuOptionsSchema>;
 export type StepperOptions = z.infer<typeof stepperOptionsSchema>;
@@ -639,6 +780,8 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   list: "card",
   badges: "card",
   ha_card: "card",
+  picture: "card",
+  group: "card",
   popup: "card",
   footer: "card",
   section: "section",
@@ -656,6 +799,8 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   badge: badgeSchema,
   badges: badgesSchema,
   ha_card: haCardSchema,
+  picture: pictureSchema,
+  group: groupSchema,
   popup: popupSchema,
   footer: footerSchema,
   section: sectionSchema,
@@ -665,6 +810,27 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
 export function issues(error: z.ZodError, at = ""): string[] {
   return error.issues.map((issue) => {
     const path = [at, ...issue.path.map(String)].filter(Boolean).join(".");
-    return path ? `${path}: ${issue.message}` : issue.message;
+    const message = componentTypes(issue) ?? issue.message;
+    return path ? `${path}: ${message}` : message;
   });
+}
+
+/**
+ * A component of a type that is not taken there: the types that are, a tangram among them (a use of
+ * one is replaced by what it draws before this check), and how a card's type is written here.
+ */
+function componentTypes(issue: z.core.$ZodIssue): string | undefined {
+  if (
+    issue.code !== "invalid_union" ||
+    !("discriminator" in issue) ||
+    issue.discriminator !== "type"
+  )
+    return undefined;
+  const options = (issue as { options?: unknown[] }).options;
+  if (!Array.isArray(options) || !options.length) return undefined;
+  const types = [...options.map(String), "tangram"];
+  return (
+    `must be one of ${types.slice(0, -1).join(", ")} or ${types.at(-1)}. ` +
+    "Inside a card, components are written without custom:tangram- (button, not custom:tangram-button)"
+  );
 }

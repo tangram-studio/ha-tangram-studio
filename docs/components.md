@@ -1,9 +1,8 @@
 # Components
 
-Every component, what it is for, its options and an example. The options here are the ones
-`src/schema/components.ts` accepts; that file is the authority if they ever differ. Colours, sizes and
-fonts that a theme sets are in [`theming.md`](theming.md). The dev tangrams in `dev/config/tangram/`
-are larger worked examples, and `dev/screens/` holds a picture of each of their variants.
+Every component, what it is for, its options and an example. Colours, sizes and fonts that a theme
+sets are on the [Theming](theming.md) page. The examples are larger worked tangrams, each with
+pictures of its variants.
 
 ## Using them
 
@@ -12,15 +11,23 @@ are larger worked examples, and `dev/screens/` holds a picture of each of their 
 | A button | `custom:tangram-button` | the [button](#button) |
 | A list | `custom:tangram-list` | the [list](#list) |
 | A row of badges | `custom:tangram-badges` | the [badges](#badges) card |
+| A group of cards under a title | `custom:tangram-group` | the [group](#group) |
+| A camera, artwork or image | `custom:tangram-picture` | the [picture](#picture) |
 | A pop-up | `custom:tangram-popup` | the [pop-up](#pop-up): cards that open over the dashboard |
 | A footer | `custom:tangram-footer` | the [footer](#footer): badges fixed to the bottom of the view |
 | A badge (in the dashboard's badges) | `custom:tangram-badge` | the [badge](#badge), or a tangram that renders one |
 | A tangram | `custom:tangram-card` | an instance: `tangram`, `params`, `slots` |
 | A section made from a tangram | section `strategy: { type: custom:tangram }` | an instance of a section-level tangram |
 
-Inside a tangram's `render`, or a slot, the same components are written without `custom:`, by the
-names below (`type: button`, `type: row`...). An instance of another tangram there is
-`type: tangram`.
+Inside a tangram's `render`, a slot, or a pop-up's, a group's or a section's `cards`, the same components are
+written without `custom:tangram-`, by the names below (`type: button`, `type: row`...). An instance of
+another tangram there is `type: tangram`, and a card of Home Assistant's own goes in
+[`ha_card`](#other-cards).
+
+The **standard tangrams**, `std_light`, `std_climate`, `std_cover` and the rest (one for each kind
+of entity, plus a heading, a room and a device group), ship with Tangram Studio. Use them by name
+as they are, as below; they are read-only and updated with the integration, and the Studio
+duplicates one to make your own. Their pages are under Examples.
 
 ```yaml
 type: custom:tangram-card
@@ -43,7 +50,12 @@ tabs. Every option can also be written in YAML.
 | `hidden` | `true` hides it |
 | `when` | Options that change while conditions hold: `[{ if: <condition or list>, set: { option: value } }]`. Later entries win |
 | `disabled` | (most components) Shown greyed and does nothing when pressed |
-| `grid_options` | (cards) Where Home Assistant's grid puts it: `columns` (1 to 12, or `full`) and `rows` (a number or `auto`) |
+| `theme` | A [theme](theming.md#themes) for this part and everything in it: one of this library's, or else one of Home Assistant's by name |
+| `grid_options` | (cards) Where Home Assistant's grid puts it: `columns` (1 to 12, or `full`) and `rows` (a number or `auto`). Left out, a card takes the whole width of the section, as Home Assistant's own cards do |
+
+A tangram's instance (`custom:tangram-card`, or `type: tangram` inside another) takes
+`visibility`, `theme` and `grid_options`, but not `when` or `hidden`: those go on the parts inside
+the tangram, or become a parameter.
 
 Any option can be a [value that changes with the state](#values-that-change-with-the-state) or a
 [template](#templates).
@@ -52,7 +64,8 @@ Any option can be a [value that changes with the state](#values-that-change-with
 
 `tap_action`, `hold_action` and `double_tap_action` take Home Assistant's own actions (`toggle`,
 `more-info`, `navigate`, `url`, `perform-action`, `assist`, `none`), and one of ours,
-`{ action: popup }`, which opens a [pop-up](#pop-up). A slider or menu that already uses a press
+`{ action: popup }`, which opens a [pop-up](#pop-up). The action is handed to Home Assistant as its
+own cards hand theirs, so `fire-dom-event` (used by browser_mod and similar) passes on too. A slider or menu that already uses a press
 makes the action that press would start an error, so nothing is silently ignored.
 
 ### Text lines
@@ -63,7 +76,7 @@ of items shown joined by ` · `. An item is:
 | Item | Shows |
 |---|---|
 | `name`, `state`, `last_changed`, `last_updated` | that of the component's own entity, as Home Assistant formats it |
-| `{ attribute: brightness }` | an attribute, formatted; `entity:` for another entity's |
+| `{ attribute: brightness }` | an attribute, formatted as Home Assistant shows it, with its unit where it has one (so a `suffix` is not for the unit); `entity:` for another entity's |
 | `{ state: sensor.outside }` | another entity's state (`true`: the component's own) |
 | `{ name: sensor.outside }` | another entity's name |
 | `{ last_changed: true, format: time }` | a time, as `relative`, `time`, `date`, `datetime` or `time_or_date` |
@@ -85,7 +98,7 @@ Used by `visibility`, `when` and a tangram's conditions. A list means all of the
 
 | `condition` | Holds while |
 |---|---|
-| `state` | `entity` (or its `attribute`) is `state` (one or a list), or is not `state_not` |
+| `state` | `entity` (or its `attribute`) is `state` (one or a list), or is not `state_not`. Text, a number or `true`/`false`, compared as text: `state: true` matches the attribute `true` |
 | `numeric_state` | `entity` (or its `attribute`) is `above` and/or `below` |
 | `available` | `entity` (the component's own if left out) is neither unavailable nor missing |
 | `user` | the person looking is one of `users` (user ids) |
@@ -145,7 +158,11 @@ leaves the option without one.
 
 `color`, `background`, `value_color` and the like take a colour name from Home Assistant's colour
 picker (`primary`, `amber`, `deep-orange`, `disabled`...), which follows the theme, or any CSS colour.
-Left out, an icon takes the colour Home Assistant gives its entity's state.
+Left out, or empty (a template that gives `""`), an icon's colour follows `state_color`, as on Home
+Assistant's own cards. On, it takes the colour Home Assistant gives its entity's state, as a tile
+card does: grey while off, a light's own colour while on (see
+[the light shade](theming.md#icon)). Off, it is `--state-icon-color`, as on the entities card's
+rows. It is on for buttons, sub-buttons, badges and icons, and off for a list's rows.
 
 ### Sliders, menus, steppers and commands
 
@@ -178,12 +195,14 @@ that order, `labels` and `icons` rename and mark them, `items` offers entries of
 
 **`stepper`** (buttons): minus and plus buttons with the value between. The `control`, `min`, `max`
 and `step` of a slider, plus `show_value`, `delay` (how long after the last press the value is
-sent), `icon_minus`, `icon_plus`, `haptic` and `position` (`row`, beside the text, or `bottom`).
+sent), `icon_minus`, `icon_plus`, `haptic` and `position`: `row` (the default) beside the text and before the sub-buttons, `end`
+after the sub-buttons, or `bottom`, a line of its own.
 
 **`commands`** (buttons): a button for each thing the entity can be told to do: cover and valve
 `open`, `stop`, `close` (covers also `open_tilt`, `stop_tilt`, `close_tilt`); lock `lock`, `unlock`,
 `open`; vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`; fan `oscillate`,
-`direction`. Only those the entity supports are shown. `buttons` picks which and in what order,
+`direction`; media player `previous`, `play_pause` (pause while playing), `next`, `stop`, `mute`,
+`power`. Only those the entity supports are shown. `buttons` picks which and in what order,
 `icons` changes theirs, and `position` is `row` or `bottom`.
 
 ## Button
@@ -194,17 +213,19 @@ card.
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture` | Its entity, a name in place of the entity's, its icon and colour (`picture: true` shows the entity's picture) |
+| `state_color` | `false`: without a `color`, the icon is `--state-icon-color`, not its state's colour ([Colours](#colours)) |
 | `show_icon`, `icon_animation`, `icon_badge` | Hide the icon; `spin`, `pulse`, `blink` or `shake` it; a small mark on its corner (`{ icon, text, color }`) |
 | `title`, `subtitle` | [Text lines](#text-lines); `subtitle: false` leaves none |
 | `subtitle_animation`, `scroll_text` | `pulse` or `blink` the subtitle; slide text that does not fit back and forth |
-| `heading` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next |
+| `heading` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-heading-size` and `--tangram-heading-weight` |
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
 | `tint` | Colour the whole body while the entity is on |
-| `slider`, `menu`, `stepper`, `commands` | [As above](#sliders-menus-steppers-and-commands) |
+| `slider`, `menu`, `stepper`, `commands` | A slider, menu, stepper or command buttons, each a block of options: see [Sliders, menus, steppers and commands](#sliders-menus-steppers-and-commands) |
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
 | `sub_buttons`, `bottom_sub_buttons`, `sub_button_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
 | `sub_buttons_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
-| `style` | Sizes and colours without CSS: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `subtitle_size`, `sub_button_radius`, `tint_opacity`, `icon_background`, `slider_color`, `slider_opacity` |
+| `graph` | A history line along the bottom of the card, as on Home Assistant's entities card (it is Home Assistant's own graph): `entity` (the card's own unless given), `hours_to_show` (24), `detail` (1, a point an hour, or 2, more), `color` (the line; Home Assistant's accent colour unless given) and `limits: { min, max }`. A press opens more-info. Its height is a fifth of the card's width. It draws real history, so the Studio's made-up states do not show in it |
+| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `list_title_size`, `list_title_weight`, `row_height`. Each sets the [theme variable](theming.md) of the same name |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; with any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
@@ -228,7 +249,7 @@ A small button inside a button or a row. Level: primitive.
 
 | Option | What it does |
 |---|---|
-| `entity`, `name`, `icon`, `color`, `picture`, `show_icon`, `icon_animation` | As for a button |
+| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button |
 | `content` | A [text line](#text-lines) beside the icon |
 | `content_layout` | Where the icon goes beside the text: `left`, `right`, `top`, `bottom` |
 | `slider`, `menu` | A slider inside it, or a list to pick from |
@@ -256,8 +277,9 @@ One line of a list: icon, title, secondary line and a value. Level: primitive.
 
 | Option | What it does |
 |---|---|
-| `entity`, `name`, `icon`, `color`, `picture`, `show_icon`, `icon_animation` | As for a button |
+| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button, except that `state_color` is off unless set to `true` |
 | `title`, `secondary` | [Text lines](#text-lines) |
+| `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type its value in, as on Home Assistant's entities card. It is sent on Enter or when the box loses focus, once it is the right length, matches the entity's pattern, and is within its minimum and maximum; what is wrong is said under the row. `false` shows the value instead |
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
 | `wrap` | Wrap long text instead of cutting it |
 | `sub_buttons` | Sub-buttons at its end |
@@ -289,6 +311,7 @@ A card of rows under a title. Level: card.
 |---|---|
 | `title`, `icon`, `color` | The heading; `entity` and `name` give the title items something to read |
 | `rows` | The [rows](#row); `type: row` can be left out |
+| `graph` | A history line under the rows, as for a button |
 | `style` | As for a button |
 
 <!-- live: { sensor.cpu_temperature: { state: "48.5", attributes: { friendly_name: CPU temperature, unit_of_measurement: °C, device_class: temperature }, last_changed: 5m }, sensor.disk_free: { state: "212", attributes: { friendly_name: Disk, unit_of_measurement: GB } } } -->
@@ -309,7 +332,7 @@ alone as `custom:tangram-badge` in a dashboard's badges.
 
 | Option | What it does |
 |---|---|
-| `entity`, `name`, `icon`, `color`, `picture`, `show_icon`, `icon_animation` | As for a button |
+| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button |
 | `label`, `content` | A small line above, and the main line (the state if left out; `false` for none) |
 | `background`, `tint` | Its background; colour it while on |
 | actions | `tap_action`, `hold_action`, `double_tap_action` |
@@ -364,8 +387,8 @@ show_value: always
 
 ## Stepper
 
-Minus and plus buttons with a value, on their own. `entity` is required; takes the stepper options
-directly, plus `name`. Level: primitive.
+Minus and plus buttons with a value, on their own. `entity` is required; takes the [stepper
+options](#sliders-menus-steppers-and-commands) directly (not under `stepper:`), plus `name`. Level: primitive.
 
 <!-- live: { climate.bedroom: { state: heat, attributes: { friendly_name: Bedroom, temperature: 20, current_temperature: 19.5, min_temp: 7, max_temp: 30, target_temp_step: 0.5, hvac_modes: ["off", heat], supported_features: 1 } } } -->
 
@@ -377,7 +400,7 @@ name: Bedroom
 
 ## Icon
 
-An icon on its own: `entity`, `icon`, `color`, `picture`, `animation`, `badge` and actions. Level:
+An icon on its own: `entity`, `icon`, `color`, `picture`, `state_color`, `animation`, `badge` and actions. Level:
 primitive.
 
 <!-- live: { fan.bedroom: { state: "on", attributes: { friendly_name: Bedroom fan, percentage: 50 } } } -->
@@ -407,6 +430,65 @@ subtitle: [state, { last_changed: true }]
 `{ type: ha_card, card: { type: entities, entities: [...] } }`. Level: card. Parts inside it are that
 card's business; it redraws on every change, since what it reads cannot be known.
 
+## Picture
+
+A picture with parts of this library over it: a camera, a media player's artwork, any entity's
+picture, or an image at an address. It covers Home Assistant's picture-entity, picture-glance and
+picture-elements cards. Level: card.
+
+```yaml
+type: custom:tangram-picture
+entity: camera.front_door
+camera_view: live
+aspect_ratio: "16:9"
+button:                       # along the bottom, as on picture-glance
+  entity: camera.front_door
+  show_icon: false
+  sub_buttons:
+    - { entity: light.porch, tap_action: { action: toggle } }
+elements:                     # placed over it, as on picture-elements
+  - { type: badge, entity: binary_sensor.front_door, position: { top: 12, left: 85 } }
+```
+
+| Option | What it does |
+|---|---|
+| `entity` | Its picture, drawn by Home Assistant's own picture-entity card: a camera's image, refreshed, or another entity's `entity_picture`, such as a media player's artwork |
+| `image` | An address, in place of the entity's picture or without an entity |
+| `camera_view` | `auto`, the still image, or `live`, the stream |
+| `aspect_ratio` | Its shape: `16:9`, `16x9`, `1.78` or `50%` |
+| `button` | A [button](#button) along the bottom, over a gradient, with white text: a title, sub-buttons, `commands`, a slider. `type` can be left out |
+| `progress` | `true`: a media player's progress through what it plays, along the bottom edge |
+| `elements` | Icons, texts, badges and sub-buttons, each with `position: { top, left }`, numbers in percent (as picture-elements) or any CSS length; left out, the middle |
+| `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set |
+| `style` | As for a button |
+
+`std_media_artwork` is a media player made of it: its artwork, what it plays, previous, play or
+pause and next, and its progress.
+
+## Group
+
+Cards under a title, on twelve columns of their own, as one card: a room in a section, as a
+vertical stack with a title is in Home Assistant. Level: card.
+
+<!-- live: { light.living_room: { state: "on", attributes: { friendly_name: Lamp, brightness: 150, color_mode: color_temp, color_temp_kelvin: 3000, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [color_temp] } }, binary_sensor.living_room_window: { state: "off", attributes: { friendly_name: Window, device_class: window } } } -->
+
+```yaml
+type: custom:tangram-group
+title: { text: Living room }
+icon: mdi:sofa
+cards:
+  - { type: tangram, tangram: std_light, params: { light: light.living_room }, grid_options: { columns: 6 } }
+  - { type: button, entity: binary_sensor.living_room_window, grid_options: { columns: 6 } }
+```
+
+| Option | What it does |
+|---|---|
+| `title`, `icon` | The title, a [text line](#text-lines), drawn as a heading at `--tangram-heading-size` and `--tangram-heading-weight` (24px and 400, as Home Assistant's card headers, unless a theme says otherwise). Without either, there is no title |
+| `entity`, `name` | What the title's items read |
+| `cards` | What a section takes, other groups among them, except pop-ups and footers, by this library's names (`type: button`, `type: tangram`) |
+| `style` | `heading_size` and `heading_weight` for this group |
+| `visibility`, `hidden`, `when`, `grid_options` | As every card |
+
 ## Pop-up
 
 Cards that open over the dashboard, and take no place in its grid. While the dashboard is being
@@ -429,10 +511,16 @@ auto_close: 30
 | Option | What it does |
 |---|---|
 | `hash` | Letters, digits, `-` and `_`. The pop-up is open while the address ends in `#hash` |
-| `title`, `icon`, `entity` | The header. Without any of them, only the close button is shown |
-| `cards` | Buttons, sliders, lists, badges, other cards and card-level tangrams |
+| `title`, `icon`, `entity`, `name`, `subtitle`, `color`, `sub_buttons` | The header, a [button](#button) with these options, as Bubble Card's pop-up header. Without any of them, only the close button is shown |
+| `tap_action`, `hold_action`, `double_tap_action` | A press on the header. Left out, a tap toggles `entity` |
+| `show_header`, `show_close_button` | `false` hides the whole header, or only its close button |
+| `cards` | Buttons, sliders, lists, badges and card-level tangrams, by this library's names (`type: button`, `type: tangram`), not `custom:tangram-*`; a card of Home Assistant's own goes in `{ type: ha_card, card: {...} }` |
 | `trigger` | [Conditions](#conditions): the pop-up opens when they come to hold (not when the page opens while they already hold) |
+| `trigger_close` | Closes when the `trigger` conditions stop holding; on unless `false`. So a pop-up that waits for something is `trigger` on "waiting", and closes once it is done |
 | `auto_close` | Seconds without a touch or a key, then it closes |
+| `close_on_click` | `true`: closes after any press on its cards |
+| `close_by_clicking_outside` | `false`: a press outside it does not close it |
+| `open_action`, `close_action` | [Actions](#actions) run as it opens and as it closes |
 | `visibility` | While these do not hold, it does not open |
 
 **Opening it.** Any of these adds an entry to the browser's history, so the back button (or a phone's
@@ -447,7 +535,7 @@ back gesture) closes it:
   `{ action: fire-dom-event, tangram_popup: { tangram: std_room, params: {...} } }` or
   `tangram_popup: { popup: kitchen }`.
 
-**Closing it:** the close button, Escape, a click outside it, going back, or, on a narrow screen
+**Closing it:** the close button, Escape, a click outside it (unless `close_by_clicking_outside: false`), its trigger stopping, `close_on_click`, `auto_close`, going back, or, on a narrow screen
 where it is a sheet from the bottom, pulling it down by its grip. A pop-up opened from a link that
 ends in its hash closes to the same page without the hash. A pop-up in a section tangram is part of
 the section, so a room can carry its own pop-up.
@@ -488,7 +576,7 @@ the badges do not fit. It is a navigation landmark, and the marked badge says so
 
 ## Section
 
-`type: section` with `cards`: buttons, sliders, lists, badges, pop-ups, footers, other cards and instances of
+`type: section` with `cards`: buttons, sliders, lists, badges, groups, pop-ups, footers, other cards and instances of
 card-level tangrams, each placed with `grid_options`. Level: section. A section-level tangram is put
 on a dashboard as a section whose strategy is `custom:tangram`:
 
@@ -532,10 +620,32 @@ A made-up state is a preset (`unavailable`, `unknown`, `missing`, `long_name`, `
 `3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up
 states; the Studio says when a template reads one.
 
+**Parameter types.** Each takes `description`, `required` and a `default`.
+
+| `type` | Takes | Also |
+|---|---|---|
+| `entity` | an entity id | `domain`: one or a list, for the picker and the check |
+| `string` | text | |
+| `number` | a number | `min`, `max` |
+| `boolean` | `true` or `false` | |
+| `icon` | an icon, `mdi:name` | |
+| `color` | a [colour](#colours) | |
+| `enum` | one of `options` | `options`: the list |
+| `line` | a [text line](#text-lines) | |
+| `template` | a template's text, for a `{ template: ... }` | |
+| `action` | an [action](#actions) | |
+| `conditions` | a list of [conditions](#conditions) | |
+| `style`, `slider`, `menu`, `stepper`, `commands` | that block of options; given ones are laid over the default one by one | `options`: which of the block's options the instance may set |
+| `list` | any number of items | `of`, `min`, `max`: see [Lists and loops](#lists-and-loops) |
+
+`entity`, `string`, `number`, `boolean`, `icon`, `color` and `enum` also take a [value that changes
+with the state](#values-that-change-with-the-state) or a [template](#templates), whose results are
+checked like the value itself.
+
 `{ $param: name }` stands for a parameter's value and `{ $slot: name }` for whatever an instance puts
 in the slot. `variants` are the cases the Studio shows: parameters, slot contents, and made-up states
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
-real one. The architecture (`architecture.md`) says how tangrams are resolved and kept up to date.
+real one.
 
 ### Lists and loops
 
@@ -566,7 +676,7 @@ render:
 its place from 1. An item's own list can be repeated inside (`$each: { $item: device.parts }`).
 Errors name the item: `parameter "devices 2" needs "switch"`. In the dashboard editor and the
 Studio's "Try it with", a list is edited as rows that are added, moved and removed;
-`socket_gangs` and `std_device_group` are the dev examples.
+`socket_gangs` and `std_device_group` are examples.
 
 `{ $if: name, render: part }` draws the part only while the parameter is given (a list: has
 items), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the

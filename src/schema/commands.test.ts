@@ -41,6 +41,26 @@ describe("shownCommands", () => {
       ["direction", false],
     ]);
   });
+  it("covers media players", () => {
+    const playing = entity("media_player.m", "playing", {
+      supported_features: 1 | 16 | 32 | 8 | 128 | 256,
+      is_volume_muted: true,
+    });
+    const shown = shownCommands(playing);
+    expect(shown.map((c) => c.name)).toEqual(["previous", "play_pause", "next", "mute", "power"]);
+    expect(shown.find((c) => c.name === "play_pause")!.command.iconFor!(playing)).toBe("mdi:pause");
+    const mute = shown.find((c) => c.name === "mute")!;
+    expect(mute.pressed).toBe(true);
+    expect(mute.command.data!(playing)).toEqual({ is_volume_muted: false });
+    const off = shownCommands(
+      entity("media_player.m", "off", { supported_features: 1 | 16 | 256 }),
+    );
+    expect(off.map((c) => [c.name, c.idle, c.pressed])).toEqual([
+      ["previous", true, false],
+      ["play_pause", true, false],
+      ["power", false, false],
+    ]);
+  });
   it("covers vacuum states", () => {
     const docked = entity("vacuum.v", "docked", { supported_features: 8192 | 4 | 16 });
     expect(names(shownCommands(docked))).toEqual(["start", "pause", "return_to_base"]);

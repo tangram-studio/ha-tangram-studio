@@ -118,3 +118,20 @@ export function navigate(path: string, replace = false): void {
   else history.pushState(null, "", path);
   window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
 }
+
+/** Stores a theme made in the Studio; without a revision it must be a new one. */
+export async function saveTheme(hass: Hass, definition: Node, revision?: string): Promise<string> {
+  const result = await hass.connection.sendMessagePromise<{ revision: string }>({
+    type: "tangram_studio/save_theme",
+    definition,
+    ...(revision !== undefined && { revision }),
+  });
+  return result.revision;
+}
+
+export const deleteTheme = (hass: Hass, theme: string, revision: string): Promise<unknown> =>
+  hass.connection.sendMessagePromise({ type: "tangram_studio/delete_theme", theme, revision });
+
+/** The theme of every tangram card, or none. */
+export const setGlobalTheme = (hass: Hass, theme: string | null): Promise<unknown> =>
+  hass.connection.sendMessagePromise({ type: "tangram_studio/global_theme", theme });

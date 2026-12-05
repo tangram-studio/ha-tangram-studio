@@ -73,7 +73,7 @@ describe("formatters", () => {
 });
 
 describe("needsHomeAssistant", () => {
-  it("is true for templates, Home Assistant's cards and card features, anywhere inside", () => {
+  it("is true for templates, Home Assistant's cards, card features and graphs, anywhere inside", () => {
     expect(needsHomeAssistant({ type: "button", entity: "light.lamp" })).toBe(false);
     expect(needsHomeAssistant({ type: "button", subtitle: { template: "{{ 1 }}" } })).toBe(true);
     expect(needsHomeAssistant({ type: "button", name: "{% if x %}" })).toBe(true);
@@ -85,6 +85,11 @@ describe("needsHomeAssistant", () => {
     );
     expect(needsHomeAssistant({ type: "button", features: [] })).toBe(false);
     expect(needsHomeAssistant(["plain", 3, null])).toBe(false);
+    expect(needsHomeAssistant({ type: "picture", entity: "camera.door" })).toBe(true);
+    expect(needsHomeAssistant({ type: "picture", image: "/local/a.png" })).toBe(false);
+    expect(needsHomeAssistant({ type: "list", rows: [], graph: { entity: "sensor.t" } })).toBe(
+      true,
+    );
   });
 });
 

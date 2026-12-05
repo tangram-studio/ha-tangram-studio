@@ -8,6 +8,7 @@ import "./editor-page";
 import "./list-page";
 import "./import-page";
 import "./new-page";
+import "./themes-page";
 import { ui } from "./ui";
 import { rootsOf, type Root } from "./usage";
 
@@ -151,7 +152,9 @@ class TangramStudioApp extends LitElement {
           ? "New tangram"
           : page === "_import"
             ? "Import tangrams"
-            : page;
+            : page === "_themes"
+              ? "Themes"
+              : page;
     return html`<header>
         ${
           page
@@ -186,6 +189,9 @@ class TangramStudioApp extends LitElement {
     }
     if (page === "_new") {
       return html`<tgs-new-page .hass=${hass} .snapshot=${snapshot}></tgs-new-page>`;
+    }
+    if (page === "_themes") {
+      return html`<tgs-themes-page .hass=${hass} .snapshot=${snapshot}></tgs-themes-page>`;
     }
     if (page === "_import") {
       return html`<tgs-import-page .hass=${hass} .snapshot=${snapshot}></tgs-import-page>`;

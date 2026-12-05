@@ -18,6 +18,18 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
   { type: "list", label: "List", about: "Rows of readouts", group: "card" },
   { type: "badges", label: "Badges", about: "A row of small badges", group: "card" },
   {
+    type: "picture",
+    label: "Picture",
+    about: "A camera, artwork or image, with parts over it",
+    group: "card",
+  },
+  {
+    type: "group",
+    label: "Group",
+    about: "Cards under a title, such as a room",
+    group: "card",
+  },
+  {
     type: "popup",
     label: "Pop-up",
     about: "Cards that open over the dashboard",

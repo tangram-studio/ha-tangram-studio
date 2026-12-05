@@ -50,8 +50,9 @@ function strings(value, out = []) {
 
 // What the variants set each entity to: a whole state, or a preset by name.
 const tangrams = [];
-for (const file of await yamlFiles(join(DEV, "config/tangram")))
-  tangrams.push(parse(await readFile(file, "utf8")));
+for (const dir of ["config/tangram", "../custom_components/tangram_studio/shipped/tangrams"])
+  for (const file of await yamlFiles(join(DEV, dir)))
+    tangrams.push(parse(await readFile(file, "utf8")));
 const named = new Set();
 const iconNames = new Set();
 const states = new Map();

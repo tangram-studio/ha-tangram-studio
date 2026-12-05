@@ -3,8 +3,9 @@ import { shared } from "../components/base";
 import "../components/frame";
 import { clean as withoutEmpty } from "../editor/lines";
 import type { Hass } from "../ha/types";
+import { logProblems } from "../ha/log";
 import { isNode } from "../schema/check";
-import type { ComponentConfig } from "../schema/components";
+import { SAMPLE_PICTURE, type ComponentConfig } from "../schema/components";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { resolveComponent, resolveInstance, type Resolved } from "../tangram/resolve";
 
@@ -97,6 +98,7 @@ abstract class TangramCardBase extends LitElement {
     const { resolved } = this;
     if (resolved?.type === "list") return 1 + resolved.rows.length;
     if (resolved?.type === "section") return resolved.cards.length;
+    if (resolved?.type === "group") return 1 + resolved.cards.length;
     return resolved?.type === "button" && resolved.bottom_sub_buttons?.length ? 2 : 1;
   }
 
@@ -104,11 +106,10 @@ abstract class TangramCardBase extends LitElement {
   getGridOptions(): Record<string, unknown> {
     const { resolved } = this;
     if (resolved?.type === "section") return { columns: "full", rows: "auto" };
-    const wide =
-      resolved?.type === "list" || resolved?.type === "badges" || resolved?.type === "ha_card";
     const own =
       resolved && "grid_options" in resolved ? (resolved.grid_options as CardConfig) : undefined;
-    return { columns: wide ? 12 : 6, min_columns: 3, rows: "auto", ...own };
+    // The whole width of the section unless it says otherwise, as Home Assistant's own cards.
+    return { columns: 12, min_columns: 3, rows: "auto", ...own };
   }
 
   override disconnectedCallback(): void {
@@ -140,6 +141,7 @@ abstract class TangramCardBase extends LitElement {
       this.dispatchEvent(new CustomEvent("card-updated", { bubbles: true, composed: true }));
     }
     this.errors = result.ok ? [] : result.errors;
+    logProblems(this.errors);
   }
 
   override render() {
@@ -335,6 +337,41 @@ class TangramPopupCard extends TangramCardBase {
   }
 }
 
+/** `custom:tangram-picture`: a picture with parts over it, used directly. */
+class TangramPictureCard extends TangramCardBase {
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-picture-editor");
+  }
+
+  static getStubConfig(): CardConfig {
+    return { image: SAMPLE_PICTURE, aspect_ratio: "16:9" };
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    return resolveComponent({ ...tidy(config), type: "picture" }, tangrams);
+  }
+}
+
+/** `custom:tangram-group`: cards under a title, used directly. */
+class TangramGroupCard extends TangramCardBase {
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-group-editor");
+  }
+
+  static getStubConfig(): CardConfig {
+    return { title: { text: "Group" }, cards: [{ type: "button", entity: "sun.sun" }] };
+  }
+
+  override setConfig(config: CardConfig): void {
+    if (!Array.isArray(config.cards)) throw new Error("Set cards to a list");
+    super.setConfig(config);
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    return resolveComponent({ ...tidy(config), type: "group" }, tangrams);
+  }
+}
+
 /** `custom:tangram-footer`: a bar of badges fixed to the bottom of the view, used directly. */
 class TangramFooterCard extends TangramCardBase {
   static getConfigElement(): Promise<HTMLElement> {
@@ -434,6 +471,8 @@ customElements.define("tangram-button", TangramButtonCard);
 customElements.define("tangram-list", TangramListCard);
 customElements.define("tangram-badge", TangramBadgeCard);
 customElements.define("tangram-badges", TangramBadgesCard);
+customElements.define("tangram-group", TangramGroupCard);
+customElements.define("tangram-picture", TangramPictureCard);
 customElements.define("tangram-popup", TangramPopupCard);
 customElements.define("tangram-footer", TangramFooterCard);
 customElements.define("tangram-section-card", TangramSectionCard);
@@ -454,6 +493,12 @@ window.customCards.push(
   { type: "tangram-button", name: "Tangram button", description: "The Tangram Studio button." },
   { type: "tangram-list", name: "Tangram list", description: "Rows of readouts." },
   { type: "tangram-badges", name: "Tangram badges", description: "A row of small badges." },
+  { type: "tangram-group", name: "Tangram group", description: "Cards under a title." },
+  {
+    type: "tangram-picture",
+    name: "Tangram picture",
+    description: "A camera, artwork or image, with parts over it.",
+  },
   {
     type: "tangram-popup",
     name: "Tangram pop-up",

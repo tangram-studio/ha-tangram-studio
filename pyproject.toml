@@ -1,6 +1,7 @@
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["shipped: read the shipped folder of the integration, not an empty one"]
 
 [tool.ruff]
 target-version = "py314"

@@ -50,7 +50,15 @@ const conditions = (extra: Field[] = []): OptionGroup => ({
   title: "Conditions",
   fields: [...extra, bool("hidden"), yaml("visibility"), yaml("when")],
 });
-const iconFields = [entity, icon("icon"), color("color"), bool("picture")];
+const iconFields = [
+  entity,
+  icon("icon"),
+  color("color"),
+  bool("picture"),
+  { ...bool("state_color"), on: true },
+];
+// A list's rows are not state coloured unless asked, as Home Assistant's entities card.
+const rowIconFields = [entity, icon("icon"), color("color"), bool("picture"), bool("state_color")];
 const animation = (name: string): Field => ({ name, selector: choice([...ANIMATIONS]) });
 const px = (name: string): Field => ({
   name,
@@ -64,6 +72,7 @@ const flat = (fields: Field[]): Field[] =>
 
 /** How a part looks rather than what it shows or does. */
 const LOOK = new Set([
+  "theme",
   "color",
   "icon_animation",
   "animation",
@@ -107,7 +116,14 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
     if (rest.length) groups.push({ ...group, fields: rest, tab });
     appearance.fields.push(...look);
   }
-  if (appearance.fields.length) groups.push(appearance);
+  // Every part takes a theme, of this library's or of Home Assistant.
+  const given = [...groups, appearance].some(
+    ({ block, fields }) => !block && fields.some(({ name }) => name === "theme"),
+  );
+  if (!given) {
+    appearance.fields.push(text("theme"));
+  }
+  groups.push(appearance);
   // Appearance first in Look, then the rest.
   const order = (g: OptionGroup) =>
     TABS.indexOf(g.tab!) * 2 + (g.tab === "look" && g.title !== "Appearance" ? 1 : 0);
@@ -221,10 +237,11 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         {
           title: "Content",
           fields: [
-            ...iconFields,
+            ...rowIconFields,
             animation("icon_animation"),
             text("name"),
             line("title"),
+            { ...bool("input"), on: true },
             line("secondary"),
             bool("show_value_line"),
             line("value"),
@@ -248,6 +265,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             icon("icon"),
             color("color"),
             bool("disabled"),
+            yaml("graph"),
           ],
         },
         conditions(),
@@ -290,15 +308,45 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           fields: [
             text("hash"),
             entity,
+            text("name"),
             line("title"),
+            line("subtitle"),
             icon("icon"),
+            color("color"),
+            { ...bool("show_header"), on: true },
+            { ...bool("show_close_button"), on: true },
             {
               name: "auto_close",
               selector: { number: { mode: "box", min: 1, unit_of_measurement: "s" } },
             },
+            bool("close_on_click"),
+            { ...bool("close_by_clicking_outside"), on: true },
           ],
         },
-        conditions([yaml("trigger")]),
+        actions(...PRESSES, "open_action", "close_action"),
+        conditions([yaml("trigger"), { ...bool("trigger_close"), on: true }]),
+      ];
+    case "picture":
+      return [
+        {
+          title: "Picture",
+          fields: [
+            entity,
+            text("image"),
+            { name: "camera_view", selector: choice(["auto", "live"]) },
+            text("aspect_ratio"),
+            bool("progress"),
+            yaml("button"),
+          ],
+        },
+        actions(...PRESSES),
+        conditions(),
+        { title: "Design", block: "style", fields: flat(STYLE_FORM) },
+      ];
+    case "group":
+      return [
+        { title: "Group", fields: [line("title"), icon("icon"), entity, text("name")] },
+        conditions(),
       ];
     case "footer":
       return [
@@ -387,6 +435,7 @@ const BLOCKS = new Set(["slider", "menu", "stepper", "commands"]);
 /** Toggles that are on unless set; a form shows an absent one as off. */
 function onUnlessSet(field: Field, block: string | undefined): boolean {
   if (!("boolean" in (field.selector ?? {}))) return false;
+  if (field.on) return true;
   if (["show_icon", "show_background", "haptic", "show_arrow"].includes(field.name)) return true;
   return field.name === "show_value" && (block === "stepper" || block === undefined);
 }

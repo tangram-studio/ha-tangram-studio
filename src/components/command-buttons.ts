@@ -16,7 +16,7 @@ export function commandButtons(
       type: "sub_button",
       entity: config.entity,
       name: command.label,
-      icon: commands.icons?.[name] ?? command.icon,
+      icon: commands.icons?.[name] ?? command.iconFor?.(entity) ?? command.icon,
       show_icon: true,
       ...(idle && { disabled: true }),
       ...(pressed && { tint: true, color: "primary" }),

@@ -1,7 +1,10 @@
 // The live examples a page cannot draw without Home Assistant, drawn by it once instead: see
 // dev/live-snapshot.mjs, which writes them, and site/scripts/gather.mjs, which publishes them.
 
-/** Whether a tangram needs Home Assistant itself: a template, one of its cards, card features. */
+/**
+ * Whether a tangram needs Home Assistant itself: a template, one of its cards (a picture of an
+ * entity is drawn by its picture-entity card), card features, a graph.
+ */
 export const needsHomeAssistant = (node) =>
   typeof node === "string"
     ? /\{\{|\{%/.test(node)
@@ -9,6 +12,8 @@ export const needsHomeAssistant = (node) =>
       ? node.some(needsHomeAssistant)
       : node !== null && typeof node === "object"
         ? node.type === "ha_card" ||
+          (node.type === "picture" && node.entity !== undefined) ||
+          (node.graph !== undefined && node.graph !== false) ||
           (Array.isArray(node.features) && node.features.length > 0) ||
           Object.values(node).some(needsHomeAssistant)
         : false;
