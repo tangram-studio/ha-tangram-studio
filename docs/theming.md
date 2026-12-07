@@ -134,6 +134,9 @@ colour as the light reports it.
 | `--tangram-sub-button-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px | |
 | `--tangram-arrow-size` | A menu's arrow, `mdi:chevron-down` | 24px | |
 | `--tangram-arrow-background` | The circle behind a button's menu arrow; a sub-button's arrow has none, as on Bubble Card | `--tangram-icon-background` | |
+| `--tangram-main-command-background` | The main command button, a media player's play and pause: round, 42px, filled, as on Bubble Card | `--tangram-tint-color`, then `--primary-color` | |
+| `--tangram-main-command-color` | Its icon | `--primary-background-color` | |
+| `--tangram-media-command-background` | A media player's other command buttons, drawn with a 20px icon in the text colour (power in the player's state colour), as on Bubble Card | `transparent` | |
 
 A sub-button's own `width` and `height` options win over these.
 

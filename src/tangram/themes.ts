@@ -69,6 +69,9 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "sub-button-text-icon-size",
       "arrow-size",
       "arrow-background",
+      "main-command-background",
+      "main-command-color",
+      "media-command-background",
     ],
   },
   {

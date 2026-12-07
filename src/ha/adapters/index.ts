@@ -25,7 +25,7 @@ export interface Adapter {
 }
 
 /** Home Assistant's frontend version these were last checked on (dev Home Assistant). */
-export const CHECKED_ON = "2026.11.2";
+export const CHECKED_ON = "2026.12.0";
 
 export const ADAPTERS: readonly Adapter[] = [
   basics,

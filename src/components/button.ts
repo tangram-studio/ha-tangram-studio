@@ -13,7 +13,7 @@ import { hasMenu } from "./menu-model";
 import "./stepper";
 import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
-import { commandButtons } from "./command-buttons";
+import { COMMAND_LOOKS, commandButtons } from "./command-buttons";
 import { splitFeatures, type FeatureConfig } from "./features-model";
 import "./features";
 import "./graph";
@@ -263,6 +263,16 @@ export class TangramButton extends Part<ButtonConfig> {
         font-size: var(--tangram-subtitle-size, 12px);
         font-weight: var(--tangram-subtitle-weight, normal);
         color: var(--tangram-subtitle-color, var(--secondary-text-color));
+      }
+      /* Round, as Bubble Card's play and pause, with its 20px icon. */
+      tgs-sub-button.main {
+        --tangram-sub-button-radius: 50%;
+        --tangram-sub-button-icon-size: 20px;
+        /* 42 px in the 36 px row, as Bubble Card's, without making the card taller. */
+        margin-block: -3px;
+      }
+      tgs-sub-button.plain {
+        --tangram-sub-button-icon-size: 20px;
       }
       .subs {
         display: flex;
@@ -601,7 +611,7 @@ export class TangramButton extends Part<ButtonConfig> {
       ${shown.map(
         (item) =>
           html`<tgs-sub-button
-            class=${sliderFor(item) ? "wide" : ""}
+            class="${sliderFor(item) ? "wide" : ""} ${COMMAND_LOOKS.get(item) ?? ""}"
             .hass=${this.hass}
             .config=${item}
           ></tgs-sub-button>`,

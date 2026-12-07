@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandButtons } from "../components/command-buttons";
+import { COMMAND_LOOKS, commandButtons } from "../components/command-buttons";
 import { buttonSchema } from "./components";
 import { shownCommands } from "./commands";
 
@@ -55,11 +55,10 @@ describe("shownCommands", () => {
     const off = shownCommands(
       entity("media_player.m", "off", { supported_features: 1 | 16 | 256 }),
     );
-    expect(off.map((c) => [c.name, c.idle, c.pressed])).toEqual([
-      ["previous", true, false],
-      ["play_pause", true, false],
-      ["power", false, false],
-    ]);
+    // Off, only its power button, not pressed, as Bubble Card's.
+    expect(off.map((c) => [c.name, c.idle, c.pressed])).toEqual([["power", false, false]]);
+    expect(shown.find((c) => c.name === "power")!.pressed).toBe(false);
+    expect(shown.filter((c) => c.command.main).map((c) => c.name)).toEqual(["play_pause"]);
     const gone = entity("media_player.m", "unavailable", { supported_features: 1 | 16 | 256 });
     expect(shownCommands(gone)).toEqual([]);
   });
@@ -90,6 +89,20 @@ describe("commandButtons", () => {
       commandButtons({ entity: "fan.f", commands: { icons: { oscillate: "mdi:fan" } } }, fan)[0]
         ?.icon,
     ).toBe("mdi:fan");
+    expect(COMMAND_LOOKS.get(button!)).toBeUndefined();
+  });
+  it("draw a media player's buttons as Bubble Card's", () => {
+    const playing = entity("media_player.m", "playing", { supported_features: 1 | 16 | 32 | 256 });
+    const buttons = commandButtons(
+      { entity: "media_player.m", commands: { buttons: ["power", "previous", "play_pause"] } },
+      playing,
+    );
+    expect(buttons.map((b) => COMMAND_LOOKS.get(b))).toEqual(["plain", "plain", "main"]);
+    const [power, previous, main] = buttons;
+    expect(power!.background).toContain("transparent");
+    expect(power!.state_color).toBeUndefined();
+    expect(previous).toMatchObject({ state_color: false, color: "currentColor" });
+    expect(main).toMatchObject({ width: 42, height: 42, state_color: false });
   });
 });
 

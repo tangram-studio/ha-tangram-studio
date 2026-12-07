@@ -1,4 +1,4 @@
-# A media player over its artwork: what it plays, previous, play or pause and next, and how far through it is.
+# A media player over its artwork: what it plays, previous, next and play or pause, and how far through it is.
 tangram: std_media_artwork
 level: card
 params:
@@ -16,7 +16,7 @@ render:
     show_icon: false
     title: [{ attribute: media_title }]
     subtitle: [{ attribute: media_artist }]
-    commands: { buttons: [previous, play_pause, next] }
+    commands: { buttons: [previous, next, play_pause] }
     tap_action: { action: more-info }
     style: { background: transparent, border_width: 0 }
 variants:

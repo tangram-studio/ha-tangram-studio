@@ -17,6 +17,8 @@ export interface Command {
   idle?: (entity: HassEntity) => boolean;
   /** True when what it switches is on, so it is shown pressed. */
   pressed?: (entity: HassEntity) => boolean;
+  /** The main one of its set, drawn filled, as Bubble Card's play and pause. */
+  main?: boolean;
 }
 
 const at = (entity: HassEntity, attribute: string): number | undefined => {
@@ -179,6 +181,7 @@ export const COMMANDS = {
       service: "media_play_pause",
       feature: 1 | 16384,
       idle: asleep,
+      main: true,
     },
     next: {
       icon: "mdi:skip-next",
@@ -210,7 +213,7 @@ export const COMMANDS = {
       label: "Power",
       service: "toggle",
       feature: 128 | 256,
-      pressed: (e) => !asleep(e),
+      // Not pressed when on: its icon takes the player's colour, as on Bubble Card.
     },
   },
 } as const satisfies Record<string, Record<string, Command>>;
@@ -248,9 +251,12 @@ export function shownCommands(entity: HassEntity, asked?: readonly string[]): Sh
   // An unavailable media player shows none, as Bubble Card's media player.
   if (domain === "media_player" && entity.state === "unavailable") return [];
   const names = asked ?? Object.keys(set);
+  // A media player that is off shows only its power button, as Bubble Card's.
+  const sleeping = domain === "media_player" && asleep(entity);
   return names.flatMap((name) => {
     const command = set[name];
     if (!command || !supports(entity, command.feature)) return [];
+    if (sleeping && name !== "power") return [];
     return [
       {
         name,

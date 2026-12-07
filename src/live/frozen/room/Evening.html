@@ -186,6 +186,8 @@ frozen-ha-card.unavailable { opacity: var(--tangram-off-opacity, 50%); }
 .title { font-size: var(--tangram-title-size, 14px); font-weight: var(--tangram-title-weight, 500); color: var(--tangram-title-color, inherit); }
 .title[role="heading"] { font-size: var(--tangram-heading-size, var(--tangram-title-size, 14px)); font-weight: var(--tangram-heading-weight, var(--tangram-title-weight, 500)); }
 .subtitle { font-size: var(--tangram-subtitle-size, 12px); font-weight: var(--tangram-subtitle-weight, normal); color: var(--tangram-subtitle-color, var(--secondary-text-color)); }
+frozen-tgs-sub-button.main { --tangram-sub-button-radius: 50%; --tangram-sub-button-icon-size: 20px; margin-block: -3px; }
+frozen-tgs-sub-button.plain { --tangram-sub-button-icon-size: 20px; }
 .subs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0px; }
 .row .subs { flex: 0 1 auto; max-width: 60%; }
 .subs.rows { display: grid; grid-template-rows: repeat(var(--tgs-sub-rows), auto); grid-auto-flow: column; align-items: center; }
@@ -408,6 +410,8 @@ frozen-ha-card.unavailable { opacity: var(--tangram-off-opacity, 50%); }
 .title { font-size: var(--tangram-title-size, 14px); font-weight: var(--tangram-title-weight, 500); color: var(--tangram-title-color, inherit); }
 .title[role="heading"] { font-size: var(--tangram-heading-size, var(--tangram-title-size, 14px)); font-weight: var(--tangram-heading-weight, var(--tangram-title-weight, 500)); }
 .subtitle { font-size: var(--tangram-subtitle-size, 12px); font-weight: var(--tangram-subtitle-weight, normal); color: var(--tangram-subtitle-color, var(--secondary-text-color)); }
+frozen-tgs-sub-button.main { --tangram-sub-button-radius: 50%; --tangram-sub-button-icon-size: 20px; margin-block: -3px; }
+frozen-tgs-sub-button.plain { --tangram-sub-button-icon-size: 20px; }
 .subs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0px; }
 .row .subs { flex: 0 1 auto; max-width: 60%; }
 .subs.rows { display: grid; grid-template-rows: repeat(var(--tgs-sub-rows), auto); grid-auto-flow: column; align-items: center; }
@@ -530,7 +534,7 @@ path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: v
       </button></template></frozen-tgs-stepper>
         
         <div class="subs  " style="">
-      <frozen-tgs-sub-button class=""><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      <frozen-tgs-sub-button class=" "><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
     ); --tgs-error-text: var(

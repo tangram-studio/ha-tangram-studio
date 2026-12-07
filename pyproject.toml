@@ -1,5 +1,8 @@
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# Home Assistant's plugin first: from 2026.12 it must alias httpx before any other plugin (respx)
+# imports it.
+addopts = "-p pytest_homeassistant"
 testpaths = ["tests"]
 markers = ["shipped: read the shipped folder of the integration, not an empty one"]
 

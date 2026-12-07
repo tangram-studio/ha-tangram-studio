@@ -87,8 +87,9 @@ ha-camera-stream { width: 100%; height: 100%; display: block; }
 .ratio.contain { background-repeat: no-repeat; background-size: contain; }
 .fill img { object-fit: fill; }
 .contain img { object-fit: contain; }
-.ratio img, .ratio div { width: 100%; height: 100%; position: absolute; top: 0px; left: 0px; }
+.ratio img, .ratio div, .ratio ha-camera-placeholder { width: 100%; height: 100%; position: absolute; top: 0px; left: 0px; }
 .ratio img { visibility: hidden; }
+ha-camera-placeholder { background-color: var(--ha-color-fill-neutral-normal-resting); }
 #brokenImage { background: url("/static/images/image-broken.svg") 50% center / 36px auto no-repeat gray; }</style> <div style="padding-bottom: 56.25%; background-image: url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23234'/%3E%3Cstop offset='1' stop-color='%23b68'/%3E%3C/linearGradient%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E&quot;);" class="container  ratio ">  <img id="image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23234'/%3E%3Cstop offset='1' stop-color='%23b68'/%3E%3C/linearGradient%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E" alt="media_player.demo_living_room" style="display:block;;">   </div> </template></frozen-hui-image> </div>  </frozen-ha-card> </template></frozen-hui-picture-entity-card></frozen-tgs-ha-card>
         <div class="surface" role="button" tabindex="0" aria-describedby="actions" aria-label="Living room"></div>
                 <span id="actions" hidden="">Hold: Details. Shift+F10 lists the actions.</span>
@@ -157,6 +158,8 @@ ha-camera-stream { width: 100%; height: 100%; display: block; }
 .title { font-size: var(--tangram-title-size, 14px); font-weight: var(--tangram-title-weight, 500); color: var(--tangram-title-color, inherit); }
 .title[role="heading"] { font-size: var(--tangram-heading-size, var(--tangram-title-size, 14px)); font-weight: var(--tangram-heading-weight, var(--tangram-title-weight, 500)); }
 .subtitle { font-size: var(--tangram-subtitle-size, 12px); font-weight: var(--tangram-subtitle-weight, normal); color: var(--tangram-subtitle-color, var(--secondary-text-color)); }
+frozen-tgs-sub-button.main { --tangram-sub-button-radius: 50%; --tangram-sub-button-icon-size: 20px; margin-block: -3px; }
+frozen-tgs-sub-button.plain { --tangram-sub-button-icon-size: 20px; }
 .subs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0px; }
 .row .subs { flex: 0 1 auto; max-width: 60%; }
 .subs.rows { display: grid; grid-template-rows: repeat(var(--tgs-sub-rows), auto); grid-auto-flow: column; align-items: center; }
@@ -220,7 +223,7 @@ tgs-features.inline { flex: 1 1 0px; max-width: 50%; }</style><div class="card h
         
         
         <div class="subs  " style="">
-      <frozen-tgs-sub-button class=""><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      <frozen-tgs-sub-button class=" plain"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
     ); --tgs-error-text: var(
@@ -243,7 +246,7 @@ frozen-ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; }
 frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arrow-size, 24px); width: 36px; height: 36px; align-items: center; justify-content: center; margin-inline-end: -6px; }
 button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
 .problem { color: var(--error-color); }
-.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="" aria-labelledby="name" title="Previous">
+.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="background:var(--tangram-media-command-background, transparent);" aria-labelledby="name" title="Previous">
         <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
@@ -277,7 +280,7 @@ frozen-ha-icon, ha-state-icon { display: flex; }
 }
 .badge { position: absolute; top: var(--tgs-badge-at, -6px); inset-inline-end: var(--tgs-badge-at, -6px); display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; min-width: var(--tangram-icon-badge-size, 16px); height: var(--tangram-icon-badge-size, 16px); padding: 0px 3px; border-radius: calc(var(--tangram-icon-badge-size, 16px) / 2); justify-content: center; color: var(--text-primary-color, #fff); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 1px var(--card-background-color, #fff); --mdc-icon-size: 12px; }
 .badge frozen-ha-icon { display: flex; }
-img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-icon aria-hidden="true" class="" style="color:var(--tgs-tinted-icon, var(--state-media_player-playing-color, var(--state-media_player-active-color, var(--state-active-color, var(--primary-color)))));"><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-icon aria-hidden="true" class="" style="color:var(--tgs-tinted-icon, currentColor);"><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
 svg { pointer-events: none; width: 100%; height: 100%; display: block; }
 path.primary-path { opacity: var(--icon-primary-opactity,1); }
 path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon></template></frozen-tgs-icon>
@@ -287,7 +290,7 @@ path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: v
       <span id="name" hidden="">Previous</span>
       <span id="actions" hidden=""></span>
       
-      </template></frozen-tgs-sub-button><frozen-tgs-sub-button class=""><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      </template></frozen-tgs-sub-button><frozen-tgs-sub-button class=" plain"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
     ); --tgs-error-text: var(
@@ -310,7 +313,7 @@ frozen-ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; }
 frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arrow-size, 24px); width: 36px; height: 36px; align-items: center; justify-content: center; margin-inline-end: -6px; }
 button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
 .problem { color: var(--error-color); }
-.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="" aria-labelledby="name" title="Play or pause">
+.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="background:var(--tangram-media-command-background, transparent);" aria-labelledby="name" title="Next">
         <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
@@ -344,74 +347,7 @@ frozen-ha-icon, ha-state-icon { display: flex; }
 }
 .badge { position: absolute; top: var(--tgs-badge-at, -6px); inset-inline-end: var(--tgs-badge-at, -6px); display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; min-width: var(--tangram-icon-badge-size, 16px); height: var(--tangram-icon-badge-size, 16px); padding: 0px 3px; border-radius: calc(var(--tangram-icon-badge-size, 16px) / 2); justify-content: center; color: var(--text-primary-color, #fff); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 1px var(--card-background-color, #fff); --mdc-icon-size: 12px; }
 .badge frozen-ha-icon { display: flex; }
-img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-icon aria-hidden="true" class="" style="color:var(--tgs-tinted-icon, var(--state-media_player-playing-color, var(--state-media_player-active-color, var(--state-active-color, var(--primary-color)))));"><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
-svg { pointer-events: none; width: 100%; height: 100%; display: block; }
-path.primary-path { opacity: var(--icon-primary-opactity,1); }
-path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M14,19H18V5H14M6,19H10V5H6V19Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon></template></frozen-tgs-icon>
-        
-        
-      </button>
-      <span id="name" hidden="">Play or pause</span>
-      <span id="actions" hidden=""></span>
-      
-      </template></frozen-tgs-sub-button><frozen-tgs-sub-button class=""><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
-      --tangram-surface-color,
-      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
-    ); --tgs-error-text: var(
-      --tangram-error-text-color,
-      color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color))
-    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
-:host([hidden]) { display: none !important; }
-:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: inline-flex; min-width: 0px; position: relative; --tgs-radius: var(--tangram-sub-button-radius, 18px); }
-:host([fill]) { flex: 1 1 0px; }
-:host([fill]) button { flex: 1 1 0%; }
-tgs-slider { position: absolute; inset: 0px; }
-button.slides { flex: 1 1 0%; min-width: 110px; }
-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; max-width: 100%; width: var(--tgs-sub-width, auto); height: var(--tgs-sub-height, var(--tangram-sub-button-height, 36px)); padding: 0px 8px; border: 0px; border-radius: var(--tangram-sub-button-radius, 18px); background: var(--tangram-sub-button-background, var(--tgs-surface)); color: var(--tangram-sub-button-color, inherit); font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-language-override: inherit; font-size: var(--tangram-sub-button-text-size, 13px); cursor: pointer; touch-action: manipulation; --tgs-icon-size: var(--tangram-sub-button-icon-size, 18px); }
-button.texted { gap: 4px; --tgs-icon-size: var(--tangram-sub-button-text-icon-size, 16px); }
-button.right { flex-direction: row-reverse; }
-button.top, button.bottom { flex-direction: column; gap: 2px; height: var(--tgs-sub-height, calc(var(--tangram-sub-button-height, 36px) + 16px)); padding: 4px 8px; }
-button.bottom { flex-direction: column-reverse; }
-button:disabled { cursor: default; }
-frozen-ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; }
-frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arrow-size, 24px); width: 36px; height: 36px; align-items: center; justify-content: center; margin-inline-end: -6px; }
-button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
-.problem { color: var(--error-color); }
-.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="" aria-labelledby="name" title="Next">
-        <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
-      --tangram-surface-color,
-      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
-    ); --tgs-error-text: var(
-      --tangram-error-text-color,
-      color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color))
-    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
-:host([hidden]) { display: none !important; }
-:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { position: relative; display: inline-flex; --mdc-icon-size: var(--tgs-icon-size, 24px); width: var(--tgs-icon-size, 24px); height: var(--tgs-icon-size, 24px); align-items: center; justify-content: center; line-height: 0; }
-frozen-ha-icon, ha-state-icon { display: flex; }
-.spin { animation: 1.6s linear 0s infinite normal none running tgs-spin; }
-.pulse { animation: 1.4s ease-in-out 0s infinite normal none running tgs-pulse; }
-.blink { animation: 1s steps(1) 0s infinite normal none running tgs-blink; }
-.shake { animation: 0.9s ease-in-out 0s infinite normal none running tgs-shake; }
-@keyframes tgs-spin { 
-  100% { transform: rotate(1turn); }
-}
-@keyframes tgs-pulse { 
-  50% { opacity: 0.35; }
-}
-@keyframes tgs-blink { 
-  50% { opacity: 0; }
-}
-@keyframes tgs-shake { 
-  0%, 60%, 100% { transform: rotate(0deg); }
-  15%, 45% { transform: rotate(-12deg); }
-  30% { transform: rotate(12deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spin, .pulse, .blink, .shake { animation: auto ease 0s 1 normal none running none; }
-}
-.badge { position: absolute; top: var(--tgs-badge-at, -6px); inset-inline-end: var(--tgs-badge-at, -6px); display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; min-width: var(--tangram-icon-badge-size, 16px); height: var(--tangram-icon-badge-size, 16px); padding: 0px 3px; border-radius: calc(var(--tangram-icon-badge-size, 16px) / 2); justify-content: center; color: var(--text-primary-color, #fff); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 1px var(--card-background-color, #fff); --mdc-icon-size: 12px; }
-.badge frozen-ha-icon { display: flex; }
-img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-icon aria-hidden="true" class="" style="color:var(--tgs-tinted-icon, var(--state-media_player-playing-color, var(--state-media_player-active-color, var(--state-active-color, var(--primary-color)))));"><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-icon aria-hidden="true" class="" style="color:var(--tgs-tinted-icon, currentColor);"><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
 svg { pointer-events: none; width: 100%; height: 100%; display: block; }
 path.primary-path { opacity: var(--icon-primary-opactity,1); }
 path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M16,18H18V6H16M6,18L14.5,12L6,6V18Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon></template></frozen-tgs-icon>
@@ -419,6 +355,73 @@ path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: v
         
       </button>
       <span id="name" hidden="">Next</span>
+      <span id="actions" hidden=""></span>
+      
+      </template></frozen-tgs-sub-button><frozen-tgs-sub-button class=" main" style="--tgs-sub-width: 42px; --tgs-sub-height: 42px;"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-error-text: var(
+      --tangram-error-text-color,
+      color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color))
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: inline-flex; min-width: 0px; position: relative; --tgs-radius: var(--tangram-sub-button-radius, 18px); }
+:host([fill]) { flex: 1 1 0px; }
+:host([fill]) button { flex: 1 1 0%; }
+tgs-slider { position: absolute; inset: 0px; }
+button.slides { flex: 1 1 0%; min-width: 110px; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; max-width: 100%; width: var(--tgs-sub-width, auto); height: var(--tgs-sub-height, var(--tangram-sub-button-height, 36px)); padding: 0px 8px; border: 0px; border-radius: var(--tangram-sub-button-radius, 18px); background: var(--tangram-sub-button-background, var(--tgs-surface)); color: var(--tangram-sub-button-color, inherit); font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-language-override: inherit; font-size: var(--tangram-sub-button-text-size, 13px); cursor: pointer; touch-action: manipulation; --tgs-icon-size: var(--tangram-sub-button-icon-size, 18px); }
+button.texted { gap: 4px; --tgs-icon-size: var(--tangram-sub-button-text-icon-size, 16px); }
+button.right { flex-direction: row-reverse; }
+button.top, button.bottom { flex-direction: column; gap: 2px; height: var(--tgs-sub-height, calc(var(--tangram-sub-button-height, 36px) + 16px)); padding: 4px 8px; }
+button.bottom { flex-direction: column-reverse; }
+button:disabled { cursor: default; }
+frozen-ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; }
+frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arrow-size, 24px); width: 36px; height: 36px; align-items: center; justify-content: center; margin-inline-end: -6px; }
+button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
+.problem { color: var(--error-color); }
+.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="background:var(--tangram-main-command-background, var(--tangram-tint-color, var(--primary-color)));" aria-labelledby="name" title="Play or pause">
+        <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-error-text: var(
+      --tangram-error-text-color,
+      color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color))
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { position: relative; display: inline-flex; --mdc-icon-size: var(--tgs-icon-size, 24px); width: var(--tgs-icon-size, 24px); height: var(--tgs-icon-size, 24px); align-items: center; justify-content: center; line-height: 0; }
+frozen-ha-icon, ha-state-icon { display: flex; }
+.spin { animation: 1.6s linear 0s infinite normal none running tgs-spin; }
+.pulse { animation: 1.4s ease-in-out 0s infinite normal none running tgs-pulse; }
+.blink { animation: 1s steps(1) 0s infinite normal none running tgs-blink; }
+.shake { animation: 0.9s ease-in-out 0s infinite normal none running tgs-shake; }
+@keyframes tgs-spin { 
+  100% { transform: rotate(1turn); }
+}
+@keyframes tgs-pulse { 
+  50% { opacity: 0.35; }
+}
+@keyframes tgs-blink { 
+  50% { opacity: 0; }
+}
+@keyframes tgs-shake { 
+  0%, 60%, 100% { transform: rotate(0deg); }
+  15%, 45% { transform: rotate(-12deg); }
+  30% { transform: rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin, .pulse, .blink, .shake { animation: auto ease 0s 1 normal none running none; }
+}
+.badge { position: absolute; top: var(--tgs-badge-at, -6px); inset-inline-end: var(--tgs-badge-at, -6px); display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; min-width: var(--tangram-icon-badge-size, 16px); height: var(--tangram-icon-badge-size, 16px); padding: 0px 3px; border-radius: calc(var(--tangram-icon-badge-size, 16px) / 2); justify-content: center; color: var(--text-primary-color, #fff); font-size: 10px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 1px var(--card-background-color, #fff); --mdc-icon-size: 12px; }
+.badge frozen-ha-icon { display: flex; }
+img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--tangram-icon-radius, 50%); }</style><frozen-ha-icon aria-hidden="true" class="" style="color:var(--tgs-tinted-icon, var(--tangram-main-command-color, var(--primary-background-color)));"><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M14,19H18V5H14M6,19H10V5H6V19Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon></template></frozen-tgs-icon>
+        
+        
+      </button>
+      <span id="name" hidden="">Play or pause</span>
       <span id="actions" hidden=""></span>
       
       </template></frozen-tgs-sub-button>

@@ -202,8 +202,11 @@ after the sub-buttons, or `bottom`, a line of its own.
 `open`, `stop`, `close` (covers also `open_tilt`, `stop_tilt`, `close_tilt`); lock `lock`, `unlock`,
 `open`; vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`; fan `oscillate`,
 `direction`; media player `previous`, `play_pause` (pause while playing), `next`, `stop`, `mute`,
-`power`. Only those the entity supports are shown; those that would do nothing are greyed out, and an unavailable media player shows none, as on Bubble Card. `buttons` picks which and in what order,
-`icons` changes theirs, and `position` is `row` or `bottom`.
+`power`. Only those the entity supports are shown; those that would do nothing are greyed out.
+As on Bubble Card, a media player that is off shows only `power`, an unavailable one shows none,
+`play_pause` is drawn round and filled, and the others have no background and their icon in the
+text colour, `power` in the player's state colour (see [Theming](theming.md)). `buttons` picks
+which and in what order, `icons` changes theirs, and `position` is `row` or `bottom`.
 
 ## Button
 
@@ -463,8 +466,8 @@ elements:                     # placed over it, as on picture-elements
 | `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set |
 | `style` | As for a button |
 
-`std_media_artwork` is a media player made of it: its artwork, what it plays, previous, play or
-pause and next, and its progress.
+`std_media_artwork` is a media player made of it: its artwork, what it plays, previous, next and
+play or pause, and its progress.
 
 ## Group
 

@@ -5,14 +5,21 @@ import type { ButtonConfig, SubButtonConfig } from "../schema/components";
 
 const NONE = { action: "none" };
 
+/**
+ * How the button styles a command: `main`, round and filled (a media player's play and pause), or
+ * `plain`, without a background and with a 20px icon (a media player's other buttons), as Bubble
+ * Card's media player draws them.
+ */
+export const COMMAND_LOOKS = new WeakMap<SubButtonConfig, "main" | "plain">();
+
 export function commandButtons(
   config: Pick<ButtonConfig, "entity" | "commands" | "disabled">,
   entity: HassEntity | undefined,
 ): SubButtonConfig[] {
   const { commands } = config;
   if (!commands || commands.enabled === false || !config.entity || !entity) return [];
-  return shownCommands(entity, commands.buttons).map(
-    ({ name, command, domain, idle, pressed }) => ({
+  return shownCommands(entity, commands.buttons).map(({ name, command, domain, idle, pressed }) => {
+    const made: SubButtonConfig = {
       type: "sub_button",
       entity: config.entity,
       name: command.label,
@@ -20,6 +27,22 @@ export function commandButtons(
       show_icon: true,
       ...(idle && { disabled: true }),
       ...(pressed && { tint: true, color: "primary" }),
+      // Filled, round and 42px, as Bubble Card's play and pause: its icon in the page's colour.
+      // A media player's other buttons: no background, the icon in the text colour, and only power
+      // in the player's state colour, as on Bubble Card.
+      ...(domain === "media_player" &&
+        !command.main && {
+          background: "var(--tangram-media-command-background, transparent)",
+          ...(name !== "power" && { state_color: false, color: "currentColor" }),
+        }),
+      ...(command.main && {
+        background:
+          "var(--tangram-main-command-background, var(--tangram-tint-color, var(--primary-color)))",
+        color: "var(--tangram-main-command-color, var(--primary-background-color))",
+        state_color: false,
+        width: 42,
+        height: 42,
+      }),
       tap_action: {
         action: "perform-action",
         perform_action: `${domain}.${command.service}`,
@@ -28,6 +51,9 @@ export function commandButtons(
       },
       hold_action: NONE,
       double_tap_action: NONE,
-    }),
-  );
+    };
+    if (command.main) COMMAND_LOOKS.set(made, "main");
+    else if (domain === "media_player") COMMAND_LOOKS.set(made, "plain");
+    return made;
+  });
 }
