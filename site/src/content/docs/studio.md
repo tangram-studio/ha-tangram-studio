@@ -22,6 +22,10 @@ many places use it. Above them:
 - **New tangram** starts one (below).
 - **Import** reads a tangram someone shared, from pasted YAML or a file (see [Sharing](#sharing)).
 - **Themes** opens the [themes](#themes).
+- **Compatibility** checks, on your Home Assistant, the parts of its frontend Tangram Studio relies
+  on that Home Assistant does not promise to custom cards (its card helpers, card features, forms
+  and editors), and says what happens where one is missing. **Copy for a report** copies the list
+  with your Home Assistant's version, for an issue.
 - **Reload files** reads `config/tangram/` again after its files were changed by hand.
 
 The **Standard** group holds the tangrams that ship with Tangram Studio (`std_light`,
@@ -113,7 +117,9 @@ really does what it says: a light turns on. Above it:
   [a different look at each width](/ha-tangram-studio/components/tangrams/#a-different-look-at-each-width)).
 - **Arrange** (the ✥ button) turns the preview into a builder (see [Arranging](#arranging-in-the-preview)).
 - The **theme** menu, and **Light** and **Dark**, change how the preview is drawn, not the
-  dashboard's.
+  dashboard's. Where every view the tangram is on has the same Home Assistant theme (`theme:` on the
+  view), the preview starts in it, **Its views' theme**, as the dashboard draws it; **This page's
+  theme** shows it in the Studio's own.
 - The **variant** menu ("As it is" is the tangram with its real entities) and **All at once** (the
   grid button) show its [variants](#variants-the-cases-to-check).
 - **Keep as a variant** saves what the preview shows now as a variant.
@@ -206,7 +212,7 @@ slider, tint and chosen menu entry) and **Slight rounding** (smaller corners).
   Assistant's storage. **Save**, **Discard changes** and **Delete** work as for tangrams. A shipped
   theme, or one in a file in `config/tangram/themes/`, is changed only by duplicating it.
 
-In the editor, the second list beside **This page's theme** shows the previews in another theme of
+In the editor, the second list beside the **theme** menu shows the previews in another theme of
 this library's, or in none.
 
 ## Sharing

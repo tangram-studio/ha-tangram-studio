@@ -399,11 +399,16 @@ export const styleSchema = z.strictObject({
   title_weight: z.number().int().min(100).max(900).optional(),
   tint_color: z.string().optional(),
   tinted_icon_color: z.string().optional(),
+  sub_button_tinted_icon_color: z.string().optional(),
   list_title_size: pixels.optional(),
   list_title_weight: z.number().int().min(100).max(900).optional(),
   subtitle_weight: z.number().int().min(100).max(900).optional(),
   heading_size: pixels.optional(),
   heading_weight: z.number().int().min(100).max(900).optional(),
+  /** A group's heading: one number for every side, or up to four lengths in px, as CSS takes them. */
+  heading_padding: z
+    .union([pixels, z.string().regex(/^\s*\d+(\.\d+)?(px)?(\s+\d+(\.\d+)?(px)?){0,3}\s*$/)])
+    .optional(),
   row_height: pixels.optional(),
   sub_button_background: z.string().optional(),
   sub_button_text_size: pixels.optional(),
@@ -577,6 +582,11 @@ export const pictureSchema = z.strictObject({
   camera_view: z.enum(["auto", "live"]).optional(),
   /** Its shape, as Home Assistant's cards take it: `16:9`, `1`, `50%`. */
   aspect_ratio: z.string().optional(),
+  /**
+   * A CSS filter for each state, as Home Assistant's picture cards take it:
+   * `{ off: "grayscale(100%)" }`.
+   */
+  state_filter: z.record(z.string(), z.string()).optional(),
   /** A button along its bottom, over the picture: a title, sub-buttons, commands, a slider. */
   button: nestedButton.optional(),
   /** A media player's progress through what it plays, along the bottom edge. */
@@ -676,6 +686,11 @@ export const popupSchema = z.strictObject({
   trigger: conditionsSchema.optional(),
   /** Closes when the trigger stops holding; on unless false. */
   trigger_close: z.boolean().optional(),
+  /**
+   * Closes when these come to hold while it is open, however it was opened; never opens it. Already
+   * holding when it opens, they wait for the next change.
+   */
+  close_when: conditionsSchema.optional(),
   /** Closes after this many seconds without a touch or a key. */
   auto_close: z.number().min(1).optional(),
   /** Closes after any press inside it. */

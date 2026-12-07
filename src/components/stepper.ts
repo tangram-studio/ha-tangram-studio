@@ -1,3 +1,4 @@
+import { haptic } from "../ha/adapters/actions";
 import { css, html, nothing, type PropertyValues } from "lit";
 import type { StepperConfig } from "../schema/components";
 import { Part, shared } from "./base";
@@ -123,9 +124,7 @@ export class TangramStepper extends Part<StepperPartConfig> {
       Math.min(model.max, Math.max(model.min, model.min + next * model.step)),
     );
     if (this.now.haptic !== false) {
-      this.dispatchEvent(
-        new CustomEvent("haptic", { bubbles: true, composed: true, detail: "selection" }),
-      );
+      haptic(this, "selection");
     }
     window.clearTimeout(this.timer);
     this.sending = true;

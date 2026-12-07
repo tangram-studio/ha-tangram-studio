@@ -1,3 +1,4 @@
+import { haptic } from "../ha/adapters/actions";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { stateColor, type Hass } from "../ha/types";
@@ -230,7 +231,8 @@ export class TangramSlider extends Part<SliderPartConfig> {
     const unset = model.unset === true && this.pending === undefined;
     const label = unset ? "–" : formatValue(model, value, hass.locale?.language);
     const vertical = this.direction === "up" || this.direction === "down";
-    const part = fraction({ ...model, value });
+    // At rest, the value as reported, unrounded, as Bubble Card fills it.
+    const part = fraction({ ...model, value: this.pending ?? model.exact ?? model.value });
     const at = config.invert ? 1 - part : part;
     const show = config.show_value ?? "dragging";
     return html`<div
@@ -485,7 +487,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
   /** The companion apps listen for this event. */
   private haptic(type: "light" | "selection"): void {
     if (this.now.haptic === false) return;
-    this.dispatchEvent(new CustomEvent("haptic", { bubbles: true, composed: true, detail: type }));
+    haptic(this, type);
   }
 }
 customElements.define("tgs-slider", TangramSlider);

@@ -17,7 +17,7 @@ import {
 import { landing, startDrag, transfer, type DropDetail } from "../editor/drag";
 import "../editor/conditions-editor";
 import "../editor/features-editor";
-import { loadHaEditor } from "../editor/ha-editors";
+import { loadHaEditor } from "../ha/adapters/ha-editors";
 import "../editor/list-param-editor";
 import { mapSwitch } from "../editor/map-editor";
 import { isMap } from "../ha/maps";
@@ -95,6 +95,7 @@ import {
   namesOf,
   rootsOf,
   usagesOf,
+  viewThemeOf,
   type Instance,
   type Root,
   type Usage,
@@ -1746,7 +1747,10 @@ ${lines.map((line) =>
 
   private lookTools() {
     const themes = themesOf(this.hass);
-    const names = Object.keys(themes.themes ?? {}).sort((a, b) => a.localeCompare(b));
+    const viewTheme = this.viewTheme();
+    const names = Object.keys(themes.themes ?? {})
+      .filter((name) => name !== viewTheme)
+      .sort((a, b) => a.localeCompare(b));
     const { dark, modes } = this.shownLook();
     return html`<span class="grow"></span>
       <select
@@ -1757,7 +1761,10 @@ ${lines.map((line) =>
           this.look = { ...this.look, theme: value === "" ? undefined : value };
         }}
       >
-        <option value="">This page's theme</option>
+        <option value="">
+          ${viewTheme ? `Its views' theme: ${viewTheme}` : "This page's theme"}
+        </option>
+        <option value="_page" ?hidden=${!viewTheme}>This page's theme</option>
         <option value="default">Home Assistant</option>
         ${names.map((name) => html`<option value=${name}>${name}</option>`)}
       </select>
@@ -1803,10 +1810,20 @@ ${lines.map((line) =>
     </select>`;
   }
 
+  /**
+   * The Home Assistant theme of the views this tangram is on, when they share one that this Home
+   * Assistant has: the previews show it unless another is chosen, as the dashboard shows the cards.
+   */
+  private viewTheme(): string | undefined {
+    if (!this.roots) return undefined;
+    const theme = viewThemeOf(this.tangram, this.roots, this.snapshot.tangrams);
+    return theme && themesOf(this.hass).themes?.[theme] ? theme : undefined;
+  }
+
   /** The look as shown: a theme with one mode only is always shown in that mode. */
   private shownLook(): { theme: string | undefined; dark: boolean; modes: string[] } {
     const themes = themesOf(this.hass);
-    const theme = this.look.theme;
+    const theme = this.look.theme === "_page" ? undefined : (this.look.theme ?? this.viewTheme());
     const own = theme && theme !== "default" ? themes.themes?.[theme] : undefined;
     const modes: string[] = own ? modesOf(own) : ["light", "dark"];
     let dark = this.look.dark ?? Boolean(themes.darkMode);

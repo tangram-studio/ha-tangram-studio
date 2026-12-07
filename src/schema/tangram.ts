@@ -68,7 +68,11 @@ const PARAMS = [
     default: commandsOptionsSchema.optional(),
     ...common,
   }),
-  z.strictObject({ type: z.literal("line"), default: textLineSchema.optional(), ...common }),
+  z.strictObject({
+    type: z.literal("line"),
+    default: z.union([textLineSchema, z.literal(false)]).optional(),
+    ...common,
+  }),
   z.strictObject({
     type: z.literal("conditions"),
     default: conditionsSchema.optional(),

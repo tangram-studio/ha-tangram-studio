@@ -1,3 +1,4 @@
+import { fireAction } from "./adapters/actions";
 import type { Action } from "../schema/components";
 
 export type Gesture = "tap" | "hold" | "double_tap";
@@ -10,8 +11,7 @@ export interface ActionHost {
   double_tap_action?: Action | undefined;
 }
 
-// The single place that depends on Home Assistant's `hass-action` event. The frontend handles it
-// and Mushroom relies on it, but it is not a documented promise to custom cards.
+// Home Assistant runs the action itself, through its `hass-action` event (./adapters/actions).
 export function runAction(element: HTMLElement, host: ActionHost, gesture: Gesture): void {
   const action = host[`${gesture}_action`];
   if (action?.action === "menu") {
@@ -27,13 +27,7 @@ export function runAction(element: HTMLElement, host: ActionHost, gesture: Gestu
   }
   // An action may name another entity to act on; Home Assistant itself allows that for more-info only.
   const entity = typeof action?.entity === "string" ? action.entity : host.entity;
-  element.dispatchEvent(
-    new CustomEvent("hass-action", {
-      bubbles: true,
-      composed: true,
-      detail: { config: { ...host, entity }, action: gesture },
-    }),
-  );
+  fireAction(element, { ...host, entity }, gesture);
 }
 
 /** What actually happens on tap when nothing is configured, filled in explicitly. */

@@ -139,8 +139,11 @@ export class TangramButton extends Part<ButtonConfig> {
         align-items: center;
         justify-content: center;
         --tgs-icon-size: var(--tangram-icon-size, 24px);
-        width: calc(var(--tgs-icon-size) + 16px);
-        height: calc(var(--tgs-icon-size) + 16px);
+        /* 42px around a 24px icon, as Bubble Card's. */
+        width: calc(var(--tgs-icon-size) + 18px);
+        height: calc(var(--tgs-icon-size) + 18px);
+        /* It reaches 1px into the padding above and below, so the card stays 56px high. */
+        margin-block: -1px;
         border-radius: var(--tangram-icon-radius, 50%);
         background: var(--tangram-icon-background, var(--tgs-surface));
         /* A badge sits on the circle's corner rather than the glyph's. */
@@ -165,9 +168,20 @@ export class TangramButton extends Part<ButtonConfig> {
         font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
+      /* Bubble Card's menu arrow on the card: 24px, in a 36px circle like the icon's. */
       .arrow {
         flex: none;
-        --mdc-icon-size: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 20px;
+        background: var(
+          --tangram-arrow-background,
+          var(--tangram-icon-background, var(--tgs-surface))
+        );
+        --mdc-icon-size: var(--tangram-arrow-size, 24px);
       }
       .row > tgs-stepper,
       .center > tgs-stepper {
@@ -230,6 +244,11 @@ export class TangramButton extends Part<ButtonConfig> {
         align-self: center;
         /* No taller than the line it covers. */
         line-height: 1;
+      }
+      /* Lines 18px high, as Bubble Card's, and more for large text. */
+      .title,
+      .subtitle {
+        line-height: max(18px, 1.2em);
       }
       .title {
         font-size: var(--tangram-title-size, 14px);

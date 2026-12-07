@@ -268,6 +268,9 @@ possible. That tests the blueprint model on real components from day one.
   break. *Trade-off to confirm.*
 - **Actions:** dispatch HA's `hass-action` event, as Mushroom does. It works today but is not a
   documented promise, so it sits behind one small adapter that can change in one place.
+- **Adapters** (Ido, 2026-12-06, `docs/proposal-adapters.md`): every internal of HA's frontend we
+  rely on sits behind one module in `src/ha/adapters/`, which says what it relies on, checks it,
+  and falls back in one stated way; the Studio's Compatibility page lists them.
 
 ## 6. Dynamic values
 
@@ -476,6 +479,10 @@ reports YAML syntax errors with file and line, and the frontend reports schema e
   `http:` YAML block is deprecated and an admin on this instance can run code as the user it runs as. The run
   script also restarts HA when it exits with code 100 (its restart request).
 - This is a separate throwaway instance, never a real home's Home Assistant.
+- **Checks against a real Home Assistant:** `dev/screens.mjs` (pictures, dev machine only: they depend
+  on its fonts), `dev/parity.mjs` (Bubble Card's measured values) and `dev/adapters.mjs` (the
+  Compatibility page). CI's job `ha` runs the last two in Home Assistant's container, onboarded by
+  `dev/ci-setup.mjs`, on its latest release and the one before.
 
 ### 8.4 Releases
 

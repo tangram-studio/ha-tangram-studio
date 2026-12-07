@@ -146,7 +146,10 @@ function checkParam(param: Exclude<Param, ListParam>, value: unknown): string | 
         ? undefined
         : `must be one of ${param.options.join(", ")}`;
     case "line":
-      return textLineSchema.safeParse(value).success ? undefined : "must be a line of text";
+      // `false` (or `[]`) is no line, as a button's `subtitle: false`.
+      return value === false || textLineSchema.safeParse(value).success
+        ? undefined
+        : "must be a line of text, or false for none";
     case "conditions": {
       const parsed = conditionsSchema.safeParse(value);
       return parsed.success ? undefined : `is not valid: ${issues(parsed.error).join("; ")}`;

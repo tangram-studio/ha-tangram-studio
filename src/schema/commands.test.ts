@@ -60,6 +60,8 @@ describe("shownCommands", () => {
       ["play_pause", true, false],
       ["power", false, false],
     ]);
+    const gone = entity("media_player.m", "unavailable", { supported_features: 1 | 16 | 256 });
+    expect(shownCommands(gone)).toEqual([]);
   });
   it("covers vacuum states", () => {
     const docked = entity("vacuum.v", "docked", { supported_features: 8192 | 4 | 16 });

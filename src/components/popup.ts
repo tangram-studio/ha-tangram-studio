@@ -2,6 +2,8 @@
 // layer, focus kept inside, Escape closes, the page behind inert). A pop-up opens while the
 // address ends in its `#hash`, when its trigger comes to hold, or when an action asks for it.
 // Every way of opening adds a history entry, so the phone's back button closes it.
+import { onDomEvent } from "../ha/adapters/actions";
+import { announceLocation, appHass, appRoot, isAppRoot } from "../ha/adapters/app-root";
 import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
@@ -35,16 +37,15 @@ function hostOf(from: Element | null): ParentNode {
     if ((at as { popupHost?: boolean }).popupHost) return at.shadowRoot ?? at;
     at = at.parentElement ?? ((at.getRootNode() as ShadowRoot).host || null);
   }
-  return document.querySelector("home-assistant")?.shadowRoot ?? document.body;
+  return appRoot();
 }
 
 /** Whether a pop-up is on a dashboard rather than in the Studio. */
-const onDashboard = (host: ParentNode): boolean =>
-  host === document.body || host === document.querySelector("home-assistant")?.shadowRoot;
+const onDashboard = (host: ParentNode): boolean => isAppRoot(host);
 
 /** Tells Home Assistant (and the Studio) that the address changed, as its own navigation does. */
 function changed(replace: boolean): void {
-  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
+  announceLocation(replace);
 }
 
 /** Goes to `#hash` on the same page, adding a history entry. */
@@ -164,6 +165,8 @@ export class PopupDialog extends LitElement {
   declare hass: Hass;
   declare config: PopupConfig;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** Whether `close_when` held last time it was checked; unknown until it first is. */
+  private closing: boolean | undefined;
   private pull: { id: number; y: number; t: number; dy: number } | undefined;
 
   static override styles = [
@@ -276,8 +279,25 @@ export class PopupDialog extends LitElement {
         closable
         @tgs-close=${this.ask}
       ></tgs-popup-body>
+      ${
+        this.config.close_when?.length
+          ? html`<tgs-popup-trigger
+              .hass=${this.hass}
+              .config=${{ type: "trigger", visibility: this.config.close_when }}
+              @tgs-hidden=${this.closeWhen}
+            ></tgs-popup-trigger>`
+          : nothing
+      }
     </dialog>`;
   }
+
+  /** `close_when`: closes when its conditions come to hold, not while they go on holding. */
+  private readonly closeWhen = (event: Event): void => {
+    const holds = !(event.target as HTMLElement).hidden;
+    const before = this.closing;
+    this.closing = holds;
+    if (holds && before === false) this.ask();
+  };
 
   protected override firstUpdated(): void {
     this.dialog?.showModal();
@@ -570,7 +590,7 @@ function hassOf(from: Element | null): Hass | undefined {
     if (hass?.states) return hass;
     at = at.parentElement ?? ((at.getRootNode() as ShadowRoot).host || null);
   }
-  return (document.querySelector("home-assistant") as { hass?: Hass } | null)?.hass;
+  return appHass();
 }
 
 /** Opens what an action or a `fire-dom-event` asks for. */
@@ -601,12 +621,12 @@ export async function openRequest(from: Element | null, request: PopupRequest): 
 
 /** Gives a dialog opened by an action the new states while it is open. */
 function follow(hass: Hass, dialog: PopupDialog, entry: number): void {
-  const app = document.querySelector("home-assistant") as { hass?: Hass } | null;
-  if (!app) return;
+  if (!appHass()) return;
   void hass.connection
     .subscribeMessage(
       () => {
-        if (app.hass) dialog.hass = app.hass;
+        const now = appHass();
+        if (now) dialog.hass = now;
       },
       { type: "subscribe_events", event_type: "state_changed" },
     )
@@ -625,8 +645,8 @@ window.addEventListener("tgs-popup-open", (event) => {
   const request = requestOf((event as CustomEvent).detail);
   if (request) void openRequest(event.composedPath()[0] as Element, request);
 });
-window.addEventListener("ll-custom", (event) => {
-  const detail = (event as CustomEvent).detail as unknown;
+onDomEvent((event) => {
+  const detail = event.detail as unknown;
   const request = isNode(detail) ? requestOf(detail.tangram_popup) : undefined;
   if (request) void openRequest(event.composedPath()[0] as Element, request);
 });

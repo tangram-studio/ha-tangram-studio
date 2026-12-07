@@ -1,6 +1,7 @@
 // A row's box for typing a value (`input`), as Home Assistant's entities card gives `input_text`,
-// `text`, `input_number` and `number` entities rows of their own (its frontend, 2026.11). The
-// attributes read are the entities' own (core: `input_text`, `text`, `input_number`, `number`).
+// `text`, `input_number` and `number` entities rows of their own (its frontend, 2026.11), and its
+// Press button for `button` and `input_button`. The attributes read are the entities' own (core:
+// `input_text`, `text`, `input_number`, `number`).
 import type { HassEntity } from "../ha/types";
 
 export interface InputSpec {
@@ -87,4 +88,17 @@ export function setValueCall(
     service: "set_value",
     data: { entity_id: entityId, value: spec.kind === "number" ? Number(text.trim()) : text },
   };
+}
+
+/**
+ * The action a Press button sends, for a `button` or `input_button` entity, as Home Assistant's
+ * entities card (`hui-button-entity-row`, `hui-input-button-entity-row`); otherwise none.
+ */
+export function pressCall(
+  entityId: string | undefined,
+): { domain: string; service: string; data: Record<string, unknown> } | undefined {
+  const domain = entityId?.split(".")[0];
+  return domain === "button" || domain === "input_button"
+    ? { domain, service: "press", data: { entity_id: entityId } }
+    : undefined;
 }

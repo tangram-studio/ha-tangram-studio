@@ -11,6 +11,18 @@ it("turns a style block into variables, keeping zero", () => {
   expect(cssColor("#ff0000")).toBe("#ff0000");
 });
 
+it("takes a heading's padding as one number, or as lengths in CSS order", () => {
+  expect(styleVariables({ heading_padding: 12 })).toEqual({ "--tangram-heading-padding": "12px" });
+  expect(styleVariables({ heading_padding: "24 16px 16" })).toEqual({
+    "--tangram-heading-padding": "24px 16px 16px",
+  });
+  const group = (heading_padding: unknown) =>
+    resolveComponent({ type: "group", cards: [], style: { heading_padding } }, {}).ok;
+  expect(group("24px 16px")).toBe(true);
+  expect(group("1em")).toBe(false);
+  expect(group("1 2 3 4 5")).toBe(false);
+});
+
 it("rejects unknown and out of range style options", () => {
   const button = (style: unknown) => resolveComponent({ type: "button", style }, {}).ok;
   expect(button({ border_radius: 4 })).toBe(true);

@@ -36,6 +36,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "icon-background",
       "icon-badge-size",
       "tinted-icon-color",
+      "icon-off-color",
+      "icon-off-opacity",
       "light-icon-factor",
     ],
   },
@@ -51,6 +53,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "value-size",
       "heading-size",
       "heading-weight",
+      "heading-padding",
     ],
   },
   {
@@ -62,6 +65,10 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "sub-button-color",
       "sub-button-icon-size",
       "sub-button-text-size",
+      "sub-button-tinted-icon-color",
+      "sub-button-text-icon-size",
+      "arrow-size",
+      "arrow-background",
     ],
   },
   {

@@ -23,6 +23,24 @@ describe("sliderModel", () => {
     expect(sliderModel(entity("light.a", "off", dimmable))!.value).toBe(0);
   });
 
+  it("spans a light's whole brightness, with min and max only limiting what is set", () => {
+    // Measured on Bubble Card: brightness 119 fills 119/255 of the track, whatever its min.
+    const light = entity("light.a", "on", { ...dimmable, brightness: 119 });
+    const model = sliderModel(light, { min: 5, step: 5 })!;
+    expect(fraction({ ...model, value: model.exact! })).toBeCloseTo(119 / 255, 6);
+    expect(valueAt(model, 0)).toBe(5);
+    expect(valueAt(model, 0.5)).toBe(50);
+    // Other sliders still span their min and max.
+    const fan = entity("fan.f", "on", {
+      percentage: 50,
+      percentage_step: 1,
+      supported_features: 1,
+    });
+    const ranged = sliderModel(fan, { min: 20 })!;
+    expect(ranged.range).toBeUndefined();
+    expect(fraction(ranged)).toBeCloseTo(30 / 80, 6);
+  });
+
   it("offers nothing for what cannot slide", () => {
     expect(
       sliderModel(entity("light.a", "on", { supported_color_modes: ["onoff"] })),

@@ -10,6 +10,7 @@ import {
   menuForm,
   sliderForm,
   stepperForm,
+  weight,
   type Field,
 } from "./forms";
 import { fromRows, toRows } from "./lines";
@@ -324,7 +325,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           ],
         },
         actions(...PRESSES, "open_action", "close_action"),
-        conditions([yaml("trigger"), { ...bool("trigger_close"), on: true }]),
+        conditions([yaml("trigger"), { ...bool("trigger_close"), on: true }, yaml("close_when")]),
       ];
     case "picture":
       return [
@@ -335,6 +336,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             text("image"),
             { name: "camera_view", selector: choice(["auto", "live"]) },
             text("aspect_ratio"),
+            yaml("state_filter"),
             bool("progress"),
             yaml("button"),
           ],
@@ -347,6 +349,11 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       return [
         { title: "Group", fields: [line("title"), icon("icon"), entity, text("name")] },
         conditions(),
+        {
+          title: "Design",
+          block: "style",
+          fields: [px("heading_size"), weight("heading_weight"), px("heading_padding")],
+        },
       ];
     case "footer":
       return [

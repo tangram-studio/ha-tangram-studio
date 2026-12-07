@@ -1,8 +1,13 @@
-// Home Assistant's own editors for what a card holds: its conditions (`ha-card-conditions-editor`),
+// Adapter: Home Assistant's own editors for what a card holds: its conditions (`ha-card-conditions-editor`),
 // its features (`hui-card-features-editor`) and its size in a section (`hui-card-layout-editor`).
 // None of them is part of what Home Assistant promises custom cards: they come with the editors of
 // its own cards, which are, and are loaded by asking for those. Where one is missing, this
 // library's own editor is used.
+import { appHass } from "./app-root";
+import { createCard } from "./card-helpers";
+import { defined, fellBack } from "./status";
+
+export const NAME = "Home Assistant's editors";
 
 /** Each editor, and the card of Home Assistant's whose editor brings it. */
 const BROUGHT_BY: Record<string, object> = {
@@ -23,10 +28,6 @@ export type HaEditor = keyof typeof BROUGHT_BY;
 
 const loading = new Map<string, Promise<boolean>>();
 
-interface CardHelpers {
-  createCardElement(config: object): HTMLElement;
-}
-
 /**
  * Whether Home Assistant's editor `tag` can be used, loading it the first time, with the words its
  * dashboards use (which only a dashboard has loaded otherwise).
@@ -40,24 +41,38 @@ export function loadHaEditor(hass: unknown, tag: HaEditor): Promise<boolean> {
     loaded = (async () => {
       if (customElements.get(tag)) return true;
       try {
-        const helpers = await (
-          window as unknown as { loadCardHelpers?: () => Promise<CardHelpers> }
-        ).loadCardHelpers?.();
-        if (!helpers) return false;
-        const card = helpers.createCardElement(BROUGHT_BY[tag]!);
+        const card = await createCard(BROUGHT_BY[tag] as Record<string, unknown>);
+        if (!card) return false;
         await customElements.whenDefined(card.localName);
         const made = customElements.get(card.localName) as { getConfigElement?: () => unknown };
         await made.getConfigElement?.();
-        await Promise.race([
-          customElements.whenDefined(tag),
-          new Promise((resolve) => setTimeout(resolve, 5000)),
-        ]);
-        return customElements.get(tag) !== undefined;
       } catch {
-        return false;
+        // Said below.
       }
+      const ok = await defined(tag);
+      if (!ok)
+        fellBack(NAME, `${tag} cannot be loaded in this version; this library's own is used`);
+      return ok;
     })();
     loading.set(tag, loaded);
   }
   return loaded;
 }
+
+export const adapter = {
+  name: NAME,
+  relies: [
+    ...Object.keys(BROUGHT_BY),
+    "the editors of Home Assistant's conditional and tile cards, which load them",
+    "hass.loadFragmentTranslation",
+  ],
+  used: "conditions, card features and a card's size, in the Studio and the card editor",
+  fallback: "this library's own editors",
+  async check(): Promise<string | undefined> {
+    const missing: string[] = [];
+    for (const tag of Object.keys(BROUGHT_BY) as HaEditor[]) {
+      if (!(await loadHaEditor(appHass(), tag))) missing.push(tag);
+    }
+    return missing.length ? `${missing.join(", ")} could not be loaded` : undefined;
+  },
+};

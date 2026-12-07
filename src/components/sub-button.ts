@@ -11,6 +11,7 @@ import type { TangramMenu } from "./menu";
 import "./menu";
 import { hasMenu } from "./menu-model";
 import { offersNothing } from "./offers";
+import { isLight, rgbOf, stepped, tooClose } from "./near-colour";
 import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { entityName } from "./text";
@@ -63,6 +64,11 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         touch-action: manipulation;
         --tgs-icon-size: var(--tangram-sub-button-icon-size, 18px);
       }
+      /* Beside text, as Bubble Card: a smaller icon, closer to it. */
+      button.texted {
+        gap: 4px;
+        --tgs-icon-size: var(--tangram-sub-button-text-icon-size, 16px);
+      }
       button.right {
         flex-direction: row-reverse;
       }
@@ -82,6 +88,21 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       ha-icon {
         --mdc-icon-size: 16px;
         flex: none;
+      }
+      /* Bubble Card's menu arrow: 24px in a 36px box, at the end of the pill. */
+      ha-icon.arrow {
+        display: inline-flex;
+        --mdc-icon-size: var(--tangram-arrow-size, 24px);
+        width: 36px;
+        height: 36px;
+        align-items: center;
+        justify-content: center;
+        margin-inline-end: -6px;
+      }
+      button.top ha-icon.arrow,
+      button.bottom ha-icon.arrow {
+        height: auto;
+        margin-inline-end: 0;
       }
       .problem {
         color: var(--error-color);
@@ -110,6 +131,35 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     this.style.setProperty("--tgs-sub-height", height === undefined ? null : `${height}px`);
   }
 
+  /** Its tint, stepped apart from the card's fill when the two are too close (Bubble Card's). */
+  private apart: string | undefined;
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated?.(changed);
+    const apart = this.stepFromCard();
+    if (apart !== this.apart) {
+      this.apart = apart;
+      this.requestUpdate();
+    }
+  }
+
+  /**
+   * The card's fill is its slider's, or else its tint; both are drawn in the button holding this
+   * sub-button. Colours are compared as computed, so themes and the light shade count.
+   */
+  private stepFromCard(): string | undefined {
+    const button = this.renderRoot.querySelector<HTMLElement>("button.tinted");
+    if (!button) return undefined;
+    const own = rgbOf(getComputedStyle(button).textDecorationColor);
+    const card = this.getRootNode() as ShadowRoot | Document;
+    const slider = card.querySelector?.("tgs-slider")?.shadowRoot?.querySelector(".fill");
+    const fill = slider ?? card.querySelector?.(".tint");
+    const against = fill ? rgbOf(getComputedStyle(fill).backgroundColor) : undefined;
+    if (!own || !against || !tooClose(own, against)) return undefined;
+    const text = rgbOf(getComputedStyle(this).getPropertyValue("--primary-text-color"));
+    return stepped(own, !!text && isLight(text));
+  }
+
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now: config, hass } = this;
@@ -133,8 +183,9 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
     const tinted = config.tint === true && (!config.entity || isActive(stateObj));
     const own = config.color ? cssColor(config.color) : stateColor(stateObj);
+    const tint = `var(--tangram-tint-color, ${own})`;
     const background = tinted
-      ? `color-mix(in srgb, var(--tangram-tint-color, ${own}) var(--tangram-tint-opacity, 30%), transparent)`
+      ? `color-mix(in srgb, ${this.apart ?? tint} var(--tangram-tint-opacity, 30%), transparent)`
       : config.background
         ? cssColor(config.background)
         : config.show_background === false
@@ -142,8 +193,12 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
           : undefined;
     const showIcon = config.show_icon ?? true;
     return html`<button
-        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.content_layout ?? ""}"
-        style=${styleMap({ background })}
+        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.content_layout ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${tinted ? "tinted" : ""}"
+        style=${styleMap({
+          background,
+          // Unseen: the tint before any step, for comparing with the card's fill.
+          textDecorationColor: tinted ? tint : undefined,
+        })}
         ?disabled=${!usable}
         aria-labelledby=${content === undefined ? "name" : content === "name" ? "line" : "name line"}
         aria-describedby="actions"
@@ -160,6 +215,12 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         ${
           showIcon && (config.entity || config.icon)
             ? html`<tgs-icon
+                style=${
+                  // Left unset, the icon keeps its own colour (an unset variable falls back).
+                  tinted
+                    ? "--tgs-tinted-icon: var(--tangram-sub-button-tinted-icon-color)"
+                    : nothing
+                }
                 .hass=${hass}
                 .config=${{
                   entity: config.entity,

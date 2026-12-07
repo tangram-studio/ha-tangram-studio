@@ -40,6 +40,7 @@ export function pictureCard(config: PictureConfig): Record<string, unknown> | un
       : !config.entity.startsWith("camera.") && { show_entity_picture: true }),
     ...(config.camera_view && { camera_view: config.camera_view }),
     ...(config.aspect_ratio && { aspect_ratio: config.aspect_ratio }),
+    ...(config.state_filter && { state_filter: config.state_filter }),
     show_name: false,
     show_state: false,
     // Presses are ours, on the layer above.

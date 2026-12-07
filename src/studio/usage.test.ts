@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Tangrams } from "../tangram/resolve";
-import { instancesOf, type Root } from "./usage";
+import { instancesOf, rootsOf, viewThemeOf, type Root } from "./usage";
 
 const tangrams = {
   lamp: {
@@ -46,5 +46,38 @@ describe("instancesOf", () => {
         slots: {},
       },
     ]);
+  });
+});
+
+describe("viewThemeOf", () => {
+  const dashboards = (themes: (string | undefined)[]) => [
+    {
+      title: "Home",
+      url: "/home",
+      config: {
+        views: themes.map((theme, index) => ({
+          path: `v${index}`,
+          ...(theme && { theme }),
+          cards: [{ type: "custom:tangram-card", tangram: index ? "room" : "lamp" }],
+        })),
+      },
+    },
+  ];
+
+  it("reads a view's theme", () => {
+    expect(rootsOf(dashboards(["trial"]))[0]!.theme).toBe("trial");
+  });
+
+  it("gives the views' theme when they share one, through other tangrams too", () => {
+    expect(viewThemeOf("lamp", rootsOf(dashboards(["trial", "trial"])), tangrams)).toBe("trial");
+    expect(viewThemeOf("room", rootsOf(dashboards(["other", "trial"])), tangrams)).toBe("trial");
+  });
+
+  it("gives none when they differ, or have none", () => {
+    expect(viewThemeOf("lamp", rootsOf(dashboards(["trial", "other"])), tangrams)).toBeUndefined();
+    expect(
+      viewThemeOf("lamp", rootsOf(dashboards(["trial", undefined])), tangrams),
+    ).toBeUndefined();
+    expect(viewThemeOf("lamp", [], tangrams)).toBeUndefined();
   });
 });

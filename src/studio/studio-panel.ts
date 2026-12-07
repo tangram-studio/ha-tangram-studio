@@ -3,11 +3,13 @@ import type { Hass } from "../ha/types";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { VERSION } from "../version";
-import { loadDashboards, loadHaElements, navigate } from "./backend";
+import { loadHaElements } from "../ha/adapters/forms";
+import { loadDashboards, navigate } from "./backend";
 import "./editor-page";
 import "./list-page";
 import "./import-page";
 import "./new-page";
+import "./compat-page";
 import "./themes-page";
 import { ui } from "./ui";
 import { rootsOf, type Root } from "./usage";
@@ -154,7 +156,9 @@ class TangramStudioApp extends LitElement {
             ? "Import tangrams"
             : page === "_themes"
               ? "Themes"
-              : page;
+              : page === "_compatibility"
+                ? "Compatibility"
+                : page;
     return html`<header>
         ${
           page
@@ -192,6 +196,9 @@ class TangramStudioApp extends LitElement {
     }
     if (page === "_themes") {
       return html`<tgs-themes-page .hass=${hass} .snapshot=${snapshot}></tgs-themes-page>`;
+    }
+    if (page === "_compatibility") {
+      return html`<tgs-compat-page .hass=${hass}></tgs-compat-page>`;
     }
     if (page === "_import") {
       return html`<tgs-import-page .hass=${hass} .snapshot=${snapshot}></tgs-import-page>`;

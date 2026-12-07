@@ -40,7 +40,9 @@ frozen-ha-card { border-radius: var(--tangram-border-radius, var(--ha-card-borde
           --tangram-background,
           var(--ha-card-background, var(--card-background-color))
         ); position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0px, 1fr); height: 100%; overflow: hidden; }
-.plain { padding: 8px; }</style><frozen-ha-card style=""><template shadowrootmode="open"><style>:host { background: var(--ha-card-background,var(--card-background-color,white)); backdrop-filter: var(--ha-card-backdrop-filter,none); box-shadow: var(--ha-card-box-shadow,none); box-sizing: border-box; border-radius: var(--ha-card-border-radius,var(--ha-border-radius-lg)); border-width: var(--ha-card-border-width,1px); border-style: solid; border-color: var(--ha-card-border-color,var(--divider-color,#e0e0e0)); color: var(--primary-text-color); transition: 0.3s ease-out; display: block; position: relative; }
+.plain { padding: 8px; }
+frozen-ha-card.unavailable { opacity: var(--tangram-off-opacity, 50%); }
+.inside { display: contents; --tangram-off-opacity: 100%; }</style><frozen-ha-card style=""><template shadowrootmode="open"><style>:host { background: var(--ha-card-background,var(--card-background-color,white)); backdrop-filter: var(--ha-card-backdrop-filter,none); box-shadow: var(--ha-card-box-shadow,none); box-sizing: border-box; border-radius: var(--ha-card-border-radius,var(--ha-border-radius-lg)); border-width: var(--ha-card-border-width,1px); border-style: solid; border-color: var(--ha-card-border-color,var(--divider-color,#e0e0e0)); color: var(--primary-text-color); transition: 0.3s ease-out; display: block; position: relative; }
 :host([raised]) { box-shadow: var(--ha-card-box-shadow,0px 2px 1px -1px #0003, 0px 1px 1px 0px #00000024, 0px 1px 3px 0px #0000001f); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; }
 .card-header, :host ::slotted(.card-header) { color: var(--ha-card-header-color,var(--primary-text-color)); font-family: var(--ha-card-header-font-family,inherit); font-size: var(--ha-card-header-font-size,var(--ha-font-size-2xl)); letter-spacing: -0.012em; line-height: var(--ha-line-height-condensed); padding: var(--ha-space-5) var(--ha-space-4) var(--ha-space-6); font-weight: var(--ha-font-weight-normal); margin-block: 0px; display: block; }
 :host ::slotted(.card-content:not(:nth-child(1 of .card-content, .card-header))), slot:not(:first-child)::slotted(.card-content) { margin-top: calc(var(--ha-space-2) * -1); padding-top: 0px; }
@@ -131,11 +133,14 @@ ha-camera-stream { width: 100%; height: 100%; display: block; }
 .row { display: flex; align-items: center; gap: var(--tangram-content-gap, 10px); min-width: 0px; pointer-events: none; }
 .vertical .row { flex-direction: column; text-align: center; }
 .row, .bottom { position: relative; }
-.icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; --tgs-icon-size: var(--tangram-icon-size, 24px); width: calc(var(--tgs-icon-size) + 16px); height: calc(var(--tgs-icon-size) + 16px); border-radius: var(--tangram-icon-radius, 50%); background: var(--tangram-icon-background, var(--tgs-surface)); --tgs-badge-at: -12px; }
+.icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; --tgs-icon-size: var(--tangram-icon-size, 24px); width: calc(var(--tgs-icon-size) + 18px); height: calc(var(--tgs-icon-size) + 18px); margin-block: -1px; border-radius: var(--tangram-icon-radius, 50%); background: var(--tangram-icon-background, var(--tgs-surface)); --tgs-badge-at: -12px; }
 .icon.picture frozen-tgs-icon { width: 100%; height: 100%; }
 .icon.own { padding: 0px; border: 0px; color: inherit; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
 .value { flex: 0 0 auto; font-size: var(--tangram-value-size, 13px); font-weight: 600; font-variant-numeric: tabular-nums; }
-.arrow { flex: 0 0 auto; --mdc-icon-size: 20px; }
+.arrow { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 20px; background: var(
+          --tangram-arrow-background,
+          var(--tangram-icon-background, var(--tgs-surface))
+        ); --mdc-icon-size: var(--tangram-arrow-size, 24px); }
 .row > tgs-stepper, .center > tgs-stepper { flex: 0 0 auto; pointer-events: auto; }
 .center { position: relative; display: flex; justify-content: center; pointer-events: none; }
 .problems { position: relative; font-size: 12px; color: var(--tgs-error-text); overflow-wrap: anywhere; }
@@ -148,6 +153,7 @@ ha-camera-stream { width: 100%; height: 100%; display: block; }
 .stack > * { grid-area: 1 / 1; min-width: 0px; }
 .stack > .hidden { visibility: hidden; }
 .stack > .value { align-self: center; line-height: 1; }
+.title, .subtitle { line-height: max(18px, 1.2em); }
 .title { font-size: var(--tangram-title-size, 14px); font-weight: var(--tangram-title-weight, 500); color: var(--tangram-title-color, inherit); }
 .title[role="heading"] { font-size: var(--tangram-heading-size, var(--tangram-title-size, 14px)); font-weight: var(--tangram-heading-weight, var(--tangram-title-weight, 500)); }
 .subtitle { font-size: var(--tangram-subtitle-size, 12px); font-weight: var(--tangram-subtitle-weight, normal); color: var(--tangram-subtitle-color, var(--secondary-text-color)); }
@@ -228,13 +234,16 @@ tgs-features.inline { flex: 1 1 0px; max-width: 50%; }</style><div class="card h
 tgs-slider { position: absolute; inset: 0px; }
 button.slides { flex: 1 1 0%; min-width: 110px; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; max-width: 100%; width: var(--tgs-sub-width, auto); height: var(--tgs-sub-height, var(--tangram-sub-button-height, 36px)); padding: 0px 8px; border: 0px; border-radius: var(--tangram-sub-button-radius, 18px); background: var(--tangram-sub-button-background, var(--tgs-surface)); color: var(--tangram-sub-button-color, inherit); font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-language-override: inherit; font-size: var(--tangram-sub-button-text-size, 13px); cursor: pointer; touch-action: manipulation; --tgs-icon-size: var(--tangram-sub-button-icon-size, 18px); }
+button.texted { gap: 4px; --tgs-icon-size: var(--tangram-sub-button-text-icon-size, 16px); }
 button.right { flex-direction: row-reverse; }
 button.top, button.bottom { flex-direction: column; gap: 2px; height: var(--tgs-sub-height, calc(var(--tangram-sub-button-height, 36px) + 16px)); padding: 4px 8px; }
 button.bottom { flex-direction: column-reverse; }
 button:disabled { cursor: default; }
 frozen-ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; }
+frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arrow-size, 24px); width: 36px; height: 36px; align-items: center; justify-content: center; margin-inline-end: -6px; }
+button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
 .problem { color: var(--error-color); }
-.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="  " style="" aria-labelledby="name" title="Previous">
+.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="" aria-labelledby="name" title="Previous">
         <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
@@ -292,13 +301,16 @@ path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: v
 tgs-slider { position: absolute; inset: 0px; }
 button.slides { flex: 1 1 0%; min-width: 110px; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; max-width: 100%; width: var(--tgs-sub-width, auto); height: var(--tgs-sub-height, var(--tangram-sub-button-height, 36px)); padding: 0px 8px; border: 0px; border-radius: var(--tangram-sub-button-radius, 18px); background: var(--tangram-sub-button-background, var(--tgs-surface)); color: var(--tangram-sub-button-color, inherit); font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-language-override: inherit; font-size: var(--tangram-sub-button-text-size, 13px); cursor: pointer; touch-action: manipulation; --tgs-icon-size: var(--tangram-sub-button-icon-size, 18px); }
+button.texted { gap: 4px; --tgs-icon-size: var(--tangram-sub-button-text-icon-size, 16px); }
 button.right { flex-direction: row-reverse; }
 button.top, button.bottom { flex-direction: column; gap: 2px; height: var(--tgs-sub-height, calc(var(--tangram-sub-button-height, 36px) + 16px)); padding: 4px 8px; }
 button.bottom { flex-direction: column-reverse; }
 button:disabled { cursor: default; }
 frozen-ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; }
+frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arrow-size, 24px); width: 36px; height: 36px; align-items: center; justify-content: center; margin-inline-end: -6px; }
+button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
 .problem { color: var(--error-color); }
-.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="  " style="" aria-labelledby="name" title="Play or pause">
+.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="" aria-labelledby="name" title="Play or pause">
         <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
@@ -356,13 +368,16 @@ path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: v
 tgs-slider { position: absolute; inset: 0px; }
 button.slides { flex: 1 1 0%; min-width: 110px; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; max-width: 100%; width: var(--tgs-sub-width, auto); height: var(--tgs-sub-height, var(--tangram-sub-button-height, 36px)); padding: 0px 8px; border: 0px; border-radius: var(--tangram-sub-button-radius, 18px); background: var(--tangram-sub-button-background, var(--tgs-surface)); color: var(--tangram-sub-button-color, inherit); font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-language-override: inherit; font-size: var(--tangram-sub-button-text-size, 13px); cursor: pointer; touch-action: manipulation; --tgs-icon-size: var(--tangram-sub-button-icon-size, 18px); }
+button.texted { gap: 4px; --tgs-icon-size: var(--tangram-sub-button-text-icon-size, 16px); }
 button.right { flex-direction: row-reverse; }
 button.top, button.bottom { flex-direction: column; gap: 2px; height: var(--tgs-sub-height, calc(var(--tangram-sub-button-height, 36px) + 16px)); padding: 4px 8px; }
 button.bottom { flex-direction: column-reverse; }
 button:disabled { cursor: default; }
 frozen-ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; }
+frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arrow-size, 24px); width: 36px; height: 36px; align-items: center; justify-content: center; margin-inline-end: -6px; }
+button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
 .problem { color: var(--error-color); }
-.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="  " style="" aria-labelledby="name" title="Next">
+.off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="" aria-labelledby="name" title="Next">
         <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)

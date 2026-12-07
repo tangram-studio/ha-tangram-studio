@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inputOf, inputProblem, setValueCall } from "./input-model";
+import { inputOf, inputProblem, pressCall, setValueCall } from "./input-model";
 
 const entity = (entity_id: string, attributes: Record<string, unknown> = {}, state = "x") => ({
   entity_id,
@@ -39,5 +39,18 @@ describe("a row's box", () => {
       service: "set_value",
       data: { entity_id: "input_number.a", value: 4 },
     });
+  });
+});
+
+describe("a Press button", () => {
+  it("presses a button or an input_button, and nothing else", () => {
+    expect(pressCall("button.restart")).toEqual({
+      domain: "button",
+      service: "press",
+      data: { entity_id: "button.restart" },
+    });
+    expect(pressCall("input_button.bell")?.domain).toBe("input_button");
+    expect(pressCall("switch.x")).toBeUndefined();
+    expect(pressCall(undefined)).toBeUndefined();
   });
 });

@@ -7,7 +7,7 @@ import type { ListConfig, RowConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./icon";
 import "./graph";
-import { inputOf, inputProblem, setValueCall, type InputSpec } from "./input-model";
+import { inputOf, inputProblem, pressCall, setValueCall, type InputSpec } from "./input-model";
 import { cssColor } from "./style";
 import "./sub-button";
 import { entityName } from "./text";
@@ -91,6 +91,30 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         font: inherit;
         font-size: var(--tangram-title-size, 14px);
       }
+      /* Home Assistant's plain small button, as its entities card draws Press. */
+      .row > button.press {
+        pointer-events: auto;
+        flex: none;
+        height: 32px;
+        margin-inline-end: -8px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: var(--tangram-input-radius, 10px);
+        background: transparent;
+        color: var(--primary-color);
+        font: inherit;
+        font-size: var(--tangram-title-size, 14px);
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .row > button.press:hover {
+        background: color-mix(in srgb, currentColor 8%, transparent);
+      }
+      .row > button.press:disabled {
+        color: var(--disabled-text-color);
+        cursor: default;
+      }
+      .row > button.press:focus-visible,
       .row > input.box:focus-visible {
         outline: 2px solid var(--primary-color);
         outline-offset: 1px;
@@ -136,6 +160,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
     const value = now.value ?? (now.entity ? "state" : false);
     const stateObj = now.entity ? hass.states[now.entity] : undefined;
     const box = now.input !== false && state === "ok" ? inputOf(stateObj) : undefined;
+    const press = now.input !== false && stateObj ? pressCall(now.entity) : undefined;
     return html`<div
         class="row ${now.wrap ? "wrap" : ""} ${disabled || (state !== "ok" && state !== "none") ? "off" : ""}"
         ?inert=${disabled}
@@ -193,15 +218,24 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         ${
           box && stateObj
             ? this.box(box, stateObj.state)
-            : value === false
-              ? nothing
-              : html`<tgs-line
-                  id="value"
-                  class="value"
-                  style=${now.value_color ? `color: ${cssColor(now.value_color)}` : nothing}
-                  .hass=${hass}
-                  .config=${line(value)}
-                ></tgs-line>`
+            : press
+              ? html`<button
+                  class="press"
+                  ?disabled=${stateObj?.state === "unavailable"}
+                  @click=${() =>
+                    this.hass.callService(press.domain, press.service, press.data).catch(() => {})}
+                >
+                  Press
+                </button>`
+              : value === false
+                ? nothing
+                : html`<tgs-line
+                    id="value"
+                    class="value"
+                    style=${now.value_color ? `color: ${cssColor(now.value_color)}` : nothing}
+                    .hass=${hass}
+                    .config=${line(value)}
+                  ></tgs-line>`
         }
         ${
           now.sub_buttons?.length

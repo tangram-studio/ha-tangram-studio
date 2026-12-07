@@ -1,10 +1,10 @@
 import { isNode } from "../schema/check";
 import { isServer } from "../schema/conditions";
 import { hasReference } from "../studio/draft";
-import { loadHaEditor } from "./ha-editors";
+import { loadHaEditor } from "../ha/adapters/ha-editors";
 
 // Home Assistant's own editor of conditions, the one in a card's Visibility tab
-// (`ha-card-conditions-editor`, see ./ha-editors). Where it is missing or a list holds what it
+// (`ha-card-conditions-editor`, see ../ha/adapters/ha-editors). Where it is missing or a list holds what it
 // cannot edit, this library's own editor is used.
 
 /** Whether Home Assistant's editor of conditions can be used, loading it the first time. */

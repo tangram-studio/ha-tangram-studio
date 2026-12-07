@@ -1,4 +1,5 @@
-import { LitElement, css, nothing } from "lit";
+import { LitElement, css, html, nothing } from "lit";
+import { FEATURES_TAG, loadFeatures } from "../ha/adapters/card-features";
 import { HassContexts } from "../ha/context";
 import type { Hass } from "../ha/types";
 
@@ -17,22 +18,7 @@ interface FeaturesElement extends HTMLElement {
   columns?: number;
 }
 
-const TAG = "hui-card-features";
-let loading: Promise<unknown> | undefined;
-
-/** Resolves once Home Assistant's card features can be made, or never where there are none. */
-export function loadFeatures(entity: string): Promise<unknown> {
-  if (customElements.get(TAG)) return Promise.resolve();
-  loading ??= (async () => {
-    const helpers = await window.loadCardHelpers?.();
-    helpers?.createCardElement({ type: "tile", entity, features: [{ type: "toggle" }] });
-    await customElements.whenDefined(TAG);
-  })().catch((error: unknown) => {
-    loading = undefined;
-    console.warn("Tangram Studio: could not load Home Assistant's card features", error);
-  });
-  return loading;
-}
+const TAG = FEATURES_TAG;
 
 export class TangramFeatures extends LitElement {
   static override properties = {
@@ -44,6 +30,7 @@ export class TangramFeatures extends LitElement {
     color: {},
     tint: {},
     ready: { state: true },
+    failed: { state: true },
   };
   declare hass: Hass;
   declare entity: string;
@@ -54,6 +41,7 @@ export class TangramFeatures extends LitElement {
   /** The colour features are drawn in; Home Assistant's own sets it on the element itself. */
   declare tint: string | undefined;
   declare ready: boolean;
+  declare failed: boolean;
   private element: FeaturesElement | undefined;
   private made = "";
   // Answers the features' own requests for states and the API (see context.ts).
@@ -65,12 +53,21 @@ export class TangramFeatures extends LitElement {
       min-width: 0;
       pointer-events: auto;
     }
+    .failed {
+      margin: 0;
+      font-size: 12px;
+      color: var(--secondary-text-color);
+    }
   `;
 
   protected override willUpdate(): void {
     if (!this.ready && this.entity) {
       this.ready = customElements.get(TAG) !== undefined;
-      if (!this.ready) void loadFeatures(this.entity).then(() => (this.ready = true));
+      if (!this.ready && !this.failed)
+        void loadFeatures(this.entity).then((ok) => {
+          this.ready = ok;
+          this.failed = !ok;
+        });
     }
     if (!this.ready) return;
     // Made again when the features change: Home Assistant's own keeps a feature once made.
@@ -92,6 +89,11 @@ export class TangramFeatures extends LitElement {
   }
 
   override render() {
+    if (this.failed) {
+      return html`<p class="failed">
+        Home Assistant's card features cannot be drawn in this version
+      </p>`;
+    }
     return this.ready ? this.element : nothing;
   }
 }

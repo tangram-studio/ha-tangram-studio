@@ -45,7 +45,7 @@ const section = (title: string, schema: Field[]): Field => ({
 });
 const grid = (...schema: Field[]): Field => ({ name: "", type: "grid", schema });
 
-const weight = (name: string): Field => ({
+export const weight = (name: string): Field => ({
   name,
   selector: { number: { min: 100, max: 900, step: 100, mode: "box" } },
 });
@@ -62,6 +62,7 @@ export const STYLE_FORM: Field[] = [
     px("subtitle_size", 48),
     px("list_title_size", 48),
     px("heading_size", 64),
+    px("heading_padding", 64),
     px("row_height", 200),
     px("sub_button_text_size", 48),
     weight("title_weight"),
@@ -75,6 +76,7 @@ export const STYLE_FORM: Field[] = [
   color("slider_color"),
   color("tint_color"),
   color("tinted_icon_color"),
+  color("sub_button_tinted_icon_color"),
   color("sub_button_background"),
   {
     name: "tint_opacity",

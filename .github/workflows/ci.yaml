@@ -45,3 +45,58 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+
+  # The adapters (src/ha/adapters/) and the Bubble Card parity values (dev/parity.mjs), checked in a
+  # real Home Assistant: its latest release, and the one before as a warning only, since only the
+  # latest is supported. A Home Assistant release that changes a part of its frontend we rely on
+  # shows here first. Screens stay on the dev machine: their pictures depend on its fonts.
+  ha:
+    needs: frontend
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [latest, previous]
+    continue-on-error: ${{ matrix.release == 'previous' }}
+    steps:
+      - uses: "actions/checkout@v7"
+      - uses: "actions/download-artifact@v8"
+        with:
+          name: frontend
+          path: custom_components/tangram_studio/frontend/
+      - uses: "actions/setup-node@v7"
+        with:
+          node-version: "26"
+          cache: "npm"
+      - run: npm ci
+      - run: npx playwright-core install --with-deps --only-shell chromium
+      - name: Which Home Assistant
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releases=$(gh api 'repos/home-assistant/core/releases?per_page=60' \
+            --jq '[.[] | select(.prerelease | not) | .tag_name]')
+          latest=$(jq -r '.[0]' <<<"$releases")
+          if [ "${{ matrix.release }}" = latest ]; then
+            version=$latest
+          else
+            minor=${latest%.*}
+            version=$(jq -r --arg minor "$minor" \
+              '[.[] | select(startswith($minor + ".") | not)][0]' <<<"$releases")
+          fi
+          echo "Home Assistant $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Start Home Assistant
+        run: |
+          docker run -d --name ha -p 127.0.0.1:8123:8123 \
+            -v "$PWD/dev/config:/config" \
+            -v "$PWD/custom_components:/config/custom_components:ro" \
+            "ghcr.io/home-assistant/home-assistant:${{ steps.version.outputs.version }}"
+      - run: node dev/ci-setup.mjs
+      - run: node dev/adapters.mjs
+      - run: node dev/parity.mjs
+      - if: failure()
+        run: docker logs ha 2>&1 | tail -200

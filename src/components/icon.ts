@@ -1,6 +1,6 @@
 import { css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { stateColor } from "../ha/types";
+import { isOff, stateColor } from "../ha/types";
 import type { IconConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import { cssColor } from "./style";
@@ -128,6 +128,9 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
     const stateObj = entity ? this.hass.states[entity] : undefined;
     const source = picture ? stateObj?.attributes.entity_picture : undefined;
     if (typeof source === "string") return html`<img src=${source} alt="" />`;
+    // Off, unavailable or missing, as Bubble Card draws it: in the text colour, or the colour
+    // given, faded. Without state colours (list rows), Home Assistant's icon colour, as its rows.
+    const off = !!entity && state_color !== false && isOff(stateObj);
     const style = styleMap({
       // On a tinted card, --tgs-tinted-icon (from --tangram-tinted-icon-color) wins when set.
       color: `var(--tgs-tinted-icon, ${
@@ -137,8 +140,11 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
             ? "inherit"
             : state_color === false
               ? "var(--state-icon-color)"
-              : stateColor(stateObj)
+              : off
+                ? "var(--tangram-icon-off-color, var(--primary-text-color))"
+                : stateColor(stateObj)
       })`,
+      opacity: off ? "var(--tangram-icon-off-opacity, 0.6)" : undefined,
     });
     // ha-icon and ha-state-icon are Home Assistant's own elements: they resolve every icon set.
     return stateObj && !icon

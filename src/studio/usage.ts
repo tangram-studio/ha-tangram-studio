@@ -27,6 +27,8 @@ export interface Usage {
   fixed?: boolean;
   /** The old name it uses, if it does. */
   as?: string;
+  /** The Home Assistant theme of the view it is on (`theme:` on the view), if it has one. */
+  theme?: string;
 }
 
 /** A card, badge or section of ours on a dashboard. */
@@ -60,6 +62,7 @@ export function rootsOf(dashboards: readonly Dashboard[]): Root[] {
         where: `${title} › ${String(name as string)}`,
         url: `${url}/${String((view.path as string | undefined) ?? index)}`,
         ...(fixed && { fixed }),
+        ...(typeof view.theme === "string" && view.theme && { theme: view.theme }),
       });
     });
   }
@@ -120,6 +123,35 @@ export function usagesOf(id: string, roots: readonly Root[], tangrams: Tangrams)
         })),
     ];
   });
+}
+
+/**
+ * The Home Assistant theme of the views a tangram is on, itself or inside other tangrams, when all
+ * of them have the same one; otherwise none, and the Studio shows its own page's theme.
+ */
+export function viewThemeOf(
+  id: string,
+  roots: readonly Root[],
+  tangrams: Tangrams,
+): string | undefined {
+  const names = new Set<string>();
+  const add = (tangram: string): void => {
+    for (const name of namesOf(tangram, tangrams)) {
+      if (names.has(name)) continue;
+      names.add(name);
+      for (const other of Object.keys(tangrams)) {
+        if (mentions(renderOf(tangrams, other)).has(name)) add(other);
+      }
+    }
+  };
+  add(id);
+  const themes = new Set(
+    roots
+      .filter(({ config }) => [...mentions(config)].some((name) => names.has(name)))
+      .map(({ theme }) => theme),
+  );
+  const [only] = themes;
+  return themes.size === 1 ? only : undefined;
 }
 
 /** One place a tangram is used, with what that place gives it. */

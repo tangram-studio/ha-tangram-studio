@@ -1,18 +1,6 @@
 import { LitElement, html, nothing, type PropertyValues } from "lit";
+import { createCard, type Made as CardElement } from "../ha/adapters/card-helpers";
 import type { Hass } from "../ha/types";
-
-interface CardElement extends HTMLElement {
-  hass?: Hass;
-}
-interface CardHelpers {
-  createCardElement(config: Record<string, unknown>): CardElement;
-}
-
-declare global {
-  interface Window {
-    loadCardHelpers?: () => Promise<CardHelpers>;
-  }
-}
 
 /** Any other dashboard card, made by Home Assistant itself. */
 export class TangramHaCard extends LitElement {
@@ -44,9 +32,12 @@ export class TangramHaCard extends LitElement {
     if (wanted === this.made) return;
     this.made = wanted;
     try {
-      const helpers = await window.loadCardHelpers?.();
-      if (!helpers || wanted !== this.made) return;
-      const element = helpers.createCardElement(this.config.card);
+      const element = await createCard(this.config.card);
+      if (wanted !== this.made) return;
+      if (!element) {
+        this.failed = "Home Assistant's cards cannot be made in this version of Home Assistant";
+        return;
+      }
       // A custom card that loads later asks to be made again.
       element.addEventListener(
         "ll-rebuild",

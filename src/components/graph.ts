@@ -5,16 +5,10 @@
 // draws its line in `--accent-color`, a fifth as high as it is wide. Ido, 2026-12-04: this one for
 // now, a graph of our own later as a choice.
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { createHeaderFooter, type Made as FooterElement } from "../ha/adapters/card-helpers";
 import type { Hass } from "../ha/types";
 import type { GraphOptions } from "../schema/components";
 import { cssColor } from "./style";
-
-interface FooterElement extends HTMLElement {
-  hass?: Hass;
-}
-interface Helpers {
-  createHeaderFooterElement(config: Record<string, unknown>): FooterElement;
-}
 
 /** What Home Assistant's graph is given: its own options, nothing of ours. */
 export function graphConfig(options: GraphOptions, entity: string | undefined) {
@@ -33,11 +27,13 @@ export class TangramGraph extends LitElement {
     options: { attribute: false },
     entity: { attribute: false },
     element: { state: true },
+    failed: { state: true },
   };
   declare hass: Hass;
   declare options: GraphOptions;
   declare entity: string | undefined;
   declare element: FooterElement | undefined;
+  declare failed: boolean;
   private made = "";
 
   static override styles = css`
@@ -48,6 +44,12 @@ export class TangramGraph extends LitElement {
       overflow: hidden;
       border-radius: 0 0 var(--tangram-border-radius, var(--ha-card-border-radius, 12px))
         var(--tangram-border-radius, var(--ha-card-border-radius, 12px));
+    }
+    .failed {
+      margin: 0;
+      padding: 4px var(--tangram-padding, 8px) var(--tangram-padding, 8px);
+      font-size: 12px;
+      color: var(--secondary-text-color);
     }
   `;
 
@@ -65,14 +67,18 @@ export class TangramGraph extends LitElement {
       this.element = undefined;
       return;
     }
-    const helpers = (await window.loadCardHelpers?.()) as unknown as Helpers | undefined;
-    if (!helpers?.createHeaderFooterElement || wanted !== this.made) return;
-    const element = helpers.createHeaderFooterElement(config);
+    const element = await createHeaderFooter(config);
+    if (wanted !== this.made) return;
+    this.failed = !element;
+    if (!element) return;
     element.hass = this.hass;
     this.element = element;
   }
 
   override render() {
+    if (this.failed) {
+      return html`<p class="failed">Home Assistant's graph cannot be drawn in this version</p>`;
+    }
     if (!this.element) return nothing;
     const color = this.options?.color;
     return html`<div style=${color ? `--accent-color: ${cssColor(color)}` : ""}>

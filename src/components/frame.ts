@@ -1,6 +1,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import type { ComponentConfig, GroupConfig, SectionConfig } from "../schema/components";
+import { availability } from "../ha/types";
 import { Part, shared } from "./base";
 import "./footer";
 import "./ha-card";
@@ -45,6 +46,15 @@ export class TangramFrame extends Part<ComponentConfig> {
       .plain {
         padding: 8px;
       }
+      /* Unavailable: the whole card fades, its background too, as Bubble Card's; what is inside
+         does not fade again. */
+      ha-card.unavailable {
+        opacity: var(--tangram-off-opacity, 50%);
+      }
+      .inside {
+        display: contents;
+        --tangram-off-opacity: 100%;
+      }
     `,
   ];
 
@@ -86,8 +96,16 @@ export class TangramFrame extends Part<ComponentConfig> {
     const filled = now.type === "button" || now.type === "slider" || now.type === "list";
     // What the computed options got wrong is said by whoever draws them; here, that is us.
     const content: TemplateResult = renderComponent(hass, now, this.problems);
-    return html`<ha-card style=${styleMap(styleVariables(style))}>
-      ${filled ? content : html`<div class="plain">${content}</div>`}
+    const gone =
+      now.type === "button" &&
+      !now.disabled &&
+      ["unavailable", "unknown", "missing"].includes(availability(hass, now.entity));
+    const drawn = filled ? content : html`<div class="plain">${content}</div>`;
+    return html`<ha-card
+      class=${gone ? "unavailable" : ""}
+      style=${styleMap(styleVariables(style))}
+    >
+      ${gone ? html`<div class="inside">${drawn}</div>` : drawn}
     </ha-card>`;
   }
 }
@@ -188,10 +206,14 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
         align-items: center;
         gap: 8px;
         min-width: 0;
-        padding: 4px 4px 8px;
+        /* As Home Assistant's stack card draws its title (2026.11's frontend). */
+        padding: var(--tangram-heading-padding, 24px 16px 16px);
+        font-family: var(--ha-card-header-font-family, inherit);
         font-size: var(--tangram-heading-size, var(--ha-card-header-font-size, 24px));
         font-weight: var(--tangram-heading-weight, 400);
-        color: var(--tangram-title-color, var(--primary-text-color));
+        letter-spacing: -0.012em;
+        line-height: var(--ha-line-height-condensed, 1.2);
+        color: var(--ha-card-header-color, var(--primary-text-color));
       }
       .head tgs-icon {
         --tgs-icon-size: 1em;

@@ -20,7 +20,9 @@ export function styleVariables(style: StyleConfig | undefined): Record<string, s
     variables[`--tangram-${key.replaceAll("_", "-")}`] =
       typeof value === "number"
         ? `${value}${key.endsWith("_opacity") ? "%" : key.endsWith("_weight") ? "" : "px"}`
-        : cssColor(value);
+        : key.endsWith("_padding")
+          ? value.trim().replace(/(\d)(?=\s|$)/g, "$1px")
+          : cssColor(value);
   }
   return variables;
 }

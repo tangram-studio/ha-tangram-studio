@@ -177,7 +177,7 @@ turned on.
 | `activation` | `tap` (default: any press or drag sets the value, so the component cannot also have a tap, hold or double-tap action or a menu), `hold` (press, wait, then drag; a tap still does the tap action), `swipe` (a sideways drag slides at once; a tap still does the tap action) |
 | `hold_time` | How long `hold` waits, 50 to 2000 ms |
 | `direction` | Which way it grows: `right`, `left`, `up`, `down`. Left out, it grows the way the text reads (`left` in a right-to-left language) |
-| `min`, `max`, `step` | The range; the entity's own when left out |
+| `min`, `max`, `step` | The range; the entity's own when left out. On a light's brightness, as on Bubble Card, the track still spans 0 to 100 % and fills to the brightness exactly; `min` and `max` only limit what a drag can set |
 | `invert`, `relative`, `live` | Fill from the other end; drag from the current value instead of jumping to the finger; send while dragging, not only on release |
 | `show_value`, `value_position` | `dragging`, `always` or `never`; in a button, `start`, `end` or `center` |
 | `saturation` | With `control: hue`, the saturation every hue is set with, so a white light takes the colour |
@@ -202,7 +202,7 @@ after the sub-buttons, or `bottom`, a line of its own.
 `open`, `stop`, `close` (covers also `open_tilt`, `stop_tilt`, `close_tilt`); lock `lock`, `unlock`,
 `open`; vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`; fan `oscillate`,
 `direction`; media player `previous`, `play_pause` (pause while playing), `next`, `stop`, `mute`,
-`power`. Only those the entity supports are shown. `buttons` picks which and in what order,
+`power`. Only those the entity supports are shown; those that would do nothing are greyed out, and an unavailable media player shows none, as on Bubble Card. `buttons` picks which and in what order,
 `icons` changes theirs, and `position` is `row` or `bottom`.
 
 ## Button
@@ -225,7 +225,7 @@ card.
 | `sub_buttons`, `bottom_sub_buttons`, `sub_button_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
 | `sub_buttons_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
 | `graph` | A history line along the bottom of the card, as on Home Assistant's entities card (it is Home Assistant's own graph): `entity` (the card's own unless given), `hours_to_show` (24), `detail` (1, a point an hour, or 2, more), `color` (the line; Home Assistant's accent colour unless given) and `limits: { min, max }`. A press opens more-info. Its height is a fifth of the card's width. It draws real history, so the Studio's made-up states do not show in it |
-| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `list_title_size`, `list_title_weight`, `row_height`. Each sets the [theme variable](theming.md) of the same name |
+| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_button_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `list_title_size`, `list_title_weight`, `row_height`. Each sets the [theme variable](theming.md) of the same name |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; with any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
@@ -279,7 +279,7 @@ One line of a list: icon, title, secondary line and a value. Level: primitive.
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button, except that `state_color` is off unless set to `true` |
 | `title`, `secondary` | [Text lines](#text-lines) |
-| `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type its value in, as on Home Assistant's entities card. It is sent on Enter or when the box loses focus, once it is the right length, matches the entity's pattern, and is within its minimum and maximum; what is wrong is said under the row. `false` shows the value instead |
+| `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type its value in, as on Home Assistant's entities card. It is sent on Enter or when the box loses focus, once it is the right length, matches the entity's pattern, and is within its minimum and maximum; what is wrong is said under the row. A `button` or `input_button` row shows a Press button, as there too, greyed out while unavailable. `false` shows the value instead |
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
 | `wrap` | Wrap long text instead of cutting it |
 | `sub_buttons` | Sub-buttons at its end |
@@ -456,6 +456,7 @@ elements:                     # placed over it, as on picture-elements
 | `image` | An address, in place of the entity's picture or without an entity |
 | `camera_view` | `auto`, the still image, or `live`, the stream |
 | `aspect_ratio` | Its shape: `16:9`, `16x9`, `1.78` or `50%` |
+| `state_filter` | A CSS filter for each of the entity's states, as on Home Assistant's picture cards: `{ "off": "grayscale(100%)" }`. Drawn by its card, so it needs an `entity` |
 | `button` | A [button](#button) along the bottom, over a gradient, with white text: a title, sub-buttons, `commands`, a slider. `type` can be left out |
 | `progress` | `true`: a media player's progress through what it plays, along the bottom edge |
 | `elements` | Icons, texts, badges and sub-buttons, each with `position: { top, left }`, numbers in percent (as picture-elements) or any CSS length; left out, the middle |
@@ -483,10 +484,10 @@ cards:
 
 | Option | What it does |
 |---|---|
-| `title`, `icon` | The title, a [text line](#text-lines), drawn as a heading at `--tangram-heading-size` and `--tangram-heading-weight` (24px and 400, as Home Assistant's card headers, unless a theme says otherwise). Without either, there is no title |
+| `title`, `icon` | The title, a [text line](#text-lines), drawn as a heading as Home Assistant's stack card draws its title: `--tangram-heading-size`, `--tangram-heading-weight` and `--tangram-heading-padding` (24px, 400 and `24px 16px 16px`, unless a theme says otherwise). Without either, there is no title |
 | `entity`, `name` | What the title's items read |
 | `cards` | What a section takes, other groups among them, except pop-ups and footers, by this library's names (`type: button`, `type: tangram`) |
-| `style` | `heading_size` and `heading_weight` for this group |
+| `style` | `heading_size`, `heading_weight` and `heading_padding` (a number for every side, or `"24px 16px 16px"`) for this group |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card |
 
 ## Pop-up
@@ -517,6 +518,7 @@ auto_close: 30
 | `cards` | Buttons, sliders, lists, badges and card-level tangrams, by this library's names (`type: button`, `type: tangram`), not `custom:tangram-*`; a card of Home Assistant's own goes in `{ type: ha_card, card: {...} }` |
 | `trigger` | [Conditions](#conditions): the pop-up opens when they come to hold (not when the page opens while they already hold) |
 | `trigger_close` | Closes when the `trigger` conditions stop holding; on unless `false`. So a pop-up that waits for something is `trigger` on "waiting", and closes once it is done |
+| `close_when` | [Conditions](#conditions) that close it when they come to hold while it is open, however it was opened; they never open it. Holding already when it opens, they wait for the next change. So a pop-up opened by hand can close on success and stay open on a failure, to show it: `close_when: [{ condition: state, entity: sensor.sign_in, state: success }]` |
 | `auto_close` | Seconds without a touch or a key, then it closes |
 | `close_on_click` | `true`: closes after any press on its cards |
 | `close_by_clicking_outside` | `false`: a press outside it does not close it |
@@ -631,7 +633,7 @@ states; the Studio says when a template reads one.
 | `icon` | an icon, `mdi:name` | |
 | `color` | a [colour](#colours) | |
 | `enum` | one of `options` | `options`: the list |
-| `line` | a [text line](#text-lines) | |
+| `line` | a [text line](#text-lines), or `false` (or `[]`) for no line, where the option it fills takes `false`, as `subtitle` does | |
 | `template` | a template's text, for a `{ template: ... }` | |
 | `action` | an [action](#actions) | |
 | `conditions` | a list of [conditions](#conditions) | |

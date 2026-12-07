@@ -83,18 +83,20 @@ the global tangram theme.
 | `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30% | yes |
 | `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's | yes |
 | `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) | |
-| `--tangram-off-opacity` | How far an unavailable or disabled part fades | 50% | |
+| `--tangram-off-opacity` | How far an unavailable or disabled part fades. An unavailable button fades as a whole, its background too, as Bubble Card's | 50% | |
 | `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% | |
 
 ## Icon
 
 | Variable | Changes | Default | Style |
 |---|---|---|---|
-| `--tangram-icon-size` | Icon size on a button | 24px | yes |
+| `--tangram-icon-size` | Icon size on a button; the circle behind it is 18px wider, 42px by default as Bubble Card's | 24px | yes |
 | `--tangram-icon-radius` | Corners of the circle behind the icon | 50% | yes |
 | `--tangram-icon-background` | Circle behind the icon | `--tangram-surface-color` | yes |
 | `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px | |
 | `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour | yes |
+| `--tangram-icon-off-color` | The icon of an entity that is off, unavailable or missing, unless a `color` is given, as Bubble Card's. Not on list rows, which keep Home Assistant's icon colour | the text colour | |
+| `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too | 0.6 | |
 | `--tangram-light-icon-factor` | A light's colour, as icon and tint: its `rgb_color` times this | 0.8, in dark mode 1 | |
 
 A light that is on is drawn in its own colour, shaded as Bubble Card shades it: each channel of its
@@ -116,6 +118,7 @@ colour as the light reports it.
 | `--tangram-value-size` | A slider's or stepper's value beside the text | 13px | |
 | `--tangram-heading-size` | The title of a button that is a heading (`heading`, as `std_heading`) | the title size | yes |
 | `--tangram-heading-weight` | Its weight | the title weight | yes |
+| `--tangram-heading-padding` | Space around a [group](components.md#group)'s title, in px as CSS `padding` takes it | `24px 16px 16px`, as Home Assistant's stack card | yes |
 
 ## Sub-buttons, plus and minus
 
@@ -127,8 +130,16 @@ colour as the light reports it.
 | `--tangram-sub-button-color` | Their text and icon colour | the text colour | |
 | `--tangram-sub-button-icon-size` | Their icon size | 18px | |
 | `--tangram-sub-button-text-size` | Their text size | 13px | yes |
+| `--tangram-sub-button-tinted-icon-color` | A tinted sub-button's icon colour, apart from the button's (`--tangram-tinted-icon-color`) | the icon's own colour | yes |
+| `--tangram-sub-button-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px | |
+| `--tangram-arrow-size` | A menu's arrow, `mdi:chevron-down` | 24px | |
+| `--tangram-arrow-background` | The circle behind a button's menu arrow; a sub-button's arrow has none, as on Bubble Card | `--tangram-icon-background` | |
 
 A sub-button's own `width` and `height` options win over these.
+
+A tinted sub-button whose colour comes within 15 of its card's fill (its slider's, else its tint),
+added over red, green and blue, is drawn 8% lighter, or 8% darker when the text is light, so it
+stands apart from the card, as on Bubble Card.
 
 ## Slider
 

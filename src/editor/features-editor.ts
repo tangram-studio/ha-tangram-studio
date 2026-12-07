@@ -3,7 +3,7 @@ import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
 import { featureTag, notForHaFeatures } from "./features-model";
 import { iconButton } from "../studio/ui";
-import { loadHaEditor } from "./ha-editors";
+import { loadHaEditor } from "../ha/adapters/ha-editors";
 import { labelFor } from "./forms";
 
 // A part's card features (`features`, as a tile card takes them) in Home Assistant's own editor:

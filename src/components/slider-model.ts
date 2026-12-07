@@ -34,6 +34,13 @@ export interface SliderModel {
   gradient?: string[];
   /** How to apply a value, or undefined when the entity cannot be set. */
   write?: (value: number) => ServiceCall;
+  /**
+   * What the track spans, when not `min` to `max`: a light's brightness spans 0 to 100 % whatever
+   * `min` and `max` are given, which then only limit what can be set, as Bubble Card's slider.
+   */
+  range?: { min: number; max: number };
+  /** The value as reported, unrounded, for the fill (a light's brightness out of 255). */
+  exact?: number;
 }
 
 const num = (value: unknown): number | undefined => {
@@ -68,7 +75,10 @@ export function sliderModel(
   const min = options.min ?? model.min;
   const max = options.max ?? model.max;
   if (max <= min) return undefined;
-  const result = { ...model, min, max, step: options.step ?? model.step };
+  const result: SliderModel = { ...model, min, max, step: options.step ?? model.step };
+  if (control === "brightness" && (min !== model.min || max !== model.max)) {
+    result.range = { min: model.min, max: model.max };
+  }
   if (options.read_only) delete result.write;
   return result;
 }
@@ -226,6 +236,7 @@ function lightModel(
   return {
     ...PERCENT,
     value: on ? Math.round(((num(a.brightness) ?? 0) / 255) * 100) : 0,
+    exact: on ? ((num(a.brightness) ?? 0) / 255) * 100 : 0,
     // `min: 1` keeps the slider from turning the light off.
     write: (v) => (v <= 0 ? call("turn_off", transition) : turnOn({ brightness_pct: v })),
   };
@@ -284,12 +295,16 @@ function temperatureModel(
   return model;
 }
 
-export const fraction = ({ value, min, max }: SliderModel): number =>
-  Math.min(1, Math.max(0, (value - min) / (max - min)));
+/** Where a value is along the track, from 0 to 1. */
+export const fraction = (model: SliderModel): number => {
+  const { min, max } = model.range ?? model;
+  return Math.min(1, Math.max(0, (model.value - min) / (max - min)));
+};
 
 /** The nearest allowed value for a position from 0 to 1, without floating point noise. */
 export function valueAt(model: SliderModel, position: number): number {
-  const raw = model.min + Math.min(1, Math.max(0, position)) * (model.max - model.min);
+  const { min, max } = model.range ?? model;
+  const raw = min + Math.min(1, Math.max(0, position)) * (max - min);
   return snap(model, raw);
 }
 

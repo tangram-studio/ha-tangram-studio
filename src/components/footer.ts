@@ -3,6 +3,7 @@
 // is drawn inside the `home-assistant` element (as pop-ups are, so its badges' actions reach Home
 // Assistant), beside the sidebar: it takes the left edge and width of the view (`hui-view`,
 // measured in 2026.11.2), and pads the view's bottom so the last cards are not under it.
+import { appRoot, isView } from "../ha/adapters/app-root";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
 import type { FooterConfig } from "../schema/components";
@@ -203,12 +204,11 @@ export class TangramFooter extends Part<FooterConfig> {
   }
 
   private putUp(): void {
-    const app = document.querySelector("home-assistant")?.shadowRoot;
     const bar = document.createElement("tgs-footer-bar") as FooterBar;
     bar.dir = document.documentElement.dir || "ltr";
-    (app ?? document.body).append(bar);
+    appRoot().append(bar);
     this.bar = bar;
-    this.view = above(this, (e) => e.localName === "hui-view") as HTMLElement | undefined;
+    this.view = above(this, isView) as HTMLElement | undefined;
     this.sizes = new ResizeObserver(this.fit);
     this.sizes.observe(bar);
     if (this.view) this.sizes.observe(this.view);

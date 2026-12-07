@@ -48,6 +48,21 @@ describe("parameters", () => {
     });
   });
 
+  it("takes false for a line, as no line, where the option takes it", () => {
+    const guarded = {
+      tangram: "guarded",
+      level: "card",
+      params: { status: { type: "line", default: "state" } },
+      render: { type: "button", entity: "switch.x", subtitle: { $param: "status" } },
+    };
+    const card = (params: Record<string, unknown>) => ({ tangram: "guarded", params });
+    expect(config(card({ status: false }), tangrams(guarded))).toMatchObject({ subtitle: false });
+    expect(config(card({ status: [] }), tangrams(guarded))).toMatchObject({ subtitle: [] });
+    expect(errors(card({ status: 3 }), tangrams(guarded))).toContain(
+      'parameter "status" must be a line of text, or false for none',
+    );
+  });
+
   it("keeps types: a false stays a boolean", () => {
     expect(config(light({ slide: false }), tangrams(roomLight))).toMatchObject({
       slider: { enabled: false },

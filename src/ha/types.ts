@@ -61,6 +61,17 @@ const INACTIVE = new Set([
 ]);
 const STATELESS = new Set(["button", "input_button", "scene", "sensor", "number", "input_number"]);
 
+/**
+ * Off, unavailable or missing: what Bubble Card fades. Entities without an on and off (sensors,
+ * buttons, scenes, numbers) are never off while they have a state.
+ */
+export function isOff(entity: HassEntity | undefined): boolean {
+  if (!entity) return true;
+  if (entity.state === "unknown" && USED_AT.has(domainOf(entity.entity_id))) return false;
+  if (entity.state === "unavailable" || entity.state === "unknown") return true;
+  return !STATELESS.has(domainOf(entity.entity_id)) && INACTIVE.has(entity.state);
+}
+
 export function isActive(entity: HassEntity | undefined): boolean {
   if (!entity || entity.state === "unavailable" || entity.state === "unknown") return false;
   return !STATELESS.has(domainOf(entity.entity_id)) && !INACTIVE.has(entity.state);

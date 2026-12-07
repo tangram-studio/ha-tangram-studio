@@ -245,6 +245,8 @@ export function shownCommands(entity: HassEntity, asked?: readonly string[]): Sh
     ? COMMANDS[domain as CommandDomain]
     : {};
   const offline = entity.state === "unavailable" || entity.state === "unknown";
+  // An unavailable media player shows none, as Bubble Card's media player.
+  if (domain === "media_player" && entity.state === "unavailable") return [];
   const names = asked ?? Object.keys(set);
   return names.flatMap((name) => {
     const command = set[name];
