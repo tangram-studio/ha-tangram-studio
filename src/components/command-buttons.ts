@@ -5,6 +5,9 @@ import type { ButtonConfig, SubButtonConfig } from "../schema/components";
 
 const NONE = { action: "none" };
 
+/** The action of a command that opens a panel on its card (`ha/actions.ts` hands it over). */
+export const PANEL_ACTION = "tangram-panel";
+
 /**
  * How the button styles a command: `main`, round and filled (a media player's play and pause), or
  * `plain`, without a background and with a 20px icon (a media player's other buttons), as Bubble
@@ -28,12 +31,17 @@ export function commandButtons(
       ...(idle && { disabled: true }),
       ...(pressed && { tint: true, color: "primary" }),
       // Filled, round and 42px, as Bubble Card's play and pause: its icon in the page's colour.
-      // A media player's other buttons: no background, the icon in the text colour, and only power
-      // in the player's state colour, as on Bubble Card.
+      // A media player's other buttons: no background, the icon in the text colour, and power in
+      // Home Assistant's accent colour while the player is not off, as on Bubble Card
+      // (changePowerIcon, 3.4.3).
       ...(domain === "media_player" &&
         !command.main && {
           background: "var(--tangram-media-command-background, transparent)",
-          ...(name !== "power" && { state_color: false, color: "currentColor" }),
+          state_color: false,
+          color:
+            name === "power" && entity.state !== "off" && entity.state !== "unknown"
+              ? "var(--tangram-media-power-on-color, var(--accent-color))"
+              : "currentColor",
         }),
       ...(command.main && {
         background:
@@ -43,12 +51,14 @@ export function commandButtons(
         width: 42,
         height: 42,
       }),
-      tap_action: {
-        action: "perform-action",
-        perform_action: `${domain}.${command.service}`,
-        target: { entity_id: config.entity },
-        ...(command.data && { data: command.data(entity) }),
-      },
+      tap_action: command.panel
+        ? { action: PANEL_ACTION, panel: command.panel }
+        : {
+            action: "perform-action",
+            perform_action: `${domain}.${command.service}`,
+            target: { entity_id: config.entity },
+            ...(command.data && { data: command.data(entity) }),
+          },
       hold_action: NONE,
       double_tap_action: NONE,
     };

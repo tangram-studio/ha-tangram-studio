@@ -202,10 +202,11 @@ after the sub-buttons, or `bottom`, a line of its own.
 `open`, `stop`, `close` (covers also `open_tilt`, `stop_tilt`, `close_tilt`); lock `lock`, `unlock`,
 `open`; vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`; fan `oscillate`,
 `direction`; media player `previous`, `play_pause` (pause while playing), `next`, `stop`, `mute`,
-`power`. Only those the entity supports are shown; those that would do nothing are greyed out.
+`power`, `volume` (opens a panel over the card with mute, a slider and close, as on Bubble Card). Only those the entity supports are shown; those that would do nothing are greyed out.
 As on Bubble Card, a media player that is off shows only `power`, an unavailable one shows none,
 `play_pause` is drawn round and filled, and the others have no background and their icon in the
-text colour, `power` in the player's state colour (see [Theming](theming.md)). `buttons` picks
+text colour, `power` in Home Assistant's accent colour while the player is not off (see
+[Theming](theming.md)). `buttons` picks
 which and in what order, `icons` changes theirs, and `position` is `row` or `bottom`.
 
 ## Button
@@ -228,7 +229,7 @@ card.
 | `sub_buttons`, `bottom_sub_buttons`, `sub_button_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
 | `sub_buttons_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
 | `graph` | A history line along the bottom of the card, as on Home Assistant's entities card (it is Home Assistant's own graph): `entity` (the card's own unless given), `hours_to_show` (24), `detail` (1, a point an hour, or 2, more), `color` (the line; Home Assistant's accent colour unless given) and `limits: { min, max }`. A press opens more-info. Its height is a fifth of the card's width. It draws real history, so the Studio's made-up states do not show in it |
-| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_button_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `list_title_size`, `list_title_weight`, `row_height`. Each sets the [theme variable](theming.md) of the same name |
+| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_button_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `icon_off_opacity`, `list_title_size`, `list_title_weight`, `row_height`, `row_gap`, `row_line_height`, `row_secondary_size`. Each sets the [theme variable](theming.md) of the same name |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; with any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
@@ -283,6 +284,7 @@ One line of a list: icon, title, secondary line and a value. Level: primitive.
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button, except that `state_color` is off unless set to `true` |
 | `title`, `secondary` | [Text lines](#text-lines) |
 | `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type its value in, as on Home Assistant's entities card. It is sent on Enter or when the box loses focus, once it is the right length, matches the entity's pattern, and is within its minimum and maximum; what is wrong is said under the row. A `button` or `input_button` row shows a Press button, as there too, greyed out while unavailable. `false` shows the value instead |
+| `press_confirmation` | Asks before the Press button presses, as Home Assistant asks for an action's `confirmation`: `true`, or `{ text: "Restart the router?" }` |
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
 | `wrap` | Wrap long text instead of cutting it |
 | `sub_buttons` | Sub-buttons at its end |
@@ -459,11 +461,12 @@ elements:                     # placed over it, as on picture-elements
 | `image` | An address, in place of the entity's picture or without an entity |
 | `camera_view` | `auto`, the still image, or `live`, the stream |
 | `aspect_ratio` | Its shape: `16:9`, `16x9`, `1.78` or `50%` |
-| `state_filter` | A CSS filter for each of the entity's states, as on Home Assistant's picture cards: `{ "off": "grayscale(100%)" }`. Drawn by its card, so it needs an `entity` |
+| `state_filter` | A CSS filter for each of the entity's states, as on Home Assistant's picture cards: `{ "off": "grayscale(100%)" }`. It needs an `entity` |
+| `state_filter_entity` | Whose state picks the filter, if not the picture's own: a camera's sleep sensor, say |
 | `button` | A [button](#button) along the bottom, over a gradient, with white text: a title, sub-buttons, `commands`, a slider. `type` can be left out |
 | `progress` | `true`: a media player's progress through what it plays, along the bottom edge |
 | `elements` | Icons, texts, badges and sub-buttons, each with `position: { top, left }`, numbers in percent (as picture-elements) or any CSS length; left out, the middle |
-| `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set |
+| `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set. A more-info action may name another `entity`, such as a camera's full-quality stream where the picture shows a lighter one: `tap_action: { action: more-info, entity: camera.front_door_hd }` |
 | `style` | As for a button |
 
 `std_media_artwork` is a media player made of it: its artwork, what it plays, previous, next and

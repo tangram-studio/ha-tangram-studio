@@ -19,6 +19,8 @@ export interface Command {
   pressed?: (entity: HassEntity) => boolean;
   /** The main one of its set, drawn filled, as Bubble Card's play and pause. */
   main?: boolean;
+  /** Opens a panel on the card instead of calling a service: a media player's volume. */
+  panel?: "volume";
 }
 
 const at = (entity: HassEntity, attribute: string): number | undefined => {
@@ -196,6 +198,14 @@ export const COMMANDS = {
       service: "media_stop",
       feature: 4096,
       idle: (e) => e.state !== "playing" && e.state !== "paused" && e.state !== "buffering",
+    },
+    volume: {
+      icon: "mdi:volume-high",
+      label: "Volume",
+      service: "volume_set",
+      feature: 4,
+      idle: asleep,
+      panel: "volume",
     },
     mute: {
       icon: "mdi:volume-high",

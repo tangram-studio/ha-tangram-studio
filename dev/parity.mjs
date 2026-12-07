@@ -45,6 +45,30 @@ const STATES = {
       color_mode: "brightness",
     },
   },
+  "light.parity_white": {
+    state: "on",
+    attributes: {
+      friendly_name: "Bathroom",
+      brightness: 230,
+      supported_color_modes: ["brightness"],
+      color_mode: "brightness",
+    },
+  },
+  "media_player.parity": {
+    state: "playing",
+    attributes: {
+      friendly_name: "TV",
+      supported_features: 21437,
+      volume_level: 0.4,
+      is_volume_muted: false,
+      media_title: "Film",
+    },
+  },
+  "cover.parity": {
+    state: "closed",
+    attributes: { friendly_name: "Garage window", current_position: 0, supported_features: 15 },
+  },
+  "sensor.parity": { state: "43", attributes: { friendly_name: "CPU", unit_of_measurement: "°C" } },
   "input_select.parity": {
     state: "Cotton",
     attributes: { friendly_name: "Program", options: ["Cotton", "Wool"] },
@@ -68,6 +92,31 @@ const CARDS = {
     sub_buttons: [{ entity: "input_select.parity", menu: {} }],
   },
   light: { entity: "light.parity", slider: { min: 5, step: 5 } },
+  white: { entity: "light.parity_white", slider: {} },
+  offsub: { entity: "switch.parity_off", sub_buttons: [{ entity: "switch.parity_off" }] },
+  media: {
+    entity: "media_player.parity",
+    commands: { buttons: ["power", "previous", "next", "volume", "play_pause"] },
+  },
+  cover: {
+    entity: "cover.parity",
+    slider: {},
+    sub_buttons: [
+      { entity: "switch.parity_on", tint: true, icon: "mdi:window-open", content: "name" },
+    ],
+  },
+  /** Home Assistant's entities card, which Bubble Card's dashboards use for lists. */
+  list: {
+    _tag: "tangram-list",
+    type: "custom:tangram-list",
+    // template-entity-row's lines, as on a real dashboard (both 14px on 22.4px).
+    style: { row_line_height: 22.4, row_secondary_size: 14 },
+    rows: [
+      { entity: "sensor.parity" },
+      { entity: "sensor.parity", secondary: "state" },
+      { entity: "sensor.parity" },
+    ],
+  },
 };
 
 /** What Bubble Card draws, per mode: [what, expected, measure(cards) → value]. */
@@ -114,6 +163,53 @@ const CHECKS = (dark) => [
     (m) => m.light.fill,
     (a, b) => near(a, b, 0.002),
   ],
+  [
+    "brightness-only light: icon",
+    dark ? [225, 225, 210] : [180, 180, 168],
+    (m) => m.white.icon,
+    sameRgb,
+  ],
+  [
+    "brightness-only light: fill",
+    dark ? [189, 189, 176] : [209, 209, 195],
+    (m) => m.white.fill,
+    sameRgb,
+  ],
+  ["sub-buttons: gap between", 8, (m) => m.tinted.pitch, near],
+  ["menu arrow after a sub-button: gap", 8, (m) => m.menu.arrowGap, near],
+  ["off sub-button icon: not faded", 1, (m) => m.offsub.icon, (a, b) => near(a, b, 0.01)],
+  [
+    "tinted sub-button on a closed cover, stepped",
+    dark ? [5, 98, 169] : [81, 191, 255],
+    (m) => m.cover.sub,
+    sameRgb,
+  ],
+  [
+    // Bubble Card's x on its 384px card, counted from the card's right edge: 384 - x.
+    "media: buttons, from the card's right edge",
+    [226, 182, 138, 94, 50],
+    (m) => m.media.at,
+    (a, b) => a.length === b.length && a.every((x, i) => near(x, b[i])),
+  ],
+  [
+    "media: play and pause",
+    [42, 42],
+    (m) => m.media.main,
+    (a, b) => a.every((x, i) => near(x, b[i])),
+  ],
+  ["media: power while on, accent", [255, 152, 0], (m) => m.media.power, sameRgb],
+  ["media: other icons in the text colour", true, (m) => m.media.textIcons, (a, b) => a === b],
+  ["media volume panel: slider height", 42, (m) => m.media.panel?.[0], near],
+  ["media volume panel: slider radius", 28, (m) => m.media.panel?.[1], near],
+  [
+    "media volume panel: mute and close",
+    [42, 42],
+    (m) => m.media.panel?.slice(2),
+    (a, b) => !!a && a.every((x, i) => near(x, b[i])),
+  ],
+  ["list: one-line row", 40, (m) => m.list.rows[0], near],
+  ["list: two-line row (template-entity-row's lines)", 44.78, (m) => m.list.rows[1], near],
+  ["list: gap between rows", 8, (m) => m.list.gap, near],
 ];
 
 const tokens = await login();
@@ -155,8 +251,9 @@ try {
         document.body.append(box);
         const cards = {};
         for (const [name, config] of Object.entries(CARDS)) {
-          const card = document.createElement("tangram-button");
-          card.setConfig(config);
+          const { _tag, ...rest } = config;
+          const card = document.createElement(_tag ?? "tangram-button");
+          card.setConfig(rest);
           card.hass = hass;
           card.style.cssText = "display:block;margin-bottom:8px";
           box.append(card);
@@ -205,6 +302,30 @@ try {
         const cardArrow = one(cards.menu, "div.card ha-icon.arrow");
         const subArrow = deep(one(cards.menu, "tgs-sub-button"), "ha-icon.arrow")[0];
         const clip = /inset\([^)]*?([\d.]+)%/.exec(cs(one(cards.light, ".fill")).clipPath);
+        const subButtons = deep(cards.tinted, "tgs-sub-button");
+        const menuSub = one(cards.menu, "tgs-sub-button");
+        const mediaCard = rect(one(cards.media, "ha-card"));
+        const mediaSubs = deep(cards.media, ".row tgs-sub-button");
+        const mediaButton = (sub) => sub.shadowRoot.querySelector("button");
+        const iconIn = (sub) => deep(sub, "ha-state-icon, ha-icon")[0];
+        // The volume panel: opened by the volume button, measured, then closed.
+        mediaButton(mediaSubs[3]).dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, composed: true, isPrimary: true }),
+        );
+        mediaButton(mediaSubs[3]).dispatchEvent(
+          new PointerEvent("pointerup", { bubbles: true, composed: true, isPrimary: true }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        const track = one(cards.media, ".panel .track");
+        const panel = track
+          ? [
+              rect(track).height,
+              parseFloat(cs(track).borderTopLeftRadius),
+              rect(one(cards.media, ".panel tgs-sub-button")).width,
+              rect(one(cards.media, ".panel .close")).width,
+            ]
+          : undefined;
+        const rows = deep(cards.list, "tgs-row").map((row) => rect(row));
         return {
           plain: {
             card: [
@@ -219,7 +340,10 @@ try {
             icon: Number(cs(iconOf(cards.plain)).opacity) * Number(cs(plainIcon).opacity),
             iconIsText: rgb(cs(plainIcon).color).every((c, i) => Math.abs(c - text[i]) <= 1),
           },
-          tinted: { subs },
+          tinted: {
+            subs,
+            pitch: rect(subButtons[1]).left - rect(subButtons[0]).right,
+          },
           gone: {
             opacity: Number(cs(one(cards.gone, "ha-card")).opacity),
             icon:
@@ -227,6 +351,7 @@ try {
               Number(cs(one(cards.gone, "ha-state-icon")).opacity),
           },
           menu: {
+            arrowGap: rect(cardArrow).left - rect(menuSub).right,
             cardArrow: [
               rect(cardArrow).width,
               parseFloat(cs(cardArrow).borderTopLeftRadius),
@@ -241,6 +366,34 @@ try {
             ],
           },
           light: { fill: clip ? 1 - Number(clip[1]) / 100 : NaN },
+          white: {
+            icon: rgb(cs(one(cards.white, "ha-state-icon")).color),
+            fill: rgb(cs(one(cards.white, ".fill")).backgroundColor),
+          },
+          offsub: {
+            icon: (() => {
+              const sub = one(cards.offsub, "tgs-sub-button");
+              return Number(cs(one(sub, "tgs-icon")).opacity) * Number(cs(iconIn(sub)).opacity);
+            })(),
+          },
+          cover: {
+            sub: rgb(cs(mediaButton(one(cards.cover, "tgs-sub-button"))).backgroundColor),
+          },
+          media: {
+            at: mediaSubs.map((sub) => Math.round(mediaCard.right - rect(sub).left)),
+            main: [rect(mediaSubs[4]).width, rect(mediaSubs[4]).height],
+            power: rgb(cs(iconIn(mediaSubs[0])).color),
+            textIcons: mediaSubs
+              .slice(1, 4)
+              .every((sub) =>
+                rgb(cs(iconIn(sub)).color).every((c, i) => Math.abs(c - text[i]) <= 1),
+              ),
+            panel,
+          },
+          list: {
+            rows: rows.map((r) => r.height),
+            gap: rows.length > 1 ? rows[1].top - rows[0].bottom : NaN,
+          },
         };
       },
       { THEME, STATES, CARDS },

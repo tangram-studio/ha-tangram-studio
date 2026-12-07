@@ -1,4 +1,4 @@
-# A media player: what it plays, swipe for the volume, and buttons for power, previous, next, and play or pause, in Bubble Card's order.
+# A media player: what it plays, swipe for the volume, and buttons for power, previous, next, the volume, and play or pause, in Bubble Card's order.
 tangram: std_media
 level: card
 params:
@@ -15,7 +15,7 @@ render:
       set: { subtitle: state }
   picture: true
   slider: { activation: swipe, show_value: always }
-  commands: { buttons: [power, previous, next, play_pause] }
+  commands: { buttons: [power, previous, next, volume, play_pause] }
   tap_action: { action: more-info }
 variants:
   Playing:

@@ -96,7 +96,7 @@ the global tangram theme.
 | `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px | |
 | `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour | yes |
 | `--tangram-icon-off-color` | The icon of an entity that is off, unavailable or missing, unless a `color` is given, as Bubble Card's. Not on list rows, which keep Home Assistant's icon colour | the text colour | |
-| `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too | 0.6 | |
+| `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; as `style.icon_off_opacity` in %, 100 for no fade | 0.6 | yes |
 | `--tangram-light-icon-factor` | A light's colour, as icon and tint: its `rgb_color` times this | 0.8, in dark mode 1 | |
 
 A light that is on is drawn in its own colour, shaded as Bubble Card shades it: each channel of its
@@ -131,12 +131,17 @@ colour as the light reports it.
 | `--tangram-sub-button-icon-size` | Their icon size | 18px | |
 | `--tangram-sub-button-text-size` | Their text size | 13px | yes |
 | `--tangram-sub-button-tinted-icon-color` | A tinted sub-button's icon colour, apart from the button's (`--tangram-tinted-icon-color`) | the icon's own colour | yes |
+| `--tangram-sub-button-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px | |
+| `--tangram-sub-button-icon-off-opacity` | How far a sub-button's icon fades when off; Bubble Card fades only the card's own | 1 | |
 | `--tangram-sub-button-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px | |
 | `--tangram-arrow-size` | A menu's arrow, `mdi:chevron-down` | 24px | |
 | `--tangram-arrow-background` | The circle behind a button's menu arrow; a sub-button's arrow has none, as on Bubble Card | `--tangram-icon-background` | |
 | `--tangram-main-command-background` | The main command button, a media player's play and pause: round, 42px, filled, as on Bubble Card | `--tangram-tint-color`, then `--primary-color` | |
 | `--tangram-main-command-color` | Its icon | `--primary-background-color` | |
-| `--tangram-media-command-background` | A media player's other command buttons, drawn with a 20px icon in the text colour (power in the player's state colour), as on Bubble Card | `transparent` | |
+| `--tangram-media-command-background` | A media player's other command buttons, drawn with a 20px icon in the text colour, as on Bubble Card | `transparent` | |
+| `--tangram-media-power-on-color` | A media player's power icon while it is not off, as on Bubble Card | `--accent-color` (Home Assistant's orange) | |
+| `--tangram-volume-background` | The slider in a media player's volume panel (the `volume` command) | `--card-background-color` | |
+| `--tangram-volume-radius` | Its corners | 28px | |
 
 A sub-button's own `width` and `height` options win over these.
 
@@ -167,7 +172,10 @@ stands apart from the card, as on Bubble Card.
 
 | Variable | Changes | Default | Style |
 |---|---|---|---|
-| `--tangram-row-height` | Lowest height of a row | 44px | yes |
+| `--tangram-row-height` | Lowest height of a row, padding included; taller when its text needs it | 40px, as Home Assistant's entities card | yes |
+| `--tangram-row-gap` | Space between a list's rows | 8px, as Home Assistant's entities card | yes |
+| `--tangram-row-line-height` | A row's lines of text; `22.4px` with a 14px second line draws template-entity-row's 45px two-line rows | `normal`, as Home Assistant's rows | yes |
+| `--tangram-row-secondary-size` | A row's second line | `--tangram-subtitle-size`, then 12px | yes |
 | `--tangram-input-background` | A row's box for typing a value | `--tangram-surface-color` | |
 | `--tangram-input-border-color` | Its border | `--divider-color` | |
 | `--tangram-input-radius` | Its corners | 10px | |

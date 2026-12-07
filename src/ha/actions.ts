@@ -25,6 +25,13 @@ export function runAction(element: HTMLElement, host: ActionHost, gesture: Gestu
     );
     return;
   }
+  // A command's panel, such as a media player's volume, opened by the card it is on.
+  if (action?.action === "tangram-panel") {
+    element.dispatchEvent(
+      new CustomEvent("tgs-panel", { bubbles: true, composed: true, detail: action.panel }),
+    );
+    return;
+  }
   // An action may name another entity to act on; Home Assistant itself allows that for more-info only.
   const entity = typeof action?.entity === "string" ? action.entity : host.entity;
   fireAction(element, { ...host, entity }, gesture);

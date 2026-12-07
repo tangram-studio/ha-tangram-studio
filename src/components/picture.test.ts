@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PictureConfig } from "../schema/components";
-import { aspectOf, pictureCard } from "./picture";
+import { aspectOf, pictureCard, pictureFilter } from "./picture";
+import type { Hass } from "../ha/types";
 
 const picture = (extra: Partial<PictureConfig>): PictureConfig => ({ type: "picture", ...extra });
 
@@ -35,6 +36,19 @@ describe("the card that draws a picture", () => {
         }),
       ),
     ).toMatchObject({ aspect_ratio: "4:3", state_filter: { off: "grayscale(100%)" } });
+  });
+  it("filters by another entity's state itself", () => {
+    const config = picture({
+      entity: "camera.frame",
+      state_filter: { on: "grayscale(100%)" },
+      state_filter_entity: "binary_sensor.sleep",
+    });
+    expect(pictureCard(config)).not.toHaveProperty("state_filter");
+    const hass = (state: string) =>
+      ({ states: { "binary_sensor.sleep": { state } } }) as unknown as Hass;
+    expect(pictureFilter(config, hass("on"))).toBe("grayscale(100%)");
+    expect(pictureFilter(config, hass("off"))).toBeUndefined();
+    expect(pictureFilter(picture({ state_filter: { on: "x" } }), hass("on"))).toBeUndefined();
   });
   it("is none without an entity: the address is drawn as an image of this library's", () => {
     expect(pictureCard(picture({ image: "/local/a.png" }))).toBeUndefined();

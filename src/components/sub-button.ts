@@ -154,7 +154,10 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     const card = this.getRootNode() as ShadowRoot | Document;
     const slider = card.querySelector?.("tgs-slider")?.shadowRoot?.querySelector(".fill");
     const fill = slider ?? card.querySelector?.(".tint");
-    const against = fill ? rgbOf(getComputedStyle(fill).backgroundColor) : undefined;
+    // An empty fill (a closed cover) shows no colour of its own; Bubble Card's keeps the accent
+    // there, so a tinted sub-button is compared with its tint, as on an open one.
+    const empty = !!slider && /inset\([^)]*100(\.0+)?%/.test(getComputedStyle(slider).clipPath);
+    const against = empty ? own : fill ? rgbOf(getComputedStyle(fill).backgroundColor) : undefined;
     if (!own || !against || !tooClose(own, against)) return undefined;
     const text = rgbOf(getComputedStyle(this).getPropertyValue("--primary-text-color"));
     return stepped(own, !!text && isLight(text));
@@ -217,9 +220,10 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
             ? html`<tgs-icon
                 style=${
                   // Left unset, the icon keeps its own colour (an unset variable falls back).
-                  tinted
-                    ? "--tgs-tinted-icon: var(--tangram-sub-button-tinted-icon-color)"
-                    : nothing
+                  // Off, not faded: Bubble Card fades only the card's own icon.
+                  `--tangram-icon-off-opacity: var(--tangram-sub-button-icon-off-opacity, 1);${
+                    tinted ? "--tgs-tinted-icon: var(--tangram-sub-button-tinted-icon-color)" : ""
+                  }`
                 }
                 .hass=${hass}
                 .config=${{

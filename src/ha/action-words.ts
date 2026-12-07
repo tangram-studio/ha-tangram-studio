@@ -36,6 +36,8 @@ export function actionWords(action: Action): string {
       return "Options";
     case "popup":
       return "Open pop-up";
+    case "tangram-panel":
+      return target("panel") === "volume" ? "Set the volume" : "Open";
     default:
       return "Custom action";
   }

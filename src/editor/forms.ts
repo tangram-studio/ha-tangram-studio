@@ -64,6 +64,9 @@ export const STYLE_FORM: Field[] = [
     px("heading_size", 64),
     px("heading_padding", 64),
     px("row_height", 200),
+    px("row_gap", 40),
+    px("row_line_height", 60),
+    px("row_secondary_size", 40),
     px("sub_button_text_size", 48),
     weight("title_weight"),
     weight("subtitle_weight"),
@@ -84,6 +87,10 @@ export const STYLE_FORM: Field[] = [
   },
   {
     name: "slider_opacity",
+    selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
+  },
+  {
+    name: "icon_off_opacity",
     selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
   },
 ];

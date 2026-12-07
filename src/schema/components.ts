@@ -396,6 +396,8 @@ export const styleSchema = z.strictObject({
   icon_background: z.string().optional(),
   slider_color: z.string().optional(),
   slider_opacity: z.number().min(0).max(100).optional(),
+  /** How far the card's own icon fades when off, in %: 100 for not at all. */
+  icon_off_opacity: z.number().min(0).max(100).optional(),
   title_weight: z.number().int().min(100).max(900).optional(),
   tint_color: z.string().optional(),
   tinted_icon_color: z.string().optional(),
@@ -410,6 +412,9 @@ export const styleSchema = z.strictObject({
     .union([pixels, z.string().regex(/^\s*\d+(\.\d+)?(px)?(\s+\d+(\.\d+)?(px)?){0,3}\s*$/)])
     .optional(),
   row_height: pixels.optional(),
+  row_gap: pixels.optional(),
+  row_line_height: pixels.optional(),
+  row_secondary_size: pixels.optional(),
   sub_button_background: z.string().optional(),
   sub_button_text_size: pixels.optional(),
 });
@@ -495,6 +500,10 @@ const rowObject = z.strictObject({
   value_color: z.string().optional(),
   /** `false`: an `input_text`, `text`, or box-mode number shows its value, not a box to type in. */
   input: z.boolean().optional(),
+  /** Asks before the Press button presses: `true`, or `{ text }`, as an action's `confirmation`. */
+  press_confirmation: z
+    .union([z.boolean(), z.looseObject({ text: z.string().optional() })])
+    .optional(),
   /** Wrap long text instead of cutting it. */
   wrap: z.boolean().optional(),
   sub_buttons: z.array(nestedSubButton).optional(),
@@ -587,6 +596,8 @@ export const pictureSchema = z.strictObject({
    * `{ off: "grayscale(100%)" }`.
    */
   state_filter: z.record(z.string(), z.string()).optional(),
+  /** Whose state picks the `state_filter`: another entity's, such as a camera's sleep sensor. */
+  state_filter_entity: entityId.optional(),
   /** A button along its bottom, over the picture: a title, sub-buttons, commands, a slider. */
   button: nestedButton.optional(),
   /** A media player's progress through what it plays, along the bottom edge. */

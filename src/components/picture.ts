@@ -40,7 +40,10 @@ export function pictureCard(config: PictureConfig): Record<string, unknown> | un
       : !config.entity.startsWith("camera.") && { show_entity_picture: true }),
     ...(config.camera_view && { camera_view: config.camera_view }),
     ...(config.aspect_ratio && { aspect_ratio: config.aspect_ratio }),
-    ...(config.state_filter && { state_filter: config.state_filter }),
+    // By another entity's state, the filter is ours (`pictureFilter`); Home Assistant's card
+    // filters by its own entity only.
+    ...(config.state_filter &&
+      !config.state_filter_entity && { state_filter: config.state_filter }),
     show_name: false,
     show_state: false,
     // Presses are ours, on the layer above.
@@ -48,6 +51,14 @@ export function pictureCard(config: PictureConfig): Record<string, unknown> | un
     hold_action: { action: "none" },
     double_tap_action: { action: "none" },
   };
+}
+
+/** The CSS filter for `state_filter` by `state_filter_entity`'s state, if any. */
+export function pictureFilter(config: PictureConfig, hass: Hass): string | undefined {
+  const { state_filter, state_filter_entity } = config;
+  if (!state_filter || !state_filter_entity) return undefined;
+  const state = hass.states[state_filter_entity]?.state;
+  return state === undefined ? undefined : state_filter[state];
 }
 
 /** A media player's progress, moving on each second while it plays. */
@@ -164,13 +175,18 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
     const usable = Object.values(withDefaults(now)).some(
       (a) => typeof a === "object" && doesSomething(a),
     );
+    const filter = pictureFilter(now as PictureConfig, hass);
     const picture = card
-      ? html`<tgs-ha-card .hass=${hass} .config=${{ card }}></tgs-ha-card>`
+      ? html`<tgs-ha-card
+          style=${styleMap({ filter })}
+          .hass=${hass}
+          .config=${{ card }}
+        ></tgs-ha-card>`
       : now.image
         ? html`<img
             src=${now.image}
             alt=""
-            style=${styleMap({ aspectRatio: aspect ?? "16 / 9" })}
+            style=${styleMap({ aspectRatio: aspect ?? "16 / 9", filter })}
           />`
         : nothing;
     return html`<div class="picture">

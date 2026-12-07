@@ -100,9 +100,12 @@ describe("commandButtons", () => {
     expect(buttons.map((b) => COMMAND_LOOKS.get(b))).toEqual(["plain", "plain", "main"]);
     const [power, previous, main] = buttons;
     expect(power!.background).toContain("transparent");
-    expect(power!.state_color).toBeUndefined();
+    expect(power!.color).toContain("--accent-color");
     expect(previous).toMatchObject({ state_color: false, color: "currentColor" });
     expect(main).toMatchObject({ width: 42, height: 42, state_color: false });
+    const off = entity("media_player.m", "off", { supported_features: 256 });
+    const [powerOff] = commandButtons({ entity: "media_player.m", commands: {} }, off);
+    expect(powerOff!.color).toBe("currentColor");
   });
 });
 

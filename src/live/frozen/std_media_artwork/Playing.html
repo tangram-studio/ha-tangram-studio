@@ -66,7 +66,7 @@ img { display: block; width: 100%; height: 100%; object-fit: cover; }
           linear-gradient(to bottom, transparent, rgb(0 0 0 / 60%))
         ); --primary-text-color: var(--tangram-picture-text-color, #fff); --secondary-text-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%)); --tangram-subtitle-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%)); --tangram-title-color: var(--tangram-picture-text-color, #fff); color: var(--tangram-picture-text-color, #fff); }
 .problems { padding: 4px 8px; font-size: 12px; color: var(--tgs-error-text); }</style><div class="picture">
-        <frozen-tgs-ha-card><frozen-hui-picture-entity-card><template shadowrootmode="open"><style>frozen-ha-card { box-sizing: border-box; height: 100%; min-height: 75px; position: relative; overflow: hidden; }
+        <frozen-tgs-ha-card style=""><frozen-hui-picture-entity-card><template shadowrootmode="open"><style>frozen-ha-card { box-sizing: border-box; height: 100%; min-height: 75px; position: relative; overflow: hidden; }
 .image-container { height: 100%; }
 .image-container.clickable { cursor: pointer; }
 frozen-hui-image { pointer-events: none; height: 100%; }
@@ -142,6 +142,9 @@ ha-camera-placeholder { background-color: var(--ha-color-fill-neutral-normal-res
           --tangram-arrow-background,
           var(--tangram-icon-background, var(--tgs-surface))
         ); --mdc-icon-size: var(--tangram-arrow-size, 24px); }
+.subs + .arrow { margin-inline-start: calc(
+          var(--tangram-sub-button-gap, 8px) - var(--tangram-content-gap, 10px)
+        ); }
 .row > tgs-stepper, .center > tgs-stepper { flex: 0 0 auto; pointer-events: auto; }
 .center { position: relative; display: flex; justify-content: center; pointer-events: none; }
 .problems { position: relative; font-size: 12px; color: var(--tgs-error-text); overflow-wrap: anywhere; }
@@ -160,8 +163,17 @@ ha-camera-placeholder { background-color: var(--ha-color-fill-neutral-normal-res
 .subtitle { font-size: var(--tangram-subtitle-size, 12px); font-weight: var(--tangram-subtitle-weight, normal); color: var(--tangram-subtitle-color, var(--secondary-text-color)); }
 frozen-tgs-sub-button.main { --tangram-sub-button-radius: 50%; --tangram-sub-button-icon-size: 20px; margin-block: -3px; }
 frozen-tgs-sub-button.plain { --tangram-sub-button-icon-size: 20px; }
-.subs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0px; }
+.panel { position: absolute; inset: 0px; z-index: 2; display: flex; align-items: center; gap: var(--tangram-sub-button-gap, 8px); padding: 0 var(--tangram-padding, 8px); background: var(
+          --tangram-background,
+          var(--ha-card-background, var(--card-background-color))
+        ); border-radius: inherit; }
+.panel frozen-tgs-sub-button { --tangram-sub-button-radius: 50%; }
+.panel .track { position: relative; flex: 1 1 0%; height: 42px; border-radius: var(--tangram-volume-radius, 28px); overflow: hidden; background: var(--tangram-volume-background, var(--card-background-color)); }
+.panel .track tgs-slider { position: absolute; inset: 0px; }
+.panel .close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 42px; height: 42px; padding: 0px; border: 0px; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; --mdc-icon-size: 20px; }
+.subs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--tangram-sub-button-gap, 8px); min-width: 0px; }
 .row .subs { flex: 0 1 auto; max-width: 60%; }
+.row .subs.fixed { flex: 0 0 auto; max-width: 65%; }
 .subs.rows { display: grid; grid-template-rows: repeat(var(--tgs-sub-rows), auto); grid-auto-flow: column; align-items: center; }
 .subs > * { pointer-events: auto; }
 .vertical .bottom { justify-content: center; }
@@ -222,7 +234,7 @@ tgs-features.inline { flex: 1 1 0px; max-width: 50%; }</style><div class="card h
         
         
         
-        <div class="subs  " style="">
+        <div class="subs   fixed" style="">
       <frozen-tgs-sub-button class=" plain"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
@@ -247,7 +259,7 @@ frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arro
 button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
 .problem { color: var(--error-color); }
 .off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="background:var(--tangram-media-command-background, transparent);" aria-labelledby="name" title="Previous">
-        <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+        <frozen-tgs-icon style="--tangram-icon-off-opacity: var(--tangram-sub-button-icon-off-opacity, 1);"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
     ); --tgs-error-text: var(
@@ -314,7 +326,7 @@ frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arro
 button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
 .problem { color: var(--error-color); }
 .off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="background:var(--tangram-media-command-background, transparent);" aria-labelledby="name" title="Next">
-        <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+        <frozen-tgs-icon style="--tangram-icon-off-opacity: var(--tangram-sub-button-icon-off-opacity, 1);"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
     ); --tgs-error-text: var(
@@ -381,7 +393,7 @@ frozen-ha-icon.arrow { display: inline-flex; --mdc-icon-size: var(--tangram-arro
 button.top frozen-ha-icon.arrow, button.bottom frozen-ha-icon.arrow { height: auto; margin-inline-end: 0px; }
 .problem { color: var(--error-color); }
 .off { opacity: var(--tgs-off-opacity); }</style><button aria-describedby="actions" class="    " style="background:var(--tangram-main-command-background, var(--tangram-tint-color, var(--primary-color)));" aria-labelledby="name" title="Play or pause">
-        <frozen-tgs-icon><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+        <frozen-tgs-icon style="--tangram-icon-off-opacity: var(--tangram-sub-button-icon-off-opacity, 1);"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)
     ); --tgs-error-text: var(
@@ -429,6 +441,7 @@ path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: v
         
         
       </div>
+      
       
       
       

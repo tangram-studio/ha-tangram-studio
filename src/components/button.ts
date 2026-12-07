@@ -1,4 +1,4 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { availability, isActive, stateColor } from "../ha/types";
 import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
@@ -183,6 +183,12 @@ export class TangramButton extends Part<ButtonConfig> {
         );
         --mdc-icon-size: var(--tangram-arrow-size, 24px);
       }
+      /* After sub-buttons, as far from them as they are from each other, as on Bubble Card. */
+      .subs + .arrow {
+        margin-inline-start: calc(
+          var(--tangram-sub-button-gap, 8px) - var(--tangram-content-gap, 10px)
+        );
+      }
       .row > tgs-stepper,
       .center > tgs-stepper {
         flex: none;
@@ -274,16 +280,69 @@ export class TangramButton extends Part<ButtonConfig> {
       tgs-sub-button.plain {
         --tangram-sub-button-icon-size: 20px;
       }
+      /* Bubble Card's volume panel, over the card's row: mute, the slider (42px, radius 28) and
+         close, each 42px. */
+      .panel {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: var(--tangram-sub-button-gap, 8px);
+        padding: 0 var(--tangram-padding, 8px);
+        background: var(
+          --tangram-background,
+          var(--ha-card-background, var(--card-background-color))
+        );
+        border-radius: inherit;
+      }
+      .panel tgs-sub-button {
+        --tangram-sub-button-radius: 50%;
+      }
+      .panel .track {
+        position: relative;
+        flex: 1;
+        height: 42px;
+        border-radius: var(--tangram-volume-radius, 28px);
+        overflow: hidden;
+        background: var(--tangram-volume-background, var(--card-background-color));
+      }
+      .panel .track tgs-slider {
+        position: absolute;
+        inset: 0;
+      }
+      .panel .close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        --mdc-icon-size: 20px;
+      }
       .subs {
         display: flex;
         flex-wrap: wrap;
         justify-content: flex-end;
-        gap: 6px;
+        /* 8px, as Bubble Card's: 44px from one sub-button to the next. */
+        gap: var(--tangram-sub-button-gap, 8px);
         min-width: 0;
       }
       .row .subs {
         flex: 0 1 auto;
         max-width: 60%;
+      }
+      /* Buttons only: the text gives way first, as on Bubble Card, and past 65% of the row they
+         wrap (five media buttons, 218px, fit from a 336px row). Sliders share 60% of it. */
+      .row .subs.fixed {
+        flex: 0 0 auto;
+        max-width: 65%;
       }
       .subs.rows {
         display: grid;
@@ -317,13 +376,27 @@ export class TangramButton extends Part<ButtonConfig> {
   private readonly gestures = new Gestures(this, () => this.now);
   private readonly iconGestures = new Gestures(this, () => this.iconHost());
 
-  static override properties = { ...Part.properties, sliderValue: { state: true } };
+  static override properties = {
+    ...Part.properties,
+    sliderValue: { state: true },
+    panel: { state: true },
+  };
   /** What the slider says it is at, while that is to be shown. */
   declare sliderValue: string;
+  /** The command panel open over the card, if any: a media player's volume. */
+  declare panel: string | undefined;
 
   constructor() {
     super();
     this.sliderValue = "";
+    this.panel = undefined;
+    this.addEventListener("tgs-panel", (event) => {
+      event.stopPropagation();
+      this.panel = (event as CustomEvent<string>).detail;
+      void this.updateComplete.then(() =>
+        this.renderRoot.querySelector<HTMLElement>(".panel tgs-slider")?.focus(),
+      );
+    });
     this.addEventListener("tgs-menu", () => {
       this.renderRoot
         .querySelector<TangramMenu>("tgs-menu")
@@ -496,6 +569,60 @@ export class TangramButton extends Part<ButtonConfig> {
           : nothing
       }
       ${this.problems.length ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>` : nothing}
+      ${this.panel === "volume" ? this.volumePanel() : nothing}
+    </div>`;
+  }
+
+  /** The volume slider, while the player has a volume to set. */
+  private volumeSlider() {
+    const entity = this.now?.entity;
+    const stateObj = entity ? this.hass?.states[entity] : undefined;
+    if (!stateObj || stateObj.state === "off" || stateObj.state === "unavailable") return undefined;
+    const slider = sliderFor({ entity, slider: { activation: "tap" } });
+    return slider && canSlide(this.hass, slider) ? slider : undefined;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    // The player went off or away: the panel closes, as on Bubble Card.
+    if (this.panel === "volume" && !this.volumeSlider()) this.panel = undefined;
+  }
+
+  /**
+   * Bubble Card's volume panel over the card's row: mute, a slider for the volume, and close.
+   * Escape closes it too, and so does the player going off.
+   */
+  private volumePanel() {
+    const { hass, now: config } = this;
+    const stateObj = config.entity ? hass.states[config.entity] : undefined;
+    const slider = this.volumeSlider();
+    if (!stateObj || !slider) return nothing;
+    const mute = commandButtons(
+      { entity: config.entity, commands: { buttons: ["mute"] } },
+      stateObj,
+    ).map((made) => ({ ...made, width: 42, height: 42 }));
+    const close = () => {
+      this.panel = undefined;
+      void this.updateComplete.then(() =>
+        this.renderRoot.querySelector<HTMLElement>(".row tgs-sub-button")?.focus(),
+      );
+    };
+    return html`<div
+      class="panel"
+      role="group"
+      aria-label="Volume"
+      @keydown=${(event: KeyboardEvent) => {
+        if (event.key === "Escape") close();
+      }}
+    >
+      ${mute.map(
+        (item) =>
+          html`<tgs-sub-button class="plain" .hass=${hass} .config=${item}></tgs-sub-button>`,
+      )}
+      <div class="track"><tgs-slider .hass=${hass} .config=${slider}></tgs-slider></div>
+      <button class="close" aria-label="Close" @click=${close}>
+        <ha-icon icon="mdi:close"></ha-icon>
+      </button>
     </div>`;
   }
 
@@ -605,7 +732,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const shown = offline ? list?.filter((item) => !item.hide_with_parent) : list;
     if (!shown?.length) return nothing;
     return html`<div
-      class="subs ${extra} ${rows > 1 ? "rows" : ""}"
+      class="subs ${extra} ${rows > 1 ? "rows" : ""} ${shown.some((item) => sliderFor(item)) ? "" : "fixed"}"
       style=${styleMap({ "--tgs-sub-rows": rows > 1 ? String(rows) : undefined })}
     >
       ${shown.map(

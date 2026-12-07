@@ -131,6 +131,8 @@ export function stateColor(entity: HassEntity | undefined, part: "icon" | "fill"
     return lightShade(rgb.map(Number), part);
   }
   const domain = domainOf(entity.entity_id);
+  // A light with no colour (brightness only) is drawn as a white one, as Bubble Card draws it.
+  if (active && domain === "light") return lightShade([255, 255, 255], part);
   let state = slug(entity.state);
   const action = entity.attributes.hvac_action;
   if (domain === "climate" && typeof action === "string") {

@@ -1,4 +1,5 @@
 import { css, html, nothing } from "lit";
+import { fireAction } from "../ha/adapters/actions";
 import { doesSomething, withDefaults } from "../ha/actions";
 import { describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
@@ -29,9 +30,11 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         display: flex;
         align-items: center;
         gap: 12px;
-        min-height: var(--tangram-row-height, 44px);
+        /* As Home Assistant's entities card: 40px for one line, taller as the text needs. */
+        box-sizing: border-box;
+        min-height: var(--tangram-row-height, 40px);
         min-width: 0;
-        padding: 2px 8px;
+        padding: 0 8px;
         border-radius: 10px;
       }
       .surface {
@@ -58,13 +61,17 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         flex: 1 1 0;
         min-width: 0;
       }
+      /* Home Assistant's rows by default; template-entity-row's are 14px on 22.4px lines. */
+      .text {
+        line-height: var(--tangram-row-line-height, normal);
+      }
       .title {
         font-size: var(--tangram-title-size, 14px);
         font-weight: var(--tangram-title-weight, normal);
         color: var(--tangram-title-color, inherit);
       }
       .secondary {
-        font-size: var(--tangram-subtitle-size, 12px);
+        font-size: var(--tangram-row-secondary-size, var(--tangram-subtitle-size, 12px));
         font-weight: var(--tangram-subtitle-weight, normal);
         color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
@@ -222,8 +229,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
               ? html`<button
                   class="press"
                   ?disabled=${stateObj?.state === "unavailable"}
-                  @click=${() =>
-                    this.hass.callService(press.domain, press.service, press.data).catch(() => {})}
+                  @click=${() => this.press(press)}
                 >
                   Press
                 </button>`
@@ -257,6 +263,31 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
   }
 
   /** The box for typing a value; sent on Enter, or when it loses focus, once it is right. */
+  /**
+   * Presses the entity. With `press_confirmation`, through Home Assistant's own action, which asks
+   * first, as its cards do for an action's `confirmation`.
+   */
+  private press(call: NonNullable<ReturnType<typeof pressCall>>) {
+    const confirmation = this.now.press_confirmation;
+    if (!confirmation) {
+      this.hass.callService(call.domain, call.service, call.data).catch(() => {});
+      return;
+    }
+    fireAction(
+      this,
+      {
+        entity: this.now.entity,
+        tap_action: {
+          action: "perform-action",
+          perform_action: `${call.domain}.${call.service}`,
+          target: { entity_id: call.data.entity_id },
+          confirmation,
+        },
+      },
+      "tap",
+    );
+  }
+
   private box(spec: InputSpec, current: string) {
     const name = entityName(this.hass, this.now.entity, this.now.name) || "Value";
     const send = (event: Event) => {
@@ -304,6 +335,13 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
       }
       .list {
         padding: var(--tangram-padding, 8px);
+      }
+      /* As Home Assistant's entities card: 8px between rows, the graph right after the last. */
+      tgs-row + tgs-row {
+        margin-top: var(--tangram-row-gap, 8px);
+      }
+      .list > tgs-graph {
+        margin-top: 0;
       }
       .head {
         display: flex;

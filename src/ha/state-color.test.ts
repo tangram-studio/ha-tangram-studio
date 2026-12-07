@@ -51,6 +51,9 @@ describe("stateColor", () => {
     expect(stateColor(entity("light.l", "on", { rgb_color: [250, 240, 230] }))).toContain(
       "rgb(225,225,210)",
     );
+    // Brightness only, no colour: as a white light, as Bubble Card.
+    expect(stateColor(entity("light.l", "on", { brightness: 230 }))).toContain("rgb(225,225,210)");
+    expect(stateColor(entity("light.l", "off"))).not.toContain("rgb(225,225,210)");
     expect(names(stateColor(entity("light.l", "unavailable")))[0]).toBe("--state-inactive-color");
   });
 });

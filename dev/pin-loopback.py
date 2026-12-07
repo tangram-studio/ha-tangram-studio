@@ -35,7 +35,8 @@ def main(config_dir: str) -> None:
     path = Path(config_dir, ".storage", "http")
     if path.exists():
         doc = json.loads(path.read_text())
-        if (doc.get("version"), doc.get("minor_version")) != (3, 1):
+        # 3.2 (HA 2026.12) only added ssl_peer_certificate_remote, which does not bear on binding.
+        if (doc.get("version"), doc.get("minor_version")) not in ((3, 1), (3, 2)):
             sys.exit(f"{path}: unexpected HTTP store version; check pin-loopback.py against HA")
     else:
         doc = {"version": 3, "minor_version": 1, "key": "http", "data": {"stable": {}}}
