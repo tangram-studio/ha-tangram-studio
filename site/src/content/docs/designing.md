@@ -53,7 +53,7 @@ values:
 
 **A colour override on every sub-button.** Twenty-seven sub-buttons each had
 `color: var(--primary-text-color)`, so they would match Bubble Card. Instead, use one theme
-variable, `sub-button-icon-color: var(--primary-text-color)`, or the shipped `bubble` theme, which
+variable, `sub-icon-color: var(--primary-text-color)`, or the shipped `bubble` theme, which
 sets it.
 
 **Two tangrams that differ by one key.** A `switch` and a `socket` tangram were the same apart from

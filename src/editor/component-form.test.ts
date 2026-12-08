@@ -92,7 +92,7 @@ test("a block is turned on, off and kept", () => {
 const ELSEWHERE = new Set([
   "type",
   "sub_buttons",
-  "bottom_sub_buttons",
+  "bottom",
   "rows",
   "parts",
   "badges",
@@ -146,7 +146,7 @@ const shapeOf = (type: string): Record<string, unknown> => {
 };
 const PART_LISTS = [
   "sub_buttons",
-  "bottom_sub_buttons",
+  "bottom",
   "rows",
   "parts",
   "badges",

@@ -102,6 +102,8 @@ const iconFields = {
    * Assistant's `state_color`. On by default, except on a list's rows.
    */
   state_color: z.boolean().optional(),
+  /** `false`: a light that is on takes any entity's colour while on, not its own. */
+  light_color: z.boolean().optional(),
 };
 
 /** A small mark on the icon's corner: an icon, a few characters, or both. */
@@ -367,9 +369,9 @@ const subButtonObject = z.strictObject({
   background: z.string().optional(),
   show_background: z.boolean().optional(),
   /** Inside a button: hide while the button's entity is unavailable or missing. */
-  hide_with_parent: z.boolean().optional(),
+  with_parent: z.boolean().optional(),
   /** Where the icon goes beside the text. */
-  content_layout: z.enum(SUB_BUTTON_LAYOUTS).optional(),
+  layout: z.enum(SUB_BUTTON_LAYOUTS).optional(),
   /** Take the room left in its row, shared with others that do. */
   fill_width: z.boolean().optional(),
   width: z.number().positive().optional(),
@@ -401,7 +403,7 @@ export const styleSchema = z.strictObject({
   icon_radius: pixels.optional(),
   title_size: pixels.optional(),
   subtitle_size: pixels.optional(),
-  sub_button_radius: pixels.optional(),
+  sub_radius: pixels.optional(),
   tint_opacity: z.number().min(0).max(100).optional(),
   icon_background: z.string().optional(),
   slider_color: z.string().optional(),
@@ -411,7 +413,7 @@ export const styleSchema = z.strictObject({
   title_weight: z.number().int().min(100).max(900).optional(),
   tint_color: z.string().optional(),
   tinted_icon_color: z.string().optional(),
-  sub_button_tinted_icon_color: z.string().optional(),
+  sub_tinted_icon_color: z.string().optional(),
   subtitle_weight: z.number().int().min(100).max(900).optional(),
   title_style: z.enum(["normal", "italic"]).optional(),
   subtitle_style: z.enum(["normal", "italic"]).optional(),
@@ -425,8 +427,8 @@ export const styleSchema = z.strictObject({
   row_subtitle_size: pixels.optional(),
   bullet_size: pixels.optional(),
   bullet_color: z.string().optional(),
-  sub_button_background: z.string().optional(),
-  sub_button_text_size: pixels.optional(),
+  sub_background: z.string().optional(),
+  sub_text_size: pixels.optional(),
 });
 
 const buttonObject = z.strictObject({
@@ -439,6 +441,7 @@ const buttonObject = z.strictObject({
   color: z.string().optional(),
   picture: z.boolean().optional(),
   state_color: z.boolean().optional(),
+  light_color: z.boolean().optional(),
   show_icon: z.boolean().optional(),
   icon_animation: animation,
   icon_badge: iconBadge,
@@ -464,14 +467,14 @@ const buttonObject = z.strictObject({
   /** Colour the whole body while the entity is on. */
   tint: z.boolean().optional(),
   /** The entity's picture, such as a media player's artwork, blurred behind the card. */
-  artwork_background: z.boolean().optional(),
+  artwork: z.boolean().optional(),
   sub_buttons: z.array(nestedSubButton).optional(),
   /** Lay the sub-buttons beside the text in this many rows, filled column by column. */
-  sub_button_rows: z.number().int().min(1).max(3).optional(),
+  sub_rows: z.number().int().min(1).max(3).optional(),
   /** `bottom` puts the sub-buttons in the row below, so the text has the card's whole width. */
-  sub_buttons_position: z.enum(["side", "bottom"]).optional(),
+  sub_position: z.enum(["side", "bottom"]).optional(),
   style: styleSchema.optional(),
-  bottom_sub_buttons: z.array(nestedSubButton).optional(),
+  bottom: z.array(nestedSubButton).optional(),
   ...actions,
   /** With any of these, the icon is a button of its own. */
   icon_tap_action: actionSchema.optional(),
@@ -498,9 +501,7 @@ const rowObject = z.strictObject({
   /** `false`: an `input_text`, `text`, or box-mode number shows its value, not a box to type in. */
   input: z.boolean().optional(),
   /** Asks before the Press button presses: `true`, or `{ text }`, as an action's `confirmation`. */
-  press_confirmation: z
-    .union([z.boolean(), z.looseObject({ text: z.string().optional() })])
-    .optional(),
+  confirmation: z.union([z.boolean(), z.looseObject({ text: z.string().optional() })]).optional(),
   /** Wrap long text instead of cutting it. */
   wrap: z.boolean().optional(),
   sub_buttons: z.array(nestedSubButton).optional(),
@@ -612,12 +613,12 @@ export const pictureSchema = z.strictObject({
    */
   state_filter: z.record(z.string(), z.string()).optional(),
   /** Whose state picks the `state_filter`: another entity's, such as a camera's sleep sensor. */
-  state_filter_entity: entityId.optional(),
+  filter_entity: entityId.optional(),
   /**
    * The entity a press opens in more-info, when not the picture's own: a camera's full-quality
    * stream where the picture shows a lighter one. An action's own `entity` still wins.
    */
-  more_info_entity: entityId.optional(),
+  info_entity: entityId.optional(),
   /** A media player's progress through what it plays, along the bottom edge. */
   progress: z.boolean().optional(),
   /** Parts placed over the picture. */
@@ -794,7 +795,7 @@ export const popupSchema = z.strictObject({
   /** Parts side by side in its header, before the close button, as a stack's: a button, say. */
   header: z.array(z.union([stackPart, stackSchema])).optional(),
   show_header: z.boolean().optional(),
-  show_close_button: z.boolean().optional(),
+  show_close: z.boolean().optional(),
   cards: z.array(popupCard),
   /** Opens when these come to hold. */
   trigger: conditionsSchema.optional(),
@@ -806,11 +807,11 @@ export const popupSchema = z.strictObject({
    */
   close_when: conditionsSchema.optional(),
   /** Closes after this many seconds without a touch or a key. */
-  auto_close: z.number().min(1).optional(),
+  close_after: z.number().min(1).optional(),
   /** Closes after any press inside it. */
-  close_on_click: z.boolean().optional(),
+  close_inside: z.boolean().optional(),
   /** Closes on a press outside it; on unless false. */
-  close_by_clicking_outside: z.boolean().optional(),
+  close_outside: z.boolean().optional(),
   /** Run as it opens, and as it closes. */
   open_action: actionSchema.optional(),
   close_action: actionSchema.optional(),

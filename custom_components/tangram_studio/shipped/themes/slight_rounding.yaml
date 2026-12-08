@@ -5,6 +5,6 @@ description: Smaller corners on cards, icons, sub-buttons, menus and badges.
 values:
   border-radius: 8px
   icon-radius: 10px
-  sub-button-radius: 8px
+  sub-radius: 8px
   menu-radius: 8px
   badge-radius: 8px

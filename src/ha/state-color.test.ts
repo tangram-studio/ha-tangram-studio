@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stateColor } from "./types";
+import { PLAIN_LIGHT_COLOR, lightVariables, stateColor } from "./types";
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({
   entity_id,
@@ -49,7 +49,9 @@ describe("stateColor", () => {
     );
   });
   it("shows a light's own colour, and grey without a value", () => {
-    const icon = stateColor(entity("light.l", "on", { rgb_color: [1, 2, 3] }));
+    const wrapped = stateColor(entity("light.l", "on", { rgb_color: [1, 2, 3] }));
+    const own = /^var\(--tgs-light-color, var\(--tangram-light-color, (.*)\)\)$/.exec(wrapped);
+    const icon = own?.[1] ?? "";
     expect(icon).toMatch(
       /^rgb\(from rgb\(1,2,3\) round\(calc\(r \* var\(--tangram-light-icon-factor/,
     );
@@ -63,5 +65,25 @@ describe("stateColor", () => {
     expect(stateColor(entity("light.l", "on", { brightness: 230 }))).toContain("rgb(225,225,210)");
     expect(stateColor(entity("light.l", "off"))).not.toContain("rgb(225,225,210)");
     expect(names(stateColor(entity("light.l", "unavailable")))[0]).toBe("--state-inactive-color");
+  });
+  it("lets a theme or light_color replace a light's own colour", () => {
+    // A sub-button reads --tangram-sub-light-color through --tgs-light-color (sub-button.ts).
+    const light = stateColor(entity("light.l", "on", { brightness: 230 }));
+    expect(names(light).slice(0, 2)).toEqual(["--tgs-light-color", "--tangram-light-color"]);
+    expect(stateColor(entity("switch.s", "on"))).not.toContain("--tangram-light-color");
+    expect(lightVariables(undefined)).toEqual({});
+    expect(lightVariables(false)).toEqual({
+      "--tangram-light-color": PLAIN_LIGHT_COLOR,
+      "--tangram-sub-light-color": PLAIN_LIGHT_COLOR,
+      "--tgs-light-color": PLAIN_LIGHT_COLOR,
+    });
+    expect(Object.values(lightVariables(true))).toEqual(["initial", "initial", "initial"]);
+    expect(names(PLAIN_LIGHT_COLOR)).toEqual([
+      "--tangram-active-color",
+      "--state-light-on-color",
+      "--state-light-active-color",
+      "--state-active-color",
+      "--primary-color",
+    ]);
   });
 });

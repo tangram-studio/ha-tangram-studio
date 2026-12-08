@@ -42,7 +42,9 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         display: inline-flex;
         min-width: 0;
         position: relative;
-        --tgs-radius: var(--tangram-sub-button-radius, 18px);
+        --tgs-radius: var(--tangram-sub-radius, 18px);
+        /* A theme's colour for the lights of sub-buttons; unset, the light's own (stateColor). */
+        --tgs-light-color: var(--tangram-sub-light-color);
       }
       :host([fill]) {
         flex: 1 1 0;
@@ -66,22 +68,22 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         min-width: 36px;
         max-width: 100%;
         width: var(--tgs-sub-width, auto);
-        height: var(--tgs-sub-height, var(--tangram-sub-button-height, 36px));
+        height: var(--tgs-sub-height, var(--tangram-sub-height, 36px));
         padding: 0 8px;
         border: 0;
-        border-radius: var(--tangram-sub-button-radius, 18px);
-        background: var(--tangram-sub-button-background, var(--tgs-surface));
-        color: var(--tangram-sub-button-color, inherit);
+        border-radius: var(--tangram-sub-radius, 18px);
+        background: var(--tangram-sub-background, var(--tgs-surface));
+        color: var(--tangram-sub-color, inherit);
         font: inherit;
-        font-size: var(--tangram-sub-button-text-size, 13px);
+        font-size: var(--tangram-sub-text-size, 13px);
         cursor: pointer;
         touch-action: manipulation;
-        --tgs-icon-size: var(--tangram-sub-button-icon-size, 18px);
+        --tgs-icon-size: var(--tangram-sub-icon-size, 18px);
       }
       /* Beside text, as Bubble Card: a smaller icon, closer to it. */
       button.texted {
         gap: 4px;
-        --tgs-icon-size: var(--tangram-sub-button-text-icon-size, 16px);
+        --tgs-icon-size: var(--tangram-sub-text-icon-size, 16px);
       }
       button.right {
         flex-direction: row-reverse;
@@ -90,7 +92,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       button.bottom {
         flex-direction: column;
         gap: 2px;
-        height: var(--tgs-sub-height, calc(var(--tangram-sub-button-height, 36px) + 16px));
+        height: var(--tgs-sub-height, calc(var(--tangram-sub-height, 36px) + 16px));
         padding: 4px 8px;
       }
       button.bottom {
@@ -225,7 +227,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
           : undefined;
     const showIcon = config.show_icon ?? true;
     return html`<button
-        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.content_layout ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${tinted ? "tinted" : ""}"
+        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.layout ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${tinted ? "tinted" : ""}"
         style=${styleMap({
           background,
           // Unseen: the tint before any step, for comparing with the card's fill.
@@ -250,8 +252,8 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
                 style=${
                   // Left unset, the icon keeps its own colour (an unset variable falls back).
                   // Off, not faded: Bubble Card fades only the card's own icon.
-                  `--tangram-icon-off-opacity: var(--tangram-sub-button-icon-off-opacity, 1);--tgs-own-icon: var(--tangram-sub-button-icon-color);${
-                    tinted ? "--tgs-tinted-icon: var(--tangram-sub-button-tinted-icon-color)" : ""
+                  `--tangram-icon-off-opacity: var(--tangram-sub-icon-off-opacity, 1);--tgs-own-icon: var(--tangram-sub-icon-color);${
+                    tinted ? "--tgs-tinted-icon: var(--tangram-sub-tinted-icon-color)" : ""
                   }`
                 }
                 .hass=${hass}

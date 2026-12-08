@@ -33,7 +33,7 @@ render:
             render: { condition: state, entity: { $param: right }, state: "on" }
       set: { color: amber }
     - if: { condition: width, below: 275 }
-      set: { sub_buttons_position: bottom }
+      set: { sub_position: bottom }
   sub_buttons:
     - { type: tangram, tangram: guarded_toggle, params: { switch: { $param: left }, lock: { $param: lock } } }
     - $if: right

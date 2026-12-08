@@ -43,7 +43,7 @@ views:
           - type: custom:tangram-button
             entity: lock.front_door
             layout: vertical
-            bottom_sub_buttons:
+            bottom:
               - { entity: lock.front_door, title: state }
               - { icon: "mdi:dots-horizontal", entity: sun.sun }
   - title: Sliders
@@ -72,7 +72,7 @@ views:
             entity: light.kitchen_lights
             name: Sub-button sliders
             subtitle: [state, { text: "Tap or drag a bar" }]
-            bottom_sub_buttons:
+            bottom:
               - { entity: light.kitchen_lights, icon: "mdi:brightness-6", slider: { activation: tap } }
               - { entity: media_player.walkman, icon: "mdi:volume-high", slider: { activation: tap } }
       - type: grid
@@ -114,7 +114,7 @@ views:
                 title: { text: Alarm armed }
                 tap_action: { action: toggle }
             trigger: [{ condition: state, entity: input_boolean.armed, state: "on" }]
-            auto_close: 5
+            close_after: 5
             cards:
               - { type: list, rows: [{ entity: input_boolean.armed }] }
       - strategy:

@@ -1,5 +1,5 @@
 import { LitElement, css, type PropertyValues } from "lit";
-import type { Hass } from "../ha/types";
+import { lightVariables, type Hass } from "../ha/types";
 import { logProblems } from "../ha/log";
 import { registry } from "../tangram/registry-client";
 import { applyGlobalTheme, setVariables, themeOn } from "../tangram/themes";
@@ -52,7 +52,10 @@ export abstract class Part<Config> extends LitElement {
       typeof theme === "string" && theme
         ? themeOn(this.hass, snapshot, theme)
         : { variables: {}, problem: undefined };
-    this.themed = setVariables(this, this.themed, applied.variables);
+    this.themed = setVariables(this, this.themed, {
+      ...applied.variables,
+      ...lightVariables((config as { light_color?: unknown }).light_color),
+    });
     this.problems = applied.problem ? [...problems, `theme: ${applied.problem}`] : problems;
     logProblems(this.problems);
     const hidden = (computed.hidden || !this.offers()) && !this.reveal;

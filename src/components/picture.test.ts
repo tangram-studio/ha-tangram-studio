@@ -41,7 +41,7 @@ describe("the card that draws a picture", () => {
     const config = picture({
       entity: "camera.frame",
       state_filter: { on: "grayscale(100%)" },
-      state_filter_entity: "binary_sensor.sleep",
+      filter_entity: "binary_sensor.sleep",
     });
     expect(pictureCard(config)).not.toHaveProperty("state_filter");
     const hass = (state: string) =>
@@ -68,11 +68,11 @@ describe("a picture's shape", () => {
   });
 });
 
-describe("more_info_entity", () => {
+describe("info_entity", () => {
   it("is what more-info opens, on a press or a hold, unless the action names its own", () => {
     const actions = pictureActions({
       entity: "camera.front_door_sd",
-      more_info_entity: "camera.front_door_hd",
+      info_entity: "camera.front_door_hd",
       double_tap_action: { action: "more-info", entity: "camera.garden" },
     });
     expect(actions.tap_action).toEqual({ action: "more-info", entity: "camera.front_door_hd" });
@@ -82,7 +82,7 @@ describe("more_info_entity", () => {
   it("leaves other actions alone", () => {
     const actions = pictureActions({
       entity: "camera.front_door_sd",
-      more_info_entity: "camera.front_door_hd",
+      info_entity: "camera.front_door_hd",
       tap_action: { action: "toggle" },
     });
     expect(actions.tap_action).toEqual({ action: "toggle" });

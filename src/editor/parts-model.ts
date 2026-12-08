@@ -17,7 +17,7 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
   button: [
     { key: "sub_buttons", title: "Sub-buttons", accepts: ["sub_button"], implied: "sub_button" },
     {
-      key: "bottom_sub_buttons",
+      key: "bottom",
       title: "Sub-buttons below",
       accepts: ["sub_button"],
       implied: "sub_button",

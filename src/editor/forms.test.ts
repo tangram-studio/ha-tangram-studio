@@ -23,7 +23,7 @@ const names = (fields: Field[]): string[] =>
 // Home Assistant's own editor has these.
 const OF_HOME_ASSISTANT = ["visibility", "grid_options"];
 // Parts of their own, edited as lists.
-const PARTS = ["sub_buttons", "bottom_sub_buttons"];
+const PARTS = ["sub_buttons", "bottom"];
 
 it("offers every style option, and only options that exist", () => {
   expect(names(STYLE_FORM).sort()).toEqual(Object.keys(styleSchema.shape).sort());

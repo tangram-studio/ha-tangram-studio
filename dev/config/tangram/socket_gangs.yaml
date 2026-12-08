@@ -31,7 +31,7 @@ render:
             render: { condition: state, entity: { $item: gang }, state: "on" }
       set: { color: amber }
     - if: { condition: width, below: 275 }
-      set: { sub_buttons_position: bottom }
+      set: { sub_position: bottom }
   sub_buttons:
     - $each: gangs
       as: gang

@@ -117,6 +117,29 @@ export function lightShade(rgb: number[], part: "icon" | "fill" = "icon"): strin
 const slug = (text: string): string => text.toLowerCase().replaceAll(/[^a-z0-9]+/g, "_");
 
 /**
+ * A light's own colour, unless a theme (`--tangram-light-color`, and `--tangram-sub-light-color`
+ * through a sub-button's `--tgs-light-color`) or a part's `light_color` gives another.
+ */
+const lightColor = (own: string): string =>
+  `var(--tgs-light-color, var(--tangram-light-color, ${own}))`;
+
+/** What an on light is drawn in with `light_color: false`: any entity's colour while on. */
+export const PLAIN_LIGHT_COLOR =
+  "var(--tangram-active-color, var(--state-light-on-color, var(--state-light-active-color, " +
+  "var(--state-active-color, var(--primary-color)))))";
+
+/** The variables a part's `light_color` sets on it, for itself and the parts inside it. */
+export function lightVariables(lightColorOption: unknown): Record<string, string> {
+  if (typeof lightColorOption !== "boolean") return {};
+  const value = lightColorOption ? "initial" : PLAIN_LIGHT_COLOR;
+  return {
+    "--tangram-light-color": value,
+    "--tangram-sub-light-color": value,
+    "--tgs-light-color": value,
+  };
+}
+
+/**
  * The colour Home Assistant gives an entity in its state, as a chain of its own theme variables:
  * by device class, by state, then active or inactive for the domain and for everything. Names keep
  * underscores (`--state-alarm_control_panel-armed_away-color`), as Home Assistant's do. A light shows
@@ -128,11 +151,11 @@ export function stateColor(entity: HassEntity | undefined, part: "icon" | "fill"
   let active = isActive(entity);
   const rgb = entity.attributes.rgb_color;
   if (active && Array.isArray(rgb) && rgb.length === 3) {
-    return lightShade(rgb.map(Number), part);
+    return lightColor(lightShade(rgb.map(Number), part));
   }
   const domain = domainOf(entity.entity_id);
   // A light with no colour (brightness only) is drawn as a white one, as Bubble Card draws it.
-  if (active && domain === "light") return lightShade([255, 255, 255], part);
+  if (active && domain === "light") return lightColor(lightShade([255, 255, 255], part));
   let state = slug(entity.state);
   const action = entity.attributes.hvac_action;
   if (domain === "climate" && typeof action === "string") {

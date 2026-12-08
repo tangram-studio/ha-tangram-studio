@@ -63,9 +63,17 @@ const iconFields = [
   color("color"),
   bool("picture"),
   { ...bool("state_color"), on: true },
+  { ...bool("light_color"), on: true },
 ];
 // A list's rows are not state coloured unless asked, as Home Assistant's entities card.
-const rowIconFields = [entity, icon("icon"), color("color"), bool("picture"), bool("state_color")];
+const rowIconFields = [
+  entity,
+  icon("icon"),
+  color("color"),
+  bool("picture"),
+  bool("state_color"),
+  { ...bool("light_color"), on: true },
+];
 const animation = (name: string): Field => ({ name, selector: choice([...ANIMATIONS]) });
 const px = (name: string): Field => ({
   name,
@@ -81,13 +89,13 @@ const flat = (fields: Field[]): Field[] =>
 const LOOK = new Set([
   "theme",
   "color",
+  "light_color",
   "icon_animation",
   "animation",
   "layout",
   "tint",
   "background",
   "show_background",
-  "content_layout",
   "fill_width",
   "width",
   "height",
@@ -96,8 +104,8 @@ const LOOK = new Set([
   "value_color",
   "wrap",
   "alignment",
-  "sub_button_rows",
-  "sub_buttons_position",
+  "sub_rows",
+  "sub_position",
 ]);
 
 function tabOf(group: OptionGroup): Tab {
@@ -154,9 +162,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         if (field.title === "Sub-buttons") {
           // The sub-buttons themselves are parts of their own; how they are laid out is the button's.
           groups[0]!.fields.push(
-            ...field.schema.filter(
-              (f) => f.name === "sub_button_rows" || f.name === "sub_buttons_position",
-            ),
+            ...field.schema.filter((f) => f.name === "sub_rows" || f.name === "sub_position"),
           );
           continue;
         }
@@ -183,13 +189,13 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             color("background"),
             bool("tint"),
             bool("disabled"),
-            bool("hide_with_parent"),
+            bool("with_parent"),
           ],
         },
         {
           title: "Size and layout",
           fields: [
-            { name: "content_layout", selector: choice([...SUB_BUTTON_LAYOUTS]) },
+            { name: "layout", selector: choice([...SUB_BUTTON_LAYOUTS]) },
             bool("fill_width"),
             px("width"),
             px("height"),
@@ -249,7 +255,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             text("name"),
             line("title"),
             { ...bool("input"), on: true },
-            yaml("press_confirmation"),
+            yaml("confirmation"),
             line("subtitle"),
             bool("show_value_line"),
             line("value"),
@@ -316,13 +322,13 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           fields: [
             text("hash"),
             { ...bool("show_header"), on: true },
-            { ...bool("show_close_button"), on: true },
+            { ...bool("show_close"), on: true },
             {
-              name: "auto_close",
+              name: "close_after",
               selector: { number: { mode: "box", min: 1, unit_of_measurement: "s" } },
             },
-            bool("close_on_click"),
-            { ...bool("close_by_clicking_outside"), on: true },
+            bool("close_inside"),
+            { ...bool("close_outside"), on: true },
           ],
         },
         actions("open_action", "close_action"),
@@ -338,8 +344,8 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { name: "camera_view", selector: choice(["auto", "live"]) },
             text("aspect_ratio"),
             yaml("state_filter"),
-            { name: "state_filter_entity", selector: { entity: {} } },
-            { name: "more_info_entity", selector: { entity: {} } },
+            { name: "filter_entity", selector: { entity: {} } },
+            { name: "info_entity", selector: { entity: {} } },
             bool("progress"),
           ],
         },

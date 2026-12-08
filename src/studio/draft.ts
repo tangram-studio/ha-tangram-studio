@@ -315,10 +315,7 @@ function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
   const subs: Group = { key: ["sub_buttons"], label: "Sub-buttons", accepts: "sub_button" };
   switch (type) {
     case "button":
-      return [
-        subs,
-        { key: ["bottom_sub_buttons"], label: "Bottom sub-buttons", accepts: "sub_button" },
-      ];
+      return [subs, { key: ["bottom"], label: "Bottom sub-buttons", accepts: "sub_button" }];
     case "row":
       return [subs];
     case "list":

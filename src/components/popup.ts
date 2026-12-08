@@ -108,7 +108,7 @@ class PopupBody extends Part<PopupConfig> {
     if (!this.hass || !this.now) return nothing;
     const { now } = this;
     const head = now.show_header !== false && (now.header?.length ?? 0) > 0;
-    const closable = this.closable && now.show_header !== false && now.show_close_button !== false;
+    const closable = this.closable && now.show_header !== false && now.show_close !== false;
     return html`${
         head || closable
           ? html`<header part="header">
@@ -315,10 +315,10 @@ export class PopupDialog extends LitElement {
     this.dispatchEvent(new CustomEvent("tgs-close"));
   };
 
-  /** Any touch or key starts the wait for `auto_close` again. */
+  /** Any touch or key starts the wait for `close_after` again. */
   private readonly touched = (): void => {
     clearTimeout(this.timer);
-    const seconds = this.config?.auto_close;
+    const seconds = this.config?.close_after;
     if (seconds) this.timer = setTimeout(this.ask, seconds * 1000);
   };
 
@@ -329,7 +329,7 @@ export class PopupDialog extends LitElement {
     if (event.target !== dialog) {
       // Any press on what it holds; the press is acted on first.
       if (
-        this.config.close_on_click &&
+        this.config.close_inside &&
         event
           .composedPath()
           .some((at) => at instanceof HTMLElement && at.classList.contains("cards"))
@@ -337,7 +337,7 @@ export class PopupDialog extends LitElement {
         setTimeout(this.ask, 0);
       return;
     }
-    if (this.config.close_by_clicking_outside === false) return;
+    if (this.config.close_outside === false) return;
     const box = dialog.getBoundingClientRect();
     const inside =
       event.clientX >= box.left &&

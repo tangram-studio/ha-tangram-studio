@@ -13,7 +13,7 @@ follow the theme as they are.
 # In a theme
 my_theme:
   tangram-border-radius: 20px
-  tangram-sub-button-background: color-mix(in srgb, var(--primary-text-color) 12%, transparent)
+  tangram-sub-background: color-mix(in srgb, var(--primary-text-color) 12%, transparent)
   tangram-title-color: var(--primary-color)
 ```
 
@@ -96,7 +96,7 @@ the global tangram theme.
 | `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px | |
 | `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30% | yes |
 | `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's | yes |
-| `--tangram-artwork-blur` | How far `artwork_background` blurs the picture, as Bubble Card's cover background | 50px | |
+| `--tangram-artwork-blur` | How far `artwork` blurs the picture, as Bubble Card's cover background | 50px | |
 | `--tangram-artwork-opacity` | How strong that picture is | 50% | |
 | `--tangram-accent-color` | The theme's accent, for a colour of your own to refer to (`var(--tangram-accent-color)`); a media player's power icon uses it | `--accent-color` | |
 | `--tangram-active-color` | One colour for every entity that is on, as Bubble Card's accent, in place of Home Assistant's colour for its state. Not a light, which shows its own colour, nor climate, which shows what it is doing | Home Assistant's colour for the state | |
@@ -116,13 +116,15 @@ the global tangram theme.
 | `--tangram-plain-icon-color` | A button's icon with `state_color: false`; a list's rows keep Home Assistant's, as its entities card | `--state-icon-color` | |
 | `--tangram-icon-off-color` | The icon of an entity that is off, unavailable or missing, unless a `color` is given, as Bubble Card's. Not on list rows, which keep Home Assistant's icon colour | the text colour | |
 | `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; as `style.icon_off_opacity` in %, 100 for no fade | 0.6 | yes |
+| `--tangram-light-color` | Every light that is on, in place of its own colour: `var(--tangram-active-color)` draws lights as any entity | the light's own | |
+| `--tangram-sub-light-color` | The same for sub-buttons only | `--tangram-light-color` | |
 | `--tangram-light-icon-factor` | A light's colour, as icon and tint: its `rgb_color` times this | 0.8, in dark mode 1 | |
 
 A light that is on is drawn in its own colour, shaded as Bubble Card shades it: each channel of its
 `rgb_color` times `--tangram-light-icon-factor`, rounded, for the icon, the tint and the
 sub-buttons; that times `--tangram-light-fill-factor`, rounded, for a slider's fill. A light within
 40 of white on every channel uses `rgb(225, 225, 210)` instead. Set both factors to 1 to draw the
-colour as the light reports it.
+colour as the light reports it. A part's `light_color: false` draws its light as any entity that is on, over these variables; `true` keeps the light's own colour.
 
 ## Text
 
@@ -151,17 +153,17 @@ colour as the light reports it.
 
 | Variable | Changes | Default | Style |
 |---|---|---|---|
-| `--tangram-sub-button-height` | Height of a sub-button, and size of the plus and minus buttons. A stacked sub-button is 16px taller | 36px | |
-| `--tangram-sub-button-radius` | Their corners | 18px | yes |
-| `--tangram-sub-button-background` | Their fill | `--tangram-surface-color` | yes |
-| `--tangram-sub-button-color` | Their text and icon colour | the text colour | |
-| `--tangram-sub-button-icon-size` | Their icon size | 18px | |
-| `--tangram-sub-button-text-size` | Their text size | 13px | yes |
-| `--tangram-sub-button-tinted-icon-color` | A tinted sub-button's icon colour, apart from the button's (`--tangram-tinted-icon-color`) | the icon's own colour | yes |
-| `--tangram-sub-button-icon-color` | Their icons' colour, in place of the state's colour, unless the entity is off or unavailable (sensors and menus too), as Bubble Card draws them in the text colour. A sub-button's own `color` still wins | the state's colour | |
-| `--tangram-sub-button-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px | |
-| `--tangram-sub-button-icon-off-opacity` | How far a sub-button's icon fades when off; Bubble Card fades only the card's own | 1 | |
-| `--tangram-sub-button-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px | |
+| `--tangram-sub-height` | Height of a sub-button, and size of the plus and minus buttons. A stacked sub-button is 16px taller | 36px | |
+| `--tangram-sub-radius` | Their corners | 18px | yes |
+| `--tangram-sub-background` | Their fill | `--tangram-surface-color` | yes |
+| `--tangram-sub-color` | Their text and icon colour | the text colour | |
+| `--tangram-sub-icon-size` | Their icon size | 18px | |
+| `--tangram-sub-text-size` | Their text size | 13px | yes |
+| `--tangram-sub-tinted-icon-color` | A tinted sub-button's icon colour, apart from the button's (`--tangram-tinted-icon-color`) | the icon's own colour | yes |
+| `--tangram-sub-icon-color` | Their icons' colour, in place of the state's colour, unless the entity is off or unavailable (sensors and menus too), as Bubble Card draws them in the text colour. A sub-button's own `color` still wins | the state's colour | |
+| `--tangram-sub-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px | |
+| `--tangram-sub-icon-off-opacity` | How far a sub-button's icon fades when off; Bubble Card fades only the card's own | 1 | |
+| `--tangram-sub-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px | |
 | `--tangram-arrow-size` | A menu's arrow, `mdi:chevron-down` | 24px | |
 | `--tangram-arrow-background` | The circle behind a button's menu arrow; a sub-button's arrow has none, as on Bubble Card | `--tangram-icon-background` | |
 | `--tangram-main-command-background` | The main command button, a media player's play and pause: round, 42px, filled, as on Bubble Card | `--tangram-tint-color`, then `--primary-color` | |

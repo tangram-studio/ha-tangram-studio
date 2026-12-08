@@ -311,11 +311,11 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
 
   /** The box for typing a value; sent on Enter, or when it loses focus, once it is right. */
   /**
-   * Presses the entity. With `press_confirmation`, through Home Assistant's own action, which asks
+   * Presses the entity. With `confirmation`, through Home Assistant's own action, which asks
    * first, as its cards do for an action's `confirmation`.
    */
   private press(call: NonNullable<ReturnType<typeof pressCall>>) {
-    const confirmation = this.now.press_confirmation;
+    const confirmation = this.now.confirmation;
     if (!confirmation) {
       this.hass.callService(call.domain, call.service, call.data).catch(() => {});
       return;

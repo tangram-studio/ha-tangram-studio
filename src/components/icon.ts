@@ -143,7 +143,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
                 "var(--tgs-plain-icon, var(--state-icon-color))"
               : off
                 ? "var(--tangram-icon-off-color, var(--primary-text-color))"
-                : // A sub-button may give its icons one colour (--tangram-sub-button-icon-color).
+                : // A sub-button may give its icons one colour (--tangram-sub-icon-color).
                   `var(--tgs-own-icon, ${stateColor(stateObj)})`
       })`,
       opacity: off ? "var(--tangram-icon-off-opacity, 0.6)" : undefined,

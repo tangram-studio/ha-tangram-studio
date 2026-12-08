@@ -24,24 +24,24 @@ export class TangramStepper extends Part<StepperPartConfig> {
         display: inline-flex;
         align-items: center;
         gap: 2px;
-        border-radius: var(--tangram-sub-button-radius, 18px);
-        background: var(--tangram-sub-button-background, var(--tgs-surface));
-        color: var(--tangram-sub-button-color, inherit);
+        border-radius: var(--tangram-sub-radius, 18px);
+        background: var(--tangram-sub-background, var(--tgs-surface));
+        color: var(--tangram-sub-color, inherit);
       }
       button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: var(--tangram-sub-button-height, 36px);
-        height: var(--tangram-sub-button-height, 36px);
+        width: var(--tangram-sub-height, 36px);
+        height: var(--tangram-sub-height, 36px);
         padding: 0;
         border: 0;
-        border-radius: var(--tangram-sub-button-radius, 18px);
+        border-radius: var(--tangram-sub-radius, 18px);
         background: none;
         color: inherit;
         cursor: pointer;
         touch-action: manipulation;
-        --mdc-icon-size: var(--tangram-sub-button-icon-size, 18px);
+        --mdc-icon-size: var(--tangram-sub-icon-size, 18px);
       }
       button:disabled {
         opacity: 0.4;

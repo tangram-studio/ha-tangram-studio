@@ -216,9 +216,7 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       /* After sub-buttons, as far from them as they are from each other, as on Bubble Card. */
       .subs + .arrow {
-        margin-inline-start: calc(
-          var(--tangram-sub-button-gap, 8px) - var(--tangram-content-gap, 10px)
-        );
+        margin-inline-start: calc(var(--tangram-sub-gap, 8px) - var(--tangram-content-gap, 10px));
       }
       .row > tgs-stepper,
       .center > tgs-stepper {
@@ -305,13 +303,13 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       /* Round, as Bubble Card's play and pause, with its 20px icon. */
       tgs-sub-button.main {
-        --tangram-sub-button-radius: 50%;
-        --tangram-sub-button-icon-size: 20px;
+        --tangram-sub-radius: 50%;
+        --tangram-sub-icon-size: 20px;
         /* 42 px in the 36 px row, as Bubble Card's, without making the card taller. */
         margin-block: -3px;
       }
       tgs-sub-button.plain {
-        --tangram-sub-button-icon-size: 20px;
+        --tangram-sub-icon-size: 20px;
       }
       /* Bubble Card's volume panel, over the card's row: mute, the slider (42px, radius 28) and
          close, each 42px. */
@@ -321,7 +319,7 @@ export class TangramButton extends Part<ButtonConfig> {
         z-index: 2;
         display: flex;
         align-items: center;
-        gap: var(--tangram-sub-button-gap, 8px);
+        gap: var(--tangram-sub-gap, 8px);
         padding: 0 var(--tgs-padding-right, var(--tangram-padding, 8px)) 0
           var(--tgs-padding-left, var(--tangram-padding, 8px));
         background: var(
@@ -331,7 +329,7 @@ export class TangramButton extends Part<ButtonConfig> {
         border-radius: inherit;
       }
       .panel tgs-sub-button {
-        --tangram-sub-button-radius: 50%;
+        --tangram-sub-radius: 50%;
       }
       .panel .track {
         position: relative;
@@ -367,7 +365,7 @@ export class TangramButton extends Part<ButtonConfig> {
         flex-wrap: wrap;
         justify-content: flex-end;
         /* 8px, as Bubble Card's: 44px from one sub-button to the next. */
-        gap: var(--tangram-sub-button-gap, 8px);
+        gap: var(--tangram-sub-gap, 8px);
         min-width: 0;
       }
       .row .subs {
@@ -467,7 +465,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const centred = config.slider?.value_position === "center";
     const commands = commandButtons(config, stateObj);
     const commandsBelow = config.commands?.position === "bottom";
-    const below = config.sub_buttons_position === "bottom";
+    const below = config.sub_position === "bottom";
     const features = config.entity
       ? splitFeatures((config.features ?? []) as FeatureConfig[], config.features_position)
       : { inline: [], below: [], columns: 1 };
@@ -571,7 +569,7 @@ export class TangramButton extends Part<ButtonConfig> {
             : this.subs(
                 [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])],
                 "",
-                config.sub_button_rows,
+                config.sub_rows,
               )
         }
         ${config.stepper?.position === "end" ? this.stepper() : nothing}
@@ -587,7 +585,7 @@ export class TangramButton extends Part<ButtonConfig> {
         [
           ...(commandsBelow || below ? commands : []),
           ...(below ? (config.sub_buttons ?? []) : []),
-          ...(config.bottom_sub_buttons ?? []),
+          ...(config.bottom ?? []),
         ],
         "bottom",
       )}
@@ -605,11 +603,11 @@ export class TangramButton extends Part<ButtonConfig> {
   }
 
   /**
-   * `artwork_background`: the entity's picture, blurred behind the card, as Bubble Card's media
+   * `artwork`: the entity's picture, blurred behind the card, as Bubble Card's media
    * player draws its cover. A new picture fades in over the old one.
    */
   private artwork(stateObj: HassEntity | undefined) {
-    if (!this.now?.artwork_background) return nothing;
+    if (!this.now?.artwork) return nothing;
     const source = stateObj?.attributes.entity_picture;
     const url = typeof source === "string" && source ? source : undefined;
     if (url !== this.artworkNow) {
@@ -795,7 +793,7 @@ export class TangramButton extends Part<ButtonConfig> {
   private subs(list: SubButtonConfig[] | undefined, extra: string, rows = 1) {
     const parent = availability(this.hass, this.now.entity);
     const offline = parent === "unavailable" || parent === "missing";
-    const shown = offline ? list?.filter((item) => !item.hide_with_parent) : list;
+    const shown = offline ? list?.filter((item) => !item.with_parent) : list;
     if (!shown?.length) return nothing;
     return html`<div
       class="subs ${extra} ${rows > 1 ? "rows" : ""} ${shown.some((item) => sliderFor(item)) ? "" : "fixed"}"

@@ -25,7 +25,7 @@ const LINES = new Set(["title", "subtitle", "value", "line"]);
 /** Components inside a component; each computes its own options. */
 export const CHILDREN: Record<string, ComponentType | undefined> = {
   sub_buttons: "sub_button",
-  bottom_sub_buttons: "sub_button",
+  bottom: "sub_button",
   rows: "row",
   badges: "badge",
   cards: undefined,

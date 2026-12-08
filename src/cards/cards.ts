@@ -161,7 +161,7 @@ abstract class TangramCardBase extends LitElement {
     if (resolved?.type === "list") return 1 + resolved.rows.length;
     if (resolved?.type === "section") return resolved.cards.length;
     if (resolved?.type === "group") return 1 + resolved.cards.length;
-    return resolved?.type === "button" && resolved.bottom_sub_buttons?.length ? 2 : 1;
+    return resolved?.type === "button" && resolved.bottom?.length ? 2 : 1;
   }
 
   // `rows: auto` lets the height follow the content, so an error message is never clipped.

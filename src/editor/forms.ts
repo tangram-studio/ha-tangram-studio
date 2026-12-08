@@ -27,7 +27,22 @@ const px = (name: string, max: number): Field => ({
   selector: { number: { min: 0, max, mode: "box", unit_of_measurement: "px" } },
 });
 // Before first use: forms are made when this module loads.
-const LABELS: Record<string, string | undefined> = { show_value_line: "show_value" };
+/** Labels where a short option name would read too short in a form. */
+const LABELS: Record<string, string | undefined> = {
+  show_value_line: "show_value",
+  sub_rows: "sub-button rows",
+  sub_position: "sub-buttons at",
+  sub_radius: "sub-button radius",
+  sub_background: "sub-button background",
+  sub_text_size: "sub-button text size",
+  sub_tinted_icon_color: "sub-button tinted icon color",
+  with_parent: "hide with parent",
+  close_inside: "close on a press inside",
+  close_outside: "close on a press outside",
+  info_entity: "more-info entity",
+  filter_entity: "state filter entity",
+  artwork: "artwork background",
+};
 
 export const color = (name: string): Field => ({ name, selector: { ui_color: {} } });
 export const choice = (values: readonly string[]) => ({
@@ -55,7 +70,7 @@ export const STYLE_FORM: Field[] = [
     px("border_radius", 100),
     px("padding", 48),
     px("icon_radius", 100),
-    px("sub_button_radius", 100),
+    px("sub_radius", 100),
     px("border_width", 10),
     px("icon_size", 96),
     px("title_size", 48),
@@ -67,7 +82,7 @@ export const STYLE_FORM: Field[] = [
     px("row_line_height", 60),
     px("row_subtitle_size", 40),
     px("bullet_size", 48),
-    px("sub_button_text_size", 48),
+    px("sub_text_size", 48),
     weight("title_weight"),
     weight("subtitle_weight"),
     weight("heading_weight"),
@@ -80,8 +95,8 @@ export const STYLE_FORM: Field[] = [
   color("slider_color"),
   color("tint_color"),
   color("tinted_icon_color"),
-  color("sub_button_tinted_icon_color"),
-  color("sub_button_background"),
+  color("sub_tinted_icon_color"),
+  color("sub_background"),
   color("bullet_color"),
   {
     name: "tint_opacity",
@@ -307,8 +322,9 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "show_icon", selector: { boolean: {} } },
     { name: "picture", selector: { boolean: {} } },
     { name: "state_color", selector: { boolean: {} }, on: true },
+    { name: "light_color", selector: { boolean: {} }, on: true },
     { name: "tint", selector: { boolean: {} } },
-    { name: "artwork_background", selector: { boolean: {} } },
+    { name: "artwork", selector: { boolean: {} } },
     { name: "disabled", selector: { boolean: {} } },
     { name: "icon_animation", selector: choice([...ANIMATIONS]) },
     { name: "icon_badge", selector: { object: {} } },
@@ -323,9 +339,9 @@ export const buttonForm = (entity?: string): Field[] => [
   ]),
   // The sub-buttons themselves are parts of their own (`part-editor.ts`).
   section("Sub-buttons", [
-    { name: "sub_button_rows", selector: { number: { mode: "box", min: 1, max: 3 } } },
+    { name: "sub_rows", selector: { number: { mode: "box", min: 1, max: 3 } } },
     {
-      name: "sub_buttons_position",
+      name: "sub_position",
       selector: {
         select: {
           mode: "dropdown",

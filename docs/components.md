@@ -166,11 +166,11 @@ leaves the option without one.
 ### Colours
 
 `color`, `background`, `value_color` and the like take a colour name from Home Assistant's colour
-picker (`primary`, `amber`, `deep-orange`, `disabled`...), which follows the theme, or any CSS colour.
-Left out, or empty (a template that gives `""`), an icon's colour follows `state_color`, as on Home
-Assistant's own cards. On, it takes the colour Home Assistant gives its entity's state, as a tile
-card does: grey while off, a light's own colour while on (see
-[the light shade](theming.md#icon)). Off, it is `--state-icon-color`, as on the entities card's
+picker (`primary`, `amber`...), which follows the theme, or any CSS colour. Left out,
+or empty, an icon's colour follows `state_color`, as on Home Assistant's own cards. On, it is the
+colour Home Assistant gives the entity's state, as a tile card's: grey while off, a light's own
+colour while on ([the light shade](theming.md#icon); `light_color: false` draws an on light, and its
+sub-buttons', as any entity that is on). Off, it is `--state-icon-color`, as on the entities card's
 rows. It is on for buttons, sub-buttons, badges and icons, and off for a list's rows.
 
 ### Sliders, menus, steppers and commands
@@ -226,19 +226,19 @@ card.
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture` | Its entity, a name in place of the entity's, its icon and colour (`picture: true` shows the entity's picture) |
-| `state_color` | `false`: without a `color`, the icon is `--state-icon-color`, not its state's colour ([Colours](#colours)) |
+| `state_color`, `light_color` | `false`: without a `color`, the icon is `--state-icon-color`, not its state's colour; a light is not drawn in its own colour ([Colours](#colours)) |
 | `show_icon`, `icon_animation`, `icon_badge` | Hide the icon; `spin`, `pulse`, `blink` or `shake` it; a small mark on its corner (`{ icon, text, color }`) |
 | `title`, `subtitle` | [Text lines](#text-lines); `subtitle: false` leaves none |
 | `subtitle_animation`, `scroll_text` | `pulse` or `blink` the subtitle; slide text that does not fit back and forth |
 | `heading` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-heading-size` and `--tangram-heading-weight` |
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
 | `tint` | Colour the whole body while the entity is on |
-| `artwork_background` | `true`: the entity's picture, such as a media player's artwork, blurred behind the card, as Bubble Card's `cover_background`. A new picture fades in over the old one (`--tangram-artwork-blur`, `--tangram-artwork-opacity`) |
+| `artwork` | `true`: the entity's picture, such as a media player's artwork, blurred behind the card, as Bubble Card's `cover_background`. A new picture fades in over the old one (`--tangram-artwork-blur`, `--tangram-artwork-opacity`) |
 | `slider`, `menu`, `stepper`, `commands` | A slider, menu, stepper or command buttons, each a block of options: see [Sliders, menus, steppers and commands](#sliders-menus-steppers-and-commands) |
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
-| `sub_buttons`, `bottom_sub_buttons`, `sub_button_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
-| `sub_buttons_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
-| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_button_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `icon_off_opacity`, `row_height`, `row_gap`, `row_line_height`, `row_subtitle_size`, `title_style`, `subtitle_style`, `bullet_size`, `bullet_color`. The two styles are normal or italic; padding takes a number for every side, or up to four, as CSS does, such as "16 16 13". Each sets the [theme variable](theming.md) of the same name |
+| `sub_buttons`, `bottom`, `sub_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
+| `sub_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
+| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_radius`, `sub_background`, `sub_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `icon_off_opacity`, `row_height`, `row_gap`, `row_line_height`, `row_subtitle_size`, `title_style`, `subtitle_style`, `bullet_size`, `bullet_color`. The two styles are normal or italic; padding takes a number for every side, or up to four, as CSS does, such as "16 16 13". Each sets the [theme variable](theming.md) of the same name |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; with any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
@@ -262,13 +262,13 @@ A small button inside a button or a row. Level: primitive.
 
 | Option | What it does |
 |---|---|
-| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button |
+| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button |
 | `title` | A [text line](#text-lines) beside the icon; `false` for the icon alone |
-| `content_layout` | Where the icon goes beside the text: `left`, `right`, `top`, `bottom` |
+| `layout` | Where the icon goes beside the text: `left`, `right`, `top`, `bottom` |
 | `slider`, `menu` | A slider inside it, or a list to pick from |
 | `tint`, `background`, `show_background` | Colour it while on; its own background; or none |
 | `fill_width`, `width`, `height` | Take the room left in its row; a fixed size in pixels |
-| `hide_with_parent` | Hide while the button's entity is unavailable or missing |
+| `with_parent` | Hide while the button's entity is unavailable or missing |
 | actions | `tap_action`, `hold_action`, `double_tap_action` |
 
 Inside a button, `type: sub_button` can be left out. A sub-button with nothing to show or do is
@@ -290,10 +290,10 @@ One line of a list: icon, title, subtitle and a value. Level: primitive.
 
 | Option | What it does |
 |---|---|
-| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button, except that `state_color` is off unless set to `true` |
+| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button, except that `state_color` is off unless set to `true` |
 | `title`, `subtitle` | [Text lines](#text-lines): the main line, and a smaller one under it |
 | `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type its value in, as on Home Assistant's entities card. It is sent on Enter or when the box loses focus, once it is the right length, matches the entity's pattern, and is within its minimum and maximum; what is wrong is said under the row. A `button` or `input_button` row shows a Press button, as there too, greyed out while unavailable. `false` shows the value instead |
-| `press_confirmation` | Asks before the Press button presses, as Home Assistant asks for an action's `confirmation`: `true`, or `{ text: "Restart the router?" }` |
+| `confirmation` | Asks before the Press button presses, as Home Assistant asks for an action's `confirmation`: `true`, or `{ text: "Restart the router?" }` |
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
 | `wrap` | Wrap long text instead of cutting it |
 | `bullet`, `bullet_color` | A bullet before the title, as a list in Home Assistant's markdown card: `true` for •, another character such as `"–"`, or an icon such as `mdi:check`, and its colour. Wrapped lines start under the text, not under the bullet. Either can be a [template](#templates) |
@@ -376,7 +376,7 @@ alone as `custom:tangram-badge` in a dashboard's badges.
 
 | Option | What it does |
 |---|---|
-| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button |
+| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button |
 | `title`, `subtitle` | The main line (the state if left out; `false` for none), and a smaller line above it |
 | `background`, `tint` | Its background; colour it while on |
 | actions | `tap_action`, `hold_action`, `double_tap_action` |
@@ -443,7 +443,7 @@ name: Bedroom
 
 ## Icon
 
-An icon on its own: `entity`, `icon`, `color`, `picture`, `state_color`, `animation`, `badge` and actions. Level:
+An icon on its own: `entity`, `icon`, `color`, `picture`, `state_color`, `light_color`, `animation`, `badge` and actions. Level:
 primitive.
 
 <!-- live: { fan.bedroom: { state: "on", attributes: { friendly_name: Bedroom fan, percentage: 50 } } } -->
@@ -525,10 +525,10 @@ elements:
 | `camera_view` | `auto`, the still image, or `live`, the stream |
 | `aspect_ratio` | Its shape: `16:9`, `16x9`, `1.78` or `50%` |
 | `state_filter` | A CSS filter for each of the entity's states, as on Home Assistant's picture cards: `{ "off": "grayscale(100%)" }`. It needs an `entity` |
-| `state_filter_entity` | Whose state picks the filter, if not the picture's own: a camera's sleep sensor, say |
+| `filter_entity` | Whose state picks the filter, if not the picture's own: a camera's sleep sensor, say |
 | `progress` | `true`: a media player's progress through what it plays, along the bottom edge |
 | `elements` | Icons, texts, badges, sub-buttons and [buttons](#button), each with `position: { top, left }`, in percent (as picture-elements) or any CSS length; left out, the middle. `position: bottom`: in a band along the bottom, over a gradient, in white, as picture-glance's line, one above another, the progress last |
-| `more_info_entity` | The entity a press opens in more-info, if not the picture's own: a camera's full-quality stream where the picture shows a lighter one, `more_info_entity: camera.front_door_hd`. It applies to every more-info action that names no `entity` of its own (Home Assistant's `camera_image` is something else: the camera shown for an entity that is not one) |
+| `info_entity` | The entity a press opens in more-info, if not the picture's own: a camera's full-quality stream where the picture shows a lighter one, `info_entity: camera.front_door_hd`. It applies to every more-info action that names no `entity` of its own (Home Assistant's `camera_image` is something else: the camera shown for an entity that is not one) |
 | `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set. A more-info action may also name its own `entity` |
 | `style` | As for a button |
 
@@ -660,21 +660,21 @@ header:                       # parts side by side, before the close button
 cards:                        # what a section takes, except another pop-up
   - { type: tangram, tangram: std_light, params: { light: light.kitchen } }
 trigger: [{ condition: state, entity: binary_sensor.door, state: "on" }]
-auto_close: 30
+close_after: 30
 ```
 
 | Option | What it does |
 |---|---|
 | `hash` | Letters, digits, `-` and `_`. The pop-up is open while the address ends in `#hash` |
 | `header` | Parts side by side before the close button, as in a horizontal [stack](#stack): a [button](#button) with sub-buttons, as Bubble Card's pop-up header. Without it, only the close button. Its first title or entity names the pop-up for screen readers |
-| `show_header`, `show_close_button` | `false` hides the whole header, or only its close button |
+| `show_header`, `show_close` | `false` hides the whole header, or only its close button |
 | `cards` | Buttons, sliders, lists, badges and card-level tangrams, by this library's names (`type: button`, `type: tangram`), not `custom:tangram-*`; a card of Home Assistant's own goes in `{ type: ha_card, card: {...} }` |
 | `trigger` | [Conditions](#conditions): the pop-up opens when they come to hold (not when the page opens while they already hold) |
 | `trigger_close` | Closes when the `trigger` conditions stop holding; on unless `false`. So a pop-up that waits for something is `trigger` on "waiting", and closes once it is done |
 | `close_when` | [Conditions](#conditions) that close it when they come to hold while it is open, however it was opened; they never open it. Holding already when it opens, they wait for the next change. So a pop-up opened by hand can close on success and stay open on a failure, to show it: `close_when: [{ condition: state, entity: sensor.sign_in, state: success }]` |
-| `auto_close` | Seconds without a touch or a key, then it closes |
-| `close_on_click` | `true`: closes after any press on its cards |
-| `close_by_clicking_outside` | `false`: a press outside it does not close it |
+| `close_after` | Seconds without a touch or a key, then it closes |
+| `close_inside` | `true`: closes after any press on its cards |
+| `close_outside` | `false`: a press outside it does not close it |
 | `open_action`, `close_action` | [Actions](#actions) run as it opens and as it closes |
 | `visibility` | While these do not hold, it does not open |
 
@@ -690,7 +690,7 @@ back gesture) closes it:
   `{ action: fire-dom-event, tangram_popup: { tangram: std_room, params: {...} } }` or
   `tangram_popup: { popup: kitchen }`.
 
-**Closing it:** the close button, Escape, a click outside it (unless `close_by_clicking_outside: false`), its trigger stopping, `close_on_click`, `auto_close`, going back, or, on a narrow screen
+**Closing it:** the close button, Escape, a click outside it (unless `close_outside: false`), its trigger stopping, `close_inside`, `close_after`, going back, or, on a narrow screen
 where it is a sheet from the bottom, pulling it down by its grip. A pop-up opened from a link that
 ends in its hash closes to the same page without the hash. A pop-up in a section tangram is part of
 the section, so a room can carry its own pop-up.
@@ -849,7 +849,7 @@ A `when` entry with a `width` condition changes options only on a card of that w
 ```yaml
 when:
   - if: { condition: width, below: 275 }
-    set: { sub_buttons_position: bottom }
+    set: { sub_position: bottom }
 ```
 
 In the Studio, "Only at this width" writes these entries: pick Half, Section or Wide, turn it on,

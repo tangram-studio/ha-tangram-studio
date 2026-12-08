@@ -39,6 +39,17 @@ const STATES = {
       color_mode: "brightness",
     },
   },
+  /** A garden light (HA-1): a pale colour, far from the accent. */
+  "light.parity_rgb": {
+    state: "on",
+    attributes: {
+      friendly_name: "Garden light",
+      brightness: 200,
+      rgb_color: [156, 175, 255],
+      supported_color_modes: ["rgb"],
+      color_mode: "rgb",
+    },
+  },
   "light.parity_white": {
     state: "on",
     attributes: {
@@ -116,12 +127,24 @@ const CARDS = {
     entity: "switch.parity_off",
     sub_buttons: [{ entity: "switch.parity_on" }, { entity: "sensor.parity" }],
   },
+  /**
+   * TS-61 (HA-1): Bubble Card's light_background: false draws a light's sub-button as any other
+   * that is on; light_color: false, as the switch beside it. The last keeps the light's own colour.
+   */
+  lightsub: {
+    entity: "switch.parity_off",
+    sub_buttons: [
+      { entity: "light.parity_rgb", tint: true, light_color: false },
+      { entity: "switch.parity_on", tint: true },
+      { entity: "light.parity_rgb", tint: true },
+    ],
+  },
   media: {
     entity: "media_player.parity",
     commands: { buttons: ["power", "previous", "next", "volume", "play_pause"] },
     // Bubble Card's min_volume and max_volume, and its cover_background.
     slider: { activation: "swipe", min: 10, max: 80 },
-    artwork_background: true,
+    artwork: true,
   },
   cover: {
     entity: "cover.parity",
@@ -285,6 +308,12 @@ const CHECKS = (dark) => [
     [true, true],
     (m) => m.onsub,
     (a, b) => a.length === 2 && a.every((x, i) => x === b[i]),
+  ],
+  [
+    "light_color: false: a light's sub-button as a switch's, not the light's own",
+    [true, false],
+    (m) => [sameRgb(m.lightsub[0], m.lightsub[1]), sameRgb(m.lightsub[2], m.lightsub[1])],
+    same,
   ],
   [
     "tinted sub-button on a closed cover, stepped",
@@ -926,6 +955,9 @@ try {
           },
           onsub: deep(cards.onsub, "tgs-sub-button").map((sub) =>
             rgb(cs(iconIn(sub)).color).every((c, i) => Math.abs(c - text[i]) <= 1),
+          ),
+          lightsub: deep(cards.lightsub, "tgs-sub-button").map((sub) =>
+            rgb(cs(mediaButton(sub)).backgroundColor),
           ),
           cover: {
             sub: rgb(cs(mediaButton(one(cards.cover, "tgs-sub-button"))).backgroundColor),

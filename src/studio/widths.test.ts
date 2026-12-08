@@ -15,13 +15,13 @@ describe("widths", () => {
   });
 
   test("a change at one width is a when entry of its own, read back at that width only", () => {
-    const next = setAt(button, half, "sub_buttons_position", "bottom");
-    expect(next.when).toEqual([{ if: half, set: { sub_buttons_position: "bottom" } }]);
-    expect(viewAt(next, half).sub_buttons_position).toBe("bottom");
-    expect(viewAt(next, section).sub_buttons_position).toBeUndefined();
+    const next = setAt(button, half, "sub_position", "bottom");
+    expect(next.when).toEqual([{ if: half, set: { sub_position: "bottom" } }]);
+    expect(viewAt(next, half).sub_position).toBe("bottom");
+    expect(viewAt(next, section).sub_position).toBeUndefined();
     const both = setAt(next, half, "icon", "mdi:power");
     expect(both.when).toHaveLength(1);
-    expect(changesAt(both, half)).toEqual({ sub_buttons_position: "bottom", icon: "mdi:power" });
+    expect(changesAt(both, half)).toEqual({ sub_position: "bottom", icon: "mdi:power" });
   });
 
   test("in a block, only what differs is kept", () => {

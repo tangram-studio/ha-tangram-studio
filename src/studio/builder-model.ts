@@ -11,7 +11,7 @@ export const AT = "$at";
 /** The type the items of a list have when they don't say. */
 const IMPLIED: Record<string, string> = {
   sub_buttons: "sub_button",
-  bottom_sub_buttons: "sub_button",
+  bottom: "sub_button",
   rows: "row",
   badges: "badge",
 };
