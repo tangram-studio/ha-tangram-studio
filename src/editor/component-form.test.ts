@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { COMPONENT_LEVEL, COMPONENT_SCHEMA } from "../schema/components";
+import { describe, expect, it, test } from "vitest";
+import { COMPONENT_LEVEL, COMPONENT_SCHEMA, styleSchema } from "../schema/components";
 import { expose, getAt, levelOf, starter, type Path } from "../studio/draft";
 import { resolveInstance } from "../tangram/resolve";
 import {
@@ -242,4 +242,23 @@ describe("a card's size in a section", () => {
     });
     expect(cardConfig({ type: "list", rows: [] }).type).toBe("custom:tangram-list");
   });
+});
+
+describe("theme and style on every part", () => {
+  const themes = [{ value: "sea", label: "Sea" }];
+  it.each(Object.keys(COMPONENT_SCHEMA))(
+    "%s offers a theme of those registered and every style key",
+    (type) => {
+      const groups = optionGroups(type, undefined, themes);
+      const theme = groups
+        .flatMap((g) => g.fields)
+        .find((f) => !("block" in f) && f.name === "theme");
+      expect(theme?.selector).toMatchObject({ select: { custom_value: true, options: themes } });
+      const styled = groups
+        .filter((g) => g.block === "style")
+        .flatMap((g) => g.fields.map((f) => f.name));
+      expect(styled.sort()).toEqual(Object.keys(styleSchema.shape).sort());
+      expect(groups.filter((g) => g.block === "style" && !g.more)).toHaveLength(1);
+    },
+  );
 });

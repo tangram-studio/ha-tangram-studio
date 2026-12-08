@@ -30,6 +30,7 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | Every part of Home Assistant's frontend not promised to custom cards goes through an adapter, listed on the Studio's Compatibility page | `dev/adapters.mjs` |
 | A changed picture of a standard or test tangram is looked at before it is accepted | `dev/screens.mjs` |
 | A view of 102 tangram cards, at 4x slower CPU, measured against the same cards as Home Assistant's own in the same run: its first card shown within Home Assistant's time to show all of theirs, never 1.5 times that without drawing, and every card within 3 times that | `dev/speed.mjs` |
+| The Themes page's preview shows every theme variable: each one, set alone, changes what it paints, as drawn or with a menu, the volume panel or the pop-up open, or the Press button pointed at; a variable no part reads changes nothing | `dev/theme-gallery.mjs` |
 
 ## By hand, until a check exists
 

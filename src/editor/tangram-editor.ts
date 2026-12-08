@@ -10,11 +10,13 @@ import {
 } from "../schema/tangram";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
+import { themeChoices } from "../tangram/themes";
 import "./conditions-editor";
 import { changed, withDefaults } from "./defaults";
 import {
   fromTemplateTexts,
   labelFor,
+  lookForm,
   paramsForm,
   templateTexts,
   withTemplates,
@@ -143,11 +145,37 @@ class TangramCardEditor extends LitElement {
           : nothing
       }
       ${parsed?.success ? this.options(config, parsed.data) : nothing}
+      ${parsed?.success ? this.look(config, snapshot) : nothing}
       ${
         parsed && !parsed.success
           ? html`<p>This tangram has an error; its options appear once it is fixed.</p>`
           : nothing
       }`;
+  }
+
+  /** Its theme and style, laid over the tangram's own. */
+  private look(config: Config, snapshot: Snapshot) {
+    const { theme, style } = config;
+    return html`<details>
+      <summary>Look</summary>
+      <ha-form
+        .hass=${this.hass}
+        .data=${{ theme, style: style ?? {} }}
+        .schema=${lookForm(themeChoices(this.hass, snapshot))}
+        .computeLabel=${label}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          const value = event.detail.value as { theme?: unknown; style?: Config };
+          const next: Config = { ...config, theme: value.theme || undefined };
+          const kept = Object.entries(value.style ?? {}).filter(
+            ([, given]) => given !== undefined && given !== "" && given !== null,
+          );
+          next.style = kept.length ? Object.fromEntries(kept) : undefined;
+          for (const key of ["theme", "style"]) if (next[key] === undefined) delete next[key];
+          this.save(next);
+        }}
+      ></ha-form>
+    </details>`;
   }
 
   private options(config: Config, definition: Definition) {

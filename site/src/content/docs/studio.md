@@ -101,8 +101,12 @@ The right pane edits the selected part in four tabs, as Home Assistant's own car
   The conditions are edited in Home Assistant's own editor, as in a card's Visibility tab, except
   where a parameter or the part's own entity is involved (see
   [conditions](/ha-tangram-studio/components/common/#conditions)).
-- **Look**: how it looks: colours, layout, animation, sizes. A card in a section also has its
-  **size in the section** here, in Home Assistant's own editor, as in a card's Layout tab.
+- **Look**: how it looks: colours, layout, animation, sizes. Every part has its **theme** here,
+  chosen from this library's themes and Home Assistant's (or any name typed in), and its
+  **style**, every [theme variable](/ha-tangram-studio/theming/) in the Theming page's groups, for
+  this part and everything in it. A tangram used inside another has its theme and style too, under
+  its parameters. A card in a section also has its **size in the section** here, in Home
+  Assistant's own editor, as in a card's Layout tab.
 
 A button's **card features** are edited in Home Assistant's own features editor, as in a tile card,
 and an option holding a template in its template editor.
@@ -202,7 +206,7 @@ Press **Arrange** again to use the preview as a dashboard.
 
 ## Themes
 
-![The Themes page: the four shipped themes with their Global switches, and Blue open, its values in Both, Light and Dark columns beside a preview of standard tangrams](/ha-tangram-studio/studio/themes.png)
+![The Themes page: the four shipped themes with their Global switches, and Blue open, its values in Both, Light and Dark columns beside its preview](/ha-tangram-studio/studio/themes.png)
 
 **Themes**, on the list of tangrams, opens the themes: named sets of colours, sizes and corners for
 every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Four ship with Tangram
@@ -213,7 +217,10 @@ slider, tint and chosen menu entry), **Bubble Card** (Bubble Card's look and its
 - **Global** on a theme uses it for every tangram card; **Use none** stops. A card's own `theme:`
   overrides it.
 - Pressing a theme's name opens it: its values for each [theme variable](/ha-tangram-studio/theming/),
-  in **Both** modes or only **Light** or **Dark**, with a preview of a few standard tangrams in it.
+  in **Both** modes or only **Light** or **Dark**, with a preview in it, in light or dark mode, as
+  you type. The preview shows every variable: parts in made-up states that draw each one, a few
+  once a menu, the volume panel or the pop-up is opened, or the Press button pointed at, as their
+  captions say.
 - **New theme** starts an empty one and **Duplicate** copies one; the Studio keeps them in Home
   Assistant's storage. **Save**, **Discard changes** and **Delete** work as for tangrams. A shipped
   theme, or one in a file in `config/tangram/themes/`, is changed only by duplicating it.

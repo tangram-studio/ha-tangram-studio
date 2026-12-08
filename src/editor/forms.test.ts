@@ -24,6 +24,8 @@ const names = (fields: Field[]): string[] =>
 const OF_HOME_ASSISTANT = ["visibility", "grid_options"];
 // Parts of their own, edited as lists.
 const PARTS = ["sub_buttons", "bottom"];
+// Every part's, in the Look tab (lookGroups).
+const LOOK = ["theme", "style"];
 
 it("offers every style option, and only options that exist", () => {
   expect(names(STYLE_FORM).sort()).toEqual(Object.keys(styleSchema.shape).sort());
@@ -31,7 +33,7 @@ it("offers every style option, and only options that exist", () => {
   const offered = names(buttonForm("light.a")).filter((name) => name !== "show_subtitle");
   expect([...offered, "type"].sort()).toEqual(
     Object.keys(buttonSchema.shape)
-      .filter((key) => !OF_HOME_ASSISTANT.includes(key) && !PARTS.includes(key))
+      .filter((key) => ![...OF_HOME_ASSISTANT, ...PARTS, ...LOOK].includes(key))
       .sort(),
   );
 });

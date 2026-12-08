@@ -9,17 +9,18 @@ import {
 } from "../schema/components";
 import {
   LINE_SELECTOR,
-  STYLE_FORM,
+  STYLE_GROUPS,
   buttonForm,
   choice,
   color,
   menuForm,
   sliderForm,
+  themeField,
   stepperForm,
-  weight,
   type Field,
 } from "./forms";
 import { fromRows, toRows } from "./lines";
+import type { ThemeChoice } from "../tangram/themes";
 
 // The options of every component, for the Studio, which shows its children separately.
 
@@ -39,6 +40,8 @@ export interface OptionGroup {
   tab?: Tab;
   /** The block these options are in, or none for the component's own. */
   block?: "style" | "slider" | "menu" | "stepper" | "commands";
+  /** A later group of a block shown in several: the block as a whole is offered in its first. */
+  more?: boolean;
   fields: Field[];
 }
 
@@ -116,8 +119,13 @@ function tabOf(group: OptionGroup): Tab {
 }
 
 /** The options of a component, each group in its tab, the tabs in order. */
-export function optionGroups(type: string, entityId?: string): OptionGroup[] {
+export function optionGroups(
+  type: string,
+  entityId?: string,
+  themes: readonly ThemeChoice[] = [],
+): OptionGroup[] {
   const groups: OptionGroup[] = [];
+  // Every part takes a theme, of this library's or of Home Assistant, and a style (lookGroups).
   const appearance: OptionGroup = { title: "Appearance", fields: [], tab: "look" };
   for (const group of groupsOf(type, entityId)) {
     const tab = tabOf(group);
@@ -131,14 +139,7 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
     if (rest.length) groups.push({ ...group, fields: rest, tab });
     appearance.fields.push(...look);
   }
-  // Every part takes a theme, of this library's or of Home Assistant.
-  const given = [...groups, appearance].some(
-    ({ block, fields }) => !block && fields.some(({ name }) => name === "theme"),
-  );
-  if (!given) {
-    appearance.fields.push(text("theme"));
-  }
-  groups.push(appearance);
+  groups.push(...lookGroups(themes, appearance.fields));
   // Appearance first in Look, then the rest.
   const order = (g: OptionGroup) =>
     TABS.indexOf(g.tab!) * 2 + (g.tab === "look" && g.title !== "Appearance" ? 1 : 0);
@@ -147,6 +148,24 @@ export function optionGroups(type: string, entityId?: string): OptionGroup[] {
     .sort((a, b) => order(a.group) - order(b.group) || a.index - b.index)
     .map(({ group }) => group);
 }
+
+/**
+ * What every part, and every use of a tangram, takes to look as wanted: a theme, and a style with
+ * every theme variable, in the Theming page's groups.
+ */
+export const lookGroups = (
+  themes: readonly ThemeChoice[],
+  appearance: Field[] = [],
+): OptionGroup[] => [
+  { title: "Appearance", tab: "look", fields: [...appearance, themeField(themes)] },
+  ...STYLE_GROUPS.map(({ label, fields }, index): OptionGroup => ({
+    title: `Style: ${label}`,
+    tab: "look",
+    block: "style",
+    ...(index > 0 && { more: true }),
+    fields,
+  })),
+];
 
 function groupsOf(type: string, entityId?: string): OptionGroup[] {
   const domain = entityId?.split(".")[0];
@@ -283,7 +302,6 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           ],
         },
         conditions(),
-        { title: "Design", block: "style", fields: flat(STYLE_FORM) },
       ];
     case "badges":
       return [
@@ -351,7 +369,6 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         },
         actions(...PRESSES),
         conditions(),
-        { title: "Design", block: "style", fields: flat(STYLE_FORM) },
       ];
     case "heading":
       return [
@@ -369,14 +386,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         conditions(),
       ];
     case "group":
-      return [
-        conditions(),
-        {
-          title: "Design",
-          block: "style",
-          fields: [px("heading_size"), weight("heading_weight"), px("heading_padding")],
-        },
-      ];
+      return [conditions()];
     case "nav_bar":
       return [
         {
@@ -402,7 +412,6 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           ],
         },
         conditions(),
-        { title: "Design", block: "style", fields: flat(STYLE_FORM) },
       ];
     case "graph":
       return [
@@ -463,6 +472,8 @@ export function paramFor(field: Field, value?: unknown): Node | undefined {
   if ("icon" in selector) return { type: "icon" };
   if ("boolean" in selector) return { type: "boolean" };
   if ("text" in selector) return { type: "string" };
+  // A choice that also takes any value typed in, such as a theme's name.
+  if (isNode(selector.select) && selector.select.custom_value === true) return { type: "string" };
   if (selector === LINE_SELECTOR) return { type: "line" };
   if (isNode(selector.number)) {
     const { min, max } = selector.number;

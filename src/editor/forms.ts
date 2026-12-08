@@ -6,6 +6,13 @@ import { isNode, isTemplate } from "../schema/check";
 import { isMap } from "../ha/maps";
 import { MAP_KIND, PLAIN_KINDS, VALUE_KINDS } from "./lines";
 import type { Definition, Param } from "../schema/tangram";
+import {
+  THEME_GROUPS,
+  styleKey,
+  variableKind,
+  type ThemeChoice,
+  type VariableKind,
+} from "../tangram/themes";
 
 // Form descriptions for Home Assistant's own form element, so editing looks like any other card.
 export interface Field {
@@ -22,10 +29,6 @@ export interface Field {
   schema?: Field[];
 }
 
-const px = (name: string, max: number): Field => ({
-  name,
-  selector: { number: { min: 0, max, mode: "box", unit_of_measurement: "px" } },
-});
 // Before first use: forms are made when this module loads.
 /** Labels where a short option name would read too short in a form. */
 const LABELS: Record<string, string | undefined> = {
@@ -65,52 +68,58 @@ export const weight = (name: string): Field => ({
   selector: { number: { min: 100, max: 900, step: 100, mode: "box" } },
 });
 
-export const STYLE_FORM: Field[] = [
-  grid(
-    px("border_radius", 100),
-    px("padding", 48),
-    px("icon_radius", 100),
-    px("sub_radius", 100),
-    px("border_width", 10),
-    px("icon_size", 96),
-    px("title_size", 48),
-    px("subtitle_size", 48),
-    px("heading_size", 64),
-    px("heading_padding", 64),
-    px("row_height", 200),
-    px("row_gap", 40),
-    px("row_line_height", 60),
-    px("row_subtitle_size", 40),
-    px("bullet_size", 48),
-    px("sub_text_size", 48),
-    weight("title_weight"),
-    weight("subtitle_weight"),
-    weight("heading_weight"),
-    { name: "title_style", selector: choice(["normal", "italic"]) },
-    { name: "subtitle_style", selector: choice(["normal", "italic"]) },
-  ),
-  color("background"),
-  color("border_color"),
-  color("icon_background"),
-  color("slider_color"),
-  color("tint_color"),
-  color("tinted_icon_color"),
-  color("sub_tinted_icon_color"),
-  color("sub_background"),
-  color("bullet_color"),
-  {
-    name: "tint_opacity",
-    selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
-  },
-  {
-    name: "slider_opacity",
-    selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
-  },
-  {
-    name: "icon_off_opacity",
-    selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
-  },
+const percent = (name: string): Field => ({
+  name,
+  selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } },
+});
+
+/** A `style` key's field, by what its variable takes (`variableKind`, the one place that says). */
+const STYLE_FIELD: Record<VariableKind, (name: string) => Field> = {
+  color,
+  length: (name) => ({
+    name,
+    selector: { number: { min: 0, mode: "box", unit_of_measurement: "px" } },
+  }),
+  // One length for every side; up to four, as CSS takes them, in YAML.
+  padding: (name) => ({
+    name,
+    selector: { number: { min: 0, mode: "box", unit_of_measurement: "px" } },
+  }),
+  percent,
+  weight: (name) => weight(name),
+  factor: (name) => ({ name, selector: { number: { min: 0, step: "any", mode: "box" } } }),
+  font_style: (name) => ({ name, selector: choice(["normal", "italic"]) }),
+  text: (name) => ({ name, selector: { text: {} } }),
+};
+
+export const styleField = (variable: string): Field =>
+  STYLE_FIELD[variableKind(variable)](styleKey(variable));
+
+/** Every `style` key, in the Theming page's groups, each a group of fields. */
+export const STYLE_GROUPS: { label: string; fields: Field[] }[] = THEME_GROUPS.map(
+  ({ label, variables }) => ({ label, fields: variables.map(styleField) }),
+);
+
+/** The same, as one form, each group a section of it. */
+export const STYLE_FORM: Field[] = STYLE_GROUPS.map(({ label, fields }) => section(label, fields));
+
+/** A part's or a tangram use's theme and style, as one form: `{ theme, style: { ... } }`. */
+export const lookForm = (themes: readonly ThemeChoice[]): Field[] => [
+  themeField(themes),
+  { name: "style", type: "expandable", title: "Style", schema: STYLE_FORM },
 ];
+
+/** A part's `theme:`: a theme of this library's or of Home Assistant's, or any name typed in. */
+export const themeField = (themes: readonly ThemeChoice[]): Field => ({
+  name: "theme",
+  selector: {
+    select: {
+      mode: "dropdown",
+      custom_value: true,
+      options: themes.map((theme) => ({ ...theme })),
+    },
+  },
+});
 
 const sliderSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => {
   const controls = domain === undefined ? ALL_CONTROLS : controlsOf(domain);
@@ -386,9 +395,6 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "hidden", selector: { boolean: {} } },
     { name: "when", selector: { object: {} } },
   ]),
-  // A theme of this library's, or of Home Assistant, by name.
-  { name: "theme", selector: { text: {} } },
-  { name: "style", type: "expandable", title: "Design", schema: STYLE_FORM },
   section(
     "Actions",
     [

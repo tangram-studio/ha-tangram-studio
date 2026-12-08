@@ -8,6 +8,7 @@ import {
   TAB_LABELS,
   fieldValue,
   isPseudo,
+  lookGroups,
   optionGroups,
   paramFor,
   withField,
@@ -89,7 +90,13 @@ import {
   type Look,
 } from "./themes";
 import { iconButton, linkStyles, ui } from "./ui";
-import { readTheme, themeVariables, THEME_VARIABLES } from "../tangram/themes";
+import {
+  readTheme,
+  themeChoices,
+  themeVariables,
+  THEME_VARIABLES,
+  type ThemeChoice,
+} from "../tangram/themes";
 import {
   breaks,
   instancesOf,
@@ -2306,11 +2313,20 @@ ${lines.map((line) =>
     )}`;
   }
 
+  /** The themes a part's `theme` can name. */
+  private get themeChoices(): ThemeChoice[] {
+    return themeChoices(this.hass, this.snapshot);
+  }
+
   /** A part's options in the four tabs; the first group of a tab is open. */
   private tabbed(path: Path, base: Node, type: string, inSection: boolean) {
     const range = rangeOf(this.width);
     const node = this.onlyHere ? viewAt(base, range) : base;
-    const groups: (OptionGroup | typeof PLACE)[] = optionGroups(type, this.entityOf(node));
+    const groups: (OptionGroup | typeof PLACE)[] = optionGroups(
+      type,
+      this.entityOf(node),
+      this.themeChoices,
+    );
     if (inSection && type !== "popup" && type !== "nav_bar") groups.push({ ...PLACE, tab: "look" });
     const tabOf = (group: OptionGroup) => group.tab ?? "general";
     const tabs = TABS.filter((tab) => groups.some((group) => tabOf(group) === tab));
@@ -2388,9 +2404,11 @@ ${lines.map((line) =>
     // a control inside a control.
     const summary = html`<summary>${group.title}</summary>`;
     const whole =
-      block && BLOCKS.includes(block)
+      block && BLOCKS.includes(block) && !(group as OptionGroup).more
         ? html`<div class="bar whole">
-            <span class="grow dim">All of ${group.title.toLowerCase()}</span>
+            <span class="grow dim"
+              >All of ${block === "style" ? "its style" : group.title.toLowerCase()}</span
+            >
             ${this.link([...path, block], { type: block }, bound)}
           </div>`
         : nothing;
@@ -2517,7 +2535,7 @@ ${lines.map((line) =>
           .links=${this.links}
           .path=${at}
           .node=${node}
-          .groups=${optionGroups(type, this.entityOf(node))}
+          .groups=${optionGroups(type, this.entityOf(node), this.themeChoices)}
           @value-changed=${set}
         ></tgs-when-editor>`;
     }
@@ -2712,7 +2730,8 @@ ${lines.map((line) =>
           ${this.link(at, kind, bound)}
         </div>`;
       })}
-      ${this.group(path, node, { title: "Conditions", fields: [VISIBILITY] }, false)}`;
+      ${this.group(path, node, { title: "Conditions", fields: [VISIBILITY] }, false)}
+      ${lookGroups(this.themeChoices).map((group) => this.group(path, node, group, false))}`;
   }
 
   private paramInspector(name: string) {

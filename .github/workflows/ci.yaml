@@ -100,5 +100,6 @@ jobs:
       - run: node dev/adapters.mjs
       - run: node dev/parity.mjs
       - run: node dev/speed.mjs
+      - run: node dev/theme-gallery.mjs
       - if: failure()
         run: docker logs ha 2>&1 | tail -200

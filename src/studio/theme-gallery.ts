@@ -1,0 +1,281 @@
+import type { Node } from "../schema/check";
+import type { Tangrams } from "../tangram/resolve";
+import type { Mocks } from "./mock";
+
+/**
+ * What the Themes page draws a theme on: parts in the states that show every theme variable, made
+ * up here so that they look the same on every Home Assistant. dev/theme-gallery.mjs checks that each
+ * variable changes what one of them paints; some only once a menu, the volume panel or the pop-up is
+ * opened, or the Press button hovered, as each `note` says.
+ */
+export interface GallerySample {
+  title: string;
+  part: Node;
+  /** What to do there to see the rest of its variables. */
+  note?: string;
+}
+
+const COLOR_LIGHT = {
+  supported_color_modes: ["rgb"],
+  color_mode: "rgb",
+};
+const PICTURE =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E" +
+  "%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23e9724c'/%3E" +
+  "%3Cstop offset='1' stop-color='%23255f85'/%3E%3C/linearGradient%3E" +
+  "%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E";
+const PLAYING = {
+  friendly_name: "Living room",
+  volume_level: 0.4,
+  is_volume_muted: false,
+  media_title: "Clair de lune",
+  media_artist: "Debussy",
+  media_duration: 300,
+  media_position: 95,
+  entity_picture: PICTURE,
+  supported_features: 21437,
+};
+
+/** The made-up entities, by id. */
+export const GALLERY_STATES: Mocks = {
+  "light.preview_lamp": {
+    state: "on",
+    attributes: {
+      friendly_name: "Lamp",
+      brightness: 180,
+      rgb_color: [255, 170, 60],
+      ...COLOR_LIGHT,
+    },
+  },
+  "light.preview_strip": {
+    state: "on",
+    attributes: {
+      friendly_name: "Strip",
+      brightness: 220,
+      rgb_color: [80, 140, 255],
+      hs_color: [220, 69],
+      ...COLOR_LIGHT,
+    },
+  },
+  "switch.preview_kettle": { state: "on", attributes: { friendly_name: "Kettle" } },
+  "switch.preview_heater": { state: "off", attributes: { friendly_name: "Heater" } },
+  "fan.preview_fan": { state: "on", attributes: { friendly_name: "Fan", percentage: 60 } },
+  "switch.preview_router": { state: "unavailable", attributes: { friendly_name: "Router" } },
+  "cover.preview_blind": {
+    state: "open",
+    attributes: { friendly_name: "Blind", current_position: 60, supported_features: 15 },
+  },
+  "sensor.preview_temperature": {
+    state: "21.5",
+    attributes: {
+      friendly_name: "Temperature",
+      unit_of_measurement: "°C",
+      device_class: "temperature",
+    },
+  },
+  "input_select.preview_mode": {
+    state: "Evening",
+    attributes: { friendly_name: "Mode", options: ["Morning", "Day", "Evening", "Night"] },
+  },
+  "input_number.preview_target": {
+    state: "21",
+    attributes: { friendly_name: "Target", min: 15, max: 30, step: 0.5, mode: "box" },
+  },
+  "input_text.preview_note": {
+    state: "Milk",
+    attributes: { friendly_name: "Note", mode: "text", min: 0, max: 100 },
+  },
+  "button.preview_doorbell": { state: "unknown", attributes: { friendly_name: "Doorbell" } },
+  "media_player.preview_speaker": { state: "playing", attributes: PLAYING },
+};
+
+export const GALLERY: GallerySample[] = [
+  {
+    title: "A light, on, tinted, with a slider and sub-buttons",
+    note: "Press Evening to open its menu",
+    part: {
+      type: "button",
+      entity: "light.preview_lamp",
+      tint: true,
+      icon_badge: { text: "2" },
+      slider: { show_value: "always" },
+      sub_buttons: [
+        { entity: "light.preview_strip", tint: true },
+        { entity: "sensor.preview_temperature", title: "state" },
+        { entity: "switch.preview_heater" },
+        { entity: "input_select.preview_mode", menu: {} },
+      ],
+      bottom: [{ entity: "switch.preview_kettle", title: "name" }],
+    },
+  },
+  {
+    title: "A blind, with a slider",
+    part: { type: "button", entity: "cover.preview_blind", slider: { show_value: "always" } },
+  },
+  {
+    title: "Sliders on their own: a light's colour, and a value",
+    part: {
+      type: "stack",
+      parts: [
+        { type: "slider", entity: "light.preview_strip", control: "hue" },
+        { type: "slider", entity: "cover.preview_blind", show_value: "always" },
+      ],
+    },
+  },
+  {
+    title: "Any entity that is on, tinted",
+    part: {
+      type: "button",
+      entity: "switch.preview_kettle",
+      tint: true,
+      subtitle: { text: "Boiling" },
+    },
+  },
+  {
+    title: "Off, and on with a plain icon",
+    part: {
+      type: "stack",
+      direction: "horizontal",
+      parts: [
+        { type: "button", entity: "switch.preview_heater" },
+        { type: "button", entity: "fan.preview_fan", state_color: false },
+      ],
+    },
+  },
+  {
+    title: "Unavailable, and a problem",
+    part: {
+      type: "stack",
+      direction: "horizontal",
+      parts: [
+        { type: "button", entity: "switch.preview_router" },
+        { type: "button", name: "Problem", icon: "mdi:alert", theme: "no_such_theme" },
+      ],
+    },
+  },
+  {
+    title: "A menu and a stepper",
+    note: "Press the arrow to open the menu",
+    part: {
+      type: "stack",
+      parts: [
+        { type: "button", entity: "input_select.preview_mode", menu: {} },
+        { type: "button", entity: "input_number.preview_target", stepper: {} },
+      ],
+    },
+  },
+  {
+    title: "A media player over its artwork",
+    note: "Press the speaker to open the volume panel",
+    part: {
+      type: "button",
+      entity: "media_player.preview_speaker",
+      artwork: true,
+      commands: { buttons: ["power", "previous", "next", "volume", "play_pause"] },
+    },
+  },
+  {
+    title: "A heading button",
+    part: { type: "button", name: "Living room", icon: "mdi:sofa", heading: 2 },
+  },
+  {
+    title: "A card's heading, a list and a divider",
+    note: "Point at Press to see its corners",
+    part: {
+      type: "stack",
+      parts: [
+        { type: "heading", title: { text: "Kitchen" }, heading_style: "card" },
+        {
+          type: "list",
+          bullet: true,
+          rows: [
+            { entity: "sensor.preview_temperature", subtitle: { text: "Living room" } },
+            { entity: "button.preview_doorbell" },
+            { entity: "input_text.preview_note" },
+          ],
+        },
+        { type: "divider" },
+        { type: "button", entity: "switch.preview_kettle" },
+      ],
+    },
+  },
+  {
+    title: "Headings, as a title and as a subtitle",
+    part: {
+      type: "stack",
+      parts: [
+        { type: "heading", title: { text: "Downstairs" }, heading_style: "title" },
+        { type: "heading", title: { text: "Lights" }, heading_style: "subtitle" },
+      ],
+    },
+  },
+  {
+    title: "Badges",
+    part: {
+      type: "badges",
+      badges: [
+        { entity: "light.preview_lamp", tint: true },
+        { entity: "sensor.preview_temperature" },
+      ],
+    },
+  },
+  {
+    title: "A picture with a media player",
+    part: {
+      type: "picture",
+      entity: "media_player.preview_speaker",
+      aspect_ratio: "16:9",
+      progress: true,
+      elements: [
+        {
+          type: "button",
+          position: "bottom",
+          entity: "media_player.preview_speaker",
+          show_icon: false,
+          title: [{ attribute: "media_title" }],
+          subtitle: [{ attribute: "media_artist" }],
+          commands: { buttons: ["previous", "next", "play_pause"] },
+          style: { background: "transparent", border_width: 0 },
+        },
+      ],
+    },
+  },
+  {
+    title: "A nav bar",
+    part: {
+      type: "nav_bar",
+      badges: [
+        { icon: "mdi:home", title: { text: "Home" }, tap_action: { action: "none" } },
+        { icon: "mdi:sofa", title: { text: "Living" }, tap_action: { action: "none" } },
+      ],
+    },
+  },
+  {
+    title: "A pop-up",
+    note: "Press Open to open it",
+    part: {
+      type: "popup",
+      hash: "theme-preview",
+      cards: [{ type: "button", entity: "light.preview_lamp" }],
+    },
+  },
+];
+
+const idOf = (index: number): string => `theme_gallery_${index}`;
+
+/** The gallery's parts as tangrams of their own, laid beside the registry's, and an instance of each. */
+export function galleryTangrams(tangrams: Tangrams): {
+  tangrams: Tangrams;
+  instances: Node[];
+} {
+  const own: Tangrams = Object.fromEntries(
+    GALLERY.map(({ part }, index) => [
+      idOf(index),
+      { file: "theme-gallery", definition: { tangram: idOf(index), level: "card", render: part } },
+    ]),
+  );
+  return {
+    tangrams: { ...tangrams, ...own },
+    instances: GALLERY.map((_, index) => ({ tangram: idOf(index) })),
+  };
+}

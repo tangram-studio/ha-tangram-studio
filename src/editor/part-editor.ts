@@ -23,6 +23,8 @@ import "./menu-editor";
 import { mapSwitch } from "./map-editor";
 import { mappable } from "./map-model";
 import { isMap } from "../ha/maps";
+import { registry } from "../tangram/registry-client";
+import { themeChoices, type ThemeChoice } from "../tangram/themes";
 import { MENU_ENTRIES } from "./menu-editor";
 
 // The options of one component, and of the components in it, without the Studio: for the card
@@ -118,8 +120,13 @@ export class PartEditor extends FormElement {
     return typeof entity === "string" && entity ? entity : this.entity;
   }
 
+  /** The themes its `theme` can name. */
+  private get themes(): ThemeChoice[] {
+    return themeChoices(this.hass, registry.current);
+  }
+
   private groups(type: string): OptionGroup[] {
-    return optionGroups(type, this.own).map((group) =>
+    return optionGroups(type, this.own, this.themes).map((group) =>
       this.top && group.tab === "conditions"
         ? { ...group, fields: group.fields.filter(({ name }) => name !== "visibility") }
         : group,
@@ -241,7 +248,7 @@ export class PartEditor extends FormElement {
         .entity=${this.own}
         .path=${[...this.path, "when"]}
         .node=${{ ...this.node, type }}
-        .groups=${optionGroups(type, this.own)}
+        .groups=${optionGroups(type, this.own, this.themes)}
         @value-changed=${(event: Change) => {
           event.stopPropagation();
           this.put("when", event.detail.value);

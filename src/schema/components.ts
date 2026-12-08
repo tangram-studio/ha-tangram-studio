@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { THEME_VARIABLES } from "../tangram/themes";
+import { THEME_VARIABLES, styleKey, variableKind, type VariableKind } from "../tangram/themes";
 import { conditionSchema, conditionsSchema, type Condition } from "./conditions";
 import { ALL_CONTROLS, controlsOf } from "./controls";
 import { MENU_LISTS, menusOf } from "./menus";
@@ -75,58 +75,26 @@ const cssValue = z
     message: "must be a CSS value, without ; { } < > or \\",
   });
 
-// Design options that need no CSS. Each one sets the --tangram-* variable of the same name: these
-// are typed, and any other variable a theme can set is taken too, by its name with _ for -.
-export const styleSchema = z
-  .object({
-    border_radius: pixels.optional(),
-    border_width: pixels.optional(),
-    border_color: cssValue.optional(),
-    background: cssValue.optional(),
-    padding: sides.optional(),
-    icon_size: pixels.optional(),
-    icon_radius: pixels.optional(),
-    title_size: pixels.optional(),
-    subtitle_size: pixels.optional(),
-    sub_radius: pixels.optional(),
-    tint_opacity: z.number().min(0).max(100).optional(),
-    icon_background: cssValue.optional(),
-    slider_color: cssValue.optional(),
-    slider_opacity: z.number().min(0).max(100).optional(),
-    /** How far the card's own icon fades when off, in %: 100 for not at all. */
-    icon_off_opacity: z.number().min(0).max(100).optional(),
-    title_weight: z.number().int().min(100).max(900).optional(),
-    tint_color: cssValue.optional(),
-    tinted_icon_color: cssValue.optional(),
-    sub_tinted_icon_color: cssValue.optional(),
-    subtitle_weight: z.number().int().min(100).max(900).optional(),
-    title_style: z.enum(["normal", "italic"]).optional(),
-    subtitle_style: z.enum(["normal", "italic"]).optional(),
-    heading_size: pixels.optional(),
-    heading_weight: z.number().int().min(100).max(900).optional(),
-    /** A group's heading: one number for every side, or up to four lengths in px, as CSS takes them. */
-    heading_padding: sides.optional(),
-    row_height: pixels.optional(),
-    row_gap: pixels.optional(),
-    row_line_height: pixels.optional(),
-    row_subtitle_size: pixels.optional(),
-    bullet_size: pixels.optional(),
-    bullet_color: cssValue.optional(),
-    sub_background: cssValue.optional(),
-    sub_text_size: pixels.optional(),
-  })
-  .catchall(z.union([cssValue, z.number()]))
-  .superRefine((given, ctx) => {
-    for (const key of Object.keys(given)) {
-      if (!THEME_VARIABLES.has(key.replaceAll("_", "-")) || key.includes("-")) {
-        ctx.addIssue({
-          code: "custom",
-          path: [key],
-          message: `there is no variable --tangram-${key.replaceAll("_", "-")}; the Theming page lists them`,
-        });
-      }
-    }
-  });
+const fontWeight = z.number().int().min(100).max(900);
+
+/** What a `style` key takes, by its variable's kind (`variableKind`). */
+const STYLE_VALUE: Record<VariableKind, z.ZodType> = {
+  color: cssValue,
+  length: pixels,
+  padding: sides,
+  percent: z.number().min(0).max(100),
+  weight: fontWeight,
+  factor: z.number().min(0),
+  font_style: z.enum(["normal", "italic"]),
+  text: cssValue,
+};
+
+// Design options that need no CSS: every theme variable, by its name with _ for -, each setting the
+// --tangram-* variable of that name on the part, for it and everything in it.
+const styleShape = Object.fromEntries(
+  [...THEME_VARIABLES].map((name) => [styleKey(name), STYLE_VALUE[variableKind(name)].optional()]),
+) as Record<string, z.ZodOptional<z.ZodType<string | number>>>;
+export const styleSchema = z.strictObject(styleShape);
 
 const common = {
   /** Shown only while all of these hold. Not access control. */

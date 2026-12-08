@@ -167,9 +167,10 @@ render:
 | Section | `strategy: { type: custom:tangram, tangram: living_room, params: {...} }` on a section, or `custom:tangram-card` anywhere | A section strategy, so it produces a real HA section; or one card holding a twelve-column grid |
 | Dashboard (staged) | `strategy: { type: custom:tangram, tangram: home }` | A dashboard strategy |
 
-**Design options without CSS:** a button takes a typed `style` block (radius, border, background,
-padding, icon and text sizes). Each option sets the `--tangram-*` variable of the same name, so a
-theme can set it for every card. Every card has a visual editor, and so does a section made from a
+**Design options without CSS:** every part, and every use of a tangram, takes a `style` block with
+every `--tangram-*` variable, set inline on it; a theme sets the same ones for every card, and a
+part's `theme:` is a class on it. What each variable takes (`variableKind` in
+`src/tangram/themes.ts`) makes both the block's schema and its fields in the editors. Every card has a visual editor, and so does a section made from a
 tangram (in the section's own dialog): a component's lists its options in four tabs (General,
 Actions, Conditions, Look) and the parts it holds (sub-buttons, rows, badges, cards) as lists, each
 part with the same editor; an instance's is generated from the parameters its tangram declares, and
@@ -483,8 +484,9 @@ reports YAML syntax errors with file and line, and the frontend reports schema e
 - This is a separate throwaway instance, never a real home's Home Assistant.
 - **Checks against a real Home Assistant:** `dev/screens.mjs` (pictures, dev machine only: they depend
   on its fonts), `dev/parity.mjs` (Bubble Card's measured values), `dev/speed.mjs` (a view of 102
-  cards at 4x slower CPU, against the same cards as Home Assistant's own) and `dev/adapters.mjs`
-  (the Compatibility page). CI's job `ha` runs the last three in Home Assistant's container,
+  cards at 4x slower CPU, against the same cards as Home Assistant's own), `dev/theme-gallery.mjs`
+  (the Themes page's preview shows every theme variable) and `dev/adapters.mjs` (the Compatibility
+  page). CI's job `ha` runs the last four in Home Assistant's container,
   onboarded by `dev/ci-setup.mjs`, on its latest release and the one before.
 
 ### 8.4 Releases

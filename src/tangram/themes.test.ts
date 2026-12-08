@@ -4,7 +4,14 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import type { Hass } from "../ha/types";
 import type { Snapshot } from "./registry-client";
-import { THEME_GROUPS, themeClass, themeOn, themeSchema, themeVariables } from "./themes";
+import {
+  THEME_GROUPS,
+  themeChoices,
+  themeClass,
+  themeOn,
+  themeSchema,
+  themeVariables,
+} from "./themes";
 
 const root = join(__dirname, "..", "..");
 
@@ -125,4 +132,19 @@ describe("themeClass", () => {
     expect(themeClass(hass, snapshot, "My Sunset")).toEqual({ className: "tgs-theme-my-sunset" });
     expect(themeClass(hass, snapshot, "none").problem).toContain('no theme "none"');
   });
+});
+
+it("offers this library's themes by name first, then Home Assistant's", () => {
+  const snapshot = {
+    themes: {
+      sea: { file: "s", origin: "studio", definition: { theme: "sea", name: "Sea" } },
+      blue: { file: "b", origin: "shipped", definition: { theme: "blue" } },
+    },
+  } as unknown as Snapshot;
+  const hass = { themes: { themes: { Nord: {}, sea: {} } } } as unknown as Hass;
+  expect(themeChoices(hass, snapshot)).toEqual([
+    { value: "blue", label: "blue" },
+    { value: "sea", label: "Sea" },
+    { value: "Nord", label: "Nord (Home Assistant)" },
+  ]);
 });

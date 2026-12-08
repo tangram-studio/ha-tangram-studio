@@ -2,8 +2,6 @@ import { LitElement, css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { live } from "lit/directives/live.js";
 import type { Hass } from "../ha/types";
-import { isNode, type Node } from "../schema/check";
-import { definitionSchema } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
 import {
   THEME_GROUPS,
@@ -15,14 +13,12 @@ import {
   type ThemeEntry,
 } from "../tangram/themes";
 import { deleteTheme, messageOf, saveTheme, setGlobalTheme } from "./backend";
-import { sampleInstance, unique } from "./draft";
-import { mocksOf, type Mocks } from "./mock";
+import { unique } from "./draft";
+import { GALLERY, GALLERY_STATES, galleryTangrams } from "./theme-gallery";
+import type { Tangrams } from "../tangram/resolve";
 import "./preview";
 import { COLUMNS, asHex, valueAt, withValue, type Column } from "./theme-draft";
 import { ui } from "./ui";
-
-/** The standard tangrams the previews draw. */
-const SAMPLES = ["std_light", "std_colour_light", "std_cover", "std_climate", "std_select"];
 
 const ORIGIN: Record<ThemeEntry["origin"], string> = {
   shipped: "Standard",
@@ -155,6 +151,17 @@ class ThemesPage extends LitElement {
         border-radius: 12px;
         background: var(--primary-background-color);
         color: var(--primary-text-color);
+        max-height: calc(100vh - 16px);
+        overflow: auto;
+      }
+      .previews figure {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+      }
+      .previews figcaption {
+        font-size: 12px;
       }
       label.field {
         display: flex;
@@ -425,7 +432,7 @@ class ThemesPage extends LitElement {
     </span>`;
   }
 
-  /** The standard tangrams drawn with the theme, as a card's `theme:` would draw them. */
+  /** Parts that show every theme variable, drawn with the theme, as a card's `theme:` would. */
   private previews(theme: Theme) {
     const dark = this.dark ?? this.hass.themes?.darkMode === true;
     const variables = themeVariables(theme, dark);
@@ -447,43 +454,31 @@ class ThemesPage extends LitElement {
         colours are not changed.
       </p>
       <div class="previews" style=${styleMap(variables)}>
-        ${this.samples().map(
-          ({ instance, mocks }) =>
-            html`<tgs-studio-preview
-              quiet
-              .hass=${this.hass}
-              .tangrams=${this.snapshot.tangrams}
-              .instance=${instance}
-              .mocks=${mocks}
-            ></tgs-studio-preview>`,
+        ${this.gallery().instances.map(
+          (instance, index) =>
+            html`<figure>
+              <figcaption class="dim">
+                ${GALLERY[index]!.title}${GALLERY[index]!.note ? `. ${GALLERY[index]!.note}` : ""}
+              </figcaption>
+              <tgs-studio-preview
+                quiet
+                .hass=${this.hass}
+                .tangrams=${this.gallery().tangrams}
+                .instance=${instance}
+                .mocks=${GALLERY_STATES}
+              ></tgs-studio-preview>
+            </figure>`,
         )}
       </div>
     </div>`;
   }
 
-  private sampleMemo: { on: unknown[]; shown: { instance: Node; mocks: Mocks }[] } | undefined;
-  /** A few standard tangrams, each in its first variant, with its made-up states. */
-  private samples(): { instance: Node; mocks: Mocks }[] {
-    const on = [this.snapshot.tangrams, this.hass.states];
-    if (this.sampleMemo?.on.every((value, i) => value === on[i])) return this.sampleMemo.shown;
-    const shown = SAMPLES.flatMap((id) => {
-      const parsed = definitionSchema.safeParse(this.snapshot.tangrams[id]?.definition);
-      if (!parsed.success) return [];
-      const variant = Object.values(parsed.data.variants ?? {})[0] as Node | undefined;
-      const mocks = isNode(variant?.states) ? mocksOf(variant.states, this.hass.states) : {};
-      const made = Object.keys(mocks).filter((entity) => !mocks[entity]!.missing);
-      const instance = sampleInstance(
-        parsed.data,
-        id,
-        isNode(variant?.params) ? variant.params : {},
-        [...Object.keys(this.hass.states), ...made],
-      );
-      if (isNode(variant?.slots))
-        instance.slots = { ...(instance.slots as Node), ...variant.slots };
-      return [{ instance, mocks }];
-    });
-    this.sampleMemo = { on, shown };
-    return shown;
+  private galleryMemo: { on: Tangrams; drawn: ReturnType<typeof galleryTangrams> } | undefined;
+  /** The gallery's parts, as tangrams beside the registry's (they may use its tangrams). */
+  private gallery(): ReturnType<typeof galleryTangrams> {
+    const on = this.snapshot.tangrams;
+    if (this.galleryMemo?.on !== on) this.galleryMemo = { on, drawn: galleryTangrams(on) };
+    return this.galleryMemo.drawn;
   }
 
   private async save(): Promise<void> {

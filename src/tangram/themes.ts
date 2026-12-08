@@ -154,9 +154,29 @@ export const THEME_VARIABLES: ReadonlySet<string> = new Set(
   THEME_GROUPS.flatMap((group) => group.variables),
 );
 
+/**
+ * What a variable's value is, by its name: the one place that says so. A `style` block's schema and
+ * the Studio's fields for it are made from this.
+ */
+export type VariableKind =
+  "color" | "length" | "padding" | "percent" | "weight" | "factor" | "font_style" | "text";
+
+export function variableKind(name: string): VariableKind {
+  if (name.endsWith("color") || name.endsWith("background")) return "color";
+  if (name === "padding" || name.endsWith("-padding")) return "padding";
+  if (name.endsWith("-opacity")) return "percent";
+  if (name.endsWith("-weight")) return "weight";
+  if (name.endsWith("-factor")) return "factor";
+  if (name.endsWith("-style")) return "font_style";
+  if (/(size|radius|height|width|gap|spacing|blur)$/.test(name)) return "length";
+  return "text";
+}
+
 /** A colour picker suits these; the rest are lengths, numbers or shadows, typed as text. */
-export const isColorVariable = (name: string): boolean =>
-  name.endsWith("color") || name.endsWith("background");
+export const isColorVariable = (name: string): boolean => variableKind(name) === "color";
+
+/** A variable's key in a `style` block: `title-size` is `title_size`. */
+export const styleKey = (name: string): string => name.replaceAll("-", "_");
 
 // A value stays inside its own declaration: nothing that could end it or start another rule.
 const value = z
@@ -316,6 +336,28 @@ export function themeClass(
     );
   }
   return entry.problem ? { problem: entry.problem } : { className: entry.className };
+}
+
+export interface ThemeChoice {
+  value: string;
+  label: string;
+}
+
+/** The themes a part can name: this library's first, by their names, then Home Assistant's. */
+export function themeChoices(
+  hass: Hass | undefined,
+  snapshot: Snapshot | undefined,
+): ThemeChoice[] {
+  const own = Object.entries(snapshot?.themes ?? {}).map(([id, entry]) => {
+    const name = (entry.definition as { name?: unknown } | undefined)?.name;
+    return { value: id, label: typeof name === "string" && name ? name : id };
+  });
+  const taken = new Set(own.map(({ value }) => value));
+  const theirs = Object.keys(hass?.themes?.themes ?? {})
+    .filter((name) => !taken.has(name))
+    .map((name) => ({ value: name, label: `${name} (Home Assistant)` }));
+  const byLabel = (a: ThemeChoice, b: ThemeChoice) => a.label.localeCompare(b.label);
+  return [...own.sort(byLabel), ...theirs.sort(byLabel)];
 }
 
 /** Sets the variables on an element's own style, and takes away those it set before. */
