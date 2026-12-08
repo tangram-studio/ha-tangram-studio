@@ -88,6 +88,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "media-command-background",
       "media-power-on-color",
       "volume-background",
+      "volume-color",
       "volume-radius",
     ],
   },

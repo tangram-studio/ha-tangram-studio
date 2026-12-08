@@ -192,9 +192,9 @@ export class TangramSlider extends Part<SliderPartConfig> {
     return this.now.activation ?? "tap";
   }
 
+  /** From the page's `dir`, which needs no styles: reading them per slider held up a page. */
   private get direction() {
-    const rtl = getComputedStyle(this).direction === "rtl";
-    return this.now.direction ?? (rtl ? "left" : "right");
+    return this.now.direction ?? (this.matches(":dir(rtl)") ? "left" : "right");
   }
 
   private model(): SliderModel | undefined {
@@ -304,7 +304,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
         clipPath: `inset(${inset.join(" ")})`,
         background: disabled
           ? "var(--disabled-color, #bdbdbd)"
-          : `var(--tangram-slider-color, ${own})`,
+          : `var(--tgs-fill-color, var(--tangram-slider-color, ${own}))`,
       })}
     ></div>`;
   }

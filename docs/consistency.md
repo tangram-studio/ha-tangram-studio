@@ -22,13 +22,14 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | Each component type has options in the editor, each once, and each can be made a parameter | `src/editor/component-form.test.ts` |
 | The component and tangram schemas export as JSON Schema, for editors | `src/schema/json-schema.test.ts` |
 
-## Checked against Home Assistant (dev Home Assistant; the first two also in CI's `ha` job)
+## Checked against Home Assistant (dev Home Assistant; all but the pictures also in CI's `ha` job)
 
 | Rule | Where |
 |---|---|
 | Each part matches the value measured on Bubble Card or Home Assistant's own card, in light and dark mode | `dev/parity.mjs` |
 | Every part of Home Assistant's frontend not promised to custom cards goes through an adapter, listed on the Studio's Compatibility page | `dev/adapters.mjs` |
 | A changed picture of a standard or test tangram is looked at before it is accepted | `dev/screens.mjs` |
+| A view of 102 tangram cards, at 4x slower CPU, measured against the same cards as Home Assistant's own in the same run: its first card shown within Home Assistant's time to show all of theirs, never 1.5 times that without drawing, and every card within 3 times that | `dev/speed.mjs` |
 
 ## By hand, until a check exists
 

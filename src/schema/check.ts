@@ -159,14 +159,15 @@ function unknownTemplates(config: Node, at: string): string[] {
   const visit = (value: unknown, path: string[], schema: unknown): void => {
     const inner = unwrap(schema);
     if (Array.isArray(value)) {
-      const item = inner instanceof z.ZodArray ? inner.element : undefined;
+      const item = kind(inner) === "array" ? (inner as z.ZodArray).element : undefined;
       value.forEach((child, index) => visit(child, [...path, String(index)], item));
-    } else if (isNode(value) && !isTemplate(value) && inner instanceof z.ZodObject) {
-      const shape = inner.shape as Node;
+    } else if (isNode(value) && !isTemplate(value) && kind(inner) === "object") {
+      const object = inner as z.ZodObject;
+      const shape = object.shape as Node;
       for (const [key, child] of Object.entries(value)) {
         const here = [...path, key];
         if (key in shape) visit(child, here, shape[key]);
-        else if (isTemplate(child) && inner.def.catchall instanceof z.ZodNever) {
+        else if (isTemplate(child) && kind(object.def.catchall) === "never") {
           problems.push(`${[at, ...here].filter(Boolean).join(".")}: there is no such option`);
         }
       }
@@ -198,6 +199,11 @@ function checkWhen(config: Node, at: string): string[] {
       }
       if (problems.length) return;
       const merged = normalize(overlay(base, set));
+      // Children the entry leaves alone were checked with the base, their own `when` included;
+      // checking them again under every entry multiplied with each level of nesting.
+      for (const key of Object.keys(CHILDREN)) {
+        if (!(key in set) && Array.isArray(merged[key])) merged[key] = [];
+      }
       problems.push(...checkComponent(merged, where));
     });
   }
@@ -209,9 +215,18 @@ function checkWhen(config: Node, at: string): string[] {
   return problems;
 }
 
+/**
+ * A schema's kind, read from its definition: `instanceof` on zod's classes checks every trait,
+ * and this runs for every option of every card a page resolves.
+ */
+const kind = (schema: unknown): string | undefined =>
+  (schema as { _zod?: { def?: { type?: string } } } | undefined)?._zod?.def?.type;
+
 function unwrap(schema: unknown): unknown {
   let inner = schema;
-  while (inner instanceof z.ZodOptional || inner instanceof z.ZodDefault) inner = inner.unwrap();
+  while (kind(inner) === "optional" || kind(inner) === "default") {
+    inner = (inner as z.ZodOptional | z.ZodDefault).unwrap();
+  }
   return inner;
 }
 
@@ -220,7 +235,7 @@ function schemaAt(type: string, path: string[]): z.ZodType | undefined {
   let schema: unknown = COMPONENT_SCHEMA[type as ComponentType];
   for (const key of path) {
     const inner = unwrap(schema);
-    schema = inner instanceof z.ZodObject ? (inner.shape as Node)[key] : undefined;
+    schema = kind(inner) === "object" ? ((inner as z.ZodObject).shape as Node)[key] : undefined;
     if (!schema) return undefined;
   }
   return schema as z.ZodType;

@@ -16,6 +16,20 @@ import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { entityName } from "./text";
 
+/** Sub-buttons waiting to compare their tint with the card's, all read in one frame. */
+const waiting = new Set<{ compare(): void }>();
+
+function readSoon(sub: { compare(): void }): void {
+  if (!waiting.size) {
+    requestAnimationFrame(() => {
+      const all = [...waiting];
+      waiting.clear();
+      for (const one of all) one.compare();
+    });
+  }
+  waiting.add(sub);
+}
+
 export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
   protected override offers(): boolean {
     return !offersNothing(this.hass, this.now);
@@ -136,6 +150,21 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
 
   protected override updated(changed: PropertyValues): void {
     super.updated?.(changed);
+    if (!this.renderRoot.querySelector("button.tinted")) {
+      if (this.apart !== undefined) {
+        this.apart = undefined;
+        this.requestUpdate();
+      }
+      return;
+    }
+    // Read with every other sub-button's in the next frame: computed styles read one sub-button
+    // at a time, between the writes of the next card, were worked out again for each.
+    readSoon(this);
+  }
+
+  /** Called with the other reads of its frame. */
+  compare(): void {
+    if (!this.isConnected) return;
     const apart = this.stepFromCard();
     if (apart !== this.apart) {
       this.apart = apart;

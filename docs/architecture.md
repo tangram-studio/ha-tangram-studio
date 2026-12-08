@@ -480,9 +480,10 @@ reports YAML syntax errors with file and line, and the frontend reports schema e
   script also restarts HA when it exits with code 100 (its restart request).
 - This is a separate throwaway instance, never a real home's Home Assistant.
 - **Checks against a real Home Assistant:** `dev/screens.mjs` (pictures, dev machine only: they depend
-  on its fonts), `dev/parity.mjs` (Bubble Card's measured values) and `dev/adapters.mjs` (the
-  Compatibility page). CI's job `ha` runs the last two in Home Assistant's container, onboarded by
-  `dev/ci-setup.mjs`, on its latest release and the one before.
+  on its fonts), `dev/parity.mjs` (Bubble Card's measured values), `dev/speed.mjs` (a view of 102
+  cards at 4x slower CPU, against the same cards as Home Assistant's own) and `dev/adapters.mjs`
+  (the Compatibility page). CI's job `ha` runs the last three in Home Assistant's container,
+  onboarded by `dev/ci-setup.mjs`, on its latest release and the one before.
 
 ### 8.4 Releases
 

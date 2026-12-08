@@ -167,6 +167,7 @@ colour as the light reports it.
 | `--tangram-media-command-background` | A media player's other command buttons, drawn with a 20px icon in the text colour, as on Bubble Card | `transparent` | |
 | `--tangram-media-power-on-color` | A media player's power icon while it is not off, as on Bubble Card | `--tangram-accent-color` (Home Assistant's orange unless set) | |
 | `--tangram-volume-background` | The slider in a media player's volume panel (the `volume` command) | `--card-background-color` | |
+| `--tangram-volume-color` | Its fill, whatever the player's state | the slider's colour (`--tangram-slider-color`, then the entity's) | |
 | `--tangram-volume-radius` | Its corners | 28px | |
 
 A sub-button's own `width` and `height` options win over these.

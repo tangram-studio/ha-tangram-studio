@@ -49,7 +49,8 @@ const STATES = {
     },
   },
   "media_player.parity": {
-    state: "playing",
+    // Paused: Bubble Card's play and pause and volume fill stay in its accent (finding 54).
+    state: "paused",
     attributes: {
       friendly_name: "TV",
       supported_features: 21437,
@@ -288,6 +289,18 @@ const CHECKS = (dark) => [
     (a, b) => a.every((x, i) => near(x, b[i])),
   ],
   ["media: power while on, accent", [255, 152, 0], (m) => m.media.power, sameRgb],
+  [
+    "media, paused: play and pause in the accent",
+    dark ? [5, 107, 184] : [75, 177, 254],
+    (m) => m.media.mainColor,
+    (a, b) => a.every((x, i) => near(x, b[i], 2)),
+  ],
+  [
+    "media volume panel, paused: fill in the accent",
+    dark ? [5, 107, 184] : [75, 177, 254],
+    (m) => m.media.volumeFill,
+    (a, b) => !!a && a.every((x, i) => near(x, b[i], 2)),
+  ],
   ["media: other icons in the text colour", true, (m) => m.media.textIcons, (a, b) => a === b],
   ["media volume panel: slider height", 42, (m) => m.media.panel?.[0], near],
   ["media volume panel: slider radius", 28, (m) => m.media.panel?.[1], near],
@@ -433,6 +446,8 @@ try {
         );
         await new Promise((resolve) => setTimeout(resolve, 800));
         const track = one(cards.media, ".panel .track");
+        const fillEl = track && one(one(cards.media, ".panel tgs-slider"), ".fill");
+        const volumeFill = fillEl ? rgb(cs(fillEl).backgroundColor) : undefined;
         const panel = track
           ? [
               rect(track).height,
@@ -555,6 +570,8 @@ try {
           media: {
             at: mediaSubs.map((sub) => Math.round(mediaCard.right - rect(sub).left)),
             main: [rect(mediaSubs[4]).width, rect(mediaSubs[4]).height],
+            mainColor: rgb(cs(mediaButton(mediaSubs[4])).backgroundColor),
+            volumeFill,
             power: rgb(cs(iconIn(mediaSubs[0])).color),
             textIcons: mediaSubs
               .slice(1, 4)

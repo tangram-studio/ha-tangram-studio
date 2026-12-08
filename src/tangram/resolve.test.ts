@@ -781,3 +781,35 @@ describe("a value cut at a comma", () => {
     );
   });
 });
+
+describe("resolving again", () => {
+  it("gives the same result for the same instance and tangrams, a new one for new tangrams", () => {
+    const registry = tangrams(roomLight);
+    const first = resolveInstance(light(), registry);
+    expect(resolveInstance(light(), registry)).toBe(first);
+    const changed = tangrams({ ...roomLight, render: { ...roomLight.render, icon: "mdi:lamp" } });
+    const again = resolveInstance(light(), changed);
+    expect(again).not.toBe(first);
+    expect(again.ok && again.config).toMatchObject({ icon: "mdi:lamp" });
+  });
+
+  it("still finds a problem in a child's when under a parent's when", () => {
+    const result = resolveComponent(
+      {
+        type: "button",
+        entity: "light.a",
+        when: [{ if: { condition: "state", state: "on" }, set: { name: "On" } }],
+        sub_buttons: [
+          {
+            icon: "mdi:star",
+            when: [{ if: { condition: "state", state: "on" }, set: { slider: { min: "x" } } }],
+          },
+        ],
+      },
+      {},
+    );
+    expect(result.ok ? [] : result.errors).toEqual([
+      expect.stringContaining("sub_buttons.0.when.0.set.slider.min"),
+    ]);
+  });
+});

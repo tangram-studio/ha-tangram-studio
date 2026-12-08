@@ -342,6 +342,8 @@ export class TangramButton extends Part<ButtonConfig> {
       .panel .track tgs-slider {
         position: absolute;
         inset: 0;
+        /* Invalid while --tangram-volume-color is unset, so the slider keeps its own colour. */
+        --tgs-fill-color: var(--tangram-volume-color);
       }
       .panel .close {
         display: inline-flex;

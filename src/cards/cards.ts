@@ -15,6 +15,50 @@ async function editor(tag: string): Promise<HTMLElement> {
   return document.createElement(tag);
 }
 
+/**
+ * Cards drawn for the first time take turns, with a paint between turns: a view of a hundred cards
+ * shows its first ones at once and the rest follow, instead of nothing until all are drawn
+ * (finding 55). The cards of a turn draw together, so styles and layout are worked out once for
+ * the turn rather than for each card; each turn lays the view out again, so there are few.
+ */
+const turns: (() => void)[] = [];
+let drawing = false;
+
+function takeTurn(draw: () => void): void {
+  turns.push(draw);
+  if (!drawing) void drawInTurn();
+}
+
+async function drawInTurn(): Promise<void> {
+  drawing = true;
+  try {
+    // About a phone's screenful first, then four times as many each turn.
+    let size = 8;
+    while (turns.length) {
+      for (const draw of turns.splice(0, size)) draw();
+      // Their parts draw in microtasks, all done before the next task.
+      await nextTask();
+      size *= 4;
+      await nextFrame();
+    }
+  } finally {
+    drawing = false;
+  }
+}
+
+const nextTask = (): Promise<void> =>
+  new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => resolve();
+    channel.port2.postMessage(null);
+  });
+
+/** After the next paint; in a hidden tab, which draws no frames, the next task. */
+const nextFrame = (): Promise<void> =>
+  document.visibilityState === "hidden"
+    ? nextTask()
+    : new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
 // Keys Home Assistant itself puts on any card; they are not part of ours.
 const HA_KEYS = ["grid_options", "layout_options", "view_layout", "visibility", "card_mod"];
 type CardConfig = Record<string, unknown>;
@@ -23,12 +67,16 @@ abstract class TangramCardBase extends LitElement {
   static override properties = {
     hass: { attribute: false },
     resolved: { state: true },
+    drawn: { state: true },
     errors: { state: true },
     preview: { attribute: false },
   };
   declare hass: Hass;
   /** The last configuration that resolved; kept on screen when a later one doesn't. */
   declare resolved: ComponentConfig | undefined;
+  /** Its turn to draw came (see takeTurn). */
+  declare drawn: boolean;
+  private waiting = false;
   declare errors: string[];
   /** Set by Home Assistant while the dashboard is being edited. */
   declare preview: boolean | undefined;
@@ -43,6 +91,7 @@ abstract class TangramCardBase extends LitElement {
   constructor() {
     super();
     this.errors = [];
+    this.drawn = false;
   }
 
   static override styles = [
@@ -136,6 +185,12 @@ abstract class TangramCardBase extends LitElement {
     const result = this.resolve(this.config, this.snapshot);
     const before = JSON.stringify(this.getGridOptions());
     if (result.ok) this.resolved = result.config;
+    if (result.ok && !this.drawn && !this.waiting) {
+      this.waiting = true;
+      takeTurn(() => {
+        this.drawn = true;
+      });
+    }
     // The grid asked for the size before the tangram was known.
     if (JSON.stringify(this.getGridOptions()) !== before) {
       this.dispatchEvent(new CustomEvent("card-updated", { bubbles: true, composed: true }));
@@ -149,7 +204,7 @@ abstract class TangramCardBase extends LitElement {
     const { resolved, errors } = this;
     return html`<div class=${errors.length ? "stale" : "fine"} style="height: 100%">
       ${
-        resolved
+        resolved && this.drawn
           ? html`<tgs-frame
               .hass=${this.hass}
               .config=${resolved}
@@ -418,7 +473,9 @@ class TangramFooterCard extends TangramCardBase {
 /** One card of a section tangram; what the section strategy puts on the dashboard. */
 class TangramSectionCard extends TangramCardBase {
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    // Without its type, as the section strategy resolved it: the same result, already known.
     const { index, ...instance } = config;
+    delete instance.type;
     const result = resolveInstance(instance, tangrams);
     if (!result.ok || result.config.type !== "section") return result;
     const card = result.config.cards[Number(index)];

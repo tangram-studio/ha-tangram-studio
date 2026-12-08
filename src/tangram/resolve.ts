@@ -512,7 +512,7 @@ function applyTangram(
   }
   const entry = tangrams[id]!;
 
-  const parsed = definitionSchema.safeParse(entry.definition);
+  const parsed = parsedDefinition(entry.definition);
   if (!parsed.success) {
     throw new ResolveError(issues(parsed.error).map((error) => `${entry.file}: ${error}`));
   }
@@ -541,6 +541,16 @@ function applyTangram(
 
 const rank = (level: Level): number => LEVELS.indexOf(level);
 
+/** Each definition is checked once: 28 sockets use the same one. A change makes a new object. */
+const definitions = new WeakMap<object, ReturnType<typeof definitionSchema.safeParse>>();
+
+function parsedDefinition(definition: unknown) {
+  if (!isNode(definition)) return definitionSchema.safeParse(definition);
+  let parsed = definitions.get(definition);
+  if (!parsed) definitions.set(definition, (parsed = definitionSchema.safeParse(definition)));
+  return parsed;
+}
+
 function validate(value: unknown, where: string): ComponentConfig {
   const type = isNode(value) ? value.type : undefined;
   if (typeof type !== "string" || !own(COMPONENT_LEVEL, type)) {
@@ -564,15 +574,36 @@ function attempt(run: () => ComponentConfig): Resolved {
 
 const rootScope = (): Scope => ({ where: "card", params: {}, slots: {}, stack: [] });
 
+/**
+ * What each configuration resolved to, per set of tangrams: a new set (any change) starts afresh.
+ * A section's cards each resolve the whole section (the section strategy), and the same card can
+ * resolve again on every snapshot or setConfig, so this turns a section of 40 cards from 40
+ * resolves into one. A result is shared: it is read, never changed.
+ */
+const resolved = new WeakMap<Tangrams, Map<string, Resolved>>();
+
+function remembered(kind: string, input: unknown, tangrams: Tangrams, run: () => Resolved) {
+  let known = resolved.get(tangrams);
+  if (!known) resolved.set(tangrams, (known = new Map()));
+  const key = `${kind}:${JSON.stringify(input)}`;
+  let result = known.get(key);
+  if (!result) known.set(key, (result = run()));
+  return result;
+}
+
 /** Resolve a dashboard instance: `{ tangram, params, slots }`. */
 export function resolveInstance(instance: unknown, tangrams: Tangrams): Resolved {
-  return attempt(() => {
-    const node = isNode(instance) ? { ...instance, type: "tangram" } : instance;
-    return validate(expand(node, rootScope(), tangrams, ""), "card");
-  });
+  return remembered("instance", instance, tangrams, () =>
+    attempt(() => {
+      const node = isNode(instance) ? { ...instance, type: "tangram" } : instance;
+      return validate(expand(node, rootScope(), tangrams, ""), "card");
+    }),
+  );
 }
 
 /** Resolve a component used directly, which may still contain tangrams inside it. */
 export function resolveComponent(config: unknown, tangrams: Tangrams): Resolved {
-  return attempt(() => validate(expand(config, rootScope(), tangrams, ""), "card"));
+  return remembered("component", config, tangrams, () =>
+    attempt(() => validate(expand(config, rootScope(), tangrams, ""), "card")),
+  );
 }
