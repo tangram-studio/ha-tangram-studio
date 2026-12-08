@@ -25,21 +25,18 @@ const used = new Set([
   ...FOR_THEMES,
 ]);
 const doc = read(join(root, "docs", "theming.md"));
-const listed = new Map(
-  [...doc.matchAll(/^\| `(--tangram-[a-z0-9-]+)` \|.*\|\s*(yes)?\s*\|$/gm)].map((m) => [
-    m[1]!,
-    m[2] === "yes",
-  ]),
-);
+const listed = new Set([...doc.matchAll(/^\| `(--tangram-[a-z0-9-]+)` \|/gm)].map((m) => m[1]!));
 
 it("documents every variable the components read, and only those", () => {
-  expect([...listed.keys()].sort()).toEqual([...used].sort());
+  expect([...listed].sort()).toEqual([...used].sort());
 });
 
-it("marks exactly the variables a style block sets", () => {
-  const styled = Object.keys(styleSchema.shape).map(
-    (key) => `--tangram-${key.replaceAll("_", "-")}`,
-  );
-  const marked = [...listed].filter(([, style]) => style).map(([name]) => name);
-  expect(marked.sort()).toEqual(styled.sort());
+it("takes every variable in a style block, and only those", () => {
+  const untyped = [...listed]
+    .map((name) => name.slice("--tangram-".length).replaceAll("-", "_"))
+    .filter((key) => !(key in styleSchema.shape));
+  const refused = untyped.filter((key) => !styleSchema.safeParse({ [key]: "1px" }).success);
+  expect(refused).toEqual([]);
+  expect(styleSchema.safeParse({ no_such_size: 4 }).success).toBe(false);
+  expect(styleSchema.safeParse({ "title-size": 4 }).success).toBe(false);
 });

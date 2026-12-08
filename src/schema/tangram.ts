@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { THEME_VARIABLES } from "../tangram/themes";
 import {
   COMPONENT_LEVEL,
   SECTION_CARDS,
@@ -43,7 +44,17 @@ const PARAMS = [
   // can set some and leave the rest to the level below.
   z.strictObject({
     type: z.literal("style"),
-    options: z.array(styleSchema.keyof()).min(1).optional(),
+    // Any key a style takes: the typed ones and every other theme variable.
+    options: z
+      .array(
+        z
+          .string()
+          .refine((key) => !key.includes("-") && THEME_VARIABLES.has(key.replaceAll("_", "-")), {
+            message: "is not a style key; the Theming page lists them",
+          }),
+      )
+      .min(1)
+      .optional(),
     default: styleSchema.optional(),
     ...common,
   }),
@@ -224,7 +235,9 @@ export const instanceSchema = z.strictObject({
   // About this one place, not about the tangram: when it shows here and how wide it is.
   visibility: conditionsSchema.optional(),
   grid_options: z.looseObject({}).optional(),
+  // How it looks here: laid over the tangram's own, key by key for a style.
   theme: z.string().optional(),
+  style: styleSchema.optional(),
 });
 
 export type Definition = z.infer<typeof definitionSchema>;

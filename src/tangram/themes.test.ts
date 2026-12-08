@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import type { Hass } from "../ha/types";
 import type { Snapshot } from "./registry-client";
-import { THEME_GROUPS, themeOn, themeSchema, themeVariables } from "./themes";
+import { THEME_GROUPS, themeClass, themeOn, themeSchema, themeVariables } from "./themes";
 
 const root = join(__dirname, "..", "..");
 
@@ -107,5 +107,22 @@ describe("themeOn", () => {
     );
     expect(themeOn(hass, snapshot, "none").problem).toContain('no theme "none"');
     expect(themeOn(hass, undefined, "none").problem).toBeUndefined();
+  });
+});
+
+describe("themeClass", () => {
+  const snapshot = {
+    tangrams: {},
+    errors: [],
+    themes: {
+      blue: { file: "b.yaml", origin: "shipped", definition: { theme: "blue", values: {} } },
+    },
+  } as unknown as Snapshot;
+  const hass = { themes: { darkMode: false, themes: { "My Sunset": {} } } } as unknown as Hass;
+
+  it("names a class for each theme, a Home Assistant one's in lower case with -", () => {
+    expect(themeClass(hass, snapshot, "blue")).toEqual({ className: "tgs-theme-blue" });
+    expect(themeClass(hass, snapshot, "My Sunset")).toEqual({ className: "tgs-theme-my-sunset" });
+    expect(themeClass(hass, snapshot, "none").problem).toContain('no theme "none"');
   });
 });

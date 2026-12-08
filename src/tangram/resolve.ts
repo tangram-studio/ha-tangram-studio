@@ -475,13 +475,14 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
   const parsed = instanceSchema.safeParse(node);
   const where = at ? `${scope.where}: ${at}` : scope.where;
   if (!parsed.success) throw new ResolveError(issues(parsed.error).map((e) => `${where}: ${e}`));
-  const { tangram, params = {}, slots = {}, visibility, grid_options, theme } = parsed.data;
+  const { tangram, params = {}, slots = {}, visibility, grid_options, theme, style } = parsed.data;
   const result = applyTangram(tangram, params, slots, scope, tangrams, where) as Node;
   return {
     ...result,
     ...(visibility && { visibility: [...((result.visibility as unknown[]) ?? []), ...visibility] }),
     ...(grid_options && { grid_options }),
     ...(theme && { theme }),
+    ...(style && { style: isNode(result.style) ? { ...result.style, ...style } : style }),
   };
 }
 

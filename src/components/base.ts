@@ -2,10 +2,53 @@ import { LitElement, css, type PropertyValues } from "lit";
 import { lightVariables, type Hass } from "../ha/types";
 import { logProblems } from "../ha/log";
 import { registry } from "../tangram/registry-client";
-import { applyGlobalTheme, setVariables, themeOn } from "../tangram/themes";
+import { applyGlobalTheme, setVariables, themeClass, themeSheet } from "../tangram/themes";
+import { styleVariables } from "./style";
 import { concerns, watchedBy } from "../ha/watch";
 import type { Node } from "../schema/check";
+import type { StyleConfig } from "../schema/components";
 import { Dynamics, PART } from "./dynamic";
+
+/**
+ * What a part's `theme`, `style` and `light_color` put on its element: the theme's class, and the
+ * variables inline, so its own `style` beats its theme. Each reaches everything inside it.
+ */
+export class Look {
+  /** The variables set inline, to take away when they change. */
+  private inline: Record<string, string> = {};
+  private className: string | undefined;
+
+  /** Puts them on `element`; says why the theme cannot be used, if it cannot. */
+  apply(element: HTMLElement, hass: Hass, config: Node): string | undefined {
+    const { theme, light_color, style } = config as {
+      theme?: unknown;
+      light_color?: unknown;
+      style?: StyleConfig;
+    };
+    const applied =
+      typeof theme === "string" && theme ? themeClass(hass, registry.current, theme) : {};
+    if (applied.className !== this.className) {
+      if (this.className) element.classList.remove(this.className);
+      if (applied.className) element.classList.add(applied.className);
+      this.className = applied.className;
+    }
+    this.inline = setVariables(element, this.inline, {
+      ...lightVariables(light_color),
+      ...(isStyle(style) ? styleVariables(style) : {}),
+    });
+    return applied.problem;
+  }
+}
+
+const isStyle = (style: unknown): style is StyleConfig =>
+  typeof style === "object" && style !== null && !Array.isArray(style);
+
+/** Takes the themes' classes into a shadow root (see `themeClass`). */
+export function adoptThemes(root: HTMLElement | DocumentFragment): void {
+  if (themeSheet && root instanceof ShadowRoot) {
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, themeSheet];
+  }
+}
 
 /** Base of every component element: it gets Home Assistant and its validated configuration. */
 export abstract class Part<Config> extends LitElement {
@@ -24,10 +67,16 @@ export abstract class Part<Config> extends LitElement {
     return true;
   }
   private readonly dynamics = new Dynamics(this);
-  /** The variables this part's `theme:` set on it, to take away when it changes. */
-  private themed: Record<string, string> = {};
+  private readonly look = new Look();
   /** Marks a component element; see `cardOf` in `dynamic.ts`. */
   readonly [PART] = true;
+
+  /** Every part's shadow root takes in the sheet of the themes' classes. */
+  protected override createRenderRoot(): HTMLElement | DocumentFragment {
+    const root = super.createRenderRoot();
+    adoptThemes(root);
+    return root;
+  }
 
   /** A new `hass` alone redraws only when something this part reads changed (`ha/watch.ts`). */
   protected override shouldUpdate(changed: PropertyValues): boolean {
@@ -45,24 +94,26 @@ export abstract class Part<Config> extends LitElement {
     const computed = this.dynamics.compute(this.hass, this.config as Node);
     const { config, problems } = computed;
     this.now = config as Config;
-    const theme = (config as { theme?: unknown }).theme;
-    const snapshot = registry.current;
-    applyGlobalTheme(snapshot, this.hass);
-    const applied =
-      typeof theme === "string" && theme
-        ? themeOn(this.hass, snapshot, theme)
-        : { variables: {}, problem: undefined };
-    this.themed = setVariables(this, this.themed, {
-      ...applied.variables,
-      ...lightVariables((config as { light_color?: unknown }).light_color),
-    });
-    this.problems = applied.problem ? [...problems, `theme: ${applied.problem}`] : problems;
+    applyGlobalTheme(registry.current, this.hass);
+    const problem = this.look.apply(this, this.hass, config as Node);
+    this.problems = problem ? [...problems, `theme: ${problem}`] : problems;
     logProblems(this.problems);
     const hidden = (computed.hidden || !this.offers()) && !this.reveal;
     if (this.hidden === hidden) return;
     this.hidden = hidden;
     this.dispatchEvent(new CustomEvent("tgs-hidden", { bubbles: true, composed: false }));
   }
+}
+
+/**
+ * A part's configuration for what it draws inside itself as the same part (a card's frame, a
+ * stack's place): its `style` and `theme` are already on the outer element and reach it from there.
+ */
+export function inner<T>(config: T): T {
+  const rest = { ...config } as T & { style?: unknown; theme?: unknown };
+  delete rest.style;
+  delete rest.theme;
+  return rest;
 }
 
 export const shared = css`

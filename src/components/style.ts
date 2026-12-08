@@ -30,13 +30,13 @@ export function styleVariables(style: StyleConfig | undefined): Record<string, s
     if (value === undefined) continue;
     variables[`--tangram-${key.replaceAll("_", "-")}`] =
       typeof value === "number"
-        ? `${value}${key.endsWith("_opacity") ? "%" : key.endsWith("_weight") ? "" : "px"}`
+        ? `${value}${key.endsWith("_opacity") ? "%" : key.endsWith("_weight") || key.endsWith("_factor") ? "" : "px"}`
         : isPadding(key)
           ? value
               .trim()
               .replace(/(\d)(?=\s|$)/g, "$1px")
               .replace(/\s+/g, " ")
-          : cssColor(value);
+          : cssColor(String(value));
   }
   // What works out a length from the padding takes one side of it, as a shorthand cannot be.
   const padding = variables["--tangram-padding"];

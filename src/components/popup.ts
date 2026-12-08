@@ -11,7 +11,7 @@ import type { PopupConfig } from "../schema/components";
 import { registry } from "../tangram/registry-client";
 import { resolveInstance } from "../tangram/resolve";
 import { runAction } from "../ha/actions";
-import { Part, shared } from "./base";
+import { adoptThemes, Look, Part, shared } from "./base";
 import "./stack";
 import "./frame";
 import {
@@ -146,9 +146,30 @@ customElements.define("tgs-popup-body", PopupBody);
  * then calls `shut()`.
  */
 export class PopupDialog extends LitElement {
-  static override properties = { hass: { attribute: false }, config: { attribute: false } };
+  static override properties = {
+    hass: { attribute: false },
+    config: { attribute: false },
+    look: { attribute: false },
+  };
   declare hass: Hass;
   declare config: PopupConfig;
+  /**
+   * The pop-up's options as they are now, for its `theme` and `style`: drawn at the end of the
+   * page, the dialog is not inside the pop-up's element, so they are put on it too.
+   */
+  declare look: Node | undefined;
+  private readonly dress = new Look();
+
+  protected override createRenderRoot(): HTMLElement | DocumentFragment {
+    const root = super.createRenderRoot();
+    adoptThemes(root);
+    return root;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (this.hass && this.config) this.dress.apply(this, this.hass, this.look ?? this.config);
+  }
   private timer: ReturnType<typeof setTimeout> | undefined;
   /** Whether `close_when` held last time it was checked; unknown until it first is. */
   private closing: boolean | undefined;
@@ -464,6 +485,11 @@ export class TangramPopup extends Part<PopupConfig> {
     this.dialog = undefined;
   }
 
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (this.dialog) this.dialog.look = this.now as Node;
+  }
+
   // An open dialog is given every new `hass`, whatever this part itself reads.
   protected override shouldUpdate(changed: PropertyValues): boolean {
     if (changed.has("hass") && this.dialog) this.dialog.hass = this.hass;
@@ -536,6 +562,7 @@ export class TangramPopup extends Part<PopupConfig> {
     }
     this.by = by;
     this.dialog = openDialog(hostOf(this), this.hass, this.config);
+    this.dialog.look = this.now as Node;
     this.dialog.addEventListener("tgs-close", this.ask);
   }
 

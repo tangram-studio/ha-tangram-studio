@@ -2,9 +2,10 @@
 
 Every colour and size the components draw can be changed with a `--tangram-*` CSS variable. Set them
 with a [theme of this library's](#themes) for every card or for one, in a Home Assistant theme, or
-in a button's `style` block to change one card.
-A `style` option sets the variable of the same name, with `_` for `-`: `title_size: 16` sets
-`--tangram-title-size: 16px`. Sizes in `style` are in pixels and opacities in percent.
+in the `style` block of any part or tangram, to change it and everything inside it.
+A `style` key sets the variable of the same name, with `_` for `-`: `title_size: 16` sets
+`--tangram-title-size: 16px`. A number is in pixels, an opacity's in percent, and a weight's or a
+factor's as it is; text is taken as written, a colour picker's name (`primary`) as its colour.
 
 Left unset, each falls back to Home Assistant's own theme variable where there is one, so cards
 follow the theme as they are.
@@ -30,8 +31,7 @@ variables instead:
 - A mix with the page's background, which follows the mode:
   `color-mix(in srgb, rgb(0 145 255) 70%, var(--primary-background-color))`.
 
-The tables list each variable, what it changes and its default. "Style" marks the ones a `style`
-block also takes.
+The tables list each variable, what it changes and its default. A `style` block takes every one.
 
 ## Themes
 
@@ -65,8 +65,10 @@ modes:                      # only in light, or only in dark
 2. the **global** tangram theme, chosen in the Studio's Themes page, for every tangram card;
 3. a **Home Assistant theme** that sets `--tangram-*` variables: the user's own, or a view's
    `theme:`;
-4. a card's **`theme:`** option, or the `theme:` of a tangram used inside another;
-5. **`style`** on the part.
+4. a part's **`theme:`**, on a card, a part inside one, or a tangram used anywhere: a class on the
+   part, so it reaches everything inside it, and a `theme:` further in wins there;
+5. **`style`** on the part, set on it inline: it beats its own `theme:`, and a `style` or `theme:`
+   further in wins there. A tangram's use lays its `style` over the tangram's own, key by key.
 
 A card's `theme:` names a tangram theme. If there is none of that name but Home Assistant has a
 theme of it, that one is applied to the card, as Home Assistant's own cards apply `theme:`.
@@ -84,41 +86,41 @@ the global tangram theme.
 
 ## Card
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-background` | Card background | `--ha-card-background`, then `--card-background-color` | yes |
-| `--tangram-border-color` | Card border colour | `--ha-card-border-color`, then `--divider-color` | yes |
-| `--tangram-border-width` | Card border width | `--ha-card-border-width`, then 1px | yes |
-| `--tangram-border-radius` | Card corners, and the slider's | `--ha-card-border-radius`, then 12px | yes |
-| `--tangram-padding` | Space inside a button or row, one length for every side. A `style` block's `padding` also takes up to four, as `"16 16 13"` | 8px | yes |
-| `--tangram-min-height` | Lowest height of a button | 56px | |
-| `--tangram-gap` | Space between a button's lines (main line, sub-buttons below, card features) | 8px | |
-| `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px | |
-| `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30% | yes |
-| `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's | yes |
-| `--tangram-artwork-blur` | How far `artwork` blurs the picture, as Bubble Card's cover background | 50px | |
-| `--tangram-artwork-opacity` | How strong that picture is | 50% | |
-| `--tangram-accent-color` | The theme's accent, for the theme's other colours to refer to (`var(--tangram-accent-color)`), as the shipped `bubble` theme does; no part reads it itself | `--accent-color` | |
-| `--tangram-active-color` | One colour for every entity that is on, as Bubble Card's accent, in place of Home Assistant's colour for its state. Not a light, which shows its own colour, nor climate, which shows what it is doing | Home Assistant's colour for the state | |
-| `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) | |
-| `--tangram-off-opacity` | How far an unavailable or disabled part fades. An unavailable button fades as a whole, its background too, as Bubble Card's | 50% | |
-| `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-background` | Card background | `--ha-card-background`, then `--card-background-color` |
+| `--tangram-border-color` | Card border colour | `--ha-card-border-color`, then `--divider-color` |
+| `--tangram-border-width` | Card border width | `--ha-card-border-width`, then 1px |
+| `--tangram-border-radius` | Card corners, and the slider's | `--ha-card-border-radius`, then 12px |
+| `--tangram-padding` | Space inside a button or row, one length for every side. A `style` block's `padding` also takes up to four, as `"16 16 13"` | 8px |
+| `--tangram-min-height` | Lowest height of a button | 56px |
+| `--tangram-gap` | Space between a button's lines (main line, sub-buttons below, card features) | 8px |
+| `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px |
+| `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30% |
+| `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's |
+| `--tangram-artwork-blur` | How far `artwork` blurs the picture, as Bubble Card's cover background | 50px |
+| `--tangram-artwork-opacity` | How strong that picture is | 50% |
+| `--tangram-accent-color` | The theme's accent, for the theme's other colours to refer to (`var(--tangram-accent-color)`), as the shipped `bubble` theme does; no part reads it itself | `--accent-color` |
+| `--tangram-active-color` | One colour for every entity that is on, as Bubble Card's accent, in place of Home Assistant's colour for its state. Not a light, which shows its own colour, nor climate, which shows what it is doing | Home Assistant's colour for the state |
+| `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) |
+| `--tangram-off-opacity` | How far an unavailable or disabled part fades. An unavailable button fades as a whole, its background too, as Bubble Card's | 50% |
+| `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% |
 
 ## Icon
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-icon-size` | Icon size on a button; the circle behind it is 18px wider, 42px by default as Bubble Card's | 24px | yes |
-| `--tangram-icon-radius` | Corners of the circle behind the icon | 50% | yes |
-| `--tangram-icon-background` | Circle behind the icon | `--tangram-surface-color` | yes |
-| `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px | |
-| `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour | yes |
-| `--tangram-plain-icon-color` | A button's icon with `state_color: false`; a list's rows keep Home Assistant's, as its entities card | `--state-icon-color` | |
-| `--tangram-icon-off-color` | The icon of an entity that is off, unavailable or missing, unless a `color` is given, as Bubble Card's. Not on list rows, which keep Home Assistant's icon colour | the text colour | |
-| `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; as `style.icon_off_opacity` in %, 100 for no fade | 0.6 | yes |
-| `--tangram-light-color` | Every light that is on, in place of its own colour: `var(--tangram-active-color)` draws lights as any entity | the light's own | |
-| `--tangram-sub-light-color` | The same for sub-buttons only | `--tangram-light-color` | |
-| `--tangram-light-icon-factor` | A light's colour, as icon and tint: its `rgb_color` times this | 0.8, in dark mode 1 | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-icon-size` | Icon size on a button; the circle behind it is 18px wider, 42px by default as Bubble Card's | 24px |
+| `--tangram-icon-radius` | Corners of the circle behind the icon | 50% |
+| `--tangram-icon-background` | Circle behind the icon | `--tangram-surface-color` |
+| `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px |
+| `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour |
+| `--tangram-plain-icon-color` | A button's icon with `state_color: false`; a list's rows keep Home Assistant's, as its entities card | `--state-icon-color` |
+| `--tangram-icon-off-color` | The icon of an entity that is off, unavailable or missing, unless a `color` is given, as Bubble Card's. Not on list rows, which keep Home Assistant's icon colour | the text colour |
+| `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; as `style.icon_off_opacity` in %, 100 for no fade | 0.6 |
+| `--tangram-light-color` | Every light that is on, in place of its own colour: `var(--tangram-active-color)` draws lights as any entity | the light's own |
+| `--tangram-sub-light-color` | The same for sub-buttons only | `--tangram-light-color` |
+| `--tangram-light-icon-factor` | A light's colour, as icon and tint: its `rgb_color` times this | 0.8, in dark mode 1 |
 
 A light that is on is drawn in its own colour, shaded as Bubble Card shades it: each channel of its
 `rgb_color` times `--tangram-light-icon-factor`, rounded, for the icon, the tint and the
@@ -128,51 +130,51 @@ colour as the light reports it. A part's `light_color: false` draws its light as
 
 ## Text
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-title-size` | Title (name) size, on buttons and rows | 14px | yes |
-| `--tangram-title-color` | Title colour | the text colour | |
-| `--tangram-title-weight` | Title weight, a number from 100 to 900 | 500 on buttons, 400 on rows | yes |
-| `--tangram-subtitle-size` | Subtitle (state) size, on buttons and rows | 12px | yes |
-| `--tangram-subtitle-weight` | Subtitle weight, on buttons and rows | 400 | yes |
-| `--tangram-subtitle-color` | Subtitle colour | `--secondary-text-color` | |
-| `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal | yes |
-| `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal | yes |
-| `--tangram-value-size` | A slider's or stepper's value beside the text | 13px | |
-| `--tangram-heading-size` | The title of a button that is a heading (`heading`, as `std_heading`), and of a [heading](components.md#heading) drawn as a card's header | the title size; 24px for a card's header | yes |
-| `--tangram-heading-weight` | Its weight | the title weight; 400 for a card's header | yes |
-| `--tangram-heading-padding` | Space around a [heading](components.md#heading) drawn as a card's header (`heading_style: card`), in px as CSS `padding` takes it | `20px 16px 8.2px`: the title 20px from the card's top and 16px in, and with a list's 8px under it, its first row 16.2px below, as Home Assistant's cards | yes |
-| `--tangram-heading-title-color` | A [heading](components.md#heading)'s text, as a title | `--primary-text-color` | |
-| `--tangram-heading-title-size` | Its size | 16px, as Home Assistant's heading card | |
-| `--tangram-heading-title-weight` | Its weight | 400 | |
-| `--tangram-heading-subtitle-color` | A heading's text, as a subtitle | `--secondary-text-color` | |
-| `--tangram-heading-subtitle-size` | Its size | 14px | |
-| `--tangram-heading-subtitle-weight` | Its weight | 500 | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-title-size` | Title (name) size, on buttons and rows | 14px |
+| `--tangram-title-color` | Title colour | the text colour |
+| `--tangram-title-weight` | Title weight, a number from 100 to 900 | 500 on buttons, 400 on rows |
+| `--tangram-subtitle-size` | Subtitle (state) size, on buttons and rows | 12px |
+| `--tangram-subtitle-weight` | Subtitle weight, on buttons and rows | 400 |
+| `--tangram-subtitle-color` | Subtitle colour | `--secondary-text-color` |
+| `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal |
+| `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
+| `--tangram-value-size` | A slider's or stepper's value beside the text | 13px |
+| `--tangram-heading-size` | The title of a button that is a heading (`heading`, as `std_heading`), and of a [heading](components.md#heading) drawn as a card's header | the title size; 24px for a card's header |
+| `--tangram-heading-weight` | Its weight | the title weight; 400 for a card's header |
+| `--tangram-heading-padding` | Space around a [heading](components.md#heading) drawn as a card's header (`heading_style: card`), in px as CSS `padding` takes it | `20px 16px 8.2px`: the title 20px from the card's top and 16px in, and with a list's 8px under it, its first row 16.2px below, as Home Assistant's cards |
+| `--tangram-heading-title-color` | A [heading](components.md#heading)'s text, as a title | `--primary-text-color` |
+| `--tangram-heading-title-size` | Its size | 16px, as Home Assistant's heading card |
+| `--tangram-heading-title-weight` | Its weight | 400 |
+| `--tangram-heading-subtitle-color` | A heading's text, as a subtitle | `--secondary-text-color` |
+| `--tangram-heading-subtitle-size` | Its size | 14px |
+| `--tangram-heading-subtitle-weight` | Its weight | 500 |
 
 ## Sub-buttons, plus and minus
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-sub-height` | Height of a sub-button, and size of the plus and minus buttons. A stacked sub-button is 16px taller | 36px | |
-| `--tangram-sub-radius` | Their corners | 18px | yes |
-| `--tangram-sub-background` | Their fill | `--tangram-surface-color` | yes |
-| `--tangram-sub-color` | Their text and icon colour | the text colour | |
-| `--tangram-sub-icon-size` | Their icon size | 18px | |
-| `--tangram-sub-text-size` | Their text size | 13px | yes |
-| `--tangram-sub-tinted-icon-color` | A tinted sub-button's icon colour, apart from the button's (`--tangram-tinted-icon-color`) | the icon's own colour | yes |
-| `--tangram-sub-icon-color` | Their icons' colour, in place of the state's colour, unless the entity is off or unavailable (sensors and menus too), as Bubble Card draws them in the text colour. A sub-button's own `color` still wins | the state's colour | |
-| `--tangram-sub-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px | |
-| `--tangram-sub-icon-off-opacity` | How far a sub-button's icon fades when off; Bubble Card fades only the card's own | 1 | |
-| `--tangram-sub-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px | |
-| `--tangram-arrow-size` | A menu's arrow, `mdi:chevron-down` | 24px | |
-| `--tangram-arrow-background` | The circle behind a button's menu arrow; a sub-button's arrow has none, as on Bubble Card | `--tangram-icon-background` | |
-| `--tangram-main-command-background` | The main command button, a media player's play and pause: round, 42px, filled, as on Bubble Card | `--tangram-tint-color`, then `--primary-color` | |
-| `--tangram-main-command-color` | Its icon | the text colour, as Bubble Card paints it | |
-| `--tangram-media-command-background` | A media player's other command buttons, drawn with a 20px icon in the text colour, as on Bubble Card | `transparent` | |
-| `--tangram-media-power-on-color` | A media player's power icon while it is not off | the text colour, as Bubble Card paints it | |
-| `--tangram-volume-background` | The slider in a media player's volume panel (the `volume` command) | `--card-background-color` | |
-| `--tangram-volume-color` | Its fill, whatever the player's state | the slider's colour (`--tangram-slider-color`, then the entity's) | |
-| `--tangram-volume-radius` | Its corners | 28px | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-sub-height` | Height of a sub-button, and size of the plus and minus buttons. A stacked sub-button is 16px taller | 36px |
+| `--tangram-sub-radius` | Their corners | 18px |
+| `--tangram-sub-background` | Their fill | `--tangram-surface-color` |
+| `--tangram-sub-color` | Their text and icon colour | the text colour |
+| `--tangram-sub-icon-size` | Their icon size | 18px |
+| `--tangram-sub-text-size` | Their text size | 13px |
+| `--tangram-sub-tinted-icon-color` | A tinted sub-button's icon colour, apart from the button's (`--tangram-tinted-icon-color`) | the icon's own colour |
+| `--tangram-sub-icon-color` | Their icons' colour, in place of the state's colour, unless the entity is off or unavailable (sensors and menus too), as Bubble Card draws them in the text colour. A sub-button's own `color` still wins | the state's colour |
+| `--tangram-sub-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px |
+| `--tangram-sub-icon-off-opacity` | How far a sub-button's icon fades when off; Bubble Card fades only the card's own | 1 |
+| `--tangram-sub-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px |
+| `--tangram-arrow-size` | A menu's arrow, `mdi:chevron-down` | 24px |
+| `--tangram-arrow-background` | The circle behind a button's menu arrow; a sub-button's arrow has none, as on Bubble Card | `--tangram-icon-background` |
+| `--tangram-main-command-background` | The main command button, a media player's play and pause: round, 42px, filled, as on Bubble Card | `--tangram-tint-color`, then `--primary-color` |
+| `--tangram-main-command-color` | Its icon | the text colour, as Bubble Card paints it |
+| `--tangram-media-command-background` | A media player's other command buttons, drawn with a 20px icon in the text colour, as on Bubble Card | `transparent` |
+| `--tangram-media-power-on-color` | A media player's power icon while it is not off | the text colour, as Bubble Card paints it |
+| `--tangram-volume-background` | The slider in a media player's volume panel (the `volume` command) | `--card-background-color` |
+| `--tangram-volume-color` | Its fill, whatever the player's state | the slider's colour (`--tangram-slider-color`, then the entity's) |
+| `--tangram-volume-radius` | Its corners | 28px |
 
 A sub-button's own `width` and `height` options win over these.
 
@@ -182,80 +184,80 @@ stands apart from the card, as on Bubble Card.
 
 ## Slider
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-slider-color` | Fill colour | the entity's colour | yes |
-| `--tangram-slider-opacity` | Fill strength | 35% | yes |
-| `--tangram-light-slider-opacity` | A light's fill strength | `--tangram-slider-opacity` | |
-| `--tangram-slider-tint-opacity` | A tinted button's tint under its slider, whose fill already shows the state | `--tangram-tint-opacity` | |
-| `--tangram-slider-handle-color` | The handle | `--primary-text-color` | |
-| `--tangram-value-background` | Behind the value shown over the slider | `--card-background-color` | |
-| `--tangram-light-fill-factor` | A light's fill: its icon colour times this, see below | 1.16, in dark mode 0.84 | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-slider-color` | Fill colour | the entity's colour |
+| `--tangram-slider-opacity` | Fill strength | 35% |
+| `--tangram-light-slider-opacity` | A light's fill strength | `--tangram-slider-opacity` |
+| `--tangram-slider-tint-opacity` | A tinted button's tint under its slider, whose fill already shows the state | `--tangram-tint-opacity` |
+| `--tangram-slider-handle-color` | The handle | `--primary-text-color` |
+| `--tangram-value-background` | Behind the value shown over the slider | `--card-background-color` |
+| `--tangram-light-fill-factor` | A light's fill: its icon colour times this, see below | 1.16, in dark mode 0.84 |
 
 ## Menu
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-menu-background` | The open list | `--card-background-color` | |
-| `--tangram-menu-border-color` | Its border | `--divider-color` | |
-| `--tangram-menu-radius` | Its corners | 14px | |
-| `--tangram-menu-selected-color` | Behind the chosen entry | `--primary-color` at 18% | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-menu-background` | The open list | `--card-background-color` |
+| `--tangram-menu-border-color` | Its border | `--divider-color` |
+| `--tangram-menu-radius` | Its corners | 14px |
+| `--tangram-menu-selected-color` | Behind the chosen entry | `--primary-color` at 18% |
 
 ## Rows and badges
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-row-height` | Lowest height of a row, padding included; taller when its text needs it | 40px, as Home Assistant's entities card | yes |
-| `--tangram-row-gap` | Space between a list's rows | 8px, as Home Assistant's entities card | yes |
-| `--tangram-row-line-height` | A row's lines of text; `22.4px` with a 14px second line draws template-entity-row's 45px two-line rows | `normal`, as Home Assistant's rows | yes |
-| `--tangram-row-subtitle-size` | A row's subtitle | `--tangram-subtitle-size`, then 12px | yes |
-| `--tangram-bullet-size` | A row's bullet: a character's size, or an icon's | the title's size; an icon 16px | yes |
-| `--tangram-bullet-color` | A row's bullet colour, unless the row gives `bullet_color` | the text colour | yes |
-| `--tangram-press-radius` | The Press button's corners in a row | 9999px (a pill, as Home Assistant's) | |
-| `--tangram-press-color` | Its text | `--ha-color-on-primary-normal`, then `--primary-color` | |
-| `--tangram-input-background` | A row's box for typing a value | `--tangram-surface-color` | |
-| `--tangram-input-border-color` | Its border | `--divider-color` | |
-| `--tangram-input-radius` | Its corners | 10px | |
-| `--tangram-badge-height` | Height of a badge | `--ha-badge-size`, then 36px | |
-| `--tangram-badge-radius` | Its corners | `--ha-badge-border-radius`, then 18px | |
-| `--tangram-badge-background` | Its fill | `--ha-card-background`, then `--card-background-color` | |
-| `--tangram-badge-border-color` | Its border | `--divider-color` | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-row-height` | Lowest height of a row, padding included; taller when its text needs it | 40px, as Home Assistant's entities card |
+| `--tangram-row-gap` | Space between a list's rows | 8px, as Home Assistant's entities card |
+| `--tangram-row-line-height` | A row's lines of text; `22.4px` with a 14px second line draws template-entity-row's 45px two-line rows | `normal`, as Home Assistant's rows |
+| `--tangram-row-subtitle-size` | A row's subtitle | `--tangram-subtitle-size`, then 12px |
+| `--tangram-bullet-size` | A row's bullet: a character's size, or an icon's | the title's size; an icon 16px |
+| `--tangram-bullet-color` | A row's bullet colour, unless the row gives `bullet_color` | the text colour |
+| `--tangram-press-radius` | The Press button's corners in a row | 9999px (a pill, as Home Assistant's) |
+| `--tangram-press-color` | Its text | `--ha-color-on-primary-normal`, then `--primary-color` |
+| `--tangram-input-background` | A row's box for typing a value | `--tangram-surface-color` |
+| `--tangram-input-border-color` | Its border | `--divider-color` |
+| `--tangram-input-radius` | Its corners | 10px |
+| `--tangram-badge-height` | Height of a badge | `--ha-badge-size`, then 36px |
+| `--tangram-badge-radius` | Its corners | `--ha-badge-border-radius`, then 18px |
+| `--tangram-badge-background` | Its fill | `--ha-card-background`, then `--card-background-color` |
+| `--tangram-badge-border-color` | Its border | `--divider-color` |
 
 ## Stacks
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-divider-color` | A divider's line | `--divider-color`, as the line over the footer of Home Assistant's entities card | |
-| `--tangram-divider-width` | Its thickness | 1px | |
-| `--tangram-divider-spacing` | Space on each side of it, added to what the parts beside it leave | 8px | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-divider-color` | A divider's line | `--divider-color`, as the line over the footer of Home Assistant's entities card |
+| `--tangram-divider-width` | Its thickness | 1px |
+| `--tangram-divider-spacing` | Space on each side of it, added to what the parts beside it leave | 8px |
 
 ## Pictures
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-picture-overlay` | Behind the button along a picture's bottom | a gradient to 60% black | |
-| `--tangram-picture-text-color` | That button's text and icons | white | |
-| `--tangram-progress-height` | A media player's progress bar | 4px | |
-| `--tangram-progress-color` | Its filled part | `--primary-color` | |
-| `--tangram-progress-background` | The rest of it | 30% white | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-picture-overlay` | Behind the button along a picture's bottom | a gradient to 60% black |
+| `--tangram-picture-text-color` | That button's text and icons | white |
+| `--tangram-progress-height` | A media player's progress bar | 4px |
+| `--tangram-progress-color` | Its filled part | `--primary-color` |
+| `--tangram-progress-background` | The rest of it | 30% white |
 
 ## Pop-ups
 
-A pop-up is drawn at the end of the page, not inside the card it is in, so variables set only on
-that card (by its `style` or by card-mod) do not reach it. Set them in the theme instead.
+A pop-up is drawn at the end of the page, not inside the card it is in. Its own `style` and `theme`
+reach it, but variables set only on a card around it (by its `style` or by card-mod) do not.
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-popup-background` | Behind the pop-up's cards | `--card-background-color` | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-popup-background` | Behind the pop-up's cards | `--card-background-color` |
 
 ## Nav bar
 
 The nav bar is drawn at the end of the page too, so the same holds for it.
 
-| Variable | Changes | Default | Style |
-|---|---|---|---|
-| `--tangram-nav-bar-background` | Behind the nav bar's badges | `--card-background-color` | |
-| `--tangram-nav-bar-shadow` | The shadow under the bar | `0 2px 12px` at 20% black | |
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-nav-bar-background` | Behind the nav bar's badges | `--card-background-color` |
+| `--tangram-nav-bar-shadow` | The shadow under the bar | `0 2px 12px` at 20% black |
 
 ## Card features
 

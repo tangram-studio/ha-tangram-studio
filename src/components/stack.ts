@@ -2,10 +2,9 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import { styleMap } from "lit/directives/style-map.js";
 import type { StackConfig, StackPartConfig } from "../schema/components";
 import { COMPONENT_LEVEL } from "../schema/components";
-import { Part, shared } from "./base";
+import { inner, Part, shared } from "./base";
 import "./picture";
 import { renderComponent } from "./render";
-import { styleVariables } from "./style";
 
 /**
  * One part of a stack. It shows only while the part's own conditions hold, as a card's frame does
@@ -91,14 +90,9 @@ export class TangramStackPart extends Part<StackPartConfig> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    // A part's own style, as its frame would set it were it a card on its own.
-    const style = "style" in this.now ? this.now.style : undefined;
-    return html`<div
-      class="inner"
-      style=${styleMap(styleVariables(style))}
-      @tgs-hidden=${this.drawnHidden}
-    >
-      ${this.drawPart(this.now)}
+    // Its style and theme are on this element, as on its frame were it a card on its own.
+    return html`<div class="inner" @tgs-hidden=${this.drawnHidden}>
+      ${this.drawPart(inner(this.now))}
     </div>`;
   }
 

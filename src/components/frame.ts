@@ -1,14 +1,12 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { styleMap } from "lit/directives/style-map.js";
 import type { ComponentConfig, GroupConfig, SectionConfig } from "../schema/components";
 import { availability } from "../ha/types";
-import { Part, shared } from "./base";
+import { inner, Part, shared } from "./base";
 import "./nav-bar";
 import "./ha-card";
 import "./picture";
 import "./popup";
 import { renderComponent } from "./render";
-import { styleVariables } from "./style";
 
 /** One component as a card: its background, border and design options. */
 export class TangramFrame extends Part<ComponentConfig> {
@@ -76,7 +74,8 @@ export class TangramFrame extends Part<ComponentConfig> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const { now, hass } = this;
+    const { hass } = this;
+    const now = inner(this.now);
     if (now.type === "section") {
       return html`<tgs-section
         .hass=${hass}
@@ -100,7 +99,12 @@ export class TangramFrame extends Part<ComponentConfig> {
       ></tgs-nav-bar>`;
     }
     if (now.type === "popup") {
-      return html`<tgs-popup .hass=${hass} .config=${now} .editing=${this.editing}></tgs-popup>`;
+      // With its style and theme: its dialog is drawn outside this frame, and needs them itself.
+      return html`<tgs-popup
+        .hass=${hass}
+        .config=${this.now}
+        .editing=${this.editing}
+      ></tgs-popup>`;
     }
     if (now.type === "ha_card") {
       return html`<tgs-ha-card .hass=${hass} .config=${now}></tgs-ha-card>`;
@@ -109,12 +113,8 @@ export class TangramFrame extends Part<ComponentConfig> {
     if (now.type === "badge" || now.type === "badges" || now.type === "heading") {
       return renderComponent(hass, now, this.problems);
     }
-    const style =
-      now.type === "button" || now.type === "list" || now.type === "picture" || now.type === "stack"
-        ? now.style
-        : undefined;
     if (now.type === "picture") {
-      return html`<ha-card style=${styleMap(styleVariables(style))}>
+      return html`<ha-card>
         <tgs-picture .hass=${hass} .config=${now}></tgs-picture>
       </ha-card>`;
     }
@@ -133,7 +133,6 @@ export class TangramFrame extends Part<ComponentConfig> {
     const drawn = filled ? content : html`<div class="plain">${content}</div>`;
     return html`<ha-card
       class=${gone ? "unavailable" : ""}
-      style=${styleMap(styleVariables(style))}
       @tgs-hidden=${now.type === "stack" ? this.groupHidden : nothing}
     >
       ${gone ? html`<div class="inside">${drawn}</div>` : drawn}
@@ -263,7 +262,7 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
-    return html`<div style=${styleMap(styleVariables(now.style))}>
+    return html`<div>
       <tgs-section
         .hass=${hass}
         .config=${{ cards: now.cards }}

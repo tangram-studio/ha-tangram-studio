@@ -50,11 +50,13 @@ tabs. Every option can also be written in YAML.
 | `hidden` | `true` hides it |
 | `when` | Options that change while conditions hold: `[{ if: <condition or list>, set: { option: value } }]`. Later entries win |
 | `disabled` | (most components) Shown greyed and does nothing when pressed |
-| `theme` | A [theme](theming.md#themes) for this part and everything in it: one of this library's, or else one of Home Assistant's by name |
+| `theme` | A [theme](theming.md#themes) for this part and everything in it: one of this library's, or else one of Home Assistant's by name. A class on the part |
+| `style` | [Theme variables](theming.md) for this part and everything in it, inline on it, so they beat its `theme`: the name without `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity's in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic` |
 | `grid_options` | (cards) Where Home Assistant's grid puts it: `columns` (1 to 12, or `full`) and `rows` (a number or `auto`). Left out, a card takes the whole width of the section, as Home Assistant's own cards do |
 
 A tangram's instance (`custom:tangram-card`, or `type: tangram` inside another) takes
-`visibility`, `theme` and `grid_options`, but not `when` or `hidden`: those go on the parts inside
+`visibility`, `theme`, `style` (laid over the tangram's own, key by key) and `grid_options`, but
+not `when` or `hidden`: those go on the parts inside
 the tangram, or become a parameter. This is on purpose: behaviour written on one use is behaviour the
 other uses cannot share, while a parameter keeps it in the tangram for every use that wants it (see
 [Designing a dashboard](/ha-tangram-studio/designing/)).
@@ -237,7 +239,6 @@ card.
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
 | `sub_buttons`, `bottom`, `sub_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
 | `sub_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
-| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_radius`, `sub_background`, `sub_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `icon_off_opacity`, `row_height`, `row_gap`, `row_line_height`, `row_subtitle_size`, `title_style`, `subtitle_style`, `bullet_size`, `bullet_color`. The two styles are normal or italic; padding takes a number for every side, or up to four, as CSS does, such as "16 16 13". Each sets the [theme variable](theming.md) of the same name |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; with any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
@@ -326,7 +327,6 @@ A card of rows. Level: card. Its title is a [heading](#heading) in a [stack](#st
 | `rows_from` | More rows after them, one per item of a list in an entity's attribute, as it is now: `entity`, `attribute`, `max`, and `row`, every row's other options. A text item is the row's title; for items that are mappings, `title` and `subtitle` name the fields shown. Rows are made while the card is drawn, so `$each`, which repeats when the tangram is read, cannot do this |
 | `visible_rows` | Rows shown before the rest scroll, such as `5`: the list is as tall as its first five, and scrolls when there are more |
 | `bullet`, `bullet_color` | Every row's [bullet](#row) and its colour, unless the row gives its own |
-| `style` | As for a button |
 
 <!-- live: { sensor.cpu_temperature: { state: "48.5", attributes: { friendly_name: CPU temperature, unit_of_measurement: °C, device_class: temperature }, last_changed: 5m }, sensor.disk_free: { state: "212", attributes: { friendly_name: Disk, unit_of_measurement: GB } } } -->
 
@@ -529,7 +529,6 @@ elements:
 | `elements` | Icons, texts, badges, sub-buttons and [buttons](#button), each with `position: { top, left }`, in percent (as picture-elements) or any CSS length; left out, the middle. `position: bottom`: in a band along the bottom, over a gradient, in white, as picture-glance's line, one above another, the progress last |
 | `info_entity` | The entity a press opens in more-info, if not the picture's own: a camera's full-quality stream where the picture shows a lighter one, `info_entity: camera.front_door_hd`. It applies to every more-info action that names no `entity` of its own (Home Assistant's `camera_image` is something else: the camera shown for an entity that is not one) |
 | `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set. A more-info action may also name its own `entity` |
-| `style` | As for a button |
 
 `std_media_artwork` is a media player made of it: its artwork, what it plays, previous, next and
 play or pause, and its progress.
@@ -552,7 +551,7 @@ cards:
 | Option | What it does |
 |---|---|
 | `cards` | What a section takes, headings and other groups among them, except pop-ups and nav bars, by this library's names (`type: button`, `type: tangram`) |
-| `style` | The [style](#button) of every card in it, such as `heading_size`, `heading_weight` and `heading_padding` for its headings |
+| `style` | As every part's; `heading_size`, `heading_weight` and `heading_padding` style its headings |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card |
 
 While every card in it but its headings is hidden, a group is hidden too and takes no place.
@@ -571,7 +570,6 @@ card.
 | `direction` | `vertical`, one under another (the default), or `horizontal`, side by side in equal widths |
 | `gap` | Space between the parts, in px |
 | `align` | Where the parts stand across the stack: `stretch` (the default), `start`, `center` or `end` |
-| `style` | As for a button: the card's background, border, corners |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card |
 
 A hidden part takes no place. While every part but its dividers, spacers and headings is hidden, a

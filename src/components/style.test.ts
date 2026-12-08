@@ -134,3 +134,43 @@ it("checks sub-button sliders too, and lets swipe keep every action", () => {
   expect(ok({})).toBe(false);
   expect(ok({ activation: "swipe" })).toBe(true);
 });
+
+it("takes any theme variable, a factor without a unit", () => {
+  expect(styleVariables({ off_opacity: 25, light_icon_factor: 1, nav_bar_shadow: "none" })).toEqual(
+    {
+      "--tangram-off-opacity": "25%",
+      "--tangram-light-icon-factor": "1",
+      "--tangram-nav-bar-shadow": "none",
+    },
+  );
+});
+
+describe("style and theme on any part, and on a tangram's use", () => {
+  const plain = { type: "icon", icon: "mdi:star", style: { icon_size: 30, off_opacity: 25 } };
+  it("on any component", () => {
+    expect(resolveComponent(plain, {}).ok).toBe(true);
+    expect(resolveComponent({ ...plain, theme: "sea" }, {}).ok).toBe(true);
+  });
+  it("refuses a variable there is not, or a value that would end its declaration", () => {
+    const with_ = (style: unknown) => resolveComponent({ ...plain, style }, {});
+    expect(with_({ icon_sizes: 3 }).ok).toBe(false);
+    expect(with_({ "icon-size": 3 }).ok).toBe(false);
+    expect(with_({ background: "red; color: blue" }).ok).toBe(false);
+  });
+  it("lays a use's style over the tangram's own, key by key", () => {
+    const tangrams = {
+      starred: {
+        file: "starred.yaml",
+        definition: { tangram: "starred", level: "card", render: { ...plain, theme: "sea" } },
+      },
+    };
+    const result = resolveInstance(
+      { tangram: "starred", style: { icon_size: 40, background: "red" }, theme: "blue" },
+      tangrams,
+    );
+    expect(result.ok && result.config).toMatchObject({
+      theme: "blue",
+      style: { icon_size: 40, off_opacity: 25, background: "red" },
+    });
+  });
+});

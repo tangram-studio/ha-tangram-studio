@@ -12,7 +12,6 @@ import {
   menuOptionsSchema,
   sliderOptionsSchema,
   stepperOptionsSchema,
-  styleSchema,
 } from "./schema/components";
 import { starter } from "./studio/draft";
 
@@ -117,12 +116,6 @@ it.each([
 ] as const)("documents every %s option", (_, schema) => {
   const known = new Set(["enabled", ...named(blocks)]);
   expect(keysOf(schema).filter((key) => !known.has(key))).toEqual([]);
-});
-
-it("lists every style option, and only those, on the button", () => {
-  const row = /^\| `style` \| Sizes and colours.*$/m.exec(components)?.[0] ?? "";
-  const listed = [...row.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]!).filter((k) => k !== "style");
-  expect(listed.sort()).toEqual(Object.keys(styleSchema.shape).sort());
 });
 
 it("documents every command", () => {

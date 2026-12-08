@@ -255,6 +255,69 @@ export function themeOn(
     : { variables: {} };
 }
 
+/**
+ * A `theme:` is a class on the part's element, `tgs-theme-<name>`, whose rule is in one style sheet
+ * that every part's shadow root takes in (`Part`). A part's own `style` is inline on the same
+ * element, so it beats its theme; both reach everything inside it.
+ */
+export const themeSheet: CSSStyleSheet | undefined =
+  typeof CSSStyleSheet === "function" && "replaceSync" in CSSStyleSheet.prototype
+    ? new CSSStyleSheet()
+    : undefined;
+
+/** The class of each theme name asked for, and its rule as last written. */
+const themeClasses = new Map<string, { className: string; rule: string; problem?: string }>();
+let sheetFor: { snapshot?: Snapshot; themes?: unknown } = {};
+
+function themeRule(hass: Hass, snapshot: Snapshot | undefined, name: string, className: string) {
+  const { variables, problem } = themeOn(hass, snapshot, name);
+  const body = Object.entries(variables)
+    .map(([variable, text]) => `  ${variable}: ${text};`)
+    .join("\n");
+  return { className, rule: body ? `:host(.${className}) {\n${body}\n}` : "", problem };
+}
+
+/** A class name for a theme: its name in lower case, with - for what a class cannot hold. */
+function classFor(name: string): string {
+  const base = `tgs-theme-${name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-")}`;
+  const taken = new Set([...themeClasses.values()].map((entry) => entry.className));
+  let className = base;
+  for (let n = 2; taken.has(className); n++) className = `${base}-${n}`;
+  return className;
+}
+
+/** The class that puts a theme on a part, written into the shared sheet for the current mode. */
+export function themeClass(
+  hass: Hass,
+  snapshot: Snapshot | undefined,
+  name: string,
+): { className?: string; problem?: string } {
+  let changed = false;
+  // Light and dark, a new snapshot or Home Assistant's themes: every rule is written again.
+  if (sheetFor.snapshot !== snapshot || sheetFor.themes !== hass.themes) {
+    sheetFor = { snapshot, themes: hass.themes };
+    for (const [known, entry] of themeClasses) {
+      themeClasses.set(known, themeRule(hass, snapshot, known, entry.className));
+    }
+    changed = true;
+  }
+  let entry = themeClasses.get(name);
+  if (!entry) {
+    entry = themeRule(hass, snapshot, name, classFor(name));
+    themeClasses.set(name, entry);
+    changed = true;
+  }
+  if (changed && themeSheet) {
+    themeSheet.replaceSync(
+      [...themeClasses.values()]
+        .map((one) => one.rule)
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
+  return entry.problem ? { problem: entry.problem } : { className: entry.className };
+}
+
 /** Sets the variables on an element's own style, and takes away those it set before. */
 export function setVariables(
   element: HTMLElement,
