@@ -98,7 +98,7 @@ the global tangram theme.
 | `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's | yes |
 | `--tangram-artwork-blur` | How far `artwork` blurs the picture, as Bubble Card's cover background | 50px | |
 | `--tangram-artwork-opacity` | How strong that picture is | 50% | |
-| `--tangram-accent-color` | The theme's accent, for a colour of your own to refer to (`var(--tangram-accent-color)`); a media player's power icon uses it | `--accent-color` | |
+| `--tangram-accent-color` | The theme's accent, for the theme's other colours to refer to (`var(--tangram-accent-color)`), as the shipped `bubble` theme does; no part reads it itself | `--accent-color` | |
 | `--tangram-active-color` | One colour for every entity that is on, as Bubble Card's accent, in place of Home Assistant's colour for its state. Not a light, which shows its own colour, nor climate, which shows what it is doing | Home Assistant's colour for the state | |
 | `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) | |
 | `--tangram-off-opacity` | How far an unavailable or disabled part fades. An unavailable button fades as a whole, its background too, as Bubble Card's | 50% | |
@@ -167,9 +167,9 @@ colour as the light reports it. A part's `light_color: false` draws its light as
 | `--tangram-arrow-size` | A menu's arrow, `mdi:chevron-down` | 24px | |
 | `--tangram-arrow-background` | The circle behind a button's menu arrow; a sub-button's arrow has none, as on Bubble Card | `--tangram-icon-background` | |
 | `--tangram-main-command-background` | The main command button, a media player's play and pause: round, 42px, filled, as on Bubble Card | `--tangram-tint-color`, then `--primary-color` | |
-| `--tangram-main-command-color` | Its icon | `--primary-background-color` | |
+| `--tangram-main-command-color` | Its icon | the text colour, as Bubble Card paints it | |
 | `--tangram-media-command-background` | A media player's other command buttons, drawn with a 20px icon in the text colour, as on Bubble Card | `transparent` | |
-| `--tangram-media-power-on-color` | A media player's power icon while it is not off, as on Bubble Card | `--tangram-accent-color` (Home Assistant's orange unless set) | |
+| `--tangram-media-power-on-color` | A media player's power icon while it is not off | the text colour, as Bubble Card paints it | |
 | `--tangram-volume-background` | The slider in a media player's volume panel (the `volume` command) | `--card-background-color` | |
 | `--tangram-volume-color` | Its fill, whatever the player's state | the slider's colour (`--tangram-slider-color`, then the entity's) | |
 | `--tangram-volume-radius` | Its corners | 28px | |

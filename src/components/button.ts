@@ -342,6 +342,12 @@ export class TangramButton extends Part<ButtonConfig> {
       .panel .track tgs-slider {
         position: absolute;
         inset: 0;
+        /* Its level at the end, as Bubble Card's volume panel writes it: 12px, faded a little. */
+        --tgs-value-background: none;
+        --tgs-value-weight: 400;
+        --tgs-value-opacity: 0.8;
+        --tgs-value-end: 14px;
+        --tgs-value-padding: 0 6px;
         /* Invalid while --tangram-volume-color is unset, so the slider keeps its own colour. */
         --tgs-fill-color: var(--tangram-volume-color);
       }
@@ -430,9 +436,10 @@ export class TangramButton extends Part<ButtonConfig> {
     this.addEventListener("tgs-panel", (event) => {
       event.stopPropagation();
       this.panel = (event as CustomEvent<string>).detail;
-      void this.updateComplete.then(() =>
-        this.renderRoot.querySelector<HTMLElement>(".panel tgs-slider")?.focus(),
-      );
+      void this.updateComplete.then(() => {
+        void this.animatePanel(true);
+        this.renderRoot.querySelector<HTMLElement>(".panel tgs-slider")?.focus();
+      });
     });
     this.addEventListener("tgs-menu", () => {
       this.renderRoot
@@ -666,10 +673,12 @@ export class TangramButton extends Part<ButtonConfig> {
       stateObj,
     ).map((made) => ({ ...made, width: 42, height: 42 }));
     const close = () => {
-      this.panel = undefined;
-      void this.updateComplete.then(() =>
-        this.renderRoot.querySelector<HTMLElement>(".row tgs-sub-button")?.focus(),
-      );
+      void this.animatePanel(false).then(() => {
+        this.panel = undefined;
+        return this.updateComplete.then(() =>
+          this.renderRoot.querySelector<HTMLElement>(".row tgs-sub-button")?.focus(),
+        );
+      });
     };
     return html`<div
       class="panel"
@@ -683,11 +692,47 @@ export class TangramButton extends Part<ButtonConfig> {
         (item) =>
           html`<tgs-sub-button class="plain" .hass=${hass} .config=${item}></tgs-sub-button>`,
       )}
-      <div class="track"><tgs-slider .hass=${hass} .config=${slider}></tgs-slider></div>
+      <div class="track">
+        <tgs-slider .hass=${hass} .config=${{ ...slider, show_value: "always" }}></tgs-slider>
+      </div>
       <button class="close" aria-label="Close" @click=${close}>
         <ha-icon icon="mdi:close"></ha-icon>
       </button>
     </div>`;
+  }
+
+  /**
+   * The volume panel coming in or going, as Bubble Card's: the media commands fade in 300 ms, and
+   * the panel fades and its parts slide 14px in 200 ms, both eased. Nothing moves with reduced
+   * motion.
+   */
+  private animatePanel(opening: boolean): Promise<void> {
+    const panel = this.renderRoot.querySelector<HTMLElement>(".panel");
+    if (!panel?.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return Promise.resolve();
+    }
+    const shift = getComputedStyle(this).direction === "rtl" ? "-14px" : "14px";
+    const order = <T>(frames: T[]): T[] => (opening ? frames : [...frames].reverse());
+    const commands = this.renderRoot.querySelectorAll<HTMLElement>(
+      ".row tgs-sub-button.main, .row tgs-sub-button.plain",
+    );
+    for (const command of commands) {
+      command.animate(order([{ opacity: 1 }, { opacity: 0 }]), { duration: 300, easing: "ease" });
+    }
+    const timing = { duration: 200, easing: "ease", fill: "forwards" } as const;
+    const moves = [
+      panel.animate(order([{ opacity: 0 }, { opacity: 1 }]), timing),
+      ...[...panel.children].map((part) =>
+        part.animate(
+          order([{ transform: `translateX(${shift})` }, { transform: "translateX(0)" }]),
+          timing,
+        ),
+      ),
+    ];
+    return Promise.all(moves.map((move) => move.finished)).then(() => {
+      // Left filled, they would hold the panel where they ended.
+      if (opening) for (const move of moves) move.cancel();
+    });
   }
 
   /** A line of text, or the slider's value in its place. */

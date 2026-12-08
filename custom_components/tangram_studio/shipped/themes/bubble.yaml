@@ -26,7 +26,6 @@ values:
   # Bubble Card's sub-button icons are in the text colour whatever the state.
   sub-icon-color: var(--primary-text-color)
   # Bubble Card draws a media player's power in Home Assistant's own accent, not its blue.
-  media-power-on-color: var(--accent-color)
   # Bubble Card's play and pause, and its volume panel's fill, are its accent whatever the state.
   main-command-background: var(--tangram-accent-color)
   volume-color: var(--tangram-accent-color)

@@ -151,14 +151,18 @@ export class TangramSlider extends Part<SliderPartConfig> {
       }
       .value {
         position: absolute;
-        inset-inline-end: 8px;
+        inset-inline-end: var(--tgs-value-end, 8px);
         top: 50%;
         transform: translateY(-50%);
-        padding: 2px 6px;
+        padding: var(--tgs-value-padding, 2px 6px);
         border-radius: 8px;
-        background: var(--tangram-value-background, var(--card-background-color));
+        background: var(
+          --tgs-value-background,
+          var(--tangram-value-background, var(--card-background-color))
+        );
+        opacity: var(--tgs-value-opacity, 1);
         font-size: 12px;
-        font-weight: 600;
+        font-weight: var(--tgs-value-weight, 600);
         pointer-events: none;
       }
       @media (prefers-reduced-motion: reduce) {

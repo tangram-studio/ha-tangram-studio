@@ -30,23 +30,23 @@ export function commandButtons(
       show_icon: true,
       ...(idle && { disabled: true }),
       ...(pressed && { tint: true, color: "primary" }),
-      // Filled, round and 42px, as Bubble Card's play and pause: its icon in the page's colour.
-      // A media player's other buttons: no background, the icon in the text colour, and power in
-      // Home Assistant's accent colour while the player is not off, as on Bubble Card
-      // (changePowerIcon, 3.4.3).
+      // Filled, round and 42px, as Bubble Card's play and pause. A media player's other buttons:
+      // no background. Every icon, play and pause and power included, is painted in the text
+      // colour, as on Bubble Card: its stylesheet sets `--icon-primary-color` to it on the buttons,
+      // and Home Assistant's icons fill with that, whatever their `color` (HA-2, HA-3).
       ...(domain === "media_player" &&
         !command.main && {
           background: "var(--tangram-media-command-background, transparent)",
           state_color: false,
           color:
             name === "power" && entity.state !== "off" && entity.state !== "unknown"
-              ? "var(--tangram-media-power-on-color, var(--tangram-accent-color, var(--accent-color)))"
+              ? "var(--tangram-media-power-on-color, var(--primary-text-color))"
               : "currentColor",
         }),
       ...(command.main && {
         background:
           "var(--tangram-main-command-background, var(--tangram-tint-color, var(--primary-color)))",
-        color: "var(--tangram-main-command-color, var(--primary-background-color))",
+        color: "var(--tangram-main-command-color, var(--primary-text-color))",
         state_color: false,
         width: 42,
         height: 42,

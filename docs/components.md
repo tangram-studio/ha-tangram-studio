@@ -213,9 +213,8 @@ after the sub-buttons, or `bottom`, a line of its own.
 `direction`; media player `previous`, `play_pause` (pause while playing), `next`, `stop`, `mute`,
 `power`, `volume` (opens a panel over the card with mute, a slider and close, as on Bubble Card; its slider takes the `min`, `max` and `step` of the button's own `slider`, as Bubble Card's `min_volume` and `max_volume` limit both). Only those the entity supports are shown; those that would do nothing are greyed out.
 As on Bubble Card, a media player that is off shows only `power`, an unavailable one shows none,
-`play_pause` is drawn round and filled, and the others have no background and their icon in the
-text colour, `power` in Home Assistant's accent colour while the player is not off (see
-[Theming](theming.md)). `buttons` picks
+`play_pause` is drawn round and filled, the others have no background, and every icon is in the
+text colour (see [Theming](theming.md)). The volume panel shows its level at the end. `buttons` picks
 which and in what order, `icons` changes theirs, and `position` is `row` or `bottom`.
 
 ## Button

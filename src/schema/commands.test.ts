@@ -100,7 +100,8 @@ describe("commandButtons", () => {
     expect(buttons.map((b) => COMMAND_LOOKS.get(b))).toEqual(["plain", "plain", "main"]);
     const [power, previous, main] = buttons;
     expect(power!.background).toContain("transparent");
-    expect(power!.color).toContain("--accent-color");
+    // Painted in the text colour, as on Bubble Card (HA-2).
+    expect(power!.color).toContain("--primary-text-color");
     expect(previous).toMatchObject({ state_color: false, color: "currentColor" });
     expect(main).toMatchObject({ width: 42, height: 42, state_color: false });
     const off = entity("media_player.m", "off", { supported_features: 256 });

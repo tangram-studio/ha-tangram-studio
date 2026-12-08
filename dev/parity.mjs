@@ -8,11 +8,74 @@
 // It needs what dev/screens.mjs needs: the dev Home Assistant running with a fresh build, the login
 // in dev/config/.dev-login, and a Chromium for playwright-core (`CHROMIUM=/path/to/chrome`).
 import fs from "node:fs";
+import zlib from "node:zlib";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { login } from "./login.mjs";
 
 const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
+
+/**
+ * A screenshot's pixels (8-bit RGB or RGBA PNG, as Chromium writes them), read with zlib alone.
+ * Returns RGB triples, row by row.
+ */
+function pixels(png) {
+  let at = 8;
+  let width = 0;
+  let channels = 0;
+  const data = [];
+  while (at < png.length) {
+    const length = png.readUInt32BE(at);
+    const type = png.toString("ascii", at + 4, at + 8);
+    const body = png.subarray(at + 8, at + 8 + length);
+    if (type === "IHDR") {
+      width = body.readUInt32BE(0);
+      if (body[8] !== 8 || ![2, 6].includes(body[9])) throw new Error("unexpected PNG");
+      channels = body[9] === 6 ? 4 : 3;
+    } else if (type === "IDAT") data.push(body);
+    at += 12 + length;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(data));
+  const stride = width * channels;
+  const rows = raw.length / (stride + 1);
+  const out = Buffer.alloc(rows * stride);
+  for (let y = 0; y < rows; y++) {
+    const filter = raw[y * (stride + 1)];
+    for (let x = 0; x < stride; x++) {
+      const value = raw[y * (stride + 1) + 1 + x];
+      const left = x >= channels ? out[y * stride + x - channels] : 0;
+      const up = y > 0 ? out[(y - 1) * stride + x] : 0;
+      const corner = y > 0 && x >= channels ? out[(y - 1) * stride + x - channels] : 0;
+      const p = left + up - corner;
+      const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - corner)];
+      const paeth = pa <= pb && pa <= pc ? left : pb <= pc ? up : corner;
+      const predicted = [0, left, up, (left + up) >> 1, paeth][filter];
+      out[y * stride + x] = (value + predicted) & 255;
+    }
+  }
+  const triples = [];
+  for (let i = 0; i < out.length; i += channels) triples.push([out[i], out[i + 1], out[i + 2]]);
+  return triples;
+}
+
+/**
+ * What is painted in a box, as Bubble Card was measured (HA-2): its
+ * background, the commonest colour, and its ink, the pixel farthest from that. A computed colour
+ * can differ from what is painted.
+ */
+async function painted(page, [x, y, width, height]) {
+  const png = await page.screenshot({ clip: { x, y, width, height } });
+  const all = pixels(png);
+  const counts = new Map();
+  for (const p of all) counts.set(p.join(), (counts.get(p.join()) ?? 0) + 1);
+  const background = [...counts]
+    .sort((a, b) => b[1] - a[1])[0][0]
+    .split(",")
+    .map(Number);
+  const distance = (p) => Math.hypot(...p.map((c, i) => c - background[i]));
+  const ink = all.reduce((far, p) => (distance(p) > distance(far) ? p : far), background);
+  return { background, ink };
+}
 
 // The shipped Bubble Card theme, so that its values are what is checked.
 const BUBBLE = parse(
@@ -263,8 +326,8 @@ const CHECKS = (dark) => [
     sameRgb,
   ],
   [
-    "brightness-only light: fill",
-    dark ? [189, 189, 176] : [209, 209, 195],
+    "brightness-only light: fill, as painted (HA-6)",
+    dark ? [145, 145, 136] : [215, 215, 205],
     (m) => m.white.fill,
     sameRgb,
   ],
@@ -292,6 +355,18 @@ const CHECKS = (dark) => [
     true,
     (m) => m.rowIcon,
     (a, b) => a === b,
+  ],
+  [
+    "list row icon, as painted: --state-icon-color (HA-6)",
+    [68, 115, 158],
+    (m) => m.rowIconPainted,
+    sameRgb,
+  ],
+  [
+    "off icon, as painted: the text colour at 0.6 over its circle (HA-6)",
+    dark ? [146, 146, 146] : [114, 114, 114],
+    (m) => m.offIcon,
+    sameRgb,
   ],
   ["light fill strength", 0.7, (m) => m.light.opacity, (a, b) => near(a, b, 0.01)],
   [
@@ -334,7 +409,19 @@ const CHECKS = (dark) => [
     (m) => m.media.main,
     (a, b) => a.every((x, i) => near(x, b[i])),
   ],
-  ["media: power while on, accent", [255, 152, 0], (m) => m.media.power, sameRgb],
+  // HA-2 and HA-3, painted on a real dashboard (Bubble Card's computed colours say otherwise).
+  [
+    "media: power while on, the text colour",
+    dark ? [225, 225, 225] : [20, 20, 20],
+    (m) => m.media.power,
+    sameRgb,
+  ],
+  [
+    "media: play and pause icon, the text colour",
+    dark ? [225, 225, 225] : [20, 20, 20],
+    (m) => m.media.mainIcon,
+    sameRgb,
+  ],
   [
     "media, paused: play and pause in the accent",
     dark ? [5, 107, 184] : [75, 177, 254],
@@ -348,6 +435,31 @@ const CHECKS = (dark) => [
     (a, b) => !!a && a.every((x, i) => near(x, b[i], 2)),
   ],
   ["media: other icons in the text colour", true, (m) => m.media.textIcons, (a, b) => a === b],
+  [
+    "media volume panel: its level at the end, 12px, at 0.8, 20px in",
+    ["40%", 12, 0.8, 20],
+    (m) => m.media.volumeLevel,
+    same,
+  ],
+  [
+    "media volume panel: opens as Bubble Card's, and still with reduced motion",
+    [
+      [
+        "button.close transform translateX(14px) → 200 ease",
+        "div.panel opacity 0→1 200 ease",
+        "div.track transform translateX(14px) → 200 ease",
+        "tgs-sub-button.main opacity 1→0 300 ease",
+        "tgs-sub-button.plain opacity 1→0 300 ease",
+        "tgs-sub-button.plain opacity 1→0 300 ease",
+        "tgs-sub-button.plain opacity 1→0 300 ease",
+        "tgs-sub-button.plain opacity 1→0 300 ease",
+        "tgs-sub-button.plain transform translateX(14px) → 200 ease",
+      ],
+      0,
+    ],
+    (m) => m.panelMotion,
+    same,
+  ],
   ["media volume panel: slider height", 42, (m) => m.media.panel?.[0], near],
   ["media volume panel: slider radius", 28, (m) => m.media.panel?.[1], near],
   [
@@ -556,6 +668,48 @@ async function againstMarkdown(context) {
  * the gap under the last row, the graph's width and height, and how far it ends from the card's
  * bottom. The list says it wants no space under its rows, as the composition in the docs does.
  */
+/**
+ * HA-5: the volume panel opening, as Bubble Card's: the five commands fade in 300 ms, and the
+ * panel and its parts (opacity, then 14px) in 200 ms, eased; and with reduced motion, nothing.
+ * Returns [what moves without reduced motion, how many animations with it].
+ */
+async function panelMotion(page) {
+  const open = () =>
+    page.evaluate(async () => {
+      const deep = (root, selector) => {
+        const found = [];
+        const walk = (r) =>
+          r.querySelectorAll("*").forEach((e) => {
+            if (e.matches(selector)) found.push(e);
+            if (e.shadowRoot) walk(e.shadowRoot);
+          });
+        walk(root.shadowRoot ?? root);
+        return found;
+      };
+      const host = deep(window.parityCards.media, "tgs-button")[0];
+      host.shadowRoot.getAnimations({ subtree: true }).forEach((animation) => animation.finish());
+      host.panel = undefined;
+      await host.updateComplete;
+      host.dispatchEvent(new CustomEvent("tgs-panel", { detail: "volume" }));
+      await host.updateComplete;
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const moves = host.shadowRoot.getAnimations({ subtree: true }).map((animation) => {
+        const { duration, easing } = animation.effect.getTiming();
+        const frames = animation.effect.getKeyframes();
+        const what = frames[0].transform ? `transform ${frames[0].transform}` : "opacity";
+        return `${animation.effect.target.localName}.${animation.effect.target.className.trim() || "-"} ${what} ${frames[0].opacity ?? ""}→${frames.at(-1).opacity ?? ""} ${duration} ${easing}`;
+      });
+      host.panel = undefined;
+      await host.updateComplete;
+      return moves;
+    });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const moving = (await open()).sort();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const still = (await open()).length;
+  return [moving, still];
+}
+
 async function againstGraph(context) {
   const page = await context.newPage();
   await page.goto(`${BASE}/tangram-dev/home-replica`);
@@ -735,7 +889,7 @@ let failed = 0;
 try {
   for (const mode of ["light", "dark"]) {
     const context = await browser.newContext({
-      viewport: { width: 400, height: 900 },
+      viewport: { width: 400, height: 3200 },
       reducedMotion: "reduce",
       colorScheme: mode,
     });
@@ -773,6 +927,7 @@ try {
           card.style.cssText = "display:block;margin-bottom:8px";
           box.append(card);
           cards[name] = card;
+          window.parityCards = cards;
         }
         await new Promise((resolve) => setTimeout(resolve, 3000));
         const deep = (root, selector) => {
@@ -849,13 +1004,55 @@ try {
               ),
             ]
           : undefined;
+        // HA-4: the level at the panel's end, as Bubble Card's: [text, size, opacity, from the end].
+        const level = track ? one(cards.media, ".panel tgs-slider") : undefined;
+        const levelText = level ? deep(level, ".value")[0] : undefined;
+        const volumeLevel = levelText
+          ? [
+              levelText.textContent.trim(),
+              parseFloat(cs(levelText).fontSize),
+              Number(cs(levelText).opacity),
+              Math.round(rect(track).right - rect(deep(levelText, "bdi")[0]).right),
+            ]
+          : undefined;
+        // Closed again, so that what is painted under it can be read.
+        const panelHost = track ? one(cards.media, ".panel").getRootNode().host : undefined;
+        if (panelHost) {
+          panelHost.panel = undefined;
+          await panelHost.updateComplete;
+        }
         const artwork = one(cards.media, ".artwork.now");
         artwork?.getAnimations().forEach((animation) => animation.finish());
         const rows = deep(cards.list, "tgs-row").map((row) => rect(row));
         const titledRows = deep(cards.titled, "tgs-row");
         const titledBox = rect(cards.titled);
         const press = one(cards.titled, "button.press");
+        /** Boxes to read painted colours in, a little larger than the element. */
+        const around = (e) => {
+          const r = rect(e);
+          return [r.left - 2, r.top - 2, r.width + 4, r.height + 4].map(Math.round);
+        };
+        const boxes = {
+          onsub: deep(cards.onsub, "tgs-sub-button").map((sub) => around(iconIn(sub))),
+          whiteIcon: around(one(cards.white, "ha-state-icon")),
+          // A small box inside the filled part (90%): past the text, above the bottom corners.
+          whiteFill: (() => {
+            const r = rect(one(cards.white, ".fill"));
+            return [r.left + r.width * 0.75, r.bottom - 10, 6, 4].map(Math.round);
+          })(),
+          offIcon: around(plainIcon),
+          rowIcon: around(one(one(cards.list, "tgs-row"), "ha-state-icon, ha-icon")),
+          subheading: around(one(cards.subheading, "tgs-line")),
+          mediaIcons: mediaSubs.map((sub) => around(iconIn(sub))),
+          mediaMain: around(mediaButton(mediaSubs[4])),
+          tinted: deep(cards.tinted, "tgs-sub-button").map((sub) => around(mediaButton(sub))),
+          lightsub: deep(cards.lightsub, "tgs-sub-button").map((sub) => around(mediaButton(sub))),
+          cover: around(mediaButton(one(cards.cover, "tgs-sub-button"))),
+          press: around(press),
+        };
         return {
+          boxes,
+          text,
           plain: {
             card: [
               rect(one(cards.plain, "ha-card")).width,
@@ -974,6 +1171,7 @@ try {
                 rgb(cs(iconIn(sub)).color).every((c, i) => Math.abs(c - text[i]) <= 1),
               ),
             panel,
+            volumeLevel,
             artwork: artwork
               ? [
                   cs(artwork).filter,
@@ -1008,6 +1206,33 @@ try {
       },
       { THEME, STATES, CARDS },
     );
+    // Colours as painted, in place of computed ones (HA-2): icons and text by their ink, the
+    // backgrounds of sub-buttons and buttons by their commonest colour.
+    const { boxes, text } = measured;
+    const ink = async (box) => (await painted(page, box)).ink;
+    const fill = async (box) => (await painted(page, box)).background;
+    const isText = (colour) => colour.every((c, i) => Math.abs(c - text[i]) <= 2);
+    // The off icon stays computed: it is painted faded (0.6, checked apart), so its ink is a mix.
+    measured.onsub = await Promise.all(boxes.onsub.map(async (box) => isText(await ink(box))));
+    measured.white.icon = await ink(boxes.whiteIcon);
+    measured.white.fill = await fill(boxes.whiteFill);
+    measured.offIcon = await ink(boxes.offIcon);
+    measured.rowIconPainted = await ink(boxes.rowIcon);
+    measured.subheading[4] = await ink(boxes.subheading);
+    const mediaIcons = [];
+    for (const box of boxes.mediaIcons) mediaIcons.push(await ink(box));
+    measured.media.power = mediaIcons[0];
+    measured.media.textIcons = mediaIcons.slice(1, 4).every(isText);
+    measured.media.mainIcon = (await painted(page, boxes.mediaMain)).ink;
+    measured.media.mainColor = await fill(boxes.mediaMain);
+    for (const [i, box] of boxes.tinted.entries()) {
+      measured.tinted.subs[i].background = await fill(box);
+    }
+    measured.lightsub = [];
+    for (const box of boxes.lightsub) measured.lightsub.push(await fill(box));
+    measured.cover.sub = await fill(boxes.cover);
+    measured.titled.pressColor = await ink(boxes.press);
+    measured.panelMotion = await panelMotion(page);
     console.log(`${mode} mode`);
     measured.markdown = await againstMarkdown(context);
     measured.stacks = await stacks(context);

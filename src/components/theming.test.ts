@@ -16,11 +16,14 @@ const sources = (dir: string): string[] =>
   );
 const read = (file: string) => readFileSync(file, "utf8");
 
-const used = new Set(
-  sources(join(root, "src")).flatMap((file) =>
+/** Set by a theme for its other variables to refer to, read by no part itself. */
+const FOR_THEMES = ["--tangram-accent-color"];
+const used = new Set([
+  ...sources(join(root, "src")).flatMap((file) =>
     [...read(file).matchAll(/var\(\s*(--tangram-[a-z0-9-]+)/g)].map((m) => m[1]!),
   ),
-);
+  ...FOR_THEMES,
+]);
 const doc = read(join(root, "docs", "theming.md"));
 const listed = new Map(
   [...doc.matchAll(/^\| `(--tangram-[a-z0-9-]+)` \|.*\|\s*(yes)?\s*\|$/gm)].map((m) => [
