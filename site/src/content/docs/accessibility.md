@@ -45,7 +45,7 @@ to what opened it.
   they do and the value is read between them.
 - **Headings**: a button with `heading: 2` (1 to 6) and no tap action is a heading of that level,
   so a dashboard can be moved through by its headings. The standard heading tangram uses it.
-- **The footer** is a navigation landmark, and the badge for the page you are on says so.
+- **The nav bar** is a navigation landmark, and the badge for the page you are on says so.
 - **Pictures and icons** that only decorate are hidden from screen readers.
 
 ## Dragging
@@ -75,7 +75,7 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
   [Theming](/ha-tangram-studio/theming/)).
 - With the system set to reduce motion, icon animations, scrolling text, the slider's glide and
   blinking subtitles stop.
-- Whatever has focus is scrolled clear of the footer, not hidden behind it.
+- Whatever has focus is scrolled clear of the nav bar, not hidden behind it.
 
 ## How it was checked
 
@@ -97,6 +97,6 @@ with what you found.
   inspector has no name for screen readers, and some of its fields show focus without an outline.
   The cards of Home Assistant's that a tangram holds ("Other cards") and its card features work as
   they do on any dashboard.
-- **Footer badges** that go to another view are buttons, not links, so they cannot be opened in a
+- **Nav bar badges** that go to another view are buttons, not links, so they cannot be opened in a
   new tab.
 - **Contrast in your theme** is up to the theme.

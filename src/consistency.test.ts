@@ -70,8 +70,10 @@ const HEADING: Record<string, string> = {
   group: "Group",
   stack: "Stack",
   divider: "Divider",
+  graph: "Graph",
+  spacer: "Spacer",
   popup: "Pop-up",
-  footer: "Footer",
+  nav_bar: "Nav bar",
   section: "Section",
 };
 const ACTIONS = [

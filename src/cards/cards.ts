@@ -251,9 +251,9 @@ abstract class TangramCardBase extends LitElement {
     this.place(frame.hidden === true);
   };
 
-  /** A pop-up or a footer takes no place in the grid, except while the dashboard is edited. */
+  /** A pop-up or a nav bar takes no place in the grid, except while the dashboard is edited. */
   private place(hidden: boolean): void {
-    const apart = this.resolved?.type === "popup" || this.resolved?.type === "footer";
+    const apart = this.resolved?.type === "popup" || this.resolved?.type === "nav_bar";
     const away = hidden || (apart && this.preview !== true);
     if (away === this.hidden) return;
     this.hidden = away;
@@ -481,10 +481,10 @@ class TangramHeadingCard extends TangramCardBase {
   }
 }
 
-/** `custom:tangram-footer`: a bar of badges fixed to the bottom of the view, used directly. */
-class TangramFooterCard extends TangramCardBase {
+/** `custom:tangram-nav-bar`: a bar of badges fixed to the bottom of the view, used directly. */
+class TangramNavBarCard extends TangramCardBase {
   static getConfigElement(): Promise<HTMLElement> {
-    return editor("tangram-footer-editor");
+    return editor("tangram-nav-bar-editor");
   }
 
   static getStubConfig(): CardConfig {
@@ -492,7 +492,7 @@ class TangramFooterCard extends TangramCardBase {
       badges: [
         {
           icon: "mdi:home",
-          content: { text: "Home" },
+          title: { text: "Home" },
           tap_action: { action: "navigate", navigation_path: "#home" },
         },
       ],
@@ -505,7 +505,7 @@ class TangramFooterCard extends TangramCardBase {
   }
 
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
-    return resolveComponent({ ...tidy(config), type: "footer" }, tangrams);
+    return resolveComponent({ ...tidy(config), type: "nav_bar" }, tangrams);
   }
 }
 
@@ -587,7 +587,7 @@ customElements.define("tangram-stack", TangramStackCard);
 customElements.define("tangram-heading", TangramHeadingCard);
 customElements.define("tangram-picture", TangramPictureCard);
 customElements.define("tangram-popup", TangramPopupCard);
-customElements.define("tangram-footer", TangramFooterCard);
+customElements.define("tangram-nav-bar", TangramNavBarCard);
 customElements.define("tangram-section-card", TangramSectionCard);
 
 declare global {
@@ -624,8 +624,8 @@ window.customCards.push(
     description: "Cards that open over the dashboard at a #hash or by an action.",
   },
   {
-    type: "tangram-footer",
-    name: "Tangram footer",
+    type: "tangram-nav-bar",
+    name: "Tangram nav bar",
     description: "A bar of badges at the bottom of the view, to move between views and pop-ups.",
   },
 );

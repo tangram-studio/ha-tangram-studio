@@ -42,12 +42,14 @@ import type { Links } from "../editor/form-element";
 import { MENU_ENTRIES } from "../editor/menu-editor";
 import type { Hass } from "../ha/types";
 import { isNode, isTemplate, type Node } from "../schema/check";
-import { COMPONENT_LEVEL, issues } from "../schema/components";
+import { COMPONENT_LEVEL, SECTION_CARDS, issues, type ComponentType } from "../schema/components";
 import {
   PARAM_TYPE_NAMES,
+  acceptedTypes,
+  acceptsInWords,
   definitionSchema,
   paramSchema,
-  slotSchema,
+  slotKindSchema,
   type Param,
 } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
@@ -120,6 +122,8 @@ const ICONS: Record<string, string | undefined> = {
   heading: "mdi:format-header-pound",
   stack: "mdi:card-outline",
   divider: "mdi:minus",
+  graph: "mdi:chart-line",
+  spacer: "mdi:arrow-expand-horizontal",
   slider: "mdi:tune-variant",
   stepper: "mdi:plus-minus-variant",
   badge: "mdi:label-outline",
@@ -133,7 +137,7 @@ const ICONS: Record<string, string | undefined> = {
 // As wide as Home Assistant's sections view makes them, measured in 2026.11 at desktop and phone
 // widths: a section is 352 to 374 px, so half of one is about 180.
 const PARAM_TYPES = PARAM_TYPE_NAMES;
-const SLOT_TYPES = slotSchema.shape.accepts.options;
+const SLOT_TYPES = slotKindSchema.options;
 const BLOCKS = ["style", "slider", "menu", "stepper", "commands"];
 const MAX_UNDO = 100;
 type Layout = "wide" | "medium" | "narrow";
@@ -145,20 +149,7 @@ type Layout = "wide" | "medium" | "narrow";
 const WIDE = 1150;
 const MEDIUM = 720;
 /** What a section's or a pop-up's cards can be, as the Add menu offers them. */
-const CARD_KINDS = [
-  "button",
-  "slider",
-  "list",
-  "badges",
-  "heading",
-  "ha_card",
-  "picture",
-  "group",
-  "stack",
-  "popup",
-  "footer",
-];
-const OUTSIDE_POPUPS = ["popup", "footer"];
+const OUTSIDE_POPUPS = ["popup", "nav_bar"];
 
 const draftKey = (id: string): string => `tangram-studio-draft:${id}`;
 /** A value in a few words. */
@@ -789,11 +780,17 @@ class EditorPage extends LitElement {
         d.fits(dragged.tangram, group.accepts, level, this.snapshot.tangrams)
       );
     }
-    if (group.accepts !== "card") return dragged.type === group.accepts;
+    return this.kindsFor(group).includes(dragged.type);
+  }
+
+  /** The types of component a list of the draft takes. */
+  private kindsFor(group: Group): string[] {
     const holder = d.getAt(this.draft?.render, group.key.slice(0, -1));
-    // A pop-up or a group holds cards, but not a pop-up or a footer.
+    // A pop-up or a group holds cards, but not a pop-up or a nav bar.
     const inPopup = isNode(holder) && (holder.type === "popup" || holder.type === "group");
-    return CARD_KINDS.includes(dragged.type) && !(inPopup && OUTSIDE_POPUPS.includes(dragged.type));
+    return acceptedTypes(group.accepts).filter(
+      (type) => !(inPopup && OUTSIDE_POPUPS.includes(type)),
+    );
   }
 
   private place(dragged: Dragged, list: Path, index: number): void {
@@ -854,21 +851,20 @@ class EditorPage extends LitElement {
     const tangrams = this.snapshot.tangrams;
     const level = d.levelOf(this.draft?.render, tangrams);
     const tree = d.outline(this.draft?.render, tangrams);
-    const accepted = new Set<string>();
+    const accepted = new Set<ComponentType>();
     const visit = (node: TreeNode) => {
       for (const group of node.groups) {
-        accepted.add(group.accepts);
+        for (const type of acceptedTypes(group.accepts)) accepted.add(type);
         group.items.forEach(visit);
       }
     };
     visit(tree);
-    const kinds = [
-      ...(accepted.has("card") ? CARD_KINDS : []),
-      ...["sub_button", "row", "badge"].filter((kind) => accepted.has(kind)),
-    ];
+    const kinds = [...SECTION_CARDS, ...(Object.keys(COMPONENT_LEVEL) as ComponentType[])].filter(
+      (kind, index, all) => accepted.has(kind) && all.indexOf(kind) === index,
+    );
     const ids = namesIn(tangrams)
       .filter((id) => id !== this.tangram)
-      .filter((id) => [...accepted].some((accepts) => d.fits(id, accepts, level, tangrams)))
+      .filter((id) => d.fits(id, [...accepted], level, tangrams))
       .sort();
     const chip = (dragged: Dragged, icon: string | undefined) =>
       html`<button
@@ -2067,7 +2063,8 @@ ${lines.map((line) =>
           { kind: "slot", name },
           ICONS.slot!,
           name,
-          unused(d.usesOfSlot(this.draft!, name)) || (isNode(slot) ? String(slot.accepts) : ""),
+          unused(d.usesOfSlot(this.draft!, name)) ||
+            (isNode(slot) ? acceptsInWords(slot.accepts) : ""),
         ),
       )}
       <h2 class="small">Tangram</h2>
@@ -2140,22 +2137,7 @@ ${lines.map((line) =>
 
   /** What can be put into a list of the component. */
   private adder(group: Group) {
-    // A pop-up or a group holds cards, but not a pop-up or a footer.
-    const holder = d.getAt(this.draft?.render, group.key.slice(0, -1));
-    const inPopup = isNode(holder) && (holder.type === "popup" || holder.type === "group");
-    const kinds =
-      group.accepts === "card"
-        ? [
-            "button",
-            "slider",
-            "list",
-            "badges",
-            "ha_card",
-            "picture",
-            "group",
-            ...(inPopup ? [] : ["popup", "footer"]),
-          ]
-        : [group.accepts];
+    const kinds = this.kindsFor(group);
     const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
     const ids = namesIn(this.snapshot.tangrams)
       .filter((id) => id !== this.tangram)
@@ -2201,7 +2183,10 @@ ${lines.map((line) =>
   }
 
   private anEntity(type: string): string | undefined {
-    const domain = type === "row" || type === "list" || type === "badges" ? "sensor." : "light.";
+    const domain =
+      type === "row" || type === "list" || type === "badges" || type === "graph"
+        ? "sensor."
+        : "light.";
     return Object.keys(this.hass.states).find((id) => id.startsWith(domain));
   }
 
@@ -2326,7 +2311,7 @@ ${lines.map((line) =>
     const range = rangeOf(this.width);
     const node = this.onlyHere ? viewAt(base, range) : base;
     const groups: (OptionGroup | typeof PLACE)[] = optionGroups(type, this.entityOf(node));
-    if (inSection && type !== "popup" && type !== "footer") groups.push({ ...PLACE, tab: "look" });
+    if (inSection && type !== "popup" && type !== "nav_bar") groups.push({ ...PLACE, tab: "look" });
     const tabOf = (group: OptionGroup) => group.tab ?? "general";
     const tabs = TABS.filter((tab) => groups.some((group) => tabOf(group) === tab));
     const tab = tabs.includes(this.tab) ? this.tab : tabs[0];
@@ -2893,7 +2878,7 @@ ${lines.map((line) =>
     const slot = this.slots[name];
     if (!isNode(slot)) return html`<div class="note error">Edit this in the YAML.</div>`;
     const fields: Field[] = [
-      { name: "accepts", selector: select(SLOT_TYPES) },
+      { name: "accepts", selector: select(SLOT_TYPES, true) },
       { name: "max", selector: { number: { min: 1, mode: "box" } } },
       { name: "required", selector: { boolean: {} } },
       { name: "description", selector: { text: {} } },
@@ -2913,8 +2898,19 @@ ${lines.map((line) =>
       ${fields.map((field) =>
         this.form(
           field,
-          field.name === "required" ? Boolean(slot.required) : slot[field.name],
-          (value) => {
+          field.name === "required"
+            ? Boolean(slot.required)
+            : field.name === "accepts"
+              ? [slot.accepts].flat()
+              : slot[field.name],
+          (given) => {
+            // One kind is written alone; a slot always takes something.
+            const value =
+              field.name === "accepts" && Array.isArray(given)
+                ? given.length > 1
+                  ? given
+                  : (given[0] ?? slot.accepts)
+                : given;
             const empty = value === "" || value === undefined || value === null || value === false;
             this.edit(
               d.setSlot(this.draft!, name, d.setAt(slot, [field.name], empty ? undefined : value)),
@@ -3263,9 +3259,10 @@ const kindOf = (param: Param): Node =>
 
 const stringOf = (value: unknown): string => (typeof value === "string" ? value : "");
 
-const select = (options: readonly string[]): Record<string, unknown> => ({
+const select = (options: readonly string[], multiple = false): Record<string, unknown> => ({
   select: {
     mode: "dropdown",
+    ...(multiple ? { multiple } : {}),
     options: options.map((value) => ({ value, label: labelFor(value) })),
   },
 });

@@ -14,7 +14,7 @@ pictures of its variants.
 | A group of cards under a title | `custom:tangram-group` | the [group](#group) |
 | A camera, artwork or image | `custom:tangram-picture` | the [picture](#picture) |
 | A pop-up | `custom:tangram-popup` | the [pop-up](#pop-up): cards that open over the dashboard |
-| A footer | `custom:tangram-footer` | the [footer](#footer): badges fixed to the bottom of the view |
+| A nav bar | `custom:tangram-nav-bar` | the [nav bar](#nav-bar): badges fixed to the bottom of the view |
 | A badge (in the dashboard's badges) | `custom:tangram-badge` | the [badge](#badge), or a tangram that renders one |
 | A tangram | `custom:tangram-card` | an instance: `tangram`, `params`, `slots` |
 | A section made from a tangram | section `strategy: { type: custom:tangram }` | an instance of a section-level tangram |
@@ -72,7 +72,7 @@ makes the action that press would start an error, so nothing is silently ignored
 
 ### Text lines
 
-`title`, `subtitle`, `secondary`, `value`, `content` and `label` are text lines: one item, or a list
+`title`, `subtitle` and `value` are text lines: one item, or a list
 of items shown joined by ` · `. An item is:
 
 | Item | Shows |
@@ -238,8 +238,7 @@ card.
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
 | `sub_buttons`, `bottom_sub_buttons`, `sub_button_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
 | `sub_buttons_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
-| `graph` | A history line along the bottom of the card, as on Home Assistant's entities card (it is Home Assistant's own graph): `entity` (the card's own unless given), `hours_to_show` (24), `detail` (1, a point an hour, or 2, more), `color` (the line; Home Assistant's accent colour unless given) and `limits: { min, max }`. A press opens more-info. Its height is a fifth of the card's width. It draws real history, so the Studio's made-up states do not show in it |
-| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_button_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `icon_off_opacity`, `list_title_size`, `list_title_weight`, `row_height`, `row_gap`, `row_line_height`, `row_secondary_size`, `title_style`, `subtitle_style`, `bullet_size`, `bullet_color`. The two styles are normal or italic; padding takes a number for every side, or up to four, as CSS does, such as "16 16 13". Each sets the [theme variable](theming.md) of the same name |
+| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_button_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `icon_off_opacity`, `row_height`, `row_gap`, `row_line_height`, `row_subtitle_size`, `title_style`, `subtitle_style`, `bullet_size`, `bullet_color`. The two styles are normal or italic; padding takes a number for every side, or up to four, as CSS does, such as "16 16 13". Each sets the [theme variable](theming.md) of the same name |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; with any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
@@ -264,7 +263,7 @@ A small button inside a button or a row. Level: primitive.
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button |
-| `content` | A [text line](#text-lines) beside the icon |
+| `title` | A [text line](#text-lines) beside the icon; `false` for the icon alone |
 | `content_layout` | Where the icon goes beside the text: `left`, `right`, `top`, `bottom` |
 | `slider`, `menu` | A slider inside it, or a list to pick from |
 | `tint`, `background`, `show_background` | Colour it while on; its own background; or none |
@@ -287,12 +286,12 @@ sub_buttons:
 
 ## Row
 
-One line of a list: icon, title, secondary line and a value. Level: primitive.
+One line of a list: icon, title, subtitle and a value. Level: primitive.
 
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button, except that `state_color` is off unless set to `true` |
-| `title`, `secondary` | [Text lines](#text-lines) |
+| `title`, `subtitle` | [Text lines](#text-lines): the main line, and a smaller one under it |
 | `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type its value in, as on Home Assistant's entities card. It is sent on Enter or when the box loses focus, once it is the right length, matches the entity's pattern, and is within its minimum and maximum; what is wrong is said under the row. A `button` or `input_button` row shows a Press button, as there too, greyed out while unavailable. `false` shows the value instead |
 | `press_confirmation` | Asks before the Press button presses, as Home Assistant asks for an action's `confirmation`: `true`, or `{ text: "Restart the router?" }` |
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
@@ -307,9 +306,8 @@ Rows live in a [list](#list):
 
 ```yaml
 type: custom:tangram-list
-title: { text: Doors }
 rows:
-  - { entity: binary_sensor.front_door, secondary: { last_changed: true } }
+  - { entity: binary_sensor.front_door, subtitle: { last_changed: true } }
   - entity: lock.back_door
     sub_buttons:
       - icon: mdi:lock-open-variant
@@ -321,34 +319,33 @@ rows:
 
 ## List
 
-A card of rows under a title. Level: card.
+A card of rows. Level: card. Its title is a [heading](#heading) in a [stack](#stack).
 
 | Option | What it does |
 |---|---|
-| `title`, `icon`, `color` | The heading; `entity` and `name` give the title items something to read |
 | `rows` | The [rows](#row); `type: row` can be left out |
-| `rows_from` | More rows after them, one per item of a list in an entity's attribute, as it is now: `entity`, `attribute`, `max`, and `row`, every row's other options. A text item is the row's title; for items that are mappings, `title` and `secondary` name the fields shown. Rows are made while the card is drawn, so `$each`, which repeats when the tangram is read, cannot do this |
+| `rows_from` | More rows after them, one per item of a list in an entity's attribute, as it is now: `entity`, `attribute`, `max`, and `row`, every row's other options. A text item is the row's title; for items that are mappings, `title` and `subtitle` name the fields shown. Rows are made while the card is drawn, so `$each`, which repeats when the tangram is read, cannot do this |
 | `visible_rows` | Rows shown before the rest scroll, such as `5`: the list is as tall as its first five, and scrolls when there are more |
 | `bullet`, `bullet_color` | Every row's [bullet](#row) and its colour, unless the row gives its own |
-| `graph` | A history line under the rows, as for a button |
 | `style` | As for a button |
 
 <!-- live: { sensor.cpu_temperature: { state: "48.5", attributes: { friendly_name: CPU temperature, unit_of_measurement: °C, device_class: temperature }, last_changed: 5m }, sensor.disk_free: { state: "212", attributes: { friendly_name: Disk, unit_of_measurement: GB } } } -->
 
 ```yaml
-type: custom:tangram-list
-title: { text: Server }
-icon: mdi:server
-rows:
-  - { entity: sensor.cpu_temperature, secondary: { last_changed: true } }
-  - { entity: sensor.disk_free, value: [state, { text: free }] }
+type: custom:tangram-stack
+style: { heading_size: 16, heading_weight: 500 }
+parts:
+  - { type: heading, heading_style: card, title: { text: Server }, icon: mdi:server }
+  - type: list
+    rows:
+      - { entity: sensor.cpu_temperature, subtitle: { last_changed: true } }
+      - { entity: sensor.disk_free, value: [state, { text: free }] }
 ```
 
 The last events an alarm keeps in an attribute, newest first:
 
 ```yaml
 type: custom:tangram-list
-title: { text: Alarm events }
 rows: []
 rows_from:
   entity: sensor.last_events
@@ -362,7 +359,6 @@ have its own bullet, icon or colour:
 
 ```yaml
 type: custom:tangram-list
-title: { text: Alarm events }
 rows: []
 rows_from:
   entity: sensor.last_events
@@ -375,24 +371,24 @@ rows_from:
 
 ## Badge
 
-A small pill: an icon and a short line, with an optional label above it. Level: primitive; used
+A small pill: an icon and a short line, with an optional smaller line above it. Level: primitive; used
 alone as `custom:tangram-badge` in a dashboard's badges.
 
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `show_icon`, `icon_animation` | As for a button |
-| `label`, `content` | A small line above, and the main line (the state if left out; `false` for none) |
+| `title`, `subtitle` | The main line (the state if left out; `false` for none), and a smaller line above it |
 | `background`, `tint` | Its background; colour it while on |
 | actions | `tap_action`, `hold_action`, `double_tap_action` |
 
-Badges sit in a [badges](#badges) card, a [footer](#footer), or the dashboard's own badges:
+Badges sit in a [badges](#badges) card, a [nav bar](#nav-bar), or the dashboard's own badges:
 
 <!-- live: { sensor.outside_temperature: { state: "3.5", attributes: { friendly_name: Outside, unit_of_measurement: °C, device_class: temperature } }, binary_sensor.front_door: { state: "on", attributes: { friendly_name: Front door, device_class: door } } } -->
 
 ```yaml
 type: custom:tangram-badges
 badges:
-  - { entity: sensor.outside_temperature, label: { text: Outside } }
+  - { entity: sensor.outside_temperature, subtitle: { text: Outside } }
   - { entity: binary_sensor.front_door, tint: true }
 ```
 
@@ -402,8 +398,7 @@ A card holding a row of badges. Level: card.
 
 | Option | What it does |
 |---|---|
-| `badges` | The [badges](#badge); `type: badge` can be left out |
-| `end_badges` | Badges pushed to the far end of the row |
+| `badges` | The [badges](#badge) (`type: badge` can be left out) and [spacers](#spacer) |
 | `alignment` | How `badges` share the row: `start`, `center`, `end`, `justify` |
 
 <!-- live: { person.someone: { state: home, attributes: { friendly_name: Alex } }, sensor.outside_temperature: { state: "3.5", attributes: { friendly_name: Outside, unit_of_measurement: °C, device_class: temperature } }, binary_sensor.frost: { state: "on", attributes: { friendly_name: Frost, device_class: cold } } } -->
@@ -411,10 +406,10 @@ A card holding a row of badges. Level: card.
 ```yaml
 type: custom:tangram-badges
 badges:
-  - { entity: person.someone, content: name }
+  - { entity: person.someone, title: name }
   - entity: sensor.outside_temperature
     color: { map: { "on": red }, default: blue, entity: binary_sensor.frost }
-end_badges:
+  - type: spacer
   - { icon: mdi:cog, tap_action: { action: navigate, navigation_path: /config } }
 ```
 
@@ -489,7 +484,7 @@ heading_style: subtitle
 |---|---|
 | `title`, `icon` | The heading, a [text line](#text-lines), and an icon before it |
 | `entity`, `name` | What the title's items read |
-| `heading_style` | `title` (16px, the default) or `subtitle` (14px, in `--secondary-text-color`), as Home Assistant's heading card |
+| `heading_style` | `title` (16px, the default) or `subtitle` (14px, secondary colour), as Home Assistant's heading card; or `card`, first in a [stack](#stack) or [group](#group), as Home Assistant's cards draw their `title`: 24px, 20px down, 16px in (a stack's or group's `style` sets `heading_size`, `heading_weight`, `heading_padding`) |
 | actions | `tap_action`, `hold_action` and `double_tap_action`; none by default |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card; the whole width of a section unless `grid_options` says |
 
@@ -512,12 +507,14 @@ type: custom:tangram-picture
 entity: camera.front_door
 camera_view: live
 aspect_ratio: "16:9"
-button:                       # along the bottom, as on picture-glance
-  entity: camera.front_door
-  show_icon: false
-  sub_buttons:
-    - { entity: light.porch, tap_action: { action: toggle } }
-elements:                     # placed over it, as on picture-elements
+elements:
+  - type: button              # along the bottom, as on picture-glance
+    position: bottom
+    entity: camera.front_door
+    show_icon: false
+    sub_buttons:
+      - { entity: light.porch, tap_action: { action: toggle } }
+  # placed over it, as on picture-elements
   - { type: badge, entity: binary_sensor.front_door, position: { top: 12, left: 85 } }
 ```
 
@@ -529,9 +526,8 @@ elements:                     # placed over it, as on picture-elements
 | `aspect_ratio` | Its shape: `16:9`, `16x9`, `1.78` or `50%` |
 | `state_filter` | A CSS filter for each of the entity's states, as on Home Assistant's picture cards: `{ "off": "grayscale(100%)" }`. It needs an `entity` |
 | `state_filter_entity` | Whose state picks the filter, if not the picture's own: a camera's sleep sensor, say |
-| `button` | A [button](#button) along the bottom, over a gradient, with white text: a title, sub-buttons, `commands`, a slider. `type` can be left out |
 | `progress` | `true`: a media player's progress through what it plays, along the bottom edge |
-| `elements` | Icons, texts, badges and sub-buttons, each with `position: { top, left }`, numbers in percent (as picture-elements) or any CSS length; left out, the middle |
+| `elements` | Icons, texts, badges, sub-buttons and [buttons](#button), each with `position: { top, left }`, in percent (as picture-elements) or any CSS length; left out, the middle. `position: bottom`: in a band along the bottom, over a gradient, in white, as picture-glance's line, one above another, the progress last |
 | `more_info_entity` | The entity a press opens in more-info, if not the picture's own: a camera's full-quality stream where the picture shows a lighter one, `more_info_entity: camera.front_door_hd`. It applies to every more-info action that names no `entity` of its own (Home Assistant's `camera_image` is something else: the camera shown for an entity that is not one) |
 | `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set. A more-info action may also name its own `entity` |
 | `style` | As for a button |
@@ -541,29 +537,26 @@ play or pause, and its progress.
 
 ## Group
 
-Cards under a title, on twelve columns of their own, as one card: a room in a section, as a
-vertical stack with a title is in Home Assistant. Level: card.
+Cards on twelve columns of their own, as one card: a room.
+Its title is a [heading](#heading) among its cards. Level: card.
 
 <!-- live: { light.living_room: { state: "on", attributes: { friendly_name: Lamp, brightness: 150, color_mode: color_temp, color_temp_kelvin: 3000, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [color_temp] } }, binary_sensor.living_room_window: { state: "off", attributes: { friendly_name: Window, device_class: window } } } -->
 
 ```yaml
 type: custom:tangram-group
-title: { text: Living room }
-icon: mdi:sofa
 cards:
+  - { type: heading, heading_style: card, title: { text: Living room }, icon: mdi:sofa }
   - { type: tangram, tangram: std_light, params: { light: light.living_room }, grid_options: { columns: 6 } }
   - { type: button, entity: binary_sensor.living_room_window, grid_options: { columns: 6 } }
 ```
 
 | Option | What it does |
 |---|---|
-| `title`, `icon` | The title, a [text line](#text-lines), drawn as a heading as Home Assistant's stack card draws its title: `--tangram-heading-size`, `--tangram-heading-weight` and `--tangram-heading-padding` (24px, 400 and `24px 16px 16px`, unless a theme says otherwise). Without either, there is no title |
-| `entity`, `name` | What the title's items read |
-| `cards` | What a section takes, other groups among them, except pop-ups and footers, by this library's names (`type: button`, `type: tangram`) |
-| `style` | `heading_size`, `heading_weight` and `heading_padding` (a number for every side, or `"24px 16px 16px"`) for this group |
+| `cards` | What a section takes, headings and other groups among them, except pop-ups and nav bars, by this library's names (`type: button`, `type: tangram`) |
+| `style` | The [style](#button) of every card in it, such as `heading_size`, `heading_weight` and `heading_padding` for its headings |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card |
 
-While every card in it is hidden, a group is hidden too, title and all, and takes no place.
+While every card in it but its headings is hidden, a group is hidden too and takes no place.
 
 ## Stack
 
@@ -582,7 +575,8 @@ card.
 | `style` | As for a button: the card's background, border, corners |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card |
 
-A hidden part takes no place. While every part but its dividers is hidden, a stack is hidden too.
+A hidden part takes no place. While every part but its dividers, spacers and headings is hidden, a
+stack is hidden too, headings and all.
 
 A list kept in an attribute, with a row under a line to clear it, shown only while there is
 something to clear:
@@ -590,8 +584,8 @@ something to clear:
 ```yaml
 type: custom:tangram-stack
 parts:
+  - { type: heading, heading_style: card, title: { text: Alarm events } }
   - type: list
-    title: { text: Alarm events }
     rows: []
     rows_from: { entity: sensor.last_events, attribute: recent, max: 25 }
   - type: divider
@@ -633,6 +627,20 @@ that hides takes its line with it.
 Its colour, thickness and spacing are the [theme variables](theming.md#stacks)
 `--tangram-divider-color`, `--tangram-divider-width` and `--tangram-divider-spacing`.
 
+## Spacer
+
+`{ type: spacer }` grows: in a horizontal [stack](#stack) or among [badges](#badges) it pushes what
+follows to the far end, small parts as wide as they draw; vertically, it takes the height left.
+Level: primitive.
+
+## Graph
+
+A history line edge to edge, Home Assistant's own graph as its entities card draws in its footer:
+put it in a [stack](#stack) under a list (with `padding: "8 8 0"`, as there) or a button. Level:
+primitive. `entity` is required; `hours_to_show` (24), `detail` (1, a point an hour, or 2, more),
+`color` (the accent unless given) and `limits: { min, max }` are Home Assistant's. A press opens
+more-info. It draws real history, not the Studio's made-up states.
+
 ## Pop-up
 
 Cards that open over the dashboard, and take no place in its grid. While the dashboard is being
@@ -643,9 +651,12 @@ edited, and in the Studio, the pop-up shows its cards in place, with an Open but
 ```yaml
 type: custom:tangram-popup
 hash: kitchen                 # opened by going to #kitchen
-title: { text: Kitchen }
-icon: mdi:silverware-fork-knife
-entity: light.kitchen         # the header shows its state; a press on the header toggles it
+header:                       # parts side by side, before the close button
+  - type: button
+    entity: light.kitchen
+    icon: mdi:silverware-fork-knife
+    title: { text: Kitchen }
+    tap_action: { action: toggle }
 cards:                        # what a section takes, except another pop-up
   - { type: tangram, tangram: std_light, params: { light: light.kitchen } }
 trigger: [{ condition: state, entity: binary_sensor.door, state: "on" }]
@@ -655,8 +666,7 @@ auto_close: 30
 | Option | What it does |
 |---|---|
 | `hash` | Letters, digits, `-` and `_`. The pop-up is open while the address ends in `#hash` |
-| `title`, `icon`, `entity`, `name`, `subtitle`, `color`, `sub_buttons` | The header, a [button](#button) with these options, as Bubble Card's pop-up header. Without any of them, only the close button is shown |
-| `tap_action`, `hold_action`, `double_tap_action` | A press on the header. Left out, a tap toggles `entity` |
+| `header` | Parts side by side before the close button, as in a horizontal [stack](#stack): a [button](#button) with sub-buttons, as Bubble Card's pop-up header. Without it, only the close button. Its first title or entity names the pop-up for screen readers |
 | `show_header`, `show_close_button` | `false` hides the whole header, or only its close button |
 | `cards` | Buttons, sliders, lists, badges and card-level tangrams, by this library's names (`type: button`, `type: tangram`), not `custom:tangram-*`; a card of Home Assistant's own goes in `{ type: ha_card, card: {...} }` |
 | `trigger` | [Conditions](#conditions): the pop-up opens when they come to hold (not when the page opens while they already hold) |
@@ -689,7 +699,7 @@ It is drawn with the browser's own `<dialog>`: focus stays inside while it is op
 cannot be used, and its name is its title (or its entity's name). With reduced motion it does not
 slide or grow. A more-info dialog opened from inside it opens above it.
 
-## Footer
+## Nav bar
 
 A bar of [badges](#badge) fixed to the bottom of the view, to move between views and open pop-ups.
 It takes no place in the grid; while the dashboard is being edited, and in the Studio, it is drawn
@@ -698,10 +708,10 @@ in place. Level: card.
 <!-- live: { light.kitchen: { state: "on", attributes: { friendly_name: Kitchen, brightness: 150, color_mode: color_temp, color_temp_kelvin: 3000, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [color_temp] } } } -->
 
 ```yaml
-type: custom:tangram-footer
+type: custom:tangram-nav-bar
 badges:
-  - { icon: mdi:sofa, content: { text: Living }, tap_action: { action: navigate, navigation_path: /home/living } }
-  - { icon: mdi:bed, content: { text: Bedroom }, tap_action: { action: navigate, navigation_path: /home/bedroom } }
+  - { icon: mdi:sofa, title: { text: Living }, tap_action: { action: navigate, navigation_path: /home/living } }
+  - { icon: mdi:bed, title: { text: Bedroom }, tap_action: { action: navigate, navigation_path: /home/bedroom } }
   - { entity: light.kitchen, tap_action: { action: popup, popup: kitchen } }
 order: last_changed
 ```
@@ -712,8 +722,8 @@ order: last_changed
 | `highlight` | `current` (the default) marks the badge whose view or `#hash` the page is on, or whose pop-up is open; `none` marks nothing |
 | `order` | `as_written` (the default), or `last_changed`: the badges whose entity changed last come first, as with a motion sensor per room |
 
-To share one footer between views, make it a tangram and put an instance of it on each view. One
-footer is drawn per page: a second shows in the editor with a note and draws nothing. On a wide
+To share one nav bar between views, make it a tangram and put an instance of it on each view. One
+nav bar is drawn per page: a second shows in the editor with a note and draws nothing. On a wide
 screen the bar sits beside the sidebar, as wide as the view, and the view leaves room at its end
 so its last cards are not under it; on a narrow one it spans the screen and scrolls sideways when
 the badges do not fit. It is a navigation landmark, and the marked badge says so to screen readers
@@ -721,7 +731,7 @@ the badges do not fit. It is a navigation landmark, and the marked badge says so
 
 ## Section
 
-`type: section` with `cards`: buttons, sliders, lists, badges, groups, stacks, pop-ups, footers, other cards and instances of
+`type: section` with `cards`: buttons, sliders, lists, badges, groups, stacks, pop-ups, nav bars, other cards and instances of
 card-level tangrams, each placed with `grid_options`. Level: section. A section-level tangram is put
 on a dashboard as a section whose strategy is `custom:tangram`:
 
@@ -790,7 +800,9 @@ with the state](#values-that-change-with-the-state) or a [template](#templates),
 checked like the value itself.
 
 `{ $param: name }` stands for a parameter's value and `{ $slot: name }` for whatever an instance puts
-in the slot. `variants` are the cases the Studio shows: parameters, slot contents, and made-up states
+in the slot. A slot `accepts` a component type, `card` (what a section takes), or a list,
+`[card, divider]`; an item may leave out its `type` where it takes one type. `max` and `required`
+limit the count. `variants` are the cases the Studio shows: parameters, slot contents, and made-up states
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
 real one.
 

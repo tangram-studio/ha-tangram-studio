@@ -10,15 +10,17 @@ render:
   entity: { $param: player }
   aspect_ratio: { $param: aspect_ratio }
   progress: true
-  button:
-    entity: { $param: player }
-    name: { $param: name }
-    show_icon: false
-    title: [{ attribute: media_title }]
-    subtitle: [{ attribute: media_artist }]
-    commands: { buttons: [previous, next, play_pause] }
-    tap_action: { action: more-info }
-    style: { background: transparent, border_width: 0 }
+  elements:
+    - type: button
+      position: bottom
+      entity: { $param: player }
+      name: { $param: name }
+      show_icon: false
+      title: [{ attribute: media_title }]
+      subtitle: [{ attribute: media_artist }]
+      commands: { buttons: [previous, next, play_pause] }
+      tap_action: { action: more-info }
+      style: { background: transparent, border_width: 0 }
 variants:
   Playing:
     params: { player: media_player.demo_living_room, name: Living room }

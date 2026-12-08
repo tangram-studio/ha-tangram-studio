@@ -206,11 +206,11 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     const sliding = slider !== undefined && config.disabled !== true && canSlide(hass, slider);
     const menu = hasMenu(config.menu) ? config.menu : undefined;
     const domain = config.entity ? domainOf(config.entity) : "";
-    // `content: false` leaves only the icon, where a select's menu would show its value.
+    // `title: false` leaves only the icon, where a select's menu would show its value.
     const content =
-      config.content === false
+      config.title === false
         ? undefined
-        : (config.content ??
+        : (config.title ??
           (menu && !menu.items && domain.endsWith("select") ? ("state" as const) : undefined));
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
     const tinted = config.tint === true && (!config.entity || isActive(stateObj));

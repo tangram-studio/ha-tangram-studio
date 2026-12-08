@@ -87,9 +87,9 @@ describe("needsHomeAssistant", () => {
     expect(needsHomeAssistant(["plain", 3, null])).toBe(false);
     expect(needsHomeAssistant({ type: "picture", entity: "camera.door" })).toBe(true);
     expect(needsHomeAssistant({ type: "picture", image: "/local/a.png" })).toBe(false);
-    expect(needsHomeAssistant({ type: "list", rows: [], graph: { entity: "sensor.t" } })).toBe(
-      true,
-    );
+    expect(
+      needsHomeAssistant({ type: "stack", parts: [{ type: "graph", entity: "sensor.t" }] }),
+    ).toBe(true);
   });
 });
 

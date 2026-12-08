@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { Hass } from "../ha/types";
-import { partLabel, slotAccepts, typeOfPart } from "./parts-model";
+import { acceptedTypes, impliedType } from "../schema/tangram";
+import { partLabel, typeOfPart } from "./parts-model";
 
 const hass = {
   states: { "light.a": { attributes: { friendly_name: "Lamp" } } },
@@ -24,6 +25,13 @@ it("edits only parts it knows; a nested tangram is YAML", () => {
 });
 
 it("a slot for cards takes anything that can stand in a section", () => {
-  expect(slotAccepts("sub_button")).toEqual(["sub_button"]);
-  expect(slotAccepts("card")).toContain("ha_card");
+  expect(acceptedTypes("sub_button")).toEqual(["sub_button"]);
+  expect(acceptedTypes("card")).toContain("ha_card");
+  expect(acceptedTypes(["row", "divider", "row"])).toEqual(["row", "divider"]);
+  expect(acceptedTypes(["card", "divider"])).toContain("stack");
+  expect(acceptedTypes(["card", "divider"])).toContain("divider");
+  expect(impliedType("row")).toBe("row");
+  expect(impliedType(["row"])).toBe("row");
+  expect(impliedType(["row", "divider"])).toBeUndefined();
+  expect(impliedType("card")).toBeUndefined();
 });

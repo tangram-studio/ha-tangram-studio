@@ -1,6 +1,6 @@
 import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
-import { COMPONENT_LEVEL } from "../schema/components";
+import { COMPONENT_LEVEL, SECTION_CARDS, STACK_PARTS } from "../schema/components";
 import { labelFor } from "./forms";
 
 // What the editors of parts need to know about lists of parts, kept apart from the elements.
@@ -12,20 +12,6 @@ export interface Children {
   accepts: readonly string[];
   implied?: string;
 }
-
-const SECTION_CARDS = [
-  "button",
-  "slider",
-  "list",
-  "badges",
-  "heading",
-  "ha_card",
-  "picture",
-  "group",
-  "stack",
-  "popup",
-  "footer",
-] as const;
 
 export const CHILDREN: Record<string, readonly Children[] | undefined> = {
   button: [
@@ -41,66 +27,33 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
     { key: "sub_buttons", title: "Sub-buttons", accepts: ["sub_button"], implied: "sub_button" },
   ],
   list: [{ key: "rows", title: "Rows", accepts: ["row"], implied: "row" }],
-  badges: [
-    { key: "badges", title: "Badges", accepts: ["badge"], implied: "badge" },
-    { key: "end_badges", title: "Badges at the far end", accepts: ["badge"], implied: "badge" },
-  ],
+  badges: [{ key: "badges", title: "Badges", accepts: ["badge", "spacer"], implied: "badge" }],
   section: [{ key: "cards", title: "Cards", accepts: SECTION_CARDS }],
-  footer: [{ key: "badges", title: "Badges", accepts: ["badge"], implied: "badge" }],
+  nav_bar: [{ key: "badges", title: "Badges", accepts: ["badge"], implied: "badge" }],
   picture: [
     {
       key: "elements",
       title: "Elements over the picture",
-      accepts: ["icon", "text", "badge", "sub_button"],
+      accepts: ["icon", "text", "badge", "sub_button", "button"],
     },
   ],
   group: [
     {
       key: "cards",
       title: "Cards",
-      accepts: SECTION_CARDS.filter((type) => type !== "popup" && type !== "footer"),
+      accepts: SECTION_CARDS.filter((type) => type !== "popup" && type !== "nav_bar"),
     },
   ],
-  stack: [
-    {
-      key: "parts",
-      title: "Parts",
-      accepts: [
-        "button",
-        "list",
-        "row",
-        "text",
-        "icon",
-        "slider",
-        "stepper",
-        "sub_button",
-        "badge",
-        "badges",
-        "heading",
-        "picture",
-        "divider",
-        "stack",
-      ],
-    },
-  ],
+  stack: [{ key: "parts", title: "Parts", accepts: STACK_PARTS }],
   popup: [
-    {
-      key: "sub_buttons",
-      title: "Header sub-buttons",
-      accepts: ["sub_button"],
-      implied: "sub_button",
-    },
+    { key: "header", title: "Header", accepts: STACK_PARTS },
     {
       key: "cards",
       title: "Cards",
-      accepts: SECTION_CARDS.filter((type) => type !== "popup" && type !== "footer"),
+      accepts: SECTION_CARDS.filter((type) => type !== "popup" && type !== "nav_bar"),
     },
   ],
 };
-
-/** What a slot of a tangram takes, as types of parts. */
-export const slotAccepts = (accepts: string): readonly string[] =>
-  accepts === "card" ? SECTION_CARDS : [accepts];
 
 /** The type of a part, or undefined for one this cannot edit, such as a nested tangram. */
 export function typeOfPart(item: unknown, implied?: string): string | undefined {
@@ -123,7 +76,7 @@ export function partLabel(item: unknown, hass: Hass | undefined, implied?: strin
   const noun = nounOf(String(item.type ?? implied ?? "part"));
   const type = noun.charAt(0).toUpperCase() + noun.slice(1);
   if (typeof item.name === "string" && item.name) return item.name;
-  const title = textOf(item.title) ?? textOf(item.content) ?? textOf(item.label);
+  const title = textOf(item.title) ?? textOf(item.subtitle);
   if (title) return title;
   if (typeof item.entity === "string" && item.entity) {
     const name = hass?.states[item.entity]?.attributes.friendly_name;

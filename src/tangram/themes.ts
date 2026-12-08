@@ -116,7 +116,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "row-height",
       "row-gap",
       "row-line-height",
-      "row-secondary-size",
+      "row-subtitle-size",
       "bullet-size",
       "bullet-color",
       "press-radius",
@@ -124,8 +124,6 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "input-background",
       "input-border-color",
       "input-radius",
-      "list-title-size",
-      "list-title-weight",
       "badge-height",
       "badge-radius",
       "badge-background",
@@ -147,7 +145,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
     ],
   },
   { label: "Pop-ups", variables: ["popup-background"] },
-  { label: "Footer", variables: ["footer-background", "footer-shadow"] },
+  { label: "Nav bar", variables: ["nav-bar-background", "nav-bar-shadow"] },
 ];
 
 export const THEME_VARIABLES: ReadonlySet<string> = new Set(

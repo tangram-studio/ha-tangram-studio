@@ -92,7 +92,7 @@ const CARDS = {
     entity: "switch.parity_on",
     tint: true,
     sub_buttons: [
-      { entity: "switch.parity_on", tint: true, icon: "mdi:window-open", content: "name" },
+      { entity: "switch.parity_on", tint: true, icon: "mdi:window-open", title: "name" },
       { entity: "switch.parity_on", tint: true },
     ],
   },
@@ -127,7 +127,7 @@ const CARDS = {
     entity: "cover.parity",
     slider: {},
     sub_buttons: [
-      { entity: "switch.parity_on", tint: true, icon: "mdi:window-open", content: "name" },
+      { entity: "switch.parity_on", tint: true, icon: "mdi:window-open", title: "name" },
     ],
   },
   /** Home Assistant's heading card, measured there (2026.12.0) in both styles. */
@@ -149,20 +149,28 @@ const CARDS = {
     _tag: "tangram-list",
     type: "custom:tangram-list",
     // template-entity-row's lines, as on a real dashboard (both 14px on 22.4px).
-    style: { row_line_height: 22.4, row_secondary_size: 14 },
+    style: { row_line_height: 22.4, row_subtitle_size: 14 },
     rows: [
       { entity: "sensor.parity" },
-      { entity: "sensor.parity", secondary: "state" },
+      { entity: "sensor.parity", subtitle: "state" },
       { entity: "sensor.parity" },
     ],
   },
-  /** Home Assistant's entities card with a title and a Press row (measured there, 2026.12.0). */
+  /**
+   * Home Assistant's entities card with a title and a Press row (measured there, 2026.12.0): a
+   * heading drawn as a card's header over a list, in a stack.
+   */
   titled: {
-    _tag: "tangram-list",
-    type: "custom:tangram-list",
-    title: { text: "Host" },
-    style: { padding: 16, list_title_size: 24, list_title_weight: 400 },
-    rows: [{ entity: "sensor.parity" }, { entity: "input_button.parity" }],
+    _tag: "tangram-stack",
+    type: "custom:tangram-stack",
+    parts: [
+      { type: "heading", heading_style: "card", title: { text: "Host" } },
+      {
+        type: "list",
+        style: { padding: "8 16 16" },
+        rows: [{ entity: "sensor.parity" }, { entity: "input_button.parity" }],
+      },
+    ],
   },
   /** visible_rows: two of four rows shown, the rest scrolled to. */
   scrolling: {
@@ -362,6 +370,12 @@ const CHECKS = (dark) => [
     (a) => same(a.ours, a.theirs),
   ],
   [
+    "graph: under the rows, edge to edge, its height, as the entities card's graph footer",
+    true,
+    (m) => m.graph,
+    (a) => same(a.ours, a.theirs),
+  ],
+  [
     "divider: goes with a footer that hides, the stack as tall as without it",
     [true, false],
     (m) => m.stacks.gone,
@@ -427,7 +441,7 @@ async function againstMarkdown(context) {
           bullet: "mdi:check",
           bullet_color: "red",
           title: { text: "Plain" },
-          secondary: { text: "Italic", italic: true },
+          subtitle: { text: "Italic", italic: true },
         },
       ],
     });
@@ -496,7 +510,7 @@ async function againstMarkdown(context) {
       icon: [colour, icon.getBoundingClientRect().width],
       italic: [
         getComputedStyle(deep(icons, ".title")[0]).fontStyle,
-        getComputedStyle(deep(deep(icons, ".secondary")[0], "i")[0]).fontStyle,
+        getComputedStyle(deep(deep(icons, ".subtitle")[0], "i")[0]).fontStyle,
       ],
     };
   }, LONG);
@@ -508,6 +522,75 @@ async function againstMarkdown(context) {
  * Stacks (finding 58): a divider against the line over the footer of Home Assistant's entities
  * card, measured in the same page; and where dividers are drawn as parts hide.
  */
+/**
+ * A graph under a list in a stack, against Home Assistant's entities card with its graph footer:
+ * the gap under the last row, the graph's width and height, and how far it ends from the card's
+ * bottom. The list says it wants no space under its rows, as the composition in the docs does.
+ */
+async function againstGraph(context) {
+  const page = await context.newPage();
+  await page.goto(`${BASE}/tangram-dev/home-replica`);
+  await page.waitForFunction(
+    () => customElements.get("tangram-stack") && window.loadCardHelpers,
+    null,
+    { timeout: 30000 },
+  );
+  const measured = await page.evaluate(async () => {
+    const app = document.querySelector("home-assistant");
+    const helpers = await window.loadCardHelpers();
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;z-index:9999;width:400px";
+    app.shadowRoot.append(box);
+    const sensor = "sensor.outside_temperature";
+    const theirs = helpers.createCardElement({
+      type: "entities",
+      entities: [sensor],
+      footer: { type: "graph", entity: sensor },
+    });
+    const ours = document.createElement("tangram-stack");
+    ours.setConfig({
+      type: "custom:tangram-stack",
+      parts: [
+        { type: "list", style: { padding: "8 8 0" }, rows: [{ entity: sensor }] },
+        { type: "graph", entity: sensor },
+      ],
+    });
+    for (const card of [theirs, ours]) {
+      card.hass = app.hass;
+      card.style.display = "block";
+      box.append(card);
+    }
+    const deep = (root, selector, found = []) => {
+      for (const element of (root.shadowRoot ?? root).querySelectorAll("*")) {
+        if (element.matches(selector)) found.push(element);
+        if (element.shadowRoot) deep(element, selector, found);
+      }
+      return found;
+    };
+    const graphOf = (card) => deep(card, "hui-graph-header-footer")[0];
+    for (let wait = 0; wait < 100 && !(graphOf(theirs) && graphOf(ours)); wait++)
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const rect = (element) => element.getBoundingClientRect();
+    const measure = (card, rows) => {
+      const graph = rect(graphOf(card));
+      const row = rect(deep(card, rows).at(-1));
+      const frame = rect(deep(card, "ha-card")[0]);
+      return [graph.top - row.bottom, graph.width, graph.height, frame.bottom - graph.bottom].map(
+        Math.round,
+      );
+    };
+    const result = {
+      theirs: measure(theirs, "hui-sensor-entity-row"),
+      ours: measure(ours, "tgs-row"),
+    };
+    box.remove();
+    return result;
+  });
+  await page.close();
+  return measured;
+}
+
 async function stacks(context) {
   const page = await context.newPage();
   await page.goto(`${BASE}/tangram-dev/home-replica`);
@@ -896,6 +979,7 @@ try {
     console.log(`${mode} mode`);
     measured.markdown = await againstMarkdown(context);
     measured.stacks = await stacks(context);
+    measured.graph = await againstGraph(context);
     for (const [what, expected, measure, same] of CHECKS(mode === "dark")) {
       let got;
       try {

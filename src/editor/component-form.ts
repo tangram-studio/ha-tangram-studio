@@ -177,7 +177,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             ...iconFields,
             animation("icon_animation"),
             text("name"),
-            line("content"),
+            line("title"),
             bool("show_icon"),
             bool("show_background"),
             color("background"),
@@ -250,7 +250,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             line("title"),
             { ...bool("input"), on: true },
             yaml("press_confirmation"),
-            line("secondary"),
+            line("subtitle"),
             bool("show_value_line"),
             line("value"),
             color("value_color"),
@@ -269,17 +269,11 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         {
           title: "Content",
           fields: [
-            entity,
-            text("name"),
-            line("title"),
-            icon("icon"),
-            color("color"),
             bool("disabled"),
             yaml("rows_from"),
             { name: "visible_rows", selector: { number: { min: 1, mode: "box" } } },
             text("bullet"),
             color("bullet_color"),
-            yaml("graph"),
           ],
         },
         conditions(),
@@ -301,9 +295,9 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             ...iconFields,
             animation("icon_animation"),
             text("name"),
-            line("label"),
-            bool("show_content"),
-            line("content"),
+            line("subtitle"),
+            bool("show_title"),
+            line("title"),
             bool("show_icon"),
             color("background"),
             bool("tint"),
@@ -321,12 +315,6 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           title: "Pop-up",
           fields: [
             text("hash"),
-            entity,
-            text("name"),
-            line("title"),
-            line("subtitle"),
-            icon("icon"),
-            color("color"),
             { ...bool("show_header"), on: true },
             { ...bool("show_close_button"), on: true },
             {
@@ -337,7 +325,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { ...bool("close_by_clicking_outside"), on: true },
           ],
         },
-        actions(...PRESSES, "open_action", "close_action"),
+        actions("open_action", "close_action"),
         conditions([yaml("trigger"), { ...bool("trigger_close"), on: true }, yaml("close_when")]),
       ];
     case "picture":
@@ -353,7 +341,6 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { name: "state_filter_entity", selector: { entity: {} } },
             { name: "more_info_entity", selector: { entity: {} } },
             bool("progress"),
-            yaml("button"),
           ],
         },
         actions(...PRESSES),
@@ -367,7 +354,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           fields: [
             line("title"),
             icon("icon"),
-            { name: "heading_style", selector: choice(["title", "subtitle"]) },
+            { name: "heading_style", selector: choice(["title", "subtitle", "card"]) },
             entity,
             text("name"),
           ],
@@ -377,7 +364,6 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       ];
     case "group":
       return [
-        { title: "Group", fields: [line("title"), icon("icon"), entity, text("name")] },
         conditions(),
         {
           title: "Design",
@@ -385,10 +371,10 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           fields: [px("heading_size"), weight("heading_weight"), px("heading_padding")],
         },
       ];
-    case "footer":
+    case "nav_bar":
       return [
         {
-          title: "Footer",
+          title: "Nav bar",
           fields: [
             { name: "highlight", selector: choice(["current", "none"]) },
             { name: "order", selector: choice(["as_written", "last_changed"]) },
@@ -412,8 +398,23 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         conditions(),
         { title: "Design", block: "style", fields: flat(STYLE_FORM) },
       ];
+    case "graph":
+      return [
+        {
+          title: "Content",
+          fields: [
+            entity,
+            { name: "hours_to_show", selector: { number: { min: 1, mode: "box" } } },
+            { name: "detail", selector: { number: { min: 1, max: 2, mode: "box" } } },
+            color("color"),
+            yaml("limits"),
+          ],
+        },
+        conditions(),
+      ];
     case "section":
     case "divider":
+    case "spacer":
       return [conditions()];
     default:
       return [];
@@ -482,7 +483,7 @@ export function paramFor(field: Field, value?: unknown): Node | undefined {
 const PSEUDO: Record<string, string | undefined> = {
   show_subtitle: "subtitle",
   show_value_line: "value",
-  show_content: "content",
+  show_title: "title",
 };
 const BLOCKS = new Set(["slider", "menu", "stepper", "commands"]);
 

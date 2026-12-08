@@ -12,7 +12,7 @@ import { registry } from "../tangram/registry-client";
 import { resolveInstance } from "../tangram/resolve";
 import { runAction } from "../ha/actions";
 import { Part, shared } from "./base";
-import "./button";
+import "./stack";
 import "./frame";
 import {
   isShown,
@@ -54,7 +54,7 @@ export function goTo(hash: string): void {
   changed(false);
 }
 
-/** The header, with the entity's state and toggle, and the cards. */
+/** The header's parts and the close button, and the cards. */
 class PopupBody extends Part<PopupConfig> {
   static override properties = { ...Part.properties, closable: { type: Boolean } };
   declare closable: boolean;
@@ -77,7 +77,7 @@ class PopupBody extends Part<PopupConfig> {
         gap: 4px;
         padding: 8px 8px 4px;
       }
-      header tgs-button {
+      header tgs-stack {
         flex: 1;
         min-width: 0;
       }
@@ -107,32 +107,17 @@ class PopupBody extends Part<PopupConfig> {
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now } = this;
-    const { entity, icon, title, name, subtitle, color, sub_buttons } = now;
-    const head =
-      now.show_header !== false &&
-      [entity, icon, title, name, sub_buttons].some((option) => option !== undefined);
+    const head = now.show_header !== false && (now.header?.length ?? 0) > 0;
     const closable = this.closable && now.show_header !== false && now.show_close_button !== false;
     return html`${
         head || closable
           ? html`<header part="header">
               ${
                 head
-                  ? html`<tgs-button
+                  ? html`<tgs-stack
                       .hass=${this.hass}
-                      .config=${{
-                        type: "button",
-                        ...(entity !== undefined && { entity }),
-                        ...(icon !== undefined && { icon }),
-                        ...(title !== undefined && { title }),
-                        ...(name !== undefined && { name }),
-                        ...(subtitle !== undefined && { subtitle }),
-                        ...(color !== undefined && { color }),
-                        ...(sub_buttons !== undefined && { sub_buttons }),
-                        tap_action: now.tap_action ?? { action: entity ? "toggle" : "none" },
-                        ...(now.hold_action && { hold_action: now.hold_action }),
-                        ...(now.double_tap_action && { double_tap_action: now.double_tap_action }),
-                      }}
-                    ></tgs-button>`
+                      .config=${{ direction: "horizontal", parts: now.header }}
+                    ></tgs-stack>`
                   : html`<span class="spacer"></span>`
               }
               ${
@@ -306,7 +291,7 @@ export class PopupDialog extends LitElement {
   }
 
   private run(action: PopupConfig["open_action"]): void {
-    if (action) runAction(this, { entity: this.config.entity, tap_action: action }, "tap");
+    if (action) runAction(this, { tap_action: action }, "tap");
   }
 
   protected override updated(changed: PropertyValues): void {

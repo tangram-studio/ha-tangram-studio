@@ -36,7 +36,7 @@ function withItem(value: unknown, prefix: string): unknown {
 
 /**
  * A list's rows from an entity's attribute, as it is now: one per item. A text item is the row's
- * title; a mapping gives the fields `title` and `secondary` name. Nothing while it is not a list.
+ * title; a mapping gives the fields `title` and `subtitle` name. Nothing while it is not a list.
  */
 export function rowsFrom(hass: Hass, from: RowsFrom): RowConfig[] {
   const items: unknown = hass.states[from.entity]?.attributes[from.attribute];
@@ -45,14 +45,14 @@ export function rowsFrom(hass: Hass, from: RowsFrom): RowConfig[] {
     const field = (name: string | undefined) =>
       name !== undefined && isMapping(item) ? asText(item[name]) : undefined;
     const title = isMapping(item) ? field(from.title) : asText(item);
-    const secondary = field(from.secondary);
+    const subtitle = field(from.subtitle);
     const row = from.row && withItem(from.row, jinjaSet("item", item) + jinjaSet("index", index));
     return {
       value: false,
       ...(row as object),
       type: "row",
       ...(title !== undefined && { title: { text: title } }),
-      ...(secondary !== undefined && { secondary: { text: secondary } }),
+      ...(subtitle !== undefined && { subtitle: { text: subtitle } }),
     } as RowConfig;
   });
 }

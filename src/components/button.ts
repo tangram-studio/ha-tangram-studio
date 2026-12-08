@@ -17,7 +17,6 @@ import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { COMMAND_LOOKS, commandButtons } from "./command-buttons";
 import { splitFeatures, type FeatureConfig } from "./features-model";
 import "./features";
-import "./graph";
 import "./sub-button";
 import { entityName } from "./text";
 
@@ -592,15 +591,6 @@ export class TangramButton extends Part<ButtonConfig> {
         ],
         "bottom",
       )}
-      ${
-        config.graph
-          ? html`<tgs-graph
-              .hass=${hass}
-              .options=${config.graph}
-              .entity=${config.entity}
-            ></tgs-graph>`
-          : nothing
-      }
       ${
         menu
           ? html`<tgs-menu

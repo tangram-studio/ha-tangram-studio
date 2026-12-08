@@ -109,7 +109,7 @@ export function needsHomeAssistant(config: unknown): boolean {
   if (!isNode(config)) return false;
   if (config.type === "ha_card") return true;
   if (config.type === "picture" && config.entity !== undefined) return true;
-  if (config.graph !== undefined && config.graph !== false) return true;
+  if (config.type === "graph") return true;
   if (Array.isArray(config.features) && config.features.length) return true;
   return Object.values(config).some(needsHomeAssistant);
 }

@@ -4,6 +4,7 @@ import type { ComponentConfig } from "../schema/components";
 import "./badge";
 import "./badges";
 import "./button";
+import "./graph";
 import "./heading";
 import "./icon";
 import "./row";
@@ -65,13 +66,16 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
     case "picture":
     case "group":
     case "popup":
-    case "footer":
+    case "nav_bar":
     case "section":
       return nothing;
     // A stack draws its own parts, dividers among them.
     case "stack":
       return html`<tgs-stack .hass=${hass} .config=${config}></tgs-stack>`;
     case "divider":
+    case "spacer":
       return nothing;
+    case "graph":
+      return html`<tgs-graph .hass=${hass} .config=${config}></tgs-graph>`;
   }
 }

@@ -14,7 +14,6 @@ const IMPLIED: Record<string, string> = {
   bottom_sub_buttons: "sub_button",
   rows: "row",
   badges: "badge",
-  end_badges: "badge",
 };
 
 /**

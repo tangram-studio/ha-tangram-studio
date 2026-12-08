@@ -1,4 +1,4 @@
-// What the footer (S10) needs to know, kept apart from the elements so it can be tested on its own.
+// What the nav bar (S10) needs to know, kept apart from the elements so it can be tested on its own.
 import type { Hass } from "../ha/types";
 import type { Action, BadgeConfig } from "../schema/components";
 

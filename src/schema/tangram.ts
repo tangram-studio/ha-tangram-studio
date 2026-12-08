@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  COMPONENT_LEVEL,
+  SECTION_CARDS,
   actionSchema,
   menuOptionsSchema,
   sliderOptionsSchema,
@@ -7,6 +9,7 @@ import {
   commandsOptionsSchema,
   styleSchema,
   textLineSchema,
+  type ComponentType,
 } from "./components";
 import { conditionsSchema } from "./conditions";
 
@@ -134,25 +137,46 @@ export const PARAM_TYPE_NAMES: readonly Param["type"][] = [
 export const hasFields = (of: ListParam["of"]): of is Record<string, Param> =>
   typeof (of as { type?: unknown }).type !== "string";
 
+/** What a slot can take: a type of component, or `card`, anything that can stand in a section. */
+export const slotKindSchema = z.enum([
+  ...(Object.keys(COMPONENT_LEVEL) as ComponentType[]),
+  "card",
+]);
+export type SlotKind = z.infer<typeof slotKindSchema>;
+/** One kind, or a list of them, any of which the slot takes. */
+export type SlotAccepts = SlotKind | readonly SlotKind[];
+
 export const slotSchema = z.strictObject({
-  accepts: z.enum([
-    "icon",
-    "text",
-    "slider",
-    "sub_button",
-    "button",
-    "stepper",
-    "row",
-    "badge",
-    "list",
-    "ha_card",
-    // Anything that can stand in a section.
-    "card",
-  ]),
+  accepts: z.union([slotKindSchema, z.array(slotKindSchema).min(1)]),
   max: z.number().int().positive().optional(),
   required: z.boolean().optional(),
   description: z.string().optional(),
 });
+
+/** The types of component a slot takes, `card` spelled out. */
+export function acceptedTypes(accepts: unknown): ComponentType[] {
+  const kinds: unknown[] = Array.isArray(accepts) ? accepts : [accepts];
+  const types = kinds.flatMap((kind) =>
+    kind === "card"
+      ? SECTION_CARDS
+      : typeof kind === "string" && Object.hasOwn(COMPONENT_LEVEL, kind)
+        ? [kind as ComponentType]
+        : [],
+  );
+  return [...new Set(types)];
+}
+
+/** The type an item that names none is taken to be: the one type the slot takes, if just one. */
+export function impliedType(accepts: unknown): ComponentType | undefined {
+  const types = acceptedTypes(accepts);
+  return types.length === 1 ? types[0] : undefined;
+}
+
+/** What a slot takes, in words: "row", "row or divider". */
+export function acceptsInWords(accepts: unknown): string {
+  const kinds = (Array.isArray(accepts) ? accepts : [accepts]).map(String);
+  return kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} or ${kinds.at(-1)}` : kinds[0]!;
+}
 
 // A made-up entity state for the Studio: a preset by name, or what differs from the real one.
 export const mockSchema = z.union([

@@ -52,12 +52,20 @@ export const withoutHash = (href: string): string => href.replace(/#.*$/, "");
 export const isShown = (hash: string | undefined, at: string): boolean =>
   hash !== undefined && hash !== "" && decodeURIComponent(at.replace(/^#/, "")) === hash;
 
-/** A name for the dialog, for screen readers: its title, else its entity's name. */
+/**
+ * A name for the dialog, for screen readers: the title of the first part of its header that has
+ * one, else that part's entity's name.
+ */
 export function nameOf(config: PopupConfig, hass: Hass | undefined): string {
-  const first: unknown = [config.title].flat()[0];
-  if (isNode(first) && typeof first.text === "string" && first.text) return first.text;
-  const friendly = config.entity && hass?.states[config.entity]?.attributes.friendly_name;
-  return typeof friendly === "string" ? friendly : config.hash ? `Pop-up ${config.hash}` : "Pop-up";
+  for (const part of (config.header ?? []) as unknown[]) {
+    if (!isNode(part)) continue;
+    const first: unknown = [part.title].flat()[0];
+    if (isNode(first) && typeof first.text === "string" && first.text) return first.text;
+    const entity = typeof part.entity === "string" ? part.entity : undefined;
+    const friendly = entity && hass?.states[entity]?.attributes.friendly_name;
+    if (typeof friendly === "string") return friendly;
+  }
+  return config.hash ? `Pop-up ${config.hash}` : "Pop-up";
 }
 
 /** How far down a sheet has to be pulled to close, in pixels, or how fast (pixels a millisecond). */

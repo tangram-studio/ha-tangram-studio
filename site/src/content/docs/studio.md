@@ -45,7 +45,7 @@ parameter instead; see [Designing a dashboard](/ha-tangram-studio/designing/).
 1. Press **New tangram**.
 2. Type a **name**. Dashboards refer to the tangram by it, so it is made of lower-case letters,
    digits and `_` (the Studio turns "Reading lamp" into `reading_lamp`).
-3. Pick what to **start from**: a section, a card (a button, a list, badges, a pop-up, a footer, or
+3. Pick what to **start from**: a section, a card (a button, a list, badges, a pop-up, a nav bar, or
    any other card, Home Assistant's own included), a part, or one of your tangrams to copy.
 4. Press **Create**. The tangram is saved and the editor opens on it. Its entity is already a
    parameter, since that is what nearly always differs from one place to the next.

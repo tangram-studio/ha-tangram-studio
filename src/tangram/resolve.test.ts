@@ -418,7 +418,7 @@ describe("list parameters and $each", () => {
             type: "sub_button",
             entity: { $item: "gang.switch" },
             icon: { $item: "gang.icon" },
-            content: { text: "gang" },
+            title: { text: "gang" },
             width: { $index: "gang" },
           },
         },
@@ -438,14 +438,14 @@ describe("list parameters and $each", () => {
         type: "sub_button",
         entity: "switch.a",
         icon: "mdi:power-socket",
-        content: { text: "gang" },
+        title: { text: "gang" },
         width: 1,
       },
       {
         type: "sub_button",
         entity: "switch.b",
         icon: "mdi:fan",
-        content: { text: "gang" },
+        title: { text: "gang" },
         width: 2,
       },
     ]);
@@ -518,7 +518,7 @@ describe("list parameters and $each", () => {
             as: "room",
             render: {
               type: "list",
-              title: { text: { $item: "room.name" } },
+              bullet: { $item: "room.name" },
               rows: [
                 {
                   $each: { $item: "room.lights" },
@@ -553,13 +553,13 @@ describe("list parameters and $each", () => {
       cards: [
         {
           type: "list",
-          title: { text: "Den" },
+          bullet: "Den",
           rows: [
             { type: "row", entity: "light.a", name: "Row" },
             { type: "row", entity: "light.b", name: "Row" },
           ],
         },
-        { type: "list", title: { text: "Hall" }, rows: [] },
+        { type: "list", bullet: "Hall", rows: [] },
       ],
     });
   });
@@ -840,6 +840,54 @@ describe("stack", () => {
     ) as { type: string; parts: { type: string }[] };
     expect(got.type).toBe("stack");
     expect(got.parts.map((part) => part.type)).toEqual(["list", "divider", "row"]);
+  });
+  it("takes in a slot any of a list of kinds, a type left out only where the slot takes one", () => {
+    const either = {
+      tangram: "either",
+      level: "card",
+      slots: { parts: { accepts: ["card", "divider"] }, rows: { accepts: ["row"] } },
+      render: { type: "stack", parts: [{ $slot: "parts" }, { $slot: "rows" }] },
+    };
+    const got = config(
+      {
+        tangram: "either",
+        slots: {
+          parts: [{ type: "button", entity: "sun.sun" }, { type: "divider" }],
+          rows: [{ entity: "sun.sun" }],
+        },
+      },
+      tangrams(either),
+    ) as { parts: { type: string }[] };
+    expect(got.parts.map((part) => part.type)).toEqual(["button", "divider", "row"]);
+    expect(
+      errors({ tangram: "either", slots: { parts: [{ title: "untyped" }] } }, tangrams(either)),
+    ).toContain('slot "parts" item 1 must be a card or divider');
+    expect(
+      errors({ tangram: "either", slots: { parts: [{ type: "icon" }] } }, tangrams(either)),
+    ).toContain('slot "parts" item 1 must be a card or divider');
+  });
+  it("takes spacers and graphs; badges take spacers among them, and no longer end_badges", () => {
+    const ok = (config: unknown) => resolveComponent(config, {}).ok;
+    expect(
+      ok({
+        type: "stack",
+        direction: "horizontal",
+        parts: [{ type: "button" }, { type: "spacer" }, { type: "graph", entity: "sensor.a" }],
+      }),
+    ).toBe(true);
+    expect(ok({ type: "graph" })).toBe(false);
+    expect(
+      ok({ type: "badges", badges: [{ icon: "mdi:a" }, { type: "spacer" }, { icon: "mdi:b" }] }),
+    ).toBe(true);
+    expect(ok({ type: "badges", badges: [], end_badges: [{ icon: "mdi:b" }] })).toBe(false);
+    expect(ok({ type: "list", rows: [], graph: { entity: "sensor.a" } })).toBe(false);
+    expect(ok({ type: "picture", button: {} })).toBe(false);
+    expect(
+      ok({
+        type: "picture",
+        elements: [{ type: "button", position: "bottom", entity: "light.a" }],
+      }),
+    ).toBe(true);
   });
   it("holds stacks, but not what brings cards of its own", () => {
     const stack = (parts: unknown[]) => resolveComponent({ type: "stack", parts }, {}).ok;

@@ -21,16 +21,16 @@ export const isTemplate = (value: unknown): value is Template =>
   isNode(value) && typeof value.template === "string" && Object.keys(value).length === 1;
 
 /** Text lines have template items of their own. */
-const LINES = new Set(["title", "subtitle", "content", "secondary", "value", "label", "line"]);
+const LINES = new Set(["title", "subtitle", "value", "line"]);
 /** Components inside a component; each computes its own options. */
 export const CHILDREN: Record<string, ComponentType | undefined> = {
   sub_buttons: "sub_button",
   bottom_sub_buttons: "sub_button",
   rows: "row",
   badges: "badge",
-  end_badges: "badge",
   cards: undefined,
   parts: undefined,
+  header: undefined,
 };
 /** Options that never hold a template in place of a value. */
 export const isStatic = (key: string): boolean =>

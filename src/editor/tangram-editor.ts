@@ -1,7 +1,13 @@
 import { transfer, type DropDetail } from "./drag";
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
-import { definitionSchema, type Definition, type ListParam } from "../schema/tangram";
+import {
+  acceptedTypes,
+  definitionSchema,
+  impliedType,
+  type Definition,
+  type ListParam,
+} from "../schema/tangram";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import "./conditions-editor";
@@ -16,7 +22,6 @@ import {
 } from "./forms";
 import "./list-param-editor";
 import "./part-editor";
-import { slotAccepts } from "./parts-model";
 import { MENU_ENTRIES } from "./menu-editor";
 
 const isMenuEntry = (name: string): boolean => (MENU_ENTRIES as readonly string[]).includes(name);
@@ -244,8 +249,8 @@ class TangramCardEditor extends LitElement {
               .hass=${this.hass}
               .value=${slots[name]}
               .entity=${typeof params.entity === "string" ? params.entity : undefined}
-              .accepts=${slotAccepts(slot.accepts)}
-              .implied=${slot.accepts === "card" ? undefined : slot.accepts}
+              .accepts=${acceptedTypes(slot.accepts)}
+              .implied=${impliedType(slot.accepts)}
               .path=${["slots", name]}
               @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
                 event.stopPropagation();

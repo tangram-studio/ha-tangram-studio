@@ -7,7 +7,6 @@ import { availability } from "../ha/types";
 import type { ListConfig, RowConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./icon";
-import "./graph";
 import { inputOf, inputProblem, pressCall, setValueCall, type InputSpec } from "./input-model";
 import { cssColor } from "./style";
 import "./sub-button";
@@ -101,8 +100,8 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         font-style: var(--tangram-title-style, normal);
         color: var(--tangram-title-color, inherit);
       }
-      .secondary {
-        font-size: var(--tangram-row-secondary-size, var(--tangram-subtitle-size, 12px));
+      .subtitle {
+        font-size: var(--tangram-row-subtitle-size, var(--tangram-subtitle-size, 12px));
         font-weight: var(--tangram-subtitle-weight, normal);
         font-style: var(--tangram-subtitle-style, normal);
         color: var(--tangram-subtitle-color, var(--secondary-text-color));
@@ -213,7 +212,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
                   role="button"
                   tabindex="0"
                   aria-label=${entityName(hass, now.entity, now.name) || "Row"}
-                  aria-describedby="secondary value actions"
+                  aria-describedby="subtitle value actions"
                   @pointerdown=${this.gestures.down}
                   @pointermove=${this.gestures.move}
                   @pointerup=${this.gestures.up}
@@ -260,13 +259,13 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
           }
           <tgs-line class="title" .hass=${hass} .config=${line(now.title ?? "name")}></tgs-line>
           ${
-            now.secondary === undefined
+            now.subtitle === undefined
               ? nothing
               : html`<tgs-line
-                  id="secondary"
-                  class="secondary"
+                  id="subtitle"
+                  class="subtitle"
                   .hass=${hass}
-                  .config=${line(now.secondary)}
+                  .config=${line(now.subtitle)}
                 ></tgs-line>`
           }
         </div>
@@ -373,7 +372,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
 }
 customElements.define("tgs-row", TangramRow);
 
-/** Rows under an optional heading. */
+/** Rows, one under another; a heading over them is a part of a stack. */
 export class TangramList extends Part<Omit<ListConfig, "type">> {
   static override styles = [
     shared,
@@ -384,12 +383,9 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
       .list {
         padding: var(--tangram-padding, 8px);
       }
-      /* As Home Assistant's entities card: 8px between rows, the graph right after the last. */
+      /* As Home Assistant's entities card: 8px between rows. */
       tgs-row + tgs-row {
         margin-top: var(--tangram-row-gap, 8px);
-      }
-      .list > tgs-graph {
-        margin-top: 0;
       }
       .rows {
         position: relative;
@@ -399,20 +395,6 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: thin;
-      }
-      /* As Home Assistant's card header, measured on 2026.12.0: the title 20px from the card's top
-         on a 1.2 line, the first row 16.2px under it (its header's 24px, less the 7.8px its rows
-         start inside it). A 24px title puts the first row at 66px, as there. */
-      .head {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        min-width: 0;
-        padding: max(0px, calc(20px - var(--tgs-padding-top, var(--tangram-padding, 8px)))) 8px
-          16.2px;
-        font-size: var(--tangram-list-title-size, 16px);
-        font-weight: var(--tangram-list-title-weight, 500);
-        line-height: 1.2;
       }
       .problems {
         padding: 0 8px;
@@ -425,7 +407,6 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
-    const title = now.title ?? (now.name ? ("name" as const) : undefined);
     // The list's bullet for every row that gives none of its own.
     const bullets = {
       ...(now.bullet !== undefined && { bullet: now.bullet }),
@@ -436,32 +417,9 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
     );
     const scrolls = now.visible_rows !== undefined && rows.length > now.visible_rows;
     return html`<div class="list" ?inert=${now.disabled === true}>
-      ${
-        title === undefined
-          ? nothing
-          : html`<div class="head" role="heading" aria-level="3">
-              ${
-                now.icon
-                  ? html`<tgs-icon
-                      .hass=${hass}
-                      .config=${{ icon: now.icon, color: now.color }}
-                    ></tgs-icon>`
-                  : nothing
-              }
-              <tgs-line
-                .hass=${hass}
-                .config=${{ entity: now.entity, name: now.name, line: title }}
-              ></tgs-line>
-            </div>`
-      }
       <div class="rows ${scrolls ? "scrolls" : ""}">
         ${rows.map((row) => html`<tgs-row .hass=${hass} .config=${row}></tgs-row>`)}
       </div>
-      ${
-        now.graph
-          ? html`<tgs-graph .hass=${hass} .options=${now.graph} .entity=${now.entity}></tgs-graph>`
-          : nothing
-      }
       ${
         this.problems.length
           ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>`

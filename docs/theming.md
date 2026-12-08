@@ -137,9 +137,9 @@ colour as the light reports it.
 | `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal | yes |
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal | yes |
 | `--tangram-value-size` | A slider's or stepper's value beside the text | 13px | |
-| `--tangram-heading-size` | The title of a button that is a heading (`heading`, as `std_heading`) | the title size | yes |
-| `--tangram-heading-weight` | Its weight | the title weight | yes |
-| `--tangram-heading-padding` | Space around a [group](components.md#group)'s title, in px as CSS `padding` takes it | `24px 16px 16px`, as Home Assistant's stack card | yes |
+| `--tangram-heading-size` | The title of a button that is a heading (`heading`, as `std_heading`), and of a [heading](components.md#heading) drawn as a card's header | the title size; 24px for a card's header | yes |
+| `--tangram-heading-weight` | Its weight | the title weight; 400 for a card's header | yes |
+| `--tangram-heading-padding` | Space around a [heading](components.md#heading) drawn as a card's header (`heading_style: card`), in px as CSS `padding` takes it | `20px 16px 8.2px`: the title 20px from the card's top and 16px in, and with a list's 8px under it, its first row 16.2px below, as Home Assistant's cards | yes |
 | `--tangram-heading-title-color` | A [heading](components.md#heading)'s text, as a title | `--primary-text-color` | |
 | `--tangram-heading-title-size` | Its size | 16px, as Home Assistant's heading card | |
 | `--tangram-heading-title-weight` | Its weight | 400 | |
@@ -206,7 +206,7 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-row-height` | Lowest height of a row, padding included; taller when its text needs it | 40px, as Home Assistant's entities card | yes |
 | `--tangram-row-gap` | Space between a list's rows | 8px, as Home Assistant's entities card | yes |
 | `--tangram-row-line-height` | A row's lines of text; `22.4px` with a 14px second line draws template-entity-row's 45px two-line rows | `normal`, as Home Assistant's rows | yes |
-| `--tangram-row-secondary-size` | A row's second line | `--tangram-subtitle-size`, then 12px | yes |
+| `--tangram-row-subtitle-size` | A row's subtitle | `--tangram-subtitle-size`, then 12px | yes |
 | `--tangram-bullet-size` | A row's bullet: a character's size, or an icon's | the title's size; an icon 16px | yes |
 | `--tangram-bullet-color` | A row's bullet colour, unless the row gives `bullet_color` | the text colour | yes |
 | `--tangram-press-radius` | The Press button's corners in a row | 9999px (a pill, as Home Assistant's) | |
@@ -214,8 +214,6 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-input-background` | A row's box for typing a value | `--tangram-surface-color` | |
 | `--tangram-input-border-color` | Its border | `--divider-color` | |
 | `--tangram-input-radius` | Its corners | 10px | |
-| `--tangram-list-title-size` | A list's own title, apart from its rows' | 16px | yes |
-| `--tangram-list-title-weight` | Its weight | 500 | yes |
 | `--tangram-badge-height` | Height of a badge | `--ha-badge-size`, then 36px | |
 | `--tangram-badge-radius` | Its corners | `--ha-badge-border-radius`, then 18px | |
 | `--tangram-badge-background` | Its fill | `--ha-card-background`, then `--card-background-color` | |
@@ -248,14 +246,14 @@ that card (by its `style` or by card-mod) do not reach it. Set them in the theme
 |---|---|---|---|
 | `--tangram-popup-background` | Behind the pop-up's cards | `--card-background-color` | |
 
-## Footer
+## Nav bar
 
-The footer's bar is drawn at the end of the page too, so the same holds for it.
+The nav bar is drawn at the end of the page too, so the same holds for it.
 
 | Variable | Changes | Default | Style |
 |---|---|---|---|
-| `--tangram-footer-background` | Behind the footer's badges | `--card-background-color` | |
-| `--tangram-footer-shadow` | The shadow under the bar | `0 2px 12px` at 20% black | |
+| `--tangram-nav-bar-background` | Behind the nav bar's badges | `--card-background-color` | |
+| `--tangram-nav-bar-shadow` | The shadow under the bar | `0 2px 12px` at 20% black | |
 
 ## Card features
 

@@ -237,10 +237,12 @@ grows the way the text reads. The editors are a separate chunk loaded when one i
 Studio. The options of every component, with examples, are in `docs/components.md`.
 
 **Other components:** `row` and `list` (readouts; card `custom:tangram-list`), `badge`
-(`custom:tangram-badge`), `badges`, a row of badges aligned start, centre, end or spread, with
-`end_badges` pushed to the far end (`custom:tangram-badges`), `section`, and `ha_card`, which holds
-any other dashboard card. A heading is a button with a larger title and no background, not a
-component of its own.
+(`custom:tangram-badge`), `badges`, a row of badges aligned start, centre, end or spread, with a
+`spacer` pushing those after it to the far end (`custom:tangram-badges`), `section`, and `ha_card`, which holds
+any other dashboard card. A card is composed rather than given built-in parts (Ido, 2026-12-08):
+a `stack` holds parts in one card, with a `divider` between them, a `spacer` to push parts apart, a
+`graph`, and a `heading` drawn as the card's header; a group's title is a heading among its cards,
+and a pop-up's header is a list of parts.
 
 **Home Assistant's newer elements read context, not `hass`.** Its card features (frontend 2026.11)
 take states, the service API, `localize` and the locale through the Lit context protocol
@@ -388,8 +390,8 @@ making one from a component or a copy, or by import (S14); and the editor:
   inside the preview (`popupHost`), so made-up states and themes apply. A tangram opened by action
   follows the states through a `state_changed` subscription while it is open. The card hides itself
   in the grid (`card-visibility-changed`) except while the dashboard is being edited.
-- **Footer (S10, as proposed in `proposal-next.md` 3):** `src/components/footer.ts`. A `footer`
-  component (card level, also a section's card, and `custom:tangram-footer`) holding badges. The
+- **Nav bar (S10, as proposed in `proposal-next.md` 3, the footer there; renamed for 0.2.0):** `src/components/nav-bar.ts`. A `nav_bar`
+  component (card level, also a section's card, and `custom:tangram-nav-bar`) holding badges. The
   card hides in the grid as a pop-up does; the bar is drawn inside the `home-assistant` element (so
   its badges' actions reach Home Assistant), fixed to the bottom, with the left edge and width of
   `hui-view` (measured in 2026.11.2: beside the sidebar on a wide screen, the whole width on a

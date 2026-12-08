@@ -17,8 +17,11 @@ import { conditionsSchema } from "../schema/conditions";
 import { isMap } from "../ha/maps";
 import { checkComponent, isTemplate, normalize } from "../schema/check";
 import {
+  acceptedTypes,
+  acceptsInWords,
   definitionSchema,
   hasFields,
+  impliedType,
   instanceSchema,
   type Definition,
   type ListParam,
@@ -76,20 +79,6 @@ const BLOCKS = {
 };
 // Computed values are allowed wherever a plain one is.
 const COMPUTABLE = ["string", "icon", "color", "boolean", "number", "enum", "entity"];
-/** What a slot for cards takes. */
-const CARDS: readonly unknown[] = [
-  "button",
-  "slider",
-  "list",
-  "badges",
-  "heading",
-  "ha_card",
-  "picture",
-  "group",
-  "stack",
-  "popup",
-  "footer",
-];
 
 const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -285,22 +274,20 @@ function bindSlots(
   }
   const bound: Record<string, unknown[]> = {};
   for (const [name, slot] of Object.entries(declared)) {
-    // An item that does not name its type is taken to be what the slot accepts.
+    // An item that does not name its type is taken to be what the slot accepts, if just one thing.
+    const implied = impliedType(slot.accepts);
+    const types: readonly unknown[] = acceptedTypes(slot.accepts);
     const items = (own(given, name) ? given[name]! : []).map((item) =>
-      isNode(item) && !own(item, "type") && slot.accepts !== "card"
-        ? { type: slot.accepts, ...item }
-        : item,
+      isNode(item) && !own(item, "type") && implied ? { type: implied, ...item } : item,
     );
     if (slot.required && items.length === 0) errors.push(`${where}: slot "${name}" is required`);
     if (slot.max !== undefined && items.length > slot.max) {
       errors.push(`${where}: slot "${name}" takes at most ${slot.max}, got ${items.length}`);
     }
     items.forEach((item, index) => {
-      const fits =
-        isNode(item) &&
-        (slot.accepts === "card" ? CARDS.includes(item.type) : item.type === slot.accepts);
-      if (!fits) {
-        errors.push(`${where}: slot "${name}" item ${index + 1} must be a ${slot.accepts}`);
+      if (!isNode(item) || !types.includes(item.type)) {
+        const wanted = acceptsInWords(slot.accepts);
+        errors.push(`${where}: slot "${name}" item ${index + 1} must be a ${wanted}`);
       }
     });
     bound[name] = items;

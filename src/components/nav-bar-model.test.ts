@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { componentSchema, footerSchema } from "../schema/components";
-import { currentOf, ordered } from "./footer-model";
+import { componentSchema, navBarSchema } from "../schema/components";
+import { currentOf, ordered } from "./nav-bar-model";
 
 const at = (pathname: string, hash = "") => ({ pathname, hash });
 
-describe("footer", () => {
+describe("nav_bar", () => {
   it("holds badges, and stands in a section", () => {
-    const footer = { type: "footer", badges: [{ icon: "mdi:home" }], order: "last_changed" };
-    expect(footerSchema.safeParse(footer).success).toBe(true);
-    expect(footerSchema.safeParse({ ...footer, order: "random" }).success).toBe(false);
-    expect(componentSchema.safeParse({ type: "section", cards: [footer] }).success).toBe(true);
+    const bar = { type: "nav_bar", badges: [{ icon: "mdi:home" }], order: "last_changed" };
+    expect(navBarSchema.safeParse(bar).success).toBe(true);
+    expect(navBarSchema.safeParse({ ...bar, order: "random" }).success).toBe(false);
+    expect(componentSchema.safeParse({ type: "section", cards: [bar] }).success).toBe(true);
     // Not inside a pop-up.
-    expect(componentSchema.safeParse({ type: "popup", cards: [footer] }).success).toBe(false);
+    expect(componentSchema.safeParse({ type: "popup", cards: [bar] }).success).toBe(false);
   });
 
   it("marks the badge that goes where the page is", () => {

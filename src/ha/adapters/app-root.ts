@@ -1,6 +1,6 @@
 // Adapter: the page Home Assistant's frontend makes. Its `home-assistant` element listens for what
 // cards ask (`hass-action`, `hass-more-info`; measured in 2026.11's app.js), so what we put up
-// outside a card (a pop-up, the footer's bar) goes inside its shadow root. Its `hass` is the one
+// outside a card (a pop-up, the nav bar) goes inside its shadow root. Its `hass` is the one
 // to use outside a card, its `location-changed` event tells it the address changed, and a view of
 // a dashboard is a `hui-view`.
 import type { Hass } from "../types";
@@ -37,7 +37,7 @@ export const isView = (element: Element): boolean => element.localName === "hui-
 export const adapter = {
   name: NAME,
   relies: ["the home-assistant element, its shadow root and hass", "location-changed", "hui-view"],
-  used: "pop-ups and the footer's bar, navigation, the footer's width",
+  used: "pop-ups and the nav bar, navigation, the nav bar's width",
   fallback: "pop-ups in the page's body, where actions from their cards may not be heard",
   check(): string | undefined {
     const found = app();

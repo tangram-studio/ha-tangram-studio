@@ -50,11 +50,11 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         text-align: start;
         line-height: 1.15;
       }
-      .label {
+      .subtitle {
         font-size: 10px;
         color: var(--secondary-text-color);
       }
-      .content {
+      .title {
         font-size: 12px;
         font-weight: 500;
       }
@@ -79,8 +79,8 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
     const stateObj = now.entity ? hass.states[now.entity] : undefined;
     const tinted = now.tint === true && (!now.entity || isActive(stateObj));
     const own = now.color ? cssColor(now.color) : stateColor(stateObj);
-    const content = now.content ?? (now.entity ? "state" : "name");
-    const line = (value: BadgeConfig["label"]) => ({
+    const content = now.title ?? (now.entity ? "state" : "name");
+    const line = (value: BadgeConfig["subtitle"]) => ({
       entity: now.entity,
       name: now.name,
       line: value,
@@ -95,7 +95,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
               : undefined,
         })}
         ?disabled=${!usable}
-        aria-labelledby=${now.label === "name" || content === "name" ? "text" : "name text"}
+        aria-labelledby=${now.subtitle === "name" || content === "name" ? "text" : "name text"}
         aria-describedby="actions"
         title=${this.problems.join("\n") || name || nothing}
         @pointerdown=${this.gestures.down}
@@ -125,14 +125,18 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         }
         <span class="text" id="text">
           ${
-            now.label === undefined
+            now.subtitle === undefined
               ? nothing
-              : html`<tgs-line class="label" .hass=${hass} .config=${line(now.label)}></tgs-line>`
+              : html`<tgs-line
+                  class="subtitle"
+                  .hass=${hass}
+                  .config=${line(now.subtitle)}
+                ></tgs-line>`
           }
           ${
             content === false
               ? nothing
-              : html`<tgs-line class="content" .hass=${hass} .config=${line(content)}></tgs-line>`
+              : html`<tgs-line class="title" .hass=${hass} .config=${line(content)}></tgs-line>`
           }
         </span>
       </button>

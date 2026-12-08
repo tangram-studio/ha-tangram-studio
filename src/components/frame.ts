@@ -1,9 +1,9 @@
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import type { ComponentConfig, GroupConfig, SectionConfig } from "../schema/components";
 import { availability } from "../ha/types";
 import { Part, shared } from "./base";
-import "./footer";
+import "./nav-bar";
 import "./ha-card";
 import "./picture";
 import "./popup";
@@ -16,6 +16,12 @@ export class TangramFrame extends Part<ComponentConfig> {
   declare editing: boolean;
   protected override get reveal(): boolean {
     return this.editing;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    // A group shows while anything but its headings does.
+    this.toggleAttribute("heading", this.now?.type === "heading");
   }
 
   static override styles = [
@@ -86,8 +92,12 @@ export class TangramFrame extends Part<ComponentConfig> {
         @tgs-hidden=${this.groupHidden}
       ></tgs-group>`;
     }
-    if (now.type === "footer") {
-      return html`<tgs-footer .hass=${hass} .config=${now} .editing=${this.editing}></tgs-footer>`;
+    if (now.type === "nav_bar") {
+      return html`<tgs-nav-bar
+        .hass=${hass}
+        .config=${now}
+        .editing=${this.editing}
+      ></tgs-nav-bar>`;
     }
     if (now.type === "popup") {
       return html`<tgs-popup .hass=${hass} .config=${now} .editing=${this.editing}></tgs-popup>`;
@@ -109,7 +119,11 @@ export class TangramFrame extends Part<ComponentConfig> {
       </ha-card>`;
     }
     const filled =
-      now.type === "button" || now.type === "slider" || now.type === "list" || now.type === "stack";
+      now.type === "button" ||
+      now.type === "slider" ||
+      now.type === "list" ||
+      now.type === "stack" ||
+      now.type === "graph";
     // What the computed options got wrong is said by whoever draws them; here, that is us.
     const content: TemplateResult = renderComponent(hass, now, this.problems);
     // Disabled too (finding 56): disabling an unavailable card does not bring it back to full.
@@ -146,7 +160,7 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
         gap: var(--ha-section-grid-row-gap, 8px) var(--ha-section-grid-column-gap, 8px);
       }
       tgs-popup.shown,
-      tgs-footer.shown {
+      tgs-nav-bar.shown {
         margin-top: var(--ha-section-grid-row-gap, 8px);
       }
       .problems {
@@ -156,9 +170,11 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
     `,
   ];
 
-  /** Whether any of its cards shows (or it has none). */
+  /** Whether any of its cards but the headings shows (or it has none but headings). */
   get showsAny(): boolean {
-    const frames = [...(this.renderRoot?.querySelectorAll?.(".grid > tgs-frame") ?? [])];
+    const frames = [...(this.renderRoot?.querySelectorAll?.(".grid > tgs-frame") ?? [])].filter(
+      (frame) => !frame.hasAttribute("heading"),
+    );
     return frames.length === 0 || frames.some((frame) => !(frame as HTMLElement).hidden);
   }
 
@@ -170,11 +186,11 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { cards } = this.now;
-    // A pop-up or a footer takes no place: it is shown in place only while being edited, under
+    // A pop-up or a nav bar takes no place: it is shown in place only while being edited, under
     // the grid.
-    const apart = (type: string) => type === "popup" || type === "footer";
+    const apart = (type: string) => type === "popup" || type === "nav_bar";
     const popups = cards.filter((card) => card.type === "popup");
-    const footers = cards.filter((card) => card.type === "footer");
+    const navBars = cards.filter((card) => card.type === "nav_bar");
     return html`<div class="grid" @tgs-hidden=${this.cardHidden}>
         ${cards
           .filter((card) => !apart(card.type))
@@ -197,14 +213,14 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
             .editing=${this.editing}
           ></tgs-popup>`,
       )}
-      ${footers.map(
+      ${navBars.map(
         (card) =>
-          html`<tgs-footer
+          html`<tgs-nav-bar
             class=${this.editing ? "shown" : ""}
             .hass=${this.hass}
             .config=${card}
             .editing=${this.editing}
-          ></tgs-footer>`,
+          ></tgs-nav-bar>`,
       )}
       ${
         this.problems.length
@@ -216,8 +232,8 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
 customElements.define("tgs-section", TangramSection);
 
 /**
- * Cards under a title, on twelve columns of their own, standing on the view as a vertical stack
- * does. The title is a heading, sized by the heading variables.
+ * Cards on twelve columns of their own, standing on the view as a vertical stack does; a heading
+ * among them is its title.
  */
 export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
   static override properties = { ...Part.properties, editing: { type: Boolean } };
@@ -229,27 +245,6 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
       :host {
         display: block;
       }
-      .head {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-        /* As Home Assistant's stack card draws its title (2026.11's frontend). */
-        padding: var(--tangram-heading-padding, 24px 16px 16px);
-        font-family: var(--ha-card-header-font-family, inherit);
-        font-size: var(--tangram-heading-size, var(--ha-card-header-font-size, 24px));
-        font-weight: var(--tangram-heading-weight, 400);
-        letter-spacing: -0.012em;
-        line-height: var(--ha-line-height-condensed, 1.2);
-        color: var(--ha-card-header-color, var(--primary-text-color));
-      }
-      .head tgs-icon {
-        --tgs-icon-size: 1em;
-      }
-      .head tgs-line {
-        flex: 1;
-        min-width: 0;
-      }
       .problems {
         font-size: 12px;
         color: var(--tgs-error-text);
@@ -257,7 +252,7 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
     `,
   ];
 
-  /** Nothing to show while every card in it is hidden: then it takes no place, title and all. */
+  /** Nothing to show while every card but its headings is hidden: then it takes no place, headings and all. */
   protected override offers(): boolean {
     const section = this.renderRoot?.querySelector?.("tgs-section") as TangramSection | null;
     return section?.showsAny ?? true;
@@ -268,23 +263,7 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
-    const title = now.title ?? (now.name || now.entity ? ("name" as const) : undefined);
     return html`<div style=${styleMap(styleVariables(now.style))}>
-      ${
-        title === undefined && !now.icon
-          ? nothing
-          : html`<div class="head" role="heading" aria-level="2">
-              ${now.icon ? html`<tgs-icon .hass=${hass} .config=${{ icon: now.icon }}></tgs-icon>` : nothing}
-              ${
-                title === undefined
-                  ? nothing
-                  : html`<tgs-line
-                      .hass=${hass}
-                      .config=${{ entity: now.entity, name: now.name, line: title }}
-                    ></tgs-line>`
-              }
-            </div>`
-      }
       <tgs-section
         .hass=${hass}
         .config=${{ cards: now.cards }}

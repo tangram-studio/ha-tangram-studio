@@ -96,9 +96,9 @@ const ELSEWHERE = new Set([
   "rows",
   "parts",
   "badges",
-  "end_badges",
   "cards",
   "elements",
+  "header",
   "grid_options",
   "style",
   "slider",
@@ -110,7 +110,7 @@ const ELSEWHERE = new Set([
 const SHOWN_AS: Record<string, string> = {
   subtitle: "show_subtitle",
   value: "show_value_line",
-  content: "show_content",
+  title: "show_title",
 };
 
 describe.each(Object.keys(COMPONENT_SCHEMA))("the form of %s", (type) => {
@@ -150,9 +150,9 @@ const PART_LISTS = [
   "rows",
   "parts",
   "badges",
-  "end_badges",
   "cards",
   "elements",
+  "header",
 ];
 
 describe.each(Object.keys(COMPONENT_SCHEMA))("the editor of %s", (type) => {
@@ -207,7 +207,7 @@ test.each([
     icon: "mdi:star",
     show_icon: false,
     show_background: false,
-    content: ["name", { template: "{{ 1 }}" }],
+    title: ["name", { template: "{{ 1 }}" }],
     slider: {},
     visibility: [{ condition: "state", state: "heat" }],
   },

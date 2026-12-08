@@ -3,10 +3,11 @@ import {
   COMPONENT_LEVEL,
   LEVELS,
   SAMPLE_PICTURE,
+  STACK_PARTS,
   type ComponentType,
   type Level,
 } from "../schema/components";
-import type { Param } from "../schema/tangram";
+import { acceptedTypes, impliedType, type Param, type SlotAccepts } from "../schema/tangram";
 import { idOf, type Tangrams } from "../tangram/resolve";
 
 // What the Studio does to a tangram while it is being edited. Every function returns a new draft,
@@ -248,7 +249,7 @@ export const setSlot = (draft: Draft, name: string, slot: Node): Draft =>
   withRecord(draft, "slots", { ...slotsOf(draft), [name]: slot });
 
 /** Declares a slot and puts it at the end of a list of the component. */
-export function addSlot(draft: Draft, list: Path, accepts: string): Draft {
+export function addSlot(draft: Draft, list: Path, accepts: SlotAccepts): Draft {
   const name = unique("extra", Object.keys(slotsOf(draft)));
   return insert(setSlot(draft, name, { accepts }), list, { $slot: name });
 }
@@ -289,7 +290,10 @@ export function move(draft: Draft, path: Path, by: number): Draft {
 export interface Group {
   key: Path;
   label: string;
-  accepts: string;
+  /** A type of component, `card`, or a list of these, as a slot declares. */
+  accepts: SlotAccepts;
+  /** The type of an item that names none, where it takes more than one. */
+  implied?: string;
 }
 
 export interface TreeNode {
@@ -320,22 +324,25 @@ function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
     case "list":
       return [{ key: ["rows"], label: "Rows", accepts: "row" }];
     case "badges":
-      return [
-        { key: ["badges"], label: "Badges", accepts: "badge" },
-        { key: ["end_badges"], label: "At the end", accepts: "badge" },
-      ];
-    case "footer":
+      return [{ key: ["badges"], label: "Badges", accepts: ["badge", "spacer"], implied: "badge" }];
+    case "nav_bar":
       return [{ key: ["badges"], label: "Badges", accepts: "badge" }];
     case "section":
     case "group":
-    case "popup":
       return [{ key: ["cards"], label: "Cards", accepts: "card" }];
+    case "popup":
+      return [
+        { key: ["header"], label: "Header", accepts: STACK_PARTS },
+        { key: ["cards"], label: "Cards", accepts: "card" },
+      ];
+    case "stack":
+      return [{ key: ["parts"], label: "Parts", accepts: STACK_PARTS }];
     case "tangram":
       return Object.entries(slotsOf(definitionOf(tangrams, node.tangram) ?? {})).map(
         ([name, slot]) => ({
           key: ["slots", name],
           label: name,
-          accepts: isNode(slot) ? String(slot.accepts) : "card",
+          accepts: isNode(slot) ? (slot.accepts as SlotAccepts) : "card",
         }),
       );
     default:
@@ -367,7 +374,7 @@ export function outline(
     groups: groupsOf(value, type, tangrams).map((group) => {
       const at = [...path, ...group.key];
       const items = getAt(value, group.key);
-      const accepts = group.accepts === "card" ? undefined : group.accepts;
+      const accepts = group.implied ?? impliedType(group.accepts);
       return {
         ...group,
         key: at,
@@ -379,24 +386,10 @@ export function outline(
   };
 }
 
-const CARDS = [
-  "button",
-  "slider",
-  "list",
-  "badges",
-  "heading",
-  "ha_card",
-  "picture",
-  "group",
-  "stack",
-  "popup",
-  "footer",
-];
-
 /** Whether a tangram's component can stand where `accepts` is wanted. */
 export function fits(
   id: string,
-  accepts: string,
+  accepts: SlotAccepts,
   level: Level | undefined,
   tangrams: Tangrams,
   depth = 0,
@@ -409,7 +402,7 @@ export function fits(
   if (render.type === "tangram") {
     return fits(String(render.tangram), accepts, level, tangrams, depth + 1);
   }
-  return accepts === "card" ? CARDS.includes(String(render.type)) : render.type === accepts;
+  return (acceptedTypes(accepts) as string[]).includes(String(render.type));
 }
 
 /** The smallest level a tangram that renders this may have. */
@@ -463,7 +456,7 @@ export const starter = (type: string, entity?: string): Node => {
         ? { type, entity, tap_action: { action: "toggle" } }
         : { type, title: { text: "Button" }, icon: "mdi:gesture-tap" };
     case "list":
-      return { type, title: { text: "List" }, rows: [{ entity: entity ?? "sun.sun" }] };
+      return { type, rows: [{ entity: entity ?? "sun.sun" }] };
     case "badges":
       return { type, badges: [{ entity: entity ?? "sun.sun" }] };
     case "section":
@@ -475,48 +468,56 @@ export const starter = (type: string, entity?: string): Node => {
       return { type, card: { type: "heading", heading: "Heading" } };
     case "heading":
       return { type, title: { text: "Heading" } };
-    case "footer":
+    case "nav_bar":
       return {
         type,
         badges: [
           {
             icon: "mdi:home",
-            content: { text: "Home" },
+            title: { text: "Home" },
             tap_action: { action: "navigate", navigation_path: "#home" },
           },
           {
             icon: "mdi:sofa",
-            content: { text: "Living" },
+            title: { text: "Living" },
             tap_action: { action: "navigate", navigation_path: "#living" },
           },
         ],
       };
     case "group":
-      return { type, title: { text: "Group" }, cards: [starter("button", entity)] };
+      return {
+        type,
+        cards: [{ type: "heading", title: { text: "Group" } }, starter("button", entity)],
+      };
     case "stack":
       return {
         type,
         parts: [
-          { type: "list", title: { text: "Stack" }, rows: [{ entity: entity ?? "sun.sun" }] },
+          { type: "heading", heading_style: "card", title: { text: "Stack" } },
+          { type: "list", rows: [{ entity: entity ?? "sun.sun" }] },
           { type: "divider" },
           { type: "row", icon: "mdi:gesture-tap", title: { text: "Footer" }, value: false },
         ],
       };
     case "divider":
+    case "spacer":
       return { type };
+    case "graph":
+      return { type, entity: entity ?? "sun.sun" };
     case "picture":
       return {
         type,
         image: SAMPLE_PICTURE,
         aspect_ratio: "16:9",
-        button: { title: { text: "Picture" }, show_icon: false },
+        elements: [
+          { type: "button", position: "bottom", title: { text: "Picture" }, show_icon: false },
+        ],
       };
     case "popup":
       return {
         type,
         hash: "popup",
-        title: { text: "Pop-up" },
-        icon: "mdi:card-outline",
+        header: [{ type: "button", icon: "mdi:card-outline", title: { text: "Pop-up" } }],
         cards: [starter("button", entity)],
       };
     case "sub_button":
@@ -591,8 +592,8 @@ export function sampleInstance(
   const declared = isNode(definition.slots) ? definition.slots : {};
   for (const [name, slot] of Object.entries(declared)) {
     if (!isNode(slot) || !slot.required) continue;
-    const accepts = slot.accepts === "card" ? "button" : String(slot.accepts);
-    slots[name] = [starter(accepts, entities[0])];
+    const types: string[] = acceptedTypes(slot.accepts);
+    slots[name] = [starter(types.includes("button") ? "button" : types[0]!, entities[0])];
   }
   return { type: "custom:tangram-card", tangram, params, slots };
 }

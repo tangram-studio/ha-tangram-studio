@@ -1,4 +1,4 @@
-// The footer (S10): a bar of badges fixed to the bottom of the view, which navigate or open
+// The nav bar (S10): a bar of badges fixed to the bottom of the view, which navigate or open
 // pop-ups, marking the one where the page is. The card itself takes no place in the grid; the bar
 // is drawn inside the `home-assistant` element (as pop-ups are, so its badges' actions reach Home
 // Assistant), beside the sidebar: it takes the left edge and width of the view (`hui-view`,
@@ -6,18 +6,18 @@
 import { appRoot, isView } from "../ha/adapters/app-root";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
-import type { FooterConfig } from "../schema/components";
+import type { NavBarConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./badge";
-import { currentOf, ordered } from "./footer-model";
+import { currentOf, ordered } from "./nav-bar-model";
 
 const PLACE_EVENTS = ["location-changed", "popstate", "hashchange"];
 
 /** The badges as a navigation landmark, the current one marked. */
-class FooterNav extends LitElement {
+class NavBarBadges extends LitElement {
   static override properties = { hass: { attribute: false }, config: { attribute: false } };
   declare hass: Hass;
-  declare config: FooterConfig;
+  declare config: NavBarConfig;
 
   static override styles = [
     shared,
@@ -44,8 +44,8 @@ class FooterNav extends LitElement {
         overflow-x: auto;
         scrollbar-width: thin;
         border-radius: calc(var(--tangram-badge-radius, var(--ha-badge-border-radius, 18px)) + 8px);
-        background: var(--tangram-footer-background, var(--card-background-color, #fff));
-        box-shadow: var(--tangram-footer-shadow, 0 2px 12px rgb(0 0 0 / 20%));
+        background: var(--tangram-nav-bar-background, var(--card-background-color, #fff));
+        box-shadow: var(--tangram-nav-bar-shadow, 0 2px 12px rgb(0 0 0 / 20%));
       }
       li {
         flex: none;
@@ -77,7 +77,7 @@ class FooterNav extends LitElement {
   override render() {
     if (!this.hass || !this.config) return nothing;
     const { highlight = "current", order, badges } = this.config;
-    return html`<nav aria-label="Footer">
+    return html`<nav aria-label="Navigation">
       <ul>
         ${ordered(badges, order, this.hass).map((badge) => {
           const current =
@@ -90,13 +90,13 @@ class FooterNav extends LitElement {
     </nav>`;
   }
 }
-customElements.define("tgs-footer-nav", FooterNav);
+customElements.define("tgs-nav-bar-badges", NavBarBadges);
 
 /** The bar fixed to the bottom of the view. */
-class FooterBar extends LitElement {
+class NavBarPinned extends LitElement {
   static override properties = { hass: { attribute: false }, config: { attribute: false } };
   declare hass: Hass;
-  declare config: FooterConfig;
+  declare config: NavBarConfig;
 
   static override styles = css`
     :host {
@@ -107,20 +107,23 @@ class FooterBar extends LitElement {
       padding: 0 8px calc(8px + env(safe-area-inset-bottom));
       pointer-events: none;
     }
-    tgs-footer-nav {
+    tgs-nav-bar-badges {
       pointer-events: auto;
     }
   `;
 
   override render() {
-    return html`<tgs-footer-nav .hass=${this.hass} .config=${this.config}></tgs-footer-nav>`;
+    return html`<tgs-nav-bar-badges
+      .hass=${this.hass}
+      .config=${this.config}
+    ></tgs-nav-bar-badges>`;
   }
 }
-customElements.define("tgs-footer-bar", FooterBar);
+customElements.define("tgs-nav-bar-pinned", NavBarPinned);
 
-/** The footers on the page, in the order they came; only the first draws its bar. */
-const footers = new Set<TangramFooter>();
-const drawing = (): TangramFooter | undefined => footers.values().next().value;
+/** The nav bars on the page, in the order they came; only the first draws its bar. */
+const navBars = new Set<TangramNavBar>();
+const drawing = (): TangramNavBar | undefined => navBars.values().next().value;
 
 /** The nearest ancestor across shadow roots that passes `test`. */
 function above(from: Element, test: (element: Element) => boolean): Element | undefined {
@@ -132,13 +135,13 @@ function above(from: Element, test: (element: Element) => boolean): Element | un
 }
 
 /**
- * A footer on a dashboard. While the dashboard is being edited, and in the Studio, it is drawn in
+ * A nav bar on a dashboard. While the dashboard is being edited, and in the Studio, it is drawn in
  * place; otherwise its bar is fixed to the bottom of the view.
  */
-export class TangramFooter extends Part<FooterConfig> {
+export class TangramNavBar extends Part<NavBarConfig> {
   static override properties = { ...Part.properties, editing: { type: Boolean } };
   declare editing: boolean;
-  private bar: FooterBar | undefined;
+  private bar: NavBarPinned | undefined;
   private view: HTMLElement | undefined;
   private sizes: ResizeObserver | undefined;
 
@@ -162,7 +165,7 @@ export class TangramFooter extends Part<FooterConfig> {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    footers.add(this);
+    navBars.add(this);
     this.requestUpdate();
   }
 
@@ -170,7 +173,7 @@ export class TangramFooter extends Part<FooterConfig> {
     super.disconnectedCallback();
     this.takeDown();
     const was = drawing() === this;
-    footers.delete(this);
+    navBars.delete(this);
     // The next one, if any, draws now.
     if (was) drawing()?.requestUpdate();
   }
@@ -196,15 +199,15 @@ export class TangramFooter extends Part<FooterConfig> {
 
   override render() {
     if (!this.hass || !this.now || !this.editing) return nothing;
-    return html`<tgs-footer-nav .hass=${this.hass} .config=${this.now}></tgs-footer-nav> ${
+    return html`<tgs-nav-bar-badges .hass=${this.hass} .config=${this.now}></tgs-nav-bar-badges> ${
         drawing() !== this
-          ? html`<p class="note">Another footer is on this page; only one is drawn.</p>`
+          ? html`<p class="note">Another nav bar is on this page; only one is drawn.</p>`
           : html`<p class="note">Fixed to the bottom of the view outside the editor.</p>`
       }`;
   }
 
   private putUp(): void {
-    const bar = document.createElement("tgs-footer-bar") as FooterBar;
+    const bar = document.createElement("tgs-nav-bar-pinned") as NavBarPinned;
     bar.dir = document.documentElement.dir || "ltr";
     appRoot().append(bar);
     this.bar = bar;
@@ -241,4 +244,4 @@ export class TangramFooter extends Part<FooterConfig> {
     document.documentElement.style.scrollPaddingBottom = height;
   };
 }
-customElements.define("tgs-footer", TangramFooter);
+customElements.define("tgs-nav-bar", TangramNavBar);

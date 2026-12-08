@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { componentSchema, popupSchema } from "../schema/components";
+import { componentSchema, popupSchema, type PopupConfig } from "../schema/components";
 import { isShown, nameOf, popupOf, requestOf, swipeCloses, withoutHash } from "./popup-model";
 
 const hass = {
@@ -51,9 +51,14 @@ describe("pop-ups", () => {
     expect(withoutHash("http://h/a/b?x=1#kitchen")).toBe("http://h/a/b?x=1");
   });
 
-  it("is named by its title, else its entity", () => {
-    expect(nameOf({ type: "popup", title: { text: "Kitchen" }, cards: [] }, hass)).toBe("Kitchen");
-    expect(nameOf({ type: "popup", entity: "light.a", cards: [] }, hass)).toBe("Lamp");
+  it("is named by its header's title, else its entity", () => {
+    const named = (header: unknown[]) =>
+      nameOf({ type: "popup", header, cards: [] } as unknown as PopupConfig, hass);
+    expect(named([{ type: "button", title: { text: "Kitchen" } }])).toBe("Kitchen");
+    expect(named([{ type: "button", entity: "light.a" }])).toBe("Lamp");
+    expect(named([{ type: "spacer" }, { type: "heading", title: [{ text: "Hall" }] }])).toBe(
+      "Hall",
+    );
     expect(nameOf({ type: "popup", hash: "x", cards: [] }, hass)).toBe("Pop-up x");
   });
 

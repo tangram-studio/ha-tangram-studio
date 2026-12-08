@@ -10,7 +10,6 @@ import { Gestures } from "../ha/gestures";
 import type { Hass } from "../ha/types";
 import type { Action, PictureConfig } from "../schema/components";
 import { Part, shared } from "./base";
-import "./button";
 import "./ha-card";
 import { clock, mediaProgress } from "./progress-model";
 import { renderComponent } from "./render";
@@ -193,6 +192,9 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
       (a) => typeof a === "object" && doesSomething(a),
     );
     const filter = pictureFilter(now as PictureConfig, hass);
+    const elements = now.elements ?? [];
+    const bottom = elements.filter((element) => element.position === "bottom");
+    const placed = elements.filter((element) => element.position !== "bottom");
     const picture = card
       ? html`<tgs-ha-card
           style=${styleMap({ filter })}
@@ -227,19 +229,17 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
                 <span id="actions" hidden>${describeActions(now)}</span>`
             : nothing
         }
-        ${(now.elements ?? []).map(({ position, ...element }) => {
+        ${placed.map(({ position, ...element }) => {
           const at = (value: number | string) => (typeof value === "number" ? `${value}%` : value);
-          return html`<div
-            class="element"
-            style=${styleMap({ top: at(position?.top ?? 50), left: at(position?.left ?? 50) })}
-          >
+          const { top = 50, left = 50 } = typeof position === "object" ? position : {};
+          return html`<div class="element" style=${styleMap({ top: at(top), left: at(left) })}>
             ${renderComponent(hass, element)}
           </div>`;
         })}
         ${
-          now.button || now.progress
+          bottom.length || now.progress
             ? html`<div class="bottom">
-                ${now.button ? html`<tgs-button .hass=${hass} .config=${now.button}></tgs-button>` : nothing}
+                ${bottom.map((element) => renderComponent(hass, element))}
                 ${
                   now.progress && now.entity
                     ? html`<tgs-progress .hass=${hass} .entity=${now.entity}></tgs-progress>`

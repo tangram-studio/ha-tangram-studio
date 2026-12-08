@@ -231,7 +231,7 @@ export const targetsOf = (groups: readonly OptionGroup[]): Target[] =>
 const HIDES: Record<string, string | undefined> = {
   show_subtitle: "subtitle",
   show_value_line: "value",
-  show_content: "content",
+  show_title: "title",
 };
 
 export function isSet(set: Node, { field, block }: Target): boolean {

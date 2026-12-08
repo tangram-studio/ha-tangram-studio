@@ -16,9 +16,12 @@ render:
       grid_options: { columns: 12 }
     - type: popup
       hash: { $param: hash }
-      title: [{ text: { $param: name } }]
-      icon: mdi:silverware-fork-knife
-      entity: { $param: light }
+      header:
+        - type: button
+          entity: { $param: light }
+          icon: mdi:silverware-fork-knife
+          title: [{ text: { $param: name } }]
+          tap_action: { action: toggle }
       cards:
         - { type: tangram, tangram: light, params: { light: { $param: light }, name: Ceiling } }
         - type: list

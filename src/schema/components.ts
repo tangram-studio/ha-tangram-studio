@@ -357,7 +357,7 @@ const subButtonObject = z.strictObject({
   disabled: z.boolean().optional(),
   ...iconFields,
   name: z.string().optional(),
-  content: z.union([textLineSchema, z.literal(false)]).optional(),
+  title: z.union([textLineSchema, z.literal(false)]).optional(),
   show_icon: z.boolean().optional(),
   icon_animation: animation,
   slider: sliderOptionsSchema.optional(),
@@ -412,8 +412,6 @@ export const styleSchema = z.strictObject({
   tint_color: z.string().optional(),
   tinted_icon_color: z.string().optional(),
   sub_button_tinted_icon_color: z.string().optional(),
-  list_title_size: pixels.optional(),
-  list_title_weight: z.number().int().min(100).max(900).optional(),
   subtitle_weight: z.number().int().min(100).max(900).optional(),
   title_style: z.enum(["normal", "italic"]).optional(),
   subtitle_style: z.enum(["normal", "italic"]).optional(),
@@ -424,25 +422,12 @@ export const styleSchema = z.strictObject({
   row_height: pixels.optional(),
   row_gap: pixels.optional(),
   row_line_height: pixels.optional(),
-  row_secondary_size: pixels.optional(),
+  row_subtitle_size: pixels.optional(),
   bullet_size: pixels.optional(),
   bullet_color: z.string().optional(),
   sub_button_background: z.string().optional(),
   sub_button_text_size: pixels.optional(),
 });
-
-/** A history line along the bottom of the card: Home Assistant's own graph footer. */
-export const graphOptionsSchema = z.strictObject({
-  /** The card's own entity unless given. */
-  entity: entityId.optional(),
-  hours_to_show: z.number().int().min(1).optional(),
-  /** 1: a point an hour; 2: more points, as Home Assistant's graph footer takes. */
-  detail: z.union([z.literal(1), z.literal(2)]).optional(),
-  /** The line's colour; Home Assistant's accent colour unless given. */
-  color: z.string().optional(),
-  limits: z.strictObject({ min: z.number().optional(), max: z.number().optional() }).optional(),
-});
-export type GraphOptions = z.infer<typeof graphOptionsSchema>;
 
 const buttonObject = z.strictObject({
   type: z.literal("button"),
@@ -454,7 +439,6 @@ const buttonObject = z.strictObject({
   color: z.string().optional(),
   picture: z.boolean().optional(),
   state_color: z.boolean().optional(),
-  graph: graphOptionsSchema.optional(),
   show_icon: z.boolean().optional(),
   icon_animation: animation,
   icon_badge: iconBadge,
@@ -495,10 +479,6 @@ const buttonObject = z.strictObject({
   icon_double_tap_action: actionSchema.optional(),
 });
 export const buttonSchema = buttonObject.superRefine(checkSliderHost);
-/** A button inside another component, which need not say its type. */
-const nestedButton = buttonObject
-  .extend({ type: z.literal("button").default("button") })
-  .superRefine(checkSliderHost);
 
 const rowObject = z.strictObject({
   type: z.literal("row"),
@@ -509,7 +489,7 @@ const rowObject = z.strictObject({
   icon_animation: animation,
   name: z.string().optional(),
   title: textLineSchema.optional(),
-  secondary: textLineSchema.optional(),
+  subtitle: textLineSchema.optional(),
   value: z.union([textLineSchema, z.literal(false)]).optional(),
   value_color: z.string().optional(),
   /** Before the row, as a list item's: `true` for a disc, a character such as `–`, or an icon. */
@@ -534,9 +514,9 @@ const nestedRow = rowObject.extend({ type: z.literal("row").default("row") });
 export const rowsFromSchema = z.strictObject({
   entity: entityId,
   attribute: z.string(),
-  /** For items that are mappings: the fields each row's title and secondary line show. */
+  /** For items that are mappings: the fields each row's title and subtitle show. */
   title: z.string().optional(),
-  secondary: z.string().optional(),
+  subtitle: z.string().optional(),
   /** At most this many, from the first. */
   max: z.number().int().positive().optional(),
   /** Every row's other options, such as its icon. */
@@ -547,11 +527,6 @@ export const listSchema = z.strictObject({
   type: z.literal("list"),
   ...placed,
   disabled: z.boolean().optional(),
-  entity: entityId.optional(),
-  name: z.string().optional(),
-  title: textLineSchema.optional(),
-  icon: iconName.optional(),
-  color: z.string().optional(),
   rows: z.array(nestedRow),
   rows_from: rowsFromSchema.optional(),
   /** Every row's bullet and its colour, unless the row gives its own. */
@@ -559,7 +534,6 @@ export const listSchema = z.strictObject({
   bullet_color: z.string().optional(),
   /** Rows shown before the rest scroll. */
   visible_rows: z.number().int().positive().optional(),
-  graph: graphOptionsSchema.optional(),
   style: styleSchema.optional(),
 });
 
@@ -571,15 +545,18 @@ export const badgeSchema = z.strictObject({
   show_icon: z.boolean().optional(),
   icon_animation: animation,
   name: z.string().optional(),
-  /** A small line above the content. */
-  label: textLineSchema.optional(),
-  content: z.union([textLineSchema, z.literal(false)]).optional(),
+  /** A small line above the title. */
+  subtitle: textLineSchema.optional(),
+  title: z.union([textLineSchema, z.literal(false)]).optional(),
   background: z.string().optional(),
   tint: z.boolean().optional(),
   ...actions,
 });
 
 // Inside a row of badges, a badge does not need to repeat its type.
+/** Empty room that grows: in a row, it pushes what follows it to the far end. */
+export const spacerSchema = z.strictObject({ type: z.literal("spacer"), ...common });
+
 const nestedBadge = badgeSchema.extend({ type: z.literal("badge").default("badge") });
 
 /** Small badges in a row on a card of their own, like Mushroom's chips. */
@@ -588,17 +565,16 @@ export const badgesSchema = z.strictObject({
   ...placed,
   /** How `badges` share the row. */
   alignment: z.enum(["start", "center", "end", "justify"]).optional(),
-  badges: z.array(nestedBadge),
-  /** Pushed to the far end of the row, whatever the alignment. */
-  end_badges: z.array(nestedBadge).optional(),
+  /** Badges, and spacers that push the badges after them to the far end. */
+  badges: z.array(z.union([spacerSchema, nestedBadge])),
 });
 
 /**
  * A bar of badges fixed to the bottom of the view, which navigate or open pop-ups. It takes no place
  * in the grid; one is drawn per view.
  */
-export const footerSchema = z.strictObject({
-  type: z.literal("footer"),
+export const navBarSchema = z.strictObject({
+  type: z.literal("nav_bar"),
   ...common,
   badges: z.array(nestedBadge),
   /** Marks the badge whose view or pop-up is open (`current`, the default), or none. */
@@ -612,8 +588,11 @@ const position = z.strictObject({
   top: z.union([z.number(), z.string()]),
   left: z.union([z.number(), z.string()]),
 });
-/** Left out, the middle of the picture. */
-const placedOver = { position: position.optional() };
+/**
+ * Left out, the middle of the picture. `bottom`: in a band across its bottom edge, over a shade, as
+ * Home Assistant's picture-glance card draws its line; several there go one above the other.
+ */
+const placedOver = { position: z.union([position, z.literal("bottom")]).optional() };
 
 /** A picture, an entity's (a camera's, a media player's artwork) or an address, with parts over it. */
 export const pictureSchema = z.strictObject({
@@ -639,8 +618,6 @@ export const pictureSchema = z.strictObject({
    * stream where the picture shows a lighter one. An action's own `entity` still wins.
    */
   more_info_entity: entityId.optional(),
-  /** A button along its bottom, over the picture: a title, sub-buttons, commands, a slider. */
-  button: nestedButton.optional(),
   /** A media player's progress through what it plays, along the bottom edge. */
   progress: z.boolean().optional(),
   /** Parts placed over the picture. */
@@ -651,6 +628,7 @@ export const pictureSchema = z.strictObject({
         textSchema.extend(placedOver),
         badgeSchema.extend(placedOver),
         subButtonObject.extend(placedOver),
+        buttonObject.extend(placedOver).superRefine(checkSliderHost),
       ]),
     )
     .optional(),
@@ -667,7 +645,8 @@ export const headingSchema = z.strictObject({
   /** What the title's items read, such as `name`. */
   entity: entityId.optional(),
   name: z.string().optional(),
-  heading_style: z.enum(["title", "subtitle"]).optional(),
+  /** Home Assistant's heading card's `title` or `subtitle`, or `card`, a card's own header. */
+  heading_style: z.enum(["title", "subtitle", "card"]).optional(),
   ...actions,
 });
 
@@ -681,11 +660,6 @@ export const haCardSchema = z.strictObject({
 const groupBase = z.strictObject({
   type: z.literal("group"),
   ...placed,
-  title: textLineSchema.optional(),
-  icon: iconName.optional(),
-  /** What the title's items read, such as `name`. */
-  entity: entityId.optional(),
-  name: z.string().optional(),
   style: styleSchema.optional(),
 });
 /** What a group holds: the cards of a section, other groups among them, but not pop-ups. */
@@ -724,6 +698,22 @@ export const groupSchema = groupBase.extend({
 /** A line between the parts of a stack, drawn only where a part shows on each side of it. */
 export const dividerSchema = z.strictObject({ type: z.literal("divider"), ...common });
 
+/**
+ * A history line, edge to edge: Home Assistant's own graph footer, as on its entities card. Put
+ * under a list or a button in a stack.
+ */
+export const graphSchema = z.strictObject({
+  type: z.literal("graph"),
+  ...common,
+  entity: entityId,
+  hours_to_show: z.number().int().min(1).optional(),
+  /** 1: a point an hour; 2: more points, as Home Assistant's graph footer takes. */
+  detail: z.union([z.literal(1), z.literal(2)]).optional(),
+  /** The line's colour; Home Assistant's accent colour unless given. */
+  color: z.string().optional(),
+  limits: z.strictObject({ min: z.number().optional(), max: z.number().optional() }).optional(),
+});
+
 export const STACK_DIRECTIONS = ["vertical", "horizontal"] as const;
 export const STACK_ALIGNS = ["stretch", "start", "center", "end"] as const;
 
@@ -754,8 +744,15 @@ const stackPart = z.discriminatedUnion("type", [
   headingSchema,
   pictureSchema,
   dividerSchema,
+  spacerSchema,
+  graphSchema,
 ]);
 export type StackPartConfig = z.infer<typeof stackPart> | StackConfig;
+/** What a stack, or a pop-up's header, takes as parts. */
+export const STACK_PARTS: readonly ComponentType[] = [
+  ...stackPart.options.map((option) => option.shape.type.value),
+  "stack",
+];
 export interface StackConfig extends z.infer<typeof stackBase> {
   parts: StackPartConfig[];
 }
@@ -794,16 +791,8 @@ export const popupSchema = z.strictObject({
     .string()
     .regex(/^[a-z0-9_-]+$/i, "must be letters, digits, - and _, without the #")
     .optional(),
-  /** The header is a button: these are its options, as Bubble Card's pop-up header takes. */
-  title: textLineSchema.optional(),
-  icon: iconName.optional(),
-  /** The header shows its state, and a press on the header toggles it unless `tap_action` says. */
-  entity: entityId.optional(),
-  name: z.string().optional(),
-  subtitle: z.union([textLineSchema, z.literal(false)]).optional(),
-  color: z.string().optional(),
-  sub_buttons: z.array(nestedSubButton).optional(),
-  ...actions,
+  /** Parts side by side in its header, before the close button, as a stack's: a button, say. */
+  header: z.array(z.union([stackPart, stackSchema])).optional(),
   show_header: z.boolean().optional(),
   show_close_button: z.boolean().optional(),
   cards: z.array(popupCard),
@@ -840,7 +829,7 @@ const sectionCard = z.discriminatedUnion("type", [
   groupSchema,
   stackSchema,
   popupSchema,
-  footerSchema,
+  navBarSchema,
 ]);
 
 export const sectionSchema = z.strictObject({
@@ -866,8 +855,10 @@ export const componentSchema = z.discriminatedUnion("type", [
   groupSchema,
   stackSchema,
   dividerSchema,
+  spacerSchema,
+  graphSchema,
   popupSchema,
-  footerSchema,
+  navBarSchema,
   sectionSchema,
 ]);
 
@@ -902,12 +893,14 @@ export type HeadingConfig = z.infer<typeof headingSchema>;
 export type SectionConfig = z.infer<typeof sectionSchema>;
 export type PopupConfig = z.infer<typeof popupSchema>;
 export type DividerConfig = z.infer<typeof dividerSchema>;
+export type GraphConfig = z.infer<typeof graphSchema>;
+export type SpacerConfig = z.infer<typeof spacerSchema>;
 /** A plain gradient for a new picture, until it is given an address or an entity. */
 export const SAMPLE_PICTURE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23234'/%3E%3Cstop offset='1' stop-color='%23b68'/%3E%3C/linearGradient%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E";
 
 export type PictureConfig = z.infer<typeof pictureSchema>;
-export type FooterConfig = z.infer<typeof footerSchema>;
+export type NavBarConfig = z.infer<typeof navBarSchema>;
 export type MenuOptions = z.infer<typeof menuOptionsSchema>;
 export type StepperOptions = z.infer<typeof stepperOptionsSchema>;
 export type ComponentConfig = z.infer<typeof componentSchema>;
@@ -925,6 +918,8 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   row: "primitive",
   badge: "primitive",
   divider: "primitive",
+  graph: "primitive",
+  spacer: "primitive",
   button: "card",
   list: "card",
   badges: "card",
@@ -934,9 +929,24 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   group: "card",
   stack: "card",
   popup: "card",
-  footer: "card",
+  nav_bar: "card",
   section: "section",
 };
+
+/** What can stand in a section: what a slot that accepts `card` takes. */
+export const SECTION_CARDS: readonly ComponentType[] = [
+  "button",
+  "slider",
+  "list",
+  "badges",
+  "heading",
+  "ha_card",
+  "picture",
+  "group",
+  "stack",
+  "popup",
+  "nav_bar",
+];
 
 export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   icon: iconSchema,
@@ -955,8 +965,10 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   group: groupSchema,
   stack: stackSchema,
   divider: dividerSchema,
+  graph: graphSchema,
+  spacer: spacerSchema,
   popup: popupSchema,
-  footer: footerSchema,
+  nav_bar: navBarSchema,
   section: sectionSchema,
 };
 

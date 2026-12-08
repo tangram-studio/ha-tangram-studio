@@ -32,10 +32,10 @@ describe("rowsFrom", () => {
       entity: "sensor.events",
       attribute: "recent",
       title: "what",
-      secondary: "when",
+      subtitle: "when",
     });
     expect(rows).toEqual([
-      { type: "row", value: false, title: { text: "Armed" }, secondary: { text: "08 Dec" } },
+      { type: "row", value: false, title: { text: "Armed" }, subtitle: { text: "08 Dec" } },
     ]);
   });
   it("makes none while the attribute is not a list, or the entity is missing", () => {

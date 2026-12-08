@@ -36,8 +36,8 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
     group: "card",
   },
   {
-    type: "footer",
-    label: "Footer",
+    type: "nav_bar",
+    label: "Nav bar",
     about: "Badges at the bottom of the view",
     group: "card",
   },
@@ -63,6 +63,18 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
     type: "divider",
     label: "Divider",
     about: "A line between parts of a stack",
+    group: "primitive",
+  },
+  {
+    type: "spacer",
+    label: "Spacer",
+    about: "Room that pushes what follows to the far end of a row",
+    group: "primitive",
+  },
+  {
+    type: "graph",
+    label: "Graph",
+    about: "A history line edge to edge, under a list or a button in a stack",
     group: "primitive",
   },
   {
