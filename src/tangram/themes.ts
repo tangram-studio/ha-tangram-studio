@@ -100,6 +100,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "row-gap",
       "row-line-height",
       "row-secondary-size",
+      "press-radius",
+      "press-color",
       "input-background",
       "input-border-color",
       "input-radius",

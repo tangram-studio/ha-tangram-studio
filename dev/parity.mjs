@@ -68,6 +68,7 @@ const STATES = {
     state: "closed",
     attributes: { friendly_name: "Garage window", current_position: 0, supported_features: 15 },
   },
+  "input_button.parity": { state: "unknown", attributes: { friendly_name: "Bell" } },
   "sensor.parity": { state: "43", attributes: { friendly_name: "CPU", unit_of_measurement: "°C" } },
   "input_select.parity": {
     state: "Cotton",
@@ -116,6 +117,14 @@ const CARDS = {
       { entity: "sensor.parity", secondary: "state" },
       { entity: "sensor.parity" },
     ],
+  },
+  /** Home Assistant's entities card with a title and a Press row (measured there, 2026.12.0). */
+  titled: {
+    _tag: "tangram-list",
+    type: "custom:tangram-list",
+    title: { text: "Host" },
+    style: { padding: 16, list_title_size: 24, list_title_weight: 400 },
+    rows: [{ entity: "sensor.parity" }, { entity: "input_button.parity" }],
   },
 };
 
@@ -209,6 +218,14 @@ const CHECKS = (dark) => [
   ],
   ["list: one-line row", 40, (m) => m.list.rows[0], near],
   ["list: two-line row (template-entity-row's lines)", 44.78, (m) => m.list.rows[1], near],
+  ["titled list: first row, inside the border", 65, (m) => m.titled.firstRow, near],
+  [
+    "Press: 62x32 pill, right edge 10px in",
+    [62, 32, -10, 1],
+    (m) => m.titled.press,
+    (a, b) => a.every((x, i) => near(x, b[i])),
+  ],
+  ["Press: colour", dark ? [55, 200, 253] : [0, 154, 199], (m) => m.titled.pressColor, sameRgb],
   ["list: gap between rows", 8, (m) => m.list.gap, near],
 ];
 
@@ -326,6 +343,9 @@ try {
             ]
           : undefined;
         const rows = deep(cards.list, "tgs-row").map((row) => rect(row));
+        const titledRows = deep(cards.titled, "tgs-row");
+        const titledBox = rect(cards.titled);
+        const press = one(cards.titled, "button.press");
         return {
           plain: {
             card: [
@@ -389,6 +409,20 @@ try {
                 rgb(cs(iconIn(sub)).color).every((c, i) => Math.abs(c - text[i]) <= 1),
               ),
             panel,
+          },
+          titled: {
+            // From inside the card's border: Home Assistant's 66 includes its 1px one.
+            firstRow:
+              rect(titledRows[0]).top -
+              rect(one(cards.titled, "ha-card")).top -
+              parseFloat(cs(one(cards.titled, "ha-card")).borderTopWidth),
+            press: [
+              rect(press).width,
+              rect(press).height,
+              Math.round(rect(press).right - titledBox.right),
+              parseFloat(cs(press).borderTopLeftRadius) >= 999 ? 1 : 0,
+            ],
+            pressColor: rgb(cs(press).color),
           },
           list: {
             rows: rows.map((r) => r.height),

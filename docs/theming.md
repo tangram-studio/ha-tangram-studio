@@ -13,9 +13,22 @@ follow the theme as they are.
 # In a theme
 my_theme:
   tangram-border-radius: 20px
-  tangram-sub-button-background: "rgba(0, 0, 0, 0.12)"
+  tangram-sub-button-background: color-mix(in srgb, var(--primary-text-color) 12%, transparent)
   tangram-title-color: var(--primary-color)
 ```
+
+### Colours in light and dark mode
+
+A colour written out as a value, such as `rgb(75, 177, 254)` or `#4bb1fe`, is the same in both
+modes, so it is only right in the mode it was picked in. In a card's or tangram's options (`color`,
+`background`, `tint_color`, a `when`'s `set`, maps) it also wins over every theme. Give colours as
+variables instead:
+
+- Home Assistant's own, such as `var(--primary-color)` or `var(--state-light-active-color)`.
+- A colour used in several places, such as an accent, defined once in the theme and referred to
+  with `var(--my-accent)`.
+- A mix with the page's background, which follows the mode:
+  `color-mix(in srgb, rgb(0 145 255) 70%, var(--primary-background-color))`.
 
 The tables list each variable, what it changes and its default. "Style" marks the ones a `style`
 block also takes.
@@ -176,6 +189,8 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-row-gap` | Space between a list's rows | 8px, as Home Assistant's entities card | yes |
 | `--tangram-row-line-height` | A row's lines of text; `22.4px` with a 14px second line draws template-entity-row's 45px two-line rows | `normal`, as Home Assistant's rows | yes |
 | `--tangram-row-secondary-size` | A row's second line | `--tangram-subtitle-size`, then 12px | yes |
+| `--tangram-press-radius` | The Press button's corners in a row | 9999px (a pill, as Home Assistant's) | |
+| `--tangram-press-color` | Its text | `--ha-color-on-primary-normal`, then `--primary-color` | |
 | `--tangram-input-background` | A row's box for typing a value | `--tangram-surface-color` | |
 | `--tangram-input-border-color` | Its border | `--divider-color` | |
 | `--tangram-input-radius` | Its corners | 10px | |

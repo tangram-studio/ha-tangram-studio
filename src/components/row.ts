@@ -98,19 +98,20 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         font: inherit;
         font-size: var(--tangram-title-size, 14px);
       }
-      /* Home Assistant's plain small button, as its entities card draws Press. */
+      /* Home Assistant's plain small button (ha-button), as its entities card draws Press, measured
+         on 2026.12.0: a 62x32 pill, 14px text, its right edge 6px into the card's padding. */
       .row > button.press {
         pointer-events: auto;
         flex: none;
         height: 32px;
-        margin-inline-end: -8px;
+        margin-inline-end: -15px;
         padding: 0 12px;
-        border: 0;
-        border-radius: var(--tangram-input-radius, 10px);
+        border: 1px solid transparent;
+        border-radius: var(--tangram-press-radius, 9999px);
         background: transparent;
-        color: var(--primary-color);
+        color: var(--tangram-press-color, var(--ha-color-on-primary-normal, var(--primary-color)));
         font: inherit;
-        font-size: var(--tangram-title-size, 14px);
+        font-size: 14px;
         font-weight: 500;
         cursor: pointer;
       }
@@ -343,14 +344,18 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
       .list > tgs-graph {
         margin-top: 0;
       }
+      /* As Home Assistant's card header, measured on 2026.12.0: the title 20px from the card's top
+         on a 1.2 line, the first row 16.2px under it (its header's 24px, less the 7.8px its rows
+         start inside it). A 24px title puts the first row at 66px, as there. */
       .head {
         display: flex;
         align-items: center;
         gap: 10px;
         min-width: 0;
-        padding: 6px 8px 8px;
+        padding: max(0px, calc(20px - var(--tangram-padding, 8px))) 8px 16.2px;
         font-size: var(--tangram-list-title-size, 16px);
         font-weight: var(--tangram-list-title-weight, 500);
+        line-height: 1.2;
       }
       .problems {
         padding: 0 8px;
