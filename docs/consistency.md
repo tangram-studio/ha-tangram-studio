@@ -1,0 +1,37 @@
+# Consistency
+
+What every new component, option, command, standard tangram and theme must have. Each rule has a check that fails
+when it is broken, so the list grows as new requirements are found (Ido, 2026-12-08): add the rule
+here and its check in `src/consistency.test.ts`, or the test file named.
+
+## Checked by the unit tests (`npx vitest run`)
+
+| Rule | Where |
+|---|---|
+| Each component type has a section in `docs/components.md` that names every option it takes | `src/consistency.test.ts` |
+| Each option of `slider`, `menu`, `stepper` and `commands` is named in "Sliders, menus, steppers and commands" | `src/consistency.test.ts` |
+| Each command (`src/schema/commands.ts`) is named in the `commands` paragraph | `src/consistency.test.ts` |
+| The button's `style` row lists every style option, and only those | `src/consistency.test.ts` |
+| Each component type can be started in the Studio, and what it starts with is valid | `src/consistency.test.ts` |
+| Each standard tangram (`shipped/tangrams/`) has pictures in `dev/screens/` | `src/consistency.test.ts` |
+| Each shipped theme (`shipped/themes/`) is in the Themes table of `docs/theming.md` | `src/consistency.test.ts` |
+| The integration's brand images (`brand/icon.png` 256 px and `icon@2x.png` 512 px, which the Marketplace's brands check needs) are there | `src/consistency.test.ts` |
+| `docs/theming.md` lists every `--tangram-*` variable the components read, and no others; "Style" marks exactly the ones a `style` block sets | `src/components/theming.test.ts` |
+| The Studio's theme groups hold exactly the variables `docs/theming.md` lists, under its headings; every shipped theme reads | `src/tangram/themes.test.ts` |
+| The style form offers every style option; the button form every button option | `src/editor/forms.test.ts` |
+| Each component type has options in the editor, each once, and each can be made a parameter | `src/editor/component-form.test.ts` |
+| The component and tangram schemas export as JSON Schema, for editors | `src/schema/json-schema.test.ts` |
+
+## Checked against Home Assistant (dev Home Assistant; the first two also in CI's `ha` job)
+
+| Rule | Where |
+|---|---|
+| Each part matches the value measured on Bubble Card or Home Assistant's own card, in light and dark mode | `dev/parity.mjs` |
+| Every part of Home Assistant's frontend not promised to custom cards goes through an adapter, listed on the Studio's Compatibility page | `dev/adapters.mjs` |
+| A changed picture of a standard or test tangram is looked at before it is accepted | `dev/screens.mjs` |
+
+## By hand, until a check exists
+
+- A new option, component or theme variable gets a line in the work plan and the release note.
+- A colour is a theme variable, not a written-out value (see [Theming](theming.md)).
+- After changing the icon, `brand/icon.svg`, run `node dev/brand.mjs` to make the brand images again.

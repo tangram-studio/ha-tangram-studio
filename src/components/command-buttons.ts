@@ -40,7 +40,7 @@ export function commandButtons(
           state_color: false,
           color:
             name === "power" && entity.state !== "off" && entity.state !== "unknown"
-              ? "var(--tangram-media-power-on-color, var(--accent-color))"
+              ? "var(--tangram-media-power-on-color, var(--tangram-accent-color, var(--accent-color)))"
               : "currentColor",
         }),
       ...(command.main && {

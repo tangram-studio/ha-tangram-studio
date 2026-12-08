@@ -1,0 +1,30 @@
+# Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+# Measured against Bubble Card 3.4.3 on Home Assistant 2026.12 (dev/parity.mjs draws with it).
+theme: bubble
+name: Bubble Card
+description: Bubble Card's look. Grey pill cards, its blue accent for everything that is on, and solid state backgrounds.
+values:
+  background: var(--secondary-background-color)
+  border-width: 0px
+  border-radius: 28px
+  padding: 8px
+  tint-opacity: 100%
+  # Bubble Card's accent: its blue, 70% over the page's background, so it follows the mode.
+  accent-color: color-mix(in srgb, rgb(0 145 255) 70%, var(--primary-background-color))
+  active-color: var(--tangram-accent-color)
+  surface-color: var(--card-background-color)
+  icon-background: var(--card-background-color)
+  title-size: 13px
+  title-weight: "600"
+  subtitle-size: 12px
+  subtitle-color: color-mix(in srgb, var(--primary-text-color) 70%, transparent)
+  value-size: 12px
+  sub-button-background: var(--card-background-color)
+  sub-button-icon-size: 20px
+  sub-button-text-size: 12px
+  sub-button-tinted-icon-color: var(--primary-text-color)
+  # Bubble Card's sub-button icons are in the text colour whatever the state.
+  sub-button-icon-color: var(--primary-text-color)
+  # Bubble Card draws a media player's power in Home Assistant's own accent, not its blue.
+  media-power-on-color: var(--accent-color)
+  slider-opacity: 70%

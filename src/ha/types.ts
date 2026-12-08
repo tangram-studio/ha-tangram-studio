@@ -150,5 +150,8 @@ export function stateColor(entity: HassEntity | undefined, part: "icon" | "fill"
     `--state-${kind}-color`,
   ];
   const last = active ? "var(--primary-color)" : "var(--disabled-color)";
-  return chain.reduceRight((inner, name) => `var(${name}, ${inner})`, last);
+  const own = chain.reduceRight((inner, name) => `var(${name}, ${inner})`, last);
+  // A theme may give every entity that is on one colour, as Bubble Card's accent; climate keeps
+  // the colour of what it is doing.
+  return active && domain !== "climate" ? `var(--tangram-active-color, ${own})` : own;
 }

@@ -40,7 +40,7 @@ async def test_shipped_tangrams_and_themes_load(hass: HomeAssistant, client) -> 
     assert sorted(snapshot["tangrams"]) == names
     assert {e["origin"] for e in snapshot["tangrams"].values()} == {"shipped"}
     assert not any(e["writable"] for e in snapshot["tangrams"].values())
-    assert sorted(snapshot["themes"]) == ["blue", "default", "slight_rounding"]
+    assert sorted(snapshot["themes"]) == ["blue", "bubble", "default", "slight_rounding"]
     assert snapshot["errors"] == []
 
 

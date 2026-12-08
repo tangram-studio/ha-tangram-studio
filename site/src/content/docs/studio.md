@@ -197,12 +197,13 @@ Press **Arrange** again to use the preview as a dashboard.
 
 ## Themes
 
-![The Themes page: the three shipped themes with their Global switches, and Blue open, its values in Both, Light and Dark columns beside a preview of standard tangrams](/ha-tangram-studio/studio/themes.png)
+![The Themes page: the four shipped themes with their Global switches, and Blue open, its values in Both, Light and Dark columns beside a preview of standard tangrams](/ha-tangram-studio/studio/themes.png)
 
 **Themes**, on the list of tangrams, opens the themes: named sets of colours, sizes and corners for
-every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Three ship with Tangram
+every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Four ship with Tangram
 Studio: **Default** (every value follows your Home Assistant theme), **Blue** (one blue for every
-slider, tint and chosen menu entry) and **Slight rounding** (smaller corners).
+slider, tint and chosen menu entry), **Bubble Card** (Bubble Card's look and its blue accent) and
+**Slight rounding** (smaller corners).
 
 - **Global** on a theme uses it for every tangram card; **Use none** stops. A card's own `theme:`
   overrides it.

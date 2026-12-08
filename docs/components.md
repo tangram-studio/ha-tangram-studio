@@ -431,7 +431,7 @@ subtitle: [state, { last_changed: true }]
 
 ## Other cards
 
-`type: ha_card` passes any card, Home Assistant's own or a custom one, on as it is:
+`type: ha_card` passes any card, Home Assistant's own or a custom one, given as `card`, on as it is:
 `{ type: ha_card, card: { type: entities, entities: [...] } }`. Level: card. Parts inside it are that
 card's business; it redraws on every change, since what it reads cannot be known.
 

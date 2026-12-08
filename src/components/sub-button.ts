@@ -221,7 +221,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
                 style=${
                   // Left unset, the icon keeps its own colour (an unset variable falls back).
                   // Off, not faded: Bubble Card fades only the card's own icon.
-                  `--tangram-icon-off-opacity: var(--tangram-sub-button-icon-off-opacity, 1);${
+                  `--tangram-icon-off-opacity: var(--tangram-sub-button-icon-off-opacity, 1);--tgs-own-icon: var(--tangram-sub-button-icon-color);${
                     tinted ? "--tgs-tinted-icon: var(--tangram-sub-button-tinted-icon-color)" : ""
                   }`
                 }

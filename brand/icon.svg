@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 28 28">
+  <!-- Tangram Studio's icon: the seven tangram pieces in a square. The source of the brand
+       images in custom_components/tangram_studio/brand/ (node dev/brand.mjs) and of the docs
+       site's favicon (site/public/favicon.svg, the same with a margin). -->
+  <path fill="#03a9f4" d="M2 2h28L16 16z"/>
+  <path fill="#0288d1" d="M2 2v28l14-14z"/>
+  <path fill="#ffc107" d="M30 2v14l-7-7z"/>
+  <path fill="#4caf50" d="M16 16l7-7 7 7-7 7z"/>
+  <path fill="#ff7043" d="M2 30l7-7h14l-7 7z"/>
+  <path fill="#ab47bc" d="M9 23l7-7 7 7z"/>
+  <path fill="#26a69a" d="M30 16v14H16z"/>
+</svg>

@@ -23,7 +23,12 @@ it("groups exactly the variables docs/theming.md lists, under its headings", () 
 it("reads every shipped theme", () => {
   const folder = join(root, "custom_components", "tangram_studio", "shipped", "themes");
   const files = readdirSync(folder).filter((file) => file.endsWith(".yaml"));
-  expect(files.sort()).toEqual(["blue.yaml", "default.yaml", "slight_rounding.yaml"]);
+  expect(files.sort()).toEqual([
+    "blue.yaml",
+    "bubble.yaml",
+    "default.yaml",
+    "slight_rounding.yaml",
+  ]);
   for (const file of files) {
     const definition: unknown = parse(readFileSync(join(folder, file), "utf8"));
     expect(themeSchema.safeParse(definition).success, file).toBe(true);

@@ -13,14 +13,22 @@ const names = (css: string) => [...css.matchAll(/--[a-z0-9_-]+/g)].map((m) => m[
 describe("stateColor", () => {
   it("names Home Assistant's variables with underscores, device class first", () => {
     expect(names(stateColor(entity("alarm_control_panel.a", "armed_away")))).toEqual([
+      "--tangram-active-color",
       "--state-alarm_control_panel-armed_away-color",
       "--state-alarm_control_panel-active-color",
       "--state-active-color",
       "--primary-color",
     ]);
-    expect(names(stateColor(entity("binary_sensor.d", "on", { device_class: "door" })))[0]).toBe(
+    expect(names(stateColor(entity("binary_sensor.d", "on", { device_class: "door" })))[1]).toBe(
       "--state-binary_sensor-door-on-color",
     );
+  });
+  it("lets a theme give every entity that is on one colour, but not climate", () => {
+    expect(names(stateColor(entity("switch.s", "on")))[0]).toBe("--tangram-active-color");
+    expect(names(stateColor(entity("switch.s", "off")))).not.toContain("--tangram-active-color");
+    expect(
+      names(stateColor(entity("climate.c", "heat", { hvac_action: "heating" }))),
+    ).not.toContain("--tangram-active-color");
   });
   it("gives an inactive state its own colour before the inactive one", () => {
     expect(names(stateColor(entity("lock.l", "locked")))).toEqual([

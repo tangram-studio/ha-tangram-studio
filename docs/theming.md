@@ -36,12 +36,13 @@ block also takes.
 ## Themes
 
 A tangram theme is a named set of values for these variables, with light and dark ones if wanted,
-and nothing else. Three ship with Tangram Studio:
+and nothing else. Four ship with Tangram Studio:
 
 | Theme | Id | What it changes |
 |---|---|---|
 | Default | `default` | Nothing: every value follows your Home Assistant theme |
 | Blue | `blue` | One blue for every slider, tint and chosen menu entry, whatever the entity's own colour |
+| Bubble Card | `bubble` | Bubble Card's look: grey pill cards, its blue accent for everything that is on (`--tangram-active-color`), solid state backgrounds, and its sizes. Measured against Bubble Card 3.4.3 |
 | Slight rounding | `slight_rounding` | Smaller corners on cards, icons, sub-buttons, menus and badges |
 
 Make your own in the Studio's **Themes** page, or as a file in `config/tangram/themes/`, read like a
@@ -95,6 +96,8 @@ the global tangram theme.
 | `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px | |
 | `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30% | yes |
 | `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's | yes |
+| `--tangram-accent-color` | The theme's accent, for a colour of your own to refer to (`var(--tangram-accent-color)`); a media player's power icon uses it | `--accent-color` | |
+| `--tangram-active-color` | One colour for every entity that is on, as Bubble Card's accent, in place of Home Assistant's colour for its state. Not a light, which shows its own colour, nor climate, which shows what it is doing | Home Assistant's colour for the state | |
 | `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) | |
 | `--tangram-off-opacity` | How far an unavailable or disabled part fades. An unavailable button fades as a whole, its background too, as Bubble Card's | 50% | |
 | `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% | |
@@ -144,6 +147,7 @@ colour as the light reports it.
 | `--tangram-sub-button-icon-size` | Their icon size | 18px | |
 | `--tangram-sub-button-text-size` | Their text size | 13px | yes |
 | `--tangram-sub-button-tinted-icon-color` | A tinted sub-button's icon colour, apart from the button's (`--tangram-tinted-icon-color`) | the icon's own colour | yes |
+| `--tangram-sub-button-icon-color` | Their icons' colour, in place of the state's colour, unless the entity is off or unavailable (sensors and menus too), as Bubble Card draws them in the text colour. A sub-button's own `color` still wins | the state's colour | |
 | `--tangram-sub-button-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px | |
 | `--tangram-sub-button-icon-off-opacity` | How far a sub-button's icon fades when off; Bubble Card fades only the card's own | 1 | |
 | `--tangram-sub-button-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px | |
@@ -152,7 +156,7 @@ colour as the light reports it.
 | `--tangram-main-command-background` | The main command button, a media player's play and pause: round, 42px, filled, as on Bubble Card | `--tangram-tint-color`, then `--primary-color` | |
 | `--tangram-main-command-color` | Its icon | `--primary-background-color` | |
 | `--tangram-media-command-background` | A media player's other command buttons, drawn with a 20px icon in the text colour, as on Bubble Card | `transparent` | |
-| `--tangram-media-power-on-color` | A media player's power icon while it is not off, as on Bubble Card | `--accent-color` (Home Assistant's orange) | |
+| `--tangram-media-power-on-color` | A media player's power icon while it is not off, as on Bubble Card | `--tangram-accent-color` (Home Assistant's orange unless set) | |
 | `--tangram-volume-background` | The slider in a media player's volume panel (the `volume` command) | `--card-background-color` | |
 | `--tangram-volume-radius` | Its corners | 28px | |
 

@@ -1,35 +1,29 @@
 // Parity check: sizes and colours of our cards against Bubble Card 3.4.3, as measured
 // on a real dashboard at 400 px, in Home Assistant's default theme, in light and
-// dark mode (2026-12-06; docs/trial-findings.md, "After 0.1.1"). Our cards are drawn with the
-// trial's theme values (below), as on that dashboard.
+// dark mode (2026-12-06; docs/trial-findings.md, "After 0.1.1"). Our cards are drawn in the shipped
+// Bubble Card theme (shipped/themes/bubble.yaml), so this also checks that theme.
 //
 //   node dev/parity.mjs        exit 1 if any value is off
 //
 // It needs what dev/screens.mjs needs: the dev Home Assistant running with a fresh build, the login
 // in dev/config/.dev-login, and a Chromium for playwright-core (`CHROMIUM=/path/to/chrome`).
+import fs from "node:fs";
 import { chromium } from "playwright-core";
+import { parse } from "yaml";
 import { login } from "./login.mjs";
 
 const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
 
-/** The trial theme's values that the measured cards depend on (tangram_trial, 2026-12-06). */
-const ACCENT = "color-mix(in srgb, rgb(0 145 255) 70%, var(--primary-background-color))";
-const THEME = {
-  "--tangram-background": "var(--secondary-background-color)",
-  "--tangram-border-width": "0px",
-  "--tangram-border-radius": "28px",
-  "--tangram-padding": "8px",
-  "--tangram-content-gap": "12px",
-  "--tangram-icon-background": "var(--card-background-color)",
-  "--tangram-title-size": "13px",
-  "--tangram-subtitle-size": "12px",
-  "--tangram-sub-button-background": "var(--card-background-color)",
-  "--tangram-sub-button-icon-size": "20px",
-  "--tangram-sub-button-text-size": "12px",
-  "--tangram-tint-opacity": "100%",
-  "--tangram-tint-color": ACCENT,
-  "--state-switch-active-color": ACCENT,
-};
+// The shipped Bubble Card theme, so that its values are what is checked.
+const BUBBLE = parse(
+  fs.readFileSync(
+    new URL("../custom_components/tangram_studio/shipped/themes/bubble.yaml", import.meta.url),
+    "utf8",
+  ),
+);
+const THEME = Object.fromEntries(
+  Object.entries(BUBBLE.values).map(([name, value]) => [`--tangram-${name}`, String(value)]),
+);
 
 /** Made-up states, so that nothing depends on the demo's. */
 const STATES = {
@@ -95,6 +89,11 @@ const CARDS = {
   light: { entity: "light.parity", slider: { min: 5, step: 5 } },
   white: { entity: "light.parity_white", slider: {} },
   offsub: { entity: "switch.parity_off", sub_buttons: [{ entity: "switch.parity_off" }] },
+  /** Untinted sub-buttons of entities that are on or have a value: Bubble draws them in text. */
+  onsub: {
+    entity: "switch.parity_off",
+    sub_buttons: [{ entity: "switch.parity_on" }, { entity: "sensor.parity" }],
+  },
   media: {
     entity: "media_player.parity",
     commands: { buttons: ["power", "previous", "next", "volume", "play_pause"] },
@@ -146,6 +145,7 @@ const CHECKS = (dark) => [
     (a, b) => near(a[0], b[0]) && near(a[1], b[1]),
   ],
   ["name at (top)", 10, (m) => m.plain.title[0], near],
+  ["name at (left)", 60, (m) => m.plain.title[2], near],
   ["name line height", 18, (m) => m.plain.title[1], near],
   ["menu arrow on the card: box", 36, (m) => m.menu.cardArrow[0], near],
   ["menu arrow on the card: corner radius", 20, (m) => m.menu.cardArrow[1], near],
@@ -187,6 +187,12 @@ const CHECKS = (dark) => [
   ["sub-buttons: gap between", 8, (m) => m.tinted.pitch, near],
   ["menu arrow after a sub-button: gap", 8, (m) => m.menu.arrowGap, near],
   ["off sub-button icon: not faded", 1, (m) => m.offsub.icon, (a, b) => near(a, b, 0.01)],
+  [
+    "sub-button icons on (switch, sensor): the text colour",
+    [true, true],
+    (m) => m.onsub,
+    (a, b) => a.length === 2 && a.every((x, i) => x === b[i]),
+  ],
   [
     "tinted sub-button on a closed cover, stepped",
     dark ? [5, 98, 169] : [81, 191, 255],
@@ -356,6 +362,7 @@ try {
             title: [
               within(cards.plain, ".title")[1],
               parseFloat(cs(one(cards.plain, ".title")).lineHeight),
+              within(cards.plain, ".title")[0],
             ],
             icon: Number(cs(iconOf(cards.plain)).opacity) * Number(cs(plainIcon).opacity),
             iconIsText: rgb(cs(plainIcon).color).every((c, i) => Math.abs(c - text[i]) <= 1),
@@ -396,6 +403,9 @@ try {
               return Number(cs(one(sub, "tgs-icon")).opacity) * Number(cs(iconIn(sub)).opacity);
             })(),
           },
+          onsub: deep(cards.onsub, "tgs-sub-button").map((sub) =>
+            rgb(cs(iconIn(sub)).color).every((c, i) => Math.abs(c - text[i]) <= 1),
+          ),
           cover: {
             sub: rgb(cs(mediaButton(one(cards.cover, "tgs-sub-button"))).backgroundColor),
           },
