@@ -55,6 +55,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "subtitle-size",
       "subtitle-weight",
       "subtitle-color",
+      "title-style",
+      "subtitle-style",
       "value-size",
       "heading-size",
       "heading-weight",
@@ -115,6 +117,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "row-gap",
       "row-line-height",
       "row-secondary-size",
+      "bullet-size",
+      "bullet-color",
       "press-radius",
       "press-color",
       "input-background",
@@ -127,6 +131,10 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "badge-background",
       "badge-border-color",
     ],
+  },
+  {
+    label: "Stacks",
+    variables: ["divider-color", "divider-width", "divider-spacing"],
   },
   {
     label: "Pictures",

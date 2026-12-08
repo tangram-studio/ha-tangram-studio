@@ -388,6 +388,7 @@ const CARDS = [
   "ha_card",
   "picture",
   "group",
+  "stack",
   "popup",
   "footer",
 ];
@@ -492,6 +493,17 @@ export const starter = (type: string, entity?: string): Node => {
       };
     case "group":
       return { type, title: { text: "Group" }, cards: [starter("button", entity)] };
+    case "stack":
+      return {
+        type,
+        parts: [
+          { type: "list", title: { text: "Stack" }, rows: [{ entity: entity ?? "sun.sun" }] },
+          { type: "divider" },
+          { type: "row", icon: "mdi:gesture-tap", title: { text: "Footer" }, value: false },
+        ],
+      };
+    case "divider":
+      return { type };
     case "picture":
       return {
         type,

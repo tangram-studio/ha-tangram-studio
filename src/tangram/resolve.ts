@@ -86,6 +86,7 @@ const CARDS: readonly unknown[] = [
   "ha_card",
   "picture",
   "group",
+  "stack",
   "popup",
   "footer",
 ];
@@ -357,7 +358,7 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
   const result: Node = {};
   for (const [key, child] of Object.entries(value)) {
     const expanded =
-      key === "template" && typeof child === "string"
+      (key === "template" || key === "value_template") && typeof child === "string"
         ? withParams(child, scope)
         : expand(child, scope, tangrams, at ? `${at}.${key}` : key);
     if (expanded !== undefined) result[key] = expanded;
@@ -443,8 +444,8 @@ function loop(name: string, scope: Scope, at: string): { value: unknown; index: 
 
 /** `name` or `name.field.field`: an item of a loop, or a field of one. */
 /**
- * A template written in a tangram's render reads the tangram's parameters as `params`, given to it
- * as a `set` at its start. Only a template that names `params` gets one, so others stay as written.
+ * A template written in a tangram's render, a condition's `value_template` too, reads the tangram's
+ * parameters as `params`, given to it as a `set` at its start (finding 58). Only a template that names `params` gets one, so others stay as written.
  */
 function withParams(template: string, scope: Scope): string {
   if (!scope.definition || !/\bparams\b/.test(template)) return template;

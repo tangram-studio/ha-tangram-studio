@@ -90,7 +90,7 @@ the global tangram theme.
 | `--tangram-border-color` | Card border colour | `--ha-card-border-color`, then `--divider-color` | yes |
 | `--tangram-border-width` | Card border width | `--ha-card-border-width`, then 1px | yes |
 | `--tangram-border-radius` | Card corners, and the slider's | `--ha-card-border-radius`, then 12px | yes |
-| `--tangram-padding` | Space inside a button or row | 8px | yes |
+| `--tangram-padding` | Space inside a button or row, one length for every side. A `style` block's `padding` also takes up to four, as `"16 16 13"` | 8px | yes |
 | `--tangram-min-height` | Lowest height of a button | 56px | |
 | `--tangram-gap` | Space between a button's lines (main line, sub-buttons below, card features) | 8px | |
 | `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px | |
@@ -134,6 +134,8 @@ colour as the light reports it.
 | `--tangram-subtitle-size` | Subtitle (state) size, on buttons and rows | 12px | yes |
 | `--tangram-subtitle-weight` | Subtitle weight, on buttons and rows | 400 | yes |
 | `--tangram-subtitle-color` | Subtitle colour | `--secondary-text-color` | |
+| `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal | yes |
+| `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal | yes |
 | `--tangram-value-size` | A slider's or stepper's value beside the text | 13px | |
 | `--tangram-heading-size` | The title of a button that is a heading (`heading`, as `std_heading`) | the title size | yes |
 | `--tangram-heading-weight` | Its weight | the title weight | yes |
@@ -205,6 +207,8 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-row-gap` | Space between a list's rows | 8px, as Home Assistant's entities card | yes |
 | `--tangram-row-line-height` | A row's lines of text; `22.4px` with a 14px second line draws template-entity-row's 45px two-line rows | `normal`, as Home Assistant's rows | yes |
 | `--tangram-row-secondary-size` | A row's second line | `--tangram-subtitle-size`, then 12px | yes |
+| `--tangram-bullet-size` | A row's bullet: a character's size, or an icon's | the title's size; an icon 16px | yes |
+| `--tangram-bullet-color` | A row's bullet colour, unless the row gives `bullet_color` | the text colour | yes |
 | `--tangram-press-radius` | The Press button's corners in a row | 9999px (a pill, as Home Assistant's) | |
 | `--tangram-press-color` | Its text | `--ha-color-on-primary-normal`, then `--primary-color` | |
 | `--tangram-input-background` | A row's box for typing a value | `--tangram-surface-color` | |
@@ -216,6 +220,14 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-badge-radius` | Its corners | `--ha-badge-border-radius`, then 18px | |
 | `--tangram-badge-background` | Its fill | `--ha-card-background`, then `--card-background-color` | |
 | `--tangram-badge-border-color` | Its border | `--divider-color` | |
+
+## Stacks
+
+| Variable | Changes | Default | Style |
+|---|---|---|---|
+| `--tangram-divider-color` | A divider's line | `--divider-color`, as the line over the footer of Home Assistant's entities card | |
+| `--tangram-divider-width` | Its thickness | 1px | |
+| `--tangram-divider-spacing` | Space on each side of it, added to what the parts beside it leave | 8px | |
 
 ## Pictures
 

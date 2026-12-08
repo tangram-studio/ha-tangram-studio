@@ -98,15 +98,24 @@ export class TangramLine extends Part<TextLineConfig> {
     const line = items(this.now.line);
     // A missing entity is said once, however many items read from it.
     let parts = line
-      .map((item) => this.text(item))
-      .filter((part, at, all) => part && (part !== NOT_FOUND || all.indexOf(part) === at));
+      .map((item) => ({
+        text: this.text(item),
+        italic: typeof item === "object" && "italic" in item && item.italic === true,
+      }))
+      .filter(
+        ({ text }, at, all) =>
+          text && (text !== NOT_FOUND || all.findIndex((part) => part.text === text) === at),
+      );
     // An entity without a value says so, rather than leaving a line that reads from it empty.
     const own = this.now.entity ? this.hass.states[this.now.entity] : undefined;
     if (!parts.length && own && OFFLINE.has(own.state) && line.some(readsOwnState))
-      parts = [this.hass.formatEntityState(own)];
-    const text = parts.join(" · ");
+      parts = [{ text: this.hass.formatEntityState(own), italic: false }];
+    const text = parts.map((part) => part.text).join(" · ");
     // Each item keeps its own direction, so "21.5 °C" reads the same in a right-to-left language.
-    const content = parts.map((part, at) => html`${at ? " · " : ""}<bdi>${part}</bdi>`);
+    const content = parts.map(
+      (part, at) =>
+        html`${at ? " · " : ""}${part.italic ? html`<i><bdi>${part.text}</bdi></i>` : html`<bdi>${part.text}</bdi>`}`,
+    );
     const scroll =
       this.now.scroll === true && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     return scroll

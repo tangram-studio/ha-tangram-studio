@@ -58,11 +58,12 @@ export class TangramFrame extends Part<ComponentConfig> {
     `,
   ];
 
-  /** A group whose cards are all hidden takes no place, as a hidden card. */
+  /** A group whose cards are all hidden takes no place, as a hidden card; a stack's parts too. */
   protected override offers(): boolean {
-    if (this.now?.type !== "group") return true;
-    const group = this.renderRoot?.querySelector?.("tgs-group") as HTMLElement | null;
-    return group?.hidden !== true;
+    const type = this.now?.type;
+    if (type !== "group" && type !== "stack") return true;
+    const inside = this.renderRoot?.querySelector?.(`tgs-${type}`) as HTMLElement | null;
+    return inside?.hidden !== true;
   }
 
   private readonly groupHidden = (): void => this.requestUpdate();
@@ -99,7 +100,7 @@ export class TangramFrame extends Part<ComponentConfig> {
       return renderComponent(hass, now, this.problems);
     }
     const style =
-      now.type === "button" || now.type === "list" || now.type === "picture"
+      now.type === "button" || now.type === "list" || now.type === "picture" || now.type === "stack"
         ? now.style
         : undefined;
     if (now.type === "picture") {
@@ -107,17 +108,19 @@ export class TangramFrame extends Part<ComponentConfig> {
         <tgs-picture .hass=${hass} .config=${now}></tgs-picture>
       </ha-card>`;
     }
-    const filled = now.type === "button" || now.type === "slider" || now.type === "list";
+    const filled =
+      now.type === "button" || now.type === "slider" || now.type === "list" || now.type === "stack";
     // What the computed options got wrong is said by whoever draws them; here, that is us.
     const content: TemplateResult = renderComponent(hass, now, this.problems);
+    // Disabled too (finding 56): disabling an unavailable card does not bring it back to full.
     const gone =
       now.type === "button" &&
-      !now.disabled &&
       ["unavailable", "unknown", "missing"].includes(availability(hass, now.entity));
     const drawn = filled ? content : html`<div class="plain">${content}</div>`;
     return html`<ha-card
       class=${gone ? "unavailable" : ""}
       style=${styleMap(styleVariables(style))}
+      @tgs-hidden=${now.type === "stack" ? this.groupHidden : nothing}
     >
       ${gone ? html`<div class="inside">${drawn}</div>` : drawn}
     </ha-card>`;

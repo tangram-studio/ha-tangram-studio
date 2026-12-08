@@ -6,6 +6,10 @@ Studio for building and testing them inside Home Assistant.
 Status: early version, 0.1, installed from the Home Assistant Marketplace by link. See
 [`docs/prd.md`](docs/prd.md) for what it is meant to become.
 
+Versions follow [semantic versioning](https://semver.org/), shifted one place until 1.0.0: 0.x.y,
+where a breaking change raises x and anything else raises y. Before 1.0.0, expect breaking changes;
+each release's notes say what to change. From 1.0.0, it is major.minor.patch as usual.
+
 Documentation: https://tangram-studio.github.io/ha-tangram-studio/
 
 ## Licence

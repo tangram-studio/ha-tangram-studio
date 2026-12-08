@@ -68,6 +68,8 @@ const HEADING: Record<string, string> = {
   ha_card: "Other cards",
   picture: "Picture",
   group: "Group",
+  stack: "Stack",
+  divider: "Divider",
   popup: "Pop-up",
   footer: "Footer",
   section: "Section",

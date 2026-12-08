@@ -22,6 +22,7 @@ const SECTION_CARDS = [
   "ha_card",
   "picture",
   "group",
+  "stack",
   "popup",
   "footer",
 ] as const;
@@ -58,6 +59,28 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
       key: "cards",
       title: "Cards",
       accepts: SECTION_CARDS.filter((type) => type !== "popup" && type !== "footer"),
+    },
+  ],
+  stack: [
+    {
+      key: "parts",
+      title: "Parts",
+      accepts: [
+        "button",
+        "list",
+        "row",
+        "text",
+        "icon",
+        "slider",
+        "stepper",
+        "sub_button",
+        "badge",
+        "badges",
+        "heading",
+        "picture",
+        "divider",
+        "stack",
+      ],
     },
   ],
   popup: [

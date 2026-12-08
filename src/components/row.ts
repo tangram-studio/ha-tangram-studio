@@ -58,6 +58,35 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         justify-content: center;
         width: 32px;
       }
+      /* As Home Assistant's markdown list: the text 40px in, as its list's padding, the marker
+         ending a space before it, and lines that wrap under the text, not under the bullet. */
+      .text.bulleted {
+        position: relative;
+        padding-inline-start: 40px;
+      }
+      .bullet {
+        position: absolute;
+        inset-inline-start: 0;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        width: 40px;
+        /* The title's first line, whatever its size. */
+        height: 1lh;
+        font-size: var(--tangram-title-size, 14px);
+        color: var(--tgs-bullet-color, var(--tangram-bullet-color, currentColor));
+      }
+      /* A character and a space, as the marker Home Assistant's list draws. */
+      .bullet > span {
+        font-size: var(--tangram-bullet-size, inherit);
+        line-height: 1;
+        white-space: pre;
+      }
+      .bullet > ha-icon {
+        --mdc-icon-size: var(--tangram-bullet-size, 16px);
+        margin-inline-end: 4px;
+      }
       .text {
         flex: 1 1 0;
         min-width: 0;
@@ -69,11 +98,13 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       .title {
         font-size: var(--tangram-title-size, 14px);
         font-weight: var(--tangram-title-weight, normal);
+        font-style: var(--tangram-title-style, normal);
         color: var(--tangram-title-color, inherit);
       }
       .secondary {
         font-size: var(--tangram-row-secondary-size, var(--tangram-subtitle-size, 12px));
         font-weight: var(--tangram-subtitle-weight, normal);
+        font-style: var(--tangram-subtitle-style, normal);
         color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
       .value {
@@ -167,6 +198,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       line: value,
     });
     const value = now.value ?? (now.entity ? "state" : false);
+    const bullet = now.bullet === true ? "•" : now.bullet || undefined;
     const stateObj = now.entity ? hass.states[now.entity] : undefined;
     const box = now.input !== false && state === "ok" ? inputOf(stateObj) : undefined;
     const press = now.input !== false && stateObj ? pressCall(now.entity) : undefined;
@@ -211,7 +243,21 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
               ></span>`
             : nothing
         }
-        <div class="text">
+        <div class="text ${bullet ? "bulleted" : ""}">
+          ${
+            bullet
+              ? html`<span
+                  class="bullet"
+                  aria-hidden="true"
+                  style=${now.bullet_color ? `--tgs-bullet-color: ${cssColor(now.bullet_color)}` : nothing}
+                  >${
+                    /^[a-z]+:[a-z0-9-]+$/.test(bullet)
+                      ? html`<ha-icon .icon=${bullet}></ha-icon>`
+                      : html`<span>${bullet} </span>`
+                  }</span
+                >`
+              : nothing
+          }
           <tgs-line class="title" .hass=${hass} .config=${line(now.title ?? "name")}></tgs-line>
           ${
             now.secondary === undefined
@@ -362,7 +408,8 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
         align-items: center;
         gap: 10px;
         min-width: 0;
-        padding: max(0px, calc(20px - var(--tangram-padding, 8px))) 8px 16.2px;
+        padding: max(0px, calc(20px - var(--tgs-padding-top, var(--tangram-padding, 8px)))) 8px
+          16.2px;
         font-size: var(--tangram-list-title-size, 16px);
         font-weight: var(--tangram-list-title-weight, 500);
         line-height: 1.2;
@@ -379,7 +426,14 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
     const title = now.title ?? (now.name ? ("name" as const) : undefined);
-    const rows = [...now.rows, ...(now.rows_from ? rowsFrom(hass, now.rows_from) : [])];
+    // The list's bullet for every row that gives none of its own.
+    const bullets = {
+      ...(now.bullet !== undefined && { bullet: now.bullet }),
+      ...(now.bullet_color !== undefined && { bullet_color: now.bullet_color }),
+    };
+    const rows = [...now.rows, ...(now.rows_from ? rowsFrom(hass, now.rows_from) : [])].map(
+      (row) => ({ ...bullets, ...row }),
+    );
     const scrolls = now.visible_rows !== undefined && rows.length > now.visible_rows;
     return html`<div class="list" ?inert=${now.disabled === true}>
       ${

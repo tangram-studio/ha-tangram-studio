@@ -54,6 +54,18 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
   { type: "stepper", label: "Plus and minus", about: "To use as a control", group: "primitive" },
   { type: "heading", label: "Heading", about: "A title over cards", group: "card" },
   {
+    type: "stack",
+    label: "Stack",
+    about: "Parts in one card, such as a list with a footer",
+    group: "card",
+  },
+  {
+    type: "divider",
+    label: "Divider",
+    about: "A line between parts of a stack",
+    group: "primitive",
+  },
+  {
     type: "ha_card",
     label: "Any other card",
     about: "Home Assistant's own, or a custom one",

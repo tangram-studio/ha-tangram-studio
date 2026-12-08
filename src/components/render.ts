@@ -10,6 +10,7 @@ import "./row";
 import "./slider";
 import "./stepper";
 import "./sub-button";
+import "./stack";
 import "./text";
 
 /** The only place that maps a component type to its element. Dashboards and the Studio share it. */
@@ -66,6 +67,11 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
     case "popup":
     case "footer":
     case "section":
+      return nothing;
+    // A stack draws its own parts, dividers among them.
+    case "stack":
+      return html`<tgs-stack .hass=${hass} .config=${config}></tgs-stack>`;
+    case "divider":
       return nothing;
   }
 }

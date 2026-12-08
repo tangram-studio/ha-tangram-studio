@@ -82,11 +82,11 @@ of items shown joined by ` · `. An item is:
 | `{ state: sensor.outside }` | another entity's state (`true`: the component's own) |
 | `{ name: sensor.outside }` | another entity's name |
 | `{ last_changed: true, format: time }` | a time, as `relative`, `time`, `date`, `datetime` or `time_or_date` |
-| `{ text: "Hello" }` | fixed text |
+| `{ text: "Hello" }` | fixed text; `italic: true` sets it in italics |
 | `{ template: "{{ ... }}" }` | a Home Assistant template, kept up to date |
 | `{ map: { "on": Open, "off": Shut }, default: "?" }` | a word picked by the state |
 
-Items that read a value also take `prefix` and `suffix`. A missing entity reads "Entity not found"
+Items that read a value also take `prefix` and `suffix`, and any item takes `italic: true`. A missing entity reads "Entity not found"
 once, however many items read from it. Each item keeps its own text direction, so a reading such as
 "21.5 °C" stays the right way round in a right-to-left language.
 
@@ -108,18 +108,24 @@ Used by `visibility`, `when` and a tangram's conditions. A list means all of the
 | `width` | the card is wider than `above` and/or narrower than `below` (pixels): its own width, not the screen's, so a half-width card and a full one differ on the same screen |
 | `time` | it is `after` and/or `before` a time, on one of `weekdays` |
 | `location` | the person of the user looking is in one of `locations` (`home`, `not_home`, a zone's name), in one of the zones in `target`, or `away` |
-| `template` | the `template` renders true; it can read the component's entity as `entity` |
+| `template` | the `template` renders true; it can read the component's entity as `entity`, and, written in a tangram, its parameters as `params` |
 | `and`, `or`, `not` | of the `conditions` it holds |
 
 These are checked in the browser. Without `entity`, `state`, `numeric_state` and `available` are
 about the component's own entity.
+
+An attribute that holds a list reads as its items joined by commas, and an empty or missing one as
+nothing, so `state: ""` holds while a list is empty. To test a list some other way, such as its
+length, use a template: `{{ state_attr(params.log, 'recent') | length > 3 }}`.
 
 **Home Assistant's conditions.** Any condition in Home Assistant's own format, the one its
 automations and its dashboards' Visibility tab use, works too, and Home Assistant checks it
 itself: `state` and `numeric_state` with `entity_id` (and `for`, how long it has been so),
 `template` with `value_template`, `sun`, `zone`, `device`, `time` with `weekday`, and the
 conditions integrations add. A `state` or `numeric_state` among them without `entity_id` is about
-the component's own entity. A mistake in one is shown on the card as Home Assistant reports it.
+the component's own entity. A `value_template` written in a tangram reads its parameters as
+`params`, as every template there does. A mistake in one is shown on the card as Home Assistant
+reports it.
 
 ```yaml
 visibility:
@@ -233,7 +239,7 @@ card.
 | `sub_buttons`, `bottom_sub_buttons`, `sub_button_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
 | `sub_buttons_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
 | `graph` | A history line along the bottom of the card, as on Home Assistant's entities card (it is Home Assistant's own graph): `entity` (the card's own unless given), `hours_to_show` (24), `detail` (1, a point an hour, or 2, more), `color` (the line; Home Assistant's accent colour unless given) and `limits: { min, max }`. A press opens more-info. Its height is a fifth of the card's width. It draws real history, so the Studio's made-up states do not show in it |
-| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_button_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `icon_off_opacity`, `list_title_size`, `list_title_weight`, `row_height`, `row_gap`, `row_line_height`, `row_secondary_size`. Each sets the [theme variable](theming.md) of the same name |
+| `style` | Sizes and colours without CSS, for this card only: `border_radius`, `border_width`, `border_color`, `background`, `padding`, `icon_size`, `icon_radius`, `title_size`, `title_weight`, `subtitle_size`, `subtitle_weight`, `heading_size`, `heading_weight`, `heading_padding`, `sub_button_radius`, `sub_button_background`, `sub_button_text_size`, `tint_color`, `tint_opacity`, `tinted_icon_color`, `sub_button_tinted_icon_color`, `icon_background`, `slider_color`, `slider_opacity`, `icon_off_opacity`, `list_title_size`, `list_title_weight`, `row_height`, `row_gap`, `row_line_height`, `row_secondary_size`, `title_style`, `subtitle_style`, `bullet_size`, `bullet_color`. The two styles are normal or italic; padding takes a number for every side, or up to four, as CSS does, such as "16 16 13". Each sets the [theme variable](theming.md) of the same name |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; with any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
@@ -291,6 +297,7 @@ One line of a list: icon, title, secondary line and a value. Level: primitive.
 | `press_confirmation` | Asks before the Press button presses, as Home Assistant asks for an action's `confirmation`: `true`, or `{ text: "Restart the router?" }` |
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
 | `wrap` | Wrap long text instead of cutting it |
+| `bullet`, `bullet_color` | A bullet before the title, as a list in Home Assistant's markdown card: `true` for •, another character such as `"–"`, or an icon such as `mdi:check`, and its colour. Wrapped lines start under the text, not under the bullet. Either can be a [template](#templates) |
 | `sub_buttons` | Sub-buttons at its end |
 | actions | `tap_action`, `hold_action`, `double_tap_action` |
 
@@ -322,6 +329,7 @@ A card of rows under a title. Level: card.
 | `rows` | The [rows](#row); `type: row` can be left out |
 | `rows_from` | More rows after them, one per item of a list in an entity's attribute, as it is now: `entity`, `attribute`, `max`, and `row`, every row's other options. A text item is the row's title; for items that are mappings, `title` and `secondary` name the fields shown. Rows are made while the card is drawn, so `$each`, which repeats when the tangram is read, cannot do this |
 | `visible_rows` | Rows shown before the rest scroll, such as `5`: the list is as tall as its first five, and scrolls when there are more |
+| `bullet`, `bullet_color` | Every row's [bullet](#row) and its colour, unless the row gives its own |
 | `graph` | A history line under the rows, as for a button |
 | `style` | As for a button |
 
@@ -347,6 +355,22 @@ rows_from:
   attribute: recent          # ["08 Dec 21:04:12 · Armed · Ido", ...]
   max: 10
   row: { icon: mdi:shield-outline }
+```
+
+A template in `row` reads its own item as `item` and its place as `index`, from 0, so each row can
+have its own bullet, icon or colour:
+
+```yaml
+type: custom:tangram-list
+title: { text: Alarm events }
+rows: []
+rows_from:
+  entity: sensor.last_events
+  attribute: recent
+  row:
+    show_icon: false
+    bullet: { template: "{{ 'mdi:alert' if 'Alarm' in item else 'mdi:circle-small' }}" }
+    bullet_color: { template: "{{ 'red' if 'Alarm' in item else 'grey' }}" }
 ```
 
 ## Badge
@@ -541,6 +565,74 @@ cards:
 
 While every card in it is hidden, a group is hidden too, title and all, and takes no place.
 
+## Stack
+
+Parts one after another in one card: a list with a footer row under a line, two buttons side by
+side, a picture over a list. Level: card. Where a [group](#group) places cards, each in its own
+frame, a stack is one card: a part that is a card on its own, such as a list or a button, is drawn
+here without its frame, and a primitive, such as a row or a text, in the padding it would have as a
+card.
+
+| Option | What it does |
+|---|---|
+| `parts` | Buttons, lists, rows, texts, icons, sliders, steppers, sub-buttons, badges, headings, pictures, [dividers](#divider), other stacks, and instances of tangrams that make one of these |
+| `direction` | `vertical`, one under another (the default), or `horizontal`, side by side in equal widths |
+| `gap` | Space between the parts, in px |
+| `align` | Where the parts stand across the stack: `stretch` (the default), `start`, `center` or `end` |
+| `style` | As for a button: the card's background, border, corners |
+| `visibility`, `hidden`, `when`, `grid_options` | As every card |
+
+A hidden part takes no place. While every part but its dividers is hidden, a stack is hidden too.
+
+A list kept in an attribute, with a row under a line to clear it, shown only while there is
+something to clear:
+
+```yaml
+type: custom:tangram-stack
+parts:
+  - type: list
+    title: { text: Alarm events }
+    rows: []
+    rows_from: { entity: sensor.last_events, attribute: recent, max: 25 }
+  - type: divider
+  - type: row
+    entity: input_button.clear_events
+    icon: mdi:delete-sweep
+    title: { text: Clear }
+    visibility:
+      - { condition: state, entity: sensor.last_events, attribute: recent, state_not: "" }
+```
+
+In a tangram, the same is a footer for any content, given in slots:
+
+```yaml
+tangram: card_footer
+level: card
+slots:
+  content: { accepts: card }
+  footer: { accepts: row }
+render:
+  type: stack
+  parts:
+    - { $slot: content }
+    - { type: divider }
+    - { $slot: footer }
+```
+
+## Divider
+
+A line between two parts of a [stack](#stack), as Home Assistant's entities card draws above its
+footer: 1px of `--divider-color` across the card, standing up between parts side by side. Level:
+primitive. It is drawn only where a part shows on each side of it, and once between them, so a part
+that hides takes its line with it.
+
+| Option | What it does |
+|---|---|
+| `visibility`, `hidden`, `when` | As every component |
+
+Its colour, thickness and spacing are the [theme variables](theming.md#stacks)
+`--tangram-divider-color`, `--tangram-divider-width` and `--tangram-divider-spacing`.
+
 ## Pop-up
 
 Cards that open over the dashboard, and take no place in its grid. While the dashboard is being
@@ -629,7 +721,7 @@ the badges do not fit. It is a navigation landmark, and the marked badge says so
 
 ## Section
 
-`type: section` with `cards`: buttons, sliders, lists, badges, groups, pop-ups, footers, other cards and instances of
+`type: section` with `cards`: buttons, sliders, lists, badges, groups, stacks, pop-ups, footers, other cards and instances of
 card-level tangrams, each placed with `grid_options`. Level: section. A section-level tangram is put
 on a dashboard as a section whose strategy is `custom:tangram`:
 

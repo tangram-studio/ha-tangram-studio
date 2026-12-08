@@ -97,6 +97,8 @@ const CARDS = {
     ],
   },
   gone: { entity: "switch.parity_gone" },
+  /** Unavailable and disabled, as a camera's switch while the camera is offline. */
+  goneDisabled: { entity: "switch.parity_gone", disabled: true },
   menu: {
     entity: "input_select.parity",
     menu: {},
@@ -173,6 +175,7 @@ const CARDS = {
 
 /** What Bubble Card draws, per mode: [what, expected, measure(cards) → value]. */
 const near = (a, b, by = 1) => Math.abs(a - b) <= by;
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const sameRgb = (a, b) => a.length === 3 && a.every((c, i) => near(c, b[i]));
 const CHECKS = (dark) => [
   ["card height", 56, (m) => m.plain.card[1], near],
@@ -208,6 +211,12 @@ const CHECKS = (dark) => [
   ],
   ["unavailable: the whole card fades", 0.5, (m) => m.gone.opacity, (a, b) => near(a, b, 0.01)],
   ["unavailable: icon opacity", 0.6, (m) => m.gone.icon, (a, b) => near(a, b, 0.01)],
+  [
+    "unavailable and disabled: the whole card fades, once",
+    [0.5, 0.5],
+    (m) => m.goneDisabled,
+    (a, b) => a.every((x, i) => near(x, b[i], 0.01)),
+  ],
   ["off icon opacity", 0.6, (m) => m.plain.icon, (a, b) => near(a, b, 0.01)],
   ["off icon in the text colour", true, (m) => m.plain.iconIsText, (a, b) => a === b],
   [
@@ -339,7 +348,272 @@ const CHECKS = (dark) => [
     (m) => m.scrolling,
     (a, b) => near(a[0], b[0]) && a[1] === b[1],
   ],
+  [
+    "bullets: text, wrapped line and bullet x, line pitch, as Home Assistant's markdown list",
+    true,
+    (m) => m.markdown,
+    (a) => a.ours.every((x, i) => near(x, a.theirs[i], 0.5)),
+  ],
+  ["bullet icon: its colour and 16px", ["rgb(244, 67, 54)", 16], (m) => m.markdown.icon, same],
+  [
+    "divider: x, width, colour, space above and below, as the entities card's footer line",
+    true,
+    (m) => m.stacks,
+    (a) => same(a.ours, a.theirs),
+  ],
+  [
+    "divider: goes with a footer that hides, the stack as tall as without it",
+    [true, false],
+    (m) => m.stacks.gone,
+    same,
+  ],
+  [
+    "dividers: only between shown parts, once",
+    "|- + |+ |- - |- + |-".split(" "),
+    (m) => m.stacks.lines,
+    same,
+  ],
+  [
+    "stack side by side: equal widths, a 1px line standing up between",
+    [true, "1px", true],
+    (m) => m.stacks.across,
+    same,
+  ],
+  ["stack with nothing shown: takes no place", 0, (m) => m.stacks.empty, same],
+  ["italic: title_style and a text item", ["italic", "italic"], (m) => m.markdown.italic, same],
 ];
+
+/**
+ * Bullets against Home Assistant's markdown card's list (finding 57), both in the default theme on
+ * a dashboard, where the markdown card can be made: it reads its connection from the app, so both
+ * are placed inside it. Its marker cannot be measured, so where it is drawn is worked out as the
+ * browser draws an outside marker: "• " ending where the text starts.
+ */
+async function againstMarkdown(context) {
+  const page = await context.newPage();
+  await page.goto(`${BASE}/tangram-dev/home-replica`);
+  await page.waitForFunction(
+    () => customElements.get("tangram-list") && window.loadCardHelpers,
+    null,
+    {
+      timeout: 30000,
+    },
+  );
+  const LONG = "A second item that is long enough to wrap onto another line of the card";
+  const measured = await page.evaluate(async (LONG) => {
+    const app = document.querySelector("home-assistant");
+    const helpers = await window.loadCardHelpers();
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;z-index:9999;width:400px";
+    app.shadowRoot.append(box);
+    const theirs = helpers.createCardElement({ type: "markdown", content: `- One\n- ${LONG}` });
+    const row = { show_icon: false, value: false, wrap: true };
+    const ours = document.createElement("tangram-list");
+    ours.setConfig({
+      type: "custom:tangram-list",
+      bullet: true,
+      rows: [
+        { ...row, title: { text: "One" } },
+        { ...row, title: { text: LONG } },
+      ],
+    });
+    const icons = document.createElement("tangram-list");
+    icons.setConfig({
+      type: "custom:tangram-list",
+      style: { title_style: "italic" },
+      rows: [
+        {
+          ...row,
+          bullet: "mdi:check",
+          bullet_color: "red",
+          title: { text: "Plain" },
+          secondary: { text: "Italic", italic: true },
+        },
+      ],
+    });
+    for (const card of [theirs, ours, icons]) {
+      card.hass = app.hass;
+      card.style.display = "block";
+      box.append(card);
+    }
+    const deep = (root, selector, found = []) => {
+      for (const element of (root.shadowRoot ?? root).querySelectorAll("*")) {
+        if (element.matches(selector)) found.push(element);
+        if (element.shadowRoot) deep(element, selector, found);
+      }
+      return found;
+    };
+    for (let wait = 0; wait < 100 && !deep(theirs, "li").length; wait++)
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const left = (card) => deep(card, "ha-card")[0].getBoundingClientRect().left;
+    const lines = (node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()];
+    };
+    const glyph = (node, at) => {
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      return range.getBoundingClientRect();
+    };
+    // Theirs: the items' lines, and "• " ending where the text starts.
+    const items = deep(theirs, "li");
+    const marker = document.createElement("span");
+    marker.style.whiteSpace = "pre";
+    marker.textContent = "• ";
+    items[0].append(marker);
+    const markerWidth = marker.getBoundingClientRect().width;
+    const dotWidth = glyph(marker.firstChild, 0).width;
+    marker.remove();
+    const theirLines = items.flatMap((item) => lines(item.firstChild));
+    const theirText = theirLines[0].left - left(theirs);
+    // Ours: the titles' lines and the bullet character.
+    const titles = deep(ours, "tgs-row").map((row) => deep(deep(row, ".title")[0], "bdi")[0]);
+    const ourLines = titles.flatMap((title) => lines(title));
+    const dot = deep(ours, ".bullet > span")[0];
+    const dotText = [...dot.childNodes].find((node) => node.nodeType === 3 && node.data.trim());
+    const ourDot = glyph(dotText, dotText.data.indexOf("•"));
+    const icon = deep(icons, ".bullet > ha-icon")[0];
+    const colour = getComputedStyle(icon).color;
+    const shape = (all, card, dotLeft, dotRight) => [
+      all[0].left - left(card),
+      all[2].left - left(card),
+      dotLeft,
+      dotRight,
+      all[2].top - all[1].top,
+      all.length,
+    ];
+    return {
+      theirs: shape(
+        theirLines,
+        theirs,
+        theirText - markerWidth,
+        theirText - markerWidth + dotWidth,
+      ),
+      ours: shape(ourLines, ours, ourDot.left - left(ours), ourDot.right - left(ours)),
+      icon: [colour, icon.getBoundingClientRect().width],
+      italic: [
+        getComputedStyle(deep(icons, ".title")[0]).fontStyle,
+        getComputedStyle(deep(deep(icons, ".secondary")[0], "i")[0]).fontStyle,
+      ],
+    };
+  }, LONG);
+  await page.close();
+  return measured;
+}
+
+/**
+ * Stacks (finding 58): a divider against the line over the footer of Home Assistant's entities
+ * card, measured in the same page; and where dividers are drawn as parts hide.
+ */
+async function stacks(context) {
+  const page = await context.newPage();
+  await page.goto(`${BASE}/tangram-dev/home-replica`);
+  await page.waitForFunction(
+    () => customElements.get("tangram-stack") && window.loadCardHelpers,
+    null,
+    { timeout: 30000 },
+  );
+  const measured = await page.evaluate(async () => {
+    const app = document.querySelector("home-assistant");
+    const helpers = await window.loadCardHelpers();
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;z-index:9999;width:400px";
+    app.shadowRoot.append(box);
+    const stack = (config) => {
+      const card = document.createElement("tangram-stack");
+      card.setConfig(config);
+      return card;
+    };
+    const list = { type: "list", rows: [{ entity: "sun.sun" }] };
+    const text = (name, hidden) => ({ type: "text", title: { text: name }, hidden });
+    const cards = {
+      theirs: helpers.createCardElement({
+        type: "entities",
+        entities: ["sun.sun"],
+        footer: { type: "buttons", entities: ["sun.sun"] },
+      }),
+      ours: stack({ parts: [list, { type: "divider" }, { type: "row", entity: "sun.sun" }] }),
+      gone: stack({
+        parts: [list, { type: "divider" }, { type: "row", entity: "sun.sun", hidden: true }],
+      }),
+      alone: stack({ parts: [list] }),
+      lines: stack({
+        parts: [
+          { type: "divider" },
+          text("A"),
+          { type: "divider" },
+          { type: "divider" },
+          text("B", true),
+          { type: "divider" },
+          text("C"),
+          { type: "divider" },
+        ],
+      }),
+      across: stack({
+        direction: "horizontal",
+        parts: [
+          { type: "button", entity: "sun.sun" },
+          { type: "divider" },
+          { type: "button", entity: "sun.sun" },
+        ],
+      }),
+      empty: stack({ parts: [{ type: "divider" }, text("A", true)] }),
+    };
+    for (const card of Object.values(cards)) {
+      card.hass = app.hass;
+      card.style.cssText = "display:block;margin-bottom:8px";
+      box.append(card);
+    }
+    const deep = (root, selector, found = []) => {
+      for (const element of (root.shadowRoot ?? root).querySelectorAll("*")) {
+        if (element.matches(selector)) found.push(element);
+        if (element.shadowRoot) deep(element, selector, found);
+      }
+      return found;
+    };
+    for (let wait = 0; wait < 100 && !deep(cards.theirs, "li.divider").length; wait++)
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const rect = (element) => element.getBoundingClientRect();
+    const frame = (card) => rect(deep(card, "ha-card")[0]);
+    // The line's x and width in the card, its colour, and the space above and below it.
+    const line = (card, divider, above, below) => [
+      rect(divider).left - frame(card).left,
+      rect(divider).width,
+      getComputedStyle(divider).borderBottomColor,
+      rect(divider).top - rect(above).bottom,
+      rect(below).top - rect(divider).bottom,
+    ];
+    const ourRows = deep(cards.ours, "tgs-row");
+    const parts = (card) => deep(card, "tgs-stack-part");
+    const shown = (element) => getComputedStyle(element).display !== "none";
+    const across = parts(cards.across);
+    return {
+      theirs: line(
+        cards.theirs,
+        deep(cards.theirs, "li.divider")[0],
+        deep(cards.theirs, "hui-simple-entity-row")[0],
+        deep(cards.theirs, "hui-buttons-base")[0],
+      ),
+      ours: line(cards.ours, parts(cards.ours)[1], ourRows[0], ourRows[1]),
+      gone: [frame(cards.gone).height === frame(cards.alone).height, shown(parts(cards.gone)[1])],
+      lines: parts(cards.lines).map(
+        (part) => (part.hasAttribute("divider") ? "|" : "") + (shown(part) ? "+" : "-"),
+      ),
+      across: [
+        Math.round(rect(across[0]).width) === Math.round(rect(across[2]).width),
+        getComputedStyle(across[1]).borderInlineEndWidth,
+        Math.round(rect(across[1]).height) === Math.round(rect(across[0]).height),
+      ],
+      empty: cards.empty.offsetHeight,
+    };
+  });
+  await page.close();
+  return measured;
+}
 
 const tokens = await login();
 const browser = await chromium.launch({
@@ -488,6 +762,12 @@ try {
             subs,
             pitch: rect(subButtons[1]).left - rect(subButtons[0]).right,
           },
+          // The card's own fade, then the strongest fade of its text inside it.
+          goneDisabled: [
+            Number(cs(one(cards.goneDisabled, "ha-card")).opacity),
+            Number(cs(one(cards.goneDisabled, "ha-card")).opacity) *
+              Number(cs(one(cards.goneDisabled, ".text")).opacity),
+          ],
           gone: {
             opacity: Number(cs(one(cards.gone, "ha-card")).opacity),
             icon:
@@ -614,6 +894,8 @@ try {
       { THEME, STATES, CARDS },
     );
     console.log(`${mode} mode`);
+    measured.markdown = await againstMarkdown(context);
+    measured.stacks = await stacks(context);
     for (const [what, expected, measure, same] of CHECKS(mode === "dark")) {
       let got;
       try {

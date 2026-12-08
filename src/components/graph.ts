@@ -40,14 +40,16 @@ export class TangramGraph extends LitElement {
     :host {
       display: block;
       /* Edge to edge along the card's bottom, as on Home Assistant's entities card. */
-      margin: 4px calc(-1 * var(--tangram-padding, 8px)) calc(-1 * var(--tangram-padding, 8px));
+      margin: 4px calc(-1 * var(--tgs-padding-right, var(--tangram-padding, 8px)))
+        calc(-1 * var(--tgs-padding-bottom, var(--tangram-padding, 8px)));
       overflow: hidden;
       border-radius: 0 0 var(--tangram-border-radius, var(--ha-card-border-radius, 12px))
         var(--tangram-border-radius, var(--ha-card-border-radius, 12px));
     }
     .failed {
       margin: 0;
-      padding: 4px var(--tangram-padding, 8px) var(--tangram-padding, 8px);
+      padding: 4px var(--tgs-padding-right, var(--tangram-padding, 8px))
+        var(--tgs-padding-bottom, var(--tangram-padding, 8px));
       font-size: 12px;
       color: var(--secondary-text-color);
     }

@@ -143,6 +143,17 @@ describe("templates", () => {
     });
   });
 
+  it("leaves a stack's parts, and a list's rows from an attribute, to work out their own", () => {
+    const s = setup();
+    const row = { bullet: { template: "{{ item }}" } };
+    s.compute({
+      type: "stack",
+      parts: [{ type: "list", rows: [], rows_from: { entity: "sensor.a", attribute: "x", row } }],
+    });
+    s.compute({ type: "list", rows: [], rows_from: { entity: "sensor.a", attribute: "x", row } });
+    expect([...s.subscriptions.keys()]).toEqual([]);
+  });
+
   it("stays hidden until a hidden template is known", () => {
     const s = setup();
     const raw = button({ hidden: { template: "H" } });

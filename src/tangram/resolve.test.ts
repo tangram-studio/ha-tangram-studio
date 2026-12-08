@@ -723,6 +723,7 @@ describe("parameters in templates", () => {
       entity: { $param: "sensor" },
       subtitle: { template: "{{ states(params.sensor ~ '_last') }}" },
       name: { template: "{{ states('sun.sun') }}" },
+      visibility: [{ condition: "template", value_template: "{{ params.sensor }}" }],
     },
   };
   it("gives a template that names params the tangram's parameters", () => {
@@ -734,6 +735,8 @@ describe("parameters in templates", () => {
       `{% set params = '{"sensor":"sensor.door","label":"It\\'s \\\\\\\\here"}' | from_json %}{{ states(params.sensor ~ '_last') }}`,
     );
     expect(got.name!.template).toBe("{{ states('sun.sun') }}");
+    const [visible] = (got as unknown as { visibility: { value_template: string }[] }).visibility;
+    expect(visible!.value_template).toMatch(/^\{% set params = .*\{\{ params\.sensor \}\}$/);
   });
 });
 
@@ -811,5 +814,39 @@ describe("resolving again", () => {
     expect(result.ok ? [] : result.errors).toEqual([
       expect.stringContaining("sub_buttons.0.when.0.set.slider.min"),
     ]);
+  });
+});
+
+describe("stack", () => {
+  const footer = {
+    tangram: "card_footer",
+    level: "card",
+    slots: { content: { accepts: "card" }, footer: { accepts: "row" } },
+    render: {
+      type: "stack",
+      parts: [{ $slot: "content" }, { type: "divider" }, { $slot: "footer" }],
+    },
+  };
+  it("is a footer for any content, given in slots", () => {
+    const got = config(
+      {
+        tangram: "card_footer",
+        slots: {
+          content: [{ type: "list", rows: [{ entity: "sun.sun" }] }],
+          footer: [{ entity: "input_button.clear" }],
+        },
+      },
+      tangrams(footer),
+    ) as { type: string; parts: { type: string }[] };
+    expect(got.type).toBe("stack");
+    expect(got.parts.map((part) => part.type)).toEqual(["list", "divider", "row"]);
+  });
+  it("holds stacks, but not what brings cards of its own", () => {
+    const stack = (parts: unknown[]) => resolveComponent({ type: "stack", parts }, {}).ok;
+    expect(stack([{ type: "stack", direction: "horizontal", parts: [{ type: "divider" }] }])).toBe(
+      true,
+    );
+    expect(stack([{ type: "group", cards: [] }])).toBe(false);
+    expect(stack([{ type: "popup", hash: "a", cards: [] }])).toBe(false);
   });
 });

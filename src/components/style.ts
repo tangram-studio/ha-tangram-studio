@@ -12,6 +12,17 @@ const HA_COLORS = new Set(
 export const cssColor = (color: string): string =>
   HA_COLORS.has(color) ? `var(--${color}-color)` : color;
 
+const isPadding = (key: string): boolean => key === "padding" || key.endsWith("_padding");
+
+/** Up to four lengths, as CSS `padding` takes them, as top, right, bottom and left. */
+function eachSide(padding: string): [string, string, string, string] {
+  const [top, right = top, bottom = top, left = right] = padding.split(" ") as [
+    string,
+    ...string[],
+  ];
+  return [top, right, bottom, left];
+}
+
 /** The `--tangram-*` variables for a style block. A theme can set the same ones for every card. */
 export function styleVariables(style: StyleConfig | undefined): Record<string, string> {
   const variables: Record<string, string> = {};
@@ -20,9 +31,23 @@ export function styleVariables(style: StyleConfig | undefined): Record<string, s
     variables[`--tangram-${key.replaceAll("_", "-")}`] =
       typeof value === "number"
         ? `${value}${key.endsWith("_opacity") ? "%" : key.endsWith("_weight") ? "" : "px"}`
-        : key.endsWith("_padding")
-          ? value.trim().replace(/(\d)(?=\s|$)/g, "$1px")
+        : isPadding(key)
+          ? value
+              .trim()
+              .replace(/(\d)(?=\s|$)/g, "$1px")
+              .replace(/\s+/g, " ")
           : cssColor(value);
+  }
+  // What works out a length from the padding takes one side of it, as a shorthand cannot be.
+  const padding = variables["--tangram-padding"];
+  if (padding !== undefined) {
+    const [top, right, bottom, left] = eachSide(padding);
+    Object.assign(variables, {
+      "--tgs-padding-top": top,
+      "--tgs-padding-right": right,
+      "--tgs-padding-bottom": bottom,
+      "--tgs-padding-left": left,
+    });
   }
   return variables;
 }

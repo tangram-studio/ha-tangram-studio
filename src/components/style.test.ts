@@ -23,6 +23,31 @@ it("takes a heading's padding as one number, or as lengths in CSS order", () => 
   expect(group("1 2 3 4 5")).toBe(false);
 });
 
+it("takes padding as lengths in CSS order, giving each side for what reads one", () => {
+  expect(styleVariables({ padding: "16  16 13" })).toEqual({
+    "--tangram-padding": "16px 16px 13px",
+    "--tgs-padding-top": "16px",
+    "--tgs-padding-right": "16px",
+    "--tgs-padding-bottom": "13px",
+    "--tgs-padding-left": "16px",
+  });
+  expect(styleVariables({ padding: 12 })["--tgs-padding-left"]).toBe("12px");
+  const button = (padding: unknown) =>
+    resolveComponent({ type: "button", style: { padding } }, {}).ok;
+  expect(button("16 16 13")).toBe(true);
+  expect(button("1 2 3 4 5")).toBe(false);
+});
+
+it("takes italic titles and bullets in a style block", () => {
+  expect(styleVariables({ title_style: "italic", bullet_size: 10, bullet_color: "red" })).toEqual({
+    "--tangram-title-style": "italic",
+    "--tangram-bullet-size": "10px",
+    "--tangram-bullet-color": "var(--red-color)",
+  });
+  const button = (style: unknown) => resolveComponent({ type: "button", style }, {}).ok;
+  expect(button({ subtitle_style: "oblique" })).toBe(false);
+});
+
 it("rejects unknown and out of range style options", () => {
   const button = (style: unknown) => resolveComponent({ type: "button", style }, {}).ok;
   expect(button({ border_radius: 4 })).toBe(true);

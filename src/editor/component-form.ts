@@ -1,6 +1,12 @@
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
-import { ANIMATIONS, SUB_BUTTON_LAYOUTS, type ComponentType } from "../schema/components";
+import {
+  ANIMATIONS,
+  STACK_ALIGNS,
+  STACK_DIRECTIONS,
+  SUB_BUTTON_LAYOUTS,
+  type ComponentType,
+} from "../schema/components";
 import {
   LINE_SELECTOR,
   STYLE_FORM,
@@ -248,6 +254,8 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             bool("show_value_line"),
             line("value"),
             color("value_color"),
+            text("bullet"),
+            color("bullet_color"),
             bool("show_icon"),
             bool("wrap"),
             bool("disabled"),
@@ -269,6 +277,8 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             bool("disabled"),
             yaml("rows_from"),
             { name: "visible_rows", selector: { number: { min: 1, mode: "box" } } },
+            text("bullet"),
+            color("bullet_color"),
             yaml("graph"),
           ],
         },
@@ -386,7 +396,24 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         },
         conditions(),
       ];
+    case "stack":
+      return [
+        {
+          title: "Stack",
+          fields: [
+            { name: "direction", selector: choice([...STACK_DIRECTIONS]) },
+            {
+              name: "gap",
+              selector: { number: { min: 0, max: 48, mode: "box", unit_of_measurement: "px" } },
+            },
+            { name: "align", selector: choice([...STACK_ALIGNS]) },
+          ],
+        },
+        conditions(),
+        { title: "Design", block: "style", fields: flat(STYLE_FORM) },
+      ];
     case "section":
+    case "divider":
       return [conditions()];
     default:
       return [];

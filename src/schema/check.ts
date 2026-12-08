@@ -30,6 +30,7 @@ export const CHILDREN: Record<string, ComponentType | undefined> = {
   badges: "badge",
   end_badges: "badge",
   cards: undefined,
+  parts: undefined,
 };
 /** Options that never hold a template in place of a value. */
 export const isStatic = (key: string): boolean =>
@@ -40,6 +41,12 @@ export const isStatic = (key: string): boolean =>
   key === "when" ||
   key === "visibility" ||
   key === "grid_options";
+
+/**
+ * Options whose templates the component leaves to the parts it makes from them: a list's
+ * `rows_from` row, whose templates each row computes with its own line as `item`.
+ */
+export const passedOn = (key: string): boolean => key === "rows_from";
 
 /** Where a card stands is its wrapper's: Home Assistant's card inside does not read them. */
 const PLACING = ["grid_options", "visibility"] as const;

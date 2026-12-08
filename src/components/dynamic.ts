@@ -9,6 +9,7 @@ import {
   isTemplate,
   normalize,
   overlay,
+  passedOn,
   type Node,
 } from "../schema/check";
 import type { When } from "../schema/components";
@@ -34,7 +35,8 @@ function templatesIn(config: Node): string[] {
     else if (Array.isArray(value)) value.forEach(visit);
     else if (isNode(value)) Object.values(value).forEach(visit);
   };
-  for (const [key, value] of Object.entries(config)) if (!isStatic(key)) visit(value);
+  for (const [key, value] of Object.entries(config))
+    if (!isStatic(key) && !passedOn(key)) visit(value);
   return found;
 }
 
@@ -157,7 +159,7 @@ export class Dynamics implements ReactiveController {
     };
     const filled: Node = {};
     for (const [key, value] of Object.entries(config)) {
-      const now = isStatic(key) ? value : fill(value, [key]);
+      const now = isStatic(key) || passedOn(key) ? value : fill(value, [key]);
       if (now !== undefined) filled[key] = now;
     }
 

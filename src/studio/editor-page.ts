@@ -118,6 +118,8 @@ const ICONS: Record<string, string | undefined> = {
   section: "mdi:view-grid-outline",
   ha_card: "mdi:home-assistant",
   heading: "mdi:format-header-pound",
+  stack: "mdi:card-outline",
+  divider: "mdi:minus",
   slider: "mdi:tune-variant",
   stepper: "mdi:plus-minus-variant",
   badge: "mdi:label-outline",
@@ -152,6 +154,7 @@ const CARD_KINDS = [
   "ha_card",
   "picture",
   "group",
+  "stack",
   "popup",
   "footer",
 ];

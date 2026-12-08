@@ -14,7 +14,7 @@ const entity = (id: string, state: string, attributes = {}) => ({
 const hass = {
   states: {
     "switch.lock": entity("switch.lock", "on"),
-    "sensor.t": entity("sensor.t", "21.5", { level: 80 }),
+    "sensor.t": entity("sensor.t", "21.5", { level: 80, none: [], two: ["a", "b"] }),
     "sensor.limit": entity("sensor.limit", "20"),
     "sensor.gone": entity("sensor.gone", "unavailable"),
     "sensor.blank": entity("sensor.blank", ""),
@@ -38,6 +38,10 @@ describe("conditions", () => {
     [{ condition: "state", entity: "sensor.gone", state: "unavailable" }, true],
     [{ condition: "state", entity: "sensor.no", state: "unavailable" }, true],
     [{ condition: "state", entity: "sensor.t", attribute: "level", state: "80" }, true],
+    // A list reads as its items joined by commas; an empty one as nothing, as documented.
+    [{ condition: "state", entity: "sensor.t", attribute: "none", state: "" }, true],
+    [{ condition: "state", entity: "sensor.t", attribute: "two", state: "" }, false],
+    [{ condition: "state", entity: "sensor.t", attribute: "two", state: "a,b" }, true],
     [{ condition: "numeric_state", entity: "sensor.t", above: 21 }, true],
     [{ condition: "numeric_state", entity: "sensor.t", above: 21.5 }, false],
     [{ condition: "numeric_state", entity: "sensor.t", above: "sensor.limit" }, true],

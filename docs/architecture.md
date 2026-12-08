@@ -492,6 +492,17 @@ release (`zip_release` in `hacs.json`, supported for integrations), so built fil
 CI runs lint, type check, tests, build, hassfest and the HACS action on every push.
 *The HACS action can only pass once the repository is public.*
 
+**Versioning** (Ido, 2026-12-08): [semantic versioning](https://semver.org/), shifted one place
+while pre-release.
+
+- **Before 1.0.0: `0.MAJOR.MINOR`.** A breaking change (an option renamed or removed, a config that
+  worked and no longer does, a look that changes on its own) raises the middle number: 0.1.8 to
+  0.2.0. Anything else, a new feature or a fix, raises the last: 0.1.7 to 0.1.8. Breaking changes are
+  expected and get no compatibility shims; the release notes say what to change.
+- **From 1.0.0: `MAJOR.MINOR.PATCH`.** Breaking changes raise MAJOR, new features MINOR, fixes
+  PATCH.
+- **Each release** is proposed with the version its changes call for, and why, for Ido's approval.
+
 ## 9. Deferred
 
 - **Overrides (R18):** decided 2026-11-24 for options: through parameters, at every level (4.3).

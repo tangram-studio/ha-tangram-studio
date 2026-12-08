@@ -291,6 +291,7 @@ export class TangramButton extends Part<ButtonConfig> {
       .title {
         font-size: var(--tangram-title-size, 14px);
         font-weight: var(--tangram-title-weight, 500);
+        font-style: var(--tangram-title-style, normal);
         color: var(--tangram-title-color, inherit);
       }
       .title[role="heading"] {
@@ -300,6 +301,7 @@ export class TangramButton extends Part<ButtonConfig> {
       .subtitle {
         font-size: var(--tangram-subtitle-size, 12px);
         font-weight: var(--tangram-subtitle-weight, normal);
+        font-style: var(--tangram-subtitle-style, normal);
         color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
       /* Round, as Bubble Card's play and pause, with its 20px icon. */
@@ -321,7 +323,8 @@ export class TangramButton extends Part<ButtonConfig> {
         display: flex;
         align-items: center;
         gap: var(--tangram-sub-button-gap, 8px);
-        padding: 0 var(--tangram-padding, 8px);
+        padding: 0 var(--tgs-padding-right, var(--tangram-padding, 8px)) 0
+          var(--tgs-padding-left, var(--tangram-padding, 8px));
         background: var(
           --tangram-background,
           var(--ha-card-background, var(--card-background-color))

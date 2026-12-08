@@ -44,4 +44,24 @@ describe("rowsFrom", () => {
     ).toEqual([]);
     expect(rowsFrom(hass({}), { entity: "sensor.gone", attribute: "recent" })).toEqual([]);
   });
+  it("gives each row's templates its own item and index", () => {
+    const [first, second] = rowsFrom(hass({ recent: ["Alarm 'x'", { what: "Armed" }] }), {
+      entity: "sensor.events",
+      attribute: "recent",
+      row: {
+        type: "row",
+        bullet: { template: "{{ item }}" } as never,
+        visibility: [{ condition: "template", value_template: "{{ index }}" }] as never,
+      },
+    });
+    expect(first?.bullet).toEqual({
+      template: `{% set item = '"Alarm \\'x\\'"' | from_json %}{% set index = '0' | from_json %}{{ item }}`,
+    });
+    expect(
+      (second as unknown as { visibility: { value_template: string }[] }).visibility[0],
+    ).toEqual({
+      condition: "template",
+      value_template: `{% set item = '{"what":"Armed"}' | from_json %}{% set index = '1' | from_json %}{{ index }}`,
+    });
+  });
 });

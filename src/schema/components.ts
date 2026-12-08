@@ -23,7 +23,12 @@ const actions = {
 
 export const TIME_FORMATS = ["relative", "time", "date", "datetime", "time_or_date"] as const;
 const timeFormat = z.enum(TIME_FORMATS).optional();
-const affixes = { prefix: z.string().optional(), suffix: z.string().optional() };
+const affixes = {
+  prefix: z.string().optional(),
+  suffix: z.string().optional(),
+  /** Drawn in italics. */
+  italic: z.boolean().optional(),
+};
 // Another entity, or `true` for the component's own.
 const whose = z.union([entityId, z.literal(true)]);
 
@@ -35,7 +40,7 @@ export const textItemSchema = z.union([
     format: timeFormat,
     ...affixes,
   }),
-  z.strictObject({ text: z.string() }),
+  z.strictObject({ text: z.string(), italic: z.boolean().optional() }),
   z.strictObject({ template: z.string() }),
   z.strictObject({ state: whose, format: timeFormat, ...affixes }),
   z.strictObject({ name: whose, ...affixes }),
@@ -379,6 +384,11 @@ const nestedSubButton = subButtonObject
   .superRefine(checkSliderHost);
 
 const pixels = z.number().min(0);
+/** One number for every side, or up to four lengths in px, as CSS `padding` takes them. */
+const sides = z.union([
+  pixels,
+  z.string().regex(/^\s*\d+(\.\d+)?(px)?(\s+\d+(\.\d+)?(px)?){0,3}\s*$/),
+]);
 
 // Design options that need no CSS. Each one sets the --tangram-* variable of the same name.
 export const styleSchema = z.strictObject({
@@ -386,7 +396,7 @@ export const styleSchema = z.strictObject({
   border_width: pixels.optional(),
   border_color: z.string().optional(),
   background: z.string().optional(),
-  padding: pixels.optional(),
+  padding: sides.optional(),
   icon_size: pixels.optional(),
   icon_radius: pixels.optional(),
   title_size: pixels.optional(),
@@ -405,16 +415,18 @@ export const styleSchema = z.strictObject({
   list_title_size: pixels.optional(),
   list_title_weight: z.number().int().min(100).max(900).optional(),
   subtitle_weight: z.number().int().min(100).max(900).optional(),
+  title_style: z.enum(["normal", "italic"]).optional(),
+  subtitle_style: z.enum(["normal", "italic"]).optional(),
   heading_size: pixels.optional(),
   heading_weight: z.number().int().min(100).max(900).optional(),
   /** A group's heading: one number for every side, or up to four lengths in px, as CSS takes them. */
-  heading_padding: z
-    .union([pixels, z.string().regex(/^\s*\d+(\.\d+)?(px)?(\s+\d+(\.\d+)?(px)?){0,3}\s*$/)])
-    .optional(),
+  heading_padding: sides.optional(),
   row_height: pixels.optional(),
   row_gap: pixels.optional(),
   row_line_height: pixels.optional(),
   row_secondary_size: pixels.optional(),
+  bullet_size: pixels.optional(),
+  bullet_color: z.string().optional(),
   sub_button_background: z.string().optional(),
   sub_button_text_size: pixels.optional(),
 });
@@ -500,6 +512,9 @@ const rowObject = z.strictObject({
   secondary: textLineSchema.optional(),
   value: z.union([textLineSchema, z.literal(false)]).optional(),
   value_color: z.string().optional(),
+  /** Before the row, as a list item's: `true` for a disc, a character such as `–`, or an icon. */
+  bullet: z.union([z.boolean(), z.string().min(1)]).optional(),
+  bullet_color: z.string().optional(),
   /** `false`: an `input_text`, `text`, or box-mode number shows its value, not a box to type in. */
   input: z.boolean().optional(),
   /** Asks before the Press button presses: `true`, or `{ text }`, as an action's `confirmation`. */
@@ -539,6 +554,9 @@ export const listSchema = z.strictObject({
   color: z.string().optional(),
   rows: z.array(nestedRow),
   rows_from: rowsFromSchema.optional(),
+  /** Every row's bullet and its colour, unless the row gives its own. */
+  bullet: z.union([z.boolean(), z.string().min(1)]).optional(),
+  bullet_color: z.string().optional(),
   /** Rows shown before the rest scroll. */
   visible_rows: z.number().int().positive().optional(),
   graph: graphOptionsSchema.optional(),
@@ -678,7 +696,8 @@ export type GroupCardConfig =
   | BadgesConfig
   | HeadingConfig
   | HaCardConfig
-  | GroupConfig;
+  | GroupConfig
+  | StackConfig;
 export interface GroupConfig extends z.infer<typeof groupBase> {
   cards: GroupCardConfig[];
 }
@@ -696,8 +715,58 @@ export const groupSchema = groupBase.extend({
         haCardSchema,
         pictureSchema,
         groupSchema,
+        stackSchema,
       ]) as z.ZodType<GroupCardConfig>,
     );
+  },
+});
+
+/** A line between the parts of a stack, drawn only where a part shows on each side of it. */
+export const dividerSchema = z.strictObject({ type: z.literal("divider"), ...common });
+
+export const STACK_DIRECTIONS = ["vertical", "horizontal"] as const;
+export const STACK_ALIGNS = ["stretch", "start", "center", "end"] as const;
+
+const stackBase = z.strictObject({
+  type: z.literal("stack"),
+  ...placed,
+  /** One under another (the default), or side by side. */
+  direction: z.enum(STACK_DIRECTIONS).optional(),
+  /** Space between the parts, in px. */
+  gap: pixels.optional(),
+  /** Where the parts stand across the stack: stretched (the default), at the start, centre or end. */
+  align: z.enum(STACK_ALIGNS).optional(),
+  style: styleSchema.optional(),
+});
+
+/** What a stack holds, other than another stack. */
+const stackPart = z.discriminatedUnion("type", [
+  iconSchema,
+  textSchema,
+  sliderSchema,
+  subButtonSchema,
+  buttonSchema,
+  stepperSchema,
+  rowSchema,
+  listSchema,
+  badgeSchema,
+  badgesSchema,
+  headingSchema,
+  pictureSchema,
+  dividerSchema,
+]);
+export type StackPartConfig = z.infer<typeof stackPart> | StackConfig;
+export interface StackConfig extends z.infer<typeof stackBase> {
+  parts: StackPartConfig[];
+}
+
+/**
+ * Parts drawn one after another in one card, under one frame: a list with a row under a divider,
+ * two buttons side by side. A part that is a card on its own is drawn here without its frame.
+ */
+export const stackSchema = stackBase.extend({
+  get parts(): z.ZodArray<z.ZodType<StackPartConfig>> {
+    return z.array(z.union([stackPart, stackSchema]) as z.ZodType<StackPartConfig>);
   },
 });
 
@@ -711,6 +780,7 @@ const popupCard = z.discriminatedUnion("type", [
   haCardSchema,
   pictureSchema,
   groupSchema,
+  stackSchema,
 ]);
 
 /**
@@ -768,6 +838,7 @@ const sectionCard = z.discriminatedUnion("type", [
   haCardSchema,
   pictureSchema,
   groupSchema,
+  stackSchema,
   popupSchema,
   footerSchema,
 ]);
@@ -793,6 +864,8 @@ export const componentSchema = z.discriminatedUnion("type", [
   haCardSchema,
   pictureSchema,
   groupSchema,
+  stackSchema,
+  dividerSchema,
   popupSchema,
   footerSchema,
   sectionSchema,
@@ -828,6 +901,7 @@ export type HaCardConfig = z.infer<typeof haCardSchema>;
 export type HeadingConfig = z.infer<typeof headingSchema>;
 export type SectionConfig = z.infer<typeof sectionSchema>;
 export type PopupConfig = z.infer<typeof popupSchema>;
+export type DividerConfig = z.infer<typeof dividerSchema>;
 /** A plain gradient for a new picture, until it is given an address or an entity. */
 export const SAMPLE_PICTURE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23234'/%3E%3Cstop offset='1' stop-color='%23b68'/%3E%3C/linearGradient%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E";
@@ -850,6 +924,7 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   stepper: "primitive",
   row: "primitive",
   badge: "primitive",
+  divider: "primitive",
   button: "card",
   list: "card",
   badges: "card",
@@ -857,6 +932,7 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   ha_card: "card",
   picture: "card",
   group: "card",
+  stack: "card",
   popup: "card",
   footer: "card",
   section: "section",
@@ -877,6 +953,8 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   ha_card: haCardSchema,
   picture: pictureSchema,
   group: groupSchema,
+  stack: stackSchema,
+  divider: dividerSchema,
   popup: popupSchema,
   footer: footerSchema,
   section: sectionSchema,

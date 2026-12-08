@@ -24,7 +24,20 @@ async function editor(tag: string): Promise<HTMLElement> {
 const turns: (() => void)[] = [];
 let drawing = false;
 
+/**
+ * About a phone's screenful draws at once, in the frame the view is made in: waiting a turn, the
+ * first paint of a new view had no cards in it at all, where Bubble Card's has its first ones.
+ */
+const AT_ONCE = 8;
+let atOnce = AT_ONCE;
+
 function takeTurn(draw: () => void): void {
+  if (!drawing && atOnce > 0) {
+    if (atOnce === AT_ONCE) requestAnimationFrame(() => (atOnce = AT_ONCE));
+    atOnce--;
+    draw();
+    return;
+  }
   turns.push(draw);
   if (!drawing) void drawInTurn();
 }
@@ -427,6 +440,32 @@ class TangramGroupCard extends TangramCardBase {
   }
 }
 
+/** `custom:tangram-stack`: parts in one card, used directly. */
+class TangramStackCard extends TangramCardBase {
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-stack-editor");
+  }
+
+  static getStubConfig(): CardConfig {
+    return {
+      parts: [
+        { type: "list", title: { text: "Stack" }, rows: [{ entity: "sun.sun" }] },
+        { type: "divider" },
+        { type: "row", icon: "mdi:gesture-tap", title: { text: "Footer" }, value: false },
+      ],
+    };
+  }
+
+  override setConfig(config: CardConfig): void {
+    if (!Array.isArray(config.parts)) throw new Error("Set parts to a list");
+    super.setConfig(config);
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    return resolveComponent({ ...tidy(config), type: "stack" }, tangrams);
+  }
+}
+
 /** `custom:tangram-heading`: a heading over cards, used directly. */
 class TangramHeadingCard extends TangramCardBase {
   static getConfigElement(): Promise<HTMLElement> {
@@ -544,6 +583,7 @@ customElements.define("tangram-list", TangramListCard);
 customElements.define("tangram-badge", TangramBadgeCard);
 customElements.define("tangram-badges", TangramBadgesCard);
 customElements.define("tangram-group", TangramGroupCard);
+customElements.define("tangram-stack", TangramStackCard);
 customElements.define("tangram-heading", TangramHeadingCard);
 customElements.define("tangram-picture", TangramPictureCard);
 customElements.define("tangram-popup", TangramPopupCard);
@@ -568,6 +608,11 @@ window.customCards.push(
   { type: "tangram-badges", name: "Tangram badges", description: "A row of small badges." },
   { type: "tangram-group", name: "Tangram group", description: "Cards under a title." },
   { type: "tangram-heading", name: "Tangram heading", description: "A title over cards." },
+  {
+    type: "tangram-stack",
+    name: "Tangram stack",
+    description: "Parts in one card, such as a list with a footer under a line.",
+  },
   {
     type: "tangram-picture",
     name: "Tangram picture",
