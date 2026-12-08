@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { availability, isActive, stateColor } from "../ha/types";
+import { availability, isActive, stateColor, type HassEntity } from "../ha/types";
 import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
 import { actionWords, describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
@@ -103,6 +104,32 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       .tint {
         opacity: var(--tangram-tint-opacity, 30%);
+      }
+      /* Bubble Card's cover background: blurred by 50px at 50%, clipped to the card's corners. */
+      .artworks {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .artwork {
+        position: absolute;
+        inset: 0;
+        background-size: cover;
+        background-position: center;
+        filter: blur(var(--tangram-artwork-blur, 50px));
+        opacity: 0;
+        transition: opacity 2s ease;
+      }
+      .artwork.now {
+        opacity: var(--tangram-artwork-opacity, 50%);
+        animation: tgs-artwork-in 2s ease;
+      }
+      @keyframes tgs-artwork-in {
+        from {
+          opacity: 0;
+        }
       }
       .tinted .icon {
         /* Left unset, the icon keeps its own colour (an unset variable falls back). */
@@ -385,6 +412,9 @@ export class TangramButton extends Part<ButtonConfig> {
   declare sliderValue: string;
   /** The command panel open over the card, if any: a media player's volume. */
   declare panel: string | undefined;
+  /** The artwork shown, and the one fading out under it. */
+  private artworkNow: string | undefined;
+  private artworkBefore: string | undefined;
 
   constructor() {
     super();
@@ -467,6 +497,7 @@ export class TangramButton extends Part<ButtonConfig> {
       ?inert=${disabled}
       aria-disabled=${disabled ? "true" : nothing}
     >
+      ${this.artwork(stateObj)}
       ${
         tinted
           ? html`<div
@@ -573,12 +604,47 @@ export class TangramButton extends Part<ButtonConfig> {
     </div>`;
   }
 
+  /**
+   * `artwork_background`: the entity's picture, blurred behind the card, as Bubble Card's media
+   * player draws its cover. A new picture fades in over the old one.
+   */
+  private artwork(stateObj: HassEntity | undefined) {
+    if (!this.now?.artwork_background) return nothing;
+    const source = stateObj?.attributes.entity_picture;
+    const url = typeof source === "string" && source ? source : undefined;
+    if (url !== this.artworkNow) {
+      this.artworkBefore = this.artworkNow;
+      this.artworkNow = url;
+    }
+    const layer = (address: string | undefined, now: boolean) =>
+      address
+        ? html`<div
+            class="artwork ${now ? "now" : ""}"
+            style=${styleMap({ backgroundImage: `url(${JSON.stringify(address)})` })}
+          ></div>`
+        : nothing;
+    return html`<div class="artworks">
+      ${repeat(
+        [this.artworkBefore, this.artworkNow].filter(Boolean) as string[],
+        (address) => address,
+        (address) => layer(address, address === this.artworkNow),
+      )}
+    </div>`;
+  }
+
   /** The volume slider, while the player has a volume to set. */
   private volumeSlider() {
     const entity = this.now?.entity;
     const stateObj = entity ? this.hass?.states[entity] : undefined;
     if (!stateObj || stateObj.state === "off" || stateObj.state === "unavailable") return undefined;
-    const slider = sliderFor({ entity, slider: { activation: "tap" } });
+    // The button's own volume slider's limits, as Bubble Card's min_volume and max_volume limit
+    // both its slider and its panel.
+    const own = this.now?.slider;
+    const limits =
+      own && (own.control ?? "volume") === "volume"
+        ? { min: own.min, max: own.max, step: own.step }
+        : {};
+    const slider = sliderFor({ entity, slider: { ...limits, activation: "tap" } });
     return slider && canSlide(this.hass, slider) ? slider : undefined;
   }
 

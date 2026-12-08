@@ -113,3 +113,6 @@ in the Studio.
 
 The [Studio](/ha-tangram-studio/studio/) page goes through the editor step by step, with pictures;
 how tangrams, parameters and slots work is in [Tangrams](/ha-tangram-studio/components/tangrams/).
+
+Before building a whole dashboard, read [Designing a dashboard](/ha-tangram-studio/designing/): say
+each look once in a theme, each card shape once in a tangram, and each difference as a parameter.

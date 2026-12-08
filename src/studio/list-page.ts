@@ -9,6 +9,7 @@ import { sampleInstance } from "./draft";
 import "./preview";
 import { ui } from "./ui";
 import { GROUPS, groupOf, type Group } from "./levels";
+import type { Advice } from "./reuse";
 import { usagesOf, type Root } from "./usage";
 
 /** Every tangram there is, drawn. */
@@ -17,6 +18,7 @@ class ListPage extends LitElement {
     hass: { attribute: false },
     snapshot: { attribute: false },
     roots: { attribute: false },
+    advice: { attribute: false },
     search: { state: true },
     only: { state: true },
     problem: { state: true },
@@ -24,6 +26,8 @@ class ListPage extends LitElement {
   declare hass: Hass;
   declare snapshot: Snapshot;
   declare roots: Root[] | undefined;
+  /** What repeats on the dashboards and among the tangrams; undefined until they are read. */
+  declare advice: Advice[] | undefined;
   declare search: string;
   /** The one group shown, or all of them. */
   declare only: Group | "";
@@ -130,6 +134,24 @@ class ListPage extends LitElement {
     this.only = remembered();
   }
 
+  /** Settings and cards repeated where a theme, a tangram or a parameter would say it once. */
+  private repeats() {
+    const advice = this.advice ?? [];
+    if (!advice.length) return nothing;
+    return html`<details class="note warning repeats">
+      <summary>
+        ${advice.length === 1 ? "1 thing repeats" : `${advice.length} things repeat`}: say each
+        once, in a theme, a tangram or a parameter
+      </summary>
+      <ul>
+        ${advice.map(
+          ({ message, places }) =>
+            html`<li>${message} <span class="dim">${places.join(" · ")}</span></li>`,
+        )}
+      </ul>
+    </details>`;
+  }
+
   override render() {
     const { tangrams, errors, shadowed = {} } = this.snapshot;
     const wanted = this.search.trim().toLowerCase();
@@ -202,6 +224,7 @@ class ListPage extends LitElement {
           : nothing
       }
       ${this.problem ? html`<div class="note error" role="alert">${this.problem}</div>` : nothing}
+      ${this.repeats()}
       ${
         shown.length
           ? shown.map(

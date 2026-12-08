@@ -96,6 +96,8 @@ the global tangram theme.
 | `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px | |
 | `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30% | yes |
 | `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's | yes |
+| `--tangram-artwork-blur` | How far `artwork_background` blurs the picture, as Bubble Card's cover background | 50px | |
+| `--tangram-artwork-opacity` | How strong that picture is | 50% | |
 | `--tangram-accent-color` | The theme's accent, for a colour of your own to refer to (`var(--tangram-accent-color)`); a media player's power icon uses it | `--accent-color` | |
 | `--tangram-active-color` | One colour for every entity that is on, as Bubble Card's accent, in place of Home Assistant's colour for its state. Not a light, which shows its own colour, nor climate, which shows what it is doing | Home Assistant's colour for the state | |
 | `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) | |

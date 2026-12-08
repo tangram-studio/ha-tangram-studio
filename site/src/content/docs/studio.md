@@ -33,6 +33,11 @@ The **Standard** group holds the tangrams that ship with Tangram Studio (`std_li
 they are, or open one and **Duplicate** it to make your own. Pressing a tangram opens it in the
 editor.
 
+When something on your dashboards repeats, a note above the list says what and where: the same
+look on three or more components, three or more cards that differ only in their entity, name or
+icon, or two tangrams of your own that differ in one value. Each belongs in a theme, a tangram or a
+parameter instead; see [Designing a dashboard](/ha-tangram-studio/designing/).
+
 ## Making a new tangram
 
 ![The New tangram page: a name, then what to start from, grouped as sections, cards and parts, each drawn as it would look](/ha-tangram-studio/studio/new.png)

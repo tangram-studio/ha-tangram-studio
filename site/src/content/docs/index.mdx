@@ -13,27 +13,31 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid } from "@astrojs/starlight/components";
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
 
 :::caution[Early development]
 Tangram Studio is not released yet. These pages describe what the repository holds today.
 :::
 
 <CardGrid>
-  <Card title="Components" icon="puzzle">
-    Buttons, sub-buttons, rows, lists, badges, sliders, steppers, pop-ups and a footer, each a card
-    or a part of one, with an editor in Home Assistant's dashboard editor.
-  </Card>
-  <Card title="Tangrams" icon="document">
-    A tangram is a blueprint made of components, with parameters and slots. Every place that uses it
-    follows when it changes.
-  </Card>
-  <Card title="The Studio" icon="pencil">
-    A panel in Home Assistant to build tangrams: a structure tree, an inspector, a live preview at
-    three widths, made-up states, variants, and dragging parts into place.
-  </Card>
-  <Card title="Themes" icon="setting">
-    Colours, sizes and fonts come from Home Assistant's theme, and every one can be set with a
-    `--tangram-*` variable.
-  </Card>
+  <LinkCard
+    title="Tangrams"
+    href="/ha-tangram-studio/components/tangrams/"
+    description="A tangram is a blueprint made of components, with parameters and slots. Every place that uses it follows when it changes."
+  />
+  <LinkCard
+    title="The Studio"
+    href="/ha-tangram-studio/studio/"
+    description="A panel in Home Assistant to build tangrams: a structure tree, an inspector, a live preview at three widths, made-up states, variants, and dragging parts into place."
+  />
+  <LinkCard
+    title="Components"
+    href="/ha-tangram-studio/components/"
+    description="Buttons, sub-buttons, rows, lists, badges, sliders, steppers, pop-ups and a footer, each a card or a part of one, with an editor in Home Assistant's dashboard editor."
+  />
+  <LinkCard
+    title="Themes"
+    href="/ha-tangram-studio/theming/"
+    description="Colours, sizes and fonts come from Home Assistant's theme, and every one can be set with a <code>--tangram-*</code> variable."
+  />
 </CardGrid>

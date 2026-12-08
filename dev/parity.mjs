@@ -56,6 +56,8 @@ const STATES = {
       volume_level: 0.4,
       is_volume_muted: false,
       media_title: "Film",
+      entity_picture:
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Crect width='2' height='2' fill='%23c33'/%3E%3C/svg%3E",
     },
   },
   "cover.parity": {
@@ -97,6 +99,9 @@ const CARDS = {
   media: {
     entity: "media_player.parity",
     commands: { buttons: ["power", "previous", "next", "volume", "play_pause"] },
+    // Bubble Card's min_volume and max_volume, and its cover_background.
+    slider: { activation: "swipe", min: 10, max: 80 },
+    artwork_background: true,
   },
   cover: {
     entity: "cover.parity",
@@ -219,8 +224,20 @@ const CHECKS = (dark) => [
   [
     "media volume panel: mute and close",
     [42, 42],
-    (m) => m.media.panel?.slice(2),
+    (m) => m.media.panel?.slice(2, 4),
     (a, b) => !!a && a.every((x, i) => near(x, b[i])),
+  ],
+  [
+    "media volume panel: min_volume and max_volume",
+    [10, 80],
+    (m) => m.media.panel?.slice(4),
+    (a, b) => !!a && a.every((x, i) => x === b[i]),
+  ],
+  [
+    "media cover background: blur, opacity, clipped",
+    ["blur(50px)", 0.5, "hidden"],
+    (m) => m.media.artwork,
+    (a, b) => !!a && a[0] === b[0] && near(a[1], b[1], 0.01) && a[2] === b[2],
   ],
   ["list: one-line row", 40, (m) => m.list.rows[0], near],
   ["list: two-line row (template-entity-row's lines)", 44.78, (m) => m.list.rows[1], near],
@@ -346,8 +363,17 @@ try {
               parseFloat(cs(track).borderTopLeftRadius),
               rect(one(cards.media, ".panel tgs-sub-button")).width,
               rect(one(cards.media, ".panel .close")).width,
+              ...["aria-valuemin", "aria-valuemax"].map((name) =>
+                Number(
+                  deep(one(cards.media, ".panel tgs-slider"), "[role=slider]")[0]?.getAttribute(
+                    name,
+                  ),
+                ),
+              ),
             ]
           : undefined;
+        const artwork = one(cards.media, ".artwork.now");
+        artwork?.getAnimations().forEach((animation) => animation.finish());
         const rows = deep(cards.list, "tgs-row").map((row) => rect(row));
         const titledRows = deep(cards.titled, "tgs-row");
         const titledBox = rect(cards.titled);
@@ -419,6 +445,13 @@ try {
                 rgb(cs(iconIn(sub)).color).every((c, i) => Math.abs(c - text[i]) <= 1),
               ),
             panel,
+            artwork: artwork
+              ? [
+                  cs(artwork).filter,
+                  Number(cs(artwork).opacity),
+                  cs(artwork.parentElement).overflow,
+                ]
+              : undefined,
           },
           titled: {
             // From inside the card's border: Home Assistant's 66 includes its 1px one.

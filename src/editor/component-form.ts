@@ -339,6 +339,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             text("aspect_ratio"),
             yaml("state_filter"),
             { name: "state_filter_entity", selector: { entity: {} } },
+            { name: "more_info_entity", selector: { entity: {} } },
             bool("progress"),
             yaml("button"),
           ],

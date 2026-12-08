@@ -23,6 +23,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "content-gap",
       "tint-opacity",
       "tint-color",
+      "artwork-blur",
+      "artwork-opacity",
       "accent-color",
       "active-color",
       "error-text-color",

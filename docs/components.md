@@ -202,7 +202,7 @@ after the sub-buttons, or `bottom`, a line of its own.
 `open`, `stop`, `close` (covers also `open_tilt`, `stop_tilt`, `close_tilt`); lock `lock`, `unlock`,
 `open`; vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`; fan `oscillate`,
 `direction`; media player `previous`, `play_pause` (pause while playing), `next`, `stop`, `mute`,
-`power`, `volume` (opens a panel over the card with mute, a slider and close, as on Bubble Card). Only those the entity supports are shown; those that would do nothing are greyed out.
+`power`, `volume` (opens a panel over the card with mute, a slider and close, as on Bubble Card; its slider takes the `min`, `max` and `step` of the button's own `slider`, as Bubble Card's `min_volume` and `max_volume` limit both). Only those the entity supports are shown; those that would do nothing are greyed out.
 As on Bubble Card, a media player that is off shows only `power`, an unavailable one shows none,
 `play_pause` is drawn round and filled, and the others have no background and their icon in the
 text colour, `power` in Home Assistant's accent colour while the player is not off (see
@@ -224,6 +224,7 @@ card.
 | `heading` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-heading-size` and `--tangram-heading-weight` |
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
 | `tint` | Colour the whole body while the entity is on |
+| `artwork_background` | `true`: the entity's picture, such as a media player's artwork, blurred behind the card, as Bubble Card's `cover_background`. A new picture fades in over the old one (`--tangram-artwork-blur`, `--tangram-artwork-opacity`) |
 | `slider`, `menu`, `stepper`, `commands` | A slider, menu, stepper or command buttons, each a block of options: see [Sliders, menus, steppers and commands](#sliders-menus-steppers-and-commands) |
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
 | `sub_buttons`, `bottom_sub_buttons`, `sub_button_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
@@ -466,7 +467,8 @@ elements:                     # placed over it, as on picture-elements
 | `button` | A [button](#button) along the bottom, over a gradient, with white text: a title, sub-buttons, `commands`, a slider. `type` can be left out |
 | `progress` | `true`: a media player's progress through what it plays, along the bottom edge |
 | `elements` | Icons, texts, badges and sub-buttons, each with `position: { top, left }`, numbers in percent (as picture-elements) or any CSS length; left out, the middle |
-| `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set. A more-info action may name another `entity`, such as a camera's full-quality stream where the picture shows a lighter one: `tap_action: { action: more-info, entity: camera.front_door_hd }` |
+| `more_info_entity` | The entity a press opens in more-info, if not the picture's own: a camera's full-quality stream where the picture shows a lighter one, `more_info_entity: camera.front_door_hd`. It applies to every more-info action that names no `entity` of its own (Home Assistant's `camera_image` is something else: the camera shown for an entity that is not one) |
+| `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set. A more-info action may also name its own `entity` |
 | `style` | As for a button |
 
 `std_media_artwork` is a media player made of it: its artwork, what it plays, previous, next and

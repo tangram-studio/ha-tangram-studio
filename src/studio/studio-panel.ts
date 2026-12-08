@@ -12,7 +12,8 @@ import "./new-page";
 import "./compat-page";
 import "./themes-page";
 import { ui } from "./ui";
-import { rootsOf, type Root } from "./usage";
+import { reuseAdvice } from "./reuse";
+import { rootsOf, type Dashboard, type Root } from "./usage";
 
 export interface StudioProps {
   hass?: Hass;
@@ -29,6 +30,7 @@ class TangramStudioApp extends LitElement {
     ready: { state: true },
     snapshot: { state: true },
     roots: { state: true },
+    dashboards: { state: true },
   };
   declare hass: Hass | undefined;
   declare narrow: boolean | undefined;
@@ -37,6 +39,8 @@ class TangramStudioApp extends LitElement {
   declare snapshot: Snapshot | undefined;
   /** Where tangrams are used; undefined until the dashboards are read. */
   declare roots: Root[] | undefined;
+  /** The dashboards, as last read; undefined until then. */
+  declare dashboards: Dashboard[] | undefined;
   private unsubscribe: (() => void) | undefined;
 
   static override styles = [
@@ -132,7 +136,8 @@ class TangramStudioApp extends LitElement {
     if (this.reading || !this.hass) return;
     this.reading = true;
     try {
-      this.roots = rootsOf(await loadDashboards(this.hass));
+      this.dashboards = await loadDashboards(this.hass);
+      this.roots = rootsOf(this.dashboards);
     } catch {
       this.roots ??= [];
     } finally {
@@ -189,6 +194,7 @@ class TangramStudioApp extends LitElement {
         .hass=${hass}
         .snapshot=${snapshot}
         .roots=${this.roots}
+        .advice=${this.dashboards && reuseAdvice(this.dashboards, snapshot.tangrams)}
       ></tgs-list-page>`;
     }
     if (page === "_new") {

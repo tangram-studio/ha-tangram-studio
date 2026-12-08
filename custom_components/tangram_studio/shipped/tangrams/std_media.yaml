@@ -4,6 +4,9 @@ level: card
 params:
   player: { type: entity, domain: media_player, required: true }
   name: { type: string }
+  artwork_background: { type: boolean, description: "The artwork, blurred behind the card" }
+  min_volume: { type: number, min: 0, max: 100, description: "The volume slider's lowest, in %" }
+  max_volume: { type: number, min: 0, max: 100, description: "The volume slider's highest, in %" }
 render:
   type: button
   entity: { $param: player }
@@ -14,7 +17,12 @@ render:
     - if: { condition: state, entity: { $param: player }, state_not: [playing, paused] }
       set: { subtitle: state }
   picture: true
-  slider: { activation: swipe, show_value: always }
+  artwork_background: { $param: artwork_background }
+  slider:
+    activation: swipe
+    show_value: always
+    min: { $param: min_volume }
+    max: { $param: max_volume }
   commands: { buttons: [power, previous, next, volume, play_pause] }
   tap_action: { action: more-info }
 variants:

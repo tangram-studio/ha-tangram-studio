@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PictureConfig } from "../schema/components";
-import { aspectOf, pictureCard, pictureFilter } from "./picture";
+import { aspectOf, pictureActions, pictureCard, pictureFilter } from "./picture";
 import type { Hass } from "../ha/types";
 
 const picture = (extra: Partial<PictureConfig>): PictureConfig => ({ type: "picture", ...extra });
@@ -65,5 +65,26 @@ describe("a picture's shape", () => {
     ["wide", undefined],
   ])("%s is %s", (text, css) => {
     expect(aspectOf(text)).toBe(css);
+  });
+});
+
+describe("more_info_entity", () => {
+  it("is what more-info opens, on a press or a hold, unless the action names its own", () => {
+    const actions = pictureActions({
+      entity: "camera.front_door_sd",
+      more_info_entity: "camera.front_door_hd",
+      double_tap_action: { action: "more-info", entity: "camera.garden" },
+    });
+    expect(actions.tap_action).toEqual({ action: "more-info", entity: "camera.front_door_hd" });
+    expect(actions.hold_action).toEqual({ action: "more-info", entity: "camera.front_door_hd" });
+    expect(actions.double_tap_action).toEqual({ action: "more-info", entity: "camera.garden" });
+  });
+  it("leaves other actions alone", () => {
+    const actions = pictureActions({
+      entity: "camera.front_door_sd",
+      more_info_entity: "camera.front_door_hd",
+      tap_action: { action: "toggle" },
+    });
+    expect(actions.tap_action).toEqual({ action: "toggle" });
   });
 });

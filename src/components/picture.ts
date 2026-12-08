@@ -5,10 +5,10 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { describeActions } from "../ha/action-words";
-import { doesSomething, withDefaults } from "../ha/actions";
+import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
 import type { Hass } from "../ha/types";
-import type { PictureConfig } from "../schema/components";
+import type { Action, PictureConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./button";
 import "./ha-card";
@@ -59,6 +59,23 @@ export function pictureFilter(config: PictureConfig, hass: Hass): string | undef
   if (!state_filter || !state_filter_entity) return undefined;
   const state = hass.states[state_filter_entity]?.state;
   return state === undefined ? undefined : state_filter[state];
+}
+
+/** Its actions, each more-info without an entity of its own opening `more_info_entity`. */
+export function pictureActions(config: Omit<PictureConfig, "type">): ActionHost {
+  const target = config.more_info_entity;
+  if (!target) return config;
+  const actions = withDefaults(config);
+  const opening = (action: Action | undefined) =>
+    action?.action === "more-info" && typeof action.entity !== "string"
+      ? { ...action, entity: target }
+      : action;
+  return {
+    ...actions,
+    tap_action: opening(actions.tap_action),
+    hold_action: opening(actions.hold_action),
+    double_tap_action: opening(actions.double_tap_action),
+  };
 }
 
 /** A media player's progress, moving on each second while it plays. */
@@ -114,7 +131,7 @@ class TangramProgress extends LitElement {
 customElements.define("tgs-progress", TangramProgress);
 
 export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
-  private readonly gestures = new Gestures(this, () => this.now);
+  private readonly gestures = new Gestures(this, () => pictureActions(this.now));
 
   static override styles = [
     shared,

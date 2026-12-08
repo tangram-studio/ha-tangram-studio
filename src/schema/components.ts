@@ -467,6 +467,8 @@ const buttonObject = z.strictObject({
   features_position: z.enum(["bottom", "inline"]).optional(),
   /** Colour the whole body while the entity is on. */
   tint: z.boolean().optional(),
+  /** The entity's picture, such as a media player's artwork, blurred behind the card. */
+  artwork_background: z.boolean().optional(),
   sub_buttons: z.array(nestedSubButton).optional(),
   /** Lay the sub-buttons beside the text in this many rows, filled column by column. */
   sub_button_rows: z.number().int().min(1).max(3).optional(),
@@ -598,6 +600,11 @@ export const pictureSchema = z.strictObject({
   state_filter: z.record(z.string(), z.string()).optional(),
   /** Whose state picks the `state_filter`: another entity's, such as a camera's sleep sensor. */
   state_filter_entity: entityId.optional(),
+  /**
+   * The entity a press opens in more-info, when not the picture's own: a camera's full-quality
+   * stream where the picture shows a lighter one. An action's own `entity` still wins.
+   */
+  more_info_entity: entityId.optional(),
   /** A button along its bottom, over the picture: a title, sub-buttons, commands, a slider. */
   button: nestedButton.optional(),
   /** A media player's progress through what it plays, along the bottom edge. */
