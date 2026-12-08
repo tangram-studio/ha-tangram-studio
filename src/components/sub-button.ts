@@ -64,7 +64,8 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
+        --tgs-pill-gap: 6px;
+        gap: var(--tgs-pill-gap);
         min-width: 36px;
         max-width: 100%;
         width: var(--tgs-sub-width, auto);
@@ -82,7 +83,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       }
       /* Beside text, as Bubble Card: a smaller icon, closer to it. */
       button.texted {
-        gap: 4px;
+        --tgs-pill-gap: 4px;
         --tgs-icon-size: var(--tangram-sub-text-icon-size, 16px);
       }
       button.right {
@@ -105,20 +106,16 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         --mdc-icon-size: 16px;
         flex: none;
       }
-      /* Bubble Card's menu arrow: 24px in a 36px box, at the end of the pill. */
+      /* Bubble Card's menu arrow: 24px at the end of the pill, right after what is before it
+         (HA-10, live 2026-12-08: a 60px pill of a 20px icon and the arrow). */
       ha-icon.arrow {
         display: inline-flex;
         --mdc-icon-size: var(--tangram-arrow-size, 24px);
-        width: 36px;
-        height: 36px;
-        align-items: center;
-        justify-content: center;
-        margin-inline-end: -6px;
+        margin-inline-start: calc(-1 * var(--tgs-pill-gap, 6px));
       }
       button.top ha-icon.arrow,
       button.bottom ha-icon.arrow {
-        height: auto;
-        margin-inline-end: 0;
+        margin-inline-start: 0;
       }
       .problem {
         color: var(--error-color);
@@ -185,10 +182,9 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     const card = this.getRootNode() as ShadowRoot | Document;
     const slider = card.querySelector?.("tgs-slider")?.shadowRoot?.querySelector(".fill");
     const fill = slider ?? card.querySelector?.(".tint");
-    // An empty fill (a closed cover) shows no colour of its own; Bubble Card's keeps the accent
-    // there, so a tinted sub-button is compared with its tint, as on an open one.
+    // An empty fill (an off light, a closed cover) paints nothing to step from.
     const empty = !!slider && /inset\([^)]*100(\.0+)?%/.test(getComputedStyle(slider).clipPath);
-    const against = empty ? own : fill ? rgbOf(getComputedStyle(fill).backgroundColor) : undefined;
+    const against = !empty && fill ? rgbOf(getComputedStyle(fill).backgroundColor) : undefined;
     if (!own || !against || !tooClose(own, against)) return undefined;
     const text = rgbOf(getComputedStyle(this).getPropertyValue("--primary-text-color"));
     return stepped(own, !!text && isLight(text));

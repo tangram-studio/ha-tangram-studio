@@ -57,34 +57,41 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         justify-content: center;
         width: 32px;
       }
-      /* As Home Assistant's markdown list: the text 40px in, as its list's padding, the marker
-         ending a space before it, and lines that wrap under the text, not under the bullet. */
+      /* As Home Assistant's markdown list: the text 40px in, as its list's padding, the bullet in
+         that gutter ending 11px before it, and lines that wrap under the text, not under the bullet. */
       .text.bulleted {
         position: relative;
-        padding-inline-start: 40px;
+        padding-inline-start: var(--tangram-bullet-indent, 40px);
       }
       .bullet {
         position: absolute;
         inset-inline-start: 0;
         top: 0;
+        box-sizing: border-box;
         display: flex;
         align-items: center;
         justify-content: flex-end;
-        width: 40px;
+        width: var(--tangram-bullet-indent, 40px);
+        padding-inline-end: var(--tangram-bullet-gap, 11px);
         /* The title's first line, whatever its size. */
         height: 1lh;
         font-size: var(--tangram-title-size, 14px);
         color: var(--tgs-bullet-color, var(--tangram-bullet-color, currentColor));
       }
-      /* A character and a space, as the marker Home Assistant's list draws. */
+      /* bullet: true, the disc of a markdown list. */
+      .bullet > .disc {
+        flex: none;
+        width: var(--tangram-bullet-size, 4px);
+        height: var(--tangram-bullet-size, 4px);
+        border-radius: 50%;
+        background: currentColor;
+      }
       .bullet > span {
         font-size: var(--tangram-bullet-size, inherit);
         line-height: 1;
-        white-space: pre;
       }
       .bullet > ha-icon {
         --mdc-icon-size: var(--tangram-bullet-size, 16px);
-        margin-inline-end: 4px;
       }
       .text {
         flex: 1 1 0;
@@ -197,7 +204,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       line: value,
     });
     const value = now.value ?? (now.entity ? "state" : false);
-    const bullet = now.bullet === true ? "•" : now.bullet || undefined;
+    const bullet = now.bullet || undefined;
     const stateObj = now.entity ? hass.states[now.entity] : undefined;
     const box = now.input !== false && state === "ok" ? inputOf(stateObj) : undefined;
     const press = now.input !== false && stateObj ? pressCall(now.entity) : undefined;
@@ -250,9 +257,11 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
                   aria-hidden="true"
                   style=${now.bullet_color ? `--tgs-bullet-color: ${cssColor(now.bullet_color)}` : nothing}
                   >${
-                    /^[a-z]+:[a-z0-9-]+$/.test(bullet)
-                      ? html`<ha-icon .icon=${bullet}></ha-icon>`
-                      : html`<span>${bullet} </span>`
+                    bullet === true
+                      ? html`<i class="disc"></i>`
+                      : /^[a-z]+:[a-z0-9-]+$/.test(bullet)
+                        ? html`<ha-icon .icon=${bullet}></ha-icon>`
+                        : html`<span>${bullet}</span>`
                   }</span
                 >`
               : nothing

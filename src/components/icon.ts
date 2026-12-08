@@ -1,6 +1,6 @@
 import { css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { isOff, stateColor } from "../ha/types";
+import { isOff, isStateless, stateColor } from "../ha/types";
 import type { IconConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import { cssColor } from "./style";
@@ -143,8 +143,13 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
                 "var(--tgs-plain-icon, var(--state-icon-color))"
               : off
                 ? "var(--tangram-icon-off-color, var(--primary-text-color))"
-                : // A sub-button may give its icons one colour (--tangram-sub-icon-color).
-                  `var(--tgs-own-icon, ${stateColor(stateObj)})`
+                : // A sub-button may give its icons one colour (--tangram-sub-icon-color), and a
+                  // theme those of entities without on and off (--tangram-icon-color).
+                  `var(--tgs-own-icon, ${
+                    isStateless(stateObj)
+                      ? `var(--tangram-icon-color, ${stateColor(stateObj)})`
+                      : stateColor(stateObj)
+                  })`
       })`,
       opacity: off ? "var(--tangram-icon-off-opacity, 0.6)" : undefined,
     });

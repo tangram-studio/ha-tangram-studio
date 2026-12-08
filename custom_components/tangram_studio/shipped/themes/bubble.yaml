@@ -32,6 +32,8 @@ values:
   # Bubble Card: a light's fill at 0.7, any other at 1, and no tint under a slider.
   # An icon without its state colour: in the text colour, as Bubble Card's.
   plain-icon-color: var(--primary-text-color)
+  # A sensor's, a number's or a button's icon, neither on nor off: the text colour, as Bubble Card's.
+  icon-color: var(--primary-text-color)
   slider-opacity: 100%
   light-slider-opacity: 70%
   slider-tint-opacity: 0%

@@ -41,6 +41,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "icon-badge-size",
       "tinted-icon-color",
       "plain-icon-color",
+      "icon-color",
       "icon-off-color",
       "icon-off-opacity",
       "light-color",
@@ -120,6 +121,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "row-line-height",
       "row-subtitle-size",
       "bullet-size",
+      "bullet-indent",
+      "bullet-gap",
       "bullet-color",
       "press-radius",
       "press-color",
@@ -168,7 +171,7 @@ export function variableKind(name: string): VariableKind {
   if (name.endsWith("-weight")) return "weight";
   if (name.endsWith("-factor")) return "factor";
   if (name.endsWith("-style")) return "font_style";
-  if (/(size|radius|height|width|gap|spacing|blur)$/.test(name)) return "length";
+  if (/(size|radius|height|width|gap|spacing|indent|blur)$/.test(name)) return "length";
   return "text";
 }
 

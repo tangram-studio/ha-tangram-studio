@@ -72,6 +72,12 @@ export function isOff(entity: HassEntity | undefined): boolean {
   return !STATELESS.has(domainOf(entity.entity_id)) && INACTIVE.has(entity.state);
 }
 
+/** Neither on nor off: an entity with a state but no on and off (a sensor, a number, a button). */
+export function isStateless(entity: HassEntity | undefined): boolean {
+  if (!entity || entity.state === "unavailable") return false;
+  return STATELESS.has(domainOf(entity.entity_id)) && !isOff(entity);
+}
+
 export function isActive(entity: HassEntity | undefined): boolean {
   if (!entity || entity.state === "unavailable" || entity.state === "unknown") return false;
   return !STATELESS.has(domainOf(entity.entity_id)) && !INACTIVE.has(entity.state);

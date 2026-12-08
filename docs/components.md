@@ -296,7 +296,7 @@ One line of a list: icon, title, subtitle and a value. Level: primitive.
 | `confirmation` | Asks before the Press button presses, as Home Assistant asks for an action's `confirmation`: `true`, or `{ text: "Restart the router?" }` |
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
 | `wrap` | Wrap long text instead of cutting it |
-| `bullet`, `bullet_color` | A bullet before the title, as a list in Home Assistant's markdown card: `true` for •, another character such as `"–"`, or an icon such as `mdi:check`, and its colour. Wrapped lines start under the text, not under the bullet. Either can be a [template](#templates) |
+| `bullet`, `bullet_color` | A bullet before the title, as a list in Home Assistant's markdown card: `true` for a disc, another character such as `"–"`, or an icon such as `mdi:check`, and its colour. Wrapped lines start under the text, not under the bullet. Either can be a [template](#templates) |
 | `sub_buttons` | Sub-buttons at its end |
 | actions | `tap_action`, `hold_action`, `double_tap_action` |
 

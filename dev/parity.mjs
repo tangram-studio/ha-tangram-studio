@@ -182,6 +182,20 @@ const CARDS = {
   white: { entity: "light.parity_white", slider: {} },
   /** Bubble Card's climate cards on a real dashboard: no state colour, so the icon is in the text colour. */
   plainclimate: { entity: "climate.parity", state_color: false },
+  /** HA-9: a sensor's icon, neither on nor off, in the text colour as Bubble Card's. */
+  sensor: { entity: "sensor.parity" },
+  /** HA-10: a select's sub-button of an icon and the arrow, as a region picker. */
+  picker: {
+    entity: "switch.parity_off",
+    sub_buttons: [
+      {
+        entity: "input_select.parity",
+        icon: "mdi:earth",
+        title: false,
+        menu: { show_arrow: true },
+      },
+    ],
+  },
   /** A tinted fan with a slider, as std_fan: Bubble shows only the fill, in its accent. */
   fan: { entity: "fan.parity", tint: true, slider: {} },
   offsub: { entity: "switch.parity_off", sub_buttons: [{ entity: "switch.parity_off" }] },
@@ -345,6 +359,13 @@ const CHECKS = (dark) => [
   ],
   ["subheading: colour", dark ? [155, 155, 155] : [94, 94, 94], (m) => m.subheading[4], sameRgb],
   [
+    "sensor's icon, neither on nor off: the text colour (HA-9)",
+    dark ? [225, 225, 225] : [20, 20, 20],
+    (m) => m.sensorIcon,
+    sameRgb,
+  ],
+  ["select sub-button of an icon and the arrow: 60px wide (HA-10)", 60, (m) => m.picker, near],
+  [
     "button icon without state colour: the text colour",
     dark ? [225, 225, 225] : [20, 20, 20],
     (m) => m.plainclimate,
@@ -391,8 +412,9 @@ const CHECKS = (dark) => [
     same,
   ],
   [
-    "tinted sub-button on a closed cover, stepped",
-    dark ? [5, 98, 169] : [81, 191, 255],
+    // HA-11: an empty fill paints nothing to step from (Bubble Card steps here, not on an off light).
+    "tinted sub-button on a closed cover, not stepped",
+    dark ? [5, 107, 184] : [75, 177, 254],
     (m) => m.cover.sub,
     sameRgb,
   ],
@@ -541,8 +563,8 @@ const CHECKS = (dark) => [
 /**
  * Bullets against Home Assistant's markdown card's list (finding 57), both in the default theme on
  * a dashboard, where the markdown card can be made: it reads its connection from the app, so both
- * are placed inside it. Its marker cannot be measured, so where it is drawn is worked out as the
- * browser draws an outside marker: "• " ending where the text starts.
+ * are placed inside it. Its marker is no element, so both bullets are read from the screenshot
+ * (HA-8: worked out from a "• " instead, it hid a dot 1px smaller and 7px nearer the text).
  */
 async function againstMarkdown(context) {
   const page = await context.newPage();
@@ -607,29 +629,16 @@ async function againstMarkdown(context) {
       range.selectNodeContents(node);
       return [...range.getClientRects()];
     };
-    const glyph = (node, at) => {
-      const range = document.createRange();
-      range.setStart(node, at);
-      range.setEnd(node, at + 1);
-      return range.getBoundingClientRect();
-    };
-    // Theirs: the items' lines, and "• " ending where the text starts.
+    // Theirs: the items' lines.
     const items = deep(theirs, "li");
-    const marker = document.createElement("span");
-    marker.style.whiteSpace = "pre";
-    marker.textContent = "• ";
-    items[0].append(marker);
-    const markerWidth = marker.getBoundingClientRect().width;
-    const dotWidth = glyph(marker.firstChild, 0).width;
-    marker.remove();
     const theirLines = items.flatMap((item) => lines(item.firstChild));
-    const theirText = theirLines[0].left - left(theirs);
     // Ours: the titles' lines and the bullet character.
     const titles = deep(ours, "tgs-row").map((row) => deep(deep(row, ".title")[0], "bdi")[0]);
     const ourLines = titles.flatMap((title) => lines(title));
-    const dot = deep(ours, ".bullet > span")[0];
-    const dotText = [...dot.childNodes].find((node) => node.nodeType === 3 && node.data.trim());
-    const ourDot = glyph(dotText, dotText.data.indexOf("•"));
+    const rectOf = (card) => {
+      const b = card.getBoundingClientRect();
+      return [b.left, b.top, b.width, b.height];
+    };
     const icon = deep(icons, ".bullet > ha-icon")[0];
     const colour = getComputedStyle(icon).color;
     const shape = (all, card, dotLeft, dotRight) => [
@@ -640,14 +649,11 @@ async function againstMarkdown(context) {
       all[2].top - all[1].top,
       all.length,
     ];
+    // The bullets' x is read from the screenshot: a list's disc is painted, not a character.
     return {
-      theirs: shape(
-        theirLines,
-        theirs,
-        theirText - markerWidth,
-        theirText - markerWidth + dotWidth,
-      ),
-      ours: shape(ourLines, ours, ourDot.left - left(ours), ourDot.right - left(ours)),
+      theirs: shape(theirLines, theirs, 0, 0),
+      ours: shape(ourLines, ours, 0, 0),
+      boxes: [rectOf(theirs), rectOf(ours)],
       icon: [colour, icon.getBoundingClientRect().width],
       italic: [
         getComputedStyle(deep(icons, ".title")[0]).fontStyle,
@@ -655,6 +661,24 @@ async function againstMarkdown(context) {
       ],
     };
   }, LONG);
+  // Each bullet: the first painted columns from the card's left, on its first line.
+  const shot = pixels(await page.screenshot());
+  const width = page.viewportSize().width;
+  measured.boxes.forEach(([x, y, , height], i) => {
+    const at = (px, py) => shot[py * width + px];
+    const ground = at(Math.round(x + 4), Math.round(y + height / 2));
+    const painted = [];
+    for (let px = Math.round(x) + 2; px < x + 56; px++)
+      for (let py = Math.round(y) + 2; py < y + 40; py++) {
+        const c = at(px, py);
+        if (c.reduce((sum, v, k) => sum + Math.abs(v - ground[k]), 0) > 90)
+          painted.push(px - Math.round(x));
+      }
+    const side = i ? measured.ours : measured.theirs;
+    side[2] = Math.min(...painted);
+    side[3] = Math.max(...painted);
+  });
+  delete measured.boxes;
   await page.close();
   return measured;
 }
@@ -1034,6 +1058,7 @@ try {
         };
         const boxes = {
           onsub: deep(cards.onsub, "tgs-sub-button").map((sub) => around(iconIn(sub))),
+          sensorIcon: around(one(cards.sensor, "ha-state-icon")),
           whiteIcon: around(one(cards.white, "ha-state-icon")),
           // A small box inside the filled part (90%): past the text, above the bottom corners.
           whiteFill: (() => {
@@ -1123,6 +1148,7 @@ try {
             }),
           ),
           plainclimate: rgb(cs(one(cards.plainclimate, "ha-state-icon")).color),
+          picker: rect(deep(one(cards.picker, "tgs-sub-button"), "button")[0]).width,
           rowIcon: (() => {
             const probe = document.createElement("div");
             probe.style.color = "var(--state-icon-color)";
@@ -1218,6 +1244,7 @@ try {
     measured.white.fill = await fill(boxes.whiteFill);
     measured.offIcon = await ink(boxes.offIcon);
     measured.rowIconPainted = await ink(boxes.rowIcon);
+    measured.sensorIcon = await ink(boxes.sensorIcon);
     measured.subheading[4] = await ink(boxes.subheading);
     const mediaIcons = [];
     for (const box of boxes.mediaIcons) mediaIcons.push(await ink(box));

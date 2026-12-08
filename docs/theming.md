@@ -116,6 +116,7 @@ the global tangram theme.
 | `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px |
 | `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour |
 | `--tangram-plain-icon-color` | A button's icon with `state_color: false`; a list's rows keep Home Assistant's, as its entities card | `--state-icon-color` |
+| `--tangram-icon-color` | The icon of an entity that is neither on nor off (a sensor, a number, a button, a scene), unless a `color` is given. Not on list rows, which keep Home Assistant's icon colour | its state colour, as Home Assistant's |
 | `--tangram-icon-off-color` | The icon of an entity that is off, unavailable or missing, unless a `color` is given, as Bubble Card's. Not on list rows, which keep Home Assistant's icon colour | the text colour |
 | `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; as `style.icon_off_opacity` in %, 100 for no fade | 0.6 |
 | `--tangram-light-color` | Every light that is on, in place of its own colour: `var(--tangram-active-color)` draws lights as any entity | the light's own |
@@ -211,7 +212,9 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-row-gap` | Space between a list's rows | 8px, as Home Assistant's entities card |
 | `--tangram-row-line-height` | A row's lines of text; `22.4px` with a 14px second line draws template-entity-row's 45px two-line rows | `normal`, as Home Assistant's rows |
 | `--tangram-row-subtitle-size` | A row's subtitle | `--tangram-subtitle-size`, then 12px |
-| `--tangram-bullet-size` | A row's bullet: a character's size, or an icon's | the title's size; an icon 16px |
+| `--tangram-bullet-size` | A row's bullet: the disc's width (`bullet: true`), a character's size, or an icon's | a 4px disc, as Home Assistant's markdown list; a character the title's size; an icon 16px |
+| `--tangram-bullet-indent` | Where a bulleted row's text starts, the bullet in the space before it; wrapped lines start there too | 40px, as Home Assistant's markdown list |
+| `--tangram-bullet-gap` | Space between the bullet and the text | 11px, as Home Assistant's markdown list |
 | `--tangram-bullet-color` | A row's bullet colour, unless the row gives `bullet_color` | the text colour |
 | `--tangram-press-radius` | The Press button's corners in a row | 9999px (a pill, as Home Assistant's) |
 | `--tangram-press-color` | Its text | `--ha-color-on-primary-normal`, then `--primary-color` |
