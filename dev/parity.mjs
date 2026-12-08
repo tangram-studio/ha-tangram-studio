@@ -60,6 +60,10 @@ const STATES = {
         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Crect width='2' height='2' fill='%23c33'/%3E%3C/svg%3E",
     },
   },
+  "climate.parity": {
+    state: "heat",
+    attributes: { friendly_name: "Heating", hvac_action: "heating", current_temperature: 20 },
+  },
   "fan.parity": {
     state: "on",
     attributes: {
@@ -99,6 +103,8 @@ const CARDS = {
   },
   light: { entity: "light.parity", slider: { min: 5, step: 5 } },
   white: { entity: "light.parity_white", slider: {} },
+  /** Bubble Card's climate cards on a real dashboard: no state colour, so the icon is in the text colour. */
+  plainclimate: { entity: "climate.parity", state_color: false },
   /** A tinted fan with a slider, as std_fan: Bubble shows only the fill, in its accent. */
   fan: { entity: "fan.parity", tint: true, slider: {} },
   offsub: { entity: "switch.parity_off", sub_buttons: [{ entity: "switch.parity_off" }] },
@@ -154,6 +160,13 @@ const CARDS = {
     title: { text: "Host" },
     style: { padding: 16, list_title_size: 24, list_title_weight: 400 },
     rows: [{ entity: "sensor.parity" }, { entity: "input_button.parity" }],
+  },
+  /** visible_rows: two of four rows shown, the rest scrolled to. */
+  scrolling: {
+    _tag: "tangram-list",
+    type: "custom:tangram-list",
+    visible_rows: 2,
+    rows: [1, 2, 3, 4].map(() => ({ entity: "sensor.parity" })),
   },
 };
 
@@ -227,6 +240,18 @@ const CHECKS = (dark) => [
     (a, b) => a.every((x, i) => near(x, b[i], 0.2)),
   ],
   ["subheading: colour", dark ? [155, 155, 155] : [94, 94, 94], (m) => m.subheading[4], sameRgb],
+  [
+    "button icon without state colour: the text colour",
+    dark ? [225, 225, 225] : [20, 20, 20],
+    (m) => m.plainclimate,
+    sameRgb,
+  ],
+  [
+    "list row icon: Home Assistant's icon colour, as its entities card",
+    true,
+    (m) => m.rowIcon,
+    (a, b) => a === b,
+  ],
   ["light fill strength", 0.7, (m) => m.light.opacity, (a, b) => near(a, b, 0.01)],
   [
     "fan with a slider: no tint, fill at 1 in the accent",
@@ -295,6 +320,12 @@ const CHECKS = (dark) => [
   ],
   ["Press: colour", dark ? [55, 200, 253] : [0, 154, 199], (m) => m.titled.pressColor, sameRgb],
   ["list: gap between rows", 8, (m) => m.list.gap, near],
+  [
+    "visible_rows 2 of 4: two rows tall, scrolls to the rest",
+    [88, 1],
+    (m) => m.scrolling,
+    (a, b) => near(a[0], b[0]) && a[1] === b[1],
+  ],
 ];
 
 const tokens = await login();
@@ -487,6 +518,15 @@ try {
               ];
             }),
           ),
+          plainclimate: rgb(cs(one(cards.plainclimate, "ha-state-icon")).color),
+          rowIcon: (() => {
+            const probe = document.createElement("div");
+            probe.style.color = "var(--state-icon-color)";
+            box.append(probe);
+            const want = cs(probe).color;
+            probe.remove();
+            return cs(one(one(cards.list, "tgs-row"), "ha-state-icon, ha-icon")).color === want;
+          })(),
           fan: (() => {
             const tint = one(cards.fan, ".tint");
             const fill = one(cards.fan, ".fill");
@@ -544,6 +584,10 @@ try {
             ],
             pressColor: rgb(cs(press).color),
           },
+          scrolling: (() => {
+            const box = one(cards.scrolling, ".rows");
+            return [rect(box).height, box.scrollHeight > box.clientHeight + 40 ? 1 : 0];
+          })(),
           list: {
             rows: rows.map((r) => r.height),
             gap: rows.length > 1 ? rows[1].top - rows[0].bottom : NaN,

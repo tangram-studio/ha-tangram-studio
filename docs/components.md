@@ -320,6 +320,8 @@ A card of rows under a title. Level: card.
 |---|---|
 | `title`, `icon`, `color` | The heading; `entity` and `name` give the title items something to read |
 | `rows` | The [rows](#row); `type: row` can be left out |
+| `rows_from` | More rows after them, one per item of a list in an entity's attribute, as it is now: `entity`, `attribute`, `max`, and `row`, every row's other options. A text item is the row's title; for items that are mappings, `title` and `secondary` name the fields shown. Rows are made while the card is drawn, so `$each`, which repeats when the tangram is read, cannot do this |
+| `visible_rows` | Rows shown before the rest scroll, such as `5`: the list is as tall as its first five, and scrolls when there are more |
 | `graph` | A history line under the rows, as for a button |
 | `style` | As for a button |
 
@@ -332,6 +334,19 @@ icon: mdi:server
 rows:
   - { entity: sensor.cpu_temperature, secondary: { last_changed: true } }
   - { entity: sensor.disk_free, value: [state, { text: free }] }
+```
+
+The last events an alarm keeps in an attribute, newest first:
+
+```yaml
+type: custom:tangram-list
+title: { text: Alarm events }
+rows: []
+rows_from:
+  entity: sensor.last_events
+  attribute: recent          # ["08 Dec 21:04:12 · Armed · Ido", ...]
+  max: 10
+  row: { icon: mdi:shield-outline }
 ```
 
 ## Badge

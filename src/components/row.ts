@@ -11,6 +11,7 @@ import "./graph";
 import { inputOf, inputProblem, pressCall, setValueCall, type InputSpec } from "./input-model";
 import { cssColor } from "./style";
 import "./sub-button";
+import { rowsFrom } from "./rows-from";
 import { entityName } from "./text";
 
 /** A readout: icon, name, a line under it, and a value. */
@@ -344,6 +345,15 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
       .list > tgs-graph {
         margin-top: 0;
       }
+      .rows {
+        position: relative;
+      }
+      /* Beyond visible_rows, the rest scroll; the height is the first rows', measured. */
+      .rows.scrolls {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+      }
       /* As Home Assistant's card header, measured on 2026.12.0: the title 20px from the card's top
          on a 1.2 line, the first row 16.2px under it (its header's 24px, less the 7.8px its rows
          start inside it). A 24px title puts the first row at 66px, as there. */
@@ -369,6 +379,8 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
     const title = now.title ?? (now.name ? ("name" as const) : undefined);
+    const rows = [...now.rows, ...(now.rows_from ? rowsFrom(hass, now.rows_from) : [])];
+    const scrolls = now.visible_rows !== undefined && rows.length > now.visible_rows;
     return html`<div class="list" ?inert=${now.disabled === true}>
       ${
         title === undefined
@@ -388,7 +400,9 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
               ></tgs-line>
             </div>`
       }
-      ${now.rows.map((row) => html`<tgs-row .hass=${hass} .config=${row}></tgs-row>`)}
+      <div class="rows ${scrolls ? "scrolls" : ""}">
+        ${rows.map((row) => html`<tgs-row .hass=${hass} .config=${row}></tgs-row>`)}
+      </div>
       ${
         now.graph
           ? html`<tgs-graph .hass=${hass} .options=${now.graph} .entity=${now.entity}></tgs-graph>`
@@ -400,6 +414,33 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
           : nothing
       }
     </div>`;
+  }
+
+  /** Measures the rows again whenever one changes size, such as a second line coming. */
+  private readonly sized = new ResizeObserver(() => this.fit());
+
+  protected override updated(): void {
+    this.sized.disconnect();
+    const box = this.renderRoot.querySelector<HTMLElement>(".rows");
+    if (!box) return;
+    for (const row of box.children) this.sized.observe(row);
+    this.fit();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.sized.disconnect();
+  }
+
+  /** As tall as the first `visible_rows` rows, when there are more. */
+  private fit(): void {
+    const box = this.renderRoot.querySelector<HTMLElement>(".rows");
+    if (!box) return;
+    const rows = [...box.children] as HTMLElement[];
+    const shown = this.now?.visible_rows;
+    const last = shown !== undefined && rows.length > shown ? rows[shown - 1] : undefined;
+    const height = last ? `${last.offsetTop + last.offsetHeight}px` : "";
+    if (box.style.maxHeight !== height) box.style.maxHeight = height;
   }
 }
 customElements.define("tgs-list", TangramList);

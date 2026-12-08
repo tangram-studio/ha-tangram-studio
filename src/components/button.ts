@@ -46,6 +46,7 @@ export class TangramButton extends Part<ButtonConfig> {
         }
       }
       .card {
+        --tgs-plain-icon: var(--tangram-plain-icon-color);
         position: relative;
         display: flex;
         flex-direction: column;

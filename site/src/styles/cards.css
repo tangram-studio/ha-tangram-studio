@@ -1,0 +1,24 @@
+/* A card whose title is a link (the main page): the whole card opens it. */
+.card:has(a.card-link) {
+  position: relative;
+  transition: border-color 0.2s;
+}
+.card:has(a.card-link):hover {
+  border-color: var(--sl-color-gray-2);
+}
+a.card-link {
+  color: inherit;
+  text-decoration: none;
+}
+a.card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+a.card-link:focus-visible {
+  outline: none;
+}
+.card:has(a.card-link:focus-visible) {
+  outline: 2px solid var(--sl-color-text-accent);
+  outline-offset: 2px;
+}

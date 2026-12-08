@@ -139,7 +139,8 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
           : !entity
             ? "inherit"
             : state_color === false
-              ? "var(--state-icon-color)"
+              ? // A button may give these one colour (--tangram-plain-icon-color); a row may not.
+                "var(--tgs-plain-icon, var(--state-icon-color))"
               : off
                 ? "var(--tangram-icon-off-color, var(--primary-text-color))"
                 : // A sub-button may give its icons one colour (--tangram-sub-button-icon-color).

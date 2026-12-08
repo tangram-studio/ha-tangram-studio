@@ -267,6 +267,8 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             icon("icon"),
             color("color"),
             bool("disabled"),
+            yaml("rows_from"),
+            { name: "visible_rows", selector: { number: { min: 1, mode: "box" } } },
             yaml("graph"),
           ],
         },

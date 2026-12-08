@@ -113,6 +113,7 @@ the global tangram theme.
 | `--tangram-icon-background` | Circle behind the icon | `--tangram-surface-color` | yes |
 | `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px | |
 | `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour | yes |
+| `--tangram-plain-icon-color` | A button's icon with `state_color: false`; a list's rows keep Home Assistant's, as its entities card | `--state-icon-color` | |
 | `--tangram-icon-off-color` | The icon of an entity that is off, unavailable or missing, unless a `color` is given, as Bubble Card's. Not on list rows, which keep Home Assistant's icon colour | the text colour | |
 | `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; as `style.icon_off_opacity` in %, 100 for no fade | 0.6 | yes |
 | `--tangram-light-icon-factor` | A light's colour, as icon and tint: its `rgb_color` times this | 0.8, in dark mode 1 | |

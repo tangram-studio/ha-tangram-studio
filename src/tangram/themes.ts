@@ -40,6 +40,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "icon-background",
       "icon-badge-size",
       "tinted-icon-color",
+      "plain-icon-color",
       "icon-off-color",
       "icon-off-opacity",
       "light-icon-factor",

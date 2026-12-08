@@ -515,6 +515,19 @@ export const rowSchema = rowObject;
 
 const nestedRow = rowObject.extend({ type: z.literal("row").default("row") });
 
+/** Rows made while it is drawn, one per item of a list held in an entity's attribute. */
+export const rowsFromSchema = z.strictObject({
+  entity: entityId,
+  attribute: z.string(),
+  /** For items that are mappings: the fields each row's title and secondary line show. */
+  title: z.string().optional(),
+  secondary: z.string().optional(),
+  /** At most this many, from the first. */
+  max: z.number().int().positive().optional(),
+  /** Every row's other options, such as its icon. */
+  row: nestedRow.optional(),
+});
+
 export const listSchema = z.strictObject({
   type: z.literal("list"),
   ...placed,
@@ -525,6 +538,9 @@ export const listSchema = z.strictObject({
   icon: iconName.optional(),
   color: z.string().optional(),
   rows: z.array(nestedRow),
+  rows_from: rowsFromSchema.optional(),
+  /** Rows shown before the rest scroll. */
+  visible_rows: z.number().int().positive().optional(),
   graph: graphOptionsSchema.optional(),
   style: styleSchema.optional(),
 });
@@ -805,6 +821,7 @@ export type StyleConfig = z.infer<typeof styleSchema>;
 export type StepperConfig = z.infer<typeof stepperSchema>;
 export type RowConfig = z.infer<typeof rowSchema>;
 export type ListConfig = z.infer<typeof listSchema>;
+export type RowsFrom = z.infer<typeof rowsFromSchema>;
 export type BadgeConfig = z.infer<typeof badgeSchema>;
 export type BadgesConfig = z.infer<typeof badgesSchema>;
 export type HaCardConfig = z.infer<typeof haCardSchema>;
