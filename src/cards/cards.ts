@@ -372,6 +372,21 @@ class TangramGroupCard extends TangramCardBase {
   }
 }
 
+/** `custom:tangram-heading`: a heading over cards, used directly. */
+class TangramHeadingCard extends TangramCardBase {
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-heading-editor");
+  }
+
+  static getStubConfig(): CardConfig {
+    return { title: { text: "Heading" } };
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    return resolveComponent({ ...tidy(config), type: "heading" }, tangrams);
+  }
+}
+
 /** `custom:tangram-footer`: a bar of badges fixed to the bottom of the view, used directly. */
 class TangramFooterCard extends TangramCardBase {
   static getConfigElement(): Promise<HTMLElement> {
@@ -472,6 +487,7 @@ customElements.define("tangram-list", TangramListCard);
 customElements.define("tangram-badge", TangramBadgeCard);
 customElements.define("tangram-badges", TangramBadgesCard);
 customElements.define("tangram-group", TangramGroupCard);
+customElements.define("tangram-heading", TangramHeadingCard);
 customElements.define("tangram-picture", TangramPictureCard);
 customElements.define("tangram-popup", TangramPopupCard);
 customElements.define("tangram-footer", TangramFooterCard);
@@ -494,6 +510,7 @@ window.customCards.push(
   { type: "tangram-list", name: "Tangram list", description: "Rows of readouts." },
   { type: "tangram-badges", name: "Tangram badges", description: "A row of small badges." },
   { type: "tangram-group", name: "Tangram group", description: "Cards under a title." },
+  { type: "tangram-heading", name: "Tangram heading", description: "A title over cards." },
   {
     type: "tangram-picture",
     name: "Tangram picture",

@@ -82,6 +82,7 @@ const CARDS: readonly unknown[] = [
   "slider",
   "list",
   "badges",
+  "heading",
   "ha_card",
   "picture",
   "group",
@@ -341,8 +342,7 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     ]);
   }
   if (own(value, "$if")) return given(value, scope, tangrams, at);
-  const item = reference(value, "$item", `${scope.where}: ${at}`);
-  if (item !== undefined) return itemValue(item, scope, at);
+  if (own(value, "$item")) return itemOrDefault(value, scope, tangrams, at);
   const index = reference(value, "$index", `${scope.where}: ${at}`);
   if (index !== undefined) return loop(index, scope, at).index + 1;
   const slot = reference(value, "$slot", `${scope.where}: ${at}`);
@@ -356,7 +356,10 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
 
   const result: Node = {};
   for (const [key, child] of Object.entries(value)) {
-    const expanded = expand(child, scope, tangrams, at ? `${at}.${key}` : key);
+    const expanded =
+      key === "template" && typeof child === "string"
+        ? withParams(child, scope)
+        : expand(child, scope, tangrams, at ? `${at}.${key}` : key);
     if (expanded !== undefined) result[key] = expanded;
   }
   return result.type === "tangram" ? resolveNested(result, scope, tangrams, at) : result;
@@ -439,6 +442,30 @@ function loop(name: string, scope: Scope, at: string): { value: unknown; index: 
 }
 
 /** `name` or `name.field.field`: an item of a loop, or a field of one. */
+/**
+ * A template written in a tangram's render reads the tangram's parameters as `params`, given to it
+ * as a `set` at its start. Only a template that names `params` gets one, so others stay as written.
+ */
+function withParams(template: string, scope: Scope): string {
+  if (!scope.definition || !/\bparams\b/.test(template)) return template;
+  const json = JSON.stringify(scope.params).replaceAll("\\", "\\\\").replaceAll("'", "\\'");
+  return `{% set params = '${json}' | from_json %}${template}`;
+}
+
+/** `{ $item: name.field }`, or with `default: value` for an item that leaves the field out. */
+function itemOrDefault(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown {
+  const where = `${scope.where}: ${at}`;
+  const path = node.$item;
+  const extra = Object.keys(node).filter((key) => key !== "$item" && key !== "default");
+  if (extra.length || typeof path !== "string") {
+    throw new ResolveError([`${where}: $item takes a name and, if wanted, a default`]);
+  }
+  const value = itemValue(path, scope, at);
+  return value === undefined && own(node, "default")
+    ? expand(node.default, scope, tangrams, `${at}.default`)
+    : value;
+}
+
 function itemValue(path: string, scope: Scope, at: string): unknown {
   const [name, ...fields] = path.split(".");
   let value = loop(name!, scope, at).value;

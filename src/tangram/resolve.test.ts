@@ -657,3 +657,127 @@ describe("$if", () => {
     expect(bad({ $if: "nope", render: {}, as: "x" })).toMatch(/\$if takes only render, not as/);
   });
 });
+
+describe("an item's default", () => {
+  const zones = {
+    tangram: "zones",
+    level: "card",
+    params: {
+      words: { type: "string", default: "Detected" },
+      zones: {
+        type: "list",
+        of: {
+          sensor: { type: "entity", required: true },
+          words: { type: "string" },
+        },
+      },
+    },
+    render: {
+      type: "list",
+      rows: [
+        {
+          $each: "zones",
+          as: "zone",
+          render: {
+            type: "row",
+            entity: { $item: "zone.sensor" },
+            name: { $item: "zone.words", default: { $param: "words" } },
+          },
+        },
+      ],
+    },
+  };
+  it("falls back to its default, which may read a parameter", () => {
+    const got = config(
+      {
+        tangram: "zones",
+        params: {
+          zones: [{ sensor: "binary_sensor.a" }, { sensor: "binary_sensor.b", words: "Open" }],
+        },
+      },
+      tangrams(zones),
+    ) as { rows: { name: unknown }[] };
+    expect(got.rows.map((row) => row.name)).toEqual(["Detected", "Open"]);
+  });
+  it("takes only a default beside the name", () => {
+    const bad = {
+      ...zones,
+      render: { type: "row", name: { $item: "zone.words", other: 1 } },
+    };
+    expect(errors({ tangram: "zones", params: { zones: [] } }, tangrams(bad))).toMatch(
+      /\$item takes a name and, if wanted, a default/,
+    );
+  });
+});
+
+describe("parameters in templates", () => {
+  const zone = {
+    tangram: "zone",
+    level: "card",
+    params: {
+      sensor: { type: "entity", required: true },
+      label: { type: "string", default: "It's \\here" },
+    },
+    render: {
+      type: "button",
+      entity: { $param: "sensor" },
+      subtitle: { template: "{{ states(params.sensor ~ '_last') }}" },
+      name: { template: "{{ states('sun.sun') }}" },
+    },
+  };
+  it("gives a template that names params the tangram's parameters", () => {
+    const got = config(
+      { tangram: "zone", params: { sensor: "sensor.door" } },
+      tangrams(zone),
+    ) as Record<string, { template: string }>;
+    expect(got.subtitle!.template).toBe(
+      `{% set params = '{"sensor":"sensor.door","label":"It\\'s \\\\\\\\here"}' | from_json %}{{ states(params.sensor ~ '_last') }}`,
+    );
+    expect(got.name!.template).toBe("{{ states('sun.sun') }}");
+  });
+});
+
+describe("ha_card", () => {
+  it("takes the grid_options and visibility its card was given", () => {
+    const visible = { condition: "state", entity: "sun.sun", state: "above_horizon" };
+    const result = resolveComponent(
+      {
+        type: "group",
+        cards: [
+          {
+            type: "ha_card",
+            visibility: [{ condition: "screen", media_query: "(min-width: 0px)" }],
+            card: {
+              type: "history-graph",
+              entities: ["sensor.disk"],
+              grid_options: { columns: 6 },
+              visibility: [visible],
+            },
+          },
+        ],
+      },
+      {},
+    );
+    if (!result.ok) throw new Error(result.errors.join("\n"));
+    expect((result.config as { cards: unknown[] }).cards[0]).toEqual({
+      type: "ha_card",
+      grid_options: { columns: 6 },
+      visibility: [visible, { condition: "screen", media_query: "(min-width: 0px)" }],
+      card: { type: "history-graph", entities: ["sensor.disk"] },
+    });
+  });
+});
+
+describe("a value cut at a comma", () => {
+  it("says to put it in quotes", () => {
+    const cut = {
+      tangram: "a",
+      level: "card",
+      params: { x: { type: "string", description: "Lights", "fans and the rest": null } },
+      render: { type: "button", name: { $param: "x" } },
+    };
+    expect(errors({ tangram: "a", params: { x: "hi" } }, tangrams(cut))).toMatch(
+      /Unrecognized key: "fans and the rest"\. A comma in a value inside \{ \}\? Put that value in quotes/,
+    );
+  });
+});

@@ -137,6 +137,12 @@ colour as the light reports it.
 | `--tangram-heading-size` | The title of a button that is a heading (`heading`, as `std_heading`) | the title size | yes |
 | `--tangram-heading-weight` | Its weight | the title weight | yes |
 | `--tangram-heading-padding` | Space around a [group](components.md#group)'s title, in px as CSS `padding` takes it | `24px 16px 16px`, as Home Assistant's stack card | yes |
+| `--tangram-heading-title-color` | A [heading](components.md#heading)'s text, as a title | `--primary-text-color` | |
+| `--tangram-heading-title-size` | Its size | 16px, as Home Assistant's heading card | |
+| `--tangram-heading-title-weight` | Its weight | 400 | |
+| `--tangram-heading-subtitle-color` | A heading's text, as a subtitle | `--secondary-text-color` | |
+| `--tangram-heading-subtitle-size` | Its size | 14px | |
+| `--tangram-heading-subtitle-weight` | Its weight | 500 | |
 
 ## Sub-buttons, plus and minus
 
@@ -174,6 +180,8 @@ stands apart from the card, as on Bubble Card.
 |---|---|---|---|
 | `--tangram-slider-color` | Fill colour | the entity's colour | yes |
 | `--tangram-slider-opacity` | Fill strength | 35% | yes |
+| `--tangram-light-slider-opacity` | A light's fill strength | `--tangram-slider-opacity` | |
+| `--tangram-slider-tint-opacity` | A tinted button's tint under its slider, whose fill already shows the state | `--tangram-tint-opacity` | |
 | `--tangram-slider-handle-color` | The handle | `--primary-text-color` | |
 | `--tangram-value-background` | Behind the value shown over the slider | `--card-background-color` | |
 | `--tangram-light-fill-factor` | A light's fill: its icon colour times this, see below | 1.16, in dark mode 0.84 | |

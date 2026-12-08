@@ -624,6 +624,19 @@ export const pictureSchema = z.strictObject({
   ...actions,
 });
 
+/** A heading over cards, as Home Assistant's heading card: a title, or a smaller subtitle. */
+export const headingSchema = z.strictObject({
+  type: z.literal("heading"),
+  ...placed,
+  title: textLineSchema.optional(),
+  icon: iconName.optional(),
+  /** What the title's items read, such as `name`. */
+  entity: entityId.optional(),
+  name: z.string().optional(),
+  heading_style: z.enum(["title", "subtitle"]).optional(),
+  ...actions,
+});
+
 /** Any other card, Home Assistant's own or a custom one, passed on as it is. */
 export const haCardSchema = z.strictObject({
   type: z.literal("ha_card"),
@@ -643,7 +656,13 @@ const groupBase = z.strictObject({
 });
 /** What a group holds: the cards of a section, other groups among them, but not pop-ups. */
 export type GroupCardConfig =
-  ButtonConfig | SliderConfig | ListConfig | BadgesConfig | HaCardConfig | GroupConfig;
+  | ButtonConfig
+  | SliderConfig
+  | ListConfig
+  | BadgesConfig
+  | HeadingConfig
+  | HaCardConfig
+  | GroupConfig;
 export interface GroupConfig extends z.infer<typeof groupBase> {
   cards: GroupCardConfig[];
 }
@@ -657,6 +676,7 @@ export const groupSchema = groupBase.extend({
         sliderSchema,
         listSchema,
         badgesSchema,
+        headingSchema,
         haCardSchema,
         pictureSchema,
         groupSchema,
@@ -671,6 +691,7 @@ const popupCard = z.discriminatedUnion("type", [
   sliderSchema,
   listSchema,
   badgesSchema,
+  headingSchema,
   haCardSchema,
   pictureSchema,
   groupSchema,
@@ -727,6 +748,7 @@ const sectionCard = z.discriminatedUnion("type", [
   sliderSchema,
   listSchema,
   badgesSchema,
+  headingSchema,
   haCardSchema,
   pictureSchema,
   groupSchema,
@@ -751,6 +773,7 @@ export const componentSchema = z.discriminatedUnion("type", [
   listSchema,
   badgeSchema,
   badgesSchema,
+  headingSchema,
   haCardSchema,
   pictureSchema,
   groupSchema,
@@ -785,6 +808,7 @@ export type ListConfig = z.infer<typeof listSchema>;
 export type BadgeConfig = z.infer<typeof badgeSchema>;
 export type BadgesConfig = z.infer<typeof badgesSchema>;
 export type HaCardConfig = z.infer<typeof haCardSchema>;
+export type HeadingConfig = z.infer<typeof headingSchema>;
 export type SectionConfig = z.infer<typeof sectionSchema>;
 export type PopupConfig = z.infer<typeof popupSchema>;
 /** A plain gradient for a new picture, until it is given an address or an entity. */
@@ -812,6 +836,7 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   button: "card",
   list: "card",
   badges: "card",
+  heading: "card",
   ha_card: "card",
   picture: "card",
   group: "card",
@@ -831,6 +856,7 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   list: listSchema,
   badge: badgeSchema,
   badges: badgesSchema,
+  heading: headingSchema,
   ha_card: haCardSchema,
   picture: pictureSchema,
   group: groupSchema,
@@ -843,10 +869,19 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
 export function issues(error: z.ZodError, at = ""): string[] {
   return error.issues.map((issue) => {
     const path = [at, ...issue.path.map(String)].filter(Boolean).join(".");
-    const message = componentTypes(issue) ?? issue.message;
+    const message = componentTypes(issue) ?? issue.message + quoteHint(issue);
     return path ? `${path}: ${message}` : message;
   });
 }
+
+/**
+ * No option has a space in its name: such a key is usually the rest of a value cut at a comma, as
+ * `{ description: Lights, fans }` reads in YAML.
+ */
+const quoteHint = (issue: z.core.$ZodIssue): string =>
+  issue.code === "unrecognized_keys" && issue.keys.some((key) => /\s/.test(key))
+    ? ". A comma in a value inside { }? Put that value in quotes"
+    : "";
 
 /**
  * A component of a type that is not taken there: the types that are, a tangram among them (a use of

@@ -58,6 +58,15 @@ export class TangramFrame extends Part<ComponentConfig> {
     `,
   ];
 
+  /** A group whose cards are all hidden takes no place, as a hidden card. */
+  protected override offers(): boolean {
+    if (this.now?.type !== "group") return true;
+    const group = this.renderRoot?.querySelector?.("tgs-group") as HTMLElement | null;
+    return group?.hidden !== true;
+  }
+
+  private readonly groupHidden = (): void => this.requestUpdate();
+
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
@@ -69,7 +78,12 @@ export class TangramFrame extends Part<ComponentConfig> {
       ></tgs-section>`;
     }
     if (now.type === "group") {
-      return html`<tgs-group .hass=${hass} .config=${now} .editing=${this.editing}></tgs-group>`;
+      return html`<tgs-group
+        .hass=${hass}
+        .config=${now}
+        .editing=${this.editing}
+        @tgs-hidden=${this.groupHidden}
+      ></tgs-group>`;
     }
     if (now.type === "footer") {
       return html`<tgs-footer .hass=${hass} .config=${now} .editing=${this.editing}></tgs-footer>`;
@@ -80,8 +94,8 @@ export class TangramFrame extends Part<ComponentConfig> {
     if (now.type === "ha_card") {
       return html`<tgs-ha-card .hass=${hass} .config=${now}></tgs-ha-card>`;
     }
-    // Badges stand on the view's background, not on a card.
-    if (now.type === "badge" || now.type === "badges") {
+    // Badges and headings stand on the view's background, not on a card.
+    if (now.type === "badge" || now.type === "badges" || now.type === "heading") {
       return renderComponent(hass, now, this.problems);
     }
     const style =
@@ -139,6 +153,17 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
     `,
   ];
 
+  /** Whether any of its cards shows (or it has none). */
+  get showsAny(): boolean {
+    const frames = [...(this.renderRoot?.querySelectorAll?.(".grid > tgs-frame") ?? [])];
+    return frames.length === 0 || frames.some((frame) => !(frame as HTMLElement).hidden);
+  }
+
+  private readonly cardHidden = (event: Event): void => {
+    if ((event.target as HTMLElement).localName !== "tgs-frame") return;
+    this.dispatchEvent(new CustomEvent("tgs-cards-hidden"));
+  };
+
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { cards } = this.now;
@@ -147,7 +172,7 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
     const apart = (type: string) => type === "popup" || type === "footer";
     const popups = cards.filter((card) => card.type === "popup");
     const footers = cards.filter((card) => card.type === "footer");
-    return html`<div class="grid">
+    return html`<div class="grid" @tgs-hidden=${this.cardHidden}>
         ${cards
           .filter((card) => !apart(card.type))
           .map(
@@ -229,6 +254,14 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
     `,
   ];
 
+  /** Nothing to show while every card in it is hidden: then it takes no place, title and all. */
+  protected override offers(): boolean {
+    const section = this.renderRoot?.querySelector?.("tgs-section") as TangramSection | null;
+    return section?.showsAny ?? true;
+  }
+
+  private readonly cardsHidden = (): void => this.requestUpdate();
+
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
@@ -253,6 +286,7 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
         .hass=${hass}
         .config=${{ cards: now.cards }}
         .editing=${this.editing}
+        @tgs-cards-hidden=${this.cardsHidden}
       ></tgs-section>
       ${
         this.problems.length

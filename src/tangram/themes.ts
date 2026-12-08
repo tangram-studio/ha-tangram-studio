@@ -58,6 +58,12 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "heading-size",
       "heading-weight",
       "heading-padding",
+      "heading-title-color",
+      "heading-title-size",
+      "heading-title-weight",
+      "heading-subtitle-color",
+      "heading-subtitle-size",
+      "heading-subtitle-weight",
     ],
   },
   {
@@ -89,6 +95,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
     variables: [
       "slider-color",
       "slider-opacity",
+      "light-slider-opacity",
+      "slider-tint-opacity",
       "slider-handle-color",
       "value-background",
       "light-fill-factor",

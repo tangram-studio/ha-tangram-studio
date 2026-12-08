@@ -55,7 +55,9 @@ tabs. Every option can also be written in YAML.
 
 A tangram's instance (`custom:tangram-card`, or `type: tangram` inside another) takes
 `visibility`, `theme` and `grid_options`, but not `when` or `hidden`: those go on the parts inside
-the tangram, or become a parameter.
+the tangram, or become a parameter. This is on purpose: behaviour written on one use is behaviour the
+other uses cannot share, while a parameter keeps it in the tangram for every use that wants it (see
+[Designing a dashboard](/ha-tangram-studio/designing/)).
 
 Any option can be a [value that changes with the state](#values-that-change-with-the-state) or a
 [template](#templates).
@@ -149,7 +151,8 @@ color: { map: { heat: deep-orange, cool: blue }, default: disabled, attribute: h
 ### Templates
 
 `{ template: "{{ states('sensor.x') }}" }` in place of a value is worked out by Home Assistant and
-kept up to date. An `entity` given by a template is allowed too; the component then redraws on every
+kept up to date. It reads the component's entity as `entity`, and, written in a tangram, that
+tangram's parameters as `params`: `{{ states(params.door ~ '_last_detected') }}`. An `entity` given by a template is allowed too; the component then redraws on every
 change in the house, since what it reads cannot be known in advance. In the Studio and the card
 editors, an option holding a template is edited in Home Assistant's own template editor; emptying it
 leaves the option without one.
@@ -430,11 +433,34 @@ entity: sensor.washer
 subtitle: [state, { last_changed: true }]
 ```
 
+## Heading
+
+A heading over cards, as Home Assistant's heading card: a title, or a smaller subtitle in the
+secondary text colour, with an icon before it, on the view's background. While a tap does something,
+an arrow follows it. As a card on a dashboard: `custom:tangram-heading`. Level: card.
+
+```yaml
+type: heading
+title: { text: Living room }
+icon: mdi:sofa
+heading_style: subtitle
+```
+
+| Option | What it does |
+|---|---|
+| `title`, `icon` | The heading, a [text line](#text-lines), and an icon before it |
+| `entity`, `name` | What the title's items read |
+| `heading_style` | `title` (16px, the default) or `subtitle` (14px, in `--secondary-text-color`), as Home Assistant's heading card |
+| actions | `tap_action`, `hold_action` and `double_tap_action`; none by default |
+| `visibility`, `hidden`, `when`, `grid_options` | As every card; the whole width of a section unless `grid_options` says |
+
 ## Other cards
 
 `type: ha_card` passes any card, Home Assistant's own or a custom one, given as `card`, on as it is:
 `{ type: ha_card, card: { type: entities, entities: [...] } }`. Level: card. Parts inside it are that
-card's business; it redraws on every change, since what it reads cannot be known.
+card's business; it redraws on every change, since what it reads cannot be known. Where it stands is
+the `ha_card`'s: a `grid_options` or `visibility` given to the card inside, as on a dashboard, is
+moved to the `ha_card` (both `visibility` lists hold).
 
 ## Picture
 
@@ -497,6 +523,8 @@ cards:
 | `cards` | What a section takes, other groups among them, except pop-ups and footers, by this library's names (`type: button`, `type: tangram`) |
 | `style` | `heading_size`, `heading_weight` and `heading_padding` (a number for every side, or `"24px 16px 16px"`) for this group |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card |
+
+While every card in it is hidden, a group is hidden too, title and all, and takes no place.
 
 ## Pop-up
 
@@ -630,7 +658,9 @@ A made-up state is a preset (`unavailable`, `unknown`, `missing`, `long_name`, `
 `3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up
 states; the Studio says when a template reads one.
 
-**Parameter types.** Each takes `description`, `required` and a `default`.
+**Parameter types.** Each takes `description`, `required` and a `default`. Inside `{ }`, a text with a
+comma needs quotes, `description: "Lights, fans and the rest"`: without them, YAML ends the value at
+the comma.
 
 | `type` | Takes | Also |
 |---|---|---|
@@ -683,7 +713,8 @@ render:
 ```
 
 `{ $item: device.switch }` reads a field, `{ $item: device }` the whole item, `{ $index: device }`
-its place from 1. An item's own list can be repeated inside (`$each: { $item: device.parts }`).
+its place from 1. `{ $item: zone.words, default: { $param: words } }` falls back to the default, here a
+parameter of the whole list, for items that leave the field out. An item's own list can be repeated inside (`$each: { $item: device.parts }`).
 Errors name the item: `parameter "devices 2" needs "switch"`. In the dashboard editor and the
 Studio's "Try it with", a list is edited as rows that are added, moved and removed;
 `socket_gangs` and `std_device_group` are examples.

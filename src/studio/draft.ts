@@ -384,6 +384,7 @@ const CARDS = [
   "slider",
   "list",
   "badges",
+  "heading",
   "ha_card",
   "picture",
   "group",
@@ -467,13 +468,12 @@ export const starter = (type: string, entity?: string): Node => {
     case "section":
       return {
         type,
-        cards: [
-          { type: "ha_card", card: { type: "heading", heading: "Section" } },
-          starter("button", entity),
-        ],
+        cards: [{ type: "heading", title: { text: "Section" } }, starter("button", entity)],
       };
     case "ha_card":
       return { type, card: { type: "heading", heading: "Heading" } };
+    case "heading":
+      return { type, title: { text: "Heading" } };
     case "footer":
       return {
         type,

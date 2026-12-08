@@ -64,6 +64,7 @@ const HEADING: Record<string, string> = {
   button: "Button",
   list: "List",
   badges: "Badges",
+  heading: "Heading",
   ha_card: "Other cards",
   picture: "Picture",
   group: "Group",

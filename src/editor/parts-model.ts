@@ -18,6 +18,7 @@ const SECTION_CARDS = [
   "slider",
   "list",
   "badges",
+  "heading",
   "ha_card",
   "picture",
   "group",

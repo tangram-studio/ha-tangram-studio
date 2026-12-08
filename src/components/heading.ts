@@ -1,0 +1,116 @@
+import { css, html, nothing } from "lit";
+import { doesSomething } from "../ha/actions";
+import { Gestures } from "../ha/gestures";
+import type { HeadingConfig } from "../schema/components";
+import { Part, shared } from "./base";
+import "./icon";
+import "./text";
+
+const NONE = { action: "none" } as const;
+
+/**
+ * A heading over cards, drawn as Home Assistant's heading card (2026.12): on the view's background,
+ * a title (16px) or a subtitle (14px, in the secondary text colour), an 18px icon before it, and an
+ * arrow after it while a tap does something.
+ */
+export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
+  static override styles = [
+    shared,
+    css`
+      :host {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        height: 100%;
+        min-height: 24px;
+      }
+      .container {
+        display: flex;
+        align-items: center;
+        padding: 0 4px;
+      }
+      .content {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        color: var(--tangram-heading-title-color, var(--primary-text-color));
+        font-size: var(--tangram-heading-title-size, var(--ha-font-size-l, 16px));
+        font-weight: var(--tangram-heading-title-weight, var(--ha-font-weight-normal, 400));
+        line-height: var(--ha-line-height-normal, 1.6);
+        letter-spacing: 0.1px;
+        --tgs-icon-size: 18px;
+        --mdc-icon-size: 18px;
+      }
+      .content.subtitle {
+        color: var(--tangram-heading-subtitle-color, var(--secondary-text-color));
+        font-size: var(--tangram-heading-subtitle-size, var(--ha-font-size-m, 14px));
+        font-weight: var(--tangram-heading-subtitle-weight, var(--ha-font-weight-medium, 500));
+        line-height: var(--ha-line-height-condensed, 1.2);
+      }
+      .content[role="button"] {
+        cursor: pointer;
+      }
+      tgs-icon {
+        color: inherit;
+        flex: none;
+      }
+      tgs-line {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      ha-icon {
+        flex: none;
+      }
+    `,
+  ];
+
+  private readonly gestures = new Gestures(this, () => ({
+    ...this.now,
+    tap_action: this.now.tap_action ?? NONE,
+    hold_action: this.now.hold_action ?? NONE,
+  }));
+
+  override render() {
+    if (!this.hass || !this.now) return nothing;
+    const { now, hass } = this;
+    const style = now.heading_style ?? "title";
+    const actionable = [now.tap_action, now.hold_action, now.double_tap_action].some(doesSomething);
+    const title = now.title ?? (now.name || now.entity ? ("name" as const) : undefined);
+    return html`<div class="container">
+      <div
+        class="content ${style}"
+        role=${actionable ? "button" : "heading"}
+        aria-level=${actionable ? nothing : style === "subtitle" ? 3 : 2}
+        tabindex=${actionable ? 0 : nothing}
+        @pointerdown=${actionable ? this.gestures.down : nothing}
+        @pointermove=${actionable ? this.gestures.move : nothing}
+        @pointerup=${actionable ? this.gestures.up : nothing}
+        @pointercancel=${actionable ? this.gestures.cancel : nothing}
+        @pointerleave=${actionable ? this.gestures.cancel : nothing}
+        @keydown=${actionable ? this.gestures.key : nothing}
+      >
+        ${
+          now.icon
+            ? html`<tgs-icon
+                .hass=${hass}
+                .config=${{ icon: now.icon, state_color: false }}
+              ></tgs-icon>`
+            : nothing
+        }
+        ${
+          title === undefined
+            ? nothing
+            : html`<tgs-line
+                .hass=${hass}
+                .config=${{ entity: now.entity, name: now.name, line: title }}
+              ></tgs-line>`
+        }
+        ${actionable ? html`<ha-icon icon="mdi:chevron-right"></ha-icon>` : nothing}
+      </div>
+    </div>`;
+  }
+}
+customElements.define("tgs-heading", TangramHeading);

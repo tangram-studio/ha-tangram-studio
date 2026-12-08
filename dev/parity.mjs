@@ -60,6 +60,15 @@ const STATES = {
         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Crect width='2' height='2' fill='%23c33'/%3E%3C/svg%3E",
     },
   },
+  "fan.parity": {
+    state: "on",
+    attributes: {
+      friendly_name: "Fan",
+      percentage: 66,
+      percentage_step: 33.33,
+      supported_features: 1,
+    },
+  },
   "cover.parity": {
     state: "closed",
     attributes: { friendly_name: "Garage window", current_position: 0, supported_features: 15 },
@@ -90,6 +99,8 @@ const CARDS = {
   },
   light: { entity: "light.parity", slider: { min: 5, step: 5 } },
   white: { entity: "light.parity_white", slider: {} },
+  /** A tinted fan with a slider, as std_fan: Bubble shows only the fill, in its accent. */
+  fan: { entity: "fan.parity", tint: true, slider: {} },
   offsub: { entity: "switch.parity_off", sub_buttons: [{ entity: "switch.parity_off" }] },
   /** Untinted sub-buttons of entities that are on or have a value: Bubble draws them in text. */
   onsub: {
@@ -109,6 +120,20 @@ const CARDS = {
     sub_buttons: [
       { entity: "switch.parity_on", tint: true, icon: "mdi:window-open", content: "name" },
     ],
+  },
+  /** Home Assistant's heading card, measured there (2026.12.0) in both styles. */
+  heading: {
+    _tag: "tangram-heading",
+    type: "custom:tangram-heading",
+    title: { text: "Living room" },
+    icon: "mdi:sofa",
+  },
+  subheading: {
+    _tag: "tangram-heading",
+    type: "custom:tangram-heading",
+    title: { text: "Living room" },
+    icon: "mdi:sofa",
+    heading_style: "subtitle",
   },
   /** Home Assistant's entities card, which Bubble Card's dashboards use for lists. */
   list: {
@@ -188,6 +213,26 @@ const CHECKS = (dark) => [
     dark ? [189, 189, 176] : [209, 209, 195],
     (m) => m.white.fill,
     sameRgb,
+  ],
+  [
+    "heading: height, size, weight, text and icon x",
+    [25.6, 16, 400, 30, 4, 18],
+    (m) => m.heading,
+    (a, b) => a.every((x, i) => near(x, b[i], 0.2)),
+  ],
+  [
+    "subheading: height, size, weight, text x",
+    [24, 14, 500, 30],
+    (m) => m.subheading.slice(0, 4),
+    (a, b) => a.every((x, i) => near(x, b[i], 0.2)),
+  ],
+  ["subheading: colour", dark ? [155, 155, 155] : [94, 94, 94], (m) => m.subheading[4], sameRgb],
+  ["light fill strength", 0.7, (m) => m.light.opacity, (a, b) => near(a, b, 0.01)],
+  [
+    "fan with a slider: no tint, fill at 1 in the accent",
+    [0, 1, ...(dark ? [5, 107, 184] : [75, 177, 254])],
+    (m) => m.fan,
+    (a, b) => a.length === b.length && a.every((v, i) => near(v, b[i], i < 2 ? 0.01 : 2)),
   ],
   ["sub-buttons: gap between", 8, (m) => m.tinted.pitch, near],
   ["menu arrow after a sub-button: gap", 8, (m) => m.menu.arrowGap, near],
@@ -418,7 +463,39 @@ try {
               parseFloat(cs(subArrow).getPropertyValue("--mdc-icon-size") || cs(subArrow).width),
             ],
           },
-          light: { fill: clip ? 1 - Number(clip[1]) / 100 : NaN },
+          light: {
+            fill: clip ? 1 - Number(clip[1]) / 100 : NaN,
+            opacity: Number(cs(one(cards.light, ".fill")).opacity),
+          },
+          ...Object.fromEntries(
+            ["heading", "subheading"].map((name) => {
+              const card = cards[name];
+              const box = card.getBoundingClientRect();
+              const text = one(card, "tgs-line");
+              const icon = one(card, "ha-state-icon, ha-icon");
+              const style = cs(text);
+              return [
+                name,
+                [
+                  box.height,
+                  parseFloat(style.fontSize),
+                  Number(style.fontWeight),
+                  rect(text).left - box.left,
+                  ...(name === "heading" ? [rect(icon).left - box.left, rect(icon).width] : []),
+                  ...(name === "subheading" ? [rgb(style.color)] : []),
+                ],
+              ];
+            }),
+          ),
+          fan: (() => {
+            const tint = one(cards.fan, ".tint");
+            const fill = one(cards.fan, ".fill");
+            return [
+              tint ? Number(cs(tint).opacity) : 0,
+              Number(cs(fill).opacity),
+              ...rgb(cs(fill).backgroundColor),
+            ];
+          })(),
           white: {
             icon: rgb(cs(one(cards.white, "ha-state-icon")).color),
             fill: rgb(cs(one(cards.white, ".fill")).backgroundColor),

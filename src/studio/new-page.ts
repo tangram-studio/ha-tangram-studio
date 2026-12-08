@@ -52,6 +52,7 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
   { type: "row", label: "Row", about: "To use inside lists", group: "primitive" },
   { type: "slider", label: "Slider", about: "A slider on its own", group: "primitive" },
   { type: "stepper", label: "Plus and minus", about: "To use as a control", group: "primitive" },
+  { type: "heading", label: "Heading", about: "A title over cards", group: "card" },
   {
     type: "ha_card",
     label: "Any other card",

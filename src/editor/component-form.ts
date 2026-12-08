@@ -348,6 +348,21 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         conditions(),
         { title: "Design", block: "style", fields: flat(STYLE_FORM) },
       ];
+    case "heading":
+      return [
+        {
+          title: "Heading",
+          fields: [
+            line("title"),
+            icon("icon"),
+            { name: "heading_style", selector: choice(["title", "subtitle"]) },
+            entity,
+            text("name"),
+          ],
+        },
+        actions(...PRESSES),
+        conditions(),
+      ];
     case "group":
       return [
         { title: "Group", fields: [line("title"), icon("icon"), entity, text("name")] },

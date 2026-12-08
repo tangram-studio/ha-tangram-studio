@@ -41,9 +41,32 @@ export const isStatic = (key: string): boolean =>
   key === "visibility" ||
   key === "grid_options";
 
-/** Inside a button, a sub-button need not repeat its type. */
+/** Where a card stands is its wrapper's: Home Assistant's card inside does not read them. */
+const PLACING = ["grid_options", "visibility"] as const;
+
+/**
+ * Inside a button, a sub-button need not repeat its type. An `ha_card`'s card may carry its own
+ * `grid_options` and `visibility`, as on a dashboard; they are moved to the `ha_card`.
+ */
 export function normalize(config: Node): Node {
   const result: Node = { ...config };
+  if (result.type === "ha_card" && isNode(result.card)) {
+    const card: Node = { ...result.card };
+    for (const key of PLACING) {
+      if (card[key] === undefined) continue;
+      if (
+        key === "visibility" &&
+        Array.isArray(result.visibility) &&
+        Array.isArray(card.visibility)
+      ) {
+        result.visibility = [...card.visibility, ...result.visibility];
+      } else if (result[key] === undefined) {
+        result[key] = card[key];
+      }
+      delete card[key];
+    }
+    result.card = card;
+  }
   for (const [key, type] of Object.entries(CHILDREN)) {
     const list = result[key];
     if (!Array.isArray(list)) continue;

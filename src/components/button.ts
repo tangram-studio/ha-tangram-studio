@@ -105,6 +105,10 @@ export class TangramButton extends Part<ButtonConfig> {
       .tint {
         opacity: var(--tangram-tint-opacity, 30%);
       }
+      /* Under a slider, whose fill already shows the state; Bubble Card draws none there. */
+      .sliding .tint {
+        opacity: var(--tangram-slider-tint-opacity, var(--tangram-tint-opacity, 30%));
+      }
       /* Bubble Card's cover background: blurred by 50px at 50%, clipped to the card's corners. */
       .artworks {
         position: absolute;
@@ -493,7 +497,7 @@ export class TangramButton extends Part<ButtonConfig> {
     });
 
     return html`<div
-      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""}"
+      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""}"
       ?inert=${disabled}
       aria-disabled=${disabled ? "true" : nothing}
     >

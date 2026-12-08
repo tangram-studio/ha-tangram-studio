@@ -131,6 +131,10 @@ export class TangramSlider extends Part<SliderPartConfig> {
         inset: 0;
         opacity: var(--tangram-slider-opacity, 35%);
       }
+      /* Bubble Card fills a light more lightly than the rest (0.7 to 1). */
+      .fill.light {
+        opacity: var(--tangram-light-slider-opacity, var(--tangram-slider-opacity, 35%));
+      }
       .fill {
         transition: clip-path 180ms ease-out;
       }
@@ -295,7 +299,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     ];
     const inset = ["top", "right", "bottom", "left"].map((edge) => (edge === side ? rest : "0"));
     return html`<div
-      class="fill"
+      class="fill ${entity?.startsWith("light.") ? "light" : ""}"
       style=${styleMap({
         clipPath: `inset(${inset.join(" ")})`,
         background: disabled
