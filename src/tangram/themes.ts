@@ -144,6 +144,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
   {
     label: "Pictures",
     variables: [
+      "picture-radius",
+      "picture-border-width",
       "picture-overlay",
       "picture-text-color",
       "progress-height",

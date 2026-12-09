@@ -69,7 +69,10 @@ async def test_reload_pushes_to_subscribers(
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "tangram_studio/subscribe"})
     assert (await client.receive_json())["success"]
-    assert (await client.receive_json())["event"]["tangrams"] == {}
+    first = (await client.receive_json())["event"]
+    assert first["tangrams"] == {}
+    # The integration's version, so a page left open on an older frontend loads the new one.
+    assert first["version"] == "0.0.0"
 
     await hass.async_add_executor_job(_write, tmp_path / "tangram", "a.yaml", "tangram: a\n")
     await hass.services.async_call(DOMAIN, "reload", blocking=True)

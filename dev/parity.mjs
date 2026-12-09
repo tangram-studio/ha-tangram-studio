@@ -182,6 +182,12 @@ const CARDS = {
   white: { entity: "light.parity_white", slider: {} },
   /** Bubble Card's climate cards on a real dashboard: no state colour, so the icon is in the text colour. */
   plainclimate: { entity: "climate.parity", state_color: false },
+  /** HA-13: a picture shaped as Home Assistant's camera card, whatever the theme gives cards. */
+  picture: {
+    _tag: "tangram-picture",
+    type: "custom:tangram-picture",
+    image: "/static/images/image-broken.svg",
+  },
   /** HA-9: a sensor's icon, neither on nor off, in the text colour as Bubble Card's. */
   sensor: { entity: "sensor.parity" },
   /** HA-10: a select's sub-button of an icon and the arrow, as a region picker. */
@@ -365,6 +371,7 @@ const CHECKS = (dark) => [
     sameRgb,
   ],
   ["select sub-button of an icon and the arrow: 60px wide (HA-10)", 60, (m) => m.picker, near],
+  ["picture: Home Assistant's card shape, 12px and 1px (HA-13)", [12, 1], (m) => m.picture, same],
   [
     "button icon without state colour: the text colour",
     dark ? [225, 225, 225] : [20, 20, 20],
@@ -1155,6 +1162,10 @@ try {
           ),
           plainclimate: rgb(cs(one(cards.plainclimate, "ha-state-icon")).color),
           picker: rect(deep(one(cards.picker, "tgs-sub-button"), "button")[0]).width,
+          picture: (() => {
+            const card = cs(one(cards.picture, "ha-card"));
+            return [parseFloat(card.borderTopLeftRadius), parseFloat(card.borderTopWidth)];
+          })(),
           rowIcon: (() => {
             const probe = document.createElement("div");
             probe.style.color = "var(--state-icon-color)";

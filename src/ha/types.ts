@@ -12,7 +12,10 @@ export interface HassConnection {
   subscribeMessage<T>(
     callback: (message: T) => void,
     message: Record<string, unknown>,
+    options?: { resubscribe?: boolean },
   ): Promise<() => Promise<void> | void>;
+  /** "ready" after every reconnect (home-assistant-js-websocket). */
+  addEventListener?(event: "ready", listener: () => void): void;
   sendMessagePromise<T>(message: Record<string, unknown>): Promise<T>;
 }
 

@@ -8,7 +8,7 @@ import probatio
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DATA_REGISTRY
+from .const import DATA_REGISTRY, DATA_VERSION
 from .registry import Snapshot, TangramError
 
 
@@ -19,10 +19,13 @@ def ws_subscribe(
 ) -> None:
     """Send the registry now and again after every change."""
     registry = hass.data[DATA_REGISTRY]
+    version = hass.data.get(DATA_VERSION)
 
     @callback
     def forward(snapshot: Snapshot) -> None:
-        connection.send_message(websocket_api.event_message(msg["id"], snapshot))
+        # With the version, so a page still running an older frontend knows to load the new one.
+        event = {**snapshot, "version": version}
+        connection.send_message(websocket_api.event_message(msg["id"], event))
 
     connection.subscriptions[msg["id"]] = registry.async_subscribe(forward)
     connection.send_result(msg["id"])

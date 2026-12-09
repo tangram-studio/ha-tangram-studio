@@ -47,6 +47,12 @@ export class TangramFrame extends Part<ComponentConfig> {
         height: 100%;
         overflow: hidden;
       }
+      /* A picture is shaped as Home Assistant's camera and picture cards, whatever the theme gives
+         other cards, unless the theme shapes pictures too. */
+      ha-card.picture {
+        border-radius: var(--tangram-picture-radius, var(--ha-card-border-radius, 12px));
+        border-width: var(--tangram-picture-border-width, var(--ha-card-border-width, 1px));
+      }
       .plain {
         padding: 8px;
       }
@@ -114,7 +120,7 @@ export class TangramFrame extends Part<ComponentConfig> {
       return renderComponent(hass, now, this.problems);
     }
     if (now.type === "picture") {
-      return html`<ha-card>
+      return html`<ha-card class="picture">
         <tgs-picture .hass=${hass} .config=${now}></tgs-picture>
       </ha-card>`;
     }

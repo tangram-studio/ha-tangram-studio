@@ -499,7 +499,9 @@ moved to the `ha_card` (both `visibility` lists hold).
 
 A picture with parts of this library over it: a camera, a media player's artwork, any entity's
 picture, or an image at an address. It covers Home Assistant's picture-entity, picture-glance and
-picture-elements cards. Level: card.
+picture-elements cards, and is shaped as they are (12px corners, a 1px border) whatever shape a
+theme gives other cards; a theme or `style` shapes it with `picture_radius` and
+`picture_border_width`. Level: card.
 
 ```yaml
 type: custom:tangram-picture

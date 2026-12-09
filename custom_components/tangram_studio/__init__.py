@@ -16,6 +16,7 @@ from .const import (
     CONF_DELETE,
     DATA_REGISTRY,
     DATA_STATIC_REGISTERED,
+    DATA_VERSION,
     DEV_VERSION,
     DOMAIN,
     FRONTEND_DIR,
@@ -59,9 +60,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.error("%s frontend is missing (%s); this build is incomplete", NAME, frontend_dir)
         return False
 
+    hass.data[DATA_VERSION] = str((await async_get_integration(hass, DOMAIN)).version)
     # Kept for the whole run, so open dashboards stay subscribed when the entry is reloaded.
     if DATA_REGISTRY not in hass.data:
-        hass.data[DATA_REGISTRY] = TangramRegistry(hass, Path(hass.config.path(TANGRAM_FOLDER)))
+        registry = TangramRegistry(hass, Path(hass.config.path(TANGRAM_FOLDER)))
+        # Loaded before anything can subscribe: a page reconnecting after a restart is never sent
+        # an empty registry, which would draw its cards without their tangrams and themes.
+        await registry.async_reload()
+        hass.data[DATA_REGISTRY] = registry
         for command in (
             ws_subscribe,
             ws_save,
@@ -74,8 +80,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_global_theme,
         ):
             websocket_api.async_register_command(hass, command)
+    else:
+        # The entry reloaded: read the folder again for the pages already subscribed.
+        await hass.data[DATA_REGISTRY].async_reload()
     registry = hass.data[DATA_REGISTRY]
-    await registry.async_reload()
     registry.async_start()
 
     async def handle_reload(_call: ServiceCall) -> None:

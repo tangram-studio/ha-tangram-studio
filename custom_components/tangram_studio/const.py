@@ -22,6 +22,8 @@ PANEL_ICON: Final = "mdi:puzzle-outline"
 
 DATA_STATIC_REGISTERED: Final = f"{DOMAIN}_static_registered"
 DATA_REGISTRY: HassKey[TangramRegistry] = HassKey(f"{DOMAIN}_registry")
+# The integration's version, sent with every snapshot so a page left open on an older one knows.
+DATA_VERSION: Final = f"{DOMAIN}_version"
 
 TANGRAM_FOLDER: Final = "tangram"
 STORAGE_KEY: Final = f"{DOMAIN}.tangrams"

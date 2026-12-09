@@ -240,6 +240,8 @@ stands apart from the card, as on Bubble Card.
 
 | Variable | Changes | Default |
 |---|---|---|
+| `--tangram-picture-radius` | A picture card's corners, in place of the card radius | Home Assistant's card radius (`--ha-card-border-radius`, 12px), as its camera and picture cards |
+| `--tangram-picture-border-width` | A picture card's border, in place of the card border | Home Assistant's (`--ha-card-border-width`, 1px) |
 | `--tangram-picture-overlay` | Behind the button along a picture's bottom | a gradient to 60% black |
 | `--tangram-picture-text-color` | That button's text and icons | white |
 | `--tangram-progress-height` | A media player's progress bar | 4px |
