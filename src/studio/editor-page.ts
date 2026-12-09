@@ -75,6 +75,7 @@ import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
 import { givenIn } from "./list-page";
 import { after, entitiesIn, mocksOf, statesOf, type MockAction, type Mocks } from "./mock";
+import { LiveController, liveSwitch } from "./live";
 import { Builder, type Dragged } from "./builder";
 import { listFor } from "./builder-model";
 import "./export-dialog";
@@ -192,6 +193,7 @@ class EditorPage extends LitElement {
     variant: { state: true },
     look: { state: true },
     played: { state: true },
+    copies: { state: true },
     namingVariant: { state: true },
     sideBySide: { state: true },
     arranging: { state: true },
@@ -236,8 +238,11 @@ class EditorPage extends LitElement {
   /** The variant shown, by name. */
   declare variant: string | undefined;
   declare look: Look;
-  /** What was pressed on made-up states, newest first. */
+  /** What was pressed on made-up states, and in a demo on anything, newest first. */
   declare played: MockAction[];
+  /** In a demo, the preview's copies of real entities that a press has changed. */
+  declare copies: Mocks;
+  private readonly studio = new LiveController(this);
   declare namingVariant: string | undefined;
   /** Every variant at once. */
   declare sideBySide: boolean;
@@ -633,6 +638,11 @@ class EditorPage extends LitElement {
       .uses li {
         margin-bottom: 10px;
       }
+      /* Live is marked in the error colour, as the preview that it reaches Home Assistant from. */
+      .live-switch.on {
+        color: var(--error-color, #db4437);
+        border-color: var(--error-color, #db4437);
+      }
       .played {
         max-width: 760px;
         margin: 4px auto;
@@ -705,6 +715,7 @@ class EditorPage extends LitElement {
     this.busy = false;
     this.unfolded = [];
     this.mocks = {};
+    this.copies = {};
     this.look = {};
     this.played = [];
     this.arranging = false;
@@ -906,6 +917,8 @@ class EditorPage extends LitElement {
   // --- the draft -------------------------------------------------------------------------------
 
   protected override willUpdate(changed: PropertyValues): void {
+    // Going live, the demo's copies go: the preview shows the real states again.
+    if (this.studio.live && Object.keys(this.copies).length) this.copies = {};
     const entry = this.entry;
     if (changed.has("tangram")) this.start(entry);
     else if (!this.draft && entry) this.start(entry);
@@ -922,6 +935,7 @@ class EditorPage extends LitElement {
     this.future = [];
     this.samples = {};
     this.mocks = {};
+    this.copies = {};
     this.variant = undefined;
     this.played = [];
     this.sideBySide = false;
@@ -1599,7 +1613,7 @@ ${lines.map((line) =>
               </button>`
             : nothing
         }
-        ${this.lookTools()}
+        ${this.lookTools()} ${liveSwitch(this.studio.live)}
       </div>
       ${this.variantsBar()}
       ${this.sideBySide && Object.keys(this.variants).length ? this.allVariants(tangrams) : this.single(tangrams, instance)}
@@ -1608,9 +1622,20 @@ ${lines.map((line) =>
         ${
           this.arranging && this.editable && !this.sideBySide
             ? "Arranging: a press selects a part, a drag moves it, the handle on a selected card's edge sets its width."
-            : mocked
-              ? "Pressing things here really does them, except on made-up states."
-              : "Pressing things here really does them."
+            : this.variant !== undefined
+              ? "A variant is always a demo: presses change only its made-up states."
+              : this.studio.live
+                ? mocked
+                  ? "Live: pressing things here really does them, except on made-up states."
+                  : "Live: pressing things here really does them."
+                : "Demo: presses change only the preview's copies of the entities, never Home Assistant."
+        }
+        ${
+          Object.keys(this.copies).length && !this.studio.live && this.variant === undefined
+            ? html`<button class="link-like" @click=${() => (this.copies = {})}>
+                Back to the real states
+              </button>`
+            : nothing
         }
       </p>
       ${
@@ -1619,8 +1644,8 @@ ${lines.map((line) =>
               ${this.played.map(
                 (action) =>
                   html`<li>
-                    <strong>${action.entity}</strong>
-                    ${action.text}${action.after ? "" : ", which changes nothing here"}
+                    ${action.entity ? html`<strong>${action.entity}</strong>` : nothing}
+                    ${action.text}${action.after || !action.entity ? "" : ", which changes nothing here"}
                   </li>`,
               )}
             </ul>`
@@ -1699,8 +1724,9 @@ ${lines.map((line) =>
           .hass=${this.hass}
           .tangrams=${tangrams}
           .instance=${instance}
-          .mocks=${this.mocks}
+          .mocks=${this.shownMocks}
           ?builder=${arranging}
+          ?demo=${this.variant !== undefined}
           @mock-action=${(event: CustomEvent<MockAction>) => this.play(event.detail)}
         ></tgs-studio-preview>
       </div>`;
@@ -1744,6 +1770,7 @@ ${lines.map((line) =>
                 .instance=${instance}
                 .mocks=${mocks}
                 quiet
+                demo
                 @mock-action=${(event: CustomEvent<MockAction>) =>
                   (this.played = [event.detail, ...this.played].slice(0, 5))}
               ></tgs-studio-preview>
@@ -1873,6 +1900,7 @@ ${lines.map((line) =>
     this.variant = name;
     this.samples = isNode(variant?.params) ? variant.params : {};
     this.mocks = isNode(variant?.states) ? mocksOf(variant.states, this.hass.states) : {};
+    this.copies = {};
     this.played = [];
   }
 
@@ -2022,11 +2050,31 @@ ${lines.map((line) =>
 
   private play(action: MockAction): void {
     this.played = [action, ...this.played].slice(0, 5);
-    if (action.after)
+    if (!action.after || !action.entity) return;
+    // A made-up state changes; in a demo, a real entity's copy does, and the entity stays real.
+    if (Object.hasOwn(this.mocks, action.entity))
       this.mocks = {
         ...this.mocks,
         [action.entity]: after(this.mocks[action.entity], action.after),
       };
+    else
+      this.copies = {
+        ...this.copies,
+        [action.entity]: after(this.copies[action.entity], action.after),
+      };
+  }
+
+  private shownMemo?: { on: unknown[]; mocks: Mocks };
+  /** What the preview shows: the made-up states, over a demo's copies. */
+  private get shownMocks(): Mocks {
+    const copies = this.studio.live || this.variant !== undefined ? {} : this.copies;
+    const on = [copies, this.mocks];
+    if (!this.shownMemo?.on.every((value, i) => value === on[i]))
+      this.shownMemo = {
+        on,
+        mocks: Object.keys(copies).length ? { ...copies, ...this.mocks } : this.mocks,
+      };
+    return this.shownMemo.mocks;
   }
 
   // --- structure -------------------------------------------------------------------------------

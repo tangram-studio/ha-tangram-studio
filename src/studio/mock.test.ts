@@ -151,6 +151,50 @@ describe("finding entities", () => {
   });
 });
 
+describe("mockedHass in a demo", () => {
+  it("keeps every call from Home Assistant, on a real entity or none", async () => {
+    const call = vi.fn(() => Promise.resolve());
+    const seen: unknown[] = [];
+    const demo = mockedHass(hass(call), {}, (a) => seen.push(a), true);
+    await demo.callService("light", "turn_off", { entity_id: "light.desk" });
+    await demo.callService("script", "turn_on", {});
+    expect(call).not.toHaveBeenCalled();
+    expect(seen).toEqual([
+      { entity: "light.desk", text: "light.turn_off", after: { state: "off" } },
+      { entity: "", text: "would run script.turn_on" },
+    ]);
+  });
+  it("is the real hass when live with nothing made up", () => {
+    const real = hass();
+    expect(mockedHass(real, {}, () => {}, false)).toBe(real);
+  });
+});
+
+describe("interceptedAction in a demo", () => {
+  const act = (action: Record<string, unknown>, entity = "sensor.mode") =>
+    interceptedAction({ entity, tap_action: action }, "tap", {}, states, true);
+  it("takes actions on real entities too", () => {
+    expect(act({ action: "toggle" }, "light.desk")).toMatchObject({
+      entity: "light.desk",
+      after: { state: "off" },
+    });
+    expect(act({ action: "more-info" })?.text).toMatch(/more-info/);
+    expect(act({ action: "perform-action", perform_action: "script.wake" })).toEqual({
+      entity: "",
+      text: "would run script.wake",
+    });
+  });
+  it("keeps the preview where it is, except for a pop-up in it", () => {
+    expect(act({ action: "navigate", navigation_path: "/lovelace/1" })?.text).toBe(
+      "would go to /lovelace/1",
+    );
+    expect(act({ action: "navigate", navigation_path: "#kitchen" })).toBeUndefined();
+    expect(act({ action: "url", url_path: "https://example.com" })?.text).toMatch(/would open/);
+    expect(act({ action: "assist" })?.text).toMatch(/Assist/);
+    expect(act({ action: "none" })).toBeUndefined();
+  });
+});
+
 describe("interceptedAction", () => {
   const mocks = { "light.desk": { state: "off" } };
   it("takes toggles and more-info on mocked entities only", () => {

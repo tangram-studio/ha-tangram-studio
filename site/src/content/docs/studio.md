@@ -117,14 +117,25 @@ bottom, is the part alone as text.
 
 ### The preview
 
-The preview draws the tangram as a dashboard does, with your entities' real states. Pressing it
-really does what it says: a light turns on. Above it:
+The preview draws the tangram as a dashboard does, with your entities' real states. What a press
+does depends on **Demo** and **Live**, one switch for the whole Studio (the flask button):
+
+- **Demo**, the default: the preview works on its own copies of the entities. Pressing a light
+  turns the copy on, and a list below the preview says what Home Assistant would have been asked to
+  do. Nothing reaches Home Assistant: no action, no page change, no link. **Back to the real
+  states** drops the copies.
+- **Live**: pressing really does what it says, and the light turns on. The preview is outlined in
+  red and marked **Live**. Entities with a made-up state still stay in the preview.
+
+A [variant](#variants-the-cases-to-check) is always a demo, and so are the small previews in the
+list of tangrams and on the Themes page. The switch is kept in the browser. Above the preview:
 
 - **Half**, **Section** and **Wide** set the width it is drawn at.
   **Only at this width** (the ↔ button) makes the options changed from then on apply at that width
   only (see
   [a different look at each width](/ha-tangram-studio/components/tangrams/#a-different-look-at-each-width)).
 - **Arrange** (the ✥ button) turns the preview into a builder (see [Arranging](#arranging-in-the-preview)).
+- **Demo** or **Live**, the flask button, red when live, is the switch described above.
 - The **theme** menu, and **Light** and **Dark**, change how the preview is drawn, not the
   dashboard's. Where every view the tangram is on has the same Home Assistant theme (`theme:` on the
   view), the preview starts in it, **Its views' theme**, as the dashboard draws it; **This page's

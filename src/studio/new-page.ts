@@ -254,6 +254,7 @@ class NewPage extends LitElement {
       <div class="stage" inert>
         <tgs-studio-preview
           quiet
+          demo
           .hass=${this.hass}
           .tangrams=${this.previews(type)}
           .instance=${PREVIEW}

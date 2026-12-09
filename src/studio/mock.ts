@@ -16,6 +16,7 @@ export interface Mock {
 export type Mocks = Record<string, Mock>;
 
 export interface MockAction {
+  /** The entity it acts on; empty when it acts on none. */
   entity: string;
   /** What would have happened, in words. */
   text: string;
@@ -128,16 +129,28 @@ export function targetsOf(data: Record<string, unknown> | undefined): string[] {
   );
 }
 
-/** A `hass` that shows the mocks and keeps calls on mocked entities from Home Assistant. */
-export function mockedHass(hass: Hass, mocks: Mocks, record: (action: MockAction) => void): Hass {
-  if (Object.keys(mocks).length === 0) return hass;
+/**
+ * A `hass` that shows the mocks and keeps calls on mocked entities from Home Assistant. In a demo,
+ * every entity counts as mocked, and no call reaches Home Assistant at all.
+ */
+export function mockedHass(
+  hass: Hass,
+  mocks: Mocks,
+  record: (action: MockAction) => void,
+  demo = false,
+): Hass {
+  if (!demo && Object.keys(mocks).length === 0) return hass;
   const states = mockedStates(hass.states, mocks);
   return {
     ...hass,
     states,
     callService: (domain, service, data) => {
-      const mocked = targetsOf(data).filter((id) => Object.hasOwn(mocks, id));
-      if (mocked.length === 0) return hass.callService(domain, service, data);
+      const targets = targetsOf(data);
+      const mocked = demo ? targets : targets.filter((id) => Object.hasOwn(mocks, id));
+      if (mocked.length === 0) {
+        if (!demo) return hass.callService(domain, service, data);
+        record({ entity: "", text: `would run ${describe(domain, service, data ?? {})}` });
+      }
       for (const entity of mocked) record(played(entity, states[entity], domain, service, data));
       return Promise.resolve(undefined);
     },
@@ -276,13 +289,15 @@ export function interceptedAction(
   gesture: string,
   mocks: Mocks,
   states: Hass["states"],
+  demo = false,
 ): MockAction | undefined {
   const action = (config[`${gesture}_action`] ?? defaultAction(config, gesture)) as
     Record<string, unknown> | undefined;
   const entity = typeof config.entity === "string" ? config.entity : undefined;
   const kind = action?.action;
+  const isMocked = (id: string): boolean => demo || Object.hasOwn(mocks, id);
   if (kind === "toggle" || kind === "more-info") {
-    if (!entity || !Object.hasOwn(mocks, entity)) return undefined;
+    if (!entity || !isMocked(entity)) return undefined;
     if (kind === "more-info") return { entity, text: "would open its more-info dialog" };
     return played(entity, states[entity], "homeassistant", "toggle");
   }
@@ -295,10 +310,20 @@ export function interceptedAction(
     >;
     const target = action?.target as Record<string, unknown> | undefined;
     const ids = targetsOf({ ...data, ...(target ? { target } : {}) });
-    const mocked = ids.find((id) => Object.hasOwn(mocks, id));
-    if (!mocked) return undefined;
-    return played(mocked, states[mocked], domain, service, data);
+    const mocked = ids.find(isMocked);
+    if (mocked) return played(mocked, states[mocked], domain, service, data);
+    return demo ? { entity: "", text: `would run ${describe(domain, service, data)}` } : undefined;
   }
+  if (!demo) return undefined;
+  // In a demo nothing leaves the preview: not a page, a link, Assist or an event for another card.
+  // A pop-up in the preview opens there (its `#` path), so that one goes on.
+  if (kind === "navigate") {
+    const path = String(action?.navigation_path ?? "");
+    return path.startsWith("#") ? undefined : { entity: "", text: `would go to ${path}` };
+  }
+  if (kind === "url") return { entity: "", text: `would open ${String(action?.url_path ?? "")}` };
+  if (kind === "assist") return { entity: "", text: "would open Assist" };
+  if (kind === "fire-dom-event") return { entity: "", text: "would fire an event for other cards" };
   return undefined;
 }
 

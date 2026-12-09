@@ -326,8 +326,11 @@ for it. **Admin-only** (decided), since it can run real actions.
   unavailable, unknown, missing, a long name, a long value, or any state and attributes typed in
   (`src/studio/mock.ts`). Actions aimed at a made-up state (toggle, more-info, service calls) are
   stopped before Home Assistant, listed under the preview, and played on the made-up state where the
-  result is plain (toggle, on and off, positions, options, values, modes). Actions on real entities
-  go to HA for real. Templates are worked out by Home Assistant from the real states, so they do not
+  result is plain (toggle, on and off, positions, options, values, modes). In a demo, the Studio's
+  default (`src/studio/live.ts`, kept in the browser), every entity counts as made up: presses
+  change the preview's copy, and no call, more-info, navigation or link leaves the preview but a
+  pop-up's `#` path. Live, actions on real entities go to HA for real, and the preview is marked.
+  Variants and the small previews are always a demo. Templates are worked out by Home Assistant from the real states, so they do not
   see made-up ones.
 - **Sizes and themes:** the preview is half a section, a section, or two sections wide, as measured
   in HA's sections view (a section is 352 to 374 px). Any installed theme, light or dark, applies to

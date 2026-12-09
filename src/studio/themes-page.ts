@@ -462,6 +462,7 @@ class ThemesPage extends LitElement {
               </figcaption>
               <tgs-studio-preview
                 quiet
+                demo
                 .hass=${this.hass}
                 .tangrams=${this.gallery().tangrams}
                 .instance=${instance}

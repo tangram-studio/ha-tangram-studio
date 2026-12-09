@@ -289,6 +289,7 @@ class ListPage extends LitElement {
           parsed.success
             ? html`<tgs-studio-preview
                 quiet
+                demo
                 .hass=${this.hass}
                 .tangrams=${this.snapshot.tangrams}
                 .instance=${this.sample(id, entry, parsed.data)}

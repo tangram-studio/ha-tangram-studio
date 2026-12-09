@@ -11,6 +11,7 @@ import {
   type Mocks,
 } from "./mock";
 import { annotate } from "./builder-model";
+import { LiveController } from "./live";
 import { ui } from "./ui";
 
 /** An instance, drawn as a dashboard draws it. */
@@ -22,29 +23,55 @@ export class StudioPreview extends LitElement {
     quiet: { type: Boolean },
     mocks: { attribute: false },
     builder: { type: Boolean },
+    demo: { type: Boolean },
   };
   declare hass: Hass;
   declare tangrams: Tangrams;
   declare instance: Node;
   /** Only the component; errors in one line. */
   declare quiet: boolean;
-  /** Made-up entity states; actions on them come out as `mock-action` events instead. */
+  /**
+   * Made-up entity states; actions on them come out as `mock-action` events instead. In a demo,
+   * actions on any entity do.
+   */
   declare mocks: Mocks | undefined;
   /** For the visual builder: every component drawn says which part it is (`$at`). */
   declare builder: boolean;
+  /** Always a demo, whatever the Studio's switch says, as a variant is. */
+  declare demo: boolean;
+  private readonly switch = new LiveController(this);
+  /** Whether presses stay in the preview: a demo, unless the Studio is live and this may be. */
+  get demoing(): boolean {
+    return this.demo || !this.switch.live;
+  }
+  private wasDemo?: boolean;
   private marked?: { from: unknown; config: unknown };
   private shownHass?: Hass;
   /** A pop-up opened in the preview opens here, with its themes and made-up states. */
   readonly popupHost = true;
   private onAction = (event: Event): void => {
-    const mocks = this.mocks;
-    if (!mocks || !Object.keys(mocks).length) return;
+    const mocks = this.mocks ?? {};
+    const demo = this.demoing;
+    if (!demo && !Object.keys(mocks).length) return;
     const detail = (event as CustomEvent<{ config: Record<string, unknown>; action: string }>)
       .detail;
-    const caught = interceptedAction(detail.config, detail.action, mocks, this.shownHass!.states);
+    const caught = interceptedAction(
+      detail.config,
+      detail.action,
+      mocks,
+      this.shownHass!.states,
+      demo,
+    );
     if (!caught) return;
     event.stopPropagation();
     this.report(caught);
+  };
+  /** A more-info asked for directly, not through an action, stays in a demo too. */
+  private onMoreInfo = (event: Event): void => {
+    if (!this.demoing) return;
+    event.stopPropagation();
+    const entity = (event as CustomEvent<{ entityId?: string }>).detail?.entityId ?? "";
+    this.report({ entity, text: "would open its more-info dialog" });
   };
   private report = (action: MockAction): void => {
     this.dispatchEvent(new CustomEvent("mock-action", { detail: action }));
@@ -53,6 +80,7 @@ export class StudioPreview extends LitElement {
   constructor() {
     super();
     this.addEventListener("hass-action", this.onAction);
+    this.addEventListener("hass-more-info", this.onMoreInfo);
   }
   private result?: Resolved;
   private good?: Extract<Resolved, { ok: true }>["config"];
@@ -66,6 +94,22 @@ export class StudioPreview extends LitElement {
       .note {
         margin-top: 8px;
       }
+      /* Live: presses here reach Home Assistant, so it says so, in its own colour. */
+      .live {
+        outline: 2px solid var(--error-color, #db4437);
+        outline-offset: 4px;
+        border-radius: var(--ha-card-border-radius, 12px);
+      }
+      .badge {
+        display: inline-block;
+        margin-bottom: 6px;
+        padding: 0 8px;
+        border-radius: 9px;
+        font-size: 12px;
+        line-height: 18px;
+        color: var(--text-primary-color, #fff);
+        background: var(--error-color, #db4437);
+      }
       .real {
         color: var(--secondary-text-color);
         font-size: 12px;
@@ -74,8 +118,10 @@ export class StudioPreview extends LitElement {
   ];
 
   protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("hass") || changed.has("mocks"))
-      this.shownHass = mockedHass(this.hass, this.mocks ?? {}, this.report);
+    const demo = this.demoing;
+    if (changed.has("hass") || changed.has("mocks") || demo !== this.wasDemo)
+      this.shownHass = mockedHass(this.hass, this.mocks ?? {}, this.report, demo);
+    this.wasDemo = demo;
     if (!changed.has("tangrams") && !changed.has("instance")) return;
     const before = changed.get("instance") as Node | undefined;
     if (before && before.tangram !== this.instance.tangram) delete this.good;
@@ -96,9 +142,11 @@ export class StudioPreview extends LitElement {
     // Templates and Home Assistant's conditions are worked out by Home Assistant, which never sees
     // the states made up here.
     const real = this.good ? templatesOnMocks(this.good, this.mocks ?? {}) : [];
-    return html`${
+    const live = !this.demoing;
+    return html`${live ? html`<span class="badge">Live</span>` : nothing}${
       this.good
         ? html`<tgs-frame
+            class=${live ? "live" : ""}
             .hass=${this.shownHass}
             .config=${this.builder ? this.markedConfig(this.good) : this.good}
             dir=${document.documentElement.dir === "rtl" ? "rtl" : "ltr"}
