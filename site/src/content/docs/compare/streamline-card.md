@@ -38,7 +38,8 @@ pays off.
 
 A template becomes a tangram whose render is [`ha_card`](/ha-tangram-studio/components/other-cards/),
 which draws any card as it is given. Each `[[variable]]` becomes a parameter, and the `default:`
-list becomes the parameters' defaults.
+list becomes the parameters' defaults. What the card gets as a tangram, and what stays the card's
+own, is in [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
 
 Before, in `streamline_templates`:
 

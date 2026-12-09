@@ -375,7 +375,10 @@ To be answered through product exploration or by the implementer, not assumed he
   proposed before it is built.
 - **Home Assistant versions:** support the latest release and the one before, and further back
   as far as it costs nothing: no feature lost, no part measured differently from Home Assistant's
-  own. Measured, then stated in the documentation.
+  own. Measured, then stated in the documentation. Measured the same day: 2026.10 costs nothing
+  (2026.9 breaks the Studio's Themes page; 2026.8 and older cannot load the integration, which
+  uses `probatio`), so the floor is 2026.10, decided by Ido, and CI tests it with the latest and
+  previous releases.
 - **Deprecation from 1.0:** an option or behaviour on its way out keeps working, with a warning in
   the card editor and the browser's console, for at least one more major version before it is
   removed. Stated in the documentation. Before 1.0 the 0.MAJOR.MINOR rule stands: a 0.MAJOR release

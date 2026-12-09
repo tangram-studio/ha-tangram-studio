@@ -20,7 +20,7 @@ installed from the Home Assistant Marketplace by link; it is not in the Marketpl
 ## What it is
 
 One Home Assistant integration, `tangram_studio`, which also serves the cards and the Studio panel.
-It supports the latest Home Assistant release and the one before.
+It supports Home Assistant 2026.10 and later.
 
 ## Words used here
 
@@ -41,9 +41,10 @@ It supports the latest Home Assistant release and the one before.
 
 ## Installing it
 
-It needs the Marketplace connected to a GitHub account (**Connect GitHub**), which adding a
-repository by link needs. The Marketplace installs it on Home Assistant 2026.11 or later: the latest
-release and the one before are supported.
+It needs Home Assistant 2026.10 or later, and the Marketplace connected to a GitHub account
+(**Connect GitHub**), which adding a repository by link needs. On 2026.10, which came before the
+Marketplace, add it the same way in HACS instead: **HACS → ⋮ → Custom repositories**,
+`tangram-studio/ha-tangram-studio`, type **Integration**.
 
 1. Open
    [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration).
@@ -116,6 +117,10 @@ Changing `my_light` in the Studio later changes every dashboard that uses it. Th
 tangrams it makes in Home Assistant's own storage; tangrams can also be written by hand as YAML files
 in `config/tangram/`, which the Studio reads and can edit.
 
+A tangram is not only for this library's components: any card, Home Assistant's own or a custom
+one, can be made a tangram, with parameters, variants and the Studio's preview. See
+[Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
+
 Some come ready-made: the standard tangrams ship with the integration, one for each common kind of
 device, and work at once, `tangram: std_light` with `params: { light: light.kitchen }`. Each has a
 page under [Examples](/ha-tangram-studio/examples/) with its parameters. To change one, duplicate it
@@ -142,11 +147,12 @@ way, such as a plain text field in place of a picker. A card never stops drawing
 
 - The Studio's **Compatibility** page lists every adapter, what it relies on, what uses it, its
   fallback, and whether it holds on your Home Assistant now.
-- Every change to Tangram Studio is checked in a real Home Assistant, the latest release and the
-  one before: that every adapter holds, and that the cards still measure as Home Assistant's own.
+- Every change to Tangram Studio is checked in a real Home Assistant, on the latest release, the
+  one before and the oldest supported: that every adapter holds, and that the cards still measure
+  as Home Assistant's own.
 
-**Which releases.** The latest Home Assistant release and the one before are supported: both are
-checked on every change, and a problem on either is a bug.
+**Which releases.** Home Assistant 2026.10 and every release after it are supported: a problem on
+any of them is a bug.
 
 ## Going back to an earlier version
 

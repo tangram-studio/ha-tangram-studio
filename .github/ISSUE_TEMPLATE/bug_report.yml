@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: >-
-        The latest Home Assistant release and the one before are supported; please check the problem on one of them first.
+        Home Assistant 2026.10 and later are supported; please check the problem on one of them first.
         A security problem goes privately, as SECURITY.md says, not here.
   - type: input
     id: version

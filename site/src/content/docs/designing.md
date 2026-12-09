@@ -28,6 +28,7 @@ library is there to avoid.
 | the same card for several entities | a tangram, with the entity as a parameter | `params: { light: { type: entity, domain: light } }` |
 | the same card with a small difference | a parameter of that tangram | `icon: { type: icon, default: mdi:toggle-switch }` |
 | a part only on some uses | a parameter and `$if` | `{ $if: lock, render: { entity: { $param: lock } } }` |
+| the same Home Assistant or custom card for several entities | a tangram with that card in `ha_card`, the entity as a parameter | `render: { type: ha_card, card: { type: tile, entity: { $param: light } } }`; see [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram) |
 | a card built on another | a tangram that uses the other | `{ type: tangram, tangram: std_light, params: { … } }` in its render |
 | room for anything inside, such as a section's cards | a slot | `slots: { cards: { accepts: card } }` and `{ $slot: cards }` |
 | one card per item of a list | a `list` parameter and `$each` | see [Lists and loops](/ha-tangram-studio/components/tangrams/#lists-and-loops) |

@@ -19,7 +19,7 @@ its README, read on 2026-12-09.
 | Look | Its own, set with `--bubble-*` variables and `styles` (CSS, with JavaScript in `${ }`) | Home Assistant's theme by default; `--tangram-*` [variables](/ha-tangram-studio/theming/), set by a theme for every card, for one card, or by `style` on one part. No CSS or JavaScript in the configuration |
 | Logic | Jinja in names, icons and `styles`; JavaScript in `styles` | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
 | Building and trying | Its card editor | An editor for every card, and the [Studio](/ha-tangram-studio/studio/), with variants in made-up states |
-| Home Assistant versions | From 2023.9 | The latest release and the one before: see [Getting started](/ha-tangram-studio/getting-started/#when-home-assistant-updates) |
+| Home Assistant versions | From 2023.9 | From 2026.10: see [Getting started](/ha-tangram-studio/getting-started/#when-home-assistant-updates) |
 | Age | Years, with a large community | New, at 0.x |
 
 **Where Bubble Card is the better fit:** card types Tangram Studio has no counterpart for (its

@@ -1,0 +1,34 @@
+# Home Assistant's own tile card, made a tangram: any card, a custom one too, takes parameters
+# inside ha_card, so one definition serves every light with a picker for each in the card editor.
+tangram: tile_light
+level: card
+params:
+  light: { type: entity, domain: light, required: true }
+  name: { type: string }
+  icon: { type: icon, default: mdi:ceiling-light }
+render:
+  type: ha_card
+  card:
+    type: tile
+    entity: { $param: light }
+    name: { $param: name }
+    icon: { $param: icon }
+    features_position: bottom
+    features:
+      - type: light-brightness
+variants:
+  "On":
+    params: { light: light.bed_light, name: Lamp }
+    states:
+      light.bed_light:
+        state: "on"
+        attributes: { brightness: 180, color_mode: brightness, supported_color_modes: [brightness] }
+  "Off":
+    params: { light: light.bed_light, name: Lamp }
+    states:
+      light.bed_light:
+        state: "off"
+        attributes: { supported_color_modes: [brightness] }
+  Unavailable:
+    params: { light: light.bed_light, name: Lamp }
+    states: { light.bed_light: unavailable }

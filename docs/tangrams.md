@@ -58,6 +58,53 @@ limit the count. `variants` are the cases the Studio shows: parameters, slot con
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
 real one.
 
+### Any card in a tangram
+
+A tangram is not limited to this library's components. Any card, Home Assistant's own or a custom
+one, goes in a tangram inside [`ha_card`](components.md#other-cards), and takes parameters there as
+everywhere else. Here Home Assistant's tile card becomes one tangram for every light:
+
+```yaml
+tangram: tile_light
+level: card
+params:
+  light: { type: entity, domain: light, required: true }
+  name: { type: string }
+  icon: { type: icon, default: mdi:ceiling-light }
+render:
+  type: ha_card
+  card:
+    type: tile
+    entity: { $param: light }
+    name: { $param: name }
+    icon: { $param: icon }
+    features: [{ type: light-brightness }]
+variants:
+  "Off":
+    params: { light: light.bed_light, name: Lamp }
+    states: { light.bed_light: "off" }
+```
+
+On a dashboard it is used as any tangram is, `tangram: tile_light` with
+`params: { light: light.kitchen }`, and changing it changes every place that uses it. It gets what
+every tangram gets: parameters with defaults and a picker for each in the card editor, use in other
+tangrams and in slots that take a `card`, variants with made-up states, and the Studio's preview at
+each width. In the Studio, pick **Any other card** when making a new tangram; the card inside is
+written as YAML, with `{ $param: name }` where a parameter goes.
+
+What is different inside the card:
+
+- **A parameter fills a whole value**, `name: { $param: name }`, as everywhere in a tangram, not a
+  part of a text.
+- **No theme or `style` reaches inside.** The card draws itself, with Home Assistant's theme.
+- **The Studio checks the tangram, not the card.** Its options are the card's own, so a mistake in
+  them shows when the card draws, as on a dashboard.
+- **Made-up states reach the card**, its features too, and presses in the preview play on them
+  rather than on the device. What the card fetches from Home Assistant itself, such as history or
+  a template's result, is real. A part that looks the entity up in Home Assistant's entity
+  registry, as a tile card's features do, draws nothing for an entity that does not exist, so a
+  variant of such a card should use a real entity's id.
+
 ### Lists and loops
 
 A `list` parameter holds any number of items: plain values (`of: { type: entity }`) or a few fields

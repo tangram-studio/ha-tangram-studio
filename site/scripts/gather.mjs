@@ -95,7 +95,10 @@ async function components() {
         anchors.has(id) ? `](${BASE}/${anchors.get(id)})` : all,
       )
       .replace(/\]\(theming\.md(#[^)]*)?\)/g, (_, hash = "") => `](${BASE}/theming/${hash})`)
-      .replace(/\]\(tangrams\.md\)/g, `](${BASE}/components/tangrams/)`)
+      .replace(
+        /\]\(tangrams\.md(#[^)]*)?\)/g,
+        (_, hash = "") => `](${BASE}/components/tangrams/${hash})`,
+      )
       // Headings one level up: a page's sections are its `##`.
       .replace(/^###/gm, "##")
       .replace(/^####/gm, "###");

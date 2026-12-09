@@ -499,6 +499,10 @@ card's business; it redraws on every change, since what it reads cannot be known
 the `ha_card`'s: a `grid_options` or `visibility` given to the card inside, as on a dashboard, is
 moved to the `ha_card` (both `visibility` lists hold).
 
+In a tangram, the card inside takes parameters as any part does, so any card can be made
+a tangram, with variants and made-up states in the Studio: see
+[Any card in a tangram](tangrams.md#any-card-in-a-tangram).
+
 ## Picture
 
 A picture with parts of this library over it: a camera, a media player's artwork, any entity's

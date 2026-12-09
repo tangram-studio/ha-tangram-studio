@@ -1,5 +1,6 @@
 import { LitElement, html, nothing, type PropertyValues } from "lit";
 import { createCard, type Made as CardElement } from "../ha/adapters/card-helpers";
+import { HassContexts } from "../ha/context";
 import type { Hass } from "../ha/types";
 
 /** Any other dashboard card, made by Home Assistant itself. */
@@ -15,6 +16,9 @@ export class TangramHaCard extends LitElement {
   declare element: CardElement | undefined;
   declare failed: string | undefined;
   private made = "";
+  // Answers the card's own requests for states and the API, so its newer parts, such as a tile's
+  // features, show the made-up states in the Studio as the rest of the card does (see context.ts).
+  private readonly contexts = new HassContexts(this, () => this.hass);
 
   protected override createRenderRoot(): this {
     // Cards expect to find their dashboard above them, so nothing of ours stands in between.
@@ -24,6 +28,7 @@ export class TangramHaCard extends LitElement {
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("config") && this.config) void this.make();
     if (this.element && this.hass) this.element.hass = this.hass;
+    this.contexts.update();
   }
 
   private async make(): Promise<void> {

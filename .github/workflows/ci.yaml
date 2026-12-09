@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       releases:
-        description: 'Home Assistant releases for the ha job, as a JSON list: "latest", "previous" or a version'
-        default: '["latest", "previous"]'
+        description: 'Home Assistant releases for the ha job, as a JSON list: "latest", "previous", "floor" or a version'
+        default: '["latest", "previous", "floor"]'
 
 permissions:
   contents: read
@@ -51,8 +51,9 @@ jobs:
       - run: pytest
 
   # The adapters (src/ha/adapters/) and the Bubble Card parity values (dev/parity.mjs), checked in a
-  # real Home Assistant: its latest release and the one before, both supported. Run by hand, it takes
-  # any list of releases, to find how far back we reach. A Home Assistant release that changes a
+  # real Home Assistant: its latest release, the one before, and the floor, the oldest supported
+  # (hacs.json's `homeassistant`, at its last patch). Run by hand, it takes any list of releases, to
+  # find how far back we reach. A Home Assistant release that changes a
   # part of its frontend we rely on shows here first. Screens stay on the dev machine: their pictures depend on its fonts.
   ha:
     needs: frontend
@@ -63,8 +64,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        release: ${{ fromJSON(inputs.releases || '["latest", "previous"]') }}
-    continue-on-error: ${{ matrix.release != 'latest' && matrix.release != 'previous' }}
+        release: ${{ fromJSON(inputs.releases || '["latest", "previous", "floor"]') }}
+    continue-on-error: ${{ !contains(fromJSON('["latest", "previous", "floor"]'), matrix.release) }}
     steps:
       - uses: "actions/checkout@v7"
       - uses: "actions/download-artifact@v8"
@@ -82,11 +83,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          releases=$(gh api 'repos/home-assistant/core/releases?per_page=60' \
+          releases=$(gh api 'repos/home-assistant/core/releases?per_page=100' \
             --jq '[.[] | select(.prerelease | not) | .tag_name]')
           latest=$(jq -r '.[0]' <<<"$releases")
           if [ "${{ matrix.release }}" = latest ]; then
             version=$latest
+          elif [ "${{ matrix.release }}" = floor ]; then
+            floor=$(jq -r '.homeassistant' hacs.json)
+            version=$(jq -r --arg minor "${floor%.*}" \
+              '[.[] | select(startswith($minor + "."))][0]' <<<"$releases")
           elif [ "${{ matrix.release }}" != previous ]; then
             version="${{ matrix.release }}"
           else

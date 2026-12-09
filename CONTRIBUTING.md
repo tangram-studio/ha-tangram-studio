@@ -14,8 +14,7 @@ bug form. The most useful reports give:
 - what you expected, what happened instead, and a screenshot if it is about how something looks;
 - the browser or app, and any error in the browser's console.
 
-The latest Home Assistant release and the one before are supported, so please check the problem on
-one of them first.
+Home Assistant 2026.10 and later are supported, so please check the problem on one of them first.
 
 A security problem is not reported in an issue: see [SECURITY.md](SECURITY.md).
 
