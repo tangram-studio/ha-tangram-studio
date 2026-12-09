@@ -304,3 +304,19 @@ describe("last_changed in a made-up state", () => {
     );
   });
 });
+
+it("arms and disarms a made-up alarm panel, and never shows the code", () => {
+  const panel = {
+    entity_id: "alarm_control_panel.a",
+    state: "disarmed",
+    attributes: {},
+    last_changed: "",
+    last_updated: "",
+  };
+  const armed = played(panel.entity_id, panel, "alarm_control_panel", "alarm_arm_away", {
+    entity_id: panel.entity_id,
+    code: "1234",
+  });
+  expect(armed.after).toEqual({ state: "armed_away" });
+  expect(armed.text).not.toContain("1234");
+});

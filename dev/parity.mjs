@@ -1164,7 +1164,10 @@ try {
           picker: rect(deep(one(cards.picker, "tgs-sub-button"), "button")[0]).width,
           picture: (() => {
             const card = cs(one(cards.picture, "ha-card"));
-            return [parseFloat(card.borderTopLeftRadius), parseFloat(card.borderTopWidth)];
+            // The border is an inset shadow over the card; its width is the shadow's spread.
+            const border = getComputedStyle(one(cards.picture, "ha-card.picture"), "::after");
+            const spread = /([\d.]+)px inset/.exec(border.boxShadow)?.[1];
+            return [parseFloat(card.borderTopLeftRadius), parseFloat(spread)];
           })(),
           rowIcon: (() => {
             const probe = document.createElement("div");
@@ -1224,11 +1227,12 @@ try {
               : undefined,
           },
           titled: {
-            // From inside the card's border: Home Assistant's 66 includes its 1px one.
+            // From inside the card's border, whose room is padding: Home Assistant's 66 includes
+            // its 1px one.
             firstRow:
               rect(titledRows[0]).top -
               rect(one(cards.titled, "ha-card")).top -
-              parseFloat(cs(one(cards.titled, "ha-card")).borderTopWidth),
+              parseFloat(cs(one(cards.titled, "ha-card")).paddingTop),
             press: [
               rect(press).width,
               rect(press).height,

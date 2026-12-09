@@ -102,6 +102,7 @@ export const GALLERY: GallerySample[] = [
       sub_buttons: [
         { entity: "light.preview_strip", tint: true },
         { entity: "sensor.preview_temperature", title: "state" },
+        { type: "divider" },
         { entity: "switch.preview_heater" },
         { entity: "input_select.preview_mode", menu: {} },
       ],

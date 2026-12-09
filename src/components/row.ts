@@ -1,4 +1,4 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { fireAction } from "../ha/adapters/actions";
 import { doesSomething, withDefaults } from "../ha/actions";
 import { describeActions } from "../ha/action-words";
@@ -6,6 +6,7 @@ import { Gestures } from "../ha/gestures";
 import { availability } from "../ha/types";
 import type { ListConfig, RowConfig } from "../schema/components";
 import { Part, shared } from "./base";
+import { placeSubDividers } from "./divider";
 import "./icon";
 import { inputOf, inputProblem, pressCall, setValueCall, type InputSpec } from "./input-model";
 import { cssColor } from "./style";
@@ -176,7 +177,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         flex: none;
         gap: 6px;
       }
-      .subs > * {
+      .subs > :not(tgs-divider) {
         pointer-events: auto;
       }
       .off {
@@ -304,9 +305,11 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         }
         ${
           now.sub_buttons?.length
-            ? html`<div class="subs">
-                ${now.sub_buttons.map(
-                  (item) => html`<tgs-sub-button .hass=${hass} .config=${item}></tgs-sub-button>`,
+            ? html`<div class="subs" @tgs-hidden=${() => placeSubDividers(this.renderRoot)}>
+                ${now.sub_buttons.map((item) =>
+                  item.type === "divider"
+                    ? html`<tgs-divider divider .hass=${hass} .config=${item}></tgs-divider>`
+                    : html`<tgs-sub-button .hass=${hass} .config=${item}></tgs-sub-button>`,
                 )}
               </div>`
             : nothing
@@ -319,6 +322,11 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
             </div>`
           : nothing
       }`;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    placeSubDividers(this.renderRoot);
   }
 
   /** The box for typing a value; sent on Enter, or when it loses focus, once it is right. */

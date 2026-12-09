@@ -3,6 +3,7 @@
 // do nothing (a cover that is already open), so it can be shown disabled. Feature numbers are Home
 // Assistant's own (core 2026.11, `<domain>/const.py`).
 import type { HassEntity } from "../ha/types";
+import { ALARM_MODES } from "./alarm";
 
 export interface Command {
   icon: string;
@@ -43,6 +44,14 @@ const asleep = isState("off", "standby");
 const tilt = openish("current_tilt_position");
 
 export const COMMANDS = {
+  alarm_control_panel: {
+    arm_home: ALARM_MODES.armed_home,
+    arm_away: ALARM_MODES.armed_away,
+    arm_night: ALARM_MODES.armed_night,
+    arm_vacation: ALARM_MODES.armed_vacation,
+    arm_custom_bypass: ALARM_MODES.armed_custom_bypass,
+    disarm: ALARM_MODES.disarmed,
+  },
   cover: {
     open: {
       icon: "mdi:arrow-up",
@@ -267,6 +276,10 @@ export function shownCommands(entity: HassEntity, asked?: readonly string[]): Sh
     const command = set[name];
     if (!command || !supports(entity, command.feature)) return [];
     if (sleeping && name !== "power") return [];
+    // Disarmed, an alarm panel shows the ways to arm it, and otherwise only how to disarm it, as
+    // Home Assistant's alarm panel card.
+    if (domain === "alarm_control_panel" && (name === "disarm") === (entity.state === "disarmed"))
+      return [];
     return [
       {
         name,

@@ -3,6 +3,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import type { StackConfig, StackPartConfig } from "../schema/components";
 import { COMPONENT_LEVEL } from "../schema/components";
 import { inner, Part, shared } from "./base";
+import { placeDividers } from "./divider";
 import "./picture";
 import { renderComponent } from "./render";
 
@@ -165,26 +166,9 @@ export class TangramStack extends Part<Omit<StackConfig, "type">> {
     ] as HTMLElement[];
   }
 
-  /** Each divider is drawn only between two shown parts, and never twice in a row. */
-  private placeDividers(): void {
-    let before = false;
-    let waiting: HTMLElement | undefined;
-    for (const part of this.parts()) {
-      if (isDivider(part)) {
-        part.toggleAttribute("idle", true);
-        if (!part.hidden && before && !waiting) waiting = part;
-        continue;
-      }
-      if (part.hidden || isSpacer(part)) continue;
-      waiting?.toggleAttribute("idle", false);
-      waiting = undefined;
-      before = true;
-    }
-  }
-
   private readonly partHidden = (event: Event): void => {
     if (event.target === this) return;
-    this.placeDividers();
+    placeDividers(this.parts());
     this.requestUpdate();
   };
 
@@ -192,7 +176,7 @@ export class TangramStack extends Part<Omit<StackConfig, "type">> {
     // Which parts are lines, and which show, is known once they have drawn.
     void Promise.all(
       this.parts().map((part) => (part as unknown as TangramStackPart).updateComplete),
-    ).then(() => this.placeDividers());
+    ).then(() => placeDividers(this.parts()));
   }
 
   override render() {

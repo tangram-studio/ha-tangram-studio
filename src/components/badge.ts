@@ -7,6 +7,9 @@ import { availability, isActive, stateColor } from "../ha/types";
 import type { BadgeConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./icon";
+import type { TangramMenu } from "./menu";
+import "./menu";
+import { hasMenu } from "./menu-model";
 import { cssColor } from "./style";
 import { entityName } from "./text";
 
@@ -58,6 +61,12 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         font-size: 12px;
         font-weight: 500;
       }
+      /* The menu's arrow closes up to the end of the pill, as a sub-button's. */
+      .arrow {
+        display: inline-flex;
+        --mdc-icon-size: 18px;
+        margin-inline: -4px;
+      }
       .problem {
         color: var(--error-color);
         --mdc-icon-size: 16px;
@@ -66,6 +75,13 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
   ];
 
   private readonly gestures = new Gestures(this, () => this.now);
+
+  constructor() {
+    super();
+    this.addEventListener("tgs-menu", () => {
+      this.renderRoot.querySelector<TangramMenu>("tgs-menu")?.open(this);
+    });
+  }
 
   override render() {
     if (!this.hass || !this.now) return nothing;
@@ -80,6 +96,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
     const tinted = now.tint === true && (!now.entity || isActive(stateObj));
     const own = now.color ? cssColor(now.color) : stateColor(stateObj);
     const content = now.title ?? (now.entity ? "state" : "name");
+    const menu = hasMenu(now.menu) ? now.menu : undefined;
     const line = (value: BadgeConfig["subtitle"]) => ({
       entity: now.entity,
       name: now.name,
@@ -97,6 +114,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         ?disabled=${!usable}
         aria-labelledby=${now.subtitle === "name" || content === "name" ? "text" : "name text"}
         aria-describedby="actions"
+        aria-haspopup=${menu ? "menu" : nothing}
         title=${this.problems.join("\n") || name || nothing}
         @pointerdown=${this.gestures.down}
         @pointermove=${this.gestures.move}
@@ -139,9 +157,22 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
               : html`<tgs-line class="title" .hass=${hass} .config=${line(content)}></tgs-line>`
           }
         </span>
+        ${
+          menu?.show_arrow
+            ? html`<ha-icon class="arrow" aria-hidden="true" icon="mdi:chevron-down"></ha-icon>`
+            : nothing
+        }
       </button>
       <span id="name" hidden>${name || "Badge"}</span>
-      <span id="actions" hidden>${describeActions(now)}</span>`;
+      <span id="actions" hidden>${describeActions(now)}</span>
+      ${
+        menu
+          ? html`<tgs-menu
+              .hass=${hass}
+              .config=${{ entity: now.entity, name: now.name, menu }}
+            ></tgs-menu>`
+          : nothing
+      }`;
   }
 }
 customElements.define("tgs-badge", TangramBadge);

@@ -889,6 +889,21 @@ describe("stack", () => {
       }),
     ).toBe(true);
   });
+  it("takes dividers among a button's and a row's sub-buttons, and in a slot for them", () => {
+    const subs = [{ icon: "mdi:a" }, { type: "divider" }, { icon: "mdi:b" }];
+    const got = resolveComponent({ type: "button", sub_buttons: subs, bottom: subs }, {});
+    expect(got.ok && got.config).toMatchObject({
+      sub_buttons: [{ type: "sub_button" }, { type: "divider" }, { type: "sub_button" }],
+    });
+    expect(resolveComponent({ type: "row", sub_buttons: subs }, {}).ok).toBe(true);
+    const wrong = (item: unknown) => {
+      const result = resolveComponent({ type: "button", sub_buttons: [item] }, {});
+      return result.ok ? [] : result.errors;
+    };
+    expect(wrong({ type: "badge" }).join()).toContain("must be one of sub_button, divider");
+    // A wrong option is still named, not only its item.
+    expect(wrong({ icon: "mdi:a", width: "wide" }).join()).toContain("sub_buttons.0.width");
+  });
   it("holds stacks, but not what brings cards of its own", () => {
     const stack = (parts: unknown[]) => resolveComponent({ type: "stack", parts }, {}).ok;
     expect(stack([{ type: "stack", direction: "horizontal", parts: [{ type: "divider" }] }])).toBe(

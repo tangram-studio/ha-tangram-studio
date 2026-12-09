@@ -5,8 +5,9 @@ import { availability, isActive, stateColor, type HassEntity } from "../ha/types
 import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
 import { actionWords, describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
-import type { ButtonConfig, SubButtonConfig } from "../schema/components";
+import type { ButtonConfig, DividerConfig, SubButtonConfig } from "../schema/components";
 import { Part, shared } from "./base";
+import { placeSubDividers } from "./divider";
 import "./icon";
 import type { TangramMenu } from "./menu";
 import "./menu";
@@ -390,7 +391,12 @@ export class TangramButton extends Part<ButtonConfig> {
         grid-auto-flow: column;
         align-items: center;
       }
-      .subs > * {
+      .subs.rows > tgs-divider {
+        grid-row: 1 / -1;
+        align-self: stretch;
+        height: auto;
+      }
+      .subs > :not(tgs-divider) {
         pointer-events: auto;
       }
       .vertical .bottom {
@@ -835,22 +841,32 @@ export class TangramButton extends Part<ButtonConfig> {
     ></tgs-stepper>`;
   }
 
-  private subs(list: SubButtonConfig[] | undefined, extra: string, rows = 1) {
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    placeSubDividers(this.renderRoot);
+  }
+
+  private subs(list: (SubButtonConfig | DividerConfig)[], extra: string, rows = 1) {
     const parent = availability(this.hass, this.now.entity);
     const offline = parent === "unavailable" || parent === "missing";
-    const shown = offline ? list?.filter((item) => !item.with_parent) : list;
-    if (!shown?.length) return nothing;
+    const shown = list.filter((item) => item.type === "divider" || !(offline && item.with_parent));
+    const slides = (item: SubButtonConfig | DividerConfig) =>
+      item.type !== "divider" && sliderFor(item) !== undefined;
+    // Dividers alone divide nothing.
+    if (shown.every((item) => item.type === "divider")) return nothing;
     return html`<div
-      class="subs ${extra} ${rows > 1 ? "rows" : ""} ${shown.some((item) => sliderFor(item)) ? "" : "fixed"}"
+      class="subs ${extra} ${rows > 1 ? "rows" : ""} ${shown.some(slides) ? "" : "fixed"}"
+      @tgs-hidden=${() => placeSubDividers(this.renderRoot)}
       style=${styleMap({ "--tgs-sub-rows": rows > 1 ? String(rows) : undefined })}
     >
-      ${shown.map(
-        (item) =>
-          html`<tgs-sub-button
-            class="${sliderFor(item) ? "wide" : ""} ${COMMAND_LOOKS.get(item) ?? ""}"
-            .hass=${this.hass}
-            .config=${item}
-          ></tgs-sub-button>`,
+      ${shown.map((item) =>
+        item.type === "divider"
+          ? html`<tgs-divider divider .hass=${this.hass} .config=${item}></tgs-divider>`
+          : html`<tgs-sub-button
+              class="${slides(item) ? "wide" : ""} ${COMMAND_LOOKS.get(item) ?? ""}"
+              .hass=${this.hass}
+              .config=${item}
+            ></tgs-sub-button>`,
       )}
     </div>`;
   }

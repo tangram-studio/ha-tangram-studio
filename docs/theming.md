@@ -180,6 +180,8 @@ colour as the light reports it. A part's `light_color: false` draws its light as
 | `--tangram-sub-tinted-icon-color` | A tinted sub-button's icon colour, apart from the button's (`--tangram-tinted-icon-color`) | the icon's own colour |
 | `--tangram-sub-icon-color` | Their icons' colour, in place of the state's colour, unless the entity is off or unavailable (sensors and menus too), as Bubble Card draws them in the text colour. A sub-button's own `color` still wins | the state's colour |
 | `--tangram-sub-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px |
+| `--tangram-sub-divider-height` | Height of a [divider](components.md#divider) between sub-buttons; its colour and thickness are the [stack's](#stacks) | 24px |
+| `--tangram-sub-divider-spacing` | Space on each side of it, added to the space between sub-buttons | 0 |
 | `--tangram-sub-icon-off-opacity` | How far a sub-button's icon fades when off; Bubble Card fades only the card's own | 1 |
 | `--tangram-sub-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px |
 | `--tangram-arrow-size` | A menu's arrow, `mdi:chevron-down` | 24px |
@@ -214,7 +216,7 @@ stands apart from the card, as on Bubble Card.
 
 | Variable | Changes | Default |
 |---|---|---|
-| `--tangram-menu-background` | The open list | `--card-background-color` |
+| `--tangram-menu-background` | The open list, and the box that asks for an alarm's code | `--card-background-color` |
 | `--tangram-menu-border-color` | Its border | `--divider-color` |
 | `--tangram-menu-radius` | Its corners | 14px |
 | `--tangram-menu-selected-color` | Behind the chosen entry | `--primary-color` at 18% |

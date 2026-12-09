@@ -84,6 +84,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "sub-tinted-icon-color",
       "sub-icon-color",
       "sub-gap",
+      "sub-divider-height",
+      "sub-divider-spacing",
       "sub-icon-off-opacity",
       "sub-text-icon-size",
       "arrow-size",

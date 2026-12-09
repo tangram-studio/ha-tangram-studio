@@ -2,6 +2,7 @@ import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import { domainOf } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
+import { offeredIn } from "../schema/menus";
 import { hasReference, type Path } from "../studio/draft";
 import { iconButton } from "../studio/ui";
 import {
@@ -92,8 +93,7 @@ class MenuEditor extends FormElement {
     const stateObj = entity === undefined ? undefined : this.hass.states[entity];
     const attributes = stateObj?.attributes ?? {};
     const list = listOf(menu, entity && domainOf(entity), attributes);
-    const given = list === undefined ? undefined : attributes[list];
-    const offered = Array.isArray(given) ? given.map(String) : [];
+    const offered = (list !== undefined && offeredIn(list, attributes)) || [];
     const values = menuValues(menu, offered);
     const put = (next: typeof values) => this.emit(withValues(menu, next, offered));
     const add = () => {

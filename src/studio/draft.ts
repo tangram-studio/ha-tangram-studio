@@ -312,10 +312,11 @@ const definitionOf = (tangrams: Tangrams, id: unknown): Node | undefined => {
 };
 
 function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
-  const subs: Group = { key: ["sub_buttons"], label: "Sub-buttons", accepts: "sub_button" };
+  const accepts = ["sub_button", "divider"] as const;
+  const subs: Group = { key: ["sub_buttons"], label: "Sub-buttons", accepts };
   switch (type) {
     case "button":
-      return [subs, { key: ["bottom"], label: "Bottom sub-buttons", accepts: "sub_button" }];
+      return [subs, { key: ["bottom"], label: "Bottom sub-buttons", accepts }];
     case "row":
       return [subs];
     case "list":
@@ -501,6 +502,8 @@ export const starter = (type: string, entity?: string): Node => {
       return { type };
     case "graph":
       return { type, entity: entity ?? "sun.sun" };
+    case "forecast":
+      return { type, entity: entity ?? "weather.home" };
     case "picture":
       return {
         type,

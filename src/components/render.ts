@@ -4,6 +4,7 @@ import type { ComponentConfig } from "../schema/components";
 import "./badge";
 import "./badges";
 import "./button";
+import "./forecast";
 import "./graph";
 import "./heading";
 import "./icon";
@@ -75,6 +76,8 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
     case "divider":
     case "spacer":
       return nothing;
+    case "forecast":
+      return html`<tgs-forecast .hass=${hass} .config=${config}></tgs-forecast>`;
     case "graph":
       return html`<tgs-graph .hass=${hass} .config=${config}></tgs-graph>`;
   }

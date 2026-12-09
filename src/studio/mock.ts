@@ -4,6 +4,7 @@
 import type { Hass, HassEntity } from "../ha/types";
 import { forServer } from "../ha/conditions";
 import { isServer } from "../schema/conditions";
+import { alarmModeOf } from "../schema/alarm";
 
 /** What differs from the real entity. `missing` means the entity is not there at all. */
 export interface Mock {
@@ -159,7 +160,9 @@ export function mockedHass(
 
 const describe = (domain: string, service: string, data: Record<string, unknown>): string => {
   const rest = Object.entries(data).filter(([key]) => key !== "entity_id" && key !== "target");
-  const shown = rest.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ");
+  const shown = rest
+    .map(([key, value]) => `${key}: ${key === "code" ? "••••" : JSON.stringify(value)}`)
+    .join(", ");
   return `${domain}.${service}${shown ? ` (${shown})` : ""}`;
 };
 
@@ -193,6 +196,9 @@ function playedState(
   const [on, off] = ON_OFF[kind] ?? ["on", "off"];
   const attributes: Record<string, unknown> = {};
   const value = (key: string): unknown => data[key];
+  // Straight to the mode, without the delay a real panel may take.
+  const mode = kind === "alarm_control_panel" ? alarmModeOf(service) : undefined;
+  if (mode) return { state: mode };
   switch (service) {
     case "toggle":
       return { state: now.state === on ? off : on };

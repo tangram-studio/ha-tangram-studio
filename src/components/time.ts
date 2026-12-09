@@ -17,10 +17,9 @@ export function relativeTime(hass: Hass, iso: string): string {
 
 export type TimeFormat = (typeof TIME_FORMATS)[number];
 
-const sameDay = (a: Date, b: Date): boolean =>
-  a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
+/** Home Assistant's time zone when the user has times shown in it; undefined for the browser's. */
+export const timeZoneOf = (hass: Hass): string | undefined =>
+  hass.locale?.time_zone === "server" ? hass.config?.time_zone : undefined;
 
 /** A moment as text, following the user's language and 12 or 24 hour setting. */
 export function formatTime(hass: Hass, when: Date, format: TimeFormat, now = new Date()): string {
@@ -28,23 +27,30 @@ export function formatTime(hass: Hass, when: Date, format: TimeFormat, now = new
   const language = hass.locale?.language;
   const setting = hass.locale?.time_format;
   const hour12 = setting === "12" ? true : setting === "24" ? false : undefined;
+  const timeZone = timeZoneOf(hass);
+  // As numbers, in the zone the times are shown in: "2026-12-09".
+  const dayOf = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(date);
+  const today = dayOf(now);
+  const day = dayOf(when);
   const time = () =>
     new Intl.DateTimeFormat(language, {
       // As Home Assistant does: two digits for the hour on a 24 hour clock.
       hour: hour12 === false ? "2-digit" : "numeric",
       minute: "2-digit",
       hour12,
+      timeZone,
     }).format(when);
   const date = () =>
     new Intl.DateTimeFormat(language, {
       day: "numeric",
       month: "short",
-      ...(when.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+      timeZone,
+      ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
     }).format(when);
   if (format === "time") return time();
   if (format === "date") return date();
   if (format === "datetime") return `${date()} ${time()}`;
-  return sameDay(when, now) ? time() : date();
+  return day === today ? time() : date();
 }
 
 /** A state or attribute that holds a moment, as a date; undefined when it does not. */

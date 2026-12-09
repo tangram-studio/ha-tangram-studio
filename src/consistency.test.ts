@@ -70,6 +70,7 @@ const HEADING: Record<string, string> = {
   stack: "Stack",
   divider: "Divider",
   graph: "Graph",
+  forecast: "Forecast",
   spacer: "Spacer",
   popup: "Pop-up",
   nav_bar: "Nav bar",

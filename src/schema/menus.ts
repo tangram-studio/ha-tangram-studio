@@ -1,15 +1,38 @@
+import { ALARM_MODES, alarmModes } from "./alarm";
+
 /** The lists a menu can offer, by attribute: where the current value is and how to set one. */
 export interface MenuSource {
   domains: readonly string[];
   /** The attribute holding the current value, or undefined when it is the state. */
   current?: string;
-  service: string;
+  /** The service that sets a value, given as `field`; or one for each value, which takes none. */
+  service: string | Record<string, string>;
   field: string;
+  /** What is offered, when no attribute of the list's name holds it. */
+  offered?: (attributes: Record<string, unknown>) => string[];
+  /** Icons of the values, unless the menu gives others. */
+  icons?: Record<string, string>;
 }
+
+const of = <K extends "service" | "icon">(key: K): Record<string, string> =>
+  Object.fromEntries(Object.entries(ALARM_MODES).map(([mode, its]) => [mode, its[key]]));
 
 export const MENUS: Record<string, MenuSource> = {
   options: { domains: ["select", "input_select"], service: "select_option", field: "option" },
-  hvac_modes: { domains: ["climate"], service: "set_hvac_mode", field: "hvac_mode" },
+  hvac_modes: {
+    domains: ["climate"],
+    service: "set_hvac_mode",
+    field: "hvac_mode",
+    icons: {
+      off: "mdi:power",
+      heat: "mdi:fire",
+      cool: "mdi:snowflake",
+      heat_cool: "mdi:sun-snowflake-variant",
+      auto: "mdi:thermostat-auto",
+      dry: "mdi:water-percent",
+      fan_only: "mdi:fan",
+    },
+  },
   preset_modes: {
     domains: ["climate", "fan"],
     current: "preset_mode",
@@ -66,9 +89,31 @@ export const MENUS: Record<string, MenuSource> = {
     service: "turn_on",
     field: "activity",
   },
+  arm_modes: {
+    domains: ["alarm_control_panel"],
+    service: of("service"),
+    field: "arm_mode",
+    offered: alarmModes,
+    icons: of("icon"),
+  },
 };
 
 export const MENU_LISTS = Object.keys(MENUS) as [string, ...string[]];
 
 export const menusOf = (domain: string): string[] =>
   MENU_LISTS.filter((list) => MENUS[list]!.domains.includes(domain));
+
+/** The values an entity offers in a list now, or undefined when it does not have the list. */
+export function offeredIn(
+  list: string,
+  attributes: Record<string, unknown>,
+): readonly string[] | undefined {
+  const made = MENUS[list]?.offered?.(attributes);
+  if (made) return made;
+  const given = attributes[list];
+  return Array.isArray(given) ? given.map(String) : undefined;
+}
+
+/** The first list that an entity of this domain really has. */
+export const firstMenu = (domain: string, attributes: Record<string, unknown>) =>
+  menusOf(domain).find((list) => offeredIn(list, attributes) !== undefined);

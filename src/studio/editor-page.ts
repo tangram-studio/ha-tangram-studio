@@ -131,6 +131,7 @@ const ICONS: Record<string, string | undefined> = {
   stack: "mdi:card-outline",
   divider: "mdi:minus",
   graph: "mdi:chart-line",
+  forecast: "mdi:weather-partly-cloudy",
   spacer: "mdi:arrow-expand-horizontal",
   slider: "mdi:tune-variant",
   stepper: "mdi:plus-minus-variant",
@@ -2241,7 +2242,9 @@ ${lines.map((line) =>
     const domain =
       type === "row" || type === "list" || type === "badges" || type === "graph"
         ? "sensor."
-        : "light.";
+        : type === "forecast"
+          ? "weather."
+          : "light.";
     return Object.keys(this.hass.states).find((id) => id.startsWith(domain));
   }
 

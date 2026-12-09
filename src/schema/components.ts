@@ -418,10 +418,19 @@ const subButtonObject = z.strictObject({
 });
 export const subButtonSchema = subButtonObject.superRefine(checkSliderHost);
 
-// Written inside a button, a sub-button does not need to repeat its type.
+/**
+ * A line between the parts of a stack, or standing between sub-buttons, drawn only where something
+ * shows on each side of it.
+ */
+export const dividerSchema = z.strictObject({ type: z.literal("divider"), ...common });
+
+// Written inside a button or a row, a sub-button does not need to repeat its type; `optional` is
+// what lets the union pick it for an item that has none.
 const nestedSubButton = subButtonObject
-  .extend({ type: z.literal("sub_button").default("sub_button") })
+  .extend({ type: z.literal("sub_button").optional().default("sub_button") })
   .superRefine(checkSliderHost);
+/** Sub-buttons, and dividers between them. */
+const subButtonList = z.array(z.discriminatedUnion("type", [nestedSubButton, dividerSchema]));
 
 const buttonObject = z.strictObject({
   type: z.literal("button"),
@@ -460,12 +469,12 @@ const buttonObject = z.strictObject({
   tint: z.boolean().optional(),
   /** The entity's picture, such as a media player's artwork, blurred behind the card. */
   artwork: z.boolean().optional(),
-  sub_buttons: z.array(nestedSubButton).optional(),
+  sub_buttons: subButtonList.optional(),
   /** Lay the sub-buttons beside the text in this many rows, filled column by column. */
   sub_rows: z.number().int().min(1).max(3).optional(),
   /** `bottom` puts the sub-buttons in the row below, so the text has the card's whole width. */
   sub_position: z.enum(["side", "bottom"]).optional(),
-  bottom: z.array(nestedSubButton).optional(),
+  bottom: subButtonList.optional(),
   ...actions,
   /** With any of these, the icon is a button of its own. */
   icon_tap_action: actionSchema.optional(),
@@ -495,7 +504,7 @@ const rowObject = z.strictObject({
   confirmation: z.union([z.boolean(), z.looseObject({ text: z.string().optional() })]).optional(),
   /** Wrap long text instead of cutting it. */
   wrap: z.boolean().optional(),
-  sub_buttons: z.array(nestedSubButton).optional(),
+  sub_buttons: subButtonList.optional(),
   ...actions,
 });
 export const rowSchema = rowObject;
@@ -528,7 +537,7 @@ export const listSchema = z.strictObject({
   visible_rows: z.number().int().positive().optional(),
 });
 
-export const badgeSchema = z.strictObject({
+const badgeObject = z.strictObject({
   type: z.literal("badge"),
   ...common,
   disabled: z.boolean().optional(),
@@ -539,16 +548,20 @@ export const badgeSchema = z.strictObject({
   /** A small line above the title. */
   subtitle: textLineSchema.optional(),
   title: z.union([textLineSchema, z.literal(false)]).optional(),
+  menu: menuOptionsSchema.optional(),
   background: z.string().optional(),
   tint: z.boolean().optional(),
   ...actions,
 });
+export const badgeSchema = badgeObject.superRefine(checkSliderHost);
 
 // Inside a row of badges, a badge does not need to repeat its type.
 /** Empty room that grows: in a row, it pushes what follows it to the far end. */
 export const spacerSchema = z.strictObject({ type: z.literal("spacer"), ...common });
 
-const nestedBadge = badgeSchema.extend({ type: z.literal("badge").default("badge") });
+const nestedBadge = badgeObject
+  .extend({ type: z.literal("badge").default("badge") })
+  .superRefine(checkSliderHost);
 
 /** Small badges in a row on a card of their own, like Mushroom's chips. */
 export const badgesSchema = z.strictObject({
@@ -684,9 +697,6 @@ export const groupSchema = groupBase.extend({
   },
 });
 
-/** A line between the parts of a stack, drawn only where a part shows on each side of it. */
-export const dividerSchema = z.strictObject({ type: z.literal("divider"), ...common });
-
 /**
  * A history line, edge to edge: Home Assistant's own graph footer, as on its entities card. Put
  * under a list or a button in a stack.
@@ -701,6 +711,20 @@ export const graphSchema = z.strictObject({
   /** The line's colour; Home Assistant's accent colour unless given. */
   color: z.string().optional(),
   limits: z.strictObject({ min: z.number().optional(), max: z.number().optional() }).optional(),
+});
+
+export const FORECAST_TYPES = ["daily", "hourly", "twice_daily"] as const;
+
+/** The coming days or hours of a weather entity, side by side. */
+export const forecastSchema = z.strictObject({
+  type: z.literal("forecast"),
+  ...common,
+  entity: entityId,
+  /** Which forecast; the first the entity has if left out. Named as on Home Assistant's card. */
+  forecast_type: z.enum(FORECAST_TYPES).optional(),
+  /** How many days or hours; 5 if left out. */
+  forecast_slots: z.number().int().min(1).optional(),
+  ...actions,
 });
 
 export const STACK_DIRECTIONS = ["vertical", "horizontal"] as const;
@@ -734,6 +758,7 @@ const stackPart = z.discriminatedUnion("type", [
   dividerSchema,
   spacerSchema,
   graphSchema,
+  forecastSchema,
 ]);
 export type StackPartConfig = z.infer<typeof stackPart> | StackConfig;
 /** What a stack, or a pop-up's header, takes as parts. */
@@ -845,6 +870,7 @@ export const componentSchema = z.discriminatedUnion("type", [
   dividerSchema,
   spacerSchema,
   graphSchema,
+  forecastSchema,
   popupSchema,
   navBarSchema,
   sectionSchema,
@@ -881,6 +907,7 @@ export type HeadingConfig = z.infer<typeof headingSchema>;
 export type SectionConfig = z.infer<typeof sectionSchema>;
 export type PopupConfig = z.infer<typeof popupSchema>;
 export type DividerConfig = z.infer<typeof dividerSchema>;
+export type ForecastConfig = z.infer<typeof forecastSchema>;
 export type GraphConfig = z.infer<typeof graphSchema>;
 export type SpacerConfig = z.infer<typeof spacerSchema>;
 /** A plain gradient for a new picture, until it is given an address or an entity. */
@@ -907,6 +934,7 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   badge: "primitive",
   divider: "primitive",
   graph: "primitive",
+  forecast: "primitive",
   spacer: "primitive",
   button: "card",
   list: "card",
@@ -954,6 +982,7 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   stack: stackSchema,
   divider: dividerSchema,
   graph: graphSchema,
+  forecast: forecastSchema,
   spacer: spacerSchema,
   popup: popupSchema,
   nav_bar: navBarSchema,
@@ -991,7 +1020,8 @@ function componentTypes(issue: z.core.$ZodIssue): string | undefined {
     return undefined;
   const options = (issue as { options?: unknown[] }).options;
   if (!Array.isArray(options) || !options.length) return undefined;
-  const types = [...options.map(String), "tangram"];
+  // A type that may be left out has no name of its own in the list.
+  const types = [...options.filter((option) => option !== undefined).map(String), "tangram"];
   return (
     `must be one of ${types.slice(0, -1).join(", ")} or ${types.at(-1)}. ` +
     "Inside a card, components are written without custom:tangram- (button, not custom:tangram-button)"

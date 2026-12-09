@@ -1,4 +1,4 @@
-import { menusOf } from "../schema/menus";
+import { firstMenu } from "../schema/menus";
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
 import { conditionSchema, isServer, type Condition } from "../schema/conditions";
@@ -329,9 +329,7 @@ export function listOf(
   attributes: Node,
 ): string | undefined {
   if (typeof menu.list === "string") return menu.list;
-  return domain === undefined
-    ? undefined
-    : menusOf(domain).find((list) => Array.isArray(attributes[list]));
+  return domain === undefined ? undefined : firstMenu(domain, attributes);
 }
 
 const strings = (value: unknown): string[] =>

@@ -3,6 +3,7 @@ import { isMap } from "../ha/maps";
 import {
   ANIMATIONS,
   STACK_ALIGNS,
+  FORECAST_TYPES,
   STACK_DIRECTIONS,
   SUB_BUTTON_LAYOUTS,
   type ComponentType,
@@ -328,6 +329,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             bool("disabled"),
           ],
         },
+        { title: "Menu", block: "menu", fields: menuForm(domain) },
         conditions(),
         actions(...PRESSES),
       ];
@@ -412,6 +414,19 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           ],
         },
         conditions(),
+      ];
+    case "forecast":
+      return [
+        {
+          title: "Content",
+          fields: [
+            entity,
+            { name: "forecast_type", selector: choice([...FORECAST_TYPES]) },
+            { name: "forecast_slots", selector: { number: { min: 1, mode: "box" } } },
+          ],
+        },
+        conditions(),
+        actions(...PRESSES),
       ];
     case "graph":
       return [

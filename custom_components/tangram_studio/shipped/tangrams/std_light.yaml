@@ -6,7 +6,7 @@ params:
   name: { type: string }
   slider: { type: slider, default: { activation: swipe, show_value: always } }
 slots:
-  extra: { accepts: sub_button }
+  extra: { accepts: [sub_button, divider] }
 render:
   type: button
   entity: { $param: light }

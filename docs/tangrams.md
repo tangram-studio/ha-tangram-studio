@@ -53,7 +53,7 @@ checked like the value itself.
 
 `{ $param: name }` stands for a parameter's value and `{ $slot: name }` for whatever an instance puts
 in the slot. A slot `accepts` a component type, `card` (what a section takes), or a list,
-`[card, divider]`; an item may leave out its `type` where it takes one type. `max` and `required`
+`[card, divider]`; an item may leave out its `type` where it takes one type, dividers and spacers aside. `max` and `required`
 limit the count. `variants` are the cases the Studio shows: parameters, slot contents, and made-up states
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
 real one.

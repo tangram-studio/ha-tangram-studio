@@ -11,7 +11,7 @@ import { sampleInstance } from "../studio/draft";
 import { commandButtons } from "../components/command-buttons";
 import { withDefaults } from "../ha/actions";
 import { controlsOf } from "../schema/controls";
-import { MENUS } from "../schema/menus";
+import { firstMenu, MENUS } from "../schema/menus";
 import { mocksOf, type Mocks } from "../studio/mock";
 import type { Tangrams } from "../tangram/resolve";
 
@@ -174,6 +174,7 @@ const TOGGLED: Record<string, string> = {
 const MENU_NAMES: Record<string, string> = {
   hvac_mode: "mode",
   operation_mode: "mode",
+  arm_mode: "mode",
   preset_mode: "preset",
   option: "option",
 };
@@ -212,14 +213,7 @@ function actionWords(action: unknown, entity: string | undefined): string | unde
 function menuWords(menu: Node, entity: HassEntity | undefined): string {
   if (Array.isArray(menu.items)) return "choose from a menu";
   const asked = typeof menu.list === "string" ? menu.list : undefined;
-  const list =
-    asked ??
-    (entity &&
-      Object.keys(MENUS).find(
-        (name) =>
-          MENUS[name]!.domains.includes(domainOf(entity.entity_id)) &&
-          Array.isArray(entity.attributes[name]),
-      ));
+  const list = asked ?? (entity && firstMenu(domainOf(entity.entity_id), entity.attributes));
   const field = list ? MENUS[list]?.field : undefined;
   return field
     ? `choose the ${MENU_NAMES[field] ?? field.replaceAll("_", " ")}`

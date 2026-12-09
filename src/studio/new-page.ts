@@ -78,6 +78,12 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
     group: "primitive",
   },
   {
+    type: "forecast",
+    label: "Forecast",
+    about: "The coming days or hours of the weather, side by side",
+    group: "primitive",
+  },
+  {
     type: "ha_card",
     label: "Any other card",
     about: "Home Assistant's own, or a custom one",

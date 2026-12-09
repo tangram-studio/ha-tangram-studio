@@ -1,6 +1,6 @@
 import { domainOf, type Hass } from "../ha/types";
 import type { MenuOptions, Action } from "../schema/components";
-import { MENUS, menusOf } from "../schema/menus";
+import { firstMenu, MENUS, offeredIn } from "../schema/menus";
 import type { ServiceCall } from "./slider-model";
 
 export interface MenuItem {
@@ -12,16 +12,6 @@ export interface MenuItem {
   call?: ServiceCall;
   action?: Action;
 }
-
-const ICONS: Record<string, string> = {
-  off: "mdi:power",
-  heat: "mdi:fire",
-  cool: "mdi:snowflake",
-  heat_cool: "mdi:sun-snowflake-variant",
-  auto: "mdi:thermostat-auto",
-  dry: "mdi:water-percent",
-  fan_only: "mdi:fan",
-};
 
 /** What the menu offers now; nothing while the entity cannot be used. */
 export function menuItems(hass: Hass, entity: string | undefined, menu: MenuOptions): MenuItem[] {
@@ -38,12 +28,12 @@ export function menuItems(hass: Hass, entity: string | undefined, menu: MenuOpti
   if (!stateObj || !entity || stateObj.state === "unavailable") return [];
   const domain = domainOf(entity);
   // Left to itself, the first list that the entity really has.
-  const key = menu.list ?? menusOf(domain).find((list) => Array.isArray(stateObj.attributes[list]));
+  const key = menu.list ?? firstMenu(domain, stateObj.attributes);
   const source = key === undefined ? undefined : MENUS[key];
   if (!key || !source) return [];
-  const offered = stateObj.attributes[key];
-  if (!Array.isArray(offered)) return [];
-  const all = offered.map(String);
+  const all = offeredIn(key, stateObj.attributes);
+  if (!all) return [];
+  const { service } = source;
   const current = source.current ? stateObj.attributes[source.current] : stateObj.state;
   const label = (value: string) =>
     menu.labels?.[value] ??
@@ -55,12 +45,15 @@ export function menuItems(hass: Hass, entity: string | undefined, menu: MenuOpti
     .map((value) => ({
       value,
       label: label(value),
-      icon: menu.icons?.[value] ?? (key === "hvac_modes" ? ICONS[value] : undefined),
+      icon: menu.icons?.[value] ?? source.icons?.[value],
       selected: value === String(current),
       call: {
         domain,
-        service: source.service,
-        data: { entity_id: entity, [source.field]: value },
+        service: typeof service === "string" ? service : service[value]!,
+        data: {
+          entity_id: entity,
+          ...(typeof service === "string" && { [source.field]: value }),
+        },
       },
     }));
 }

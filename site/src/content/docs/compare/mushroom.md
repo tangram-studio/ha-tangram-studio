@@ -21,7 +21,7 @@ documentation, read on 2026-12-09.
 | Age | Years, with a large community | New, at 0.x |
 
 **Where Mushroom is the better fit:** you want polished cards for each kind of entity and no
-building of your own, its alarm panel card, or the maturity of a widely used library.
+building of your own, or the maturity of a widely used library.
 
 ## Moving cards over
 
@@ -29,14 +29,13 @@ building of your own, its alarm panel card, or the maturity of a widely used lib
 
 | Mushroom | Tangram Studio |
 |---|---|
-| `light`, `climate`, `cover`, `fan`, `humidifier`, `lock`, `number`, `person`, `select`, `update`, `vacuum` | The standard tangram of the same kind: `std_light` (`std_colour_light` for colour), `std_climate`, `std_cover` and the rest, each `custom:tangram-card` with the entity as a parameter |
+| `light`, `alarm-control-panel`, `climate`, `cover`, `fan`, `humidifier`, `lock`, `number`, `person`, `select`, `update`, `vacuum` | The standard tangram of the same kind: `std_light` (`std_colour_light` for colour), `std_alarm`, `std_climate`, `std_cover` and the rest, each `custom:tangram-card` with the entity as a parameter |
 | `media-player` | `std_media`, or `std_media_artwork` |
 | `entity` | A [button](/ha-tangram-studio/components/button/), or `std_sensor` for a sensor |
 | `template` | A button whose values are [templates](/ha-tangram-studio/components/common/#templates) (below) |
 | `chips` | A [badges](/ha-tangram-studio/components/badges/) card (below) |
 | `title` | A [heading](/ha-tangram-studio/components/heading/): its `title`, and its `subtitle` as a second heading with `heading_style: subtitle` |
 | `empty` | A [spacer](/ha-tangram-studio/components/spacer/) |
-| `alarm-control-panel` | No counterpart: keep it, or Home Assistant's alarm panel, in [`ha_card`](/ha-tangram-studio/components/other-cards/) |
 
 ```yaml
 # Before
@@ -106,7 +105,9 @@ formatted as Home Assistant formats it, and needs no round trip to Home Assistan
 | Mushroom chips | Tangram Studio badges |
 |---|---|
 | `alignment` | `alignment`, the same values |
-| An `entity`, `light` or `weather` chip | A [badge](/ha-tangram-studio/components/badge/) with that `entity` |
+| An `entity` or `light` chip | A [badge](/ha-tangram-studio/components/badge/) with that `entity` |
+| A `weather` chip | A badge with that `entity` and `title: [state, { attribute: temperature }]` |
+| An `alarm-control-panel` chip | A badge with that `entity`; with `menu: {}`, a tap arms or disarms it |
 | A `template` chip | A badge whose values are templates |
 | An `action` chip | A badge with an `icon` and a `tap_action` |
 | A `conditional` chip | A badge with `visibility` |

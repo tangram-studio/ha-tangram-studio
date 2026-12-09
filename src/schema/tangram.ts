@@ -177,9 +177,13 @@ export function acceptedTypes(accepts: unknown): ComponentType[] {
   return [...new Set(types)];
 }
 
-/** The type an item that names none is taken to be: the one type the slot takes, if just one. */
+/**
+ * The type an item that names none is taken to be: the one type the slot takes, if just one.
+ * Dividers and spacers, which are nothing but their type, do not count.
+ */
 export function impliedType(accepts: unknown): ComponentType | undefined {
-  const types = acceptedTypes(accepts);
+  const all = acceptedTypes(accepts);
+  const types = all.length > 1 ? all.filter((t) => t !== "divider" && t !== "spacer") : all;
   return types.length === 1 ? types[0] : undefined;
 }
 

@@ -76,6 +76,10 @@ Any option can be a [value that changes with the state](#values-that-change-with
 own cards hand theirs, so `fire-dom-event` (used by browser_mod and similar) passes on too. A slider or menu that already uses a press
 makes the action that press would start an error, so nothing is silently ignored.
 
+An action that arms or disarms an alarm panel asks for its code first when the panel wants one, as
+Home Assistant's own cards do: not when the action's `data` gives a `code`, nor when the entity's
+settings in Home Assistant have a default one.
+
 **Defaults.** An action left out does what Home Assistant's own cards do: a tap and a hold open the
 entity's more-info, and a double tap does nothing. A part without an entity does nothing unless an
 action is set, a part with a [menu](#sliders-menus-steppers-and-commands) opens it on a tap, and a
@@ -209,7 +213,7 @@ the ends. Screen readers read it as a slider with its value.
 **`menu`**: a press opens a list to pick from. `list` is one of the entity's lists (`options`,
 `hvac_modes`, `preset_modes`, `fan_modes`, `swing_modes`, `swing_horizontal_modes`, `source_list`,
 `sound_mode_list`, `effect_list`, `available_modes`, `operation_list`, `fan_speed_list`,
-`activity_list`); the first the entity has when left out. `options` offers only those values, in
+`activity_list`, and an alarm panel's `arm_modes`); the first the entity has when left out. `options` offers only those values, in
 that order, `labels` and `icons` rename and mark them, `items` offers entries of your own
 (`{ name, icon, action }`) instead, and `show_arrow` adds a ▾.
 
@@ -220,7 +224,8 @@ after the sub-buttons, or `bottom`, a line of its own.
 
 **`commands`** (buttons): a button for each thing the entity can be told to do: cover and valve
 `open`, `stop`, `close` (covers also `open_tilt`, `stop_tilt`, `close_tilt`); lock `lock`, `unlock`,
-`open`; vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`; fan `oscillate`,
+`open`; alarm panel `arm_home`, `arm_away`, `arm_night`, `arm_vacation`, `arm_custom_bypass` while it
+is disarmed, and otherwise only `disarm`; vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`; fan `oscillate`,
 `direction`; media player `previous`, `play_pause` (pause while playing), `next`, `stop`, `mute`,
 `power`, `volume` (opens a panel over the card with mute, a slider and close, as on Bubble Card; its slider takes the `min`, `max` and `step` of the button's own `slider`, as Bubble Card's `min_volume` and `max_volume` limit both). Only those the entity supports are shown; those that would do nothing are greyed out.
 As on Bubble Card, a media player that is off shows only `power`, an unavailable one shows none,
@@ -246,7 +251,7 @@ card.
 | `artwork` | `true`: the entity's picture, such as a media player's artwork, blurred behind the card, as Bubble Card's `cover_background`. A new picture fades in over the old one (`--tangram-artwork-blur`, `--tangram-artwork-opacity`) |
 | `slider`, `menu`, `stepper`, `commands` | A slider, menu, stepper or command buttons, each a block of options: see [Sliders, menus, steppers and commands](#sliders-menus-steppers-and-commands) |
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
-| `sub_buttons`, `bottom`, `sub_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
+| `sub_buttons`, `bottom`, `sub_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it, with [dividers](#divider) between them if wanted |
 | `sub_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)). With any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own, with the same defaults for the ones left out |
 
@@ -306,7 +311,7 @@ One line of a list: icon, title, subtitle and a value. Level: primitive.
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
 | `wrap` | Wrap long text instead of cutting it |
 | `bullet`, `bullet_color` | A bullet before the title, as a list in Home Assistant's markdown card: `true` for a disc, another character such as `"–"`, or an icon such as `mdi:check`, and its colour. Wrapped lines start under the text, not under the bullet. Either can be a [template](#templates) |
-| `sub_buttons` | Sub-buttons at its end |
+| `sub_buttons` | Sub-buttons at its end, and [dividers](#divider) between them |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)) |
 
 Rows live in a [list](#list):
@@ -386,18 +391,20 @@ alone as `custom:tangram-badge` in a dashboard's badges.
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button |
 | `title`, `subtitle` | The main line (the state if left out; `false` for none), and a smaller line above it |
+| `menu` | A [list to pick from](#sliders-menus-steppers-and-commands), opened by a tap |
 | `background`, `tint` | Its background; colour it while on |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)) |
 
 Badges sit in a [badges](#badges) card, a [nav bar](#nav-bar), or the dashboard's own badges:
 
-<!-- live: { sensor.outside_temperature: { state: "3.5", attributes: { friendly_name: Outside, unit_of_measurement: °C, device_class: temperature } }, binary_sensor.front_door: { state: "on", attributes: { friendly_name: Front door, device_class: door } } } -->
+<!-- live: { sensor.outside_temperature: { state: "3.5", attributes: { friendly_name: Outside, unit_of_measurement: °C, device_class: temperature } }, binary_sensor.front_door: { state: "on", attributes: { friendly_name: Front door, device_class: door } }, alarm_control_panel.home: { state: armed_home, attributes: { friendly_name: Alarm, supported_features: 7 } } } -->
 
 ```yaml
 type: custom:tangram-badges
 badges:
   - { entity: sensor.outside_temperature, subtitle: { text: Outside } }
   - { entity: binary_sensor.front_door, tint: true }
+  - { entity: alarm_control_panel.home, tint: true, menu: {} }   # tap to arm or disarm
 ```
 
 ## Badges
@@ -627,17 +634,34 @@ render:
 
 ## Divider
 
-A line between two parts of a [stack](#stack), as Home Assistant's entities card draws above its
-footer: 1px of `--divider-color` across the card, standing up between parts side by side. Level:
-primitive. It is drawn only where a part shows on each side of it, and once between them, so a part
-that hides takes its line with it.
+A line between two parts, `{ type: divider }`. Level: primitive. Where it is put decides how it
+stands:
+
+- in a [stack](#stack), across the card, as Home Assistant's entities card draws above its footer:
+  1px of `--divider-color`; in a horizontal stack, upright between the parts;
+- among the [sub-buttons](#sub-button) of a button or a row, upright between them, and as tall as all
+  the rows with `sub_rows`. First in a button's `sub_buttons`, it parts them from its `commands`.
+
+It is drawn only where a part shows on each side of it, and once between them, so a part that hides
+takes its line with it.
+
+```yaml
+type: button
+entity: light.desk
+sub_buttons:
+  - { entity: sensor.desk_power, title: state }
+  - { type: divider }
+  - { icon: mdi:timer-outline }
+```
 
 | Option | What it does |
 |---|---|
 | `visibility`, `hidden`, `when` | As every component |
 
 Its colour, thickness and spacing are the [theme variables](theming.md#stacks)
-`--tangram-divider-color`, `--tangram-divider-width` and `--tangram-divider-spacing`.
+`--tangram-divider-color`, `--tangram-divider-width` and `--tangram-divider-spacing`; among
+sub-buttons, its height and spacing are
+[`--tangram-sub-divider-height` and `--tangram-sub-divider-spacing`](theming.md#sub-buttons-plus-and-minus).
 
 ## Spacer
 
@@ -652,6 +676,22 @@ put it in a [stack](#stack) under a list (with `padding: "8 8 0"`, as there) or 
 primitive. `entity` is required; `hours_to_show` (24), `detail` (1, a point an hour, or 2, more),
 `color` (the accent unless given) and `limits: { min, max }` are Home Assistant's. A press opens
 more-info. It draws real history, not the Studio's made-up states.
+
+## Forecast
+
+The coming days or hours of a weather entity, side by side: when, the conditions, the temperature and
+the low. Put it in a [stack](#stack) under a button, as `std_weather` does. Level: primitive.
+
+| Option | What it does |
+|---|---|
+| `entity` | A `weather` entity (required) |
+| `forecast_type` | `daily`, `hourly` or `twice_daily`, as on Home Assistant's weather card; the first the entity has if left out |
+| `forecast_slots` | How many days or hours (5); more than fit can be scrolled sideways |
+| actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)) |
+
+It is hidden while the entity has no such forecast. For the Studio's made-up states and a tangram's
+variants, give the forecast as a `forecast` attribute: a list of `{ datetime, condition, temperature,
+templow }`.
 
 ## Pop-up
 

@@ -1,8 +1,10 @@
 import { css, html, nothing } from "lit";
 import { runAction } from "../ha/actions";
+import { withAlarmCode } from "./alarm-code";
 import type { MenuOptions } from "../schema/components";
 import { Part, shared } from "./base";
 import { menuItems, type MenuItem } from "./menu-model";
+import type { ServiceCall } from "./slider-model";
 import { entityName } from "./text";
 
 const GAP = 4;
@@ -187,14 +189,19 @@ export class TangramMenu extends Part<{
     buttons[next]?.focus();
   };
 
+  private async call({ domain, service, data }: ServiceCall): Promise<void> {
+    const code = await withAlarmCode(this, this.hass, this.now.entity ?? "", service);
+    // Home Assistant says itself why a call failed, such as a wrong code.
+    if (code) await this.hass.callService(domain, service, { ...data, ...code }).catch(() => {});
+  }
+
   private choose(item: MenuItem): void {
     this.popup?.hidePopover();
     (this.returnTo ?? this.opener)?.focus();
     if (item.action) {
       runAction(this, { entity: this.now.entity, tap_action: item.action }, "tap");
     } else if (item.call && !item.selected) {
-      const { domain, service, data } = item.call;
-      this.hass.callService(domain, service, data).catch(() => undefined);
+      void this.call(item.call);
     }
   }
 }

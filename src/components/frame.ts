@@ -1,5 +1,10 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import type { ComponentConfig, GroupConfig, SectionConfig } from "../schema/components";
+import type {
+  ComponentConfig,
+  GroupConfig,
+  SectionConfig,
+  StackPartConfig,
+} from "../schema/components";
 import { availability } from "../ha/types";
 import { inner, Part, shared } from "./base";
 import "./nav-bar";
@@ -47,6 +52,11 @@ export class TangramFrame extends Part<ComponentConfig> {
         grid-template-columns: minmax(0, 1fr);
         height: 100%;
         overflow: hidden;
+      }
+      /* Without a fill to meet the border, what is inside keeps clear of it, where it stands on
+         Home Assistant's cards. */
+      ha-card.clear {
+        padding: var(--tgs-border-width);
       }
       /* A picture is shaped as Home Assistant's camera and picture cards, whatever the theme gives
          other cards, unless the theme shapes pictures too. */
@@ -149,7 +159,7 @@ export class TangramFrame extends Part<ComponentConfig> {
       ["unavailable", "unknown", "missing"].includes(availability(hass, now.entity));
     const drawn = filled ? content : html`<div class="plain">${content}</div>`;
     return html`<ha-card
-      class=${gone ? "unavailable" : ""}
+      class="${gone ? "unavailable" : ""} ${fills(now) ? "" : "clear"}"
       @tgs-hidden=${now.type === "stack" ? this.groupHidden : nothing}
     >
       ${gone ? html`<div class="inside">${drawn}</div>` : drawn}
@@ -157,6 +167,12 @@ export class TangramFrame extends Part<ComponentConfig> {
   }
 }
 customElements.define("tgs-frame", TangramFrame);
+
+/** Whether it, or a part of it, can colour the card up to its edges. */
+const fills = (config: ComponentConfig | StackPartConfig): boolean =>
+  config.type === "stack"
+    ? config.parts.some(fills)
+    : config.type === "button" || config.type === "slider" || config.type === "picture";
 
 /** Cards on the same twelve columns as a section of a dashboard. */
 export class TangramSection extends Part<Omit<SectionConfig, "type">> {

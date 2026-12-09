@@ -77,7 +77,7 @@ describe("draftPathOf", () => {
 describe("listFor", () => {
   const tree = outline(section, {});
   const cards = (group: { accepts: unknown }) => group.accepts === "card";
-  const subs = (group: { accepts: unknown }) => group.accepts === "sub_button";
+  const subs = (group: { accepts: unknown }) => [group.accepts].flat().includes("sub_button");
 
   it("takes the part's own list first", () => {
     expect(listFor(tree, ["cards", 0], subs)?.key).toEqual(["cards", 0, "sub_buttons"]);

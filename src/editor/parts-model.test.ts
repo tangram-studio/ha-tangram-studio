@@ -32,6 +32,9 @@ it("a slot for cards takes anything that can stand in a section", () => {
   expect(acceptedTypes(["card", "divider"])).toContain("divider");
   expect(impliedType("row")).toBe("row");
   expect(impliedType(["row"])).toBe("row");
-  expect(impliedType(["row", "divider"])).toBeUndefined();
+  // A divider is nothing but its type, so it is always written; the rest can leave theirs out.
+  expect(impliedType(["row", "divider"])).toBe("row");
+  expect(impliedType(["row", "badge"])).toBeUndefined();
+  expect(impliedType("divider")).toBe("divider");
   expect(impliedType("card")).toBeUndefined();
 });

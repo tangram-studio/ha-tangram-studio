@@ -1,5 +1,8 @@
 import { fireAction } from "./adapters/actions";
+import { asksCode, withAlarmCode } from "../components/alarm-code";
 import type { Action } from "../schema/components";
+import type { Node } from "../schema/check";
+import type { Hass } from "./types";
 
 export type Gesture = "tap" | "hold" | "double_tap";
 export interface ActionHost {
@@ -32,9 +35,33 @@ export function runAction(element: HTMLElement, host: ActionHost, gesture: Gestu
     );
     return;
   }
+  const alarm = alarmCall(element, action);
+  if (action && alarm) {
+    void withAlarmCode(element, alarm.hass, alarm.entity, alarm.service).then((code) => {
+      if (!code) return;
+      const data = { ...alarm.data, ...code };
+      fireAction(element, { ...host, [`${gesture}_action`]: { ...action, data } }, gesture);
+    });
+    return;
+  }
   // An action may name another entity to act on; Home Assistant itself allows that for more-info only.
   const entity = typeof action?.entity === "string" ? action.entity : host.entity;
   fireAction(element, { ...host, entity }, gesture);
+}
+
+/** An action that arms or disarms one alarm panel which wants a code, given without one. */
+function alarmCall(element: HTMLElement, action: Action | undefined) {
+  const hass = (element as { hass?: Hass }).hass;
+  if (!hass || !action || (action.action !== "perform-action" && action.action !== "call-service"))
+    return undefined;
+  const [domain, service] = String(action.perform_action ?? action.service ?? "").split(".");
+  const data = { ...(action.service_data as object), ...(action.data as object) } as Node;
+  if (domain !== "alarm_control_panel" || !service || data.code !== undefined) return undefined;
+  const entity = [(action.target as Node | undefined)?.entity_id ?? data.entity_id].flat();
+  const [only] = entity;
+  return entity.length === 1 && typeof only === "string" && asksCode(hass, only, service)
+    ? { hass, entity: only, service, data }
+    : undefined;
 }
 
 /** What actually happens on tap when nothing is configured, filled in explicitly. */

@@ -1,0 +1,181 @@
+<frozen-tgs-studio-preview quiet="" demo=""><template shadowrootmode="open"><style>:host { box-sizing: border-box; color: var(--primary-text-color); font-family: var(--ha-font-family-body, Roboto, sans-serif); font-size: 14px; --tgs-link-color: color-mix(in srgb, var(--primary-color) 70%, var(--primary-text-color)); }
+* { box-sizing: border-box; }
+h2 { margin: 0px; font-size: 16px; font-weight: 500; }
+h3, h2.small { margin: 16px 0px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--secondary-text-color); }
+p { margin: 4px 0px; line-height: 1.4; }
+.dim { color: var(--secondary-text-color); }
+button, select, input { font: inherit; color: inherit; height: 36px; padding: 0px 12px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--card-background-color); min-width: 0px; }
+button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+button:hover:not(:disabled), select:hover { background: color-mix(in srgb, var(--primary-text-color) 7%, var(--card-background-color)); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: color-mix(in srgb, #000 25%, var(--primary-color)); border-color: color-mix(in srgb, #000 25%, var(--primary-color)); color: var(--text-primary-color, #fff); }
+button.primary:hover:not(:disabled) { background: color-mix(in srgb, #000 35%, var(--primary-color)); }
+button.danger { color: var(--error-color); }
+button.icon { width: 32px; height: 32px; padding: 0px; border-color: transparent; background: none; }
+button.icon frozen-ha-icon { --mdc-icon-size: 18px; }
+button[aria-pressed="true"] { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); color: var(--secondary-text-color); white-space: nowrap; }
+.note { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--info-color, #039be5) 12%, transparent); overflow-wrap: anywhere; }
+.note.warning { background: color-mix(in srgb, var(--warning-color) 16%, transparent); }
+.note.error { background: color-mix(in srgb, var(--error-color) 14%, transparent); }
+.note ul { margin: 4px 0px; padding-left: 20px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.grow { flex: 1 1 0%; min-width: 0px; }
+a { color: var(--tgs-link-color); }</style><style>:host { display: block; }
+.note { margin-top: 8px; }
+.live { outline: 2px solid var(--error-color, #db4437); outline-offset: 4px; border-radius: var(--ha-card-border-radius, 12px); }
+.badge { display: inline-block; margin-bottom: 6px; padding: 0px 8px; border-radius: 9px; font-size: 12px; line-height: 18px; color: var(--text-primary-color, #fff); background: var(--error-color, #db4437); }
+.real { color: var(--secondary-text-color); font-size: 12px; }</style><frozen-tgs-frame editing="" class="" dir="ltr"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
+      --tangram-surface-color,
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent)
+    ); --tgs-error-text: var(
+      --tangram-error-text-color,
+      color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color))
+    ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
+:host([hidden]) { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+frozen-ha-card { --tgs-border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px)); border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); border-width: 0px; isolation: isolate; background: var(
+          --tangram-background,
+          var(--ha-card-background, var(--card-background-color))
+        ); position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0px, 1fr); height: 100%; overflow: hidden; }
+frozen-ha-card.clear { padding: var(--tgs-border-width); }
+frozen-ha-card::after { content: ""; position: absolute; inset: 0px; z-index: 10; border-radius: inherit; box-shadow: inset 0 0 0 var(--tgs-border-width)
+          var(--tangram-border-color, var(--ha-card-border-color, var(--divider-color))); pointer-events: none; }
+frozen-ha-card.picture { --tgs-border-width: var(--tangram-picture-border-width, var(--ha-card-border-width, 1px)); border-radius: var(--tangram-picture-radius, var(--ha-card-border-radius, 12px)); }
+.plain { padding: 8px; }
+frozen-ha-card.unavailable { opacity: var(--tangram-off-opacity, 50%); }
+.inside { display: contents; --tangram-off-opacity: 100%; }</style><style></style><frozen-tgs-ha-card><frozen-hui-tile-card><template shadowrootmode="open"><style>frozen-ha-card:has(frozen-ha-tile-container[focused]) { --shadow-default: var(--ha-card-box-shadow,0 0 0 0 transparent); --shadow-focus: 0 0 0 1px var(--tile-color); border-color: var(--tile-color); box-shadow: var(--shadow-default), var(--shadow-focus); }
+frozen-ha-card { height: 100%; transition: box-shadow 0.18s ease-in-out, border-color 0.18s ease-in-out; }
+frozen-ha-tile-icon { --tile-icon-color: var(--tile-color); }</style><style>:host { --tile-color: var(--state-inactive-color); }
+frozen-ha-card.active { --tile-color: var(--state-icon-color); }
+frozen-ha-tile-badge { top: 3px; right: 3px; position: absolute; inset-inline-start: initial; inset-inline-end: 3px; }
+frozen-hui-card-features { --feature-color: var(--tile-color); }
+frozen-ha-tile-icon[data-domain="alarm_control_panel"][data-state="pending"], frozen-ha-tile-icon[data-domain="alarm_control_panel"][data-state="arming"], frozen-ha-tile-icon[data-domain="alarm_control_panel"][data-state="triggered"], frozen-ha-tile-icon[data-domain="lock"][data-state="jammed"] { animation: 1s ease 0s infinite normal none running pulse; }
+frozen-ha-tile-icon.timer-finished { animation: 0.5s ease-in-out 0s 2 normal none running timer-finished-pulse; }
+@keyframes timer-finished-pulse { 
+  50% { --tile-icon-color: var(--error-color); }
+}
+@media (prefers-reduced-motion: reduce) {
+  frozen-ha-tile-icon.timer-finished { animation-duration: var(--ha-animation-duration-none); }
+}
+frozen-ha-tile-icon.image { --tile-icon-border-radius: var(--ha-tile-icon-border-radius,var(--ha-picture-border-radius)); }
+frozen-ha-tile-icon.image[data-domain="update"] { --tile-icon-border-radius: var(--ha-border-radius-square); }
+frozen-ha-tile-icon.image[data-domain="media_player"] { --tile-icon-border-radius: min(var(--ha-tile-icon-border-radius,var(--ha-border-radius-sm)), var(--ha-border-radius-sm)); }
+@keyframes pulse { 
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+  100% { opacity: 1; }
+}</style> <frozen-ha-card style="--tile-color:var(--state-unavailable-color);;" class="  " role="group" aria-labelledby="name"><template shadowrootmode="open"><style>:host { background: var(--ha-card-background,var(--card-background-color,white)); backdrop-filter: var(--ha-card-backdrop-filter,none); box-shadow: var(--ha-card-box-shadow,none); box-sizing: border-box; border-radius: var(--ha-card-border-radius,var(--ha-border-radius-lg)); border-width: var(--ha-card-border-width,1px); border-style: solid; border-color: var(--ha-card-border-color,var(--divider-color,#e0e0e0)); color: var(--primary-text-color); transition: 0.3s ease-out; display: block; position: relative; }
+:host([raised]) { box-shadow: var(--ha-card-box-shadow,0px 2px 1px -1px #0003, 0px 1px 1px 0px #00000024, 0px 1px 3px 0px #0000001f); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; }
+.card-header, :host ::slotted(.card-header) { color: var(--ha-card-header-color,var(--primary-text-color)); font-family: var(--ha-card-header-font-family,inherit); font-size: var(--ha-card-header-font-size,var(--ha-font-size-2xl)); letter-spacing: -0.012em; line-height: var(--ha-line-height-condensed); padding: var(--ha-space-5) var(--ha-space-4) var(--ha-space-6); font-weight: var(--ha-font-weight-normal); margin-block: 0px; display: block; }
+:host ::slotted(.card-content:not(:nth-child(1 of .card-content, .card-header))), slot:not(:first-child)::slotted(.card-content) { margin-top: calc(var(--ha-space-2) * -1); padding-top: 0px; }
+:host ::slotted(.card-content) { padding: var(--ha-space-4); }
+:host ::slotted(.card-actions) { border-top: 1px solid var(--divider-color,#e8e8e8); padding: var(--ha-space-2); }</style>  <slot></slot> </template> <frozen-ha-tile-container><template shadowrootmode="open"><style>:host { -webkit-tap-highlight-color: transparent; --ha-ripple-color: var(--tile-color); --ha-ripple-hover-opacity: .04; --ha-ripple-pressed-opacity: .12; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; display: flex; }
+.background { border-radius: var(--ha-card-border-radius,var(--ha-border-radius-lg)); margin: calc(-1 * var(--ha-card-border-width,1px)); position: absolute; inset: 0px; overflow: hidden; }
+.container { margin: calc(-1 * var(--ha-card-border-width,1px)); flex-direction: column; flex: 1 1 0%; display: flex; }
+.row { flex-direction: column; flex: 1 1 0%; min-width: 0px; display: flex; }
+.container.inline .row { flex-direction: row; }
+.content { min-height: var(--row-height,56px); box-sizing: border-box; pointer-events: none; flex-direction: row; flex: 1 1 0%; align-items: center; gap: 10px; min-width: 0px; padding: 0px 10px; display: flex; position: relative; }
+.vertical { text-align: center; padding: 10px var(--ha-space-2); flex-direction: column; justify-content: center; }
+.vertical.fixed-info-height { --_tile-info-fixed-gap: 2px; --_tile-info-fixed-primary-min-height: var(--ha-space-8); --_tile-info-fixed-min-height: var(--ha-space-12); gap: 2px; }
+.info { width: 100%; min-width: 0px; display: flex; }
+.vertical .info, .vertical ::slotted([slot="info"]) { flex: 0 0 auto; width: 100%; }
+::slotted([slot="icon"]) { margin: -6px; padding: 6px; position: relative; }
+::slotted([slot="icon"]:focus) { outline: none; }
+::slotted([slot="info"]) { box-sizing: border-box; min-width: 0px; transition: background-color 0.18s ease-in-out; position: relative; }
+::slotted([slot="features"]) { padding: 0 var(--ha-space-3) var(--ha-space-3) var(--ha-space-3); }
+.container.inline ::slotted([slot="features-inline"]) { width: calc(50% - var(--column-gap,0px) / 2 - var(--ha-space-3)); --feature-columns: 2; padding: 0 var(--ha-space-3); flex: 0 0 auto; padding-inline-start: 0px; }
+.container.inline:not(.has-features-below) ::slotted([slot="features-inline"]), .container.inline:not(.fixed-height) ::slotted([slot="features-inline"]) { --feature-height: var(--ha-space-9); }
+.container.inline.has-features-below ::slotted([slot="features"]) { --ha-card-feature-column-gap: calc(var(--column-gap,0px) + var(--ha-space-3) * 2); --ha-card-feature-divider: 1px solid var(--ha-color-border-neutral-quiet); --ha-card-feature-divider-inset: calc(var(--ha-space-3) + var(--column-gap,0px) / 2); }
+[role="button"] { cursor: pointer; pointer-events: auto; }
+[role="button"]:focus { outline: none; }</style> <div class="background" role="button" tabindex="0" aria-labelledby="info"> <frozen-ha-ripple aria-hidden="true"><template shadowrootmode="open"><style>:host { pointer-events: none; margin: auto; display: flex; }
+:host([disabled]) { display: none; }
+@media (forced-colors: active) {
+  :host { display: none; }
+}
+:host, .surface { border-radius: inherit; position: absolute; inset: 0px; overflow: hidden; }
+.surface { -webkit-tap-highlight-color: transparent; }
+.hover, .press { opacity: 0; position: absolute; }
+.hover { background-color: var(--ha-ripple-hover-color,var(--ha-ripple-color,var(--secondary-text-color))); transition: opacity var(--ha-ripple-hover-duration,15ms) linear, background-color var(--ha-ripple-hover-duration,15ms) linear; inset: 0px; }
+.hovered .hover { opacity: var(--ha-ripple-hover-opacity,.08); }
+.press { transform-origin: 50% center; background: radial-gradient(closest-side, var(--ha-ripple-pressed-color,var(--ha-ripple-color,var(--secondary-text-color))) max(100% - 70px, 65%), transparent 100%); transition-property: opacity, transform; transition-duration: 0.375s, 0.45s; transition-timing-function: linear, cubic-bezier(0.2, 0, 0, 1); top: 0px; left: 0px; }
+.pressed .press { opacity: var(--ha-ripple-pressed-opacity,.12); transition-duration: 0.105s, 0.45s; }
+@media (prefers-reduced-motion: reduce) {
+  .press { transition-property: opacity; }
+}</style><div class="surface   "> <div class="hover"></div> <div class="press"></div> </div></template></frozen-ha-ripple> </div> <div class="container   "> <div class="row"> <div class="content   "> <slot name="icon"></slot> <div class="info" id="info" aria-hidden="true"> <slot name="info"></slot> </div> </div> <slot name="features-inline"></slot> </div> <slot name="features"></slot> </div> </template> <frozen-ha-tile-icon slot="icon" data-domain="light" data-state="unavailable" class="  " interactive=""><template shadowrootmode="open"><style>:host { --tile-icon-color: var(--disabled-color); --tile-icon-opacity: .2; --tile-icon-hover-opacity: .35; --tile-icon-border-radius: var(--ha-tile-icon-border-radius,var(--ha-border-radius-pill)); --tile-icon-size: 36px; --mdc-icon-size: 24px; user-select: none; pointer-events: none; transition: transform 0.18s ease-in-out; position: relative; }
+:host([interactive]) { -webkit-tap-highlight-color: transparent; pointer-events: auto; cursor: pointer; }
+:host([interactive]:active) { transform: scale(1.2); }
+:host([interactive]:hover) { --tile-icon-opacity: var(--tile-icon-hover-opacity); }
+.container { width: var(--tile-icon-size); height: var(--tile-icon-size); border-radius: var(--tile-icon-border-radius); justify-content: center; align-items: center; transition: box-shadow 0.18s ease-in-out; display: flex; position: relative; overflow: hidden; }
+.container:focus-visible { box-shadow: 0 0 0 2px var(--tile-icon-color); }
+.container:focus { outline: none; }
+[role="button"] { cursor: pointer; pointer-events: auto; }
+.container.background::before { content: ""; background-color: var(--tile-icon-color); width: 100%; height: 100%; opacity: var(--tile-icon-opacity); transition: background-color 0.18s ease-in-out, opacity 0.18s ease-in-out; position: absolute; top: 0px; left: 0px; }
+.container ::slotted([slot="icon"]), .container frozen-ha-icon, .container frozen-ha-svg-icon { color: var(--tile-icon-color); pointer-events: none; transition: color 0.18s ease-in-out; display: flex; }
+::slotted(:not([slot])) { pointer-events: none; }
+.container img { object-fit: cover; width: 100%; height: 100%; }</style> <div class="container background" role="button" tabindex="0" aria-label="Toggle Lamp"> <slot name="icon"></slot> </div> <slot></slot> </template>  <frozen-ha-state-icon slot="icon"><template shadowrootmode="open"><frozen-ha-icon><template shadowrootmode="open"><style>:host { fill: currentcolor; }</style><frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M8,9H11V4H13V9H16L20,17H4L8,9M14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18H14Z"></path>  </g> </svg></template></frozen-ha-svg-icon></template></frozen-ha-icon></template></frozen-ha-state-icon>   <frozen-ha-tile-badge style="--tile-badge-background-color:var(--orange-color);;"><template shadowrootmode="open"><style>:host { --tile-badge-background-color: var(--primary-color); --tile-badge-icon-color: var(--white-color); --mdc-icon-size: 12px; }
+.badge { border-radius: var(--ha-border-radius-md); background-color: var(--tile-badge-background-color); justify-content: center; align-items: center; width: 16px; height: 16px; line-height: 0; transition: background-color 0.28s ease-in-out; display: flex; }
+.badge ::slotted(*) { color: var(--tile-badge-icon-color); }</style> <div class="badge"> <slot></slot> </div> </template> <frozen-ha-svg-icon><template shadowrootmode="open"><style>:host { display: var(--ha-icon-display,inline-flex); vertical-align: middle; fill: var(--icon-primary-color,currentcolor); width: var(--mdc-icon-size,24px); height: var(--mdc-icon-size,24px); justify-content: center; align-items: center; position: relative; }
+svg { pointer-events: none; width: 100%; height: 100%; display: block; }
+path.primary-path { opacity: var(--icon-primary-opactity,1); }
+path.secondary-path { fill: var(--icon-secondary-color,currentcolor); opacity: var(--icon-secondary-opactity,.5); }</style> <svg preserveAspectRatio="xMidYMid meet" focusable="false" role="img" aria-hidden="true" viewBox="0 0 24 24"> <g> <path class="primary-path" d="M10 3H14V14H10V3M10 21V17H14V21H10Z"></path>  </g> </svg></template></frozen-ha-svg-icon> </frozen-ha-tile-badge>  </frozen-ha-tile-icon> <frozen-ha-tile-info slot="info"><template shadowrootmode="open"><style>:host { --tile-info-gap: var(--ha-tile-info-gap,var(--_tile-info-fixed-gap,0)); --tile-info-min-height: var(--ha-tile-info-min-height,var(--_tile-info-fixed-min-height,auto)); --tile-info-primary-font-size: var(--ha-tile-info-primary-font-size,var(--ha-font-size-m)); --tile-info-primary-font-weight: var(--ha-tile-info-primary-font-weight,var(--ha-font-weight-medium)); --tile-info-primary-line-height: var(--ha-tile-info-primary-line-height,var(--_tile-info-fixed-primary-line-height,var(--ha-line-height-normal))); --tile-info-primary-min-height: var(--ha-tile-info-primary-min-height,var(--_tile-info-fixed-primary-min-height,auto)); --tile-info-primary-letter-spacing: var(--ha-tile-info-primary-letter-spacing,.1px); --tile-info-primary-color: var(--ha-tile-info-primary-color,var(--primary-text-color)); --tile-info-secondary-font-size: var(--ha-tile-info-secondary-font-size,var(--ha-font-size-s)); --tile-info-secondary-font-weight: var(--ha-tile-info-secondary-font-weight,var(--ha-font-weight-normal)); --tile-info-secondary-line-height: var(--ha-tile-info-secondary-line-height,var(--ha-line-height-condensed)); --tile-info-secondary-letter-spacing: var(--ha-tile-info-secondary-letter-spacing,.4px); --tile-info-secondary-color: var(--ha-tile-info-secondary-color,var(--primary-text-color)); width: 100%; min-width: 0px; display: block; }
+.info { justify-content: center; align-items: flex-start; gap: var(--tile-info-gap); width: 100%; min-height: var(--tile-info-min-height); flex-direction: column; display: flex; }
+.primary span, ::slotted([slot="primary"]), .secondary span, ::slotted([slot="secondary"]) { text-overflow: ellipsis; white-space: nowrap; width: 100%; overflow: hidden; }
+.primary { width: 100%; font-size: var(--tile-info-primary-font-size); font-weight: var(--tile-info-primary-font-weight); line-height: var(--tile-info-primary-line-height); letter-spacing: var(--tile-info-primary-letter-spacing); color: var(--tile-info-primary-color); min-height: var(--tile-info-primary-min-height); align-items: center; display: flex; }
+.secondary { width: 100%; font-size: var(--tile-info-secondary-font-size); font-weight: var(--tile-info-secondary-font-weight); line-height: var(--tile-info-secondary-line-height); letter-spacing: var(--tile-info-secondary-letter-spacing); color: var(--tile-info-secondary-color); align-items: center; display: flex; }</style> <div class="info"> <slot name="primary" class="primary"> <span part="primary"></span> </slot> <slot name="secondary" class="secondary"> <span></span> </slot> </div> </template> <span slot="primary" class="primary" id="name">Lamp</span> <span slot="secondary"> <frozen-state-display> Unavailable</frozen-state-display> </span> </frozen-ha-tile-info>   <frozen-hui-card-features slot="features" columns="1"><template shadowrootmode="open"><style>:host { --feature-color: var(--state-icon-color); --feature-height: 42px; --feature-columns: 1; --feature-border-radius: var(--ha-card-features-border-radius,var(--ha-border-radius-lg)); --feature-button-spacing: 12px; --feature-column-gap: var(--ha-card-feature-column-gap,var(--ha-card-feature-gap,12px)); --feature-divider-inset: var(--ha-card-feature-divider-inset,0px); pointer-events: none; gap: var(--ha-card-feature-gap,12px) var(--feature-column-gap); box-sizing: border-box; grid-template-columns: minmax(0px, 1fr); align-content: space-evenly; width: 100%; display: grid; position: relative; }
+:host([columns="2"]) { grid-template-columns: repeat(2, minmax(0px, 1fr)); }
+:host([columns="2"]) frozen-hui-card-feature:not(.wide) { --feature-columns: 2; }
+.wide { grid-column: 1 / -1; }
+.divided { box-sizing: border-box; border-inline-start: var(--ha-card-feature-divider,none); margin-inline-start: calc(-1 * var(--feature-divider-inset)); padding-inline-start: var(--feature-divider-inset); }</style>  <frozen-hui-card-feature class=" wide "><template shadowrootmode="open"><style>:host > * { pointer-events: auto; }</style><frozen-hui-light-brightness-card-feature><template shadowrootmode="open"><style>ha-control-select-menu { box-sizing: border-box; --control-select-menu-height: var(--feature-height); --control-select-menu-border-radius: var(--feature-border-radius); --control-select-menu-focus-color: var(--feature-color); line-height: var(--ha-line-height-condensed); width: 100%; display: block; }
+ha-control-select { --control-select-color: var(--feature-color); --control-select-padding: 0; --control-select-thickness: var(--feature-height); --control-select-border-radius: var(--feature-border-radius); --control-select-button-border-radius: var(--feature-border-radius); }
+ha-control-button-group { --control-button-group-spacing: var(--feature-button-spacing); --control-button-group-thickness: var(--feature-height); }
+ha-control-button-group > ha-control-button { --control-button-padding: 0px; flex-basis: 20px; }
+ha-control-button { --control-button-border-radius: var(--feature-border-radius); --control-button-focus-color: var(--feature-color); }
+ha-control-number-buttons { --control-number-buttons-border-radius: var(--feature-border-radius); }
+frozen-ha-control-slider { --control-slider-color: var(--feature-color); --control-slider-background: var(--feature-color); --control-slider-background-opacity: .2; --control-slider-thickness: var(--feature-height); --control-slider-border-radius: var(--feature-border-radius); }
+ha-control-scrubber { --control-scrubber-color: var(--feature-color); --control-scrubber-thickness: var(--feature-height); --control-scrubber-border-radius: var(--feature-border-radius); }
+ha-control-switch { --control-switch-on-color: var(--feature-color); --control-switch-off-color: var(--feature-color); --control-switch-background-opacity: .2; --control-switch-thickness: var(--feature-height); --control-switch-border-radius: var(--feature-border-radius); --control-switch-padding: 0px; }</style> <frozen-ha-control-slider min="1" max="100" unit="%" disabled="" aria-valuetext="Unknown" aria-valuemin="1" aria-valuemax="100" aria-orientation="horizontal"><template shadowrootmode="open"><style>:host { --control-slider-color: var(--primary-color); --control-slider-background: var(--disabled-color); --control-slider-background-opacity: .2; --control-slider-thickness: 40px; --control-slider-border-radius: var(--ha-border-radius-md); --control-slider-inset-shadow: none; --control-slider-tooltip-font-size: var(--ha-font-size-m); height: var(--control-slider-thickness); width: 100%; display: block; }
+:host([vertical]) { width: var(--control-slider-thickness); height: 100%; }
+.container { --handle-size: 4px; --handle-margin: calc(var(--control-slider-thickness) / 8); width: 100%; height: 100%; position: relative; }
+.tooltip { pointer-events: none; user-select: none; background-color: var(--clear-background-color); color: var(--primary-text-color); font-size: var(--control-slider-tooltip-font-size); border-radius: var(--ha-border-radius-lg); opacity: 0; white-space: nowrap; --handle-spacing: calc(2 * var(--handle-margin) + var(--handle-size)); --slider-tooltip-margin: -4px; --slider-tooltip-range: 100%; --slider-tooltip-offset: 0px; --slider-tooltip-position: calc(min(max(var(--value) * var(--slider-tooltip-range) + var(--slider-tooltip-offset), 0%), 100%)); padding: 0.2em 0.4em; transition: opacity 0.18s ease-in-out, left 0.18s ease-in-out, bottom 0.18s ease-in-out; position: absolute; box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 5px; }
+.tooltip:dir(ltr).start, .tooltip:dir(rtl).end { --slider-tooltip-offset: calc(-.5 * (var(--handle-spacing))); }
+.tooltip:dir(ltr).end, .tooltip:dir(rtl).start { --slider-tooltip-offset: calc(.5 * (var(--handle-spacing))); }
+.tooltip.cursor, .tooltip.show-handle { --slider-tooltip-range: calc(100% - var(--handle-spacing)); --slider-tooltip-offset: calc(.5 * (var(--handle-spacing))); }
+.tooltip.visible { opacity: 1; }
+.tooltip.top { top: var(--slider-tooltip-margin); left: 50%; transform: translate(-50%, -100%); }
+.tooltip.bottom { bottom: var(--slider-tooltip-margin); left: 50%; transform: translate(-50%, 100%); }
+.tooltip.left { bottom: 50%; left: var(--slider-tooltip-margin); transform: translate(-100%, 50%); }
+.tooltip.right { bottom: 50%; right: var(--slider-tooltip-margin); transform: translate(100%, 50%); }
+:host(:not([vertical])) .tooltip.top, :host(:not([vertical])) .tooltip.bottom { left: var(--slider-tooltip-position); }
+:host([vertical]) .tooltip.right, :host([vertical]) .tooltip.left { bottom: var(--slider-tooltip-position); }
+.slider { border-radius: var(--control-slider-border-radius); cursor: pointer; outline: none; width: 100%; height: 100%; transition: box-shadow 0.18s ease-in-out; position: relative; overflow: hidden; transform: translateZ(0px); }
+.slider:focus-visible { box-shadow: 0 0 0 2px var(--control-slider-color); }
+.slider * { pointer-events: none; }
+.slider::after { content: ""; border-radius: inherit; box-shadow: var(--control-slider-inset-shadow); pointer-events: none; position: absolute; inset: 0px; }
+.slider .slider-track-background { background: var(--control-slider-background); width: 100%; height: 100%; opacity: var(--control-slider-background-opacity); position: absolute; top: 0px; left: 0px; }
+::slotted([slot="background"]) { width: 100%; height: 100%; position: absolute; top: 0px; left: 0px; }
+.slider .slider-track-bar { --ha-border-radius: var(--control-slider-border-radius); --slider-size: 100%; background-color: var(--control-slider-color); will-change: transform; width: 100%; height: 100%; transition: transform 0.18s ease-in-out, background-color 0.18s ease-in-out; position: absolute; }
+.slider .slider-track-bar.show-handle { --slider-size: calc(100% - 2 * var(--handle-margin) - var(--handle-size)); }
+.slider .slider-track-bar::after { content: ""; border-radius: var(--handle-size); background-color: rgb(255, 255, 255); margin: auto; display: block; position: absolute; }
+.slider .slider-track-bar { --slider-track-bar-border-radius: min(var(--control-slider-border-radius), var(--ha-border-radius-md)); transform: translate3d(calc((var(--value,0) - 1) * var(--slider-size)), 0, 0); border-radius: var(--slider-track-bar-border-radius); top: 0px; left: 0px; }
+.slider .slider-track-bar::after { top: 0px; bottom: 0px; right: var(--handle-margin); height: 50%; width: var(--handle-size); }
+.slider:dir(ltr) .slider-track-bar.end, .slider:dir(rtl) .slider-track-bar { right: 0px; left: initial; transform: translate3d(calc(var(--value,0) * var(--slider-size)), 0, 0); }
+.slider:dir(ltr) .slider-track-bar.end::after, .slider:dir(rtl) .slider-track-bar::after { right: initial; left: var(--handle-margin); }
+:host([vertical]) .slider .slider-track-bar { transform: translate3d(0, calc((1 - var(--value,0)) * var(--slider-size)), 0); bottom: 0px; left: 0px; }
+:host([vertical]) .slider .slider-track-bar::after { top: var(--handle-margin); left: 0px; right: 0px; bottom: initial; width: 50%; height: var(--handle-size); }
+:host([vertical]) .slider .slider-track-bar.end { top: 0px; bottom: initial; transform: translate3d(0, calc((0 - var(--value,0)) * var(--slider-size)), 0); }
+:host([vertical]) .slider .slider-track-bar.end::after { top: initial; bottom: var(--handle-margin); }
+.slider .slider-track-cursor::after { content: ""; background-color: var(--secondary-text-color); border-radius: var(--handle-size); margin: auto; display: block; position: absolute; inset: 0px; }
+.slider .slider-track-cursor { --cursor-size: calc(var(--control-slider-thickness) / 4); border-radius: min(var(--handle-size), var(--control-slider-border-radius)); top: 0px; bottom: 0px; left: calc(var(--value,0) * (100% - var(--cursor-size))); width: var(--cursor-size); background-color: rgb(255, 255, 255); transition: left 0.18s ease-in-out, bottom 0.18s ease-in-out; position: absolute; box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 5px; }
+.slider .slider-track-cursor::after { height: 50%; width: var(--handle-size); }
+:host([vertical]) .slider .slider-track-cursor { top: initial; left: 0px; right: 0px; bottom: calc(var(--value,0) * (100% - var(--cursor-size))); height: var(--cursor-size); width: 100%; }
+:host([vertical]) .slider .slider-track-cursor::after { height: var(--handle-size); width: 50%; }
+.pressed .tooltip { transition: opacity 0.18s ease-in-out; }
+.pressed .slider-track-bar, .pressed .slider-track-cursor { transition: none; }
+:host(:disabled) .slider { cursor: not-allowed; }</style> <div class="container  " style="--value:0;;"> <div id="slider" class="slider" role="slider" tabindex="0" aria-label="Brightness" aria-valuetext="Unknown" aria-valuemin="1" aria-valuemax="100" aria-orientation="horizontal" style="touch-action: pan-y; user-select: none; -webkit-user-drag: none; -webkit-tap-highlight-color: rgba(0, 0, 0, 0);"> <div class="slider-track-background"></div> <slot name="background"></slot>  <div class=" slider-track-bar start "></div>  </div>  <span aria-hidden="true" class="tooltip  top start "> 1% </span>  </div> </template></frozen-ha-control-slider> </template></frozen-hui-light-brightness-card-feature></template></frozen-hui-card-feature>  </template></frozen-hui-card-features>  </frozen-ha-tile-container> </frozen-ha-card> </template></frozen-hui-tile-card></frozen-tgs-ha-card></template></frozen-tgs-frame>
+    
+    </template></frozen-tgs-studio-preview>

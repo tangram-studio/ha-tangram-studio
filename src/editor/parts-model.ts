@@ -15,16 +15,26 @@ export interface Children {
 
 export const CHILDREN: Record<string, readonly Children[] | undefined> = {
   button: [
-    { key: "sub_buttons", title: "Sub-buttons", accepts: ["sub_button"], implied: "sub_button" },
+    {
+      key: "sub_buttons",
+      title: "Sub-buttons",
+      accepts: ["sub_button", "divider"],
+      implied: "sub_button",
+    },
     {
       key: "bottom",
       title: "Sub-buttons below",
-      accepts: ["sub_button"],
+      accepts: ["sub_button", "divider"],
       implied: "sub_button",
     },
   ],
   row: [
-    { key: "sub_buttons", title: "Sub-buttons", accepts: ["sub_button"], implied: "sub_button" },
+    {
+      key: "sub_buttons",
+      title: "Sub-buttons",
+      accepts: ["sub_button", "divider"],
+      implied: "sub_button",
+    },
   ],
   list: [{ key: "rows", title: "Rows", accepts: ["row"], implied: "row" }],
   badges: [{ key: "badges", title: "Badges", accepts: ["badge", "spacer"], implied: "badge" }],
