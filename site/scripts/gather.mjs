@@ -1,6 +1,7 @@
 // Builds the site's generated pages from the repository, so `docs/components.md`,
 // `docs/theming.md`, the dev tangrams and their screenshots stay the one source:
-// - components.md becomes Components: one page per `##` section, its links pointed at the pages;
+// - components.md becomes Components: one page per `##` section, its links pointed at the pages,
+//   and tangrams.md its Tangrams page;
 // - theming.md becomes Theming;
 // - every tangram in `dev/config/tangram/` becomes an Examples page, with its variants' pictures
 //   from `dev/screens/` and its YAML. Each picture is held by a live example
@@ -57,12 +58,16 @@ function sections(text, level) {
 const PAGES = {
   "Using them": { page: "components", title: "Using the components", order: 0 },
   "What every component takes": { page: "components/common", title: "Common options", order: 1 },
-  Tangrams: { page: "components/tangrams", title: "Tangrams", order: 2 },
+  Tangrams: { page: "components/tangrams", title: "Tangrams", order: 2, source: "tangrams.md" },
   "Behaviour common to all": { page: "components/behaviour", title: "Behaviour", order: 90 },
 };
 
 async function components() {
-  const text = await readFile(join(ROOT, "docs/components.md"), "utf8");
+  // tangrams.md is one more `##` section here, its links to components.md made local.
+  const tangrams = (await readFile(join(ROOT, "docs/tangrams.md"), "utf8"))
+    .replace(/^# Tangrams\n/, "## Tangrams\n")
+    .replace(/\]\(components\.md(#[^)]+)\)/g, "]($1)");
+  const text = (await readFile(join(ROOT, "docs/components.md"), "utf8")) + "\n" + tangrams;
   const [intro, ...parts] = sections(text.replace(/^# .*\n/, ""), 2);
   const pages = parts.map((part, index) => {
     const known = PAGES[part.title];
@@ -72,6 +77,7 @@ async function components() {
       page: known?.page ?? `components/${slug(part.title)}`,
       title: known?.title ?? part.title,
       order: known?.order ?? 10 + index,
+      source: known?.source ?? "components.md",
     };
   });
   // Where each heading went, for the links between them.
@@ -89,6 +95,7 @@ async function components() {
         anchors.has(id) ? `](${BASE}/${anchors.get(id)})` : all,
       )
       .replace(/\]\(theming\.md(#[^)]*)?\)/g, (_, hash = "") => `](${BASE}/theming/${hash})`)
+      .replace(/\]\(tangrams\.md\)/g, `](${BASE}/components/tangrams/)`)
       // Headings one level up: a page's sections are its `##`.
       .replace(/^###/gm, "##")
       .replace(/^####/gm, "###");
@@ -117,7 +124,7 @@ async function components() {
       front({
         title: page.title,
         sidebar: { order: page.order },
-        editUrl: `${EDIT}/docs/components.md`,
+        editUrl: `${EDIT}/docs/${page.source}`,
       }) +
         lead +
         script(examples(links(page.body))) +

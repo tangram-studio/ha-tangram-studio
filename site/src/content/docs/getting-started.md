@@ -8,14 +8,15 @@ sidebar:
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
 :::caution[Early version]
-Tangram Studio is at an early version, 0.1. It is installed from the Home Assistant Marketplace by
-link; it is not in the Marketplace's own list yet.
+Tangram Studio is at an early version, 0.x: before 1.0, a release may change options in ways that
+need your configuration changed, and its notes say how. It is installed from the Home Assistant
+Marketplace by link; it is not in the Marketplace's own list yet.
 :::
 
 ## What it is
 
 One Home Assistant integration, `tangram_studio`, which also serves the cards and the Studio panel.
-It needs the latest Home Assistant release.
+It supports the latest Home Assistant release.
 
 ## Words used here
 
@@ -36,21 +37,26 @@ It needs the latest Home Assistant release.
 
 ## Installing it
 
-It needs Home Assistant 2026.11 or later, with the Marketplace connected to a GitHub account
-(**Connect GitHub**), which adding a repository by link needs.
+It needs the Marketplace connected to a GitHub account (**Connect GitHub**), which adding a
+repository by link needs. The Marketplace installs it on Home Assistant 2026.11 or later, but only
+the latest release is supported.
 
 1. Open
    [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration).
    The Marketplace offers to add it as a custom repository first. Or add
    `tangram-studio/ha-tangram-studio` yourself, under **Add from link**.
 2. **Install** it. A first install needs no restart.
-3. **Set up** it from the dialog the Marketplace opens next, or later under **Settings → Devices &
+3. **Set it up** from the dialog the Marketplace opens next, or later under **Settings → Devices &
    services → Add integration → Tangram Studio**. There is nothing to fill in.
 
 To install a newer or an earlier version without waiting for the Marketplace to notice it, use
 **Install another version** in the three-dots menu of its page in the Marketplace, which reads the
 versions from GitHub there and then. Over a version that is running, Home Assistant asks for a
 restart, under **Settings → Repairs**.
+
+After that restart, a dashboard left open in a browser or the app reloads itself once, so it never
+draws the new version's cards with the old one's code. This works from 0.2.3 on: a page that was
+opened before 0.2.3 needs refreshing by hand once.
 
 The integration adds:
 
@@ -59,7 +65,7 @@ The integration adds:
 - **Tangram Studio** in the sidebar, for administrators;
 - the action **Tangram Studio: Reload** (`tangram_studio.reload`), which reads the tangrams again
   after their files are changed by hand;
-- the [standard tangrams](/ha-tangram-studio/components/), `std_light` and the rest,
+- the [standard tangrams](/ha-tangram-studio/examples/), `std_light` and the rest,
   ready to use, and four [themes](/ha-tangram-studio/theming/#themes).
 
 ## A first card

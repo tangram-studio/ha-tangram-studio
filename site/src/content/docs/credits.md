@@ -10,7 +10,7 @@ Tangram Studio is licensed under the
 
 The [live examples](/ha-tangram-studio/examples/) draw the cards with the library's own code, on a
 page without Home Assistant. What they need from Home Assistant was read from a development
-instance (Home Assistant 2026.11) by
+instance (Home Assistant 2026.12) by
 [`dev/live-snapshot.mjs`](https://github.com/tangram-studio/ha-tangram-studio/blob/main/dev/live-snapshot.mjs)
 and is kept in
 [`src/live/snapshot.json`](https://github.com/tangram-studio/ha-tangram-studio/blob/main/src/live/snapshot.json):

@@ -3,7 +3,8 @@
 Composable Home Assistant dashboard components built on component blueprints, with a built-in
 Studio for building and testing them inside Home Assistant.
 
-Status: early version, 0.1, installed from the Home Assistant Marketplace by link. See
+Status: early version, 0.x, installed from the Home Assistant Marketplace by link. The documentation
+is at https://tangram-studio.github.io/ha-tangram-studio/. See
 [`docs/prd.md`](docs/prd.md) for what it is meant to become.
 
 Versions follow [semantic versioning](https://semver.org/), shifted one place until 1.0.0: 0.x.y,
@@ -29,6 +30,10 @@ npm run hass         # development Home Assistant on 127.0.0.1:8123 only (config
 
 npm run lint && npm run typecheck && npm test
 node dev/screens.mjs # screenshot check against dev/screens/ (needs the dev instance running)
+node dev/parity.mjs  # each part measured against Bubble Card's or Home Assistant's own (dev instance)
+node dev/theme-gallery.mjs  # every theme variable changes what it paints (dev instance)
+node dev/adapters.mjs       # every Home Assistant internal we use goes through an adapter (dev instance)
+node dev/speed.mjs          # first and last card drawn against Home Assistant's own cards (dev instance)
 (cd site && npm install && npm run build)    # documentation site, from docs/ and the dev tangrams
 node dev/live-snapshot.mjs                    # what the site's live examples need from Home Assistant
 .venv/bin/ruff check . && .venv/bin/pytest

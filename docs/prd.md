@@ -370,7 +370,8 @@ To be answered through product exploration or by the implementer, not assumed he
 
 **Implementation (implementer researches and proposes)**
 
-Proposed answers: `docs/architecture.md`.
+Answered by `docs/architecture.md`, approved by Ido 2026-11-23 (its section 10); kept here for the
+record.
 
 - How blueprints are stored and resolved so one definition reaches every dashboard, including
   parameters and slots.

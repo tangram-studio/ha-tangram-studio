@@ -18,7 +18,7 @@ my_theme:
   tangram-title-color: var(--primary-color)
 ```
 
-### Colours in light and dark mode
+## Colours in light and dark mode
 
 A colour written out as a value, such as `rgb(75, 177, 254)` or `#4bb1fe`, is the same in both
 modes, so it is only right in the mode it was picked in. In a card's or tangram's options (`color`,
@@ -79,6 +79,21 @@ tangram: std_light
 theme: slight_rounding
 params: { light: light.kitchen }
 ```
+
+**A theme or a `style`?** A theme is a look, kept once and named, for many cards to share. A
+`style` is one change on one part, written where it is used, with no theme to make: the variables
+without `--tangram-`, `_` for `-`. Both can be on the same part; the `style` wins.
+
+```yaml
+type: custom:tangram-card
+tangram: std_light
+theme: slight_rounding
+style: { title_color: amber, border_radius: 20 }   # this card only, over its theme
+params: { light: light.kitchen }
+```
+
+A `style` used on many cards is a theme waiting to be made: give it a name in the Themes page, so
+the next change is made once.
 
 **One dashboard styled apart from the rest:** give its views a Home Assistant theme with `theme:`
 on each view, and set the `--tangram-*` variables in that theme. That is step 3 above, so it beats
@@ -193,7 +208,7 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-slider-tint-opacity` | A tinted button's tint under its slider, whose fill already shows the state | `--tangram-tint-opacity` |
 | `--tangram-slider-handle-color` | The handle | `--primary-text-color` |
 | `--tangram-value-background` | Behind the value shown over the slider | `--card-background-color` |
-| `--tangram-light-fill-factor` | A light's fill: its icon colour times this, see below | 1.16, in dark mode 0.84 |
+| `--tangram-light-fill-factor` | A light's fill: its icon colour times this, see [Icon](#icon) | 1.16, in dark mode 0.84 |
 
 ## Menu
 

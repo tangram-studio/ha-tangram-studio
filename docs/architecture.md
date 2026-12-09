@@ -1,7 +1,8 @@
-# Tangram Studio: architecture proposal
+# Tangram Studio: architecture
 
-Draft 2, 2026-11-23. **Approved by Ido on 2026-11-23** (section 10). Nothing here is built yet. `docs/prd.md` defines what the product must do; this document
-proposes how. Each fact is marked with its source. Anything marked *inference* or *to verify* is
+Draft 2, 2026-11-23. **Approved by Ido on 2026-11-23** (section 10), and built since: released from
+0.1.0, 0.2.3 as of 2026-12-09. Later decisions are added to section 10 as they are made. `docs/prd.md`
+defines what the product must do; this document says how. Each fact is marked with its source. Anything marked *inference* or *to verify* is
 a claim, not a measurement.
 
 ## 1. Terms
@@ -235,7 +236,8 @@ part redraws only when a state its configuration names changes, or something eve
 make it redraw on every change (`src/ha/watch.ts`). In right-to-left languages the layout mirrors
 with logical CSS properties, readings are wrapped in `<bdi>`, and a slider without a `direction`
 grows the way the text reads. The editors are a separate chunk loaded when one is opened, like the
-Studio. The options of every component, with examples, are in `docs/components.md`.
+Studio. The options of every component, with examples, are in `docs/components.md`, and tangrams'
+in `docs/tangrams.md`.
 
 **Other components:** `row` and `list` (readouts; card `custom:tangram-list`), `badge`
 (`custom:tangram-badge`), `badges`, a row of badges aligned start, centre, end or spread, with a
@@ -537,7 +539,7 @@ Decided by Ido, 2026-11-29, for the documentation site (S15): Astro Starlight (0
 screenshots from the screenshot check for now, a live playground later; built now and published with
 GitHub Pages once the repository is public (on GitHub's Free plan, which the organisation is on,
 Pages publishes only from public repositories). The site's pages are made from `components.md`,
-`theming.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
+`tangrams.md`, `theming.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
 
 Decided by Ido, 2026-11-29, for the site's examples (S18): each variant is drawn live and can be
 pressed; one that needs Home Assistant itself (templates, its cards or card features) keeps its

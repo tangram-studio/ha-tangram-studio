@@ -1,0 +1,120 @@
+# Tangrams
+
+A tangram is a component made of others, kept in `config/tangram/` as YAML and edited in the Studio:
+
+```yaml
+tangram: std_light
+level: card              # primitive, card, section or dashboard
+params:
+  light: { type: entity, domain: light, required: true }
+  name: { type: string }
+slots:
+  extra: { accepts: sub_button }
+render:
+  type: button
+  entity: { $param: light }
+  name: { $param: name }
+  tint: true
+  sub_buttons: [{ $slot: extra }]
+variants:
+  "Off":
+    params: { light: light.demo_lamp }
+    states: { light.demo_lamp: "off" }
+```
+
+A made-up state is a preset (`unavailable`, `unknown`, `missing`, `long_name`, `long_value`) or
+`{ state, attributes, last_changed }`, where `last_changed` is a time or how long ago (`15m`, `2h`,
+`3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up
+states; the Studio says when a template reads one.
+
+**Parameter types.** Each takes `description`, `required` and a `default`. Inside `{ }`, a text with a
+comma needs quotes, `description: "Lights, fans and the rest"`: without them, YAML ends the value at
+the comma.
+
+| `type` | Takes | Also |
+|---|---|---|
+| `entity` | an entity id | `domain`: one or a list, for the picker and the check |
+| `string` | text | |
+| `number` | a number | `min`, `max` |
+| `boolean` | `true` or `false` | |
+| `icon` | an icon, `mdi:name` | |
+| `color` | a [colour](components.md#colours) | |
+| `enum` | one of `options` | `options`: the list |
+| `line` | a [text line](components.md#text-lines), or `false` (or `[]`) for no line, where the option it fills takes `false`, as `subtitle` does | |
+| `template` | a template's text, for a `{ template: ... }` | |
+| `action` | an [action](components.md#actions) | |
+| `conditions` | a list of [conditions](components.md#conditions) | |
+| `style`, `slider`, `menu`, `stepper`, `commands` | that block of options; given ones are laid over the default one by one | `options`: which of the block's options the instance may set |
+| `list` | any number of items | `of`, `min`, `max`: see [Lists and loops](#lists-and-loops) |
+
+`entity`, `string`, `number`, `boolean`, `icon`, `color` and `enum` also take a [value that changes
+with the state](components.md#values-that-change-with-the-state) or a [template](components.md#templates), whose results are
+checked like the value itself.
+
+`{ $param: name }` stands for a parameter's value and `{ $slot: name }` for whatever an instance puts
+in the slot. A slot `accepts` a component type, `card` (what a section takes), or a list,
+`[card, divider]`; an item may leave out its `type` where it takes one type. `max` and `required`
+limit the count. `variants` are the cases the Studio shows: parameters, slot contents, and made-up states
+for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
+real one.
+
+### Lists and loops
+
+A `list` parameter holds any number of items: plain values (`of: { type: entity }`) or a few fields
+each, declared like parameters. `$each` repeats part of the render once per item, wherever a list
+stands (cards, sub-buttons, rows, badges, an action's `entity_id`):
+
+```yaml
+params:
+  devices:
+    type: list
+    min: 1                   # and max, optional
+    of:
+      switch: { type: entity, required: true }
+      name: { type: string }
+render:
+  type: section
+  cards:
+    - $each: devices
+      as: device             # the source's name if left out
+      render:
+        type: tangram
+        tangram: std_switch
+        params: { switch: { $item: device.switch }, name: { $item: device.name } }
+```
+
+`{ $item: device.switch }` reads a field, `{ $item: device }` the whole item, `{ $index: device }`
+its place from 1. `{ $item: zone.words, default: { $param: words } }` falls back to the default, here a
+parameter of the whole list, for items that leave the field out. An item's own list can be repeated inside (`$each: { $item: device.parts }`).
+Errors name the item: `parameter "devices 2" needs "switch"`. In the dashboard editor and the
+Studio's "Try it with", a list is edited as rows that are added, moved and removed;
+`socket_gangs` and `std_device_group` are examples.
+
+`{ $if: name, render: part }` draws the part only while the parameter is given (a list: has
+items), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the
+same tangram is a single socket when `right` is left out.
+
+### A different look at each width
+
+A `when` entry with a `width` condition changes options only on a card of that width:
+
+```yaml
+when:
+  - if: { condition: width, below: 275 }
+    set: { sub_position: bottom }
+```
+
+In the Studio, "Only at this width" writes these entries: pick Half, Section or Wide, turn it on,
+and every option changed in the inspector applies only at that width (Half: narrower than 275 px;
+Section: 275 to 565 px; Wide: wider than 565 px). The Conditions tab shows the entries as they are.
+
+"Arrange" turns the Studio's preview into a builder. A press on a part selects it in the inspector
+instead of doing what it does; dragging a part moves it to another place that takes it (a button's
+sub-buttons, a list's rows, a section's or a pop-up's cards, a tangram's slot), with a line where it
+lands and Escape to cancel. Above the preview, a palette holds the components and the tangrams that
+fit somewhere in this one: drag one into the preview, or press it to add it to the selected part, or
+the nearest one around it that takes it. A card selected in a section has a handle on its far edge
+that sets its width in the section's twelve columns (`grid_options.columns`, at every width). Parts
+go only into lists; there is no free positioning. Where a list is made by `$each`, `$if` or a slot,
+its parts are not moved from the preview; the structure tree does that, and stays the way to do all
+of this from the keyboard.
