@@ -29,13 +29,14 @@ export class TangramFrame extends Part<ComponentConfig> {
         display: block;
         height: 100%;
       }
+      /* The border is drawn over the card, as a shadow inside an overlay, not as the card's own
+         border: a fill shaped by the card's corners (a slider, a tint, artwork) then meets the
+         border exactly, where inside a real border its corners would be one border too wide. */
       ha-card {
+        --tgs-border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px));
         border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px));
-        border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px));
-        border-color: var(
-          --tangram-border-color,
-          var(--ha-card-border-color, var(--divider-color))
-        );
+        border-width: 0;
+        isolation: isolate;
         background: var(
           --tangram-background,
           var(--ha-card-background, var(--card-background-color))
@@ -49,9 +50,19 @@ export class TangramFrame extends Part<ComponentConfig> {
       }
       /* A picture is shaped as Home Assistant's camera and picture cards, whatever the theme gives
          other cards, unless the theme shapes pictures too. */
+      ha-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 var(--tgs-border-width)
+          var(--tangram-border-color, var(--ha-card-border-color, var(--divider-color)));
+        pointer-events: none;
+      }
       ha-card.picture {
+        --tgs-border-width: var(--tangram-picture-border-width, var(--ha-card-border-width, 1px));
         border-radius: var(--tangram-picture-radius, var(--ha-card-border-radius, 12px));
-        border-width: var(--tangram-picture-border-width, var(--ha-card-border-width, 1px));
       }
       .plain {
         padding: 8px;

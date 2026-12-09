@@ -454,3 +454,34 @@ views:
           - { type: tile, entity: cover.kitchen_window, grid_options: { columns: 12 } }
           - { type: tile, entity: media_player.living_room, grid_options: { columns: 12 } }
           - { type: tile, entity: fan.living_room_fan, grid_options: { columns: 12 } }
+  # The standard tangrams on the demo entities, and Home Assistant's own cards made tangrams: the
+  # README's and the site's picture of a dashboard (dev/showcase.mjs).
+  - title: Showcase
+    path: showcase
+    type: sections
+    max_columns: 3
+    sections:
+      - strategy:
+          type: custom:tangram
+          tangram: std_room
+          params: { name: Living room, lights: [light.living_room_rgbww_lights, light.ceiling_lights], climate: climate.hvac }
+          slots:
+            more:
+              - { type: tangram, tangram: std_sensor, params: { sensor: sensor.outside_humidity, name: Humidity }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: std_media, params: { player: media_player.living_room, name: Speaker }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: std_cover, params: { cover: cover.living_room_window, name: Blinds }, grid_options: { columns: 12 } }
+      - type: grid
+        cards:
+          - { type: custom:tangram-card, tangram: std_heading, params: { name: Around the house, icon: mdi:home }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_lock, params: { lock: lock.front_door, name: Front door }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_light, params: { light: light.kitchen_lights, name: Kitchen }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_fan, params: { fan: fan.living_room_fan, name: Fan }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_switch, params: { switch: switch.decorative_lights, name: Decorations }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_vacuum, params: { vacuum: vacuum.demo_vacuum_0_ground_floor, name: Vacuum }, grid_options: { columns: 12 } }
+      - type: grid
+        cards:
+          - { type: custom:tangram-card, tangram: std_heading, params: { name: With other cards, icon: mdi:puzzle }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: tile_light, params: { light: light.entrance_color_white_lights, name: Entrance }, grid_options: { columns: 6 } }
+          - { type: custom:tangram-card, tangram: tile_light, params: { light: light.office_rgbw_lights, name: Office }, grid_options: { columns: 6 } }
+          - { type: weather-forecast, entity: weather.demo_weather_south, forecast_type: daily, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_sensor, params: { sensor: sensor.outside_temperature, name: Outside }, grid_options: { columns: 12 } }

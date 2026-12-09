@@ -76,6 +76,11 @@ Any option can be a [value that changes with the state](#values-that-change-with
 own cards hand theirs, so `fire-dom-event` (used by browser_mod and similar) passes on too. A slider or menu that already uses a press
 makes the action that press would start an error, so nothing is silently ignored.
 
+**Defaults.** An action left out does what Home Assistant's own cards do: a tap and a hold open the
+entity's more-info, and a double tap does nothing. A part without an entity does nothing unless an
+action is set, a part with a [menu](#sliders-menus-steppers-and-commands) opens it on a tap, and a
+heading does nothing unless set. `{ action: none }` turns one off.
+
 ### Text lines
 
 `title`, `subtitle` and `value` are text lines: one item, or a list
@@ -243,7 +248,7 @@ card.
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
 | `sub_buttons`, `bottom`, `sub_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it |
 | `sub_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
-| actions | `tap_action`, `hold_action`, `double_tap_action`; with any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own |
+| actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)). With any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own, with the same defaults for the ones left out |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
 
@@ -273,7 +278,7 @@ A small button inside a button or a row. Level: primitive.
 | `tint`, `background`, `show_background` | Colour it while on; its own background; or none |
 | `fill_width`, `width`, `height` | Take the room left in its row; a fixed size in pixels |
 | `with_parent` | Hide while the button's entity is unavailable or missing |
-| actions | `tap_action`, `hold_action`, `double_tap_action` |
+| actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)) |
 
 Inside a button, `type: sub_button` can be left out. A sub-button with nothing to show or do is
 hidden.
@@ -302,7 +307,7 @@ One line of a list: icon, title, subtitle and a value. Level: primitive.
 | `wrap` | Wrap long text instead of cutting it |
 | `bullet`, `bullet_color` | A bullet before the title, as a list in Home Assistant's markdown card: `true` for a disc, another character such as `"–"`, or an icon such as `mdi:check`, and its colour. Wrapped lines start under the text, not under the bullet. Either can be a [template](#templates) |
 | `sub_buttons` | Sub-buttons at its end |
-| actions | `tap_action`, `hold_action`, `double_tap_action` |
+| actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)) |
 
 Rows live in a [list](#list):
 
@@ -382,7 +387,7 @@ alone as `custom:tangram-badge` in a dashboard's badges.
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button |
 | `title`, `subtitle` | The main line (the state if left out; `false` for none), and a smaller line above it |
 | `background`, `tint` | Its background; colour it while on |
-| actions | `tap_action`, `hold_action`, `double_tap_action` |
+| actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)) |
 
 Badges sit in a [badges](#badges) card, a [nav bar](#nav-bar), or the dashboard's own badges:
 
@@ -446,7 +451,7 @@ name: Bedroom
 
 ## Icon
 
-An icon on its own: `entity`, `icon`, `color`, `picture`, `state_color`, `light_color`, `animation`, `badge` and actions. Level:
+An icon on its own: `entity`, `icon`, `color`, `picture`, `state_color`, `light_color`, `animation`, `badge` and actions; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)). Level:
 primitive.
 
 <!-- live: { fan.bedroom: { state: "on", attributes: { friendly_name: Bedroom fan, percentage: 50 } } } -->
@@ -488,7 +493,7 @@ heading_style: subtitle
 | `title`, `icon` | The heading, a [text line](#text-lines), and an icon before it |
 | `entity`, `name` | What the title's items read |
 | `heading_style` | `title` (16px, the default) or `subtitle` (14px, secondary colour), as Home Assistant's heading card; or `card`, first in a [stack](#stack) or [group](#group), as Home Assistant's cards draw their `title`: 24px, 20px down, 16px in (a stack's or group's `style` sets `heading_size`, `heading_weight`, `heading_padding`) |
-| actions | `tap_action`, `hold_action` and `double_tap_action`; none by default |
+| actions | `tap_action`, `hold_action` and `double_tap_action`; by default none does anything ([defaults](#actions)) |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card; the whole width of a section unless `grid_options` says |
 
 ## Other cards
@@ -538,7 +543,7 @@ elements:
 | `progress` | `true`: a media player's progress through what it plays, along the bottom edge |
 | `elements` | Icons, texts, badges, sub-buttons and [buttons](#button), each with `position: { top, left }`, in percent (as picture-elements) or any CSS length; left out, the middle. `position: bottom`: in a band along the bottom, over a gradient, in white, as picture-glance's line, one above another, the progress last |
 | `info_entity` | The entity a press opens in more-info, if not the picture's own: a camera's full-quality stream where the picture shows a lighter one, `info_entity: camera.front_door_hd`. It applies to every more-info action that names no `entity` of its own (Home Assistant's `camera_image` is something else: the camera shown for an entity that is not one) |
-| `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; more-info unless set. A more-info action may also name its own `entity` |
+| `tap_action`, `hold_action`, `double_tap_action` | A press on the picture; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)). A more-info action may also name its own `entity` |
 
 `std_media_artwork` is a media player made of it: its artwork, what it plays, previous, next and
 play or pause, and its progress.

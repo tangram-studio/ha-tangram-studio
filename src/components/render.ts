@@ -52,7 +52,7 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
     case "heading":
       return html`<tgs-heading .hass=${hass} .config=${config}></tgs-heading>`;
     case "icon":
-      return html`<tgs-icon .hass=${hass} .config=${config}></tgs-icon>`;
+      return html`<tgs-icon standalone .hass=${hass} .config=${config}></tgs-icon>`;
     case "text": {
       const { entity, name, title = "name", subtitle } = config;
       return html`<tgs-line .hass=${hass} .config=${{ entity, name, line: title }}></tgs-line> ${

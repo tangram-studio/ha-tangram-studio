@@ -9,6 +9,7 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | Rule | Where |
 |---|---|
 | Each component type has a section in `docs/components.md` that names every option it takes | `src/consistency.test.ts` |
+| Each component that takes actions says in its section what they do when left out, linked to Actions | `src/consistency.test.ts` |
 | Each option of `slider`, `menu`, `stepper` and `commands` is named in "Sliders, menus, steppers and commands" | `src/consistency.test.ts` |
 | Each command (`src/schema/commands.ts`) is named in the `commands` paragraph | `src/consistency.test.ts` |
 | The button's `style` row lists every style option, and only those | `src/consistency.test.ts` |
@@ -34,6 +35,6 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 
 ## By hand, until a check exists
 
-- A new option, component or theme variable gets a line in the work plan and the release note.
+- A new option, component or theme variable gets a line in the release note.
 - A colour is a theme variable, not a written-out value (see [Theming](theming.md)).
 - After changing the icon, `brand/icon.svg`, run `node dev/brand.mjs` to make the brand images again.

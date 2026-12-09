@@ -103,6 +103,12 @@ describe.each(Object.keys(COMPONENT_SCHEMA))("%s", (type) => {
     expect(keysOf(schema).filter((key) => !known.has(key))).toEqual([]);
   });
 
+  it("says what its actions do when they are left out", () => {
+    if (!keysOf(schema).includes("tap_action")) return;
+    const text = section(components, `## ${HEADING[type]}`);
+    expect(text, "its actions' defaults, linked to Actions").toContain("([defaults](#actions))");
+  });
+
   it("can be started in the Studio", () => {
     expect(schema.safeParse(starter(type, "light.a")).error?.issues).toBeUndefined();
   });

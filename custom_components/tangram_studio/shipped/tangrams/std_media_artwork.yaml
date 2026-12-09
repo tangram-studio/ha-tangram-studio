@@ -4,6 +4,7 @@ level: card
 params:
   player: { type: entity, domain: media_player, required: true }
   name: { type: string }
+  commands: { type: commands, default: { buttons: [previous, next, play_pause] }, description: "Its buttons, in order; leave one out to hide it" }
   aspect_ratio: { type: string, default: "16:9" }
 render:
   type: picture
@@ -18,7 +19,7 @@ render:
       show_icon: false
       title: [{ attribute: media_title }]
       subtitle: [{ attribute: media_artist }]
-      commands: { buttons: [previous, next, play_pause] }
+      commands: { $param: commands }
       tap_action: { action: more-info }
       style: { background: transparent, border_width: 0 }
 variants:

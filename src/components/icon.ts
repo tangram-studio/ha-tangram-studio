@@ -1,12 +1,22 @@
 import { css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
+import { doesSomething, withDefaults } from "../ha/actions";
+import { Gestures } from "../ha/gestures";
 import { isOff, isStateless, stateColor } from "../ha/types";
 import type { IconConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import { cssColor } from "./style";
+import { entityName } from "./text";
 
-/** An icon, an entity's own icon, or its picture. Decorative: the text names the entity. */
+/**
+ * An icon, an entity's own icon, or its picture. Inside another part it is decorative: the text
+ * names the entity, and the part takes the presses. On its own (`standalone`) it takes them itself,
+ * with the same defaults as every other part.
+ */
 export class TangramIcon extends Part<Omit<IconConfig, "type">> {
+  static override properties = { ...Part.properties, standalone: { type: Boolean } };
+  declare standalone: boolean;
+  private readonly gestures = new Gestures(this, () => this.now);
   static override styles = [
     shared,
     css`
@@ -24,6 +34,20 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
       ha-icon,
       ha-state-icon {
         display: flex;
+      }
+      .press {
+        display: inline-flex;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .press:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 2px;
       }
       .spin {
         animation: tgs-spin 1.6s linear infinite;
@@ -108,7 +132,28 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    return html`${this.glyph()}${this.badge()}`;
+    const drawn = html`${this.glyph()}${this.badge()}`;
+    const actions = this.standalone ? withDefaults(this.now) : undefined;
+    const usable =
+      !!actions &&
+      [actions.tap_action, actions.hold_action, actions.double_tap_action].some(doesSomething);
+    if (!usable) return drawn;
+    const name = entityName(this.hass, this.now.entity) || (this.now.icon ?? "");
+    return html`<span
+      class="press"
+      role="button"
+      tabindex="0"
+      aria-label=${name}
+      title=${name}
+      @pointerdown=${this.gestures.down}
+      @pointermove=${this.gestures.move}
+      @pointerup=${this.gestures.up}
+      @pointercancel=${this.gestures.cancel}
+      @pointerleave=${this.gestures.cancel}
+      @keydown=${this.gestures.key}
+      @contextmenu=${(event: Event) => event.preventDefault()}
+      >${drawn}</span
+    >`;
   }
 
   private badge() {
