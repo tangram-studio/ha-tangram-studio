@@ -212,6 +212,8 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-row-gap` | Space between a list's rows | 8px, as Home Assistant's entities card |
 | `--tangram-row-line-height` | A row's lines of text; `22.4px` with a 14px second line draws template-entity-row's 45px two-line rows | `normal`, as Home Assistant's rows |
 | `--tangram-row-subtitle-size` | A row's subtitle | `--tangram-subtitle-size`, then 12px |
+| `--tangram-row-icon-width` | The space a row's icon is centred in | 40px, as Home Assistant's entities card |
+| `--tangram-row-icon-gap` | Space between that space and the row's text | 16px, as Home Assistant's entities card |
 | `--tangram-bullet-size` | A row's bullet: the disc's width (`bullet: true`), a character's size, or an icon's | a 4px disc, as Home Assistant's markdown list; a character the title's size; an icon 16px |
 | `--tangram-bullet-indent` | Where a bulleted row's text starts, the bullet in the space before it; wrapped lines start there too | 40px, as Home Assistant's markdown list |
 | `--tangram-bullet-gap` | Space between the bullet and the text | 11px, as Home Assistant's markdown list |

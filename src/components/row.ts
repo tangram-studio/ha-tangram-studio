@@ -51,11 +51,14 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
         position: relative;
         pointer-events: none;
       }
+      /* As Home Assistant's entities card: the icon centred in a 40px slot, the text 16px after it
+         (the row's own 12px gap, and the rest here). */
       .icon {
         display: inline-flex;
         flex: none;
         justify-content: center;
-        width: 32px;
+        width: var(--tangram-row-icon-width, 40px);
+        margin-inline-end: calc(var(--tangram-row-icon-gap, 16px) - 12px);
       }
       /* As Home Assistant's markdown list: the text 40px in, as its list's padding, the bullet in
          that gutter ending 11px before it, and lines that wrap under the text, not under the bullet. */

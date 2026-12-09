@@ -120,6 +120,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "row-gap",
       "row-line-height",
       "row-subtitle-size",
+      "row-icon-width",
+      "row-icon-gap",
       "bullet-size",
       "bullet-indent",
       "bullet-gap",

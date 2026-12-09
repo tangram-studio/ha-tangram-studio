@@ -504,6 +504,12 @@ const CHECKS = (dark) => [
   ],
   ["list: one-line row", 40, (m) => m.list.rows[0], near],
   ["list: two-line row (template-entity-row's lines)", 44.78, (m) => m.list.rows[1], near],
+  [
+    "list row: icon and text x, as Home Assistant's entities card (HA-12)",
+    [25, 73],
+    (m) => m.list.x,
+    (a, b) => a.every((x, i) => near(x, b[i])),
+  ],
   ["titled list: first row, inside the border", 65, (m) => m.titled.firstRow, near],
   [
     "Press: 62x32 pill, right edge 10px in",
@@ -1225,6 +1231,16 @@ try {
             return [rect(box).height, box.scrollHeight > box.clientHeight + 40 ? 1 : 0];
           })(),
           list: {
+            // HA-12: the first row's icon and text from the card's left, painted glyphs aside.
+            x: (() => {
+              const row = deep(cards.list, "tgs-row")[0];
+              const left = rect(cards.list).left;
+              const text = deep(deep(row, ".title")[0], "bdi")[0];
+              return [
+                Math.round(rect(one(row, "ha-state-icon")).left - left),
+                Math.round(rect(text).left - left),
+              ];
+            })(),
             rows: rows.map((r) => r.height),
             gap: rows.length > 1 ? rows[1].top - rows[0].bottom : NaN,
           },
