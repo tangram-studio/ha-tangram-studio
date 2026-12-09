@@ -54,6 +54,7 @@ export default defineConfig({
         { label: "Components", items: [{ autogenerate: { directory: "components" } }] },
         { slug: "theming" },
         { slug: "accessibility" },
+        { label: "Compared with", items: [{ autogenerate: { directory: "compare" } }] },
         {
           label: "Examples",
           collapsed: true,

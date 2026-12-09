@@ -14,7 +14,8 @@ bug form. The most useful reports give:
 - what you expected, what happened instead, and a screenshot if it is about how something looks;
 - the browser or app, and any error in the browser's console.
 
-Only the latest Home Assistant release is supported, so please check the problem there first.
+The latest Home Assistant release and the one before are supported, so please check the problem on
+one of them first.
 
 A security problem is not reported in an issue: see [SECURITY.md](SECURITY.md).
 
@@ -51,7 +52,9 @@ Until 1.0.0, versions are 0.MAJOR.MINOR. A change that can break what works toda
 renamed or removed, a default changed) goes in a 0.MAJOR release, and its pull request says what
 users have to change. Everything else goes in a 0.x.MINOR release. There is no patch number before
 1.0.0. Backward compatibility is not kept before 1.0.0, so a better design is preferred to an old
-option kept alive.
+option kept alive. From 1.0.0, an option or behaviour on its way out is deprecated first: it keeps
+working, with a warning in the card editor and the browser's console, for at least one more major
+version.
 
 ### Documentation
 

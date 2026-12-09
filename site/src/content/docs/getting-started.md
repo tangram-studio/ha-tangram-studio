@@ -11,14 +11,16 @@ sidebar:
 Tangram Studio is at an early version, 0.x. Until 1.0, versions are 0.MAJOR.MINOR, as
 [semantic versioning](https://semver.org/) shifted one place, with no patch number: a release that
 raises MAJOR (0.2.3 to 0.3.0) can break what works today, an option renamed or removed or a default
-changed, and its notes say what to change; one that raises MINOR (0.2.3 to 0.2.4) never does. It is
+changed, and its notes say what to change; one that raises MINOR (0.2.3 to 0.2.4) never does. From
+1.0, nothing is removed without warning: an option on its way out keeps working for at least one
+more major version, and the card says so in its editor and in the browser's console. It is
 installed from the Home Assistant Marketplace by link; it is not in the Marketplace's own list yet.
 :::
 
 ## What it is
 
 One Home Assistant integration, `tangram_studio`, which also serves the cards and the Studio panel.
-It supports the latest Home Assistant release.
+It supports the latest Home Assistant release and the one before.
 
 ## Words used here
 
@@ -40,8 +42,8 @@ It supports the latest Home Assistant release.
 ## Installing it
 
 It needs the Marketplace connected to a GitHub account (**Connect GitHub**), which adding a
-repository by link needs. The Marketplace installs it on Home Assistant 2026.11 or later, but only
-the latest release is supported.
+repository by link needs. The Marketplace installs it on Home Assistant 2026.11 or later: the latest
+release and the one before are supported.
 
 1. Open
    [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration).
@@ -124,3 +126,47 @@ how tangrams, parameters and slots work is in [Tangrams](/ha-tangram-studio/comp
 
 Before building a whole dashboard, read [Designing a dashboard](/ha-tangram-studio/designing/): say
 each look once in a theme, each card shape once in a tangram, and each difference as a parameter.
+
+Coming from another library? [Bubble Card](/ha-tangram-studio/compare/bubble-card/),
+[Mushroom](/ha-tangram-studio/compare/mushroom/),
+[streamline-card](/ha-tangram-studio/compare/streamline-card/) and
+[decluttering-card](/ha-tangram-studio/compare/decluttering-card/) each have a page comparing them
+with Tangram Studio, with a guide to moving over.
+
+## When Home Assistant updates
+
+Home Assistant promises custom cards only part of its frontend. Where Tangram Studio uses more,
+such as Home Assistant's own pickers in its editors or the way its dialogs open, it goes through an
+**adapter**: one place that checks the part is there and, where it is not, falls back in one stated
+way, such as a plain text field in place of a picker. A card never stops drawing because of one.
+
+- The Studio's **Compatibility** page lists every adapter, what it relies on, what uses it, its
+  fallback, and whether it holds on your Home Assistant now.
+- Every change to Tangram Studio is checked in a real Home Assistant, the latest release and the
+  one before: that every adapter holds, and that the cards still measure as Home Assistant's own.
+
+**Which releases.** The latest Home Assistant release and the one before are supported: both are
+checked on every change, and a problem on either is a bug.
+
+## Going back to an earlier version
+
+Use **Install another version** in the three-dots menu of Tangram Studio's page in the Marketplace,
+pick the version, and restart when Home Assistant asks. Your tangrams, themes and dashboards stay as
+they are. An earlier version does not know options added after it, and says so on the card that
+uses one; across a 0.MAJOR release, read its notes first.
+
+## Removing it
+
+1. **Keep your tangrams**, if you may want them again: in the Studio, **Export** each one (it
+   brings every tangram it uses) and download it. Tangrams written as files in `config/tangram/`
+   stay where they are.
+2. **Take Tangram Studio's cards off your dashboards** first, or replace them. Once the
+   integration is gone, a card it drew shows Home Assistant's "Custom element doesn't exist" error
+   in its place.
+3. Under **Settings → Devices & services → Tangram Studio**, **Delete** the integration, then
+   remove it in the Marketplace, and restart Home Assistant.
+
+What stays behind, to delete by hand if you want it gone: the `config/tangram/` folder, and the
+Studio's tangrams, aliases and themes in `config/.storage/`, in `tangram_studio.tangrams`,
+`tangram_studio.aliases` and `tangram_studio.themes`. Installing it again picks them up as they
+were.

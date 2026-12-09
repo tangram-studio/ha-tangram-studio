@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      releases:
+        description: 'Home Assistant releases for the ha job, as a JSON list: "latest", "previous" or a version'
+        default: '["latest", "previous"]'
 
 permissions:
   contents: read
@@ -47,9 +51,9 @@ jobs:
       - run: pytest
 
   # The adapters (src/ha/adapters/) and the Bubble Card parity values (dev/parity.mjs), checked in a
-  # real Home Assistant: its latest release, and the one before as a warning only, since only the
-  # latest is supported. A Home Assistant release that changes a part of its frontend we rely on
-  # shows here first. Screens stay on the dev machine: their pictures depend on its fonts.
+  # real Home Assistant: its latest release and the one before, both supported. Run by hand, it takes
+  # any list of releases, to find how far back we reach. A Home Assistant release that changes a
+  # part of its frontend we rely on shows here first. Screens stay on the dev machine: their pictures depend on its fonts.
   ha:
     needs: frontend
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
@@ -59,8 +63,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        release: [latest, previous]
-    continue-on-error: ${{ matrix.release == 'previous' }}
+        release: ${{ fromJSON(inputs.releases || '["latest", "previous"]') }}
+    continue-on-error: ${{ matrix.release != 'latest' && matrix.release != 'previous' }}
     steps:
       - uses: "actions/checkout@v7"
       - uses: "actions/download-artifact@v8"
@@ -83,6 +87,8 @@ jobs:
           latest=$(jq -r '.[0]' <<<"$releases")
           if [ "${{ matrix.release }}" = latest ]; then
             version=$latest
+          elif [ "${{ matrix.release }}" != previous ]; then
+            version="${{ matrix.release }}"
           else
             minor=${latest%.*}
             version=$(jq -r --arg minor "$minor" \

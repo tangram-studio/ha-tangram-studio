@@ -13,7 +13,7 @@ published.
 ## Supported versions
 
 Only the latest release is supported, and fixes go into a new release; earlier ones are not
-patched. Tangram Studio supports the latest Home Assistant release.
+patched. Tangram Studio supports the latest Home Assistant release and the one before.
 
 ## What it can reach
 

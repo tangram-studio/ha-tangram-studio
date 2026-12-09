@@ -19,7 +19,9 @@ place, with no patch number.
   or a default changed. Its notes say what to change in your configuration.
 - **0.x.MINOR** goes up for everything else, fixes included. It never breaks what works today.
 
-From 1.0.0, it is MAJOR.MINOR.PATCH as usual.
+From 1.0.0, it is MAJOR.MINOR.PATCH as usual, and nothing is removed without warning: an option on
+its way out keeps working, with a warning in the card editor and the browser's console, for at
+least one more major version.
 
 ## Contributing
 

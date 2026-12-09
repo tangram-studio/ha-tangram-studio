@@ -1,0 +1,120 @@
+---
+title: Mushroom
+description: How Tangram Studio compares with Mushroom, and how to move Mushroom cards to Tangram Studio.
+sidebar:
+  order: 4
+---
+
+[Mushroom](https://github.com/piitaya/lovelace-mushroom) is a set of cards, one for each kind of
+entity, each with an editor. What is said here about Mushroom is from its README and card
+documentation, read on 2026-12-09.
+
+## How they compare
+
+|  | Mushroom | Tangram Studio |
+|---|---|---|
+| What it is | About twenty cards (`custom:mushroom-*`), one per kind of entity, plus a template card and chips | [Components](/ha-tangram-studio/components/) that fit inside one another, and [standard tangrams](/ha-tangram-studio/examples/), one per kind of entity, made of them |
+| Changing a card | Its options. Its README says deep customisation is not its aim | Any card, standard ones included, can be duplicated in the Studio and changed part by part |
+| Reuse | None of its own | [Tangrams](/ha-tangram-studio/components/tangrams/) with typed parameters and slots, used on any dashboard |
+| Logic | The template card, with Home Assistant's templates | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
+| Look | Home Assistant's, with Mushroom themes, which its newer template card does not take | Home Assistant's by default, with `--tangram-*` [variables](/ha-tangram-studio/theming/) and themes for every card or for one |
+| Age | Years, with a large community | New, at 0.x |
+
+**Where Mushroom is the better fit:** you want polished cards for each kind of entity and no
+building of your own, its alarm panel card, or the maturity of a widely used library.
+
+## Moving cards over
+
+### Cards
+
+| Mushroom | Tangram Studio |
+|---|---|
+| `light`, `climate`, `cover`, `fan`, `humidifier`, `lock`, `number`, `person`, `select`, `update`, `vacuum` | The standard tangram of the same kind: `std_light` (`std_colour_light` for colour), `std_climate`, `std_cover` and the rest, each `custom:tangram-card` with the entity as a parameter |
+| `media-player` | `std_media`, or `std_media_artwork` |
+| `entity` | A [button](/ha-tangram-studio/components/button/), or `std_sensor` for a sensor |
+| `template` | A button whose values are [templates](/ha-tangram-studio/components/common/#templates) (below) |
+| `chips` | A [badges](/ha-tangram-studio/components/badges/) card (below) |
+| `title` | A [heading](/ha-tangram-studio/components/heading/): its `title`, and its `subtitle` as a second heading with `heading_style: subtitle` |
+| `empty` | A [spacer](/ha-tangram-studio/components/spacer/) |
+| `alarm-control-panel` | No counterpart: keep it, or Home Assistant's alarm panel, in [`ha_card`](/ha-tangram-studio/components/other-cards/) |
+
+```yaml
+# Before
+type: custom:mushroom-light-card
+entity: light.kitchen
+show_brightness_control: true
+
+# After
+type: custom:tangram-card
+tangram: std_light
+params: { light: light.kitchen }
+```
+
+### The entity and light cards' options
+
+| Mushroom | Tangram Studio button |
+|---|---|
+| `entity`, `name`, `icon` | The same names |
+| `icon_color` | `color` |
+| `primary_info`, `secondary_info` (`name`, `state`, `last-changed`, `last-updated`, `none`) | `title`, `subtitle`, [text lines](/ha-tangram-studio/components/common/#text-lines): `name`, `state`, `last_changed`, `last_updated`, or `false` |
+| `icon_type: entity-picture`, `none` | `picture: true`, `show_icon: false` |
+| `layout: vertical` | `layout: vertical` |
+| `fill_container` | `grid_options` |
+| `show_brightness_control` | `slider: { control: brightness }` |
+| `show_color_temp_control`, `show_color_control` | A [sub-button](/ha-tangram-studio/components/sub-button/) with `slider: { control: color_temp }`, or `hue` |
+| `use_light_color: true` | The default: a light that is on is drawn in its own colour. `light_color: false` turns it off |
+| `tap_action`, `hold_action`, `double_tap_action` | The same names |
+
+### The template card
+
+Each of the template card's templated fields becomes a value that is a template:
+
+| Mushroom template card | Tangram Studio button |
+|---|---|
+| `primary`, `secondary` | `title: { template: "..." }`, `subtitle: { template: "..." }` |
+| `icon`, `color` | `icon: { template: "..." }`, `color: { template: "..." }` |
+| `badge_icon`, `badge_text`, `badge_color` | `icon_badge: { icon, text, color }` |
+| `vertical: true` | `layout: vertical` |
+| `icon_tap_action`, `icon_hold_action`, `icon_double_tap_action` | The same names |
+| `features`, `features_position` | The same names |
+| `entity_id` (which entities redraw it) | Not needed: Home Assistant keeps each template up to date |
+
+```yaml
+# Before
+type: custom:mushroom-template-card
+entity: light.living_room_floor_lamp
+icon: mdi:lightbulb
+primary: "{{ state_attr(entity, 'friendly_name') }}"
+icon_tap_action:
+  action: toggle
+
+# After
+type: custom:tangram-button
+entity: light.living_room_floor_lamp
+icon: mdi:lightbulb
+title: name
+icon_tap_action:
+  action: toggle
+```
+
+A template that only reads the entity's name, state or an attribute is better written as a
+[text line](/ha-tangram-studio/components/common/#text-lines), as `title: name` above: it is
+formatted as Home Assistant formats it, and needs no round trip to Home Assistant.
+
+### Chips
+
+| Mushroom chips | Tangram Studio badges |
+|---|---|
+| `alignment` | `alignment`, the same values |
+| An `entity`, `light` or `weather` chip | A [badge](/ha-tangram-studio/components/badge/) with that `entity` |
+| A `template` chip | A badge whose values are templates |
+| An `action` chip | A badge with an `icon` and a `tap_action` |
+| A `conditional` chip | A badge with `visibility` |
+| A `spacer` chip | `type: spacer` |
+| `back`, `menu`, `quickbar` chips | No counterpart |
+
+### Many cards of one shape
+
+Where several Mushroom cards differ only in their entity and a few options, make the shape a
+[tangram](/ha-tangram-studio/components/tangrams/) and give each use its own parameters, as
+[Designing a dashboard](/ha-tangram-studio/designing/) describes.

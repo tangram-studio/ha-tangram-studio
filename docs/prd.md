@@ -368,6 +368,22 @@ To be answered through product exploration or by the implementer, not assumed he
 - **Studio access:** administrators only.
 - **Installation:** one click in Settings after installing from the Marketplace.
 
+**Decided by Ido, 2026-12-09**, after the first outside review of the documentation site:
+
+- **Tangrams as files:** the Studio can save tangrams as YAML files in `config/tangram/`, not
+  only in Home Assistant's storage, so a user can keep them in git. How it is offered is to be
+  proposed before it is built.
+- **Home Assistant versions:** support the latest release and the one before, and further back
+  as far as it costs nothing: no feature lost, no part measured differently from Home Assistant's
+  own. Measured, then stated in the documentation.
+- **Deprecation from 1.0:** an option or behaviour on its way out keeps working, with a warning in
+  the card editor and the browser's console, for at least one more major version before it is
+  removed. Stated in the documentation. Before 1.0 the 0.MAJOR.MINOR rule stands: a 0.MAJOR release
+  may break, a 0.x.MINOR one never does.
+- **Comparisons and migration:** the documentation has a page for each library users are likely to
+  come from (Bubble Card, Mushroom, streamline-card, decluttering-card), each with a comparison and
+  a guide to moving over.
+
 **Implementation (implementer researches and proposes)**
 
 Answered by `docs/architecture.md`, approved by Ido 2026-11-23 (its section 10); kept here for the
