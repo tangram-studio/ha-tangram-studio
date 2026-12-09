@@ -1,0 +1,124 @@
+# Contributing to Tangram Studio
+
+Thank you for helping. This page says how to report a problem, suggest something, and send a
+change. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Reporting a bug
+
+Open an [issue](https://github.com/tangram-studio/ha-tangram-studio/issues/new/choose) with the
+bug form. The most useful reports give:
+
+- the Tangram Studio version (shown on its page in the Marketplace) and the Home Assistant
+  version;
+- the card's YAML, cut down to the smallest that still shows the problem;
+- what you expected, what happened instead, and a screenshot if it is about how something looks;
+- the browser or app, and any error in the browser's console.
+
+Only the latest Home Assistant release is supported, so please check the problem there first.
+
+A security problem is not reported in an issue: see [SECURITY.md](SECURITY.md).
+
+## Suggesting something
+
+Open an issue with the feature form. Say what you want to do on your dashboard, not only the option
+you would add: there may be a way that fits the library better, such as a part to compose rather
+than one more option on a card. The [product requirements](docs/prd.md) say what Tangram Studio is
+meant to be, and its section 13 lists the questions still open.
+
+## Sending a change
+
+For anything larger than a small fix, open an issue first and agree on the approach, so your work
+is not wasted.
+
+1. Fork the repository and branch from `main`.
+2. Make the change, with tests, and the documentation updated (below).
+3. Run the checks (below).
+4. Open a pull request and fill in its template.
+
+One change per pull request. A change to how something looks needs a screenshot, before and after.
+
+### Contributor License Agreement
+
+Tangram Studio is licensed under the [AGPL-3.0](LICENSE). Before your first pull request can be
+merged, you sign the [Contributor License Agreement](CLA.md), once: the CLA Assistant bot comments
+on the pull request with a link, and signing takes a GitHub login. You keep the copyright in what
+you contribute; the agreement licenses it to the project, including the right to release it under
+other licences as well as the AGPL.
+
+### Versions and breaking changes
+
+Until 1.0.0, versions are 0.MAJOR.MINOR. A change that can break what works today (an option
+renamed or removed, a default changed) goes in a 0.MAJOR release, and its pull request says what
+users have to change. Everything else goes in a 0.x.MINOR release. There is no patch number before
+1.0.0. Backward compatibility is not kept before 1.0.0, so a better design is preferred to an old
+option kept alive.
+
+### Documentation
+
+The documentation site is built from the repository, so a change and its documentation go in the
+same pull request:
+
+- [`docs/components.md`](docs/components.md): every component and its options. A unit test checks
+  that each component's section names every option it takes.
+- [`docs/tangrams.md`](docs/tangrams.md): tangrams, parameters, slots and loops.
+- [`docs/theming.md`](docs/theming.md): every `--tangram-*` variable, with its default.
+- [`site/src/content/docs/`](site/src/content/docs/): the site's other pages.
+
+[`docs/consistency.md`](docs/consistency.md) lists what must stay consistent, and which check
+covers each rule.
+
+## Development
+
+Needs Node.js 26 and Python 3.14.
+
+```sh
+npm install                                   # frontend tooling
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+
+npm run build        # or: npm run watch
+npm run hass         # development Home Assistant on 127.0.0.1:8123 only (config in dev/config/)
+```
+
+To try a build in another Home Assistant: `npm run build` writes
+`custom_components/tangram_studio/frontend/`; copy `custom_components/tangram_studio/` into that
+instance's `custom_components/` folder, restart it, and add the integration under Settings → Devices
+& services → Add integration → Tangram Studio.
+
+The development instance is throwaway: its runtime files in `dev/config/` are git-ignored. It is
+bound to loopback before every start (`dev/pin-loopback.py`), because an admin on it can run code
+as the account it runs under; reach it through a reverse proxy with authentication in front. On a
+fresh one, create a user, then add the integration under Settings → Devices & services → Add
+integration → Tangram Studio.
+
+### Checks
+
+Run these before opening a pull request; CI runs them on every push and pull request:
+
+```sh
+npm run lint && npm run typecheck && npm test   # ESLint and Prettier, TypeScript, Vitest
+.venv/bin/ruff check . && .venv/bin/pytest      # the Python side
+(cd site && npm install && npm run build)       # the documentation site
+```
+
+These need the development instance running. CI runs all but the screenshots and the snapshot
+against a real Home Assistant:
+
+```sh
+node dev/screens.mjs        # screenshots against dev/screens/ (--update rewrites them)
+node dev/parity.mjs         # each part measured against Bubble Card's or Home Assistant's own
+node dev/theme-gallery.mjs  # every theme variable changes what it paints
+node dev/adapters.mjs       # every Home Assistant internal used goes through an adapter
+node dev/speed.mjs          # cards drawn in time against Home Assistant's own
+node dev/live-snapshot.mjs  # what the site's live examples need from Home Assistant
+```
+
+### Code style
+
+- TypeScript and Lit 3 for the frontend, in `src/`; Python for the integration, in
+  `custom_components/tangram_studio/`.
+- Prettier, ESLint and Ruff decide formatting; `npx prettier --write .` fixes most of it.
+- Every part of Home Assistant's frontend that is not promised to custom cards is reached through
+  an adapter, so a Home Assistant release that changes it breaks one place, listed on the Studio's
+  Compatibility page.
+- Every part works with the keyboard, a screen reader, right-to-left languages and reduced motion:
+  see [Accessibility](https://tangram-studio.github.io/ha-tangram-studio/accessibility/).

@@ -8,9 +8,11 @@ sidebar:
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
 :::caution[Early version]
-Tangram Studio is at an early version, 0.x: before 1.0, a release may change options in ways that
-need your configuration changed, and its notes say how. It is installed from the Home Assistant
-Marketplace by link; it is not in the Marketplace's own list yet.
+Tangram Studio is at an early version, 0.x. Until 1.0, versions are 0.MAJOR.MINOR, as
+[semantic versioning](https://semver.org/) shifted one place, with no patch number: a release that
+raises MAJOR (0.2.3 to 0.3.0) can break what works today, an option renamed or removed or a default
+changed, and its notes say what to change; one that raises MINOR (0.2.3 to 0.2.4) never does. It is
+installed from the Home Assistant Marketplace by link; it is not in the Marketplace's own list yet.
 :::
 
 ## What it is

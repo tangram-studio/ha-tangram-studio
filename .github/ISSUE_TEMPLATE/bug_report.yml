@@ -1,0 +1,48 @@
+name: Bug report
+description: Something does not work, or does not look as the documentation says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Only the latest Home Assistant release is supported; please check the problem there first.
+        A security problem goes privately, as SECURITY.md says, not here.
+  - type: input
+    id: version
+    attributes:
+      label: Tangram Studio version
+      description: Shown on its page in the Marketplace.
+      placeholder: 0.2.3
+    validations:
+      required: true
+  - type: input
+    id: ha-version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser or app
+      placeholder: Chrome 140 on Windows, the Android app...
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead. A screenshot helps when it is about how something looks.
+    validations:
+      required: true
+  - type: textarea
+    id: yaml
+    attributes:
+      label: The card's YAML
+      description: Cut down to the smallest that still shows the problem.
+      render: yaml
+  - type: textarea
+    id: console
+    attributes:
+      label: Errors
+      description: Any error shown on the card, in the browser's console, or in Home Assistant's log.
+      render: text

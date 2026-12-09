@@ -1,0 +1,21 @@
+name: Suggestion
+description: Something you want to do on a dashboard that Tangram Studio cannot do yet, or does badly.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you want to do
+      description: On your dashboard, in your own words, not only the option you would add.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How you do it today
+      description: With Tangram Studio, another card, or not at all. Screenshots of other cards are welcome.
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: Optional. YAML of how you imagine it is fine.
