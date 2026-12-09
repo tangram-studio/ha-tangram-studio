@@ -19,3 +19,7 @@ dev/config/*
 # Screenshot check output (dev/screens.mjs); the baselines are kept
 dev/screens/**/*.new.png
 dev/screens/**/*.diff.png
+
+# Local only: the maintainer's session instructions and private notes
+CLAUDE.local.md
+private/

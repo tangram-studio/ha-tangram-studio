@@ -1,5 +1,5 @@
 // Every part of Home Assistant's frontend this library relies on that is not promised to custom
-// cards, each behind one adapter (docs/proposal-adapters.md). Each says what it relies on, checks
+// cards, each behind one adapter. Each says what it relies on, checks
 // that it is there, and falls back in one stated way, said once in the console.
 import { adapter as actions } from "./actions";
 import { adapter as appRoot } from "./app-root";

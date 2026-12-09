@@ -273,7 +273,7 @@ possible. That tests the blueprint model on real components from day one.
   break. *Trade-off to confirm.*
 - **Actions:** dispatch HA's `hass-action` event, as Mushroom does. It works today but is not a
   documented promise, so it sits behind one small adapter that can change in one place.
-- **Adapters** (Ido, 2026-12-06, `docs/proposal-adapters.md`): every internal of HA's frontend we
+- **Adapters** (Ido, 2026-12-06): every internal of HA's frontend we
   rely on sits behind one module in `src/ha/adapters/`, which says what it relies on, checks it,
   and falls back in one stated way; the Studio's Compatibility page lists them.
 
@@ -371,7 +371,7 @@ making one from a component or a copy, or by import (S14); and the editor:
   widths, split half way between them. With "Only at this width" on, an option changed in the
   inspector becomes a `when` entry with a `width` condition for that range; the card measures its
   own width (`ResizeObserver`), not the screen's, and redraws only when an answer changes.
-- **Reordering by drag (S8, as proposed in `proposal-next.md` 4.1):** `src/editor/drag.ts`, pointer
+- **Reordering by drag (S8):** `src/editor/drag.ts`, pointer
   events for mouse and touch. Each item of a list of parts (sub-buttons, rows, badges, cards, slot
   contents, a list parameter's items, and the Studio's structure) has a handle; a list carries its
   path and kind, and a part moves to another place in it or to a list of the same kind under the
@@ -380,7 +380,7 @@ making one from a component or a copy, or by import (S14); and the editor:
   `tgs-drop` event and is one change, one undo. A line shows where it lands; near the edge of what
   scrolls, it scrolls; Escape cancels. The handle is left out of the tab order and of what screen
   readers read, since the arrow buttons beside it do the same from the keyboard.
-- **Pop-ups (S9, as proposed in `proposal-next.md` 2):** `src/components/popup.ts`. A `popup`
+- **Pop-ups (S9):** `src/components/popup.ts`. A `popup`
   component (card level, also a section's card, and `custom:tangram-popup`) opens while the address
   ends in its `#hash`, when its `trigger` comes to hold, or by `{ action: popup }`, which our
   `runAction` hands on as a `tgs-popup-open` event; Home Assistant's cards reach the same listener
@@ -393,7 +393,7 @@ making one from a component or a copy, or by import (S14); and the editor:
   inside the preview (`popupHost`), so made-up states and themes apply. A tangram opened by action
   follows the states through a `state_changed` subscription while it is open. The card hides itself
   in the grid (`card-visibility-changed`) except while the dashboard is being edited.
-- **Nav bar (S10, as proposed in `proposal-next.md` 3, the footer there; renamed for 0.2.0):** `src/components/nav-bar.ts`. A `nav_bar`
+- **Nav bar (S10, a footer at first; renamed for 0.2.0):** `src/components/nav-bar.ts`. A `nav_bar`
   component (card level, also a section's card, and `custom:tangram-nav-bar`) holding badges. The
   card hides in the grid as a pop-up does; the bar is drawn inside the `home-assistant` element (so
   its badges' actions reach Home Assistant), fixed to the bottom, with the left edge and width of
@@ -404,7 +404,7 @@ making one from a component or a copy, or by import (S14); and the editor:
   `hashchange`. The bar sits below pop-ups, which are modal: the page behind them is inert anyway.
   Proposed `order: { by: last_changed, entity_of: badge }`; built as `order: last_changed`, on each
   badge's own entity.
-- **Visual builder (S11, as proposed in `proposal-next.md` 4.2):** `src/studio/builder.ts`, with what
+- **Visual builder (S11):** `src/studio/builder.ts`, with what
   can be tested apart in `builder-model.ts`. With "Arrange" on, the preview resolves as before and
   then marks every component in the result with `$at`, its JSON path there (the Dynamics copy
   entries, so the mark reaches the element that draws it). A press, found with `elementFromPoint`
@@ -531,8 +531,8 @@ saving; renaming keeps the old id as an alias until nothing uses it; removing th
 the Studio's tangrams unless the user chose otherwise (4.1).
 
 Decided by Ido, 2026-11-28: parameter lists and loops, pop-ups, a navigation footer and drag and
-drop as proposed in `proposal-next.md` (its section 6, all six points), built as S7 to S11 of
-`work-plan.md`; full accessibility support and translations of the GUI come last (S12, S13).
+drop, built as S7 to S11; full accessibility support and translations of the GUI come last (S12,
+S13).
 
 Decided by Ido, 2026-11-29, for the documentation site (S15): Astro Starlight (0.43.2 on Astro
 7.4.13, pinned, in its own `site/` package so the library's dependencies stay as they are);
@@ -550,7 +550,7 @@ refreshed after a Home Assistant upgrade or when an example names a new entity o
 takes from Home Assistant's frontend and Material Design Icons is Apache-2.0, Roboto OFL-1.1; the
 site carries their texts and a Credits page.
 
-Decided by Ido, 2026-12-04, for themes (S19, `proposal-themes.md`): a tangram theme is the
+Decided by Ido, 2026-12-04, for themes (S19): a tangram theme is the
 library's own, a named set of `--tangram-*` values with light and dark modes, shipped (Default,
 Blue, Slight rounding), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
 strongest: the defaults, the global tangram theme, a Home Assistant theme setting `--tangram-*`

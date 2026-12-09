@@ -1,6 +1,6 @@
 // Parity check: sizes and colours of our cards against Bubble Card 3.4.3, as measured
 // on a real dashboard at 400 px, in Home Assistant's default theme, in light and
-// dark mode (2026-12-06; docs/trial-findings.md, "After 0.1.1"). Our cards are drawn in the shipped
+// dark mode (2026-12-06). Our cards are drawn in the shipped
 // Bubble Card theme (shipped/themes/bubble.yaml), so this also checks that theme.
 //
 //   node dev/parity.mjs        exit 1 if any value is off

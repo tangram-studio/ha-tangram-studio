@@ -3,7 +3,7 @@ import type { Hass } from "../ha/types";
 import type { Snapshot } from "./registry-client";
 
 /**
- * Themes of the library's own (S19, docs/proposal-themes.md): named values for the `--tangram-*`
+ * Themes of the library's own (S19): named values for the `--tangram-*`
  * variables, with light and dark ones, and nothing else. The components do not know about them;
  * they read only the variables.
  */

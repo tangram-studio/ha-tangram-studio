@@ -5,7 +5,7 @@ import { ui } from "./ui";
 
 /**
  * The parts of Home Assistant's frontend this library relies on that are not promised to custom
- * cards, each checked on this Home Assistant (docs/proposal-adapters.md), with what happens where
+ * cards, each checked on this Home Assistant, with what happens where
  * one is missing. A report of a break can copy the list.
  */
 class CompatPage extends LitElement {
