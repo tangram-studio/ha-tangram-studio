@@ -4,7 +4,7 @@ import { logProblems } from "../ha/log";
 import { registry } from "../tangram/registry-client";
 import { applyGlobalTheme, setVariables, themeClass, themeSheet } from "../tangram/themes";
 import { styleVariables } from "./style";
-import { concerns, watchedBy } from "../ha/watch";
+import { concerns, filtersIn, watchedBy } from "../ha/watch";
 import type { Node } from "../schema/check";
 import type { StyleConfig } from "../schema/components";
 import { Dynamics, PART } from "./dynamic";
@@ -85,7 +85,7 @@ export abstract class Part<Config> extends LitElement {
     if (!before || !this.hass) return true;
     // Light and dark, and Home Assistant's themes, change what a theme sets.
     if (before.themes !== this.hass.themes) return true;
-    return concerns(before, this.hass, watchedBy(this.config));
+    return concerns(before, this.hass, watchedBy(this.config), filtersIn(this.config));
   }
 
   protected override willUpdate(changed: PropertyValues): void {

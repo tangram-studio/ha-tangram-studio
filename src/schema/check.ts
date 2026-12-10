@@ -52,7 +52,8 @@ export const passedOn = (key: string): boolean => key === "rows_from";
 const PLACING = ["grid_options", "visibility"] as const;
 
 /**
- * Inside a button, a sub-button need not repeat its type. An `ha_card`'s card may carry its own
+ * Inside a button, a sub-button need not repeat its type. A list with only `rows_from` has no rows of
+ * its own. An `ha_card`'s card may carry its own
  * `grid_options` and `visibility`, as on a dashboard; they are moved to the `ha_card`.
  */
 export function normalize(config: Node): Node {
@@ -74,6 +75,7 @@ export function normalize(config: Node): Node {
     }
     result.card = card;
   }
+  if (result.type === "list" && result.rows === undefined) result.rows = [];
   for (const [key, type] of Object.entries(CHILDREN)) {
     const list = result[key];
     if (!Array.isArray(list)) continue;
@@ -102,6 +104,14 @@ function stripComponent(config: Node): Node {
   for (const [key, value] of Object.entries(config)) {
     if (key in CHILDREN && Array.isArray(value)) {
       result[key] = value.map((item: unknown) => (isNode(item) ? stripComponent(item) : item));
+    } else if (passedOn(key) && isNode(value)) {
+      // Only its rows' options are worked out later: a template elsewhere in it never would be.
+      const { row, empty } = value;
+      result[key] = {
+        ...value,
+        ...(isNode(row) && !isTemplate(row) && { row: strip(row) }),
+        ...(isNode(empty) && !isTemplate(empty) && { empty: strip(empty) }),
+      };
     } else {
       const plain = isStatic(key) ? value : strip(value, key);
       if (plain !== undefined) result[key] = plain;

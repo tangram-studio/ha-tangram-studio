@@ -1,3 +1,4 @@
+import { entitiesThatFit } from "../ha/entity-filter";
 import type { Hass } from "../ha/types";
 import type { RowConfig, RowsFrom } from "../schema/components";
 
@@ -35,10 +36,17 @@ function withItem(value: unknown, prefix: string): unknown {
 }
 
 /**
- * A list's rows from an entity's attribute, as it is now: one per item. A text item is the row's
+ * A list's rows as they are now. From a filter, one per entity that fits, whose templates read it
+ * as `entity`, as any row's do. From an entity's attribute, one per item: a text item is the row's
  * title; a mapping gives the fields `title` and `subtitle` name. Nothing while it is not a list.
  */
 export function rowsFrom(hass: Hass, from: RowsFrom): RowConfig[] {
+  if (from.filter) {
+    return entitiesThatFit(hass, from.filter, from.sort)
+      .slice(0, from.max)
+      .map(({ entity_id }) => ({ ...from.row, type: "row", entity: entity_id }));
+  }
+  if (from.entity === undefined || from.attribute === undefined) return [];
   const items: unknown = hass.states[from.entity]?.attributes[from.attribute];
   if (!Array.isArray(items)) return [];
   return items.slice(0, from.max).map((item: unknown, index) => {
@@ -55,4 +63,17 @@ export function rowsFrom(hass: Hass, from: RowsFrom): RowConfig[] {
       ...(subtitle !== undefined && { subtitle: { text: subtitle } }),
     } as RowConfig;
   });
+}
+
+/** What a list without rows says when it is not told what to say. */
+const NOTHING = "Nothing to show";
+
+/**
+ * The row in place of a list's made rows while there are none: the one given, or a text in italics.
+ * Without either, a list with rows of its own is not empty, and shows just those.
+ */
+export function emptyRow(from: RowsFrom, ownRows: number): RowConfig | undefined {
+  const empty = from.empty ?? (ownRows ? undefined : NOTHING);
+  if (typeof empty !== "string") return empty && { ...empty, type: "row" };
+  return { type: "row", title: { text: empty, italic: true }, value: false, wrap: true };
 }

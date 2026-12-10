@@ -20,6 +20,7 @@ import { transfer, type DropDetail } from "./drag";
 import { FormElement } from "./form-element";
 import { asYaml, type Field } from "./forms";
 import "./menu-editor";
+import "./rows-from-editor";
 import { mapSwitch } from "./map-editor";
 import { mappable } from "./map-model";
 import { isMap } from "../ha/maps";
@@ -74,12 +75,15 @@ export class PartEditor extends FormElement {
     ...FormElement.properties,
     type: { attribute: false },
     top: { attribute: false },
+    given: { attribute: false },
     tab: { state: true },
   };
   /** When the value says none. */
   declare type: string | undefined;
   /** A card of its own: where it is shown is Home Assistant's, in the card's Visibility tab. */
   declare top: boolean | undefined;
+  /** Its entity is chosen for it, as the rows of a filter's: there is none to set. */
+  declare given: boolean | undefined;
   declare tab: Tab;
 
   static override styles = [...FormElement.styles, styles];
@@ -129,7 +133,9 @@ export class PartEditor extends FormElement {
     return optionGroups(type, this.own, this.themes).map((group) =>
       this.top && group.tab === "conditions"
         ? { ...group, fields: group.fields.filter(({ name }) => name !== "visibility") }
-        : group,
+        : this.given
+          ? { ...group, fields: group.fields.filter(({ name }) => name !== "entity") }
+          : group,
     );
   }
 
@@ -196,6 +202,17 @@ export class PartEditor extends FormElement {
           set(event.detail.value);
         }}
       ></tgs-features-editor>`;
+    }
+    if (!block && field.name === "rows_from") {
+      return html`<tgs-rows-from-editor
+        .hass=${this.hass}
+        .value=${raw}
+        .path=${[...this.path, "rows_from"]}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          set(event.detail.value);
+        }}
+      ></tgs-rows-from-editor>`;
     }
     if (isMap(raw) && mappable(field)) {
       return html`<tgs-map-editor

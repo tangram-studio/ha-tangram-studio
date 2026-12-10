@@ -1,10 +1,13 @@
 import { isNode, isTemplate } from "../schema/check";
+import type { EntityFilter } from "../schema/components";
+import { fits } from "./entity-filter";
 import type { Hass } from "./types";
 
 // Home Assistant hands every card a new `hass` whenever any entity in the house changes. A part
 // redraws only when something it reads changed: the states of the entities its configuration names
 // (its parts' too, since they get `hass` through it), or what every part reads, such as the
-// language, the theme or the user. What cannot be known in advance, such as an entity picked by a
+// language, the theme or the user. A list of the entities that fit a filter also redraws when one
+// that fits changes, or starts or stops fitting. What cannot be known in advance, such as an entity picked by a
 // template or a card of Home Assistant's own, makes it redraw on every change, as before.
 
 /** Anything shaped like an entity id. A few more (service names) cost nothing. */
@@ -50,6 +53,41 @@ export function watchedBy(config: unknown): Watched {
   return watched;
 }
 
+const filters = new WeakMap<object, EntityFilter[]>();
+
+/** The filters of the lists in a configuration (`rows_from`), in its parts' too. */
+export function filtersIn(config: unknown): EntityFilter[] {
+  if (!isNode(config)) return [];
+  const known = filters.get(config);
+  if (known) return known;
+  const found: EntityFilter[] = [];
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) value.forEach(visit);
+    else if (isNode(value))
+      for (const [key, child] of Object.entries(value)) {
+        if (key === "rows_from" && isNode(child) && isNode(child.filter)) found.push(child.filter);
+        visit(child);
+      }
+  };
+  visit(config);
+  filters.set(config, found);
+  return found;
+}
+
+/** Whether an entity that fits one of the filters, before or after, changed. */
+function changedIn(before: Hass, after: Hass, wanted: EntityFilter[]): boolean {
+  if (before.states === after.states) return false;
+  const matters = (id: string): boolean =>
+    before.states[id] !== after.states[id] &&
+    wanted.some(
+      (filter) => fits(before, before.states[id], filter) || fits(after, after.states[id], filter),
+    );
+  return (
+    Object.keys(after.states).some(matters) ||
+    Object.keys(before.states).some((id) => !(id in after.states) && matters(id))
+  );
+}
+
 /** What every part reads besides states. */
 const SHARED = [
   "language",
@@ -66,12 +104,17 @@ const SHARED = [
   "callService",
 ] as const;
 
-/** Whether a new `hass` changes anything for a part that reads these entities. */
-export function concerns(before: Hass, after: Hass, watched: Watched): boolean {
+/** Whether a new `hass` changes anything for a part that reads these entities, or those that fit. */
+export function concerns(
+  before: Hass,
+  after: Hass,
+  watched: Watched,
+  wanted: EntityFilter[] = [],
+): boolean {
   if (watched === "all") return true;
   const a = before as unknown as Record<string, unknown>;
   const b = after as unknown as Record<string, unknown>;
   if (SHARED.some((key) => a[key] !== b[key])) return true;
   for (const id of watched) if (before.states[id] !== after.states[id]) return true;
-  return false;
+  return wanted.length > 0 && changedIn(before, after, wanted);
 }

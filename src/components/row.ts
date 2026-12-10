@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { fireAction } from "../ha/adapters/actions";
 import { doesSomething, withDefaults } from "../ha/actions";
 import { describeActions } from "../ha/action-words";
@@ -11,7 +12,7 @@ import "./icon";
 import { inputOf, inputProblem, pressCall, setValueCall, type InputSpec } from "./input-model";
 import { cssColor } from "./style";
 import "./sub-button";
-import { rowsFrom } from "./rows-from";
+import { emptyRow, rowsFrom } from "./rows-from";
 import { entityName } from "./text";
 
 /** A readout: icon, name, a line under it, and a value. */
@@ -432,13 +433,21 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
       ...(now.bullet !== undefined && { bullet: now.bullet }),
       ...(now.bullet_color !== undefined && { bullet_color: now.bullet_color }),
     };
-    const rows = [...now.rows, ...(now.rows_from ? rowsFrom(hass, now.rows_from) : [])].map(
-      (row) => ({ ...bullets, ...row }),
-    );
+    const made = now.rows_from ? rowsFrom(hass, now.rows_from) : [];
+    const rows = [...now.rows, ...made].map((row) => ({ ...bullets, ...row }));
+    const empty =
+      now.rows_from && !made.length ? emptyRow(now.rows_from, now.rows.length) : undefined;
+    if (empty) rows.push(empty);
     const scrolls = now.visible_rows !== undefined && rows.length > now.visible_rows;
     return html`<div class="list" ?inert=${now.disabled === true}>
       <div class="rows ${scrolls ? "scrolls" : ""}">
-        ${rows.map((row) => html`<tgs-row .hass=${hass} .config=${row}></tgs-row>`)}
+        ${repeat(
+          rows,
+          // A filter's row stays its entity's when others come, go or change places.
+          (row, index) =>
+            now.rows_from?.filter && made.length && index >= now.rows.length ? row.entity : index,
+          (row) => html`<tgs-row .hass=${hass} .config=${row}></tgs-row>`,
+        )}
       </div>
       ${
         this.problems.length

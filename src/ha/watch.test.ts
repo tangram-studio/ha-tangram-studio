@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Hass } from "./types";
-import { concerns, watchedBy } from "./watch";
+import { concerns, filtersIn, watchedBy } from "./watch";
 
 const hass = (states: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
   ({ states, language: "en", user: { id: "u" }, ...extra }) as unknown as Hass;
@@ -72,5 +72,36 @@ describe("concerns", () => {
     // An entity that appears or goes.
     expect(concerns(hass({}), hass({ "light.a": a }), watched)).toBe(true);
     expect(concerns(before, { ...before, states: {} } as unknown as Hass, "all")).toBe(true);
+  });
+});
+
+describe("a list with a filter", () => {
+  const light = (id: string, state: string) => ({ entity_id: id, state, attributes: {} });
+  const config = {
+    type: "stack",
+    parts: [{ type: "list", rows_from: { filter: { domain: "light", state: "on" } } }],
+  };
+  const changes = (from: Record<string, unknown>, to: Record<string, unknown>) => {
+    const before = hass(from);
+    const after = { ...before, states: to } as unknown as Hass;
+    return concerns(before, after, watchedBy(config), filtersIn(config));
+  };
+  const on = light("light.a", "on");
+  const off = light("light.a", "off");
+  it("redraws, in its parents too, when an entity that fits changes, comes or goes", () => {
+    expect(changes({ "light.a": off }, { "light.a": on })).toBe(true);
+    expect(changes({ "light.a": on }, { "light.a": off })).toBe(true);
+    expect(changes({ "light.a": on }, { "light.a": { ...on } })).toBe(true);
+    expect(changes({}, { "light.a": on })).toBe(true);
+    expect(changes({ "light.a": on }, {})).toBe(true);
+  });
+  it("and not for any other", () => {
+    expect(changes({ "light.a": off }, { "light.a": { ...off } })).toBe(false);
+    expect(
+      changes(
+        { "light.a": on, "fan.b": light("fan.b", "off") },
+        { "light.a": on, "fan.b": light("fan.b", "on") },
+      ),
+    ).toBe(false);
   });
 });

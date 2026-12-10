@@ -8,7 +8,7 @@ import { z } from "zod";
 /** A state, or an attribute's value: `true` and `12` mean what they say, as "true" and "12". */
 type StateValue = string | number | boolean;
 const stateValue = z.union([z.string(), z.number(), z.boolean()]);
-const stateText = z.union([stateValue, z.array(stateValue)]);
+export const stateText = z.union([stateValue, z.array(stateValue)]);
 const bound = z.union([z.number(), z.string()]);
 // Left out, the entity is the component's own.
 const entity = z.string().optional();

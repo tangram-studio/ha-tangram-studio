@@ -18,6 +18,7 @@ import {
 import { landing, startDrag, transfer, type DropDetail } from "../editor/drag";
 import "../editor/conditions-editor";
 import "../editor/features-editor";
+import "../editor/rows-from-editor";
 import { loadHaEditor } from "../ha/adapters/ha-editors";
 import "../editor/list-param-editor";
 import { mapSwitch } from "../editor/map-editor";
@@ -2642,6 +2643,18 @@ ${lines.map((line) =>
         ></tgs-features-editor>
         ${kind ? this.link(at, kind, bound) : nothing}
       </div>`;
+    }
+    if (!block && field.name === "rows_from" && bound === undefined) {
+      return html`<tgs-rows-from-editor
+        .hass=${this.hass}
+        .value=${raw}
+        .links=${this.links}
+        .path=${at}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          set(event.detail.value);
+        }}
+      ></tgs-rows-from-editor>`;
     }
     if (isMap(raw) && mappable(field) && !d.hasReference(raw)) {
       return html`<tgs-map-editor

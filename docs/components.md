@@ -337,8 +337,8 @@ A card of rows. Level: card. Its title is a [heading](#heading) in a [stack](#st
 
 | Option | What it does |
 |---|---|
-| `rows` | The [rows](#row); `type: row` can be left out |
-| `rows_from` | More rows after them, one per item of a list in an entity's attribute, as it is now: `entity`, `attribute`, `max`, and `row`, every row's other options. A text item is the row's title; for items that are mappings, `title` and `subtitle` name the fields shown. Rows are made while the card is drawn, so `$each`, which repeats when the tangram is read, cannot do this |
+| `rows` | The [rows](#row); `type: row` can be left out. Not needed with `rows_from` |
+| `rows_from` | More rows after them, made while the card is drawn: one per entity that fits a `filter`, or one per item of a list in an entity's attribute ([below](#rows-made-while-drawn)) |
 | `visible_rows` | Rows shown before the rest scroll, such as `5`: the list is as tall as its first five, and scrolls when there are more |
 | `bullet`, `bullet_color` | Every row's [bullet](#row) and its colour, unless the row gives its own |
 
@@ -355,27 +355,45 @@ parts:
       - { entity: sensor.disk_free, value: [state, { text: free }] }
 ```
 
-The last events an alarm keeps in an attribute, newest first:
+### Rows made while drawn
+
+`rows_from` with a `filter` has a row for each entity that fits it now; rows come and go as states
+change. `$each` repeats when the tangram is read, so it cannot do this.
+
+<!-- live: { light.table: { state: "on", attributes: { friendly_name: Table }, last_changed: 5m }, light.ceiling: { state: "on", attributes: { friendly_name: Ceiling }, last_changed: 2h } } -->
 
 ```yaml
 type: custom:tangram-list
-rows: []
+rows_from:
+  filter: { domain: light, state: "on" }
+  sort: last_changed
+  max: 10
+  row: { subtitle: { last_changed: true }, tap_action: { action: toggle } }
+  empty: All lights are off
+```
+
+| Option | What it does |
+|---|---|
+| `filter` | What an entity has to fit, all of it: `domain`, `device_class`, `area`, `floor`, `label` (their ids, such as `living_room`) and `state`, each one value or a list; `above` and `below` for a state that is a number; `attributes`, each with its values or a range: `{ hvac_action: heating, current_temperature: { below: 18 } }`. `exclude` leaves out entities. One without an area is in its device's; hidden ones never fit |
+| `sort` | `name` (the default), `state` (numbers from the lowest, then text) or `last_changed` (the latest first) |
+| `max` | At most this many rows |
+| `row` | Every row's other options. Its templates read the row's entity as `entity` |
+| `empty` | What stands there while there are no such rows: a text, in italics, or a [row](#row)'s options, such as `{ icon: mdi:check, title: { text: All off } }`. Left out, "Nothing to show", unless the list has `rows` of its own |
+
+To hide the card instead, give it a `visibility` that asks the same, such as
+`{ condition: template, value_template: "{{ states.light | selectattr('state', 'eq', 'on') | list | count > 0 }}" }`.
+
+With `entity` and `attribute` instead, it has a row for each item of that list. A text item is the
+row's title; for items that are mappings, `title` and `subtitle` name the fields shown. `max`,
+`row` and `empty` work as above; a template in `row` reads its item as `item` and its place, from 0,
+as `index`:
+
+```yaml
+type: custom:tangram-list
 rows_from:
   entity: sensor.last_events
   attribute: recent          # ["08 Dec 21:04:12 · Armed · Alex", ...]
   max: 10
-  row: { icon: mdi:shield-outline }
-```
-
-A template in `row` reads its own item as `item` and its place as `index`, from 0, so each row can
-have its own bullet, icon or colour:
-
-```yaml
-type: custom:tangram-list
-rows: []
-rows_from:
-  entity: sensor.last_events
-  attribute: recent
   row:
     show_icon: false
     bullet: { template: "{{ 'mdi:alert' if 'Alarm' in item else 'mdi:circle-small' }}" }

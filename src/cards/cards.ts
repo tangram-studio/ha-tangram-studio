@@ -331,7 +331,8 @@ class TangramListCard extends TangramCardBase {
   }
 
   override setConfig(config: CardConfig): void {
-    if (!Array.isArray(config.rows)) throw new Error("Set rows to a list");
+    if (!Array.isArray(config.rows) && !(config.rows === undefined && config.rows_from))
+      throw new Error("Set rows to a list, or rows_from");
     super.setConfig(config);
   }
 

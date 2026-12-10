@@ -19,9 +19,20 @@ export interface HassConnection {
   sendMessagePromise<T>(message: Record<string, unknown>): Promise<T>;
 }
 
+/** What the frontend knows of an entity from the registry; one without a unique id has none. */
+export interface HassRegistryEntry {
+  area_id?: string | null;
+  device_id?: string | null;
+  labels?: string[];
+  hidden?: boolean;
+}
+
 export interface Hass {
   states: Record<string, HassEntity | undefined>;
   connection: HassConnection;
+  entities?: Record<string, HassRegistryEntry | undefined>;
+  devices?: Record<string, { area_id?: string | null; labels?: string[] } | undefined>;
+  areas?: Record<string, { floor_id?: string | null } | undefined>;
   /** `time_zone` is "server" or "local": whose clock times are read on. */
   locale?: { language: string; time_format?: string; time_zone?: string };
   config?: { unit_system?: { temperature?: string }; time_zone?: string };

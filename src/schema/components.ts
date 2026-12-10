@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { THEME_VARIABLES, styleKey, variableKind, type VariableKind } from "../tangram/themes";
-import { conditionSchema, conditionsSchema, type Condition } from "./conditions";
+import { conditionSchema, conditionsSchema, stateText, type Condition } from "./conditions";
 import { ALL_CONTROLS, controlsOf } from "./controls";
 import { MENU_LISTS, menusOf } from "./menus";
 import { ALL_COMMANDS, commandsOf } from "./commands";
@@ -511,24 +511,80 @@ export const rowSchema = rowObject;
 
 const nestedRow = rowObject.extend({ type: z.literal("row").default("row") });
 
-/** Rows made while it is drawn, one per item of a list held in an entity's attribute. */
-export const rowsFromSchema = z.strictObject({
-  entity: entityId,
-  attribute: z.string(),
-  /** For items that are mappings: the fields each row's title and subtitle show. */
-  title: z.string().optional(),
-  subtitle: z.string().optional(),
-  /** At most this many, from the first. */
-  max: z.number().int().positive().optional(),
-  /** Every row's other options, such as its icon. */
-  row: nestedRow.optional(),
-});
+const oneOrMore = z.union([z.string(), z.array(z.string()).min(1)]);
+
+const numberRange = z
+  .strictObject({ above: z.number().optional(), below: z.number().optional() })
+  .refine(({ above, below }) => above !== undefined || below !== undefined, {
+    message: "needs above or below",
+  });
+
+/** Which entities: those that fit every key given, each with one value or several to choose from. */
+export const entityFilterSchema = z
+  .strictObject({
+    domain: oneOrMore.optional(),
+    device_class: oneOrMore.optional(),
+    /** An area's, floor's or label's id. An entity without an area is in its device's. */
+    area: oneOrMore.optional(),
+    floor: oneOrMore.optional(),
+    label: oneOrMore.optional(),
+    state: stateText.optional(),
+    /** The state is a number above or below this. */
+    above: z.number().optional(),
+    below: z.number().optional(),
+    /** What some of its attributes are, or the range a number is in. */
+    attributes: z.record(z.string(), z.union([stateText, numberRange])).optional(),
+    /** Entities left out although they fit. */
+    exclude: z.union([entityId, z.array(entityId).min(1)]).optional(),
+  })
+  .refine(
+    (filter) =>
+      Object.entries(filter).some(([key, value]) => key !== "exclude" && value !== undefined),
+    { message: "needs something to fit, such as a domain, an area or a state" },
+  );
+
+/**
+ * Rows made while it is drawn: one per item of a list held in an entity's attribute, or one per
+ * entity that fits a filter.
+ */
+export const rowsFromSchema = z
+  .strictObject({
+    entity: entityId.optional(),
+    attribute: z.string().optional(),
+    /** For items that are mappings: the fields each row's title and subtitle show. */
+    title: z.string().optional(),
+    subtitle: z.string().optional(),
+    filter: entityFilterSchema.optional(),
+    /** The filter's entities by name (the default), by state, or the last changed first. */
+    sort: z.enum(["name", "state", "last_changed"]).optional(),
+    /** At most this many, from the first. */
+    max: z.number().int().positive().optional(),
+    /** Every row's other options, such as its icon. */
+    row: nestedRow.optional(),
+    /** Shown while there are none: a text, or a row of its own. */
+    empty: z.union([z.string().min(1), nestedRow]).optional(),
+  })
+  .superRefine((from, context) => {
+    const problem = (path: string[], message: string) =>
+      context.addIssue({ code: "custom", path, message });
+    if (from.filter === undefined) {
+      if (from.entity === undefined || from.attribute === undefined)
+        problem([], "needs entity and attribute, or a filter");
+      if (from.sort !== undefined) problem(["sort"], "is for a filter");
+      return;
+    }
+    for (const key of ["entity", "attribute", "title", "subtitle"] as const)
+      if (from[key] !== undefined) problem([key], "does not go with a filter");
+    if (from.row?.entity !== undefined)
+      problem(["row", "entity"], "does not go with a filter: each row has the entity it found");
+  });
 
 export const listSchema = z.strictObject({
   type: z.literal("list"),
   ...placed,
   disabled: z.boolean().optional(),
-  rows: z.array(nestedRow),
+  /** Left out: none but those of `rows_from`. */
+  rows: z.array(nestedRow).default([]),
   rows_from: rowsFromSchema.optional(),
   /** Every row's bullet and its colour, unless the row gives its own. */
   bullet: z.union([z.boolean(), z.string().min(1)]).optional(),
@@ -900,6 +956,7 @@ export type StepperConfig = z.infer<typeof stepperSchema>;
 export type RowConfig = z.infer<typeof rowSchema>;
 export type ListConfig = z.infer<typeof listSchema>;
 export type RowsFrom = z.infer<typeof rowsFromSchema>;
+export type EntityFilter = z.infer<typeof entityFilterSchema>;
 export type BadgeConfig = z.infer<typeof badgeSchema>;
 export type BadgesConfig = z.infer<typeof badgesSchema>;
 export type HaCardConfig = z.infer<typeof haCardSchema>;
