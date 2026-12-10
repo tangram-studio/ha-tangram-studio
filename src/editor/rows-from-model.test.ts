@@ -4,10 +4,13 @@ import {
   asked,
   attributesOf,
   fewest,
+  givenTo,
   offered,
   put,
   several,
   sourceOf,
+  takerOf,
+  takers,
   withSource,
 } from "./rows-from-model";
 
@@ -49,4 +52,19 @@ test("offers what the entities of the domains have, without numbers", () => {
   expect(offered(hass, [], (one) => one.state)).toEqual(["off", "on"]);
   expect(offered(hass, ["light"], (one) => one.attributes.modes)).toEqual(["x", "y"]);
   expect(attributesOf(hass, ["light"])).toEqual(["brightness", "effect", "modes"]);
+});
+
+test("a tangram's parameter takes the entity found, one at a time", () => {
+  const names = takers({
+    lock: { type: "entity" },
+    name: { type: "string" },
+    light: { type: "entity", required: true },
+  });
+  expect(names).toEqual(["light", "lock"]);
+  const card = { type: "tangram", tangram: "lamp", params: { name: "Lamp" } };
+  const light = givenTo(card, "light");
+  expect(light.params).toEqual({ light: { $item: "entity" }, name: "Lamp" });
+  expect(takerOf(light.params)).toBe("light");
+  expect(givenTo(light, "lock").params).toEqual({ lock: { $item: "entity" }, name: "Lamp" });
+  expect(givenTo(light, undefined)).toEqual(card);
 });

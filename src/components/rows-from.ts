@@ -1,6 +1,6 @@
-import { entitiesThatFit } from "../ha/entity-filter";
 import type { Hass } from "../ha/types";
 import type { RowConfig, RowsFrom } from "../schema/components";
+import { NOTHING, forEntity, found } from "./made";
 
 const isMapping = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -42,9 +42,12 @@ function withItem(value: unknown, prefix: string): unknown {
  */
 export function rowsFrom(hass: Hass, from: RowsFrom): RowConfig[] {
   if (from.filter) {
-    return entitiesThatFit(hass, from.filter, from.sort)
-      .slice(0, from.max)
-      .map(({ entity_id }) => ({ ...from.row, type: "row", entity: entity_id }));
+    const { filter, sort, max, row = { type: "row" } } = from;
+    return found(hass, { filter, sort, max }).map((entity) => ({
+      ...forEntity(row, entity),
+      type: "row",
+      entity,
+    }));
   }
   if (from.entity === undefined || from.attribute === undefined) return [];
   const items: unknown = hass.states[from.entity]?.attributes[from.attribute];
@@ -64,9 +67,6 @@ export function rowsFrom(hass: Hass, from: RowsFrom): RowConfig[] {
     } as RowConfig;
   });
 }
-
-/** What a list without rows says when it is not told what to say. */
-const NOTHING = "Nothing to show";
 
 /**
  * The row in place of a list's made rows while there are none: the one given, or a text in italics.

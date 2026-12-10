@@ -1,4 +1,5 @@
-# A fan: tap to switch, swipe for the speed, buttons to oscillate and reverse, a menu of presets.
+# A fan: tap to switch, swipe for the speed, buttons to oscillate and reverse, a menu of presets. On a
+# narrow card, such as half a section, the buttons are under the name.
 tangram: std_fan
 level: card
 params:
@@ -19,6 +20,9 @@ render:
       entity: { $param: fan }
       icon: mdi:tune-variant
       menu: { list: preset_modes, show_arrow: false }
+  when:
+    - if: { condition: width, below: 300 }
+      set: { sub_position: bottom, commands: { position: bottom } }
 variants:
   Running:
     params: { fan: fan.demo_fan, name: Ceiling fan }

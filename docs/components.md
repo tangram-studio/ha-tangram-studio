@@ -357,8 +357,7 @@ parts:
 
 ### Rows made while drawn
 
-`rows_from` with a `filter` has a row for each entity that fits it now; rows come and go as states
-change. `$each` repeats when the tangram is read, so it cannot do this.
+`rows_from` with a `filter` has a row for each [entity that fits](filters.md) now:
 
 <!-- live: { light.table: { state: "on", attributes: { friendly_name: Table }, last_changed: 5m }, light.ceiling: { state: "on", attributes: { friendly_name: Ceiling }, last_changed: 2h } } -->
 
@@ -367,25 +366,13 @@ type: custom:tangram-list
 rows_from:
   filter: { domain: light, state: "on" }
   sort: last_changed
-  max: 10
   row: { subtitle: { last_changed: true }, tap_action: { action: toggle } }
   empty: All lights are off
 ```
 
-| Option | What it does |
-|---|---|
-| `filter` | What an entity has to fit, all of it: `domain`, `device_class`, `area`, `floor`, `label` (their ids, such as `living_room`) and `state`, each one value or a list; `above` and `below` for a state that is a number; `attributes`, each with its values or a range: `{ hvac_action: heating, current_temperature: { below: 18 } }`. `exclude` leaves out entities. One without an area is in its device's; hidden ones never fit |
-| `sort` | `name` (the default), `state` (numbers from the lowest, then text) or `last_changed` (the latest first) |
-| `max` | At most this many rows |
-| `row` | Every row's other options. Its templates read the row's entity as `entity` |
-| `empty` | What stands there while there are no such rows: a text, in italics, or a [row](#row)'s options, such as `{ icon: mdi:check, title: { text: All off } }`. Left out, "Nothing to show", unless the list has `rows` of its own |
-
-To hide the card instead, give it a `visibility` that asks the same, such as
-`{ condition: template, value_template: "{{ states.light | selectattr('state', 'eq', 'on') | list | count > 0 }}" }`.
-
 With `entity` and `attribute` instead, it has a row for each item of that list. A text item is the
 row's title; for items that are mappings, `title` and `subtitle` name the fields shown. `max`,
-`row` and `empty` work as above; a template in `row` reads its item as `item` and its place, from 0,
+`row` and `empty` work as with a filter; a template in `row` reads its item as `item` and its place, from 0,
 as `index`:
 
 ```yaml
@@ -432,6 +419,7 @@ A card holding a row of badges. Level: card.
 | Option | What it does |
 |---|---|
 | `badges` | The [badges](#badge) (`type: badge` can be left out) and [spacers](#spacer) |
+| `badges_from` | More badges after them, one for each [entity that fits a filter](filters.md). `badges` can then be left out |
 | `alignment` | How `badges` share the row: `start`, `center`, `end`, `justify` |
 
 <!-- live: { person.someone: { state: home, attributes: { friendly_name: Alex } }, sensor.outside_temperature: { state: "3.5", attributes: { friendly_name: Outside, unit_of_measurement: °C, device_class: temperature } }, binary_sensor.frost: { state: "on", attributes: { friendly_name: Frost, device_class: cold } } } -->
@@ -591,6 +579,7 @@ cards:
 | Option | What it does |
 |---|---|
 | `cards` | What a section takes, headings and other groups among them, except pop-ups and nav bars, by this library's names (`type: button`, `type: tangram`) |
+| `cards_from` | More cards after them, one for each [entity that fits a filter](filters.md). `cards` can then be left out |
 | `style` | As every part's; `heading_size`, `heading_weight` and `heading_padding` style its headings |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card |
 

@@ -4,6 +4,7 @@
 import type { Hass, HassEntity } from "../ha/types";
 import { forServer } from "../ha/conditions";
 import { isServer } from "../schema/conditions";
+import { isMark } from "../schema/found";
 import { alarmModeOf } from "../schema/alarm";
 
 /** What differs from the real entity. `missing` means the entity is not there at all. */
@@ -278,8 +279,10 @@ export function entitiesIn(config: unknown): string[] {
     if (Array.isArray(value)) value.forEach(walk);
     else if (value && typeof value === "object") {
       for (const [key, inner] of Object.entries(value)) {
-        if ((key === "entity" || key === "entity_id") && isEntityId(inner)) found.add(inner);
-        else if (key === "entity_id" && Array.isArray(inner))
+        if ((key === "entity" || key === "entity_id") && isEntityId(inner)) {
+          // Stands for whichever entity fits a filter.
+          if (!isMark(inner)) found.add(inner);
+        } else if (key === "entity_id" && Array.isArray(inner))
           inner.filter(isEntityId).forEach((id) => found.add(id));
         else walk(inner);
       }

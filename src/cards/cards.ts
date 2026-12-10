@@ -352,7 +352,8 @@ class TangramBadgesCard extends TangramCardBase {
   }
 
   override setConfig(config: CardConfig): void {
-    if (!Array.isArray(config.badges)) throw new Error("Set badges to a list");
+    if (!Array.isArray(config.badges) && !(config.badges === undefined && config.badges_from))
+      throw new Error("Set badges to a list, or badges_from");
     super.setConfig(config);
   }
 
@@ -432,7 +433,8 @@ class TangramGroupCard extends TangramCardBase {
   }
 
   override setConfig(config: CardConfig): void {
-    if (!Array.isArray(config.cards)) throw new Error("Set cards to a list");
+    if (!Array.isArray(config.cards) && !(config.cards === undefined && config.cards_from))
+      throw new Error("Set cards to a list, or cards_from");
     super.setConfig(config);
   }
 

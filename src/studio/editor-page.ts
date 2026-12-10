@@ -44,6 +44,7 @@ import type { Links } from "../editor/form-element";
 import { MENU_ENTRIES } from "../editor/menu-editor";
 import type { Hass } from "../ha/types";
 import { isNode, isTemplate, type Node } from "../schema/check";
+import { isMaker } from "../schema/found";
 import { COMPONENT_LEVEL, SECTION_CARDS, issues, type ComponentType } from "../schema/components";
 import {
   PARAM_TYPE_NAMES,
@@ -2644,9 +2645,10 @@ ${lines.map((line) =>
         ${kind ? this.link(at, kind, bound) : nothing}
       </div>`;
     }
-    if (!block && field.name === "rows_from" && bound === undefined) {
+    if (!block && isMaker(field.name) && bound === undefined) {
       return html`<tgs-rows-from-editor
         .hass=${this.hass}
+        .maker=${field.name}
         .value=${raw}
         .links=${this.links}
         .path=${at}

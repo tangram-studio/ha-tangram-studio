@@ -402,6 +402,10 @@ export class TangramButton extends Part<ButtonConfig> {
       .vertical .bottom {
         justify-content: center;
       }
+      /* With every sub-button in it hidden, the row takes no place either. */
+      .bottom:not(:has(> :not([hidden]))) {
+        display: none;
+      }
       .bottom > .wide {
         flex: 1 1 110px;
       }

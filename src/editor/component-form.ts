@@ -308,7 +308,10 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       return [
         {
           title: "Content",
-          fields: [{ name: "alignment", selector: choice(["start", "center", "end", "justify"]) }],
+          fields: [
+            { name: "alignment", selector: choice(["start", "center", "end", "justify"]) },
+            yaml("badges_from"),
+          ],
         },
         conditions(),
       ];
@@ -388,7 +391,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         conditions(),
       ];
     case "group":
-      return [conditions()];
+      return [{ title: "Content", fields: [yaml("cards_from")] }, conditions()];
     case "nav_bar":
       return [
         {

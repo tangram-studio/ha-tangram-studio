@@ -1,14 +1,16 @@
 import { isNode, isTemplate } from "../schema/check";
 import type { EntityFilter } from "../schema/components";
+import { isMaker } from "../schema/found";
 import { fits } from "./entity-filter";
 import type { Hass } from "./types";
 
 // Home Assistant hands every card a new `hass` whenever any entity in the house changes. A part
 // redraws only when something it reads changed: the states of the entities its configuration names
 // (its parts' too, since they get `hass` through it), or what every part reads, such as the
-// language, the theme or the user. A list of the entities that fit a filter also redraws when one
-// that fits changes, or starts or stops fitting. What cannot be known in advance, such as an entity picked by a
-// template or a card of Home Assistant's own, makes it redraw on every change, as before.
+// language, the theme or the user. What makes parts of the entities that fit a filter also redraws
+// when one that fits changes, or starts or stops fitting. What cannot be known in advance, such as
+// an entity picked by a template or a card of Home Assistant's own, makes it redraw on every change,
+// as before.
 
 /** Anything shaped like an entity id. A few more (service names) cost nothing. */
 const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
@@ -55,7 +57,7 @@ export function watchedBy(config: unknown): Watched {
 
 const filters = new WeakMap<object, EntityFilter[]>();
 
-/** The filters of the lists in a configuration (`rows_from`), in its parts' too. */
+/** The filters that parts are made from in a configuration, in its parts' too. */
 export function filtersIn(config: unknown): EntityFilter[] {
   if (!isNode(config)) return [];
   const known = filters.get(config);
@@ -65,7 +67,8 @@ export function filtersIn(config: unknown): EntityFilter[] {
     if (Array.isArray(value)) value.forEach(visit);
     else if (isNode(value))
       for (const [key, child] of Object.entries(value)) {
-        if (key === "rows_from" && isNode(child) && isNode(child.filter)) found.push(child.filter);
+        if (isMaker(key) && isNode(child) && isNode(child.filter))
+          found.push(child.filter as EntityFilter);
         visit(child);
       }
   };

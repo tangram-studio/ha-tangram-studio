@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { THEME_VARIABLES, styleKey, variableKind, type VariableKind } from "../tangram/themes";
+import { isMark } from "./found";
 import { conditionSchema, conditionsSchema, stateText, type Condition } from "./conditions";
 import { ALL_CONTROLS, controlsOf } from "./controls";
 import { MENU_LISTS, menusOf } from "./menus";
@@ -543,6 +544,18 @@ export const entityFilterSchema = z
     { message: "needs something to fit, such as a domain, an area or a state" },
   );
 
+export const SORTS = ["name", "state", "last_changed"] as const;
+export type Sort = (typeof SORTS)[number];
+/** The filter's entities by name (the default), by state, or the last changed first. */
+const sort = z.enum(SORTS).optional();
+
+/** What makes badges and cards of the entities that fit. */
+const madeOf = {
+  filter: entityFilterSchema,
+  sort,
+  max: z.number().int().positive().optional(),
+};
+
 /**
  * Rows made while it is drawn: one per item of a list held in an entity's attribute, or one per
  * entity that fits a filter.
@@ -555,8 +568,7 @@ export const rowsFromSchema = z
     title: z.string().optional(),
     subtitle: z.string().optional(),
     filter: entityFilterSchema.optional(),
-    /** The filter's entities by name (the default), by state, or the last changed first. */
-    sort: z.enum(["name", "state", "last_changed"]).optional(),
+    sort,
     /** At most this many, from the first. */
     max: z.number().int().positive().optional(),
     /** Every row's other options, such as its icon. */
@@ -575,7 +587,7 @@ export const rowsFromSchema = z
     }
     for (const key of ["entity", "attribute", "title", "subtitle"] as const)
       if (from[key] !== undefined) problem([key], "does not go with a filter");
-    if (from.row?.entity !== undefined)
+    if (from.row?.entity !== undefined && !isMark(from.row.entity))
       problem(["row", "entity"], "does not go with a filter: each row has the entity it found");
   });
 
@@ -619,6 +631,15 @@ const nestedBadge = badgeObject
   .extend({ type: z.literal("badge").default("badge") })
   .superRefine(checkSliderHost);
 
+/** Badges made while it is drawn: one per entity that fits a filter. */
+export const badgesFromSchema = z.strictObject({
+  ...madeOf,
+  /** Every badge's options. */
+  badge: nestedBadge.optional(),
+  /** Shown while there are none: a text, or a badge of its own. */
+  empty: z.union([z.string().min(1), nestedBadge]).optional(),
+});
+
 /** Small badges in a row on a card of their own, like Mushroom's chips. */
 export const badgesSchema = z.strictObject({
   type: z.literal("badges"),
@@ -626,7 +647,8 @@ export const badgesSchema = z.strictObject({
   /** How `badges` share the row. */
   alignment: z.enum(["start", "center", "end", "justify"]).optional(),
   /** Badges, and spacers that push the badges after them to the far end. */
-  badges: z.array(z.union([spacerSchema, nestedBadge])),
+  badges: z.array(z.union([spacerSchema, nestedBadge])).default([]),
+  badges_from: badgesFromSchema.optional(),
 });
 
 /**
@@ -730,27 +752,45 @@ export type GroupCardConfig =
   | HaCardConfig
   | GroupConfig
   | StackConfig;
+/** Cards made while it is drawn: one per entity that fits a filter. */
+export interface CardsFrom {
+  filter: z.infer<typeof entityFilterSchema>;
+  sort?: Sort | undefined;
+  max?: number | undefined;
+  /** What each card is; a button unless given. */
+  card?: GroupCardConfig | undefined;
+  /** Shown while there are none: a text, or a card of its own. */
+  empty?: string | GroupCardConfig | undefined;
+}
 export interface GroupConfig extends z.infer<typeof groupBase> {
   cards: GroupCardConfig[];
+  cards_from?: CardsFrom | undefined;
 }
+
+const groupCard: z.ZodType<GroupCardConfig> = z.lazy(
+  () =>
+    z.discriminatedUnion("type", [
+      buttonSchema,
+      sliderSchema,
+      listSchema,
+      badgesSchema,
+      headingSchema,
+      haCardSchema,
+      pictureSchema,
+      groupSchema,
+      stackSchema,
+    ]) as z.ZodType<GroupCardConfig>,
+);
+const cardsFromSchema = z.strictObject({
+  ...madeOf,
+  card: groupCard.optional(),
+  empty: z.union([z.string().min(1), groupCard]).optional(),
+});
 
 /** Cards under a title, on twelve columns of their own, as one card: a room. */
 export const groupSchema = groupBase.extend({
-  get cards(): z.ZodArray<z.ZodType<GroupCardConfig>> {
-    return z.array(
-      z.discriminatedUnion("type", [
-        buttonSchema,
-        sliderSchema,
-        listSchema,
-        badgesSchema,
-        headingSchema,
-        haCardSchema,
-        pictureSchema,
-        groupSchema,
-        stackSchema,
-      ]) as z.ZodType<GroupCardConfig>,
-    );
-  },
+  cards: z.array(groupCard).default([]),
+  cards_from: cardsFromSchema.optional(),
 });
 
 /**

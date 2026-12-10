@@ -24,6 +24,7 @@ import {
 } from "./forms";
 import "./list-param-editor";
 import "./part-editor";
+import { givenTo, takerOf, takers } from "./rows-from-model";
 import { MENU_ENTRIES } from "./menu-editor";
 
 const isMenuEntry = (name: string): boolean => (MENU_ENTRIES as readonly string[]).includes(name);
@@ -38,10 +39,13 @@ class TangramCardEditor extends LitElement {
   static override properties = {
     hass: { attribute: false },
     config: { state: true },
+    finds: { attribute: false },
     snapshot: { state: true },
   };
   declare hass: Hass;
   declare config: Config | undefined;
+  /** It is made once per entity that fits a filter: one of its parameters takes that entity. */
+  declare finds: boolean | undefined;
   declare snapshot: Snapshot | undefined;
   private unsubscribe: (() => void) | undefined;
 
@@ -134,7 +138,13 @@ class TangramCardEditor extends LitElement {
           const rest = { ...config };
           delete rest.params;
           delete rest.slots;
-          this.save({ ...rest, ...event.detail.value });
+          const next = { ...rest, ...event.detail.value };
+          const chosen = definitionSchema.safeParse(
+            snapshot.tangrams[String(next.tangram)]?.definition,
+          );
+          this.save(
+            this.finds && chosen.success ? givenTo(next, takers(chosen.data.params)[0]) : next,
+          );
         }}
       ></ha-form>
       ${
@@ -178,11 +188,29 @@ class TangramCardEditor extends LitElement {
     </details>`;
   }
 
+  /** Which parameter takes the entity found. */
+  private taker(config: Config, taker: string | undefined, options: string[]) {
+    if (!options.length) return html`<p>This tangram has no parameter for the entity found.</p>`;
+    const choices = options.map((value) => ({ value, label: labelFor(value) }));
+    return html`<ha-form
+      .hass=${this.hass}
+      .data=${{ taker }}
+      .schema=${[{ name: "taker", selector: { select: { mode: "dropdown", options: choices } } }]}
+      .computeLabel=${() => "Parameter that takes the entity found"}
+      @value-changed=${(event: Change) => {
+        event.stopPropagation();
+        const next = event.detail.value.taker as string | undefined;
+        if (next !== taker) this.save(givenTo(config, next || undefined));
+      }}
+    ></ha-form>`;
+  }
+
   private options(config: Config, definition: Definition) {
     const params = (config.params ?? {}) as Config;
     const slots = (config.slots ?? {}) as Config;
     const shown = withDefaults(definition.params, params);
-    const fields = paramsForm(definition);
+    const taker = this.finds ? takerOf(params) : undefined;
+    const fields = paramsForm(definition).filter(({ name }) => name !== taker);
     const typeOf = (name: string) => definition.params?.[name]?.type;
     const conditional = fields.filter(({ name }) => typeOf(name) === "conditions");
     const lists = fields.filter(({ name }) => typeOf(name) === "list");
@@ -201,7 +229,7 @@ class TangramCardEditor extends LitElement {
       if (value === undefined) delete next[name];
       this.save({ ...config, params: next });
     };
-    return html`<ha-form
+    return html`${this.finds ? this.taker(config, taker, takers(definition.params)) : nothing}<ha-form
         .hass=${this.hass}
         .data=${templateTexts(form, shown)}
         .schema=${withTemplates(form, shown)}

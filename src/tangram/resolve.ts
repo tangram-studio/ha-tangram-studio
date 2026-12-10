@@ -14,6 +14,7 @@ import {
   type Level,
 } from "../schema/components";
 import { conditionsSchema } from "../schema/conditions";
+import { MAKERS, isMaker, mark, takesEntity } from "../schema/found";
 import { isMap } from "../ha/maps";
 import { checkComponent, isTemplate, normalize } from "../schema/check";
 import {
@@ -68,6 +69,8 @@ interface Scope {
   stack: string[];
   /** The items of the `$each` loops this part is inside, by the name each gives them. */
   items?: Record<string, { value: unknown; index: number }>;
+  /** How many options that make parts of a filter's entities this is inside, its callers' too. */
+  made?: number;
 }
 
 const BLOCKS = {
@@ -332,7 +335,12 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
   if (own(value, "$if")) return given(value, scope, tangrams, at);
   if (own(value, "$item")) return itemOrDefault(value, scope, tangrams, at);
   const index = reference(value, "$index", `${scope.where}: ${at}`);
-  if (index !== undefined) return loop(index, scope, at).index + 1;
+  if (index !== undefined) {
+    const place = loop(index, scope, at).index + 1;
+    if (Number.isNaN(place))
+      throw new ResolveError([`${scope.where}: ${at}: what a filter finds has no $index`]);
+    return place;
+  }
   const slot = reference(value, "$slot", `${scope.where}: ${at}`);
   if (slot !== undefined) {
     const items = slotItems(slot, scope, at);
@@ -344,6 +352,11 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
 
   const result: Node = {};
   for (const [key, child] of Object.entries(value)) {
+    const maker = isMaker(key) ? MAKERS[key] : undefined;
+    if (maker && isNode(child) && own(child, "filter")) {
+      result[key] = makes(child, maker, scope, tangrams, at ? `${at}.${key}` : key);
+      continue;
+    }
     const expanded =
       (key === "template" || key === "value_template") && typeof child === "string"
         ? withParams(child, scope)
@@ -351,6 +364,35 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     if (expanded !== undefined) result[key] = expanded;
   }
   return result.type === "tangram" ? resolveNested(result, scope, tangrams, at) : result;
+}
+
+/**
+ * An option that makes a part of each entity that fits its filter. In what each is made from,
+ * `{ $item: entity }` is the entity, known only once the card is drawn: until then, a mark.
+ */
+function makes(
+  node: Node,
+  maker: { item: string; type?: string },
+  scope: Scope,
+  tangrams: Tangrams,
+  at: string,
+): Node {
+  const { [maker.item]: item, ...rest } = node;
+  const from = expand(rest, scope, tangrams, at) as Node;
+  if (item === undefined && maker.type === "row") return from;
+  const domain = isNode(from.filter) ? [from.filter.domain].flat()[0] : undefined;
+  const depth = scope.made ?? 0;
+  const value = mark(typeof domain === "string" ? domain : undefined, depth);
+  const inner: Scope = {
+    ...scope,
+    made: depth + 1,
+    items: { ...scope.items, entity: { value, index: NaN } },
+  };
+  const given = item ?? { type: maker.type ?? "button" };
+  const part = expand(given, inner, tangrams, `${at}.${maker.item}`);
+  const type = isNode(given) ? (given.type ?? maker.type) : undefined;
+  const bare = isNode(part) && takesEntity(type) && part.entity === undefined;
+  return { ...from, [maker.item]: bare ? { entity: value, ...part } : part };
 }
 
 /**
@@ -518,6 +560,7 @@ function applyTangram(
     slots: bindSlots(definition, slots, where),
     definition,
     stack: [...caller.stack, id],
+    ...(caller.made !== undefined && { made: caller.made }),
   };
   const config = validate(expand(definition.render, scope, tangrams, "render"), entry.file);
   if (rank(COMPONENT_LEVEL[config.type]) > rank(definition.level)) {

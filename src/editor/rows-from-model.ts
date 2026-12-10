@@ -1,7 +1,43 @@
 import { domainOf, type Hass, type HassEntity } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 
-// How the form of a list's `rows_from` reads and writes it.
+// How the form of `rows_from`, `badges_from` and `cards_from` reads and writes them.
+
+/** What the form calls the parts each makes, and the key of what each is made from. */
+export const WORDS = {
+  rows_from: { item: "row", one: "row", many: "rows", holder: "the list" },
+  badges_from: { item: "badge", one: "badge", many: "badges", holder: "it" },
+  cards_from: { item: "card", one: "card", many: "cards", holder: "the group" },
+} as const;
+export type Maker = keyof typeof WORDS;
+
+/** The entity found, where a tangram's parameter takes it. */
+const FOUND = { $item: "entity" };
+const isFound = (value: unknown): boolean => isNode(value) && value.$item === "entity";
+
+/** The parameter that takes the entity found. */
+export const takerOf = (params: unknown): string | undefined =>
+  isNode(params) ? Object.keys(params).find((name) => isFound(params[name])) : undefined;
+
+/** A tangram's card with the entity found given to this parameter and no other. */
+export function givenTo(card: Node, name: string | undefined): Node {
+  const params = Object.entries(isNode(card.params) ? card.params : {}).filter(
+    ([key, value]) => !isFound(value) && key !== name,
+  );
+  return put(card, "params", {
+    ...(name !== undefined && { [name]: FOUND }),
+    ...Object.fromEntries(params),
+  });
+}
+
+/** The parameters that could: those that take an entity, the required ones first. */
+export const takers = (
+  params: Record<string, { type: string; required?: boolean | undefined }> | undefined,
+): string[] =>
+  Object.entries(params ?? {})
+    .filter(([, { type }]) => type === "entity")
+    .sort(([, a], [, b]) => Number(b.required ?? false) - Number(a.required ?? false))
+    .map(([name]) => name);
 
 /** Where the rows come from, by the keys it has. */
 export const sourceOf = (from: unknown): "filter" | "attribute" | undefined =>
@@ -14,7 +50,7 @@ export const sourceOf = (from: unknown): "filter" | "attribute" | undefined =>
         : undefined;
 
 /** The keys both sources take. */
-const SHARED = ["max", "row", "empty"];
+const SHARED = ["max", "row", "badge", "card", "empty"];
 
 /** The other source, keeping what both take. */
 export function withSource(from: unknown, source: "filter" | "attribute" | undefined): unknown {

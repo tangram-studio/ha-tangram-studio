@@ -1,7 +1,9 @@
 import { css, html, nothing } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import type { BadgesConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./badge";
+import { badgesOf, keyOf } from "./made";
 
 const JUSTIFY = {
   start: "flex-start",
@@ -38,9 +40,9 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const { badges, alignment = "start" } = this.now;
+    const { alignment = "start" } = this.now;
     return html`<div class="row" style="justify-content: ${JUSTIFY[alignment]}">
-        ${badges.map((badge) =>
+        ${repeat(badgesOf(this.hass, this.now), keyOf, (badge) =>
           badge.type === "spacer"
             ? html`<span class="spacer"></span>`
             : html`<tgs-badge .hass=${this.hass} .config=${badge}></tgs-badge>`,

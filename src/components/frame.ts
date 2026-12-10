@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import type {
   ComponentConfig,
   GroupConfig,
@@ -7,6 +8,7 @@ import type {
 } from "../schema/components";
 import { availability } from "../ha/types";
 import { inner, Part, shared } from "./base";
+import { cardsOf, keyOf } from "./made";
 import "./nav-bar";
 import "./ha-card";
 import "./picture";
@@ -210,6 +212,15 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
     return frames.length === 0 || frames.some((frame) => !(frame as HTMLElement).hidden);
   }
 
+  private showed = true;
+  /** Cards that come and go can change whether any shows, without one of them hiding. */
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (this.showed === this.showsAny) return;
+    this.showed = this.showsAny;
+    this.dispatchEvent(new CustomEvent("tgs-cards-hidden"));
+  }
+
   private readonly cardHidden = (event: Event): void => {
     if ((event.target as HTMLElement).localName !== "tgs-frame") return;
     this.dispatchEvent(new CustomEvent("tgs-cards-hidden"));
@@ -224,17 +235,17 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
     const popups = cards.filter((card) => card.type === "popup");
     const navBars = cards.filter((card) => card.type === "nav_bar");
     return html`<div class="grid" @tgs-hidden=${this.cardHidden}>
-        ${cards
-          .filter((card) => !apart(card.type))
-          .map(
-            (card) =>
-              html`<tgs-frame
-                style="grid-column: span ${columnsOf(card)}"
-                .hass=${this.hass}
-                .config=${card}
-                .editing=${this.editing}
-              ></tgs-frame>`,
-          )}
+        ${repeat(
+          cards.filter((card) => !apart(card.type)),
+          keyOf,
+          (card) =>
+            html`<tgs-frame
+              style="grid-column: span ${columnsOf(card)}"
+              .hass=${this.hass}
+              .config=${card}
+              .editing=${this.editing}
+            ></tgs-frame>`,
+        )}
       </div>
       ${popups.map(
         (card) =>
@@ -298,7 +309,7 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
     return html`<div>
       <tgs-section
         .hass=${hass}
-        .config=${{ cards: now.cards }}
+        .config=${{ cards: cardsOf(hass, now) }}
         .editing=${this.editing}
         @tgs-cards-hidden=${this.cardsHidden}
       ></tgs-section>

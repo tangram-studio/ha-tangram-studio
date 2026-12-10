@@ -542,7 +542,7 @@ Decided by Ido, 2026-11-29, for the documentation site (S15): Astro Starlight (0
 screenshots from the screenshot check for now, a live playground later; built now and published with
 GitHub Pages once the repository is public (on GitHub's Free plan, which the organisation is on,
 Pages publishes only from public repositories). The site's pages are made from `components.md`,
-`tangrams.md`, `theming.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
+`tangrams.md`, `filters.md`, `theming.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
 
 Decided by Ido, 2026-11-29, for the site's examples (S18): each variant is drawn live and can be
 pressed; one that needs Home Assistant itself (templates, its cards or card features) keeps its

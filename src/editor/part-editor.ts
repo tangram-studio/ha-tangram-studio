@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { isNode, type Node } from "../schema/check";
+import { isMaker } from "../schema/found";
 import { COMPONENT_LEVEL } from "../schema/components";
 import { CHILDREN, nounOf, partLabel, typeOfPart, type Children } from "./parts-model";
 import { starter } from "../studio/draft";
@@ -203,11 +204,12 @@ export class PartEditor extends FormElement {
         }}
       ></tgs-features-editor>`;
     }
-    if (!block && field.name === "rows_from") {
+    if (!block && isMaker(field.name)) {
       return html`<tgs-rows-from-editor
         .hass=${this.hass}
+        .maker=${field.name}
         .value=${raw}
-        .path=${[...this.path, "rows_from"]}
+        .path=${[...this.path, field.name]}
         @value-changed=${(event: Change) => {
           event.stopPropagation();
           set(event.detail.value);

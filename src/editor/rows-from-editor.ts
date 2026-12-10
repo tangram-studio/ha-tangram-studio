@@ -3,12 +3,16 @@ import { entitiesThatFit } from "../ha/entity-filter";
 import { domainOf } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 import { rowsFromSchema } from "../schema/components";
-import { hasReference, type Path } from "../studio/draft";
+import { takesEntity } from "../schema/found";
+import { NOTHING } from "../components/made";
+import { hasReference, starter, type Path } from "../studio/draft";
 import { iconButton } from "../studio/ui";
 import { FormElement } from "./form-element";
 import { choice, labelFor, type Field } from "./forms";
 import "./part-editor";
+import { CHILDREN, nounOf } from "./parts-model";
 import {
+  WORDS,
   asked,
   attributesOf,
   fewest,
@@ -17,25 +21,36 @@ import {
   several,
   sourceOf,
   withSource,
+  type Maker,
 } from "./rows-from-model";
 
 type Change = CustomEvent<{ value: unknown }>;
 
 const NUMBER = { number: { mode: "box", step: "any" } };
+const CARDS = CHILDREN.group![0]!.accepts;
 const COUNT = { number: { mode: "box", min: 1 } };
 const anyOf = (options: { value: string; label: string }[]) => ({
   select: { multiple: true, custom_value: true, mode: "dropdown", options },
 });
 const plain = (values: string[]) => values.map((value) => ({ value, label: value }));
 
-/** A list's `rows_from`: the entities that fit a filter, or the items of an attribute. */
+/**
+ * A list's `rows_from`: the entities that fit a filter, or the items of an attribute. Badges' and
+ * groups' `badges_from` and `cards_from`: the entities that fit.
+ */
 class RowsFromEditor extends FormElement {
-  static override properties = { ...FormElement.properties, naming: { state: true } };
+  static override properties = {
+    ...FormElement.properties,
+    maker: { attribute: false },
+    naming: { state: true },
+  };
+  declare maker: Maker;
   /** The attribute about to be added to the filter. */
   declare naming: string;
 
   constructor() {
     super();
+    this.maker = "rows_from";
     this.naming = "";
   }
 
@@ -50,8 +65,9 @@ class RowsFromEditor extends FormElement {
     const choices = [
       [undefined, "None"],
       ["filter", "Entities that fit"],
-      ["attribute", "An attribute's list"],
+      ...(this.maker === "rows_from" ? ([["attribute", "An attribute's list"]] as const) : []),
     ] as const;
+    const title = `More ${WORDS[this.maker].many} from`;
     // What the form has no field for: a filter or an attribute's range given whole by a parameter.
     const odd =
       value !== undefined &&
@@ -61,8 +77,8 @@ class RowsFromEditor extends FormElement {
             "$param" in from.filter ||
             (from.filter.attributes !== undefined &&
               (!isNode(from.filter.attributes) || hasReference(from.filter.attributes))))));
-    return html`<div class="bar" role="group" aria-label="More rows from">
-        <span class="grow">More rows from</span>
+    return html`<div class="bar" role="group" aria-label=${title}>
+        <span class="grow">${title}</span>
         ${this.yamlSwitch()}
       </div>
       ${
@@ -263,24 +279,25 @@ class RowsFromEditor extends FormElement {
     const set = (next: Node) => this.emit(next);
     const { empty } = from;
     const own = isNode(empty) && !("$param" in empty);
-    const part = (name: "row" | "empty", inherits: boolean) =>
-      html`<tgs-part-editor
+    const words = WORDS[this.maker];
+    const part = (name: "row" | "badge" | "card" | "empty", inherits: boolean) => {
+      const change = (value: unknown) =>
+        // An empty part of its own is still one, until it is made a text again.
+        set(name === "empty" ? { ...from, empty: value ?? {} } : put(from, name, value));
+      if (this.maker === "cards_from") return this.card(from, name, inherits, change);
+      return html`<tgs-part-editor
         .hass=${this.hass}
-        .type=${"row"}
+        .type=${words.item}
         .value=${from[name]}
         .given=${inherits}
         .entity=${inherits ? this.sample(from) : undefined}
         .path=${[...this.path, name]}
         @value-changed=${(event: Change) => {
           event.stopPropagation();
-          // An empty row of its own is still a row, until it is made a text again.
-          set(
-            name === "empty"
-              ? { ...from, empty: event.detail.value ?? {} }
-              : put(from, name, event.detail.value),
-          );
+          change(event.detail.value);
         }}
       ></tgs-part-editor>`;
+    };
     return html`${this.field(
         from,
         [],
@@ -298,10 +315,13 @@ class RowsFromEditor extends FormElement {
             !own &&
             set({
               ...from,
-              empty: { title: { text: typeof empty === "string" ? empty : "Nothing to show" } },
+              empty: {
+                ...(this.maker === "cards_from" && { type: "button" }),
+                title: { text: typeof empty === "string" ? empty : NOTHING },
+              },
             })}
         >
-          A row
+          A ${words.one}
         </button>
       </div>
       ${
@@ -313,12 +333,64 @@ class RowsFromEditor extends FormElement {
               { name: "empty", title: "Text", selector: { text: {} } },
               { type: "string" },
               set,
-              'Left empty: "Nothing to show", unless the list has rows of its own',
+              `Left empty: "${NOTHING}", unless ${words.holder} has ${words.many} of its own`,
             )
       }
       <details>
-        <summary>Every row</summary>
-        ${part("row", source === "filter")}
+        <summary>Every ${words.one}</summary>
+        ${part(words.item, source === "filter")}
+      </details>`;
+  }
+
+  /** A card of any type a group takes, or a tangram's. */
+  private card(from: Node, name: string, inherits: boolean, change: (value: unknown) => void) {
+    const card = isNode(from[name]) ? from[name] : { type: "button" };
+    const types = [...CARDS, "tangram"];
+    const type = String(card.type);
+    if (!types.includes(type)) return this.yaml(card, change);
+    const pick = (next: string) => {
+      if (next === "tangram") return change({ type: next, tangram: "" });
+      // With the entity found, a button needs no made-up title.
+      const bare = inherits && (next === "button" || next === "slider");
+      change(bare ? { type: next } : starter(next));
+    };
+    return html`<select
+        class="wide"
+        aria-label="Card type"
+        .value=${type}
+        @change=${(event: Event) => pick((event.target as HTMLSelectElement).value)}
+      >
+        ${types.map(
+          (one) => html`<option value=${one} ?selected=${one === type}>${nounOf(one)}</option>`,
+        )}
+      </select>
+      ${
+        type === "tangram"
+          ? html`<tangram-card-editor
+              .hass=${this.hass}
+              .config=${card}
+              .finds=${inherits}
+              @config-changed=${(event: CustomEvent<{ config: unknown }>) => {
+                event.stopPropagation();
+                change(event.detail.config);
+              }}
+            ></tangram-card-editor>`
+          : html`<tgs-part-editor
+              .hass=${this.hass}
+              .type=${type}
+              .value=${card}
+              .given=${inherits && takesEntity(type)}
+              .entity=${inherits ? this.sample(from) : undefined}
+              .path=${[...this.path, name]}
+              @value-changed=${(event: Change) => {
+                event.stopPropagation();
+                change(event.detail.value);
+              }}
+            ></tgs-part-editor>`
+      }
+      <details>
+        <summary>YAML</summary>
+        ${this.yaml(card, change)}
       </details>`;
   }
 
