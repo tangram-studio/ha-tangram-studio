@@ -274,6 +274,7 @@ function checkSlider(
 }
 
 interface WithSlider {
+  area?: string | undefined;
   entity?: string | undefined;
   slider?: z.infer<typeof sliderOptionsSchema> | undefined;
   menu?: z.infer<typeof menuOptionsSchema> | undefined;
@@ -327,8 +328,12 @@ function checkCommands({ commands, entity }: WithSlider, ctx: Issues): void {
 function checkSliderHost(config: WithSlider, ctx: Issues): void {
   checkMenu(config, ctx);
   checkCommands(config, ctx);
-  if (config.features?.length && !config.entity) {
-    ctx.addIssue({ code: "custom", path: ["features"], message: "features need an entity" });
+  if (config.features?.length && !config.entity && !config.area) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["features"],
+      message: "features need an entity or an area",
+    });
   }
   const { slider, entity, stepper } = config;
   if (stepper && stepper.enabled !== false) {
@@ -438,6 +443,8 @@ const buttonObject = z.strictObject({
   ...placed,
   disabled: z.boolean().optional(),
   entity: entityId.optional(),
+  /** An area's id: its name and icon where none are given, and what the card features are about. */
+  area: z.string().min(1).optional(),
   name: z.string().optional(),
   icon: iconName.optional(),
   color: z.string().optional(),

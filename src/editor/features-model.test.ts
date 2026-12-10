@@ -17,6 +17,6 @@ describe("card features in Home Assistant's editor", () => {
     expect(notForHaFeatures({ $param: "features" }, "light.lamp")).toBe("not a list");
     expect(notForHaFeatures([{ $param: "one" }], "light.lamp")).toBe("a parameter gives a value");
     expect(notForHaFeatures([{ mode: "x" }], "light.lamp")).toBe("a feature has no type");
-    expect(notForHaFeatures([], undefined)).toBe("it needs the part's entity");
+    expect(notForHaFeatures([], undefined)).toBe("it needs the part's entity or area");
   });
 });

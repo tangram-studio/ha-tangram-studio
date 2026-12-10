@@ -146,11 +146,15 @@ export function mockedHass(
   return {
     ...hass,
     states,
-    callService: (domain, service, data) => {
-      const targets = targetsOf(data);
+    callService: (domain, service, data, target) => {
+      // Home Assistant's own parts may give the target apart from the data.
+      const targets = targetsOf(target ? { ...data, target } : data);
       const mocked = demo ? targets : targets.filter((id) => Object.hasOwn(mocks, id));
       if (mocked.length === 0) {
-        if (!demo) return hass.callService(domain, service, data);
+        if (!demo)
+          return target
+            ? hass.callService(domain, service, data, target)
+            : hass.callService(domain, service, data);
         record({ entity: "", text: `would run ${describe(domain, service, data ?? {})}` });
       }
       for (const entity of mocked) record(played(entity, states[entity], domain, service, data));

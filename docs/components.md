@@ -241,6 +241,7 @@ card.
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture` | Its entity, a name in place of the entity's, its icon and colour (`picture: true` shows the entity's picture) |
+| `area` | An area's id, such as `kitchen`: its name and icon where none are given, and Home Assistant's area controls among the `features` (`type: area-controls`), as `std_area` has them |
 | `state_color`, `light_color` | `false`: without a `color`, the icon is `--state-icon-color`, not its state's colour; a light is not drawn in its own colour ([Colours](#colours)) |
 | `show_icon`, `icon_animation`, `icon_badge` | Hide the icon; `spin`, `pulse`, `blink` or `shake` it; a small mark on its corner (`{ icon, text, color }`) |
 | `title`, `subtitle` | [Text lines](#text-lines); `subtitle: false` leaves none |

@@ -34,6 +34,7 @@ the comma.
 | `type` | Takes | Also |
 |---|---|---|
 | `entity` | an entity id | `domain`: one or a list, for the picker and the check |
+| `area` | an area's id, such as `living_room` | |
 | `string` | text | |
 | `number` | a number | `min`, `max` |
 | `boolean` | `true` or `false` | |
@@ -47,7 +48,7 @@ the comma.
 | `style`, `slider`, `menu`, `stepper`, `commands` | that block of options; given ones are laid over the default one by one | `options`: which of the block's options the instance may set |
 | `list` | any number of items | `of`, `min`, `max`: see [Lists and loops](#lists-and-loops) |
 
-`entity`, `string`, `number`, `boolean`, `icon`, `color` and `enum` also take a [value that changes
+`entity`, `area`, `string`, `number`, `boolean`, `icon`, `color` and `enum` also take a [value that changes
 with the state](components.md#values-that-change-with-the-state) or a [template](components.md#templates), whose results are
 checked like the value itself.
 

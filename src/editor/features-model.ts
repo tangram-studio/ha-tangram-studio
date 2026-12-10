@@ -6,10 +6,7 @@ export const featureTag = (type: string): string =>
   type.startsWith("custom:") ? type.slice("custom:".length) : `hui-${type}-card-feature`;
 
 /** Why Home Assistant's editor cannot show these features, or undefined when it can. */
-export function notForHaFeatures(
-  features: unknown,
-  entity: string | undefined,
-): string | undefined {
+export function notForHaFeatures(features: unknown, about: string | undefined): string | undefined {
   if (features !== undefined && !Array.isArray(features)) return "not a list";
   if (hasReference(features)) return "a parameter gives a value";
   if (
@@ -17,6 +14,6 @@ export function notForHaFeatures(
     features.some((one) => !isNode(one) || typeof one.type !== "string")
   )
     return "a feature has no type";
-  if (!entity) return "it needs the part's entity";
+  if (!about) return "it needs the part's entity or area";
   return undefined;
 }

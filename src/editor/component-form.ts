@@ -487,6 +487,7 @@ export function paramFor(field: Field, value?: unknown): Node | undefined {
   if (name === "visibility") return { type: "conditions" };
   if (COLORS.has(name) || "ui_color" in selector) return { type: "color" };
   if ("ui_action" in selector) return { type: "action" };
+  if ("area" in selector) return { type: "area" };
   if ("icon" in selector) return { type: "icon" };
   if ("boolean" in selector) return { type: "boolean" };
   if ("text" in selector) return { type: "string" };

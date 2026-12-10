@@ -23,6 +23,7 @@ const SAMPLE: Record<string, unknown> = {
   conditions: [{ condition: "state", entity: "light.a", state: "on" }],
   action: { action: "none" },
   entity: "light.a",
+  area: "kitchen",
 };
 
 describe.each(Object.keys(COMPONENT_LEVEL))("%s", (type) => {

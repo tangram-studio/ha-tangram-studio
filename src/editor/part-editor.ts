@@ -198,6 +198,7 @@ export class PartEditor extends FormElement {
         .hass=${this.hass}
         .value=${raw}
         .entity=${this.own}
+        .area=${typeof node.area === "string" && node.area ? node.area : undefined}
         @value-changed=${(event: Change) => {
           event.stopPropagation();
           set(event.detail.value);

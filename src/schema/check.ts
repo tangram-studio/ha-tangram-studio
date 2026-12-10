@@ -107,7 +107,9 @@ function madeParts(config: Node) {
 }
 
 function strip(value: unknown, key?: string): unknown {
-  if (isTemplate(value)) return key === "entity" ? TEMPLATED_ENTITY : undefined;
+  // What other options need is there, whatever the template gives.
+  if (isTemplate(value))
+    return key === "entity" ? TEMPLATED_ENTITY : key === "area" ? "templated" : undefined;
   if (isMap(value)) return undefined;
   if (Array.isArray(value)) return value.map((item) => strip(item));
   if (!isNode(value)) return value;

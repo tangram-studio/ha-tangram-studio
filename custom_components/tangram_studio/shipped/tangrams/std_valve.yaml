@@ -10,6 +10,9 @@ render:
   name: { $param: name }
   slider: { step: 5, show_value: always }
   commands: {}
+  when:
+    - if: { condition: width, below: 300 }
+      set: { commands: { position: bottom } }
   icon_tap_action: { action: more-info }
 variants:
   Open:

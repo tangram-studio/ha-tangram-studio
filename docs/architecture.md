@@ -153,7 +153,7 @@ render:
   (`type: tangram`, `tangram: <id>`); the resolver rejects higher levels and cycles, and passes
   only parameters given explicitly.
 - **Parameter types, first set:** `string`, `number` (min/max/step), `boolean`, `entity` (with
-  optional domain filter), `icon`, `color`, `action` (HA action config), `template` (Jinja),
+  optional domain filter), `area`, `icon`, `color`, `action` (HA action config), `template` (Jinja),
   `enum`, `line` (text line), `conditions`, and the blocks `style`, `slider`, `menu` and `stepper`
   (4.3), and `list` (items of one type or of a few fields, `min`, `max`), repeated in the render
   with `$each`, `$item` and `$index` in the same single pass (decided 2026-11-28); `object` is not

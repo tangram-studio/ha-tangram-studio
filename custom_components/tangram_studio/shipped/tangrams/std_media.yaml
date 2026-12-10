@@ -17,6 +17,8 @@ render:
   when:
     - if: { condition: state, entity: { $param: player }, state_not: [playing, paused] }
       set: { subtitle: state }
+    - if: { condition: width, below: 300 }
+      set: { commands: { position: bottom } }
   picture: true
   artwork: { $param: artwork }
   slider:

@@ -9,6 +9,9 @@ render:
   entity: { $param: lock }
   name: { $param: name }
   commands: {}
+  when:
+    - if: { condition: width, below: 300 }
+      set: { commands: { position: bottom } }
   tap_action: { action: more-info }
 variants:
   Locked:

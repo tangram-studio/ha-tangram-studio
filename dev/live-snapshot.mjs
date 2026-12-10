@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { fileOf, needsHomeAssistant, serialize } from "./frozen.mjs";
+import { fillKitchen } from "./kitchen.mjs";
 import { login } from "./login.mjs";
 
 const DEV = dirname(fileURLToPath(import.meta.url));
@@ -104,6 +105,7 @@ try {
   await context.addInitScript((t) => (localStorage.hassTokens = JSON.stringify(t)), tokens);
   const page = await context.newPage();
   await page.goto(`${BASE}/profile`);
+  await fillKitchen(page);
   await page.waitForFunction(() => document.querySelector("home-assistant")?.hass?.states, null, {
     timeout: 30000,
   });

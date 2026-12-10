@@ -2404,9 +2404,10 @@ ${lines.map((line) =>
       ${shown.map((group, index) => this.group(path, node, group, index === 0))}`;
   }
 
-  private entityOf(node: Node): string | undefined {
-    const entity = this.sample(d.paramOf(node.entity)) ?? node.entity;
-    return typeof entity === "string" ? entity : undefined;
+  /** Its entity, or its area: its own, or the sample of the parameter that gives it. */
+  private entityOf(node: Node, key: "entity" | "area" = "entity"): string | undefined {
+    const value = this.sample(d.paramOf(node[key])) ?? node[key];
+    return typeof value === "string" && value ? value : undefined;
   }
 
   private moveBy(path: Path, by: number): void {
@@ -2637,6 +2638,7 @@ ${lines.map((line) =>
           .hass=${this.hass}
           .value=${raw}
           .entity=${this.entityOf(node)}
+          .area=${this.entityOf(node, "area")}
           @value-changed=${(event: Change) => {
             event.stopPropagation();
             set(event.detail.value);

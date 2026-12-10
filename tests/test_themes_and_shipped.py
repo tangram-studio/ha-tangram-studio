@@ -35,7 +35,7 @@ async def test_shipped_tangrams_and_themes_load(hass: HomeAssistant, client) -> 
     """Every std_ tangram and the three themes, read-only, with no errors."""
     snapshot = _snapshot(hass)
     names = sorted(path.stem for path in (SHIPPED_FOLDER / "tangrams").glob("*.yaml"))
-    assert len(names) == 24
+    assert len(names) == 25
     assert all(name.startswith("std_") for name in names)
     assert sorted(snapshot["tangrams"]) == names
     assert {e["origin"] for e in snapshot["tangrams"].values()} == {"shipped"}

@@ -32,12 +32,20 @@ export interface Hass {
   connection: HassConnection;
   entities?: Record<string, HassRegistryEntry | undefined>;
   devices?: Record<string, { area_id?: string | null; labels?: string[] } | undefined>;
-  areas?: Record<string, { floor_id?: string | null } | undefined>;
+  areas?: Record<
+    string,
+    { name?: string; icon?: string | null; floor_id?: string | null } | undefined
+  >;
   /** `time_zone` is "server" or "local": whose clock times are read on. */
   locale?: { language: string; time_format?: string; time_zone?: string };
   config?: { unit_system?: { temperature?: string }; time_zone?: string };
   user?: { id: string; is_admin?: boolean };
-  callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
+  callService(
+    domain: string,
+    service: string,
+    data?: Record<string, unknown>,
+    target?: Record<string, unknown>,
+  ): Promise<unknown>;
   formatEntityState(entity: HassEntity, state?: string): string;
   formatEntityAttributeValue(entity: HassEntity, attribute: string, value?: unknown): string;
   /** Home Assistant's own words; an empty string for a key it does not have. */

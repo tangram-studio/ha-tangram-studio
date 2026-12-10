@@ -11,7 +11,7 @@ import type { FeatureConfig } from "./features-model";
 
 interface FeaturesElement extends HTMLElement {
   hass?: Hass;
-  context?: { entity_id?: string };
+  context?: { entity_id?: string; area_id?: string };
   features?: FeatureConfig[];
   color?: string;
   position?: "bottom" | "inline";
@@ -24,6 +24,7 @@ export class TangramFeatures extends LitElement {
   static override properties = {
     hass: { attribute: false },
     entity: {},
+    area: {},
     features: { attribute: false },
     position: {},
     columns: { type: Number },
@@ -33,7 +34,9 @@ export class TangramFeatures extends LitElement {
     failed: { state: true },
   };
   declare hass: Hass;
-  declare entity: string;
+  declare entity: string | undefined;
+  /** For features about an area, such as Home Assistant's area controls. */
+  declare area: string | undefined;
   declare features: FeatureConfig[];
   declare position: "bottom" | "inline";
   declare columns: number;
@@ -61,21 +64,24 @@ export class TangramFeatures extends LitElement {
   `;
 
   protected override willUpdate(): void {
-    if (!this.ready && this.entity) {
+    if (!this.ready && (this.entity || this.area)) {
       this.ready = customElements.get(TAG) !== undefined;
       if (!this.ready && !this.failed)
-        void loadFeatures(this.entity).then((ok) => {
+        void loadFeatures(this.entity ?? "sun.sun").then((ok) => {
           this.ready = ok;
           this.failed = !ok;
         });
     }
     if (!this.ready) return;
     // Made again when the features change: Home Assistant's own keeps a feature once made.
-    const wanted = JSON.stringify([this.entity, this.features]);
+    const wanted = JSON.stringify([this.entity, this.area, this.features]);
     if (wanted !== this.made || !this.element) {
       this.made = wanted;
       this.element = document.createElement(TAG) as FeaturesElement;
-      this.element.context = { entity_id: this.entity };
+      this.element.context = {
+        ...(this.entity && { entity_id: this.entity }),
+        ...(this.area && { area_id: this.area }),
+      };
     }
     const el = this.element;
     el.hass = this.hass;

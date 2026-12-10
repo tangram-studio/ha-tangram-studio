@@ -11,6 +11,7 @@ import fs from "node:fs";
 import zlib from "node:zlib";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
+import { fillKitchen } from "./kitchen.mjs";
 import { login } from "./login.mjs";
 
 const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
@@ -570,6 +571,12 @@ const CHECKS = (dark) => [
     same,
   ],
   ["stack with nothing shown: takes no place", 0, (m) => m.stacks.empty, same],
+  [
+    "card features under a button: as high as a tile card's, and as many area controls as an area card's",
+    true,
+    (m) => m.features,
+    (a) => a.theirs.every((value) => value > 0) && same(a.ours, a.theirs),
+  ],
   ["italic: title_style and a text item", ["italic", "italic"], (m) => m.markdown.italic, same],
 ];
 
@@ -745,6 +752,62 @@ async function panelMotion(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const still = (await open()).length;
   return [moving, still];
+}
+
+/**
+ * Home Assistant's card features under a button, against its tile card: the height of a brightness
+ * bar; and its area controls on a button with an `area`, against its area card: how many, how high.
+ */
+async function againstFeatures(context) {
+  const page = await context.newPage();
+  await page.goto(`${BASE}/tangram-dev/home-replica`);
+  await page.waitForFunction(
+    () => customElements.get("tangram-button") && window.loadCardHelpers,
+    null,
+    { timeout: 30000 },
+  );
+  await fillKitchen(page);
+  await page.waitForTimeout(1000);
+  const measured = await page.evaluate(async () => {
+    const app = document.querySelector("home-assistant");
+    const helpers = await window.loadCardHelpers();
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;z-index:9999;width:400px";
+    app.shadowRoot.append(box);
+    const entity = "light.kitchen_lights";
+    const bar = [{ type: "light-brightness" }];
+    const controls = [{ type: "area-controls" }];
+    const ours = (config) => {
+      const card = document.createElement("tangram-button");
+      card.setConfig({ type: "custom:tangram-button", ...config });
+      return card;
+    };
+    const cards = [
+      helpers.createCardElement({ type: "tile", entity, features: bar }),
+      helpers.createCardElement({ type: "area", area: "kitchen", features: controls }),
+      ours({ entity, features: bar }),
+      ours({ area: "kitchen", features: controls }),
+    ];
+    for (const card of cards) {
+      card.hass = app.hass;
+      card.style.display = "block";
+      box.append(card);
+    }
+    const deep = (root, selector, found = []) => {
+      for (const element of (root.shadowRoot ?? root).querySelectorAll("*")) {
+        if (element.matches(selector)) found.push(element);
+        if (element.shadowRoot) deep(element, selector, found);
+      }
+      return found;
+    };
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    const height = (card) => deep(card, "hui-card-feature")[0]?.offsetHeight ?? 0;
+    const count = (card) => deep(card, "ha-control-button").length;
+    const read = (light, area) => [height(light), height(area), count(area)];
+    return { theirs: read(cards[0], cards[1]), ours: read(cards[2], cards[3]) };
+  });
+  await page.close();
+  return measured;
 }
 
 async function againstGraph(context) {
@@ -1294,6 +1357,7 @@ try {
     console.log(`${mode} mode`);
     measured.markdown = await againstMarkdown(context);
     measured.stacks = await stacks(context);
+    measured.features = await againstFeatures(context);
     measured.graph = await againstGraph(context);
     for (const [what, expected, measure, same] of CHECKS(mode === "dark")) {
       let got;

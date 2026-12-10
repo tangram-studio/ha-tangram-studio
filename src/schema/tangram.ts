@@ -36,6 +36,7 @@ const PARAMS = [
     default: z.string().optional(),
     ...common,
   }),
+  z.strictObject({ type: z.literal("area"), default: z.string().optional(), ...common }),
   z.strictObject({ type: z.literal("icon"), default: z.string().optional(), ...common }),
   z.strictObject({ type: z.literal("color"), default: z.string().optional(), ...common }),
   z.strictObject({ type: z.literal("template"), default: z.string().optional(), ...common }),

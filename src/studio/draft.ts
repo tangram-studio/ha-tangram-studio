@@ -553,6 +553,9 @@ export function sampleFor(name: string, param: Param, entities: readonly string[
       return param.min ?? 1;
     case "boolean":
       return false;
+    case "area":
+      // One that Home Assistant starts with.
+      return "living_room";
     case "icon":
       return "mdi:star-outline";
     case "color":

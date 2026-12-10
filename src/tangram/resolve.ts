@@ -81,7 +81,7 @@ const BLOCKS = {
   commands: commandsOptionsSchema,
 };
 // Computed values are allowed wherever a plain one is.
-const COMPUTABLE = ["string", "icon", "color", "boolean", "number", "enum", "entity"];
+const COMPUTABLE = ["string", "icon", "color", "boolean", "number", "enum", "entity", "area"];
 
 const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -126,6 +126,8 @@ function checkParam(param: Exclude<Param, ListParam>, value: unknown): string | 
     case "template":
     case "color":
       return text ? undefined : "must be text";
+    case "area":
+      return text && value ? undefined : "must be an area id";
     case "icon":
       return text && /^[a-z0-9-]+:[a-z0-9-]+$/i.test(value) ? undefined : "must be an icon";
     case "boolean":

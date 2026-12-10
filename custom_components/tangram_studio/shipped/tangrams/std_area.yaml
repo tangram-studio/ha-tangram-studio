@@ -1,0 +1,31 @@
+# An area: its name and icon, and Home Assistant's buttons for what is in it, such as its lights and fans.
+tangram: std_area
+level: card
+params:
+  area: { type: area, required: true }
+  name: { type: string }
+  icon: { type: icon }
+  subtitle: { type: line, default: false, description: "A line under the name, such as the area's temperature" }
+  tap_action: { type: action, default: { action: none }, description: "Such as opening the area's page" }
+render:
+  type: button
+  area: { $param: area }
+  name: { $param: name }
+  icon: { $param: icon }
+  subtitle: { $param: subtitle }
+  tap_action: { $param: tap_action }
+  features: [{ type: area-controls }]
+variants:
+  Kitchen:
+    params: { area: kitchen }
+    states: &kitchen
+      light.kitchen_lights: { state: "on", attributes: { brightness: 180, color_mode: brightness, supported_color_modes: [brightness] } }
+      fan.ceiling_fan: { state: "off" }
+      cover.kitchen_window: { state: closed, attributes: { device_class: window } }
+  With a line:
+    params: { area: kitchen, name: Cooking, icon: mdi:stove, subtitle: { state: sensor.demo_temperature } }
+    states:
+      <<: *kitchen
+      sensor.demo_temperature: { state: "19.5", attributes: { unit_of_measurement: "°C", device_class: temperature } }
+  Not there:
+    params: { area: no_such_area }

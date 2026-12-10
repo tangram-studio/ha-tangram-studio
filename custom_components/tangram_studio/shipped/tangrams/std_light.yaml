@@ -16,6 +16,9 @@ render:
   tap_action: { action: toggle }
   icon_tap_action: { action: more-info }
   sub_buttons: [{ $slot: extra }]
+  when:
+    - if: { condition: width, below: 300 }
+      set: { sub_position: bottom }
 variants:
   Dimmed:
     params: { light: light.demo_lamp, name: Lamp }

@@ -153,7 +153,7 @@ class RowsFromEditor extends FormElement {
       text,
     )}
     ${field("device_class", anyOf(plain(classes)), text)}
-    ${field("area", { area: { multiple: true } }, text)}
+    ${field("area", { area: { multiple: true } }, { type: "area" })}
     ${field("floor", { floor: { multiple: true } }, text)}
     ${field("label", { label: { multiple: true } }, text)}
     ${field("state", anyOf(plain(states)), text)}

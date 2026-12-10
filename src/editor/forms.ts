@@ -323,6 +323,7 @@ export const LINE_SELECTOR = list(
 
 export const buttonForm = (entity?: string): Field[] => [
   { name: "entity", selector: { entity: {} } },
+  { name: "area", selector: { area: {} } },
   grid(
     { name: "name", selector: { text: {} } },
     { name: "icon", selector: { icon: {} } },
@@ -456,6 +457,8 @@ export function paramSelector(param: Exclude<Param, BlockParam>): Record<string,
       return { boolean: {} };
     case "entity":
       return { entity: param.domain ? { filter: { domain: param.domain } } : {} };
+    case "area":
+      return { area: {} };
     case "icon":
       return { icon: {} };
     case "color":

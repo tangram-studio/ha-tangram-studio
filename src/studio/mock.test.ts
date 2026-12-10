@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, test, vi } from "vitest";
 import type { Hass, HassEntity } from "../ha/types";
 import {
   LONG_NAME,
@@ -11,6 +11,7 @@ import {
   preset,
   presetOf,
   targetsOf,
+  type MockAction,
 } from "./mock";
 
 const T = "2026-01-01T00:00:00.000Z";
@@ -149,6 +150,17 @@ describe("finding entities", () => {
       "c.d",
     ]);
   });
+});
+
+test("a target given apart from the data is the target, and goes along to Home Assistant", async () => {
+  const call = vi.fn(() => Promise.resolve());
+  const seen: MockAction[] = [];
+  const mocked = mockedHass(hass(call), { "light.desk": { state: "on" } }, (a) => seen.push(a));
+  await mocked.callService("light", "turn_off", {}, { entity_id: "light.desk" });
+  expect(seen).toMatchObject([{ entity: "light.desk", after: { state: "off" } }]);
+  expect(call).not.toHaveBeenCalled();
+  await mocked.callService("light", "turn_off", {}, { entity_id: "light.other" });
+  expect(call).toHaveBeenCalledWith("light", "turn_off", {}, { entity_id: "light.other" });
 });
 
 describe("mockedHass in a demo", () => {

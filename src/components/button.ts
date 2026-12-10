@@ -6,6 +6,7 @@ import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
 import { actionWords, describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
 import type { ButtonConfig, DividerConfig, SubButtonConfig } from "../schema/components";
+import { withArea } from "./area";
 import { Part, shared } from "./base";
 import { placeSubDividers } from "./divider";
 import "./icon";
@@ -403,7 +404,7 @@ export class TangramButton extends Part<ButtonConfig> {
         justify-content: center;
       }
       /* With every sub-button in it hidden, the row takes no place either. */
-      .bottom:not(:has(> :not([hidden]))) {
+      .subs.bottom:not(:has(> :not([hidden]))) {
         display: none;
       }
       .bottom > .wide {
@@ -483,16 +484,18 @@ export class TangramButton extends Part<ButtonConfig> {
     const commands = commandButtons(config, stateObj);
     const commandsBelow = config.commands?.position === "bottom";
     const below = config.sub_position === "bottom";
-    const features = config.entity
-      ? splitFeatures((config.features ?? []) as FeatureConfig[], config.features_position)
-      : { inline: [], below: [], columns: 1 };
+    const features =
+      config.entity || config.area
+        ? splitFeatures((config.features ?? []) as FeatureConfig[], config.features_position)
+        : { inline: [], below: [], columns: 1 };
     const featureColor = config.color ? cssColor(config.color) : stateColor(stateObj);
     const featureRow = (list: FeatureConfig[], position: "bottom" | "inline", columns = 1) =>
       list.length
         ? html`<tgs-features
             class=${position}
             .hass=${hass}
-            .entity=${config.entity!}
+            .entity=${config.entity}
+            .area=${config.area}
             .features=${list}
             .position=${position}
             .columns=${columns}
@@ -665,6 +668,7 @@ export class TangramButton extends Part<ButtonConfig> {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (this.hass && this.now) this.now = withArea(this.hass, this.now);
     // The player went off or away: the panel closes, as on Bubble Card.
     if (this.panel === "volume" && !this.volumeSlider()) this.panel = undefined;
   }

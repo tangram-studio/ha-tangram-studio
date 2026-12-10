@@ -10,15 +10,19 @@ import { labelFor } from "./forms";
 // its list of features (`hui-card-features-editor`), which adds, removes and orders them, and each
 // feature's own editor, which a feature names as a custom one does (`getConfigElement`, or
 // `getConfigForm`). Where those are missing, or the list is not one they can show (a parameter
-// gives it, or there is no entity to offer features for), it is edited as YAML.
+// gives it, or there is no entity or area to offer features for), it is edited as YAML.
 
 type Feature = { type: string } & Record<string, unknown>;
 type Change = CustomEvent<{ value: unknown }>;
 type Localize = NonNullable<Hass["localize"]>;
 
+interface Context {
+  entity_id?: string;
+  area_id?: string;
+}
 interface FeatureEditor extends HTMLElement {
   hass?: Hass;
-  context?: { entity_id?: string };
+  context?: Context;
   setConfig(config: unknown): void;
 }
 interface FeatureForm {
@@ -36,6 +40,7 @@ class FeaturesEditor extends LitElement {
     hass: { attribute: false },
     value: { attribute: false },
     entity: { attribute: false },
+    area: { attribute: false },
     ha: { state: true },
     editing: { state: true },
     editor: { state: true },
@@ -43,6 +48,7 @@ class FeaturesEditor extends LitElement {
   declare hass: Hass | undefined;
   declare value: unknown;
   declare entity: string | undefined;
+  declare area: string | undefined;
   declare ha: boolean | undefined;
   /** The feature open in its own editor. */
   declare editing: number | undefined;
@@ -86,6 +92,14 @@ class FeaturesEditor extends LitElement {
     return Array.isArray(this.value) ? (this.value as Feature[]) : [];
   }
 
+  /** What the features are about. */
+  private get context(): Context {
+    return {
+      ...(this.entity && { entity_id: this.entity }),
+      ...(this.area && { area_id: this.area }),
+    };
+  }
+
   private close(): void {
     this.editing = undefined;
     this.editor = undefined;
@@ -100,7 +114,7 @@ class FeaturesEditor extends LitElement {
   }
 
   override render() {
-    const why = notForHaFeatures(this.value, this.entity);
+    const why = notForHaFeatures(this.value, this.entity ?? this.area);
     if (!this.ha || why) {
       return html`${this.yaml(this.value, (next) => this.emit(next))}
       ${this.ha && why ? html`<div class="dim">Home Assistant's editor is not used here: ${why}.</div>` : nothing}`;
@@ -108,7 +122,7 @@ class FeaturesEditor extends LitElement {
     if (this.editing !== undefined) return this.one(this.editing);
     return html`<hui-card-features-editor
       .hass=${this.hass}
-      .context=${{ entity_id: this.entity }}
+      .context=${this.context}
       .features=${this.list}
       @features-changed=${(event: CustomEvent<{ features: Feature[] }>) => {
         event.stopPropagation();
@@ -176,7 +190,7 @@ class FeaturesEditor extends LitElement {
       )}`;
     if (editor instanceof HTMLElement) {
       editor.hass = this.hass;
-      editor.context = { entity_id: this.entity };
+      editor.context = this.context;
       try {
         editor.setConfig(feature);
       } catch {

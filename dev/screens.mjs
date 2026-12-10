@@ -12,6 +12,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { fillKitchen } from "./kitchen.mjs";
 import { login } from "./login.mjs";
 
 const DEV = dirname(fileURLToPath(import.meta.url));
@@ -100,6 +101,8 @@ const STILL = "*{caret-color:transparent!important}";
 const changed = [];
 let taken = 0;
 try {
+  await page.goto(BASE);
+  await fillKitchen(page);
   for (const name of names) {
     await page.goto(`${BASE}/tangram-studio/${name}`);
     await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
