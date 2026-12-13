@@ -127,6 +127,10 @@ does depends on **Demo** and **Live**, one switch for the whole Studio (the flas
 - **Live**: pressing really does what it says, and the light turns on. The preview is outlined in
   red and marked **Live**. Entities with a made-up state still stay in the preview.
 
+A card that a dashboard would hide right now, by its `visibility` or its `hidden` option, is still
+drawn in the preview, so it can be edited: it is outlined with dashes and marked **Hidden**, with
+the reason. Home Assistant's dashboard editor shows it the same way.
+
 A [variant](#variants-the-cases-to-check) is always a demo, and so are the small previews in the
 list of tangrams and on the Themes page. The switch is kept in the browser. Above the preview:
 
@@ -208,11 +212,14 @@ tangrams they show.
 With **Arrange** on, the preview is a builder instead of a dashboard:
 
 - a press selects a part instead of doing what it does, and opens its options;
-- a drag moves a part to another place that takes it;
+- a drag moves a part to another place that takes it, with a line where it lands (Escape cancels);
 - the palette above the preview has parts to drag in, and **Tangrams** your own tangrams;
-- a selected card in a section has a handle on its edge that sets how wide it is.
+- a selected card in a section has a handle on its edge that sets how wide it is, in the section's
+  twelve columns (`grid_options.columns`).
 
-Parts go into lists (a button's sub-buttons, a section's cards); there is no free positioning.
+Parts go into lists (a button's sub-buttons, a section's cards, a slot); there is no free
+positioning. Parts of a list made by `$each`, `$if` or a slot are moved in the structure instead,
+which also does all of this from the keyboard.
 Press **Arrange** again to use the preview as a dashboard.
 
 ## Themes

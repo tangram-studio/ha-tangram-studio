@@ -68,6 +68,7 @@ Studio's Themes page, for every card.
 | A sub-button's `sub_button_type: slider` or `select` | The sub-button's `slider` or `menu` |
 | `select_attribute: hvac_modes` | `menu: { list: hvac_modes }` |
 | `show_background`, `fill_width`, `width` | The same names on a sub-button |
+| A sub-button coloured while its entity is on | `tint: true` on the sub-button: off unless set |
 
 ### A slider's options
 

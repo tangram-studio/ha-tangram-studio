@@ -186,3 +186,23 @@ export const conditionSchema: z.ZodType<AnyCondition> = z.lazy(() =>
 
 /** All of these must hold. */
 export const conditionsSchema = z.array(conditionSchema);
+
+/** The kinds Home Assistant's own card `visibility` does not know: it takes them as unmet. */
+const OURS_ONLY = new Set(["available", "width", "template"]);
+
+/**
+ * The kinds in conditions that only this library checks, nested ones too. On a dashboard card's
+ * own `visibility`, which Home Assistant checks, they would hide the card for good.
+ */
+export function oursOnly(conditions: unknown): string[] {
+  const found = new Set<string>();
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(visit);
+    if (typeof value !== "object" || value === null) return;
+    const { condition, conditions: inner } = value as { condition?: unknown; conditions?: unknown };
+    if (typeof condition === "string" && OURS_ONLY.has(condition)) found.add(condition);
+    visit(inner);
+  };
+  visit(conditions);
+  return [...found];
+}

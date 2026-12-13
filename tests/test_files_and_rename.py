@@ -7,6 +7,7 @@ import pytest
 from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
@@ -156,6 +157,65 @@ def test_rename_in_text_leaves_the_rest() -> None:
     assert text_with_name("a: &x {type: tangram, tangram: 'a'}\nb: *x\n", "a", "b", False) == (
         "a: &x {type: tangram, tangram: b}\nb: *x\n"
     )
+
+
+async def test_too_large_files_are_not_read(hass: HomeAssistant, client, tmp_path: Path) -> None:
+    """Neither a huge file nor one whose aliases stand for a huge one; anchors still work."""
+    folder = tmp_path / "tangram"
+    (folder / "huge.yaml").write_text("tangram: huge\nx: '" + "a" * 300_000 + "'\n")
+    bomb = ["tangram: bomb", "a0: &a0 [" + ", ".join(["xxxxxxxx"] * 10) + "]"]
+    bomb += [f"a{i}: &a{i} [" + ", ".join([f"*a{i - 1}"] * 10) + "]" for i in range(1, 9)]
+    (folder / "bomb.yaml").write_text("\n".join(bomb) + "\n")
+    (folder / "anchors.yaml").write_text("tangram: anchors\na: &a {x: 1}\nb: *a\n")
+    await hass.services.async_call(DOMAIN, "reload", blocking=True)
+    errors = {e["file"]: e["message"] for e in hass.data[DATA_REGISTRY].snapshot["errors"]}
+    assert set(errors) == {"huge.yaml", "bomb.yaml"}
+    assert all("larger than 256 KB" in message for message in errors.values())
+    assert _entry(hass, "anchors")["definition"]["b"] == {"x": 1}
+    saved = await _call(
+        client,
+        "save_file",
+        tangram="anchors",
+        text="\n".join(bomb).replace("tangram: bomb", "tangram: anchors"),
+        revision=_entry(hass, "anchors")["revision"],
+    )
+    assert "larger than" in saved["error"]["message"]
+
+
+async def test_unreadable_files_do_not_show_paths(
+    hass: HomeAssistant, client, tmp_path: Path
+) -> None:
+    """Everyone sees the errors, so they name the file within the folder, never where it lives."""
+    path = tmp_path / "tangram" / "secret.yaml"
+    path.write_text("tangram: secret\n")
+    path.chmod(0)
+    try:
+        await hass.services.async_call(DOMAIN, "reload", blocking=True)
+    finally:
+        path.chmod(0o600)
+    errors = hass.data[DATA_REGISTRY].snapshot["errors"]
+    if not errors:
+        pytest.skip("run as root: the file stayed readable")
+    assert errors == [{"file": "secret.yaml", "message": "Permission denied"}]
+    assert str(tmp_path) not in str(errors)
+
+
+async def test_rename_reports_unreadable_dashboards(
+    hass: HomeAssistant, client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dashboard that cannot be read is named as not changed, not passed over."""
+    await _dashboard(hass, client, "lamp")
+    dashboard = hass.data[LOVELACE_DATA].dashboards[None]
+
+    async def unreadable(force: bool) -> None:
+        raise HomeAssistantError("broken")
+
+    monkeypatch.setattr(dashboard, "async_load", unreadable)
+    revision = _entry(hass, "lamp")["revision"]
+    result = await _call(
+        client, "rename", tangram="lamp", to="bulb", revision=revision, update=True
+    )
+    assert result["result"] == {"changed": 1, "failed": ["lovelace: could not be read"]}
 
 
 async def test_rename_a_file_with_its_uses(hass: HomeAssistant, client, tmp_path: Path) -> None:

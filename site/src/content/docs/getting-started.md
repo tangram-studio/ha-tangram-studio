@@ -169,10 +169,11 @@ uses one; across a 0.MAJOR release, read its notes first.
 2. **Take Tangram Studio's cards off your dashboards** first, or replace them. Once the
    integration is gone, a card it drew shows Home Assistant's "Custom element doesn't exist" error
    in its place.
-3. Under **Settings → Devices & services → Tangram Studio**, **Delete** the integration, then
+3. To have what you made in the Studio deleted with it (its tangrams, themes and aliases), open
+   **Settings → Devices & services → Tangram Studio → Configure** and turn on **Delete what was
+   made in the Studio when the integration is removed**. Left off, they are kept, and installing it
+   again picks them up as they were.
+4. Under **Settings → Devices & services → Tangram Studio**, **Delete** the integration, then
    remove it in the Marketplace, and restart Home Assistant.
 
-What stays behind, to delete by hand if you want it gone: the `config/tangram/` folder, and the
-Studio's tangrams, aliases and themes in `config/.storage/`, in `tangram_studio.tangrams`,
-`tangram_studio.aliases` and `tangram_studio.themes`. Installing it again picks them up as they
-were.
+Tangram files are never deleted: the `config/tangram/` folder stays until you delete it.

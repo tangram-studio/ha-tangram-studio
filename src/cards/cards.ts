@@ -5,6 +5,7 @@ import { clean as withoutEmpty } from "../editor/lines";
 import type { Hass } from "../ha/types";
 import { logProblems } from "../ha/log";
 import { isNode } from "../schema/check";
+import { oursOnly } from "../schema/conditions";
 import { SAMPLE_PICTURE, type ComponentConfig } from "../schema/components";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { resolveComponent, resolveInstance, type Resolved } from "../tangram/resolve";
@@ -99,6 +100,8 @@ abstract class TangramCardBase extends LitElement {
 
   private config?: CardConfig;
   private snapshot?: Snapshot;
+  /** A card visibility that Home Assistant cannot check: see `oursOnly`. */
+  private visibilityErrors: string[] = [];
   private unsubscribe: (() => void) | undefined;
 
   constructor() {
@@ -150,6 +153,14 @@ abstract class TangramCardBase extends LitElement {
   protected abstract resolve(config: CardConfig, snapshot: Snapshot): Resolved;
 
   setConfig(config: CardConfig): void {
+    const kinds = oursOnly(config.visibility);
+    this.visibilityErrors = kinds.length
+      ? [
+          `visibility: Home Assistant checks a card's own visibility, and does not know ${kinds
+            .map((kind) => `"${kind}"`)
+            .join(", ")}; put it on a part inside the tangram, or use a state condition`,
+        ]
+      : [];
     this.config = Object.fromEntries(
       Object.entries(config).filter(([key]) => !HA_KEYS.includes(key)),
     );
@@ -195,7 +206,11 @@ abstract class TangramCardBase extends LitElement {
 
   private update_(): void {
     if (!this.config || !this.snapshot) return;
-    const result = this.resolve(this.config, this.snapshot);
+    const resolved = this.resolve(this.config, this.snapshot);
+    const { visibilityErrors } = this;
+    const result: Resolved = !visibilityErrors.length
+      ? resolved
+      : { ok: false, errors: [...visibilityErrors, ...(resolved.ok ? [] : resolved.errors)] };
     const before = JSON.stringify(this.getGridOptions());
     if (result.ok) this.resolved = result.config;
     if (result.ok && !this.drawn && !this.waiting) {

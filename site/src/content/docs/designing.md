@@ -57,7 +57,7 @@ values:
 variable, `sub-icon-color: var(--primary-text-color)`, or the shipped `bubble` theme, which
 sets it.
 
-**Two tangrams that differ by one key.** A `switch` and a `socket` tangram were the same apart from
+**Two tangrams that differ by one key.** A `switch` and a `plug` tangram were the same apart from
 their icon. Instead, keep one tangram and make the icon a parameter with a default:
 
 ```yaml

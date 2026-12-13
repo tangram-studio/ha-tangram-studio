@@ -20,6 +20,8 @@ import { TemplateSubscriptions } from "./templates";
 export interface Now {
   config: Node;
   hidden: boolean;
+  /** What hides it: its `visibility` conditions, or its `hidden` option. */
+  hiddenBy?: "visibility" | "hidden";
   /** Templates that failed or gave something their option cannot be. */
   problems: string[];
 }
@@ -168,7 +170,8 @@ export class Dynamics implements ReactiveController {
     const isHidden = isTemplate(concealed)
       ? ((value) => value === undefined || truthy(value))(read(concealed.template))
       : concealed === true;
-    return { config: filled, hidden: !shown || isHidden, problems };
+    const hiddenBy = !shown ? "visibility" : isHidden ? "hidden" : undefined;
+    return { config: filled, hidden: !shown || isHidden, hiddenBy, problems };
   }
 
   /** Looks again at the next turn of the clock, so a time condition changes when it should. */

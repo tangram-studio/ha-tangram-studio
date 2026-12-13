@@ -42,6 +42,7 @@ THEMES_FOLDER = "themes"
 # Names of the tangrams that ship; nothing else may take one.
 SHIPPED_PREFIX = "std_"
 MAX_DEFINITION = 256 * 1024
+TOO_LARGE = f"the file is larger than {MAX_DEFINITION // 1024} KB, the most that is read"
 
 
 class TangramError(Exception):
@@ -83,12 +84,13 @@ def _load_definitions(
             continue
         file = path.relative_to(folder).as_posix()
         try:
-            text = path.read_bytes()
+            with path.open("rb") as file_:
+                text = file_.read(MAX_DEFINITION + 1)
+            if len(text) > MAX_DEFINITION:
+                raise ValueError(TOO_LARGE)
             if _has_tags(text):
                 raise ValueError("tags such as !include, !env_var or !secret are not read here")
-            # The JSON round trip drops HA's annotated YAML types and rejects dates and the like.
-            # allow_nan: browsers cannot parse NaN or Infinity, so they are refused here.
-            definition = json.loads(json.dumps(parse_yaml(text.decode()), allow_nan=False))
+            definition = _plain_definition(text.decode())
             if not isinstance(definition, dict):
                 raise ValueError("the file must contain a mapping")
             item_id = definition.get(key)
@@ -98,7 +100,9 @@ def _load_definitions(
                 raise ValueError(
                     f"{key} '{item_id}' is already defined in {found[item_id]['file']}"
                 )
-        except (HomeAssistantError, OSError, TypeError, ValueError) as err:
+        except OSError as err:
+            errors.append({"file": file, "message": _os_message(err)})
+        except (HomeAssistantError, TypeError, ValueError) as err:
             errors.append({"file": file, "message": str(err)})
         else:
             found[item_id] = {
@@ -109,6 +113,53 @@ def _load_definitions(
             }
 
     return found, errors
+
+
+def _plain_definition(text: str) -> Any:
+    """Return the YAML text as plain JSON data, refusing what would be too large.
+
+    The JSON round trip drops HA's annotated YAML types and rejects dates and the like.
+    allow_nan: browsers cannot parse NaN or Infinity, so they are refused here.
+    """
+    try:
+        node = yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.YAMLError:
+        node = None  # parse_yaml says what is wrong
+    if node is not None and _expanded_size(node) > MAX_DEFINITION:
+        # Aliases (`*a`) repeat what they point at: a small file can stand for a huge one.
+        raise ValueError(TOO_LARGE)
+    plain = json.dumps(parse_yaml(text), allow_nan=False)
+    if len(plain) > MAX_DEFINITION:
+        raise ValueError(TOO_LARGE)
+    return json.loads(plain)
+
+
+def _expanded_size(root: yaml.Node) -> int:
+    """About how many characters the YAML's data takes with every alias written out.
+
+    Counted on the composed nodes, where an alias is the node it points at, so nothing is copied.
+    """
+    sizes: dict[int, int] = {}
+
+    def size(node: yaml.Node) -> int:
+        if id(node) in sizes:
+            return sizes[id(node)]
+        sizes[id(node)] = 0  # an alias inside the node it points at adds nothing
+        if isinstance(node, yaml.ScalarNode):
+            total = len(node.value) + 4
+        elif isinstance(node, yaml.SequenceNode):
+            total = 2 + sum(size(item) for item in node.value)
+        else:
+            total = 2 + sum(size(key) + size(value) for key, value in node.value)
+        sizes[id(node)] = total
+        return total
+
+    return size(root)
+
+
+def _os_message(err: OSError) -> str:
+    """The reason alone: the whole error names the file's absolute path, which users may see."""
+    return err.strerror or type(err).__name__
 
 
 def _has_tags(text: bytes) -> bool:
@@ -131,7 +182,7 @@ def _writable(path: Path, text: bytes) -> bool:
 def _parse(text: str, tangram_id: str) -> dict[str, Any]:
     """Return the definition in the text of a file, as load_folder would."""
     try:
-        definition = json.loads(json.dumps(parse_yaml(text), allow_nan=False))
+        definition = _plain_definition(text)
     except (HomeAssistantError, TypeError, ValueError) as err:
         raise TangramError("invalid", str(err)) from err
     if not isinstance(definition, dict) or definition.get("tangram") != tangram_id:
@@ -296,7 +347,7 @@ class TangramRegistry:
         if len(text) > MAX_DEFINITION:
             raise TangramError("invalid", "the file is too large")
         definition = _parse(text, tangram_id)
-        if not _writable(Path(), text.encode()):
+        if _has_tags(text.encode()):
             raise TangramError("invalid", "tags such as !include cannot be written from here")
         if expected is not None and definition != expected:
             raise TangramError("invalid", "the file would not say what the editor shows")
@@ -318,7 +369,7 @@ class TangramRegistry:
         try:
             raw = await self._hass.async_add_executor_job(path.read_bytes)
         except OSError as err:
-            raise TangramError("conflict", str(err)) from err
+            raise TangramError("conflict", f"{entry['file']}: {_os_message(err)}") from err
         if _revision(raw, entry["definition"]) != entry["revision"]:
             message = f"{entry['file']} was changed on disk; reload the tangrams first"
             raise TangramError("conflict", message)
@@ -336,8 +387,10 @@ class TangramRegistry:
 
         try:
             await self._hass.async_add_executor_job(write)
-        except (HomeAssistantError, OSError) as err:
-            raise TangramError("failed", str(err)) from err
+        except OSError as err:
+            raise TangramError("failed", f"{path.name}: {_os_message(err)}") from err
+        except HomeAssistantError as err:
+            raise TangramError("failed", f"{path.name} could not be written") from err
 
     async def async_rename(
         self, tangram_id: str, new_id: str, revision: str, update: bool

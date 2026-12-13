@@ -95,16 +95,18 @@ integration → Tangram Studio.
 
 ### Checks
 
-Run these before opening a pull request; CI runs them on every push and pull request:
+Run these before opening a pull request. CI runs the first two lines on every push and pull
+request; the site is built only when `main` changes, so build it yourself:
 
 ```sh
 npm run lint && npm run typecheck && npm test   # ESLint and Prettier, TypeScript, Vitest
-.venv/bin/ruff check . && .venv/bin/pytest      # the Python side
+.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pytest   # the Python side
 (cd site && npm install && npm run build)       # the documentation site
 ```
 
-These need the development instance running. CI runs all but the screenshots and the snapshot
-against a real Home Assistant:
+These need the development instance running. CI runs `parity`, `theme-gallery`, `adapters` and
+`speed` against a real Home Assistant (the oldest supported release, the latest and the one before)
+on pushes to `main` and on tags, not on pull requests, so run them before opening one:
 
 ```sh
 node dev/screens.mjs        # screenshots against dev/screens/ (--update rewrites them)

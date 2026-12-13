@@ -129,6 +129,11 @@ Used by `visibility`, `when` and a tangram's conditions. A list means all of the
 These are checked in the browser. Without `entity`, `state`, `numeric_state` and `available` are
 about the component's own entity.
 
+The `visibility` of a card on the dashboard itself (`custom:tangram-card` and the other
+`custom:tangram-…` cards and badges) is checked by Home Assistant, which does not know `available`,
+`width` or `template` and would keep the card hidden: there they are an error. Put them on a part
+inside the tangram, or on a `type: tangram` inside another, where this library checks them.
+
 An attribute that holds a list reads as its items joined by commas, and an empty or missing one as
 nothing, so `state: ""` holds while a list is empty. To test a list some other way, such as its
 length, use a template: `{{ state_attr(params.log, 'recent') | length > 3 }}`.
@@ -281,7 +286,7 @@ A small button inside a button or a row. Level: primitive.
 | `title` | A [text line](#text-lines) beside the icon; `false` for the icon alone |
 | `layout` | Where the icon goes beside the text: `left`, `right`, `top`, `bottom` |
 | `slider`, `menu` | A slider inside it, or a list to pick from |
-| `tint`, `background`, `show_background` | Colour it while on; its own background; or none |
+| `tint`, `background`, `show_background` | Colour it while on (off unless set: Bubble Card's sub-buttons are coloured while on by default); its own background; or none |
 | `fill_width`, `width`, `height` | Take the room left in its row; a fixed size in pixels |
 | `with_parent` | Hide while the button's entity is unavailable or missing |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)) |

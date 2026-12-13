@@ -35,6 +35,9 @@ a { color: var(--tgs-link-color); }</style><style>:host { display: block; }
     ); --tgs-off-opacity: var(--tangram-off-opacity, 50%); box-sizing: border-box; font-family: var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); }
 :host([hidden]) { display: none !important; }
 :focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }</style><style>:host { display: block; height: 100%; }
+:host([revealed]) { position: relative; outline: 2px dashed var(--secondary-text-color); outline-offset: 2px; border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); }
+.revealed { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; background: var(--secondary-text-color); color: var(--card-background-color, #fff); pointer-events: none; }
+.revealed frozen-ha-icon { --mdc-icon-size: 14px; }
 frozen-ha-card { --tgs-border-width: var(--tangram-border-width, var(--ha-card-border-width, 1px)); border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); border-width: 0px; isolation: isolate; background: var(
           --tangram-background,
           var(--ha-card-background, var(--card-background-color))

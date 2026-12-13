@@ -82,18 +82,24 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          # Through the environment, never pasted into the script: a manual run's input can say anything.
+          RELEASE: ${{ matrix.release }}
         run: |
           releases=$(gh api 'repos/home-assistant/core/releases?per_page=100' \
             --jq '[.[] | select(.prerelease | not) | .tag_name]')
           latest=$(jq -r '.[0]' <<<"$releases")
-          if [ "${{ matrix.release }}" = latest ]; then
+          if [ "$RELEASE" = latest ]; then
             version=$latest
-          elif [ "${{ matrix.release }}" = floor ]; then
+          elif [ "$RELEASE" = floor ]; then
             floor=$(jq -r '.homeassistant' hacs.json)
             version=$(jq -r --arg minor "${floor%.*}" \
               '[.[] | select(startswith($minor + "."))][0]' <<<"$releases")
-          elif [ "${{ matrix.release }}" != previous ]; then
-            version="${{ matrix.release }}"
+          elif [ "$RELEASE" != previous ]; then
+            if ! [[ "$RELEASE" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]+(b[0-9]+)?$ ]]; then
+              echo "Not a Home Assistant version: $RELEASE" >&2
+              exit 1
+            fi
+            version=$RELEASE
           else
             minor=${latest%.*}
             version=$(jq -r --arg minor "$minor" \
@@ -102,11 +108,13 @@ jobs:
           echo "Home Assistant $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Start Home Assistant
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           docker run -d --name ha -p 127.0.0.1:8123:8123 \
             -v "$PWD/dev/config:/config" \
             -v "$PWD/custom_components:/config/custom_components:ro" \
-            "ghcr.io/home-assistant/home-assistant:${{ steps.version.outputs.version }}"
+            "ghcr.io/home-assistant/home-assistant:$VERSION"
       - run: node dev/ci-setup.mjs
       - run: node dev/adapters.mjs
       - run: node dev/parity.mjs

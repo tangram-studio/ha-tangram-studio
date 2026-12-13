@@ -492,7 +492,8 @@ reports YAML syntax errors with file and line, and the frontend reports schema e
   cards at 4x slower CPU, against the same cards as Home Assistant's own), `dev/theme-gallery.mjs`
   (the Themes page's preview shows every theme variable) and `dev/adapters.mjs` (the Compatibility
   page). CI's job `ha` runs the last four in Home Assistant's container,
-  onboarded by `dev/ci-setup.mjs`, on its latest release and the one before.
+  onboarded by `dev/ci-setup.mjs`, on the oldest supported release (`hacs.json`'s `homeassistant`),
+  the latest and the one before, for pushes to `main` and tags.
 
 ### 8.4 Releases
 

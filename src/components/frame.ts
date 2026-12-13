@@ -27,6 +27,7 @@ export class TangramFrame extends Part<ComponentConfig> {
     super.willUpdate(changed);
     // A group shows while anything but its headings does.
     this.toggleAttribute("heading", this.now?.type === "heading");
+    this.toggleAttribute("revealed", this.revealed !== undefined);
   }
 
   static override styles = [
@@ -35,6 +36,31 @@ export class TangramFrame extends Part<ComponentConfig> {
       :host {
         display: block;
         height: 100%;
+      }
+      :host([revealed]) {
+        position: relative;
+        outline: 2px dashed var(--secondary-text-color);
+        outline-offset: 2px;
+        border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px));
+      }
+      .revealed {
+        position: absolute;
+        inset-block-start: 4px;
+        inset-inline-end: 4px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        line-height: 18px;
+        background: var(--secondary-text-color);
+        color: var(--card-background-color, #fff);
+        pointer-events: none;
+      }
+      .revealed ha-icon {
+        --mdc-icon-size: 14px;
       }
       /* The border is drawn over the card, as a shadow inside an overlay, not as the card's own
          border: a fill shaped by the card's corners (a slider, a tint, artwork) then meets the
@@ -102,6 +128,17 @@ export class TangramFrame extends Part<ComponentConfig> {
   private readonly groupHidden = (): void => this.requestUpdate();
 
   override render() {
+    const drawn = this.drawn();
+    if (!this.revealed || drawn === nothing) return drawn;
+    // Being edited shows what a dashboard would hide: marked, so it is not taken for shown.
+    const why = this.revealed;
+    return html`${drawn}
+      <div class="revealed" title="Hidden on the dashboard (${why}); shown here while editing">
+        <ha-icon icon="mdi:eye-off"></ha-icon>Hidden: ${why}
+      </div>`;
+  }
+
+  private drawn() {
     if (!this.hass || !this.now) return nothing;
     const { hass } = this;
     const now = inner(this.now);

@@ -62,6 +62,8 @@ export abstract class Part<Config> extends LitElement {
   protected get reveal(): boolean {
     return false;
   }
+  /** What would hide the part, while it is shown only because it is being edited. */
+  protected revealed: string | undefined;
   /** False to stay hidden: the part has nothing to offer right now (see sub-button). */
   protected offers(): boolean {
     return true;
@@ -98,7 +100,17 @@ export abstract class Part<Config> extends LitElement {
     const problem = this.look.apply(this, this.hass, config as Node);
     this.problems = problem ? [...problems, `theme: ${problem}`] : problems;
     logProblems(this.problems);
-    const hidden = (computed.hidden || !this.offers()) && !this.reveal;
+    const away = computed.hidden || !this.offers();
+    // Shown only because it is being edited: it says so, and why.
+    this.revealed =
+      away && this.reveal
+        ? computed.hiddenBy === "visibility"
+          ? "visibility"
+          : computed.hiddenBy === "hidden"
+            ? "hidden option"
+            : "nothing to show"
+        : undefined;
+    const hidden = away && !this.reveal;
     if (this.hidden === hidden) return;
     this.hidden = hidden;
     this.dispatchEvent(new CustomEvent("tgs-hidden", { bubbles: true, composed: false }));

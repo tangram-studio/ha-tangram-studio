@@ -90,6 +90,15 @@ describe("when", () => {
     expect(compute(button({ visibility: [locked] })).hidden).toBe(false);
     expect(compute(button({ visibility: [{ ...locked, state: "off" }] })).hidden).toBe(true);
   });
+
+  it("says what hides it", () => {
+    const { compute } = setup({ "switch.lock": "on" });
+    expect(compute(button({ visibility: [{ ...locked, state: "off" }] })).hiddenBy).toBe(
+      "visibility",
+    );
+    expect(compute(button({ hidden: true })).hiddenBy).toBe("hidden");
+    expect(compute(button({})).hiddenBy).toBeUndefined();
+  });
 });
 
 describe("templates", () => {

@@ -85,9 +85,23 @@ def text_with_name(text: str, old: str, new: str, own: bool) -> str:
 
 async def async_dashboards(hass: HomeAssistant) -> dict[str | None, dict[str, Any]] | None:
     """Return the configuration of every dashboard that has one, or None if any is unreadable."""
+    read = await _async_read_dashboards(hass)
+    if read is None or read[1]:
+        return None
+    return read[0]
+
+
+async def _async_read_dashboards(
+    hass: HomeAssistant,
+) -> tuple[dict[str | None, dict[str, Any]], list[str | None]] | None:
+    """Return the configuration of every dashboard that has one, and those that could not be read.
+
+    None when Home Assistant keeps no dashboards right now (recovery mode, or no dashboards at all).
+    """
     if hass.config.recovery_mode or LOVELACE_DATA not in hass.data:
         return None
     result: dict[str | None, dict[str, Any]] = {}
+    unreadable: list[str | None] = []
     for url_path, dashboard in list(hass.data[LOVELACE_DATA].dashboards.items()):
         try:
             if dashboard.mode == MODE_STORAGE:
@@ -102,8 +116,8 @@ async def async_dashboards(hass: HomeAssistant) -> dict[str | None, dict[str, An
             # Never edited, so made by Home Assistant.
             continue
         except HomeAssistantError, OSError:
-            return None
-    return result
+            unreadable.append(url_path)
+    return result, unreadable
 
 
 def _load_yaml_dashboard(path: str, config_dir: str) -> dict[str, Any]:
@@ -118,8 +132,13 @@ async def async_rename_in_dashboards(
     Returns how many dashboards changed, and those that could not be.
     """
     changed = 0
-    failed: list[str] = []
-    for url_path, config in (await async_dashboards(hass) or {}).items():
+    read = await _async_read_dashboards(hass)
+    if read is None:
+        # In recovery mode none could be looked at: say so rather than "none changed".
+        return 0, ["dashboards: not read in recovery mode"] if hass.config.recovery_mode else []
+    configs, unreadable = read
+    failed = [f"{url_path or 'lovelace'}: could not be read" for url_path in unreadable]
+    for url_path, config in configs.items():
         if old not in mentions(config):
             continue
         dashboard = hass.data[LOVELACE_DATA].dashboards.get(url_path)
