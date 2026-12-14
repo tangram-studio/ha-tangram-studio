@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Tangrams } from "../tangram/resolve";
-import { instancesOf, rootsOf, viewThemeOf, type Root } from "./usage";
+import { breaks, instancesOf, rootsOf, usagesOf, viewThemeOf, type Root } from "./usage";
 
 const tangrams = {
   lamp: {
@@ -24,12 +24,15 @@ const roots: Root[] = [
   {
     where: "Home",
     url: "/home",
+    config: { type: "custom:tangram-card", tangram: "lamp", params: { light: "light.a" } },
+  },
+  {
+    where: "Home",
+    url: "/home",
     config: {
-      type: "custom:tangram-section",
-      cards: [
-        { type: "custom:tangram-card", tangram: "lamp", params: { light: "light.a" } },
-        { type: "custom:tangram-card", tangram: "lamp", params: { light: "light.b", name: "B" } },
-      ],
+      type: "custom:tangram-card",
+      tangram: "lamp",
+      params: { light: "light.b", name: "B" },
     },
   },
 ];
@@ -79,5 +82,53 @@ describe("viewThemeOf", () => {
       viewThemeOf("lamp", rootsOf(dashboards(["trial", undefined])), tangrams),
     ).toBeUndefined();
     expect(viewThemeOf("lamp", [], tangrams)).toBeUndefined();
+  });
+});
+
+describe("rootsOf", () => {
+  const views = (cards: unknown[]) => [
+    { title: "Home", url: "/home", config: { views: [{ path: "v", cards }] } },
+  ];
+
+  it("finds tangrams inside any card of ours, as a group's or a tab's", () => {
+    for (const type of ["group", "tabs", "stack", "popup", "section-card"]) {
+      const card =
+        type === "tabs"
+          ? {
+              type: "custom:tangram-tabs",
+              tabs: [{ cards: [{ type: "tangram", tangram: "lamp" }] }],
+            }
+          : { type: `custom:tangram-${type}`, cards: [{ type: "tangram", tangram: "lamp" }] };
+      const found = rootsOf(views([card]));
+      expect(
+        instancesOf("lamp", found, tangrams).map(({ where }) => where),
+        type,
+      ).toEqual(["Home › v", "Tangram room"]);
+    }
+  });
+
+  it("checks a group's tangrams before a change", () => {
+    const card = { type: "custom:tangram-group", cards: [{ type: "tangram", tangram: "lamp" }] };
+    const without = { room: tangrams.room! } as Tangrams;
+    const found = breaks(rootsOf(views([card])), tangrams, without, []);
+    expect(found.map(({ where }) => where)).toContain("Home › v");
+  });
+
+  it("counts a card of ours inside another one's Home Assistant card once", () => {
+    const card = {
+      type: "custom:tangram-group",
+      cards: [
+        {
+          type: "ha_card",
+          card: {
+            type: "vertical-stack",
+            cards: [{ type: "custom:tangram-card", tangram: "lamp" }],
+          },
+        },
+      ],
+    };
+    const found = rootsOf(views([card]));
+    expect(instancesOf("lamp", found, tangrams)).toHaveLength(2);
+    expect(usagesOf("lamp", found, tangrams)).toHaveLength(2);
   });
 });

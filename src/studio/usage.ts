@@ -37,7 +37,10 @@ export interface Root extends Usage {
 }
 
 const INSTANCES = ["custom:tangram-card", "custom:tangram-badge", "custom:tangram"];
-const DIRECT = ["custom:tangram-button", "custom:tangram-list", "custom:tangram-badge"];
+
+/** Any card, badge or section strategy of ours on a dashboard: each is a root. */
+const isOurs = (type: unknown): boolean =>
+  typeof type === "string" && (type === "custom:tangram" || type.startsWith("custom:tangram-"));
 
 export function rootsOf(dashboards: readonly Dashboard[]): Root[] {
   const roots: Root[] = [];
@@ -45,10 +48,9 @@ export function rootsOf(dashboards: readonly Dashboard[]): Root[] {
     if (Array.isArray(value)) {
       for (const item of value) visit(item, place);
     } else if (isNode(value)) {
-      const type = String(value.type);
-      if (INSTANCES.includes(type) || DIRECT.includes(type))
-        roots.push({ ...place, config: value });
-      // Cards of ours hold no dashboard cards, except as Home Assistant cards in a slot.
+      if (isOurs(value.type)) roots.push({ ...place, config: value });
+      // Cards of ours hold no dashboard cards, except as Home Assistant cards in a slot, whose
+      // cards of ours are roots of their own.
       for (const child of Object.values(value)) visit(child, place);
     }
   };
@@ -68,6 +70,18 @@ export function rootsOf(dashboards: readonly Dashboard[]): Root[] {
   }
   return roots;
 }
+
+/** What a root holds, without the cards of ours inside it, which are roots of their own. */
+const ownOf = (config: Node): Node =>
+  Object.fromEntries(Object.entries(config).map(([key, value]) => [key, withoutOurs(value)]));
+const withoutOurs = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.filter((v) => !(isNode(v) && isOurs(v.type))).map(withoutOurs)
+    : isNode(value)
+      ? isOurs(value.type)
+        ? {}
+        : ownOf(value)
+      : value;
 
 /** The ids of the tangrams mentioned anywhere inside. */
 export function mentions(value: unknown): Set<string> {
@@ -111,7 +125,7 @@ export function usagesOf(id: string, roots: readonly Root[], tangrams: Tangrams)
     const as = name === id ? {} : { as: name };
     return [
       ...roots
-        .filter(({ config }) => mentions(config).has(name))
+        .filter(({ config }) => mentions(ownOf(config)).has(name))
         .map(({ where, url, fixed }) => ({ where, url, ...(fixed && { fixed }), ...as })),
       ...Object.keys(tangrams)
         .filter((other) => other !== id && mentions(renderOf(tangrams, other)).has(name))
@@ -147,7 +161,7 @@ export function viewThemeOf(
   add(id);
   const themes = new Set(
     roots
-      .filter(({ config }) => [...mentions(config)].some((name) => names.has(name)))
+      .filter(({ config }) => [...mentions(ownOf(config))].some((name) => names.has(name)))
       .map(({ theme }) => theme),
   );
   const [only] = themes;
@@ -186,7 +200,7 @@ export function instancesOf(id: string, roots: readonly Root[], tangrams: Tangra
   };
   return [
     ...roots.flatMap(({ where, url, fixed, config }) =>
-      within(config, { where, url, ...(fixed && { fixed }) }, []),
+      within(ownOf(config), { where, url, ...(fixed && { fixed }) }, []),
     ),
     ...Object.keys(tangrams)
       .filter((other) => other !== id)
@@ -209,7 +223,7 @@ const HA_KEYS = ["grid_options", "layout_options", "view_layout", "visibility", 
 function resolveRoot(config: Node, tangrams: Tangrams): Resolved {
   const plain = Object.fromEntries(Object.entries(config).filter(([k]) => !HA_KEYS.includes(k)));
   if (typeof plain.tangram === "string") return resolveInstance(plain, tangrams);
-  const type = String(plain.type).replace("custom:tangram-", "");
+  const type = String(plain.type).replace("custom:tangram-", "").replaceAll("-", "_");
   return resolveComponent({ ...plain, type }, tangrams);
 }
 
