@@ -65,9 +65,9 @@ middle and the **options** of the selected part on the right. The bar above them
 - **Duplicate** (a copy under another name), **Export** (see [Sharing](#sharing)), **Rename**, and
   **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
   leave with an error first.
-- **Rename** keeps the old name working for as long as anything uses it. Its **Change these places
-  to the new name too** edits every dashboard that uses the tangram, the ones in use included, so
-  check the list it shows first.
+- **Rename** keeps the old name working for as long as anything uses it. Its **Change these
+  tangrams to the new name too** changes the other tangrams that use it. Dashboards are never
+  changed: the dashboards that use the old name are listed, to change by hand when you like.
 
 ### The structure
 

@@ -29,7 +29,7 @@ from .const import (
     STORAGE_KEY,
     THEME_STORAGE_KEY,
 )
-from .usage import async_dashboards, async_rename_in_dashboards, mentions, text_with_name, with_name
+from .usage import async_dashboards, mentions, text_with_name, with_name
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -446,6 +446,7 @@ class TangramRegistry:
             failed: list[str] = []
             changed = 0
             if update:
+                # Tangrams only: dashboards are the user's, and keep working through the alias.
                 # Also the places that still use an even older name.
                 for old in [old for old, target in aliases.items() if target == new_id]:
                     more, not_changed = await self._rename_uses(old, new_id)
@@ -456,7 +457,8 @@ class TangramRegistry:
         return {"changed": changed, "failed": failed}
 
     async def _rename_uses(self, old: str, new: str) -> tuple[int, list[str]]:
-        changed, failed = await async_rename_in_dashboards(self._hass, old, new)
+        changed = 0
+        failed: list[str] = []
         managed = dict(self._managed or {})
         for tangram_id, entry in managed.items():
             if old in mentions(entry["definition"]):

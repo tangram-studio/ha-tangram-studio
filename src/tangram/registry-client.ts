@@ -1,3 +1,4 @@
+import { notify } from "../ha/adapters/app-root";
 import type { Hass, HassConnection } from "../ha/types";
 import { ALIASES, type Tangrams } from "./resolve";
 import type { ThemeEntry } from "./themes";
@@ -19,11 +20,12 @@ export interface Snapshot {
 }
 
 const RELOADED = "tangram-studio-reloaded-for";
+const UPDATED = "tangram-studio-updated";
 
 /**
  * Whether this page runs an older frontend than the integration sends snapshots for, and has not
- * yet reloaded for that version. Its code may not know the new version's options, so it would
- * reject the new themes and tangrams; a page that reloaded once and still differs takes them.
+ * yet been reloaded for that version. Its code may not know the new version's options, so it would
+ * reject the new themes and tangrams; a page reloaded once that still differs takes them.
  */
 export function outdated(
   sent: string | undefined,
@@ -40,6 +42,8 @@ const RETRY_MS = 5000;
 class RegistryClient {
   private snapshot?: Snapshot;
   private connection?: HassConnection;
+  /** The version a reload was offered for on this page. */
+  private offered?: string;
   private readonly listeners = new Set<Listener>();
 
   subscribe(hass: Hass, listener: Listener): () => void {
@@ -77,11 +81,18 @@ class RegistryClient {
     try {
       await connection.subscribeMessage<Snapshot>(
         (snapshot) => {
-          // Updated: keep drawing with what this page has, and load the new frontend once.
-          if (outdated(snapshot.version, VERSION, sessionStorage.getItem(RELOADED))) {
-            sessionStorage.setItem(RELOADED, snapshot.version!);
-            window.location.reload();
-            return;
+          // Updated: keep drawing with what this page has, and offer to load the new frontend.
+          // Never reloaded without the user asking: they may be in the middle of something.
+          const sent = snapshot.version;
+          if (outdated(sent, VERSION, sessionStorage.getItem(RELOADED))) {
+            if (this.offered !== sent) {
+              this.offered = sent;
+              notify(UPDATED, `Tangram Studio was updated to ${sent}.`, "Reload", () => {
+                sessionStorage.setItem(RELOADED, sent!);
+                window.location.reload();
+              });
+            }
+            if (this.snapshot) return;
           }
           snapshot.tangrams[ALIASES] = snapshot.aliases ?? {};
           this.snapshot = snapshot;

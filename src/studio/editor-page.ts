@@ -882,8 +882,11 @@ ${lines.map((line) =>
     if (!renaming) return nothing;
     const { tangrams } = this.snapshot;
     const uses = roots ? usagesOf(this.tangram, roots, tangrams) : [];
-    const open = uses.filter(({ fixed }) => !fixed);
-    const fixed = uses.filter((use) => use.fixed);
+    // Dashboards are the user's: listed, never changed from here. The alias keeps them working.
+    const inTangram = ({ url }: Usage) => url.startsWith("/tangram-studio/");
+    const dashboards = uses.filter((use) => !inTangram(use));
+    const open = uses.filter((use) => inTangram(use) && !use.fixed);
+    const fixed = uses.filter((use) => inTangram(use) && use.fixed);
     const list = (places: Usage[]) =>
       html`<ul>
         ${places.map(
@@ -906,12 +909,17 @@ ${lines.map((line) =>
                     this.renaming = { ...renaming, update };
                   }}
                 />
-                <span
-                  >Change these places to the new name too. This edits those dashboards, the ones in
-                  use included.</span
-                >
+                <span>Change these tangrams to the new name too.</span>
               </label>
               ${list(open)}`
+          : nothing
+      }
+      ${
+        dashboards.length
+          ? html`<p>
+                These dashboards keep using the old name. Change them to the new one when you like:
+              </p>
+              ${list(dashboards)}`
           : nothing
       }
       ${

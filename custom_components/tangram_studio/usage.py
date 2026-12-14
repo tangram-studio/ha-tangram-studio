@@ -1,4 +1,7 @@
-"""Where tangrams are used: finding the places that name one, and giving them another name."""
+"""Where tangrams are used: finding the places that name one, and giving them another name.
+
+Dashboards are only read, never written: they belong to the user, who changes them.
+"""
 
 from __future__ import annotations
 
@@ -122,34 +125,3 @@ async def _async_read_dashboards(
 
 def _load_yaml_dashboard(path: str, config_dir: str) -> dict[str, Any]:
     return load_yaml_dict(path, Secrets(Path(config_dir)))
-
-
-async def async_rename_in_dashboards(
-    hass: HomeAssistant, old: str, new: str
-) -> tuple[int, list[str]]:
-    """Rename the uses on dashboards kept by Home Assistant.
-
-    Returns how many dashboards changed, and those that could not be.
-    """
-    changed = 0
-    read = await _async_read_dashboards(hass)
-    if read is None:
-        # In recovery mode none could be looked at: say so rather than "none changed".
-        return 0, ["dashboards: not read in recovery mode"] if hass.config.recovery_mode else []
-    configs, unreadable = read
-    failed = [f"{url_path or 'lovelace'}: could not be read" for url_path in unreadable]
-    for url_path, config in configs.items():
-        if old not in mentions(config):
-            continue
-        dashboard = hass.data[LOVELACE_DATA].dashboards.get(url_path)
-        if dashboard is None or dashboard.mode != MODE_STORAGE:
-            failed.append(url_path or "lovelace")
-            continue
-        try:
-            # Read again with nothing awaited in between, so an edit made meanwhile is kept.
-            latest = await dashboard.async_load(False)
-            await dashboard.async_save(with_name(latest, old, new))
-            changed += 1
-        except HomeAssistantError:
-            failed.append(url_path or "lovelace")
-    return changed, failed

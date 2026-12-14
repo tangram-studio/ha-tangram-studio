@@ -107,9 +107,10 @@ same way, at once. The registry marks each tangram's origin (`file` or `studio`)
   and not when they use tags such as `!include` or are links. A save is refused when the file on disk
   is not the one that was opened, or when its text does not say what the editor showed.
 - **The id can be changed.** The old one becomes an alias, so nothing breaks. The Studio lists the
-  places that use it, split into those it can change and those kept in YAML, and changes the former
-  only if asked to. Aliases are installation state, in their own store (`tangram_studio.aliases`), so
-  freeing one never touches a file. An old id stays reserved while anything uses it, and is dropped
+  places that use it. It changes the tangrams among them only if asked to, and never a dashboard:
+  dashboards belong to the user, so they keep the old name until the user changes them. Aliases
+  are installation state, in their own store (`tangram_studio.aliases`), so freeing one never
+  touches a file. An old id stays reserved while anything uses it, and is dropped
   once nothing does: checked 5 minutes after a rename, a dashboard change or startup, hourly while any
   remain, and at once when someone wants the name. Nothing is dropped while a dashboard or file can't
   be read.

@@ -12,9 +12,9 @@ another, use **Install another version** in the three-dots menu of Tangram Studi
 Marketplace: it reads the versions from GitHub there and then. Over a version that is running,
 Home Assistant asks for a restart, under **Settings → Repairs**.
 
-After that restart, a dashboard left open in a browser or the app reloads itself once, so it never
-draws the new version's cards with the old one's code. This works from 0.2.3 on: a page opened
-before 0.2.3 needs refreshing by hand once.
+After that restart, a dashboard left open in a browser or the app shows a notice with a
+**Reload** button. Until it is reloaded, the page keeps drawing the cards it had, so it never
+draws the new version's cards with the old one's code.
 
 ## When Home Assistant updates
 

@@ -7,7 +7,6 @@ import pytest
 from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
@@ -200,41 +199,44 @@ async def test_unreadable_files_do_not_show_paths(
     assert str(tmp_path) not in str(errors)
 
 
-async def test_rename_reports_unreadable_dashboards(
+async def test_rename_never_writes_dashboards(
     hass: HomeAssistant, client, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A dashboard that cannot be read is named as not changed, not passed over."""
+    """Dashboards are the user's: a rename only reads them, and they keep the old name."""
     await _dashboard(hass, client, "lamp")
     dashboard = hass.data[LOVELACE_DATA].dashboards[None]
+    saved: list[object] = []
 
-    async def unreadable(force: bool) -> None:
-        raise HomeAssistantError("broken")
+    async def save(config: object) -> None:
+        saved.append(config)
 
-    monkeypatch.setattr(dashboard, "async_load", unreadable)
+    monkeypatch.setattr(dashboard, "async_save", save)
     revision = _entry(hass, "lamp")["revision"]
     result = await _call(
         client, "rename", tangram="lamp", to="bulb", revision=revision, update=True
     )
-    assert result["result"] == {"changed": 1, "failed": ["lovelace: could not be read"]}
+    assert result["success"]
+    assert saved == []
+    assert await _dashboard_names(hass) == {"lamp"}
 
 
 async def test_rename_a_file_with_its_uses(hass: HomeAssistant, client, tmp_path: Path) -> None:
-    """Files keep their comments, dashboards follow, and the old name is freed afterwards."""
+    """Files keep their comments; dashboards keep the old name, which stays while they use it."""
     await _dashboard(hass, client, "lamp")
     revision = _entry(hass, "lamp")["revision"]
     result = await _call(
         client, "rename", tangram="lamp", to="bulb", revision=revision, update=True
     )
-    assert result["result"] == {"changed": 2, "failed": []}
+    assert result["result"] == {"changed": 1, "failed": []}
     folder = tmp_path / "tangram"
     assert (folder / "lamp.yaml").read_text() == TEXT.replace("tangram: lamp", "tangram: bulb")
     assert (folder / "pair.yaml").read_text() == USER.replace(
         "{ type: tangram, tangram: lamp }", "{ type: tangram, tangram: bulb }"
     )
-    assert await _dashboard_names(hass) == {"bulb"}
+    assert await _dashboard_names(hass) == {"lamp"}
     assert _aliases(hass) == {"lamp": "bulb"}
     await _later(hass)
-    assert _aliases(hass) == {}
+    assert _aliases(hass) == {"lamp": "bulb"}
 
 
 async def test_old_name_lives_while_used(
@@ -263,7 +265,7 @@ async def test_old_name_lives_while_used(
 
 
 async def test_update_includes_older_names(hass: HomeAssistant, client) -> None:
-    """A second rename can also move the places left on the first name."""
+    """A second rename also moves the tangrams left on the first name."""
     await _dashboard(hass, client, "lamp")
     for old, new, update in (("lamp", "bulb", False), ("bulb", "light", True)):
         revision = _entry(hass, old)["revision"]
@@ -271,10 +273,11 @@ async def test_update_includes_older_names(hass: HomeAssistant, client) -> None:
             client, "rename", tangram=old, to=new, revision=revision, update=update
         )
         assert result["success"]
-    assert result["result"] == {"changed": 2, "failed": []}
-    assert await _dashboard_names(hass) == {"light"}
+    assert result["result"] == {"changed": 1, "failed": []}
+    assert await _dashboard_names(hass) == {"lamp"}
     await _later(hass)
-    assert _aliases(hass) == {}
+    # The dashboard still says lamp; nothing says bulb any more.
+    assert _aliases(hass) == {"lamp": "light"}
 
 
 async def test_unused_old_name_is_free_at_once(hass: HomeAssistant, client) -> None:

@@ -1,8 +1,9 @@
 // Adapter: the page Home Assistant's frontend makes. Its `home-assistant` element listens for what
 // cards ask (`hass-action`, `hass-more-info`; measured in 2026.11's app.js), so what we put up
 // outside a card (a pop-up, the nav bar) goes inside its shadow root. Its `hass` is the one
-// to use outside a card, its `location-changed` event tells it the address changed, and a view of
-// a dashboard is a `hui-view`.
+// to use outside a card, its `location-changed` event tells it the address changed, its
+// `hass-notification` event shows a notice at the bottom (with a button, kept until dismissed when
+// `duration` is -1; measured in 2026.11's app.js), and a view of a dashboard is a `hui-view`.
 import type { Hass } from "../types";
 import { fellBack } from "./status";
 
@@ -31,14 +32,40 @@ export function announceLocation(replace: boolean): void {
   window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
 }
 
+/**
+ * Shows a notice with a button at the bottom of the page, kept until it is pressed or dismissed.
+ * Where Home Assistant's page is missing, the notice goes to the console.
+ */
+export function notify(id: string, message: string, button: string, action: () => void): void {
+  const found = app();
+  if (!found) {
+    fellBack(NAME, "no home-assistant element; notices go to the console");
+    console.warn(`Tangram Studio: ${message}`);
+    return;
+  }
+  found.dispatchEvent(
+    new CustomEvent("hass-notification", {
+      detail: { id, message, duration: -1, dismissable: true, action: { text: button, action } },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
 /** Whether an element is a view of a dashboard. */
 export const isView = (element: Element): boolean => element.localName === "hui-view";
 
 export const adapter = {
   name: NAME,
-  relies: ["the home-assistant element, its shadow root and hass", "location-changed", "hui-view"],
-  used: "pop-ups and the nav bar, navigation, the nav bar's width",
-  fallback: "pop-ups in the page's body, where actions from their cards may not be heard",
+  relies: [
+    "the home-assistant element, its shadow root and hass",
+    "location-changed",
+    "hass-notification",
+    "hui-view",
+  ],
+  used: "pop-ups and the nav bar, navigation, the nav bar's width, the notice after an update",
+  fallback:
+    "pop-ups in the page's body, where actions from their cards may not be heard; notices in the console",
   check(): string | undefined {
     const found = app();
     if (!found) return "no home-assistant element";
