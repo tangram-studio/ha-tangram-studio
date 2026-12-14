@@ -46,7 +46,7 @@ and nothing else. Four ship with Tangram Studio:
 | Slight rounding | `slight_rounding` | Smaller corners on cards, icons, sub-buttons, menus and badges |
 
 Make your own in the Studio's **Themes** page, or as a file in `config/tangram/themes/`, read like a
-tangram file (tags such as `!include` are refused):
+tangram file (no tags such as `!include`, at most 256 KB):
 
 ```yaml
 theme: sea                  # its id: lower-case letters, digits and _

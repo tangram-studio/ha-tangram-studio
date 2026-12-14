@@ -63,9 +63,10 @@ Change `tile_light` once, and every dashboard that uses it follows. See
   change it in one place.
 - **Ready to use.** Over twenty standard tangrams ship with it, one for each common kind of device:
   `std_light`, `std_climate`, `std_media`, `std_cover`, `std_vacuum`, a whole `std_room` and more.
-- **Built from parts.** Buttons, sub-buttons, rows, lists, badges, headings, pictures, sliders,
-  steppers, pop-ups and a nav bar, each a card or a part of one, each with an editor in Home
-  Assistant's dashboard editor.
+- **Built from parts.** Buttons, sub-buttons, rows, lists, badges, headings, pictures, groups, tabs,
+  stacks, sliders, steppers, a forecast, pop-ups and a nav bar, each a card or a part of one, each
+  with an editor in Home Assistant's dashboard editor. Lists, badges and groups can show every
+  entity that fits a filter.
 - **A Studio inside Home Assistant.** Build a tangram from a structure tree and an inspector, see it
   at three widths, try it with made-up states, and keep its cases as variants, without touching a
   real device.

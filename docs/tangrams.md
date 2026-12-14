@@ -22,6 +22,9 @@ variants:
     states: { light.demo_lamp: "off" }
 ```
 
+A file holds plain YAML: tags such as `!include` are refused, and a file larger than 256 KB, its
+aliases (`&a`, `*a`) counted written out, is not read. Either way the error names the file.
+
 A made-up state is a preset (`unavailable`, `unknown`, `missing`, `long_name`, `long_value`) or
 `{ state, attributes, last_changed }`, where `last_changed` is a time or how long ago (`15m`, `2h`,
 `3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up

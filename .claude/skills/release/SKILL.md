@@ -20,10 +20,12 @@ A yes covers what was shown. Anything added afterwards, even a small option, nee
 
 Until 1.0.0, versions are 0.MAJOR.MINOR, with no patch number: 0.2.3 is MAJOR 2, MINOR 3.
 
-- **0.MAJOR** (0.2.3 → 0.3.0): anything that can break what works today. An option renamed or
-  removed, a working configuration no longer valid, a default changed, a look changing by itself,
-  the oldest supported Home Assistant moved.
-- **MINOR** (0.2.3 → 0.2.4): new components and options, fixes, documentation.
+- **0.MAJOR** (0.2.3 → 0.3.0): a breaking change. Behaviour that changes in a way people rely on,
+  or a broken API: an option, parameter, card type or command renamed or removed, a working
+  configuration no longer valid, the oldest supported Home Assistant moved up.
+- **MINOR** (0.2.3 → 0.2.4): everything else. New components and options, fixes, documentation, and
+  small changes of look or behaviour, which are improvements or fixes; the note names them under
+  **Changed look**.
 
 From 1.0.0: MAJOR.MINOR.PATCH, and what is on its way out is deprecated first.
 
@@ -31,7 +33,7 @@ From 1.0.0: MAJOR.MINOR.PATCH, and what is on its way out is deprecated first.
 
 - The first line says whether anything in YAML has to change: "Nothing to change in YAML: every
   0.2.2 configuration stays valid", or what to change, with before and after.
-- Sections as needed: **New**, **Changed look**, **Fixed**, **Changed** (breaking). Every new
+- Sections as needed: **New**, **Changed look**, **Fixed**, **Changed** (breaking, 0.MAJOR only). Every new
   component, option, theme variable and standard tangram is named, with a link to its docs.
 - Say what users see, not how it was built. Name trial or issue numbers where they exist.
 - Nothing about anyone's home, machine or accounts.
