@@ -16,7 +16,7 @@ import {
 import { conditionsSchema } from "../schema/conditions";
 import { MAKERS, isMaker, mark, takesEntity } from "../schema/found";
 import { isMap } from "../ha/maps";
-import { checkComponent, isTemplate, normalize } from "../schema/check";
+import { checkComponent, isTemplate, markChecked, normalize } from "../schema/check";
 import {
   acceptedTypes,
   acceptsInWords,
@@ -521,13 +521,16 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
   if (!parsed.success) throw new ResolveError(issues(parsed.error).map((e) => `${where}: ${e}`));
   const { tangram, params = {}, slots = {}, visibility, grid_options, theme, style } = parsed.data;
   const result = applyTangram(tangram, params, slots, scope, tangrams, where) as Node;
-  return {
+  const placed = {
     ...result,
     ...(visibility && { visibility: [...((result.visibility as unknown[]) ?? []), ...visibility] }),
     ...(grid_options && { grid_options }),
     ...(theme && { theme }),
     ...(style && { style: isNode(result.style) ? { ...result.style, ...style } : style }),
   };
+  // Where it is placed is no part of its own checks; a theme or a style of the instance's is.
+  if (!theme && !style) markChecked(placed);
+  return placed;
 }
 
 function applyTangram(
@@ -594,6 +597,7 @@ function validate(value: unknown, where: string): ComponentConfig {
   const config = normalize(value as Node);
   const problems = checkComponent(config);
   if (problems.length) throw new ResolveError(problems.map((error) => `${where}: ${error}`));
+  markChecked(config);
   return config as ComponentConfig;
 }
 

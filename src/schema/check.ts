@@ -58,7 +58,16 @@ const PLACING = ["grid_options", "visibility"] as const;
  * its own, and so with badges and groups. An `ha_card`'s card may carry its own
  * `grid_options` and `visibility`, as on a dashboard; they are moved to the `ha_card`.
  */
+/**
+ * Components checked whole, with their children, normalized: a tangram's result, inside the one
+ * that uses it. Its own checks are not run again there: they found nothing, and on a section of 34
+ * sockets running them again took a third of resolving it. Only the schema reads it again.
+ */
+const checked = new WeakSet<object>();
+export const markChecked = (config: Node): void => void checked.add(config);
+
 export function normalize(config: Node): Node {
+  if (checked.has(config)) return config;
   const result: Node = { ...config };
   if (result.type === "ha_card" && isNode(result.card)) {
     const card: Node = { ...result.card };
@@ -89,7 +98,7 @@ export function normalize(config: Node): Node {
     const list = result[key];
     if (!Array.isArray(list)) continue;
     result[key] = list.map((item: unknown) =>
-      isNode(item) ? normalize(type ? { type, ...item } : item) : item,
+      isNode(item) ? normalize(type && item.type === undefined ? { type, ...item } : item) : item,
     );
   }
   return result;
@@ -176,7 +185,7 @@ function checkMade(config: Node, at: string): string[] {
     const list = config[key];
     if (!Array.isArray(list)) continue;
     list.forEach((item, index) => {
-      if (isNode(item)) problems.push(...checkMade(item, path(key, index)));
+      if (isNode(item) && !checked.has(item)) problems.push(...checkMade(item, path(key, index)));
     });
   }
   return problems;
@@ -202,7 +211,7 @@ function mapProblems(config: Node, at: string): string[] {
   for (const [key, value] of Object.entries(config)) {
     if (key in CHILDREN && Array.isArray(value)) {
       (value as Node[]).forEach((child, index) => {
-        if (isNode(child))
+        if (isNode(child) && !checked.has(child))
           problems.push(...mapProblems(child, [at, key, String(index)].filter(Boolean).join(".")));
       });
     } else if (!isStatic(key) && !passedOn(key)) visit(value, [key]);
@@ -232,11 +241,12 @@ function unknownTemplates(config: Node, at: string): string[] {
   };
   for (const [key, value] of Object.entries(config)) {
     if (key in CHILDREN && Array.isArray(value)) {
-      (value as Node[]).forEach((child, index) =>
+      (value as Node[]).forEach((child, index) => {
+        if (checked.has(child)) return;
         problems.push(
           ...unknownTemplates(child, [at, key, String(index)].filter(Boolean).join(".")),
-        ),
-      );
+        );
+      });
     } else if (!isStatic(key) && !passedOn(key)) {
       visit({ [key]: value }, [], COMPONENT_SCHEMA[config.type as ComponentType]);
     }
@@ -267,7 +277,9 @@ function checkWhen(config: Node, at: string): string[] {
   for (const key of Object.keys(CHILDREN)) {
     const list = config[key];
     if (!Array.isArray(list)) continue;
-    list.forEach((item: Node, index) => problems.push(...checkWhen(item, path(key, index))));
+    list.forEach((item: Node, index) => {
+      if (!checked.has(item)) problems.push(...checkWhen(item, path(key, index)));
+    });
   }
   return problems;
 }

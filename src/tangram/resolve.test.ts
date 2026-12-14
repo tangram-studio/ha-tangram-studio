@@ -913,3 +913,26 @@ describe("stack", () => {
     expect(stack([{ type: "popup", hash: "a", cards: [] }])).toBe(false);
   });
 });
+
+describe("tangrams inside others", () => {
+  const nested = (style?: unknown) => ({
+    type: "group",
+    cards: [
+      {
+        type: "tangram",
+        tangram: "room_light",
+        params: { light: "light.a" },
+        ...(style ? { style } : {}),
+      },
+    ],
+  });
+
+  it("are checked, and so is a style the instance adds", () => {
+    expect(resolveComponent(nested(), tangrams(roomLight)).ok).toBe(true);
+    const wrong = { padding: { map: { on: "wide" } } };
+    expect(resolveComponent(nested(wrong), tangrams(roomLight))).toMatchObject({
+      ok: false,
+      errors: ["card: cards.0: style.padding: Invalid input"],
+    });
+  });
+});
