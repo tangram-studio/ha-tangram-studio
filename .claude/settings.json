@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run lint)",
+      "Bash(npm run typecheck)",
+      "Bash(npm test)",
+      "Bash(npm run build)",
+      "Bash(npm run build:live)",
+      "Bash(npx vitest run:*)",
+      "Bash(npx prettier --check:*)",
+      "Bash(.venv/bin/ruff check .)",
+      "Bash(.venv/bin/ruff format --check .)",
+      "Bash(.venv/bin/pytest:*)",
+      "Bash(.venv/bin/python -m pytest:*)",
+      "Bash(node dev/parity.mjs)",
+      "Bash(node dev/adapters.mjs)",
+      "Bash(node dev/theme-gallery.mjs)",
+      "Bash(node dev/speed.mjs)",
+      "Bash(node dev/screens.mjs)"
+    ]
+  }
+}

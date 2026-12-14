@@ -20,6 +20,7 @@ dev/config/*
 dev/screens/**/*.new.png
 dev/screens/**/*.diff.png
 
-# Local only: the maintainer's session instructions and private notes
+# Local only: the maintainer's session instructions and private notes, an agent's own settings
 CLAUDE.local.md
+.claude/settings.local.json
 private/

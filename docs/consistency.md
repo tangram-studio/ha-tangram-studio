@@ -23,6 +23,13 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | Each component type has options in the editor, each once, and each can be made a parameter | `src/editor/component-form.test.ts` |
 | The component and tangram schemas export as JSON Schema, for editors | `src/schema/json-schema.test.ts` |
 
+## Checked by the Python tests (`.venv/bin/pytest`)
+
+| Rule | Where |
+|---|---|
+| Every websocket command but `subscribe` refuses a user who is not an admin | `tests/test_guards.py` |
+| A rename and the Studio's usage list look for the same tangram types | `tests/test_guards.py` |
+
 ## Checked against Home Assistant (dev Home Assistant; all but the pictures also in CI's `ha` job)
 
 | Rule | Where |

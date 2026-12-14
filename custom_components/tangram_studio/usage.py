@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.yaml import Secrets, load_yaml_dict
 
-# The same types as in src/studio/usage.ts.
+# The same types as in src/studio/usage.ts (tests/test_guards.py checks it).
 USES = {"tangram", "custom:tangram-card", "custom:tangram-badge", "custom:tangram"}
 
 
