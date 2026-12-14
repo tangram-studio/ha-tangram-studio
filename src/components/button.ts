@@ -106,6 +106,16 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       .tint {
         opacity: var(--tangram-tint-opacity, 30%);
+        /* On and off, as Bubble Card's: fades in its own colour over 1.5 s. */
+        transition: opacity 1.5s ease;
+      }
+      .card:not(.tinted) > .tint {
+        opacity: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tint {
+          transition: none;
+        }
       }
       /* Under a slider, whose fill already shows the state; Bubble Card draws none there. */
       .sliding .tint {
@@ -469,6 +479,18 @@ export class TangramButton extends Part<ButtonConfig> {
     };
   }
 
+  /** The tint's colour while on; while off, the last one, so it fades out in its own colour. */
+  private lastTint: string | undefined;
+  private tintOf(config: ButtonConfig, stateObj: HassEntity | undefined): string {
+    const on = !config.entity || isActive(stateObj);
+    if (on || this.lastTint === undefined) {
+      const tint = `var(--tangram-tint-color, ${config.color ? cssColor(config.color) : stateColor(stateObj)})`;
+      if (!on) return tint;
+      this.lastTint = tint;
+    }
+    return this.lastTint;
+  }
+
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now: config, hass } = this;
@@ -526,12 +548,10 @@ export class TangramButton extends Part<ButtonConfig> {
     >
       ${this.artwork(stateObj)}
       ${
-        tinted
+        config.tint === true
           ? html`<div
               class="tint"
-              style=${styleMap({
-                background: `var(--tangram-tint-color, ${config.color ? cssColor(config.color) : stateColor(stateObj)})`,
-              })}
+              style=${styleMap({ background: this.tintOf(config, stateObj) })}
             ></div>`
           : nothing
       }

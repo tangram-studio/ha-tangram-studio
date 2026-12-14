@@ -41,10 +41,10 @@ It supports Home Assistant 2026.10 and later.
 
 ## Installing it
 
-It needs Home Assistant 2026.10 or later, and the Marketplace connected to a GitHub account
-(**Connect GitHub**), which adding a repository by link needs. On 2026.10, which came before the
-Marketplace, add it the same way in HACS instead: **HACS → ⋮ → Custom repositories**,
-`tangram-studio/ha-tangram-studio`, type **Integration**.
+It needs Home Assistant 2026.10 or later. The Marketplace must be connected to a GitHub account
+(**Connect GitHub**) to add a repository by link. Home Assistant 2026.10 came before the
+Marketplace: there, add it in HACS instead, under **HACS → ⋮ → Custom repositories**, as
+`tangram-studio/ha-tangram-studio` of type **Integration**.
 
 1. Open
    [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration).
@@ -53,15 +53,6 @@ Marketplace, add it the same way in HACS instead: **HACS → ⋮ → Custom repo
 2. **Install** it. A first install needs no restart.
 3. **Set it up** from the dialog the Marketplace opens next, or later under **Settings → Devices &
    services → Add integration → Tangram Studio**. There is nothing to fill in.
-
-To install a newer or an earlier version without waiting for the Marketplace to notice it, use
-**Install another version** in the three-dots menu of its page in the Marketplace, which reads the
-versions from GitHub there and then. Over a version that is running, Home Assistant asks for a
-restart, under **Settings → Repairs**.
-
-After that restart, a dashboard left open in a browser or the app reloads itself once, so it never
-draws the new version's cards with the old one's code. This works from 0.2.3 on: a page that was
-opened before 0.2.3 needs refreshing by hand once.
 
 The integration adds:
 
@@ -138,42 +129,7 @@ Coming from another library? [Bubble Card](/ha-tangram-studio/compare/bubble-car
 [decluttering-card](/ha-tangram-studio/compare/decluttering-card/) each have a page comparing them
 with Tangram Studio, with a guide to moving over.
 
-## When Home Assistant updates
+## Afterwards
 
-Home Assistant promises custom cards only part of its frontend. Where Tangram Studio uses more,
-such as Home Assistant's own pickers in its editors or the way its dialogs open, it goes through an
-**adapter**: one place that checks the part is there and, where it is not, falls back in one stated
-way, such as a plain text field in place of a picker. A card never stops drawing because of one.
-
-- The Studio's **Compatibility** page lists every adapter, what it relies on, what uses it, its
-  fallback, and whether it holds on your Home Assistant now.
-- Every change to Tangram Studio is checked in a real Home Assistant, on the latest release, the
-  one before and the oldest supported: that every adapter holds, and that the cards still measure
-  as Home Assistant's own.
-
-**Which releases.** Home Assistant 2026.10 and every release after it are supported: a problem on
-any of them is a bug.
-
-## Going back to an earlier version
-
-Use **Install another version** in the three-dots menu of Tangram Studio's page in the Marketplace,
-pick the version, and restart when Home Assistant asks. Your tangrams, themes and dashboards stay as
-they are. An earlier version does not know options added after it, and says so on the card that
-uses one; across a 0.MAJOR release, read its notes first.
-
-## Removing it
-
-1. **Keep your tangrams**, if you may want them again: in the Studio, **Export** each one (it
-   brings every tangram it uses) and download it. Tangrams written as files in `config/tangram/`
-   stay where they are.
-2. **Take Tangram Studio's cards off your dashboards** first, or replace them. Once the
-   integration is gone, a card it drew shows Home Assistant's "Custom element doesn't exist" error
-   in its place.
-3. To have what you made in the Studio deleted with it (its tangrams, themes and aliases), open
-   **Settings → Devices & services → Tangram Studio → Configure** and turn on **Delete what was
-   made in the Studio when the integration is removed**. Left off, they are kept, and installing it
-   again picks them up as they were.
-4. Under **Settings → Devices & services → Tangram Studio**, **Delete** the integration, then
-   remove it in the Marketplace, and restart Home Assistant.
-
-Tangram files are never deleted: the `config/tangram/` folder stays until you delete it.
+[Updating and removing](/ha-tangram-studio/updating/) says what happens when Home Assistant
+updates, how to go back to an earlier version of Tangram Studio, and how to remove it.

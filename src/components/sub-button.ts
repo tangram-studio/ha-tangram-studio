@@ -80,6 +80,13 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         cursor: pointer;
         touch-action: manipulation;
         --tgs-icon-size: var(--tangram-sub-icon-size, 18px);
+        /* Tinted on and off, as Bubble Card's sub-buttons, in 0.5 s. */
+        transition: background-color 0.5s ease-in-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button {
+          transition: none;
+        }
       }
       /* Beside text, as Bubble Card: a smaller icon, closer to it. */
       button.texted {

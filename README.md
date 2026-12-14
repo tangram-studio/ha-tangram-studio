@@ -89,7 +89,8 @@ It needs **Home Assistant 2026.10 or later**.
 
 The cards are then on every dashboard, and **Tangram Studio** is in the sidebar for
 administrators. [Getting started](https://tangram-studio.github.io/ha-tangram-studio/getting-started/)
-has the details, including updating, going back to an earlier version and removing it.
+has the details; [Updating and removing](https://tangram-studio.github.io/ha-tangram-studio/updating/)
+covers new versions, going back to an earlier one, and removing it.
 
 ## A first card
 

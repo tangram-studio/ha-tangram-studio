@@ -47,6 +47,7 @@ export default defineConfig({
           items: [
             { label: "Introduction", link: "/" },
             { slug: "getting-started" },
+            { slug: "updating" },
             { slug: "designing" },
             { slug: "studio" },
           ],

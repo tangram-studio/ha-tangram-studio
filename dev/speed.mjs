@@ -18,8 +18,12 @@ const CARDS = 102;
 const RUNS = 3;
 /** 4x slower than this machine, near a phone. Limits are for the median of the runs. */
 const SLOWDOWN = 4;
-/** At most this many times Home Assistant's own time to show every card. */
-const LIMITS = { first: 1, frame: 1.5, all: 3 };
+/**
+ * At most this many times Home Assistant's own time to show every card. About a fifth above the
+ * worst of 28 CI runs (2026-12-10: first 1.06, frame 1.13, all 2.91), which differ that much on the
+ * same code: what they catch is a real slowdown, as 0.1.6's 13.7 s, not the runners' noise.
+ */
+const LIMITS = { first: 1.25, frame: 1.5, all: 3.5 };
 
 const VIEWS = {
   ours: { path: "speed", what: "Tangram Studio's" },

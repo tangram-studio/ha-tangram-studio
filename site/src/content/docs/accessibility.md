@@ -73,8 +73,8 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
   text has at least 4.5:1 contrast; a theme of your own can change that. Error messages use
   `--tangram-error-text-color`, which can be set if a theme's error colour is too light (see
   [Theming](/ha-tangram-studio/theming/)).
-- With the system set to reduce motion, icon animations, scrolling text, the slider's glide and
-  blinking subtitles stop.
+- With the system set to reduce motion, icon animations, scrolling text, blinking subtitles and the
+  fades of turning on and off (the tint, the icon's colour, the slider's fill) stop.
 - Whatever has focus is scrolled clear of the nav bar, not hidden behind it.
 
 ## How it was checked

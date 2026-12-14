@@ -442,9 +442,13 @@ badges:
 
 ## Slider
 
-A slider as a card of its own, a wide bar. `entity` is required. It takes the [slider
-options](#sliders-menus-steppers-and-commands) directly (not under `slider:`), plus `name` and
-`color`. Level: primitive, usable as a card.
+A slider as a card of its own, a wide bar. Level: primitive, usable as a card.
+
+| Option | What it does |
+|---|---|
+| `entity` | Required: what it sets |
+| `name`, `color` | As for a button |
+| [Slider options](#sliders-menus-steppers-and-commands) | Given directly, not under `slider:` |
 
 <!-- live: { media_player.living_room: { state: playing, attributes: { friendly_name: Living room speaker, volume_level: 0.4, supported_features: 4 } } } -->
 
@@ -457,8 +461,13 @@ show_value: always
 
 ## Stepper
 
-Minus and plus buttons with a value, on their own. `entity` is required; takes the [stepper
-options](#sliders-menus-steppers-and-commands) directly (not under `stepper:`), plus `name`. Level: primitive.
+Minus and plus buttons with a value, on their own. Level: primitive.
+
+| Option | What it does |
+|---|---|
+| `entity` | Required: what it steps |
+| `name` | As for a button |
+| [Stepper options](#sliders-menus-steppers-and-commands) | Given directly, not under `stepper:` |
 
 <!-- live: { climate.bedroom: { state: heat, attributes: { friendly_name: Bedroom, temperature: 20, current_temperature: 19.5, min_temp: 7, max_temp: 30, target_temp_step: 0.5, hvac_modes: ["off", heat], supported_features: 1 } } } -->
 
@@ -470,8 +479,13 @@ name: Bedroom
 
 ## Icon
 
-An icon on its own: `entity`, `icon`, `color`, `picture`, `state_color`, `light_color`, `animation`, `badge` and actions; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)). Level:
-primitive.
+An icon on its own. Level: primitive.
+
+| Option | What it does |
+|---|---|
+| `entity`, `icon`, `color`, `picture`, `state_color`, `light_color` | As for a button |
+| `animation`, `badge` | As a button's `icon_animation` and `icon_badge` |
+| actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)) |
 
 <!-- live: { fan.bedroom: { state: "on", attributes: { friendly_name: Bedroom fan, percentage: 50 } } } -->
 
@@ -484,7 +498,12 @@ tap_action: { action: toggle }
 
 ## Text
 
-A line on its own: `entity`, `name`, `title` and `subtitle`. Level: primitive.
+A line on its own. Level: primitive.
+
+| Option | What it does |
+|---|---|
+| `entity`, `name` | What its [text lines](#text-lines) read |
+| `title`, `subtitle` | Its lines, as a button's |
 
 <!-- live: { sensor.washer: { state: rinsing, attributes: { friendly_name: Washer }, last_changed: 25m } } -->
 
@@ -517,8 +536,14 @@ heading_style: subtitle
 
 ## Other cards
 
-`type: ha_card` passes any card, Home Assistant's own or a custom one, given as `card`, on as it is:
-`{ type: ha_card, card: { type: entities, entities: [...] } }`. Level: card. Parts inside it are that
+`type: ha_card` passes any card, Home Assistant's own or a custom one, on as it is:
+`{ type: ha_card, card: { type: entities, entities: [...] } }`. Level: card.
+
+| Option | What it does |
+|---|---|
+| `card` | The card, as on a dashboard |
+| `visibility`, `hidden`, `when`, `grid_options` | As every card |
+ Parts inside it are that
 card's business; it redraws on every change, since what it reads cannot be known. Where it stands is
 the `ha_card`'s: a `grid_options` or `visibility` given to the card inside, as on a dashboard, is
 moved to the `ha_card` (both `visibility` lists hold).
@@ -686,9 +711,15 @@ Level: primitive.
 
 A history line edge to edge, Home Assistant's own graph as its entities card draws in its footer:
 put it in a [stack](#stack) under a list (with `padding: "8 8 0"`, as there) or a button. Level:
-primitive. `entity` is required; `hours_to_show` (24), `detail` (1, a point an hour, or 2, more),
-`color` (the accent unless given) and `limits: { min, max }` are Home Assistant's. A press opens
-more-info. It draws real history, not the Studio's made-up states.
+primitive. A press opens more-info. It draws real history, not the Studio's made-up states.
+
+| Option | What it does |
+|---|---|
+| `entity` | Required: whose history |
+| `hours_to_show` | How far back, 24 unless given |
+| `detail` | 1, a point an hour, or 2, more |
+| `color` | The line's colour, the accent unless given |
+| `limits` | `{ min, max }` of the scale |
 
 ## Forecast
 
@@ -796,9 +827,13 @@ the badges do not fit. It is a navigation landmark, and the marked badge says so
 
 ## Section
 
-`type: section` with `cards`: buttons, sliders, lists, badges, groups, stacks, pop-ups, nav bars, other cards and instances of
-card-level tangrams, each placed with `grid_options`. Level: section. A section-level tangram is put
-on a dashboard as a section whose strategy is `custom:tangram`:
+Cards on a section's twelve columns. Level: section.
+
+| Option | What it does |
+|---|---|
+| `cards` | Buttons, sliders, lists, badges, groups, stacks, pop-ups, nav bars, other cards and instances of card-level tangrams, each placed with its `grid_options` |
+
+A section-level tangram is put on a dashboard as a section whose strategy is `custom:tangram`:
 
 ```yaml
 sections:
@@ -823,8 +858,10 @@ sections:
 - **Right to left.** In a right-to-left language the layout mirrors, badges on an icon's corner move
   to its other side, scrolling text runs the other way, and readings such as "21.5 °C" keep their own
   direction.
-- **Less motion.** With the system set to reduce motion, icon animations, scrolling text, the
-  slider's glide and the pulse and blink of subtitles stop.
+- **On and off.** As in Bubble Card, a tint fades over 1.5 s, an icon's colour changes over 0.3 s,
+  and a slider's fill and a sub-button's tint over 0.5 s.
+- **Less motion.** With the system set to reduce motion, these, icon animations, scrolling text and
+  the pulse and blink of subtitles stop.
 - **Redrawing.** A component redraws only when an entity it names changes, or something every
   component reads (language, theme, user). A template that picks the entity, or another card inside
   it, makes it redraw on every change.

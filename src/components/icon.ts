@@ -34,6 +34,8 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
       ha-icon,
       ha-state-icon {
         display: flex;
+        /* On and off, as Bubble Card's icon: its colour in 0.3 s. */
+        transition: color 0.3s ease-in-out;
       }
       .press {
         display: inline-flex;
@@ -91,6 +93,10 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
         }
       }
       @media (prefers-reduced-motion: reduce) {
+        ha-icon,
+        ha-state-icon {
+          transition: none;
+        }
         .spin,
         .pulse,
         .blink,

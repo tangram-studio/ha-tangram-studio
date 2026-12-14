@@ -135,8 +135,11 @@ export class TangramSlider extends Part<SliderPartConfig> {
       .fill.light {
         opacity: var(--tangram-light-slider-opacity, var(--tangram-slider-opacity, 35%));
       }
+      /* As Bubble Card's fill: to a new value, and its colour on and off, in 0.5 s. */
       .fill {
-        transition: clip-path 180ms ease-out;
+        transition:
+          clip-path 0.5s ease-in-out,
+          background-color 0.5s ease-in-out;
       }
       .thumb {
         position: absolute;

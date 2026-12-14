@@ -570,6 +570,46 @@ const CHECKS = (dark) => [
     (m) => m.stacks.across,
     same,
   ],
+  [
+    "on and off: the tint fades in 1.5 s, as Bubble Card's (TS-85)",
+    ["opacity 1.5s ease"],
+    (m) => [m.onOff.moving.tint],
+    same,
+  ],
+  [
+    "on and off: the icon's colour in 0.3 s",
+    ["color 0.3s ease-in-out"],
+    (m) => [m.onOff.moving.icon],
+    same,
+  ],
+  [
+    "on and off: the slider's fill and its colour in 0.5 s",
+    ["clip-path, background-color 0.5s, 0.5s ease-in-out, ease-in-out"],
+    (m) => [m.onOff.moving.fill],
+    same,
+  ],
+  [
+    "on and off: a tinted sub-button's background in 0.5 s",
+    ["background-color 0.5s ease-in-out"],
+    (m) => [m.onOff.moving.sub],
+    same,
+  ],
+  [
+    "turned off: the tint still fading halfway, gone after",
+    true,
+    (m) =>
+      m.onOff.moving.on > 0.25 &&
+      m.onOff.moving.halfway > 0.02 &&
+      m.onOff.moving.halfway < m.onOff.moving.on &&
+      m.onOff.moving.off === 0,
+    same,
+  ],
+  [
+    "with reduced motion: nothing fades (Bubble Card fades anyway)",
+    true,
+    (m) => m.onOff.still.halfway === 0 && m.onOff.still.tint.includes(" 0s "),
+    same,
+  ],
   ["stack with nothing shown: takes no place", 0, (m) => m.stacks.empty, same],
   [
     "card features under a button: as high as a tile card's, and as many area controls as an area card's",
@@ -752,6 +792,87 @@ async function panelMotion(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const still = (await open()).length;
   return [moving, still];
+}
+
+/**
+ * TS-85: on and off as Bubble Card 3.4.3 animates them, measured 2026-12-14 by plain CSS transitions
+ * alone: its tint fades in its own colour over 1.5 s (ease), the icon's colour takes 0.3 s and the
+ * slider's fill and a sub-button's background 0.5 s (ease-in-out). A light with a slider, a tint and
+ * a tinted sub-button is turned off; what moves is read before, halfway and after, and again with
+ * reduced motion, where ours, unlike Bubble Card, does not move.
+ */
+async function onOff(page) {
+  const run = () =>
+    page.evaluate(async () => {
+      const deep = (root, selector) => {
+        const found = [];
+        const walk = (r) =>
+          r.querySelectorAll("*").forEach((e) => {
+            if (e.matches(selector)) found.push(e);
+            if (e.shadowRoot) walk(e.shadowRoot);
+          });
+        walk(root.shadowRoot ?? root);
+        return found;
+      };
+      const app = document.querySelector("home-assistant");
+      const light = (on) => ({
+        entity_id: "light.parity_motion",
+        state: on ? "on" : "off",
+        last_changed: "",
+        last_updated: "",
+        context: {},
+        attributes: {
+          friendly_name: "Motion",
+          supported_color_modes: ["brightness"],
+          color_mode: on ? "brightness" : null,
+          brightness: on ? 128 : null,
+        },
+      });
+      const hassWith = (on) => ({
+        ...app.hass,
+        states: { ...app.hass.states, "light.parity_motion": light(on) },
+      });
+      const card = document.createElement("tangram-button");
+      card.setConfig({
+        type: "custom:tangram-button",
+        entity: "light.parity_motion",
+        tint: true,
+        slider: {},
+        sub_buttons: [{ entity: "light.parity_motion", tint: true }],
+      });
+      card.hass = hassWith(true);
+      card.style.cssText = "position:fixed;top:0;left:0;width:300px;z-index:9999";
+      document.body.append(card);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const timing = (element) => {
+        const style = getComputedStyle(element);
+        return `${style.transitionProperty} ${style.transitionDuration} ${style.transitionTimingFunction}`;
+      };
+      const tint = deep(card, ".tint")[0];
+      const fill = deep(card, ".fill")[0];
+      const sub = deep(deep(card, "tgs-sub-button")[0], "button")[0];
+      const icon = deep(deep(card, "tgs-icon")[0], "ha-state-icon, ha-icon")[0];
+      const opacity = () => Number(getComputedStyle(deep(card, ".tint")[0] ?? card).opacity);
+      const result = {
+        tint: timing(tint),
+        icon: timing(icon),
+        fill: timing(fill),
+        sub: timing(sub),
+        on: opacity(),
+      };
+      card.hass = hassWith(false);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      result.halfway = opacity();
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      result.off = opacity();
+      card.remove();
+      return result;
+    });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const moving = await run();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const still = await run();
+  return { moving, still };
 }
 
 /**
@@ -1354,6 +1475,7 @@ try {
     measured.cover.sub = await fill(boxes.cover);
     measured.titled.pressColor = await ink(boxes.press);
     measured.panelMotion = await panelMotion(page);
+    measured.onOff = await onOff(page);
     console.log(`${mode} mode`);
     measured.markdown = await againstMarkdown(context);
     measured.stacks = await stacks(context);
