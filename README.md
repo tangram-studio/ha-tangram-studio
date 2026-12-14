@@ -130,7 +130,8 @@ what works today, and a 0.MAJOR release says what to change. See
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), and the
+Bug reports and feature requests help most: most of the library is built from them. See
+[CONTRIBUTING.md](CONTRIBUTING.md), and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go privately, as
 [SECURITY.md](SECURITY.md) says.
 

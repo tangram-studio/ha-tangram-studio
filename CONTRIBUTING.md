@@ -1,7 +1,7 @@
 # Contributing to Tangram Studio
 
-Thank you for helping. This page says how to report a problem, suggest something, and send a
-change. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Thank you for helping. Bug reports and feature requests help most: most of the library is built
+from them. This page says how to report a problem, suggest something, and send a change. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting a bug
 
@@ -27,8 +27,8 @@ be ([product requirements](docs/prd.md)) and how it is built ([architecture](doc
 
 ## Sending a change
 
-For anything larger than a small fix, open an issue first and agree on the approach, so your work
-is not wasted.
+For anything larger than a small fix, open a feature request first rather than a pull request, and
+agree on the approach, so your work is not wasted.
 
 1. Fork the repository and branch from `main`.
 2. Make the change, with tests, and the documentation updated (below).
