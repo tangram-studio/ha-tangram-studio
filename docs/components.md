@@ -13,6 +13,7 @@ variants.
 | A list | `custom:tangram-list` | the [list](#list) |
 | A row of badges | `custom:tangram-badges` | the [badges](#badges) card |
 | A group of cards under a title | `custom:tangram-group` | the [group](#group) |
+| Cards in tabs | `custom:tangram-tabs` | [tabs](tabs.md): one tab's cards at a time |
 | A camera, artwork or image | `custom:tangram-picture` | the [picture](#picture) |
 | Parts one after another in one card | `custom:tangram-stack` | the [stack](#stack) |
 | A heading over cards | `custom:tangram-heading` | the [heading](#heading) |
@@ -609,7 +610,7 @@ cards:
 
 | Option | What it does |
 |---|---|
-| `cards` | What a section takes, headings and other groups among them, except pop-ups and nav bars, by this library's names (`type: button`, `type: tangram`) |
+| `cards` | What a section takes, headings, other groups and tabs among them, except pop-ups and nav bars, by this library's names (`type: button`, `type: tangram`) |
 | `cards_from` | More cards after them, one for each [entity that fits a filter](filters.md). `cards` can then be left out |
 | `style` | As every part's; `heading_size`, `heading_weight` and `heading_padding` style its headings |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card |
@@ -831,7 +832,7 @@ Cards on a section's twelve columns. Level: section.
 
 | Option | What it does |
 |---|---|
-| `cards` | Buttons, sliders, lists, badges, groups, stacks, pop-ups, nav bars, other cards and instances of card-level tangrams, each placed with its `grid_options` |
+| `cards` | Buttons, sliders, lists, badges, groups, tabs, stacks, pop-ups, nav bars, other cards and instances of card-level tangrams, each placed with its `grid_options` |
 
 A section-level tangram is put on a dashboard as a section whose strategy is `custom:tangram`:
 

@@ -17,7 +17,11 @@ import { starter } from "./studio/draft";
 
 const root = join(__dirname, "..");
 const read = (...path: string[]) => readFileSync(join(root, ...path), "utf8");
-const components = read("docs", "components.md");
+// Tabs have a page of their own, joined to the components as the site joins them.
+const components = [
+  read("docs", "components.md"),
+  read("docs", "tabs.md").replace(/^# /, "## "),
+].join("\n");
 const theming = read("docs", "theming.md");
 const shipped = join(root, "custom_components", "tangram_studio", "shipped");
 const names = (dir: string) =>
@@ -74,6 +78,8 @@ const HEADING: Record<string, string> = {
   spacer: "Spacer",
   popup: "Pop-up",
   nav_bar: "Nav bar",
+  tabs: "Tabs",
+  tab: "Tabs",
   section: "Section",
 };
 const ACTIONS = [

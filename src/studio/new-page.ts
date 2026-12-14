@@ -30,6 +30,12 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
     group: "card",
   },
   {
+    type: "tabs",
+    label: "Tabs",
+    about: "Cards in tabs, one tab's at a time",
+    group: "card",
+  },
+  {
     type: "popup",
     label: "Pop-up",
     about: "Cards that open over the dashboard",

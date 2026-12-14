@@ -283,6 +283,15 @@ The nav bar is drawn at the end of the page too, so the same holds for it.
 | `--tangram-nav-bar-background` | Behind the nav bar's badges | `--card-background-color` |
 | `--tangram-nav-bar-shadow` | The shadow under the bar | `0 2px 12px` at 20% black |
 
+## Tabs
+
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-tabs-background` | Behind a tabs card's bar, at 20% | `--disabled-color`, as Home Assistant's segmented control |
+| `--tangram-tabs-selected-color` | The tab picked: its fill, or its underline and name; a tab's `color` wins | `--primary-color` |
+| `--tangram-tabs-height` | The bar | 42px, Home Assistant's card feature height (`--feature-height`); 48px with `bar: underline` |
+| `--tangram-tabs-radius` | The bar's corners, and the tab picked | 12px, Home Assistant's card feature radius (`--feature-border-radius`) |
+
 ## Card features
 
 Home Assistant's own card features (`features` on a button) are drawn by Home Assistant and take its

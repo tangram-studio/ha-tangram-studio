@@ -252,6 +252,20 @@ export const GALLERY: GallerySample[] = [
     },
   },
   {
+    title: "Tabs",
+    part: {
+      type: "tabs",
+      tabs: [
+        {
+          name: "Lamp",
+          icon: "mdi:lamp",
+          cards: [{ type: "button", entity: "light.preview_lamp" }],
+        },
+        { name: "More", icon: "mdi:dots-horizontal", cards: [] },
+      ],
+    },
+  },
+  {
     title: "A pop-up",
     note: "Press Open to open it",
     part: {

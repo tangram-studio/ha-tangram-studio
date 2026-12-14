@@ -98,6 +98,7 @@ const ELSEWHERE = new Set([
   "parts",
   "badges",
   "cards",
+  "tabs",
   "elements",
   "header",
   "grid_options",
@@ -152,6 +153,7 @@ const PART_LISTS = [
   "parts",
   "badges",
   "cards",
+  "tabs",
   "elements",
   "header",
 ];

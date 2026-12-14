@@ -64,6 +64,7 @@ same pull request:
   that each component's section names every option it takes.
 - [`docs/tangrams.md`](docs/tangrams.md): tangrams, parameters, slots and loops.
 - [`docs/filters.md`](docs/filters.md): rows, badges and cards for the entities that fit a filter.
+- [`docs/tabs.md`](docs/tabs.md): the tabs card.
 - [`docs/theming.md`](docs/theming.md): every `--tangram-*` variable, with its default.
 - [`site/src/content/docs/`](site/src/content/docs/): the site's other pages.
 

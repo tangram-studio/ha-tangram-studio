@@ -15,6 +15,7 @@ export const MADE_INTO: Record<string, string | undefined> = {
   list: "rows",
   badges: "badges",
   group: "cards",
+  tab: "cards",
 };
 
 /** Types whose own entity is the one found, unless they name another. */

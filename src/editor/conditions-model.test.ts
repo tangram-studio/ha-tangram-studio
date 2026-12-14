@@ -102,6 +102,8 @@ describe.each(Object.keys(COMPONENT_LEVEL))("options of a %s", (type) => {
   });
 
   test("toggles start as a change that is valid", () => {
+    // A tab's cards are its tabs card's: it has no `when` of its own.
+    if (type === "tab") return;
     for (const target of targets) {
       if (!("boolean" in (target.field.selector ?? {}))) continue;
       const set = setTarget({}, target, startOf(node, target));

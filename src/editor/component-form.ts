@@ -3,6 +3,8 @@ import { isMap } from "../ha/maps";
 import {
   ANIMATIONS,
   STACK_ALIGNS,
+  TABS_BARS,
+  TABS_REMEMBER,
   FORECAST_TYPES,
   STACK_DIRECTIONS,
   SUB_BUTTON_LAYOUTS,
@@ -392,6 +394,35 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       ];
     case "group":
       return [{ title: "Content", fields: [yaml("cards_from")] }, conditions()];
+    case "tabs":
+      return [
+        {
+          title: "Tabs",
+          fields: [
+            text("default"),
+            { name: "remember", selector: choice([...TABS_REMEMBER]) },
+            bool("swipe"),
+            { name: "position", selector: choice(["top", "bottom"]) },
+            { name: "bar", selector: choice([...TABS_BARS]) },
+          ],
+        },
+        conditions(),
+      ];
+    case "tab":
+      return [
+        {
+          title: "Tab",
+          fields: [
+            text("name"),
+            icon("icon"),
+            color("color"),
+            yaml("icon_badge"),
+            yaml("cards_from"),
+          ],
+        },
+        // A tab's cards are its tabs card's: it takes no `when`, theme or style of its own.
+        { title: "Conditions", fields: [bool("hidden"), yaml("visibility")] },
+      ];
     case "nav_bar":
       return [
         {

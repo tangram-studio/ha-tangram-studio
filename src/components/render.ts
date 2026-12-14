@@ -66,6 +66,8 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
     case "ha_card":
     case "picture":
     case "group":
+    case "tabs":
+    case "tab":
     case "popup":
     case "nav_bar":
     case "section":

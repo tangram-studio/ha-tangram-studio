@@ -327,7 +327,10 @@ function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
       return [{ key: ["badges"], label: "Badges", accepts: "badge" }];
     case "section":
     case "group":
+    case "tab":
       return [{ key: ["cards"], label: "Cards", accepts: "card" }];
+    case "tabs":
+      return [{ key: ["tabs"], label: "Tabs", accepts: ["tab"], implied: "tab" }];
     case "popup":
       return [
         { key: ["header"], label: "Header", accepts: STACK_PARTS },
@@ -486,6 +489,20 @@ export const starter = (type: string, entity?: string): Node => {
       return {
         type,
         cards: [{ type: "heading", title: { text: "Group" } }, starter("button", entity)],
+      };
+    case "tab":
+      return { type, name: "Tab", icon: "mdi:tab", cards: [starter("button", entity)] };
+    case "tabs":
+      return {
+        type,
+        tabs: [
+          { name: "First", icon: "mdi:numeric-1-box", cards: [starter("button", entity)] },
+          {
+            name: "Second",
+            icon: "mdi:numeric-2-box",
+            cards: [{ type: "heading", title: { text: "Second tab" } }],
+          },
+        ],
       };
     case "stack":
       return {

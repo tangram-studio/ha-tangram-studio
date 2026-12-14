@@ -59,6 +59,10 @@ class GroupCardEditor extends PartCardEditor {
   protected readonly component = "group";
 }
 
+class TabsCardEditor extends PartCardEditor {
+  protected readonly component = "tabs";
+}
+
 class StackCardEditor extends PartCardEditor {
   protected readonly component = "stack";
 }
@@ -94,6 +98,7 @@ customElements.define("tangram-popup-editor", PopupCardEditor);
 customElements.define("tangram-group-editor", GroupCardEditor);
 customElements.define("tangram-heading-editor", HeadingCardEditor);
 customElements.define("tangram-stack-editor", StackCardEditor);
+customElements.define("tangram-tabs-editor", TabsCardEditor);
 customElements.define("tangram-picture-editor", PictureCardEditor);
 customElements.define("tangram-nav-bar-editor", NavBarCardEditor);
 customElements.define("tangram-badge-editor", BadgeEditor);

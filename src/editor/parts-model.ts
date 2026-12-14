@@ -54,6 +54,14 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
       accepts: SECTION_CARDS.filter((type) => type !== "popup" && type !== "nav_bar"),
     },
   ],
+  tabs: [{ key: "tabs", title: "Tabs", accepts: ["tab"], implied: "tab" }],
+  tab: [
+    {
+      key: "cards",
+      title: "Cards",
+      accepts: SECTION_CARDS.filter((type) => type !== "popup" && type !== "nav_bar"),
+    },
+  ],
   stack: [{ key: "parts", title: "Parts", accepts: STACK_PARTS }],
   popup: [
     { key: "header", title: "Header", accepts: STACK_PARTS },

@@ -157,6 +157,10 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
   },
   { label: "Pop-ups", variables: ["popup-background"] },
   { label: "Nav bar", variables: ["nav-bar-background", "nav-bar-shadow"] },
+  {
+    label: "Tabs",
+    variables: ["tabs-background", "tabs-selected-color", "tabs-height", "tabs-radius"],
+  },
 ];
 
 export const THEME_VARIABLES: ReadonlySet<string> = new Set(

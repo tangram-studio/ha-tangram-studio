@@ -62,6 +62,7 @@ import {
 import { readTheme, themeVariables, THEME_VARIABLES } from "../tangram/themes";
 import { breaks, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
 import { diffLines, parseText, patchText } from "./yaml-text";
+import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
 
 /** Edits one tangram: its outline, its options and parameters, and a live preview. */
 class EditorPage extends EditorInspector {
@@ -158,6 +159,11 @@ class EditorPage extends EditorInspector {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    // A part selected in a tab shows that tab in the preview.
+    if (changed.has("selection") && this.selection.kind === "node") {
+      const names = tabsOnPath(this.draft?.render, this.selection.path);
+      if (names.length) window.dispatchEvent(new CustomEvent(SHOW_TABS, { detail: names }));
+    }
     const frame = this.arranging
       ? (this.renderRoot.querySelector(".stage .frame.arranging") as HTMLElement | null)
       : null;
@@ -196,8 +202,10 @@ class EditorPage extends EditorInspector {
   /** The types of component a list of the draft takes. */
   private kindsFor(group: Group): string[] {
     const holder = d.getAt(this.draft?.render, group.key.slice(0, -1));
-    // A pop-up or a group holds cards, but not a pop-up or a nav bar.
-    const inPopup = isNode(holder) && (holder.type === "popup" || holder.type === "group");
+    // A pop-up, a group or a tab holds cards, but not a pop-up or a nav bar.
+    const inPopup =
+      (isNode(holder) && (holder.type === "popup" || holder.type === "group")) ||
+      group.key.at(-3) === "tabs";
     return acceptedTypes(group.accepts).filter(
       (type) => !(inPopup && OUTSIDE_POPUPS.includes(type)),
     );

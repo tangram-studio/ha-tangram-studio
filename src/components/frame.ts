@@ -13,6 +13,7 @@ import "./nav-bar";
 import "./ha-card";
 import "./picture";
 import "./popup";
+import "./tabs";
 import { renderComponent } from "./render";
 
 /** One component as a card: its background, border and design options. */
@@ -117,10 +118,13 @@ export class TangramFrame extends Part<ComponentConfig> {
     `,
   ];
 
-  /** A group whose cards are all hidden takes no place, as a hidden card; a stack's parts too. */
+  /**
+   * A group whose cards are all hidden takes no place, as a hidden card; a stack's parts too, and
+   * tabs none of which shows.
+   */
   protected override offers(): boolean {
     const type = this.now?.type;
-    if (type !== "group" && type !== "stack") return true;
+    if (type !== "group" && type !== "stack" && type !== "tabs") return true;
     const inside = this.renderRoot?.querySelector?.(`tgs-${type}`) as HTMLElement | null;
     return inside?.hidden !== true;
   }
@@ -156,6 +160,22 @@ export class TangramFrame extends Part<ComponentConfig> {
         .editing=${this.editing}
         @tgs-hidden=${this.groupHidden}
       ></tgs-group>`;
+    }
+    // A tab alone, as the Studio starts one: as tabs of one tab.
+    if (now.type === "tab") {
+      return html`<tgs-tabs
+        .hass=${hass}
+        .config=${{ type: "tabs", tabs: [now] }}
+        .editing=${this.editing}
+      ></tgs-tabs>`;
+    }
+    if (now.type === "tabs") {
+      return html`<tgs-tabs
+        .hass=${hass}
+        .config=${now}
+        .editing=${this.editing}
+        @tgs-hidden=${this.groupHidden}
+      ></tgs-tabs>`;
     }
     if (now.type === "nav_bar") {
       return html`<tgs-nav-bar

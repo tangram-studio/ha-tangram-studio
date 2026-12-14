@@ -1,7 +1,7 @@
 // Builds the site's generated pages from the repository, so `docs/components.md`,
 // `docs/theming.md`, the dev tangrams and their screenshots stay the one source:
 // - components.md becomes Components: one page per `##` section, its links pointed at the pages,
-//   and tangrams.md and filters.md its Tangrams and Filters pages;
+//   and tangrams.md, filters.md and tabs.md its Tangrams, Filters and Tabs pages;
 // - theming.md becomes Theming;
 // - every tangram in `dev/config/tangram/` becomes an Examples page, with its variants' pictures
 //   from `dev/screens/` and its YAML. Each picture is held by a live example
@@ -60,6 +60,7 @@ const PAGES = {
   "What every component takes": { page: "components/common", title: "Common options", order: 1 },
   Tangrams: { page: "components/tangrams", title: "Tangrams", order: 2, source: "tangrams.md" },
   Filters: { page: "components/filters", title: "Filters", order: 3, source: "filters.md" },
+  Tabs: { page: "components/tabs", title: "Tabs", source: "tabs.md", after: "Group" },
   "Behaviour common to all": { page: "components/behaviour", title: "Behaviour", order: 90 },
 };
 
@@ -74,6 +75,7 @@ async function components() {
     await readFile(join(ROOT, "docs/components.md"), "utf8"),
     await more("tangrams.md"),
     await more("filters.md"),
+    await more("tabs.md"),
   ].join("\n");
   const [intro, ...parts] = sections(text.replace(/^# .*\n/, ""), 2);
   const pages = parts.map((part, index) => {
@@ -85,8 +87,14 @@ async function components() {
       title: known?.title ?? part.title,
       order: known?.order ?? 10 + index,
       source: known?.source ?? "components.md",
+      after: known?.after,
     };
   });
+  // A page of its own file stands after the page it belongs with.
+  for (const page of pages) {
+    const before = page.after && pages.find((other) => other.heading === page.after);
+    if (before) page.order = before.order + 0.5;
+  }
   // Where each heading went, for the links between them.
   const anchors = new Map();
   for (const page of pages) {
@@ -103,7 +111,7 @@ async function components() {
       )
       .replace(/\]\(theming\.md(#[^)]*)?\)/g, (_, hash = "") => `](${BASE}/theming/${hash})`)
       .replace(
-        /\]\((tangrams|filters)\.md(#[^)]*)?\)/g,
+        /\]\((tangrams|filters|tabs)\.md(#[^)]*)?\)/g,
         (_, name, hash = "") => `](${BASE}/components/${name}/${hash})`,
       )
       // Headings one level up: a page's sections are its `##`.

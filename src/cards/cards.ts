@@ -458,6 +458,31 @@ class TangramGroupCard extends TangramCardBase {
   }
 }
 
+/** `custom:tangram-tabs`: cards split into tabs, used directly. */
+class TangramTabsCard extends TangramCardBase {
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-tabs-editor");
+  }
+
+  static getStubConfig(): CardConfig {
+    return {
+      tabs: [
+        { name: "Sun", icon: "mdi:weather-sunny", cards: [{ type: "button", entity: "sun.sun" }] },
+        { name: "More", icon: "mdi:dots-horizontal", cards: [] },
+      ],
+    };
+  }
+
+  override setConfig(config: CardConfig): void {
+    if (!Array.isArray(config.tabs)) throw new Error("Set tabs to a list");
+    super.setConfig(config);
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    return resolveComponent({ ...tidy(config), type: "tabs" }, tangrams);
+  }
+}
+
 /** `custom:tangram-stack`: parts in one card, used directly. */
 class TangramStackCard extends TangramCardBase {
   static getConfigElement(): Promise<HTMLElement> {
@@ -602,6 +627,7 @@ customElements.define("tangram-badge", TangramBadgeCard);
 customElements.define("tangram-badges", TangramBadgesCard);
 customElements.define("tangram-group", TangramGroupCard);
 customElements.define("tangram-stack", TangramStackCard);
+customElements.define("tangram-tabs", TangramTabsCard);
 customElements.define("tangram-heading", TangramHeadingCard);
 customElements.define("tangram-picture", TangramPictureCard);
 customElements.define("tangram-popup", TangramPopupCard);
@@ -626,6 +652,11 @@ window.customCards.push(
   { type: "tangram-badges", name: "Tangram badges", description: "A row of small badges." },
   { type: "tangram-group", name: "Tangram group", description: "Cards under a title." },
   { type: "tangram-heading", name: "Tangram heading", description: "A title over cards." },
+  {
+    type: "tangram-tabs",
+    name: "Tangram tabs",
+    description: "Cards split into tabs, one tab's cards shown at a time.",
+  },
   {
     type: "tangram-stack",
     name: "Tangram stack",

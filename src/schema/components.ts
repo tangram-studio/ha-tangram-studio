@@ -758,7 +758,8 @@ export type GroupCardConfig =
   | HeadingConfig
   | HaCardConfig
   | GroupConfig
-  | StackConfig;
+  | StackConfig
+  | TabsConfig;
 /** Cards made while it is drawn: one per entity that fits a filter. */
 export interface CardsFrom {
   filter: z.infer<typeof entityFilterSchema>;
@@ -786,6 +787,7 @@ const groupCard: z.ZodType<GroupCardConfig> = z.lazy(
       pictureSchema,
       groupSchema,
       stackSchema,
+      tabsSchema,
     ]) as z.ZodType<GroupCardConfig>,
 );
 const cardsFromSchema = z.strictObject({
@@ -799,6 +801,54 @@ export const groupSchema = groupBase.extend({
   cards: z.array(groupCard).default([]),
   cards_from: cardsFromSchema.optional(),
 });
+
+/** One tab of a `tabs` card: its button, and the cards shown while it is picked, as a group's. */
+const tabBase = z.strictObject({
+  type: z.literal("tab"),
+  visibility: conditionsSchema.optional(),
+  hidden: z.boolean().optional(),
+  /** For its button: its cards take their tabs card's. */
+  theme: z.string().optional(),
+  style: styleSchema.optional(),
+  /** What its button says; also what `default` and `#name` call it. */
+  name: z.string().min(1),
+  icon: iconName.optional(),
+  color: z.string().optional(),
+  icon_badge: iconBadge,
+});
+export interface TabConfig extends z.infer<typeof tabBase> {
+  cards: GroupCardConfig[];
+  cards_from?: CardsFrom | undefined;
+}
+export const tabSchema = tabBase.extend({
+  cards: z.array(groupCard).default([]),
+  cards_from: cardsFromSchema.optional(),
+});
+/** Inside `tabs`, a tab need not repeat its type. */
+const nestedTab = tabSchema.extend({ type: z.literal("tab").default("tab") });
+
+export const TABS_BARS = ["segmented", "underline"] as const;
+export const TABS_REMEMBER = ["browser", "url"] as const;
+
+const tabsBase = z.strictObject({
+  type: z.literal("tabs"),
+  ...placed,
+  /** The tab shown first, by name; the first that shows unless given. */
+  default: z.string().optional(),
+  /** `browser`: each browser keeps the tab last picked. `url`: the page's address does (`#name`). */
+  remember: z.enum(TABS_REMEMBER).optional(),
+  /** Swipe sideways to the next tab, on a touch screen. */
+  swipe: z.boolean().optional(),
+  /** Above the cards (the default) or under them. */
+  position: z.enum(["top", "bottom"]).optional(),
+  /** Home Assistant's segmented control (the default), or its tab bar, the picked tab underlined. */
+  bar: z.enum(TABS_BARS).optional(),
+});
+export interface TabsConfig extends z.infer<typeof tabsBase> {
+  tabs: TabConfig[];
+}
+/** Cards split into tabs, one tab's shown at a time. */
+export const tabsSchema = tabsBase.extend({ tabs: z.array(nestedTab) });
 
 /**
  * A history line, edge to edge: Home Assistant's own graph footer, as on its entities card. Put
@@ -894,6 +944,7 @@ const popupCard = z.discriminatedUnion("type", [
   pictureSchema,
   groupSchema,
   stackSchema,
+  tabsSchema,
 ]);
 
 /**
@@ -944,6 +995,7 @@ const sectionCard = z.discriminatedUnion("type", [
   pictureSchema,
   groupSchema,
   stackSchema,
+  tabsSchema,
   popupSchema,
   navBarSchema,
 ]);
@@ -976,6 +1028,8 @@ export const componentSchema = z.discriminatedUnion("type", [
   forecastSchema,
   popupSchema,
   navBarSchema,
+  tabsSchema,
+  tabSchema,
   sectionSchema,
 ]);
 
@@ -1050,6 +1104,8 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   stack: "card",
   popup: "card",
   nav_bar: "card",
+  tabs: "card",
+  tab: "primitive",
   section: "section",
 };
 
@@ -1064,6 +1120,7 @@ export const SECTION_CARDS: readonly ComponentType[] = [
   "picture",
   "group",
   "stack",
+  "tabs",
   "popup",
   "nav_bar",
 ];
@@ -1090,6 +1147,8 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   spacer: spacerSchema,
   popup: popupSchema,
   nav_bar: navBarSchema,
+  tabs: tabsSchema,
+  tab: tabSchema,
   section: sectionSchema,
 };
 

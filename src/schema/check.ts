@@ -32,6 +32,7 @@ export const CHILDREN: Record<string, ComponentType | undefined> = {
   cards: undefined,
   parts: undefined,
   header: undefined,
+  tabs: "tab",
 };
 /** Options that never hold a template in place of a value. */
 export const isStatic = (key: string): boolean =>

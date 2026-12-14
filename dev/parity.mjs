@@ -618,6 +618,12 @@ const CHECKS = (dark) => [
     (a) => a.theirs.every((value) => value > 0) && same(a.ours, a.theirs),
   ],
   ["italic: title_style and a text item", ["italic", "italic"], (m) => m.markdown.italic, same],
+  [
+    "tabs: the bar as Home Assistant's segmented control (height, corners, background, its opacity, the picked tab filled)",
+    true,
+    (m) => m.segmented,
+    (a) => a.theirs[0] > 0 && same(a.ours, a.theirs),
+  ],
 ];
 
 /**
@@ -926,6 +932,76 @@ async function againstFeatures(context) {
     const count = (card) => deep(card, "ha-control-button").length;
     const read = (light, area) => [height(light), height(area), count(area)];
     return { theirs: read(cards[0], cards[1]), ours: read(cards[2], cards[3]) };
+  });
+  await page.close();
+  return measured;
+}
+
+/**
+ * Tabs' segmented bar against Home Assistant's segmented control, as its tile card draws a
+ * climate's modes as icons: height, corners, the background under the options and the picked one.
+ */
+async function againstSegmented(context) {
+  const page = await context.newPage();
+  await page.goto(`${BASE}/tangram-dev/home-replica`);
+  await page.waitForFunction(
+    () => customElements.get("tangram-tabs") && window.loadCardHelpers,
+    null,
+    { timeout: 30000 },
+  );
+  const measured = await page.evaluate(async () => {
+    const app = document.querySelector("home-assistant");
+    const helpers = await window.loadCardHelpers();
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;z-index:9999;width:400px";
+    app.shadowRoot.append(box);
+    const entity = Object.keys(app.hass.states).find(
+      (id) => id.startsWith("climate.") && app.hass.states[id].attributes.hvac_modes?.length > 1,
+    );
+    const modes = app.hass.states[entity].attributes.hvac_modes;
+    const theirs = helpers.createCardElement({
+      type: "tile",
+      entity,
+      features: [{ type: "climate-hvac-modes", style: "icons", hvac_modes: modes }],
+    });
+    const ours = document.createElement("tangram-tabs");
+    ours.setConfig({
+      type: "custom:tangram-tabs",
+      tabs: modes.map((mode) => ({ name: mode, cards: [] })),
+    });
+    for (const card of [theirs, ours]) {
+      card.hass = app.hass;
+      card.style.display = "block";
+      box.append(card);
+    }
+    const deep = (root, selector, found = []) => {
+      for (const element of (root.shadowRoot ?? root).querySelectorAll("*")) {
+        if (element.matches(selector)) found.push(element);
+        if (element.shadowRoot) deep(element, selector, found);
+      }
+      return found;
+    };
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const read = (bar, background, option) => {
+      const under = getComputedStyle(background, "::before");
+      return [
+        bar.getBoundingClientRect().height,
+        parseFloat(getComputedStyle(bar).borderTopLeftRadius),
+        parseFloat(getComputedStyle(option).borderTopLeftRadius),
+        under.backgroundColor,
+        Number(under.opacity),
+        Number(getComputedStyle(option, "::before").opacity),
+      ];
+    };
+    const select = deep(theirs, "ha-control-select")[0];
+    const container = select.shadowRoot.querySelector(".container");
+    const selected = select.shadowRoot.querySelector(".option.selected");
+    const list = deep(ours, "[role=tablist]")[0];
+    const picked = deep(ours, "tgs-tab[aria-selected=true]")[0];
+    return {
+      theirs: read(select, container, selected),
+      ours: read(list, list, picked),
+    };
   });
   await page.close();
   return measured;
@@ -1480,6 +1556,7 @@ try {
     measured.markdown = await againstMarkdown(context);
     measured.stacks = await stacks(context);
     measured.features = await againstFeatures(context);
+    measured.segmented = await againstSegmented(context);
     measured.graph = await againstGraph(context);
     for (const [what, expected, measure, same] of CHECKS(mode === "dark")) {
       let got;
