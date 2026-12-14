@@ -1,4 +1,4 @@
-// A picture card (parity list, Ido 2026-12-04): an entity's picture drawn by Home Assistant's own
+// A picture card (parity list, 2026-12-04): an entity's picture drawn by Home Assistant's own
 // picture-entity card (a camera's still image or live stream, a media player's artwork), or an
 // address, with parts of ours over it: positioned elements, as Home Assistant's picture-elements
 // card, a button along the bottom, as its picture-glance card, and a media player's progress.

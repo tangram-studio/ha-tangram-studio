@@ -22,8 +22,8 @@ A security problem is not reported in an issue: see [SECURITY.md](SECURITY.md).
 
 Open an issue with the feature form. Say what you want to do on your dashboard, not only the option
 you would add: there may be a way that fits the library better, such as a part to compose rather
-than one more option on a card. The [product requirements](docs/prd.md) say what Tangram Studio is
-meant to be, and its section 13 lists the questions still open.
+than one more option on a card. The maintainer's design notes say what Tangram Studio is meant to
+be ([product requirements](docs/prd.md)) and how it is built ([architecture](docs/architecture.md)).
 
 ## Sending a change
 
@@ -47,9 +47,10 @@ other licences as well as the AGPL.
 
 ### Versions and breaking changes
 
-Until 1.0.0, versions are 0.MAJOR.MINOR. A change that can break what works today (an option
-renamed or removed, a default changed) goes in a 0.MAJOR release, and its pull request says what
-users have to change. Everything else goes in a 0.x.MINOR release. There is no patch number before
+Until 1.0.0, versions are 0.MAJOR.MINOR. A breaking change (an option, parameter, card type or
+command renamed or removed, a working configuration no longer valid, or a change in behaviour) goes
+in a 0.MAJOR release, and its pull request says what users have to change. Everything else goes in
+a 0.x.MINOR release, a small change of look included. There is no patch number before
 1.0.0. Backward compatibility is not kept before 1.0.0, so a better design is preferred to an old
 option kept alive. From 1.0.0, an option or behaviour on its way out is deprecated first: it keeps
 working, with a warning in the card editor and the browser's console, for at least one more major
@@ -107,7 +108,8 @@ npm run lint && npm run typecheck && npm test   # ESLint and Prettier, TypeScrip
 
 These need the development instance running. CI runs `parity`, `theme-gallery`, `adapters` and
 `speed` against a real Home Assistant (the oldest supported release, the latest and the one before)
-on pushes to `main` and on tags, not on pull requests, so run them before opening one:
+on pull requests, on `main` and on tags. Run them before opening one, and `screens`, which only the
+development instance runs:
 
 ```sh
 node dev/screens.mjs        # screenshots against dev/screens/ (--update rewrites them)

@@ -3,7 +3,7 @@ import type { Tangrams } from "../tangram/resolve";
 import type { Dashboard } from "./usage";
 
 // What repeats on the dashboards and among the tangrams, and so belongs in a theme, a tangram or a
-// parameter: the library is for reuse (Ido, 2026-12-08). Shown on the Studio's list of tangrams.
+// parameter: the library is for reuse (2026-12-08). Shown on the Studio's list of tangrams.
 
 /** One thing that repeats, and where. */
 export interface Advice {

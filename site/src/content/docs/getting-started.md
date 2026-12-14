@@ -7,20 +7,26 @@ sidebar:
 
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
-:::caution[Early version]
-Tangram Studio is at an early version, 0.x. Until 1.0, versions are 0.MAJOR.MINOR, as
-[semantic versioning](https://semver.org/) shifted one place, with no patch number: a release that
-raises MAJOR (0.2.3 to 0.3.0) can break what works today, an option renamed or removed or a default
-changed, and its notes say what to change; one that raises MINOR (0.2.3 to 0.2.4) never does. From
-1.0, nothing is removed without warning: an option on its way out keeps working for at least one
-more major version, and the card says so in its editor and in the browser's console. It is
-installed from the Home Assistant Marketplace by link; it is not in the Marketplace's own list yet.
-:::
-
 ## What it is
 
 One Home Assistant integration, `tangram_studio`, which also serves the cards and the Studio panel.
 It supports Home Assistant 2026.10 and later.
+
+## Versions
+
+Tangram Studio follows [semantic versioning](https://semver.org/), shifted one place until 1.0:
+0.MAJOR.MINOR, with no patch number. In 0.2.4, 2 is MAJOR and 4 is MINOR.
+
+- **A MINOR release** (0.2.3 to 0.2.4) keeps what works today working: every configuration stays
+  valid and does what it did. It brings new components and options, fixes and improvements, and a
+  card may look a little different; its notes say so.
+- **A MAJOR release** (0.2.4 to 0.3.0) can break something: an option, parameter, card type or
+  command renamed or removed, a configuration that worked no longer valid, or a change in behaviour.
+  Its notes say what to change.
+
+From 1.0 it is MAJOR.MINOR.PATCH, and nothing is removed without warning: an option on its way out
+keeps working, with a warning in the card editor and the browser's console, for at least one more
+major version.
 
 ## Words used here
 
@@ -41,10 +47,10 @@ It supports Home Assistant 2026.10 and later.
 
 ## Installing it
 
-It needs Home Assistant 2026.10 or later. The Marketplace must be connected to a GitHub account
-(**Connect GitHub**) to add a repository by link. Home Assistant 2026.10 came before the
-Marketplace: there, add it in HACS instead, under **HACS → ⋮ → Custom repositories**, as
-`tangram-studio/ha-tangram-studio` of type **Integration**.
+It needs Home Assistant 2026.10 or later. It is not in the Marketplace's own list yet, so it is
+added by link, which needs the Marketplace connected to a GitHub account (**Connect GitHub**).
+Home Assistant 2026.10 came before the Marketplace: there, add it in HACS instead, under
+**HACS → ⋮ → Custom repositories**, as `tangram-studio/ha-tangram-studio` of type **Integration**.
 
 1. Open
    [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration).

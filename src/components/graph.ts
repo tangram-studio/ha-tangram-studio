@@ -2,7 +2,7 @@
 // (`hui-graph-header-footer`, made through its card helpers' `createHeaderFooterElement`, as its
 // entities card makes it). Measured in 2026.11's frontend: options `entity`, `hours_to_show` (24),
 // `detail` (1 or 2) and `limits`; it subscribes to history itself, opens more-info on a press, and
-// draws its line in `--accent-color`, a fifth as high as it is wide. Ido, 2026-12-04: this one for
+// draws its line in `--accent-color`, a fifth as high as it is wide. Decided 2026-12-04: this one for
 // now, a graph of our own later as a choice.
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { createHeaderFooter, type Made as FooterElement } from "../ha/adapters/card-helpers";

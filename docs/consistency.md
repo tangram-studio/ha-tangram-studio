@@ -1,7 +1,7 @@
 # Consistency
 
 What every new component, option, command, standard tangram and theme must have. Each rule has a check that fails
-when it is broken, so the list grows as new requirements are found (Ido, 2026-12-08): add the rule
+when it is broken, so the list grows as new requirements are found (2026-12-08): add the rule
 here and its check in `src/consistency.test.ts`, or the test file named.
 
 ## Checked by the unit tests (`npx vitest run`)

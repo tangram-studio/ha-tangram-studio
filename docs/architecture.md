@@ -1,7 +1,11 @@
 # Tangram Studio: architecture
 
-Draft 2, 2026-11-23. **Approved by Ido on 2026-11-23** (section 10), and built since: released from
-0.1.0, 0.2.3 as of 2026-12-09. Later decisions are added to section 10 as they are made. `docs/prd.md`
+> The maintainer's design notes: how the product was decided and is built, with the evidence.
+> To use Tangram Studio, read the [documentation](https://tangram-studio.github.io/ha-tangram-studio/);
+> to report or suggest something, [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+Draft 2, 2026-11-23. **Approved on 2026-11-23** (section 10), and built since: released from
+0.1.0. Later decisions are added to section 10 as they are made. `docs/prd.md`
 defines what the product must do; this document says how. Each fact is marked with its source. Anything marked *inference* or *to verify* is
 a claim, not a measurement.
 
@@ -10,7 +14,7 @@ a claim, not a measurement.
 | Term | Meaning |
 |---|---|
 | **Component** | Code shipped by the library: a Lit custom element such as the button card or the slider |
-| **Tangram** | A *component blueprint*: a named YAML definition built from components and other tangrams, with declared parameters and slots (PRD 5.3). The user-facing name, decided by Ido. Docs and UI must always say plainly that a tangram is a blueprint **for components**, never to be confused with Home Assistant's automation blueprints. This document says "blueprint" and "tangram" interchangeably |
+| **Tangram** | A *component blueprint*: a named YAML definition built from components and other tangrams, with declared parameters and slots (PRD 5.3). The user-facing name, decided by the maintainer. Docs and UI must always say plainly that a tangram is a blueprint **for components**, never to be confused with Home Assistant's automation blueprints. This document says "blueprint" and "tangram" interchangeably |
 | **Instance** | A place on a dashboard that references a blueprint and supplies parameters and slot content |
 | **Registry** | The integration's live set of loaded blueprints, served to every dashboard and to the Studio |
 
@@ -91,7 +95,7 @@ action, a Studio button, and later optionally a file watcher) re-reads the folde
 registry to every open dashboard through a websocket subscription. Cards re-render immediately.
 *HA has no file-watch helper that I verified; watching would add a dependency, so it is deferred.*
 
-**UI-managed** (first version, 2026-11-25, *for Ido's review*): tangrams made in the Studio are stored
+**UI-managed** (first version, 2026-11-25, *for the maintainer's review*): tangrams made in the Studio are stored
 with `Store` in `.storage/tangram_studio.tangrams`, in the same format, and reach open dashboards the
 same way, at once. The registry marks each tangram's origin (`file` or `studio`).
 
@@ -179,7 +183,7 @@ lists what each slot holds the same way (`src/editor/part-editor.ts`). Any optio
 made a parameter. A `style` or `slider` parameter passes a whole block: given options are laid over
 the parameter's default one by one, so every level (nested tangram, instance) can override some and
 leave the rest to the level below, and `options: [...]` limits which. Nothing is exposed unless the
-tangram's author does so (Ido, 2026-11-24).
+tangram's author does so (2026-11-24).
 
 The components can also be used directly, without a blueprint: `type: custom:tangram-button`
 with a full configuration.
@@ -211,7 +215,7 @@ inside blueprints:
 |---|---|---|
 | `icon` | Entity, MDI or picture icon; state colour; optional badge | Mushroom `icon_type`, Bubble `force_icon` |
 | `text` (title and subtitle) | Primary and secondary info: name, state, attribute, last changed, template, a value picked by state; each may read another entity and have a time `format`, `prefix` and `suffix` | Mushroom `primary_info`/`secondary_info`, Bubble `state_content` |
-| `slider` | Fill-the-box slider for a button, sub-button or alone. Lights (brightness, colour temperature, hue, saturation), covers (position, tilt), valves, fans, volume, climate, water heaters, humidifiers, numbers; other numeric entities read-only. Activation `tap` (default, Ido 2026-11-28), `hold` or `swipe`; direction, `invert`, `relative`, `live`, range, step, transition, value display | Bubble's slider types and options |
+| `slider` | Fill-the-box slider for a button, sub-button or alone. Lights (brightness, colour temperature, hue, saturation), covers (position, tilt), valves, fans, volume, climate, water heaters, humidifiers, numbers; other numeric entities read-only. Activation `tap` (default, 2026-11-28), `hold` or `swipe`; direction, `invert`, `relative`, `live`, range, step, transition, value display | Bubble's slider types and options |
 | `sub_button` | Small buttons in a main and a bottom row, each with its own entity, icon, text and actions; content left, right, above or below the icon, a fixed or filling width and a height; the main row can be a grid of up to 3 rows (`sub_rows`) | Bubble sub-buttons |
 | `menu` | A dropdown on a button or sub-button: a list the entity has (select options, HVAC modes, presets, sources, effects), or entries of one's own with actions | Bubble's select |
 | `stepper` | Minus, value, plus for anything a slider can set; quick presses are sent once. A climate entity with a low and high target gets one for each | Bubble's climate buttons |
@@ -242,7 +246,7 @@ in `docs/tangrams.md`.
 **Other components:** `row` and `list` (readouts; card `custom:tangram-list`), `badge`
 (`custom:tangram-badge`), `badges`, a row of badges aligned start, centre, end or spread, with a
 `spacer` pushing those after it to the far end (`custom:tangram-badges`), `section`, and `ha_card`, which holds
-any other dashboard card. A card is composed rather than given built-in parts (Ido, 2026-12-08):
+any other dashboard card. A card is composed rather than given built-in parts (2026-12-08):
 a `stack` holds parts in one card, with a `divider` between them, a `spacer` to push parts apart, a
 `graph`, and a `heading` drawn as the card's header; a group's title is a heading among its cards,
 and a pop-up's header is a list of parts.
@@ -273,7 +277,7 @@ possible. That tests the blueprint model on real components from day one.
   break. *Trade-off to confirm.*
 - **Actions:** dispatch HA's `hass-action` event, as Mushroom does. It works today but is not a
   documented promise, so it sits behind one small adapter that can change in one place.
-- **Adapters** (Ido, 2026-12-06): every internal of HA's frontend we
+- **Adapters** (2026-12-06): every internal of HA's frontend we
   rely on sits behind one module in `src/ha/adapters/`, which says what it relies on, checks it,
   and falls back in one stated way; the Studio's Compatibility page lists them.
 
@@ -286,7 +290,7 @@ possible. That tests the blueprint model on real components from day one.
 | Value maps | Any option that takes a value, and text items | `{ map: { failed: red, starting: amber }, default: disabled }`, read from the component's entity or `entity`, its state or `attribute`; a missing entity reads as `missing`. YAML 1.1 turns `on`/`off` keys into `true`/`false`, so those match too. Editors show a map of a plain value (icon, colour, text, number, choice) as rows, "while the state is X: Y", and offer one beside each such option; others as YAML |
 | Times | Text items | `{ last_changed: true, format: time_or_date }`; formats `relative`, `time`, `date`, `datetime`, `time_or_date` (time today, else date), following the user's locale and 12/24-hour setting |
 | Conditions | `visibility` and `when` on any component | HA's visibility conditions, plus `available`, `template` and `attribute`; evaluated in the browser. `time` (after, before, weekdays, in the zone the user's profile picks) and `location` (where the viewing user's person is: `locations`, or zone entity ids in `target` with `match_mode`, or `away`) follow HA's rules; a component with a time condition re-checks each minute (each second if a time has seconds). HA's `target` also takes devices, areas and labels; we take zone ids only |
-| Jinja | Text items, and any option as `{ template: ... }`, except `type`, text lines (which have their own), lists of components and `grid_options` (Ido, 2026-11-25) | HA's `render_template` websocket subscription, rendered server-side, same semantics as HA templates |
+| Jinja | Text items, and any option as `{ template: ... }`, except `type`, text lines (which have their own), lists of components and `grid_options` (2026-11-25) | HA's `render_template` websocket subscription, rendered server-side, same semantics as HA templates |
 
 `when: [{ if, set }]` lays options over the rest while its conditions hold; later entries win. What
 it sets is checked together with the component's other options when the tangram is resolved, one
@@ -351,7 +355,7 @@ for it. **Admin-only** (decided), since it can run real actions.
   dashboards can be read this way; generated ones (strategies) have no configuration to read.
 - **Deprecations (R17):** warnings appear here only.
 
-Built so far (*first version, for Ido's review*): the list of tangrams with previews and use counts;
+Built so far (*first version, for the maintainer's review*): the list of tangrams with previews and use counts;
 making one from a component or a copy, or by import (S14); and the editor:
 
 - **Outline, options, preview.** The component as a tree with its children, slots and nested tangrams;
@@ -438,7 +442,7 @@ making one from a component or a copy, or by import (S14); and the editor:
   uses, only a placeholder); variants keep working with neutral ids (`light.example_1`) and made-up
   states copied from the real ones, without their names or pictures. Ids are found by Home Assistant's
   entity domains, skipping keys that name actions. User ids in `user` conditions are kept or become placeholders
-  (`<fill:user_1>`, `type: user`), as the person picks (Ido, 2026-11-28). Import (the list's Import button) takes pasted text
+  (`<fill:user_1>`, `type: user`), as the person picks (2026-11-28). Import (the list's Import button) takes pasted text
   or a file, asks for an entity of the right domain, or one of this house's users, for each placeholder, skips a tangram that is
   already the same here, and for a different one replaces a Studio tangram (showing the diff) or takes
   another id, with the bundle's references renamed to match; beside a file's tangram it can only take
@@ -493,7 +497,7 @@ reports YAML syntax errors with file and line, and the frontend reports schema e
   (the Themes page's preview shows every theme variable) and `dev/adapters.mjs` (the Compatibility
   page). CI's job `ha` runs the last four in Home Assistant's container,
   onboarded by `dev/ci-setup.mjs`, on the oldest supported release (`hacs.json`'s `homeassistant`),
-  the latest and the one before, for pushes to `main` and tags.
+  the latest and the one before, for pull requests, pushes to `main` and tags.
 
 ### 8.4 Releases
 
@@ -502,7 +506,7 @@ release (`zip_release` in `hacs.json`, supported for integrations), so built fil
 CI runs lint, type check, tests, build, hassfest and the HACS action on every push.
 *The HACS action can only pass once the repository is public.*
 
-**Versioning** (Ido, 2026-12-08): [semantic versioning](https://semver.org/), shifted one place
+**Versioning** (2026-12-08): [semantic versioning](https://semver.org/), shifted one place
 while pre-release.
 
 - **Before 1.0.0: `0.MAJOR.MINOR`.** A breaking change (an option renamed or removed, a config that
@@ -511,7 +515,7 @@ while pre-release.
   expected and get no compatibility shims; the release notes say what to change.
 - **From 1.0.0: `MAJOR.MINOR.PATCH`.** Breaking changes raise MAJOR, new features MINOR, fixes
   PATCH.
-- **Each release** is proposed with the version its changes call for, and why, for Ido's approval.
+- **Each release** is proposed with the version its changes call for, and why, for the maintainer's approval.
 
 ## 9. Deferred
 
@@ -519,33 +523,33 @@ while pre-release.
   Overriding arbitrary keys a tangram doesn't expose is not supported.
 - **Side-by-side versions (R19):** custom element names are global per page, so two versions would
   need versioned tag names and registry namespaces. Explore after the first release.
-- **UI-managed dashboards** (section 4.1 is about tangrams): designed with Ido.
+- **UI-managed dashboards** (section 4.1 is about tangrams): designed with the maintainer.
 - **File watching** for blueprint changes (4.1).
 
 ## 10. Decisions
 
-Decided by Ido, 2026-11-23: the overall shape (section 3 and 4); the user-facing name "tangram",
+Decided 2026-11-23: the overall shape (section 3 and 4); the user-facing name "tangram",
 always explained as a component blueprint; the Studio is admin-only; installation is one click in
 Settings; the tooling in 8.1; the Studio saves edits back to YAML tangram files as exact text (7).
 
-Decided by Ido, 2026-11-25: UI-managed tangrams come early, starting from a working first version.
+Decided 2026-11-25: UI-managed tangrams come early, starting from a working first version.
 
 Also decided then: files are edited both as text and through the form, with the diff shown before
 saving; renaming keeps the old id as an alias until nothing uses it; removing the integration keeps
 the Studio's tangrams unless the user chose otherwise (4.1).
 
-Decided by Ido, 2026-11-28: parameter lists and loops, pop-ups, a navigation footer and drag and
+Decided 2026-11-28: parameter lists and loops, pop-ups, a navigation footer and drag and
 drop, built as S7 to S11; full accessibility support and translations of the GUI come last (S12,
 S13).
 
-Decided by Ido, 2026-11-29, for the documentation site (S15): Astro Starlight (0.43.2 on Astro
+Decided 2026-11-29, for the documentation site (S15): Astro Starlight (0.43.2 on Astro
 7.4.13, pinned, in its own `site/` package so the library's dependencies stay as they are);
 screenshots from the screenshot check for now, a live playground later; built now and published with
 GitHub Pages once the repository is public (on GitHub's Free plan, which the organisation is on,
 Pages publishes only from public repositories). The site's pages are made from `components.md`,
 `tangrams.md`, `filters.md`, `tabs.md`, `theming.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
 
-Decided by Ido, 2026-11-29, for the site's examples (S18): each variant is drawn live and can be
+Decided 2026-11-29, for the site's examples (S18): each variant is drawn live and can be
 pressed; one that needs Home Assistant itself (templates, its cards or card features) keeps its
 screenshot. Built with the library's own code (the Studio's preview and its made-up states) and a
 snapshot of what the cards need from Home Assistant, read from the dev instance
@@ -554,11 +558,11 @@ refreshed after a Home Assistant upgrade or when an example names a new entity o
 takes from Home Assistant's frontend and Material Design Icons is Apache-2.0, Roboto OFL-1.1; the
 site carries their texts and a Credits page.
 
-Decided by Ido, 2026-12-04, for themes (S19): a tangram theme is the
+Decided 2026-12-04, for themes (S19): a tangram theme is the
 library's own, a named set of `--tangram-*` values with light and dark modes, shipped (Default,
 Blue, Slight rounding), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
 strongest: the defaults, the global tangram theme, a Home Assistant theme setting `--tangram-*`
 (the user's or the view's), the card's `theme:`, the part's `style`. The 20 `std_*` tangrams ship
 read-only and update with the integration.
 
-Open: the shape of that first version (4.1 and 7), until Ido has reviewed it.
+Open: the shape of that first version (4.1 and 7), until the maintainer has reviewed it.

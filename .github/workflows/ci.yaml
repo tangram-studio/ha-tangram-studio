@@ -57,7 +57,8 @@ jobs:
   # part of its frontend we rely on shows here first. Screens stay on the dev machine: their pictures depend on its fonts.
   ha:
     needs: frontend
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+    # Pull requests, main and tags; not other branches' pushes, which a pull request covers.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     # Playwright 1.60 has no browser for ubuntu-latest (26.04) yet.
     runs-on: "ubuntu-24.04"
     timeout-minutes: 30

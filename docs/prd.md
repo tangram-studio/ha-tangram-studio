@@ -1,5 +1,9 @@
 # Tangram Studio: Product Requirements Document
 
+> The maintainer's design notes: how the product was decided and is built, with the evidence.
+> To use Tangram Studio, read the [documentation](https://tangram-studio.github.io/ha-tangram-studio/);
+> to report or suggest something, [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 Version 3, 2026-11-23. Product definition and base requirements. This document defines product
 intent, user experience and requirements; it does not prescribe implementation architecture or
 technology choices.
@@ -92,7 +96,8 @@ expose.
 
 The product ships its own visualisation components for common dashboard use cases. The aim is a
 focused set with strong visual quality, predictable behaviour and deep customisation, not a
-general-purpose charting library. These are in scope for the first release.
+general-purpose charting library. They come after the first stable release, 1.0 (decided
+2026-12-14).
 
 - Common patterns without assembling several unrelated cards.
 - Configurable data sources, presentation, ranges, labels and visual states.
@@ -254,7 +259,7 @@ dashboard projects already use it.
 | R6 | Users compose components into cards and cards into reusable sections. | Must |
 | R7 | Configuration is explicit, inspectable and suitable for version control. | Must |
 | R8 | A published schema and documented examples cover every component and blueprint, sufficient for AI-assisted editing. | Must |
-| R9 | Focused, highly customisable visualisation components for common use cases. | Must |
+| R9 | Focused, highly customisable visualisation components for common use cases, after 1.0. | Must |
 | R10 | Unavailable, unknown or unsupported entity capabilities are handled clearly. | Must |
 | R11 | Core functionality does not require an external hosted service. | Must |
 | R12 | The project suits public development and community contributions. | Must |
@@ -344,18 +349,18 @@ Success is judged by real use and feedback, not download counts.
 
 To be answered through product exploration or by the implementer, not assumed here.
 
-**Product (Ido decides)**
+**Product (the maintainer decides)**
 
 - What is the right balance between ready-made components and primitives users compose themselves?
 - How are community contributions and component quality maintained as the library grows?
 
-**Decided by Ido, 2026-11-23**
+**Decided 2026-11-23**
 
 - **First components:** start from the basics. The inspiration is Bubble Card, taking the good
   parts of Mushroom and Ultra Card. Work begins with one simple card, then builds on it:
   sub-buttons, title and subtitle controls, a slider, icons and similar building blocks.
 - **Dashboard modes:** YAML first. UI-managed dashboards are required for v1, but designed later,
-  together with Ido, once there is real content to manage.
+  together with the maintainer, once there is real content to manage.
 - **UI-managed tangrams, 2026-11-25:** early rather than late, inspired by the component libraries
   above, starting from a working first version that is then improved.
 - **Studio actions:** the Studio can trigger real actions on entities. It is a playground for
@@ -368,7 +373,7 @@ To be answered through product exploration or by the implementer, not assumed he
 - **Studio access:** administrators only.
 - **Installation:** one click in Settings after installing from the Marketplace.
 
-**Decided by Ido, 2026-12-09**, after the first outside review of the documentation site:
+**Decided 2026-12-09**, after the first outside review of the documentation site:
 
 - **Tangrams as files:** the Studio can save tangrams as YAML files in `config/tangram/`, not
   only in Home Assistant's storage, so a user can keep them in git. How it is offered is to be
@@ -377,7 +382,7 @@ To be answered through product exploration or by the implementer, not assumed he
   as far as it costs nothing: no feature lost, no part measured differently from Home Assistant's
   own. Measured, then stated in the documentation. Measured the same day: 2026.10 costs nothing
   (2026.9 breaks the Studio's Themes page; 2026.8 and older cannot load the integration, which
-  uses `probatio`), so the floor is 2026.10, decided by Ido, and CI tests it with the latest and
+  uses `probatio`), so the floor is 2026.10, and CI tests it with the latest and
   previous releases.
 - **Deprecation from 1.0:** an option or behaviour on its way out keeps working, with a warning in
   the card editor and the browser's console, for at least one more major version before it is
@@ -389,7 +394,7 @@ To be answered through product exploration or by the implementer, not assumed he
 
 **Implementation (implementer researches and proposes)**
 
-Answered by `docs/architecture.md`, approved by Ido 2026-11-23 (its section 10); kept here for the
+Answered by `docs/architecture.md`, approved 2026-11-23 (its section 10); kept here for the
 record.
 
 - How blueprints are stored and resolved so one definition reaches every dashboard, including
