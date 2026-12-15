@@ -520,6 +520,7 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
   const where = at ? `${scope.where}: ${at}` : scope.where;
   if (!parsed.success) throw new ResolveError(issues(parsed.error).map((e) => `${where}: ${e}`));
   const { tangram, params = {}, slots = {}, visibility, grid_options, theme, style } = parsed.data;
+  const { hidden, when } = parsed.data;
   const result = applyTangram(tangram, params, slots, scope, tangrams, where) as Node;
   const placed = {
     ...result,
@@ -527,9 +528,11 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
     ...(grid_options && { grid_options }),
     ...(theme && { theme }),
     ...(style && { style: isNode(result.style) ? { ...result.style, ...style } : style }),
+    ...(hidden !== undefined && { hidden }),
+    ...(when && { when: [...((result.when as unknown[]) ?? []), ...when] }),
   };
-  // Where it is placed is no part of its own checks; a theme or a style of the instance's is.
-  if (!theme && !style) markChecked(placed);
+  // Where it is placed is no part of its own checks; what it changes on the part is.
+  if (!theme && !style && hidden === undefined && !when) markChecked(placed);
   return placed;
 }
 

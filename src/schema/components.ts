@@ -97,6 +97,14 @@ const styleShape = Object.fromEntries(
 ) as Record<string, z.ZodOptional<z.ZodType<string | number>>>;
 export const styleSchema = z.strictObject(styleShape);
 
+/** Options to change while conditions hold; later entries win. */
+export const whenSchema = z.array(
+  z.strictObject({
+    if: z.union([conditionSchema, conditionsSchema]),
+    set: z.record(z.string(), z.unknown()),
+  }),
+);
+
 const common = {
   /** Shown only while all of these hold. Not access control. */
   visibility: conditionsSchema.optional(),
@@ -105,15 +113,7 @@ const common = {
   theme: z.string().optional(),
   /** Theme variables for this part and everything in it, set on it inline: they beat any theme. */
   style: styleSchema.optional(),
-  /** Options to change while conditions hold; later entries win. */
-  when: z
-    .array(
-      z.strictObject({
-        if: z.union([conditionSchema, conditionsSchema]),
-        set: z.record(z.string(), z.unknown()),
-      }),
-    )
-    .optional(),
+  when: whenSchema.optional(),
 };
 
 /** Where Home Assistant's grid puts a card; also used inside a section tangram. */

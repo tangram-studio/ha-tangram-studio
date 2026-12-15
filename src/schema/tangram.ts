@@ -9,6 +9,7 @@ import {
   stepperOptionsSchema,
   commandsOptionsSchema,
   styleSchema,
+  whenSchema,
   textLineSchema,
   type ComponentType,
 } from "./components";
@@ -243,6 +244,9 @@ export const instanceSchema = z.strictObject({
   // How it looks here: laid over the tangram's own, key by key for a style.
   theme: z.string().optional(),
   style: styleSchema.optional(),
+  // How it changes here: after the tangram's own `when` on its outer part, so these win.
+  hidden: z.boolean().optional(),
+  when: whenSchema.optional(),
 });
 
 export type Definition = z.infer<typeof definitionSchema>;

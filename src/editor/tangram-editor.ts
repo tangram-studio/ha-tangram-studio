@@ -8,6 +8,8 @@ import {
   type Definition,
   type ListParam,
 } from "../schema/tangram";
+import { COMPONENT_LEVEL } from "../schema/components";
+import { optionGroups } from "./component-form";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { themeChoices } from "../tangram/themes";
@@ -156,6 +158,7 @@ class TangramCardEditor extends LitElement {
       }
       ${parsed?.success ? this.options(config, parsed.data) : nothing}
       ${parsed?.success ? this.look(config, snapshot) : nothing}
+      ${parsed?.success ? this.when(config, parsed.data, snapshot) : nothing}
       ${
         parsed && !parsed.success
           ? html`<p>This tangram has an error; its options appear once it is fixed.</p>`
@@ -185,6 +188,32 @@ class TangramCardEditor extends LitElement {
           this.save(next);
         }}
       ></ha-form>
+    </details>`;
+  }
+
+  /** Options of the tangram's outer part that change here while conditions hold. */
+  private when(config: Config, definition: Definition, snapshot: Snapshot) {
+    const { type } = definition.render;
+    if (!Object.hasOwn(COMPONENT_LEVEL, type)) return nothing;
+    const entity = Object.values(config.params ?? {}).find(
+      (value): value is string => typeof value === "string" && value.includes("."),
+    );
+    return html`<details ?open=${Array.isArray(config.when) && config.when.length > 0}>
+      <summary>Options that change while conditions hold</summary>
+      <tgs-when-editor
+        .hass=${this.hass}
+        .value=${config.when}
+        .entity=${entity}
+        .path=${["when"]}
+        .node=${definition.render}
+        .groups=${optionGroups(type, entity, themeChoices(this.hass, snapshot))}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          const next: Config = { ...config, when: event.detail.value };
+          if (!Array.isArray(next.when) || !next.when.length) delete next.when;
+          this.save(next);
+        }}
+      ></tgs-when-editor>
     </details>`;
   }
 

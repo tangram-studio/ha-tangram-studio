@@ -60,11 +60,18 @@ tabs. Every option can also be written in YAML.
 | `grid_options` | (cards) Where Home Assistant's grid puts it: `columns` (1 to 12, or `full`) and `rows` (a number or `auto`). Left out, a card takes the whole width of the section, as Home Assistant's own cards do |
 
 A tangram's instance (`custom:tangram-card`, or `type: tangram` inside another) takes
-`visibility`, `theme`, `style` (laid over the tangram's own, key by key) and `grid_options`, but
-not `when` or `hidden`: those go on the parts inside
-the tangram, or become a parameter. This is on purpose: behaviour written on one use is behaviour the
-other uses cannot share, while a parameter keeps it in the tangram for every use that wants it (see
-[Designing a dashboard](/ha-tangram-studio/designing/)).
+`visibility`, `theme`, `style` (laid over the tangram's own, key by key), `grid_options`, `hidden`
+and `when`. `hidden` and `when` apply to the tangram's outer part, after its own `when`, so they
+win. For a part further in, give the tangram a parameter.
+
+```yaml
+type: custom:tangram-card
+tangram: std_light
+params: { light: light.kitchen }
+when:
+  - if: { condition: state, state: "on" }
+    set: { style: { background: amber } }
+```
 
 Any option can be a [value that changes with the state](#values-that-change-with-the-state) or a
 [template](#templates).

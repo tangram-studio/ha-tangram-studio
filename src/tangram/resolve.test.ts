@@ -936,3 +936,45 @@ describe("tangrams inside others", () => {
     });
   });
 });
+
+describe("when and hidden on an instance", () => {
+  const toggled = {
+    ...roomLight,
+    tangram: "toggled",
+    render: {
+      ...roomLight.render,
+      when: [{ if: { condition: "state", state: "on" }, set: { icon: "mdi:lamp" } }],
+    },
+  };
+  const red = { if: { condition: "state", state: "on" }, set: { color: "red" } };
+
+  it("adds its when after the tangram's own, so it wins", () => {
+    const placed = { tangram: "toggled", params: { light: "light.a" }, when: [red] };
+    expect(config(placed, tangrams(toggled))).toMatchObject({
+      when: [toggled.render.when[0], red],
+    });
+  });
+
+  it("gives a tangram without a when one, and sets hidden on its outer part", () => {
+    expect(config(light({}), tangrams(roomLight))).not.toHaveProperty("when");
+    const placed = { ...light(), when: [red], hidden: true };
+    expect(config(placed, tangrams(roomLight))).toMatchObject({ when: [red], hidden: true });
+  });
+
+  it("checks what it sets against the outer part", () => {
+    const wrong = { if: { condition: "state", state: "on" }, set: { colour: "red" } };
+    expect(errors({ ...light(), when: [wrong] }, tangrams(roomLight))).toContain("colour");
+  });
+
+  it("works on a tangram inside another", () => {
+    const outer = {
+      tangram: "outer",
+      level: "card",
+      render: { type: "tangram", tangram: "room_light", params: { light: "light.b" }, when: [red] },
+    };
+    expect(config({ tangram: "outer" }, tangrams(roomLight, outer))).toMatchObject({
+      entity: "light.b",
+      when: [red],
+    });
+  });
+});
