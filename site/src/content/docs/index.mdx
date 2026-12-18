@@ -15,14 +15,7 @@ hero:
 
 import { Card, CardGrid } from "@astrojs/starlight/components";
 
-<p class="marketplace">
-  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration">
-    <img
-      src="https://my.home-assistant.io/badges/marketplace_repository.svg"
-      alt="Open Tangram Studio in your Home Assistant Marketplace"
-    />
-  </a>
-</p>
+<script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
 :::caution[Early version]
 Tangram Studio is at an early version, 0.x, installed from the Home Assistant Marketplace.
@@ -59,3 +52,61 @@ branch, so they can describe a change before it is released.
     `--tangram-*` variable.
   </Card>
 </CardGrid>
+
+## What it does, in one example
+
+Say your home has ten lights. On an ordinary dashboard that is ten light cards, each written out in
+full, and making them look different later means changing all ten.
+
+With Tangram Studio you make the light card once, as a **tangram** of your own, here named
+`my_light`, in the **Tangram Studio** page it adds to Home Assistant's sidebar. Saved, it is a few
+lines:
+
+```yaml
+tangram: my_light
+level: card
+params:
+  light: { type: entity, domain: light, required: true }
+render:
+  type: button
+  entity: { $param: light }
+  slider: { activation: swipe }
+  tap_action: { action: toggle }
+```
+
+It draws this card. Press it to switch the light, or swipe it to dim:
+
+<div class="example">
+  <tangram-live
+    component='{"type":"button","entity":"light.kitchen","slider":{"activation":"swipe"},"tap_action":{"action":"toggle"}}'
+    states='{"light.kitchen":{"state":"on","attributes":{"friendly_name":"Kitchen","brightness":150,"color_mode":"brightness","supported_color_modes":["brightness"]}}}'
+    tangrams="/ha-tangram-studio/live/tangrams.json"
+  ></tangram-live>
+</div>
+
+Each light on the dashboard is then one short line, which only says which light it is:
+
+```yaml
+- { type: custom:tangram-card, tangram: my_light, params: { light: light.kitchen } }
+- { type: custom:tangram-card, tangram: my_light, params: { light: light.hallway } }
+- { type: custom:tangram-card, tangram: my_light, params: { light: light.bedroom } }
+```
+
+Change `my_light` in the Studio, such as rounder corners or another icon, and
+every light card made from it changes with it. That is the whole idea: each card shape is drawn
+once, and the dashboard only fills in the blanks. Ready-made tangrams, such as `std_light`, come
+with it as a start for your own.
+
+It installs from Home Assistant's Marketplace in one click, needs no restart and has nothing to fill
+in:
+
+<p class="marketplace">
+  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration">
+    <img
+      src="https://my.home-assistant.io/badges/marketplace_repository.svg"
+      alt="Open Tangram Studio in your Home Assistant Marketplace"
+    />
+  </a>
+</p>
+
+Then [Get started](/ha-tangram-studio/getting-started/) shows your first card and your first tangram.

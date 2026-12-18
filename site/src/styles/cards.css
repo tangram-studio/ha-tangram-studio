@@ -31,3 +31,9 @@ p.marketplace img {
   display: inline-block;
   height: 2.5rem;
 }
+
+/* The main page's one example: a card at a section's width. */
+div.example {
+  max-width: 370px;
+  margin-inline: auto;
+}
