@@ -21,6 +21,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Tangram Studio",
+      logo: { src: "./src/assets/logo.svg", alt: "" },
       description:
         "Composable Home Assistant dashboard components built on blueprints, with a Studio to build and test them inside Home Assistant.",
       social: [

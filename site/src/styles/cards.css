@@ -37,3 +37,25 @@ div.example {
   max-width: 370px;
   margin-inline: auto;
 }
+
+/* The main page's hero: the logo beside the title, and less room above and below than
+   Starlight's (up to 10rem each), so the cards under it show without scrolling. */
+.hero {
+  padding-block: 1.5rem 1rem;
+}
+.hero > .hero-html {
+  width: min(40%, 9rem);
+}
+.hero > .hero-html img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (min-width: 50rem) {
+  .hero {
+    padding-block: 2.5rem 1.5rem;
+  }
+  .hero > .hero-html {
+    width: min(100%, 16rem);
+  }
+}
