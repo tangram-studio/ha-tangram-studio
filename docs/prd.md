@@ -19,7 +19,7 @@ around **component blueprints** and shipped with a **Studio** for building and t
 in isolation. It targets users who want more control and consistency than existing cards give,
 without building every element from scratch.
 
-Users define a component, card, section or dashboard structure once as a component blueprint, then
+Users define a component, card or section once as a component blueprint, then
 reference it in many places. Changing the blueprint updates every instance; instances supply
 declared parameters and slot content.
 
@@ -38,7 +38,7 @@ in sync by hand, because reuse is not available at every dashboard level.
   behaviour.
 - Complex elements are assembled from several cards, with repeated configuration and inconsistent
   interaction patterns.
-- Existing templating tools reuse cards, but not sections or dashboards, and do not define
+- Existing templating tools reuse cards, but not sections, and do not define
   parameter types or override rules (see section 11).
 - Some visualisation components are hard to customise precisely or misbehave in particular layouts.
 - There is no way to see a component across all its states (unavailable, unknown, missing history,
@@ -107,14 +107,13 @@ general-purpose charting library. They come after the first stable release, 1.0 
 ### 5.3 Component blueprints
 
 A component blueprint is a named, reusable definition; an instance references it and supplies its
-inputs. Blueprints exist at four levels:
+inputs. Blueprints exist at three levels:
 
 | Level | What it defines | First release |
 |---|---|---|
 | Primitive | A button, indicator, chart or control | Yes |
 | Card | A complete card, often composed of primitives | Yes |
 | Section | A group of cards and their layout | Yes |
-| Dashboard | A dashboard structure or set of sections | Target, staged |
 
 **Parameters.** A blueprint declares every parameter it accepts: name, type, default, whether it
 is required, and a description. An instance may set only declared parameters; anything else is a
@@ -253,7 +252,7 @@ dashboard projects already use it.
 |---|---|---|
 | R1 | A cohesive library of configurable Home Assistant dashboard components. | Must |
 | R2 | A user can define a component blueprint and reference it in multiple places. | Must |
-| R3 | Blueprints work at primitive, card and section level; dashboard level is a target. | Staged |
+| R3 | Blueprints work at primitive, card and section level. | Must |
 | R4 | Changes to a blueprint are reflected in every instance that references it. | Must |
 | R5 | Instances accept only declared, typed parameters; undeclared input is a validation error. | Must |
 | R6 | Users compose components into cards and cards into reusable sections. | Must |
@@ -289,7 +288,7 @@ was not read.
 Strategies are the only built-in mechanism that works at section and dashboard level, and may be
 worth evaluating as an implementation route. That decision belongs to the implementer.
 
-**Differentiation:** reuse at primitive, card, section and dashboard level; declared, typed
+**Differentiation:** reuse at primitive, card and section level; declared, typed
 parameters and slots; explicit nesting rules; inspectable relationships between blueprints and
 instances; and the Studio.
 
@@ -308,8 +307,7 @@ excellent components.
   configurability.
 - A published schema, documented configuration, examples and limitations.
 
-**Candidate follow-ons**, ordered later by feedback and feasibility: dashboard-level blueprints,
-advanced control surfaces and media remotes, camera and doorbell interfaces, presence, security and
+**Candidate follow-ons**, ordered later by feedback and feasibility: advanced control surfaces and media remotes, camera and doorbell interfaces, presence, security and
 alarm interfaces, richer charts and data exploration, scene and household-mode interfaces.
 
 ### 12.2 Non-goals
@@ -388,6 +386,10 @@ To be answered through product exploration or by the implementer, not assumed he
   the card editor and the browser's console, for at least one more major version before it is
   removed. Stated in the documentation. Before 1.0 the 0.MAJOR.MINOR rule stands: a 0.MAJOR release
   may break, a 0.x.MINOR one never does.
+- **No dashboard level, 2026-12-17:** tangrams stop at sections. A whole dashboard is views and a
+  layout of sections, which Home Assistant's editor already does, and a dashboard made from a
+  tangram could not have its cards edited there without cutting the link to it. UI-managed
+  dashboards (above) are unaffected: they are about tangrams working in Home Assistant's editor.
 - **Comparisons and migration:** the documentation has a page for each library users are likely to
   come from (Bubble Card, Mushroom, streamline-card, decluttering-card), each with a comparison and
   a guide to moving over.
@@ -406,7 +408,7 @@ record.
 ## 14. Summary
 
 Tangram Studio is a reusable, configurable component system for Home Assistant dashboards. Its core
-is the component blueprint: define once at primitive, card, section or dashboard level, reference
+is the component blueprint: define once at primitive, card or section level, reference
 anywhere with typed parameters and slots, and update every instance by changing the definition. The
 Studio, running inside Home Assistant, lets every component be built, previewed and tested across
 its states. The first release proves both with a small set of excellent components, open source and

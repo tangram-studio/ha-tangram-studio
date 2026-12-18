@@ -252,3 +252,14 @@ export const instanceSchema = z.strictObject({
 export type Definition = z.infer<typeof definitionSchema>;
 export type Variant = z.infer<typeof variantSchema>;
 export type Instance = z.infer<typeof instanceSchema>;
+
+/** The tangrams of one level whose definitions are valid, in the registry's order. */
+export function ofLevel(
+  tangrams: Record<string, { definition: unknown }>,
+  level: Definition["level"],
+): { id: string; definition: Definition }[] {
+  return Object.entries(tangrams).flatMap(([id, entry]) => {
+    const parsed = definitionSchema.safeParse(entry.definition);
+    return parsed.success && parsed.data.level === level ? [{ id, definition: parsed.data }] : [];
+  });
+}

@@ -332,3 +332,55 @@ describe("$if in a draft", () => {
     ]);
   });
 });
+
+describe("the Tangram section in Home Assistant's section dialog", () => {
+  const section = (tangram: string, params: unknown) =>
+    entry({ tangram, level: "section", params, render: { type: "section", cards: [] } });
+  const std = section("std_room", { name: { type: "string" } });
+
+  test("the user's own section tangram comes before the standard one", () => {
+    const tangrams = {
+      std_room: std,
+      lamp: entry(draft),
+      hall: section("hall", { area: { type: "string", required: true } }),
+    } as Tangrams;
+    expect(d.sectionStub(tangrams, ["light.a"])).toEqual({
+      type: "custom:tangram",
+      tangram: "hall",
+      params: { area: "Area" },
+      slots: {},
+    });
+  });
+
+  test("else std_room, and with no section tangram an empty one to pick in the editor", () => {
+    expect(d.sectionStub({ std_room: std } as Tangrams, [])).toMatchObject({
+      type: "custom:tangram",
+      tangram: "std_room",
+    });
+    expect(d.sectionStub({ lamp: entry(draft) } as Tangrams, [])).toEqual({
+      type: "custom:tangram",
+      tangram: "",
+    });
+  });
+});
+
+describe("a tangram in Home Assistant's card picker", () => {
+  test("adds a Tangram card of it, with what it needs filled in", () => {
+    const tangrams = {
+      lamp: entry({ ...draft, params: { name: { type: "string", required: true } } }),
+    };
+    expect(d.cardStub(tangrams as Tangrams, "lamp", [])).toEqual({
+      type: "custom:tangram-card",
+      tangram: "lamp",
+      params: { name: "Name" },
+      slots: {},
+    });
+  });
+
+  test("one that is gone gives a Tangram card to pick one in", () => {
+    expect(d.cardStub({} as Tangrams, "lamp", [])).toEqual({
+      type: "custom:tangram-card",
+      tangram: "",
+    });
+  });
+});

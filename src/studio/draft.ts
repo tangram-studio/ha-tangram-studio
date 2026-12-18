@@ -7,7 +7,13 @@ import {
   type ComponentType,
   type Level,
 } from "../schema/components";
-import { acceptedTypes, impliedType, type Param, type SlotAccepts } from "../schema/tangram";
+import {
+  acceptedTypes,
+  impliedType,
+  ofLevel,
+  type Param,
+  type SlotAccepts,
+} from "../schema/tangram";
 import { idOf, type Tangrams } from "../tangram/resolve";
 
 // What the Studio does to a tangram while it is being edited. Every function returns a new draft,
@@ -616,4 +622,28 @@ export function sampleInstance(
     slots[name] = [starter(types.includes("button") ? "button" : types[0]!, entities[0])];
   }
   return { type: "custom:tangram-card", tangram, params, slots };
+}
+
+/**
+ * What Home Assistant's "Automatic section" dialog adds for the Tangram section strategy: the
+ * user's first section tangram, else `std_room`, with what it needs filled in.
+ */
+export function sectionStub(tangrams: Tangrams, entities: readonly string[]): Node {
+  const sections = ofLevel(tangrams, "section");
+  const chosen =
+    sections.find(({ id }) => !id.startsWith("std_")) ??
+    sections.find(({ id }) => id === "std_room");
+  if (!chosen) return { type: "custom:tangram", tangram: "" };
+  return { ...sampleInstance(chosen.definition, chosen.id, {}, entities), type: "custom:tangram" };
+}
+
+/**
+ * What Home Assistant's card picker adds for one card-level tangram: an instance of it with what
+ * it needs filled in, or a Tangram card to pick one in if it is gone.
+ */
+export function cardStub(tangrams: Tangrams, id: string, entities: readonly string[]): Node {
+  const found = ofLevel(tangrams, "card").find((tangram) => tangram.id === id);
+  return found
+    ? sampleInstance(found.definition, id, {}, entities)
+    : { type: "custom:tangram-card", tangram: "" };
 }

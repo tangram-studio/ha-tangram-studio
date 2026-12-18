@@ -171,7 +171,6 @@ render:
 | Primitive | Inside a tangram or card config: `type: tangram`, `tangram: my_icon` | Resolved by the renderer |
 | Card | `type: custom:tangram-card` (a custom element name needs a hyphen), `tangram: room_light`, `params: {...}`, `slots: {...}` | A custom card that resolves from the registry |
 | Section | `strategy: { type: custom:tangram, tangram: living_room, params: {...} }` on a section, or `custom:tangram-card` anywhere | A section strategy, so it produces a real HA section; or one card holding a twelve-column grid |
-| Dashboard (staged) | `strategy: { type: custom:tangram, tangram: home }` | A dashboard strategy |
 
 **Design options without CSS:** every part, and every use of a tangram, takes a `style` block with
 every `--tangram-*` variable, set inline on it; a theme sets the same ones for every card, and a
@@ -194,6 +193,17 @@ inside cards appear at once. Added or removed cards need the section made again:
 `shouldRegenerate` reports a newer registry, and HA asks it whenever any entity changes (verified in
 a browser, HA 2026.11), so on an idle instance that part waits for the next state change. HA's own
 cards in a strategy section are placed as they are and change with it.
+
+**Sections from the dashboard editor.** The strategy is listed in `window.customStrategies`, so HA's
+Create section, Automatic section dialog offers it under Community sections, drawn from its
+`getStubConfig`: the user's first section tangram, else `std_room`. Picking it opens the section's
+editor on our tangram editor (verified in a browser, HA 2026.11).
+
+**Each tangram in the card picker.** HA's card picker makes a pick `{ type, ...getStubConfig() }`,
+so the stub's own type wins (2026.11's frontend). For each card-level tangram the cards add an
+entry, `tangram-pick-<id>`, whose element exists only for its `getStubConfig`: a plain
+`custom:tangram-card` instance with sample parameters. The entries follow the registry, once HA's
+`hass` exists.
 
 ### 4.4 Errors and last valid render (R15)
 

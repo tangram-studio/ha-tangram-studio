@@ -8,6 +8,7 @@ import { isNode } from "../schema/check";
 import { oursOnly } from "../schema/conditions";
 import { SAMPLE_PICTURE, type ComponentConfig } from "../schema/components";
 import { registry, type Snapshot } from "../tangram/registry-client";
+import { offerTangrams } from "./picker";
 import { resolveComponent, resolveInstance, type Resolved } from "../tangram/resolve";
 
 /** The editors are loaded when a card is first edited, not on every page. */
@@ -586,6 +587,16 @@ class TangramSectionStrategy extends HTMLElement {
     return editor("tangram-card-editor");
   }
 
+  /**
+   * What Home Assistant's Create section → Automatic section shows and starts from: a section
+   * tangram, the user's own before the shipped ones, with sample parameters as the Studio picks.
+   */
+  static async getStubConfig(hass: Hass): Promise<CardConfig> {
+    const { tangrams } = await registry.ready(hass);
+    const { sectionStub } = await import("../studio/draft");
+    return sectionStub(tangrams, Object.keys(hass.states)) as CardConfig;
+  }
+
   static shouldRegenerate(config: CardConfig): boolean {
     const { current } = registry;
     return current !== undefined && this.made.get(keyOf(config)) !== current;
@@ -638,8 +649,17 @@ declare global {
   interface Window {
     customCards?: Record<string, unknown>[];
     customBadges?: Record<string, unknown>[];
+    customStrategies?: Record<string, unknown>[];
   }
 }
+// Offered under Create section → Automatic section in Home Assistant's dashboard editor.
+window.customStrategies ??= [];
+window.customStrategies.push({
+  type: "tangram",
+  strategyType: "section",
+  name: "Tangram",
+  description: "A section made from a section tangram.",
+});
 window.customCards ??= [];
 window.customCards.push(
   {
@@ -678,6 +698,7 @@ window.customCards.push(
     description: "A bar of badges at the bottom of the view, to move between views and pop-ups.",
   },
 );
+offerTangrams();
 window.customBadges ??= [];
 window.customBadges.push({
   type: "tangram-badge",
