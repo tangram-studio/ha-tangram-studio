@@ -99,9 +99,7 @@ every dashboard that uses it changes with it. To make one:
    parameter too.
 5. Press **Save**.
 
-Then use it on a dashboard. In the dashboard's editor, add a card and pick **Tangram: my_light**
-(each card-level tangram has its own entry, searchable by name): its parameters are filled in with
-a light to start from, and its editor opens. Or write it in YAML by name, giving its parameters:
+Then use it on a dashboard by name, giving its parameters:
 
 ```yaml
 type: custom:tangram-card
@@ -116,12 +114,6 @@ in `config/tangram/`, which the Studio reads and can edit.
 A tangram is not only for this library's components: any card, Home Assistant's own or a custom
 one, can be made a tangram, with parameters, variants and the Studio's preview. See
 [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
-
-A section-level tangram, such as `std_room`, is a whole section. In a dashboard's editor, press
-**Create section**, then **Automatic section**, and pick **Tangram** under **Community sections**:
-the section's editor opens on your first section tangram, where you pick another, fill in its
-parameters and add to its slots. In YAML it is a section whose strategy is `custom:tangram`, as in
-[Section](/ha-tangram-studio/components/section/).
 
 Some come ready-made: the standard tangrams ship with the integration, one for each common kind of
 device, and work at once, `tangram: std_light` with `params: { light: light.kitchen }`. Each has a
