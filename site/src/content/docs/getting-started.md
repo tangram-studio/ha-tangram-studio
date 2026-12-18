@@ -47,15 +47,12 @@ major version.
 
 ## Installing it
 
-It needs Home Assistant 2026.10 or later. It is not in the Marketplace's own list yet, so it is
-added by link, which needs the Marketplace connected to a GitHub account (**Connect GitHub**).
-Home Assistant 2026.10 came before the Marketplace: there, add it in HACS instead, under
-**HACS → ⋮ → Custom repositories**, as `tangram-studio/ha-tangram-studio` of type **Integration**.
+It needs Home Assistant 2026.10 or later. It is in the Marketplace's own list; on Home Assistant
+2026.10, which came before the Marketplace, it is in HACS's.
 
 1. Open
-   [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration).
-   The Marketplace offers to add it as a custom repository first. Or add
-   `tangram-studio/ha-tangram-studio` yourself, under **Add from link**.
+   [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration),
+   or search for **Tangram Studio** in it (in HACS on 2026.10).
 2. **Install** it. A first install needs no restart.
 3. **Set it up** from the dialog the Marketplace opens next, or later under **Settings → Devices &
    services → Add integration → Tangram Studio**. There is nothing to fill in.

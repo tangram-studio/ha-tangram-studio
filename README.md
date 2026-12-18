@@ -83,8 +83,8 @@ It needs **Home Assistant 2026.10 or later**.
 
 1. Open
    [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration),
-   or add `tangram-studio/ha-tangram-studio` under **Add from link**. On 2026.10, add it in HACS
-   as a custom repository of type **Integration**.
+   or search for **Tangram Studio** in it. On 2026.10, which came before the Marketplace, search
+   for it in HACS.
 2. **Install** it, then **set it up** from the dialog that follows. There is nothing to fill in, and
    a first install needs no restart.
 
