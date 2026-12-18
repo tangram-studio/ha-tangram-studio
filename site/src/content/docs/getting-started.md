@@ -50,6 +50,15 @@ major version.
 It needs Home Assistant 2026.10 or later. It is in the Marketplace's own list; on Home Assistant
 2026.10, which came before the Marketplace, it is in HACS's.
 
+<p class="marketplace">
+  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration">
+    <img
+      src="https://my.home-assistant.io/badges/marketplace_repository.svg"
+      alt="Open Tangram Studio in your Home Assistant Marketplace"
+    />
+  </a>
+</p>
+
 1. Open
    [Tangram Studio in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration),
    or search for **Tangram Studio** in it (in HACS on 2026.10).

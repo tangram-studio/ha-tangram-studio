@@ -22,3 +22,12 @@ a.card-link:focus-visible {
   outline: 2px solid var(--sl-color-text-accent);
   outline-offset: 2px;
 }
+
+/* The Marketplace badge: the main call to install, on the main page and in Getting started. */
+p.marketplace {
+  text-align: center;
+}
+p.marketplace img {
+  display: inline-block;
+  height: 2.5rem;
+}
