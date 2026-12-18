@@ -247,6 +247,15 @@ export class TangramButton extends Part<ButtonConfig> {
         color: var(--tgs-error-text);
         overflow-wrap: anywhere;
       }
+      /* Measured by fitSubs: the least room the text keeps beside the sub-buttons. Its own box, so
+         that any length works and a change to it is seen. */
+      .least {
+        position: absolute;
+        width: var(--tangram-text-min-width, 40px);
+        height: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
       .text {
         flex: 1 1 0;
         min-width: 0;
@@ -256,6 +265,21 @@ export class TangramButton extends Part<ButtonConfig> {
       .vertical .text {
         flex: none;
       }
+      .lined .text {
+        flex: 0 1 auto;
+      }
+      /* As Bubble Card's separator: 6px with round ends, 30px after the text and 22px before
+         what follows; in a divider's colour (the Bubble Card theme sets its card colour at 60%). */
+      .line {
+        flex: 1 1 0;
+        min-width: 0;
+        height: var(--tangram-line-width, 6px);
+        margin-inline: 20px 12px;
+        border-radius: var(--tangram-line-width, 6px);
+        background: var(--tangram-line-color, var(--tangram-divider-color, var(--divider-color)));
+        opacity: var(--tangram-line-opacity, 1);
+      }
+
       /* Only the icon, in the middle; the text is still there for screen readers. */
       .icon-only .row {
         justify-content: center;
@@ -304,8 +328,8 @@ export class TangramButton extends Part<ButtonConfig> {
         color: var(--tangram-title-color, inherit);
       }
       .title[role="heading"] {
-        font-size: var(--tangram-heading-size, var(--tangram-title-size, 14px));
-        font-weight: var(--tangram-heading-weight, var(--tangram-title-weight, 500));
+        font-size: var(--tangram-header-size, var(--tangram-title-size, 14px));
+        font-weight: var(--tangram-header-weight, var(--tangram-title-weight, 500));
       }
       .subtitle {
         font-size: var(--tangram-subtitle-size, 12px);
@@ -390,11 +414,13 @@ export class TangramButton extends Part<ButtonConfig> {
         flex: 0 1 auto;
         max-width: 60%;
       }
-      /* Buttons only: the text gives way first, as on Bubble Card, and past 65% of the row they
-         wrap (five media buttons, 218px, fit from a 336px row). Sliders share 60% of it. */
+      /* Buttons only: on one line, and the text gives way first, as on Bubble Card. Past
+         --tangram-text-min-width of text left, the whole group moves to the row below (fitSubs).
+         Sliders share 60% of it. */
       .row .subs.fixed {
-        flex: 0 0 auto;
-        max-width: 65%;
+        flex: none;
+        flex-wrap: nowrap;
+        max-width: none;
       }
       .subs.rows {
         display: grid;
@@ -441,11 +467,14 @@ export class TangramButton extends Part<ButtonConfig> {
     ...Part.properties,
     sliderValue: { state: true },
     panel: { state: true },
+    crowded: { state: true },
   };
   /** What the slider says it is at, while that is to be shown. */
   declare sliderValue: string;
   /** The command panel open over the card, if any: a media player's volume. */
   declare panel: string | undefined;
+  /** The sub-buttons beside the text would leave it too little room, so they are in the row below. */
+  declare crowded: boolean;
   /** The artwork shown, and the one fading out under it. */
   private artworkNow: string | undefined;
   private artworkBefore: string | undefined;
@@ -454,6 +483,7 @@ export class TangramButton extends Part<ButtonConfig> {
     super();
     this.sliderValue = "";
     this.panel = undefined;
+    this.crowded = false;
     this.addEventListener("tgs-panel", (event) => {
       event.stopPropagation();
       this.panel = (event as CustomEvent<string>).detail;
@@ -502,10 +532,15 @@ export class TangramButton extends Part<ButtonConfig> {
     const tinted = config.tint === true && (!config.entity || isActive(stateObj));
     const menu = hasMenu(config.menu) ? config.menu : undefined;
     const vertical = config.layout === "vertical";
+    const lined = config.line === true && (config.layout ?? "horizontal") === "horizontal";
     const centred = config.slider?.value_position === "center";
     const commands = commandButtons(config, stateObj);
     const commandsBelow = config.commands?.position === "bottom";
-    const below = config.sub_position === "bottom";
+    const beside = [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])];
+    // Left to itself (no sub_position), a group that would crowd the text out goes below whole.
+    const movable = this.movable(config, beside);
+    const moved = this.crowded && movable;
+    const below = config.sub_position === "bottom" || moved;
     const features =
       config.entity || config.area
         ? splitFeatures((config.features ?? []) as FeatureConfig[], config.features_position)
@@ -533,7 +568,9 @@ export class TangramButton extends Part<ButtonConfig> {
     const over = sliding && vertical && !centred ? this.sliderValue : "";
     const subtitle = config.subtitle ?? (config.entity ? "state" : false);
     // A heading only while it is not a button.
-    const heading = doesSomething(withDefaults(config).tap_action) ? undefined : config.heading;
+    const heading = doesSomething(withDefaults(config).tap_action)
+      ? undefined
+      : config.heading_level;
     const line = (value: typeof config.title) => ({
       entity: config.entity,
       name: config.name,
@@ -572,7 +609,9 @@ export class TangramButton extends Part<ButtonConfig> {
           ? html`<span class="value centre" role="status"><bdi>${this.sliderValue}</bdi></span>`
           : nothing
       }
-      <div class="row ${config.stepper && config.stepper.position !== "bottom" ? "steps" : ""}">
+      <div
+        class="row ${config.stepper && config.stepper.position !== "bottom" ? "steps" : ""} ${lined ? "lined" : ""}"
+      >
         ${(config.show_icon ?? true) && (config.entity || config.icon) ? this.icon(state !== "missing") : nothing}
         ${config.slider?.value_position === "start" ? value : nothing}
         <div class="text">
@@ -600,18 +639,12 @@ export class TangramButton extends Part<ButtonConfig> {
                 )
           }
         </div>
+        ${lined ? html`<span class="line" aria-hidden="true"></span>` : nothing}
+        ${movable ? html`<span class="least" aria-hidden="true"></span>` : nothing}
         ${config.slider?.value_position === "start" ? nothing : value}
         ${config.stepper?.position === "bottom" || config.stepper?.position === "end" ? nothing : this.stepper()}
         ${featureRow(features.inline, "inline")}
-        ${
-          below
-            ? nothing
-            : this.subs(
-                [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])],
-                "",
-                config.sub_rows,
-              )
-        }
+        ${below ? nothing : this.subs(beside, "", config.sub_rows)}
         ${config.stepper?.position === "end" ? this.stepper() : nothing}
         ${
           menu && (menu.show_arrow ?? true)
@@ -628,6 +661,8 @@ export class TangramButton extends Part<ButtonConfig> {
           ...(config.bottom ?? []),
         ],
         "bottom",
+        1,
+        moved ? beside.length : 0,
       )}
       ${
         menu
@@ -872,9 +907,87 @@ export class TangramButton extends Part<ButtonConfig> {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     placeSubDividers(this.renderRoot);
+    this.sized.disconnect();
+    // Only a button whose sub-buttons may move is watched; it is measured when the observer
+    // reports, after layout, so that measuring forces none.
+    const least = this.renderRoot.querySelector(".least");
+    if (!least) {
+      if (this.crowded) this.crowded = false;
+      return;
+    }
+    this.sized.observe(least);
+    const row = this.renderRoot.querySelector(".row");
+    if (row) this.sized.observe(row);
+    for (const subs of this.renderRoot.querySelectorAll(".subs")) this.sized.observe(subs);
   }
 
-  private subs(list: (SubButtonConfig | DividerConfig)[], extra: string, rows = 1) {
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.sized.disconnect();
+  }
+
+  /** Measures again when the card's width, a sub-button's text or the least room changes. */
+  private readonly sized = new ResizeObserver(() => this.fitSubs());
+
+  /**
+   * Whether the sub-buttons beside the text may move below on their own: one line of plain ones
+   * (no slider, no `sub_rows`), in a horizontal card, with no `sub_position`.
+   */
+  private movable(config: ButtonConfig, beside: (SubButtonConfig | DividerConfig)[]): boolean {
+    return (
+      config.sub_position === undefined &&
+      (config.sub_rows ?? 1) === 1 &&
+      (config.layout ?? "horizontal") === "horizontal" &&
+      beside.some((item) => item.type !== "divider") &&
+      !beside.some((item) => item.type !== "divider" && sliderFor(item) !== undefined)
+    );
+  }
+
+  /**
+   * The text keeps at least --tangram-text-min-width (40px, about four letters) beside the
+   * sub-buttons; with less, they all go to the row below, and come back once they fit again.
+   */
+  private fitSubs(): void {
+    const text = this.renderRoot.querySelector<HTMLElement>(".row > .text");
+    const least = this.renderRoot.querySelector<HTMLElement>(".row > .least");
+    const subs = this.renderRoot.querySelector<HTMLElement>(
+      this.crowded ? ".subs.bottom" : ".row > .subs",
+    );
+    if (!text || !subs || !least) {
+      if (this.crowded && (!least || !this.renderRoot.querySelector(".subs.bottom")))
+        this.crowded = false;
+      return;
+    }
+    const gap = parseFloat(getComputedStyle(subs).columnGap) || 0;
+    const items = [...subs.children].slice(0, this.crowded ? this.movedCount : undefined);
+    const shown = items.filter((item) => (item as HTMLElement).offsetWidth > 0);
+    const width =
+      shown.reduce((sum, item) => sum + (item as HTMLElement).offsetWidth, 0) +
+      gap * Math.max(0, shown.length - 1);
+    const rowGap = parseFloat(getComputedStyle(text.parentElement!).columnGap) || 0;
+    // With a line, the text is as wide as it needs and the line gives way first.
+    const line = this.renderRoot.querySelector<HTMLElement>(".row > .line");
+    const textRoom = text.clientWidth + (line ? line.offsetWidth : 0);
+    const room = this.crowded ? textRoom - width - rowGap : textRoom;
+    const crowded = room < least.offsetWidth - 0.5;
+    if (crowded === this.crowded) return;
+    // At most two moves at one width and one least room, so that a measure that disagrees with
+    // itself cannot move them back and forth for ever.
+    const at = `${text.parentElement!.clientWidth} ${least.offsetWidth}`;
+    if (at !== this.movedAt) [this.movedAt, this.moves] = [at, 0];
+    if (this.moves >= 2) return;
+    this.moves++;
+    this.crowded = crowded;
+  }
+
+  private movedAt = "";
+  private moves = 0;
+
+  /** How many of the bottom row's sub-buttons moved there from beside the text. */
+  private movedCount = 0;
+
+  private subs(list: (SubButtonConfig | DividerConfig)[], extra: string, rows = 1, moved = 0) {
+    if (extra === "bottom") this.movedCount = moved;
     const parent = availability(this.hass, this.now.entity);
     const offline = parent === "unavailable" || parent === "missing";
     const shown = list.filter((item) => item.type === "divider" || !(offline && item.with_parent));

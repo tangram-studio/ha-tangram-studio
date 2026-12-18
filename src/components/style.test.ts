@@ -12,12 +12,12 @@ it("turns a style block into variables, keeping zero", () => {
 });
 
 it("takes a heading's padding as one number, or as lengths in CSS order", () => {
-  expect(styleVariables({ heading_padding: 12 })).toEqual({ "--tangram-heading-padding": "12px" });
-  expect(styleVariables({ heading_padding: "24 16px 16" })).toEqual({
-    "--tangram-heading-padding": "24px 16px 16px",
+  expect(styleVariables({ header_padding: 12 })).toEqual({ "--tangram-header-padding": "12px" });
+  expect(styleVariables({ header_padding: "24 16px 16" })).toEqual({
+    "--tangram-header-padding": "24px 16px 16px",
   });
-  const group = (heading_padding: unknown) =>
-    resolveComponent({ type: "group", cards: [], style: { heading_padding } }, {}).ok;
+  const group = (header_padding: unknown) =>
+    resolveComponent({ type: "group", cards: [], style: { header_padding } }, {}).ok;
   expect(group("24px 16px")).toBe(true);
   expect(group("1em")).toBe(false);
   expect(group("1 2 3 4 5")).toBe(false);

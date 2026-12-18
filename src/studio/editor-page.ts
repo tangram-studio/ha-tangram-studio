@@ -37,6 +37,7 @@ import { LiveController, liveSwitch } from "./live";
 import { Builder, type Dragged } from "./builder";
 import { listFor } from "./builder-model";
 import "./export-dialog";
+import "./use-dialog";
 import "./preview";
 import "./states-panel";
 import { WIDTHS } from "./widths";
@@ -678,6 +679,11 @@ class EditorPage extends EditorInspector {
         .tangrams=${this.exportable()}
         .tangram=${this.tangram}
       ></tgs-export-dialog>
+      <tgs-use-dialog
+        .tangram=${this.tangram}
+        .level=${String(this.draft?.level ?? "card")}
+        .instance=${this.instanceWith(this.samples, {}, undefined, true)}
+      ></tgs-use-dialog>
     </div>`;
   }
 
@@ -685,6 +691,14 @@ class EditorPage extends EditorInspector {
   private more() {
     const { editable, dirty, busy } = this;
     return html`<button
+        ?disabled=${dirty}
+        title=${dirty ? "Save your changes first" : "The YAML to put it on a dashboard"}
+        @click=${() =>
+          (this.renderRoot.querySelector("tgs-use-dialog") as { open(): void } | null)?.open()}
+      >
+        <ha-icon icon="mdi:view-dashboard-edit-outline"></ha-icon>Use on a dashboard
+      </button>
+      <button
         @click=${() =>
           (this.naming = {
             what: "copy",

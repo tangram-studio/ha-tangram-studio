@@ -225,7 +225,7 @@ export const variantSchema = z.strictObject({
 
 export const definitionSchema = z.strictObject({
   tangram: id,
-  level: z.enum(["primitive", "card", "section"]),
+  level: z.enum(["part", "card", "section"]),
   description: z.string().optional(),
   params: z.record(id, paramSchema).optional(),
   slots: z.record(id, slotSchema).optional(),

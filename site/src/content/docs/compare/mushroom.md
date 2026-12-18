@@ -29,7 +29,7 @@ building of your own, or the maturity of a widely used library.
 
 | Mushroom | Tangram Studio |
 |---|---|
-| `light`, `alarm-control-panel`, `climate`, `cover`, `fan`, `humidifier`, `lock`, `number`, `person`, `select`, `update`, `vacuum` | The standard tangram of the same kind: `std_light` (`std_colour_light` for colour), `std_alarm`, `std_climate`, `std_cover` and the rest, each `custom:tangram-card` with the entity as a parameter |
+| `light`, `alarm-control-panel`, `climate`, `cover`, `fan`, `humidifier`, `lock`, `number`, `person`, `select`, `update`, `vacuum` | The standard tangram of the same kind: `std_light` (`std_color_light` for colour), `std_alarm`, `std_climate`, `std_cover` and the rest, each `custom:tangram-card` with the entity as a parameter |
 | `media-player` | `std_media`, or `std_media_artwork` |
 | `entity` | A [button](/ha-tangram-studio/components/button/), or `std_sensor` for a sensor |
 | `template` | A button whose values are [templates](/ha-tangram-studio/components/common/#templates) (below) |
@@ -46,7 +46,7 @@ show_brightness_control: true
 # After
 type: custom:tangram-card
 tangram: std_light
-params: { light: light.kitchen }
+params: { entity: light.kitchen }
 ```
 
 ### The entity and light cards' options

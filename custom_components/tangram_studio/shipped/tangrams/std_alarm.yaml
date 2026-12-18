@@ -2,35 +2,35 @@
 tangram: std_alarm
 level: card
 params:
-  alarm: { type: entity, domain: alarm_control_panel, required: true }
+  entity: { type: entity, domain: alarm_control_panel, required: true }
   name: { type: string }
   commands: { type: commands, default: { position: bottom }, description: "Its buttons, in order; leave one out to hide it" }
 render:
   type: button
-  entity: { $param: alarm }
+  entity: { $param: entity }
   name: { $param: name }
   commands: { $param: commands }
   tap_action: { action: more-info }
   when:
-    - if: { condition: state, entity: { $param: alarm }, state: [arming, pending, triggered] }
+    - if: { condition: state, entity: { $param: entity }, state: [arming, pending, triggered] }
       set: { icon_animation: pulse }
 variants:
   Disarmed:
-    params: { alarm: alarm_control_panel.demo_home, name: Alarm }
+    params: { entity: alarm_control_panel.demo_home, name: Alarm }
     states:
       alarm_control_panel.demo_home: { state: disarmed, attributes: { supported_features: 7, code_format: number, code_arm_required: false } }
   Armed away:
-    params: { alarm: alarm_control_panel.demo_home, name: Alarm }
+    params: { entity: alarm_control_panel.demo_home, name: Alarm }
     states:
       alarm_control_panel.demo_home: { state: armed_away, attributes: { supported_features: 7, code_format: number, code_arm_required: false } }
   Triggered:
-    params: { alarm: alarm_control_panel.demo_home, name: Alarm }
+    params: { entity: alarm_control_panel.demo_home, name: Alarm }
     states:
       alarm_control_panel.demo_home: { state: triggered, attributes: { supported_features: 7, code_format: number, code_arm_required: false } }
   Two modes beside the name:
-    params: { alarm: alarm_control_panel.demo_home, name: Alarm, commands: { buttons: [arm_away, arm_night, disarm], position: row } }
+    params: { entity: alarm_control_panel.demo_home, name: Alarm, commands: { buttons: [arm_away, arm_night, disarm], position: side } }
     states:
       alarm_control_panel.demo_home: { state: disarmed, attributes: { supported_features: 63 } }
   Unavailable:
-    params: { alarm: alarm_control_panel.demo_home, name: Alarm }
+    params: { entity: alarm_control_panel.demo_home, name: Alarm }
     states: { alarm_control_panel.demo_home: unavailable }

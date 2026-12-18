@@ -6,9 +6,9 @@ const at = (pathname: string, hash = "") => ({ pathname, hash });
 
 describe("nav_bar", () => {
   it("holds badges, and stands in a section", () => {
-    const bar = { type: "nav_bar", badges: [{ icon: "mdi:home" }], order: "last_changed" };
+    const bar = { type: "nav_bar", badges: [{ icon: "mdi:home" }], sort: "last_changed" };
     expect(navBarSchema.safeParse(bar).success).toBe(true);
-    expect(navBarSchema.safeParse({ ...bar, order: "random" }).success).toBe(false);
+    expect(navBarSchema.safeParse({ ...bar, sort: "random" }).success).toBe(false);
     expect(componentSchema.safeParse({ type: "section", cards: [bar] }).success).toBe(true);
     // Not inside a pop-up.
     expect(componentSchema.safeParse({ type: "popup", cards: [bar] }).success).toBe(false);

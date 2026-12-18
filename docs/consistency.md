@@ -15,6 +15,7 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | The button's `style` row lists every style option, and only those | `src/consistency.test.ts` |
 | Each component type can be started in the Studio, and what it starts with is valid | `src/consistency.test.ts` |
 | Each standard tangram (`shipped/tangrams/`) has pictures in `dev/screens/` | `src/consistency.test.ts` |
+| Each standard tangram is a valid tangram named after its file, and each of its variants resolves | `src/tangram/shipped.test.ts` |
 | Each shipped theme (`shipped/themes/`) is in the Themes table of `docs/theming.md` | `src/consistency.test.ts` |
 | The integration's brand images (`brand/icon.png` 256 px and `icon@2x.png` 512 px, which the Marketplace's brands check needs) are there | `src/consistency.test.ts` |
 | `docs/theming.md` lists every `--tangram-*` variable the components read, and no others; "Style" marks exactly the ones a `style` block sets | `src/components/theming.test.ts` |
@@ -22,6 +23,7 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | The style form offers every style option; the button form every button option | `src/editor/forms.test.ts` |
 | Each component type has options in the editor, each once, and each can be made a parameter | `src/editor/component-form.test.ts` |
 | The component and tangram schemas export as JSON Schema, for editors | `src/schema/json-schema.test.ts` |
+| From 1.0, a renamed option has an entry in `RENAMED` (`src/schema/deprecated.ts`) until the next major version, from a name the component no longer takes to one it does | `src/schema/deprecated.test.ts` |
 
 ## Checked by the Python tests (`.venv/bin/pytest`)
 

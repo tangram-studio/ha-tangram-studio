@@ -1,6 +1,7 @@
 import { isMap } from "../ha/maps";
 import { z } from "zod";
 import { MADE_INTO, MAKERS, isMaker } from "./found";
+import { upgrade } from "./deprecated";
 import {
   COMPONENT_SCHEMA,
   TEMPLATED_ENTITY,
@@ -68,7 +69,7 @@ export const markChecked = (config: Node): void => void checked.add(config);
 
 export function normalize(config: Node): Node {
   if (checked.has(config)) return config;
-  const result: Node = { ...config };
+  const result: Node = { ...upgrade(config) };
   if (result.type === "ha_card" && isNode(result.card)) {
     const card: Node = { ...result.card };
     for (const key of PLACING) {
@@ -300,7 +301,7 @@ function unwrap(schema: unknown): unknown {
 }
 
 /** The schema of one option, or undefined where anything goes. */
-function schemaAt(type: string, path: string[]): z.ZodType | undefined {
+export function schemaAt(type: string, path: string[]): z.ZodType | undefined {
   let schema: unknown = COMPONENT_SCHEMA[type as ComponentType];
   for (const key of path) {
     const inner = unwrap(schema);

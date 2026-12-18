@@ -104,7 +104,7 @@ On Tangram Studio they sit in the button's `slider` block.
 | Bubble Card `horizontal-buttons-stack` | `custom:tangram-nav-bar` |
 |---|---|
 | `1_link`, `1_name`, `1_icon`, `1_entity` | One [badge](/ha-tangram-studio/components/badge/) in `badges`: `tap_action` (`navigate`, or `popup`), `title`, `icon`, `entity` |
-| `auto_order` with `1_pir_sensor` | `order: last_changed`, by each badge's own entity |
+| `auto_order` with `1_pir_sensor` | `sort: last_changed`, by each badge's own entity |
 | `highlight_current_view` | `highlight: current`, the default |
 
 ### Variables

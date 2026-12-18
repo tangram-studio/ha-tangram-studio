@@ -53,13 +53,13 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
       /* Measured on Home Assistant 2026.12.0's entities card: the title 20px down and 16px in, on
          a 1.2 line; a list after it, with its own 8px, has its first row 16.2px under it. */
       .container.card {
-        padding: var(--tangram-heading-padding, 20px 16px 8.2px);
+        padding: var(--tangram-header-padding, 20px 16px 8.2px);
       }
       .content.card {
         gap: 10px;
         font-family: var(--ha-card-header-font-family, inherit);
-        font-size: var(--tangram-heading-size, var(--ha-card-header-font-size, 24px));
-        font-weight: var(--tangram-heading-weight, 400);
+        font-size: var(--tangram-header-size, var(--ha-card-header-font-size, 24px));
+        font-weight: var(--tangram-header-weight, 400);
         letter-spacing: -0.012em;
         line-height: 1.2;
         color: var(--ha-card-header-color, var(--primary-text-color));
@@ -81,6 +81,20 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
       }
       ha-icon {
         flex: none;
+      }
+      .content {
+        flex: 0 1 auto;
+      }
+      /* As Bubble Card's separator: 6px with round ends, 30px after the text and 22px before
+         the end; in a divider's colour (the Bubble Card theme sets its card colour at 60%). */
+      .line {
+        flex: 1 1 0;
+        min-width: 0;
+        height: var(--tangram-line-width, 6px);
+        margin-inline: 20px 12px;
+        border-radius: var(--tangram-line-width, 6px);
+        background: var(--tangram-line-color, var(--tangram-divider-color, var(--divider-color)));
+        opacity: var(--tangram-line-opacity, 1);
       }
     `,
   ];
@@ -128,6 +142,7 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
         }
         ${actionable ? html`<ha-icon icon="mdi:chevron-right"></ha-icon>` : nothing}
       </div>
+      ${now.line ? html`<span class="line" aria-hidden="true"></span>` : nothing}
     </div>`;
   }
 }

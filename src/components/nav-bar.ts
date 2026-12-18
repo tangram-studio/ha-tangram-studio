@@ -76,10 +76,10 @@ class NavBarBadges extends LitElement {
 
   override render() {
     if (!this.hass || !this.config) return nothing;
-    const { highlight = "current", order, badges } = this.config;
+    const { highlight = "current", sort, badges } = this.config;
     return html`<nav aria-label="Navigation">
       <ul>
-        ${ordered(badges, order, this.hass).map((badge) => {
+        ${ordered(badges, sort, this.hass).map((badge) => {
           const current =
             highlight === "current" ? currentOf(badge.tap_action, location) : undefined;
           return html`<li aria-current=${current ?? nothing}>

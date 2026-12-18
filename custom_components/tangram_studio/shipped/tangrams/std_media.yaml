@@ -2,7 +2,7 @@
 tangram: std_media
 level: card
 params:
-  player: { type: entity, domain: media_player, required: true }
+  entity: { type: entity, domain: media_player, required: true }
   name: { type: string }
   commands: { type: commands, default: { buttons: [power, previous, next, volume, play_pause] }, description: "Its buttons, in order; leave one out to hide it" }
   artwork: { type: boolean, description: "The artwork, blurred behind the card" }
@@ -10,15 +10,13 @@ params:
   max_volume: { type: number, min: 0, max: 100, description: "The volume slider's highest, in %" }
 render:
   type: button
-  entity: { $param: player }
+  entity: { $param: entity }
   name: { $param: name }
   subtitle: [{ attribute: media_title }, { attribute: media_artist }]
   # Playing nothing: its state, as any button.
   when:
-    - if: { condition: state, entity: { $param: player }, state_not: [playing, paused] }
+    - if: { condition: state, entity: { $param: entity }, state_not: [playing, paused] }
       set: { subtitle: state }
-    - if: { condition: width, below: 300 }
-      set: { commands: { position: bottom } }
   picture: true
   artwork: { $param: artwork }
   slider:
@@ -30,17 +28,17 @@ render:
   tap_action: { action: more-info }
 variants:
   Playing:
-    params: { player: media_player.demo_living_room, name: Living room }
+    params: { entity: media_player.demo_living_room, name: Living room }
     states:
       media_player.demo_living_room: { state: playing, attributes: { friendly_name: Living room, volume_level: 0.4, is_volume_muted: false, media_title: Clair de lune, media_artist: Debussy, media_duration: 300, media_position: 95, supported_features: 21437 } }
   Paused:
-    params: { player: media_player.demo_living_room, name: Living room }
+    params: { entity: media_player.demo_living_room, name: Living room }
     states:
       media_player.demo_living_room: { state: paused, attributes: { friendly_name: Living room, volume_level: 0.4, media_title: Clair de lune, media_artist: Debussy, supported_features: 21437 } }
   "Off":
-    params: { player: media_player.demo_living_room, name: Living room }
+    params: { entity: media_player.demo_living_room, name: Living room }
     states:
       media_player.demo_living_room: { state: "off", attributes: { friendly_name: Living room, supported_features: 21437 } }
   Unavailable:
-    params: { player: media_player.demo_living_room, name: Living room }
+    params: { entity: media_player.demo_living_room, name: Living room }
     states: { media_player.demo_living_room: unavailable }

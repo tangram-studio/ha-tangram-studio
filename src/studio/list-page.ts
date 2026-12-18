@@ -53,10 +53,10 @@ class ListPage extends LitElement {
       .grid.of-section {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
       }
-      .grid.of-primitive {
+      .grid.of-part {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
       }
-      .grid.of-primitive .stage {
+      .grid.of-part .stage {
         height: 110px;
       }
       .grid.of-section .stage {

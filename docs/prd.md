@@ -111,8 +111,8 @@ inputs. Blueprints exist at three levels:
 
 | Level | What it defines | First release |
 |---|---|---|
-| Primitive | A button, indicator, chart or control | Yes |
-| Card | A complete card, often composed of primitives | Yes |
+| Part | A button, indicator, chart or control | Yes |
+| Card | A complete card, often composed of parts | Yes |
 | Section | A group of cards and their layout | Yes |
 
 **Parameters.** A blueprint declares every parameter it accepts: name, type, default, whether it
@@ -128,7 +128,7 @@ be decided once enough components exist to judge whether parameters and slots co
 added, overrides must be explicit and visible as divergence from the definition.
 
 **Nesting.** A blueprint may reference blueprints at its own level or below (section → card →
-primitive), never above. Reference cycles are errors. Parameters reach a nested blueprint only when
+part), never above. Reference cycles are errors. Parameters reach a nested blueprint only when
 the parent passes them explicitly; there is no implicit inheritance.
 
 **Propagation.** Changing a blueprint updates every instance that references it. If a change makes
@@ -252,7 +252,7 @@ dashboard projects already use it.
 |---|---|---|
 | R1 | A cohesive library of configurable Home Assistant dashboard components. | Must |
 | R2 | A user can define a component blueprint and reference it in multiple places. | Must |
-| R3 | Blueprints work at primitive, card and section level. | Must |
+| R3 | Blueprints work at part, card and section level. | Must |
 | R4 | Changes to a blueprint are reflected in every instance that references it. | Must |
 | R5 | Instances accept only declared, typed parameters; undeclared input is a validation error. | Must |
 | R6 | Users compose components into cards and cards into reusable sections. | Must |
@@ -288,7 +288,7 @@ was not read.
 Strategies are the only built-in mechanism that works at section and dashboard level, and may be
 worth evaluating as an implementation route. That decision belongs to the implementer.
 
-**Differentiation:** reuse at primitive, card and section level; declared, typed
+**Differentiation:** reuse at part, card and section level; declared, typed
 parameters and slots; explicit nesting rules; inspectable relationships between blueprints and
 instances; and the Studio.
 
@@ -300,7 +300,7 @@ The first release proves the component blueprint model and the Studio with a sma
 excellent components.
 
 - A small, useful set of configurable components.
-- Component blueprints at primitive, card and section level, with parameters, slots and nesting
+- Component blueprints at part, card and section level, with parameters, slots and nesting
   rules.
 - The Studio, inside Home Assistant.
 - A focused set of custom visualisations that show the intended rendering quality and
@@ -408,7 +408,7 @@ record.
 ## 14. Summary
 
 Tangram Studio is a reusable, configurable component system for Home Assistant dashboards. Its core
-is the component blueprint: define once at primitive, card or section level, reference
+is the component blueprint: define once at part, card or section level, reference
 anywhere with typed parameters and slots, and update every instance by changing the definition. The
 Studio, running inside Home Assistant, lets every component be built, previewed and tested across
 its states. The first release proves both with a small set of excellent components, open source and

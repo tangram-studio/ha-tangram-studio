@@ -202,7 +202,7 @@ views:
               shown_while: [{ condition: state, entity: input_boolean.in_room, state: "on" }]
           - type: custom:tangram-stack
             grid_options: { columns: 12 }
-            style: { heading_size: 16, heading_weight: 500 }
+            style: { header_size: 16, header_weight: 500 }
             parts:
               - { type: heading, heading_style: card, title: { text: Readouts }, icon: mdi:harddisk }
               - type: list
@@ -260,8 +260,8 @@ views:
               - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light A8 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.ecobee, name: Heat A2 }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_media, params: { player: media_player.living_room }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_fan, params: { fan: fan.living_room_fan }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: std_media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: std_fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
       - strategy:
           type: custom:tangram
           tangram: column
@@ -299,8 +299,8 @@ views:
               - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light B8 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.ecobee, name: Heat B2 }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_media, params: { player: media_player.living_room }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_fan, params: { fan: fan.living_room_fan }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: std_media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: std_fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
       - strategy:
           type: custom:tangram
           tangram: column
@@ -338,8 +338,8 @@ views:
               - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light C8 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.ecobee, name: Heat C2 }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_media, params: { player: media_player.living_room }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_fan, params: { fan: fan.living_room_fan }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: std_media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: std_fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
   # The same 102 cards as Home Assistant's own, what dev/speed.mjs compares the Speed view with.
   - title: Speed, Home Assistant
     path: speed-ha
@@ -467,21 +467,21 @@ views:
           params: { name: Living room, lights: [light.living_room_rgbww_lights, light.ceiling_lights], climate: climate.hvac }
           slots:
             more:
-              - { type: tangram, tangram: std_sensor, params: { sensor: sensor.outside_humidity, name: Humidity }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: std_media, params: { player: media_player.living_room, name: Speaker }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_cover, params: { cover: cover.living_room_window, name: Blinds }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: std_sensor, params: { entity: sensor.outside_humidity, name: Humidity }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: std_media, params: { entity: media_player.living_room, name: Speaker }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: std_cover, params: { entity: cover.living_room_window, name: Blinds }, grid_options: { columns: 12 } }
       - type: grid
         cards:
           - { type: custom:tangram-card, tangram: std_heading, params: { name: Around the house, icon: mdi:home }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_lock, params: { lock: lock.front_door, name: Front door }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_light, params: { light: light.kitchen_lights, name: Kitchen }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_fan, params: { fan: fan.living_room_fan, name: Fan }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_switch, params: { switch: switch.decorative_lights, name: Decorations }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_vacuum, params: { vacuum: vacuum.demo_vacuum_0_ground_floor, name: Vacuum }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_lock, params: { entity: lock.front_door, name: Front door }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_light, params: { entity: light.kitchen_lights, name: Kitchen }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_fan, params: { entity: fan.living_room_fan, name: Fan }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_switch, params: { entity: switch.decorative_lights, name: Decorations }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_vacuum, params: { entity: vacuum.demo_vacuum_0_ground_floor, name: Vacuum }, grid_options: { columns: 12 } }
       - type: grid
         cards:
           - { type: custom:tangram-card, tangram: std_heading, params: { name: With other cards, icon: mdi:puzzle }, grid_options: { columns: 12 } }
           - { type: custom:tangram-card, tangram: tile_light, params: { light: light.entrance_color_white_lights, name: Entrance }, grid_options: { columns: 6 } }
           - { type: custom:tangram-card, tangram: tile_light, params: { light: light.office_rgbw_lights, name: Office }, grid_options: { columns: 6 } }
           - { type: weather-forecast, entity: weather.demo_weather_south, forecast_type: daily, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_sensor, params: { sensor: sensor.outside_temperature, name: Outside }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: std_sensor, params: { entity: sensor.outside_temperature, name: Outside }, grid_options: { columns: 12 } }

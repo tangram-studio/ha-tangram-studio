@@ -6,11 +6,10 @@ import { LEVELS, type Level } from "../schema/components";
 export type Group = Level | "standard" | "broken";
 
 export const GROUPS: { group: Group; title: string; about: string }[] = [
-  { group: "dashboard", title: "Dashboards", about: "Whole dashboards." },
   { group: "section", title: "Sections", about: "A section of a view, with its cards." },
   { group: "card", title: "Cards", about: "One card on a dashboard." },
   {
-    group: "primitive",
+    group: "part",
     title: "Parts",
     about:
       "Sub-buttons, rows, badges and other pieces that go inside cards, or at the top of a view.",

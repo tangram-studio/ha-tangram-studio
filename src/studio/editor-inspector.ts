@@ -945,7 +945,7 @@ export abstract class EditorInspector extends LitElement {
         },
       )}
       ${this.form(
-        { name: "level", selector: select(["primitive", "card", "section"]) },
+        { name: "level", selector: select(["part", "card", "section"]) },
         draft?.level,
         (value) => this.edit({ ...draft, level: value }),
       )}

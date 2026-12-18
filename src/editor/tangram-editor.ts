@@ -28,6 +28,7 @@ import "./list-param-editor";
 import "./part-editor";
 import { givenTo, takerOf, takers } from "./rows-from-model";
 import { MENU_ENTRIES } from "./menu-editor";
+import { renamedIn, renamedNotice } from "./renamed";
 
 const isMenuEntry = (name: string): boolean => (MENU_ENTRIES as readonly string[]).includes(name);
 
@@ -128,7 +129,10 @@ class TangramCardEditor extends LitElement {
     ];
     const entry = Object.hasOwn(snapshot.tangrams, id) ? snapshot.tangrams[id] : undefined;
     const parsed = entry && definitionSchema.safeParse(entry.definition);
-    return html`<ha-form
+    const parts = Object.values((config.slots ?? {}) as Config).flatMap((items) =>
+      Array.isArray(items) ? items : [],
+    );
+    return html`${renamedNotice(renamedIn(parts))}<ha-form
         .hass=${hass}
         .data=${{ tangram: id }}
         .schema=${picker}

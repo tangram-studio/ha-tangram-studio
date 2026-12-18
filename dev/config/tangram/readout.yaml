@@ -1,6 +1,6 @@
 # A row that is grey without data, red when low, and never healthy by default.
 tangram: readout
-level: primitive
+level: part
 params:
   sensor: { type: entity, required: true }
   name: { type: string }

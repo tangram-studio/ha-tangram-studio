@@ -35,6 +35,7 @@ const LABELS: Record<string, string | undefined> = {
   show_value_line: "show_value",
   sub_rows: "sub-button rows",
   sub_position: "sub-buttons at",
+  line: "line after the text",
   sub_radius: "sub-button radius",
   sub_background: "sub-button background",
   sub_text_size: "sub-button text size",
@@ -165,12 +166,12 @@ export const menuForm = (domain?: string): Field[] =>
 const stepperSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => ({
   enabled: { boolean: {} },
   control: choice(domain === undefined ? ALL_CONTROLS : controlsOf(domain)),
-  position: choice(["row", "end", "bottom"]),
+  position: choice(["side", "end", "bottom"]),
   min: { number: { mode: "box", step: "any" } },
   max: { number: { mode: "box", step: "any" } },
   step: { number: { mode: "box", step: "any", min: 0 } },
   delay: { number: { mode: "box", min: 0, max: 5000, unit_of_measurement: "ms" } },
-  show_value: { boolean: {} },
+  show_value: choice(["always", "never"]),
   icon_minus: { icon: {} },
   icon_plus: { icon: {} },
   haptic: { boolean: {} },
@@ -192,7 +193,7 @@ const commandsSelectors = (
       })),
     },
   },
-  position: choice(["row", "bottom"]),
+  position: choice(["side", "bottom"]),
   // Keyed by command, so edited as YAML.
   icons: { object: {} },
 });
@@ -345,7 +346,8 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "subtitle", selector: LINE_SELECTOR },
     { name: "subtitle_animation", selector: choice(["none", "pulse", "blink"]) },
     { name: "scroll_text", selector: { boolean: {} } },
-    { name: "heading", selector: { number: { mode: "box", min: 1, max: 6 } } },
+    { name: "heading_level", selector: { number: { mode: "box", min: 1, max: 6 } } },
+    { name: "line", selector: { boolean: {} } },
   ]),
   // The sub-buttons themselves are parts of their own (`part-editor.ts`).
   section("Sub-buttons", [

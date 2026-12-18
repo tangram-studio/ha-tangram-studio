@@ -132,7 +132,7 @@ describe("slots", () => {
 describe("nesting", () => {
   const star = {
     tangram: "star",
-    level: "primitive",
+    level: "part",
     params: { icon: { type: "icon", default: "mdi:star" } },
     render: { type: "sub_button", icon: { $param: "icon" } },
   };
@@ -175,16 +175,16 @@ describe("nesting", () => {
   it("rejects a higher level inside a lower one", () => {
     const low = {
       tangram: "low",
-      level: "primitive",
+      level: "part",
       render: { type: "tangram", tangram: "room_light", params: { light: "light.a" } },
     };
     expect(errors({ tangram: "low" }, tangrams(low, roomLight))).toContain(
-      'a primitive tangram cannot contain the card tangram "room_light"',
+      'a part tangram cannot contain the card tangram "room_light"',
     );
   });
 
-  it("rejects a primitive that renders a card component", () => {
-    const low = { tangram: "low", level: "primitive", render: { type: "button" } };
+  it("rejects a part that renders a card component", () => {
+    const low = { tangram: "low", level: "part", render: { type: "button" } };
     expect(errors({ tangram: "low" }, tangrams(low))).toContain("cannot render a button");
   });
 
@@ -537,7 +537,7 @@ describe("list parameters and $each", () => {
     };
     const oneRow = {
       tangram: "one_row",
-      level: "primitive",
+      level: "part",
       params: { light: { type: "entity" }, at: { type: "number" } },
       render: { type: "row", entity: { $param: "light" }, name: "Row" },
     };

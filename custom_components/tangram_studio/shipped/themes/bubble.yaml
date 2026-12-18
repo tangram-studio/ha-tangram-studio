@@ -19,6 +19,9 @@ values:
   subtitle-size: 12px
   subtitle-color: color-mix(in srgb, var(--primary-text-color) 70%, transparent)
   value-size: 12px
+  # Bubble Card's separator: the card's colour at 60%.
+  line-color: var(--ha-card-background-color, var(--card-background-color, var(--secondary-background-color)))
+  line-opacity: 60%
   sub-background: var(--card-background-color)
   sub-icon-size: 20px
   sub-text-size: 12px

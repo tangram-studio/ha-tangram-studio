@@ -230,7 +230,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
           : undefined;
     const showIcon = config.show_icon ?? true;
     return html`<button
-        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.layout ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${tinted ? "tinted" : ""}"
+        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.icon_position ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${tinted ? "tinted" : ""}"
         style=${styleMap({
           background,
           // Unseen: the tint before any step, for comparing with the card's fill.

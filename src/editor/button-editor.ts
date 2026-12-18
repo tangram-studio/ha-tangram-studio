@@ -4,6 +4,7 @@ import { messageOf, saveTangram } from "../studio/backend";
 import { expose, slug, type Draft } from "../studio/draft";
 import { clean } from "./lines";
 import "./part-editor";
+import { renamedInCard, renamedNotice } from "./renamed";
 
 type Config = Record<string, unknown>;
 
@@ -96,7 +97,7 @@ class TangramButtonEditor extends LitElement {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
     const { type, ...options } = config;
-    return html`<tgs-part-editor
+    return html`${renamedNotice(renamedInCard("button", options))}<tgs-part-editor
         .hass=${hass}
         .value=${options}
         .type=${"button"}

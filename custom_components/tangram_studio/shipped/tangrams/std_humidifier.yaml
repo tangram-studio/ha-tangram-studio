@@ -2,11 +2,11 @@
 tangram: std_humidifier
 level: card
 params:
-  humidifier: { type: entity, domain: humidifier, required: true }
+  entity: { type: entity, domain: humidifier, required: true }
   name: { type: string }
 render:
   type: button
-  entity: { $param: humidifier }
+  entity: { $param: entity }
   name: { $param: name }
   subtitle: [state, { attribute: current_humidity }]
   tint: true
@@ -15,18 +15,18 @@ render:
   icon_tap_action: { action: more-info }
   sub_buttons:
     - type: sub_button
-      entity: { $param: humidifier }
+      entity: { $param: entity }
       icon: mdi:tune-variant
       menu: { list: available_modes, show_arrow: false }
 variants:
   Humidifying:
-    params: { humidifier: humidifier.demo_humidifier, name: Humidifier }
+    params: { entity: humidifier.demo_humidifier, name: Humidifier }
     states:
       humidifier.demo_humidifier: { state: "on", attributes: { humidity: 50, current_humidity: 38, min_humidity: 30, max_humidity: 80, action: humidifying, available_modes: [normal, eco, sleep], mode: eco, device_class: humidifier, supported_features: 1 } }
   "Off":
-    params: { humidifier: humidifier.demo_humidifier, name: Humidifier }
+    params: { entity: humidifier.demo_humidifier, name: Humidifier }
     states:
       humidifier.demo_humidifier: { state: "off", attributes: { humidity: 50, current_humidity: 41, min_humidity: 30, max_humidity: 80, action: "off", available_modes: [normal, eco, sleep], mode: eco, device_class: humidifier, supported_features: 1 } }
   Unavailable:
-    params: { humidifier: humidifier.demo_humidifier, name: Humidifier }
+    params: { entity: humidifier.demo_humidifier, name: Humidifier }
     states: { humidifier.demo_humidifier: unavailable }

@@ -34,7 +34,7 @@ export class TangramStackPart extends Part<StackPartConfig> {
       }
       /* Side by side, the small parts beside a spacer are as wide as what they draw; a card's
          content, which has no width of its own, still shares the rest. */
-      :host([across][beside-spacer][primitive]:not([spacer])) {
+      :host([across][beside-spacer][part]:not([spacer])) {
         flex: 0 0 auto;
       }
       :host([divider]) {
@@ -84,8 +84,8 @@ export class TangramStackPart extends Part<StackPartConfig> {
     this.toggleAttribute("spacer", this.now?.type === "spacer");
     this.toggleAttribute("heading", this.now?.type === "heading");
     this.toggleAttribute(
-      "primitive",
-      this.now !== undefined && COMPONENT_LEVEL[this.now.type] === "primitive",
+      "part",
+      this.now !== undefined && COMPONENT_LEVEL[this.now.type] === "part",
     );
   }
 
@@ -112,7 +112,7 @@ export class TangramStackPart extends Part<StackPartConfig> {
         return renderComponent(hass, part, this.problems);
       default:
         // What stands in a card's padding when drawn alone stands in it here too.
-        return COMPONENT_LEVEL[part.type] === "primitive"
+        return COMPONENT_LEVEL[part.type] === "part"
           ? html`<div class="padded">${renderComponent(hass, part, this.problems)}</div>`
           : renderComponent(hass, part, this.problems);
     }

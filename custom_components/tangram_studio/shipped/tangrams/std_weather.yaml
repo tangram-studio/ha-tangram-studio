@@ -2,7 +2,7 @@
 tangram: std_weather
 level: card
 params:
-  weather: { type: entity, domain: weather, required: true }
+  entity: { type: entity, domain: weather, required: true }
   name: { type: string }
   forecast_type: { type: enum, options: [daily, hourly, twice_daily], description: "The first the entity has if left out" }
   forecast_slots: { type: number, min: 1, max: 24, default: 5, description: "How many days or hours" }
@@ -10,16 +10,16 @@ render:
   type: stack
   parts:
     - type: button
-      entity: { $param: weather }
+      entity: { $param: entity }
       name: { $param: name }
       subtitle: [state, { attribute: temperature }]
     - type: forecast
-      entity: { $param: weather }
+      entity: { $param: entity }
       forecast_type: { $param: forecast_type }
       forecast_slots: { $param: forecast_slots }
 variants:
   Daily:
-    params: { weather: weather.demo_home, name: Outside }
+    params: { entity: weather.demo_home, name: Outside }
     states:
       weather.demo_home:
         state: partlycloudy
@@ -33,7 +33,7 @@ variants:
             - { datetime: "2026-06-04T12:00:00", condition: lightning-rainy, temperature: 16, templow: 9 }
             - { datetime: "2026-06-05T12:00:00", condition: cloudy, temperature: 18, templow: 10 }
   Hourly:
-    params: { weather: weather.demo_home, name: Outside, forecast_type: hourly, forecast_slots: 4 }
+    params: { entity: weather.demo_home, name: Outside, forecast_type: hourly, forecast_slots: 4 }
     states:
       weather.demo_home:
         state: clear-night
@@ -46,9 +46,9 @@ variants:
             - { datetime: "2026-06-01T06:00:00", condition: fog, temperature: 10 }
             - { datetime: "2026-06-01T07:00:00", condition: sunny, temperature: 13 }
   No forecast:
-    params: { weather: weather.demo_home, name: Outside }
+    params: { entity: weather.demo_home, name: Outside }
     states:
       weather.demo_home: { state: windy, attributes: { temperature: 7, temperature_unit: °C } }
   Unavailable:
-    params: { weather: weather.demo_home, name: Outside }
+    params: { entity: weather.demo_home, name: Outside }
     states: { weather.demo_home: unavailable }

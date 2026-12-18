@@ -100,7 +100,7 @@ A standard tangram, ready to use:
 ```yaml
 type: custom:tangram-card
 tangram: std_light
-params: { light: light.kitchen }
+params: { entity: light.kitchen }
 ```
 
 Or a card of your own, from parts:

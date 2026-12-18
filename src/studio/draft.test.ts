@@ -130,7 +130,7 @@ describe("structure", () => {
     const before = resolveInstance(given, { lamp: entry(out) });
     const parts = d.extract(out, ["sub_buttons", 0], "dot", "sub_button", {})!;
     expect(Object.keys(parts.definition.params as object)).toEqual(["icon"]);
-    expect(parts.definition.level).toBe("primitive");
+    expect(parts.definition.level).toBe("part");
     const after = { lamp: entry(parts.draft), dot: entry(parts.definition) };
     expect(resolveInstance(given, after)).toEqual(before);
     const slotted = d.addSlot(draft, ["sub_buttons"], "sub_button");

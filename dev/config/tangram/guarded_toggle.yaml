@@ -1,6 +1,6 @@
 # A switch that needs a double tap while a lock is on.
 tangram: guarded_toggle
-level: primitive
+level: part
 params:
   switch: { type: entity, required: true }
   lock: { type: entity, required: true }

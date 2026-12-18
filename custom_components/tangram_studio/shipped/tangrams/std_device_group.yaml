@@ -21,7 +21,7 @@ render:
       name: { $param: name }
       icon: { $param: icon }
       subtitle: false
-      heading: 2
+      heading_level: 2
       style: { background: transparent, border_width: 0, title_size: 18, padding: 4, icon_background: transparent }
       tap_action: { action: none }
       sub_buttons:
@@ -39,7 +39,7 @@ render:
       render:
         type: tangram
         tangram: std_switch
-        params: { switch: { $item: device.switch }, name: { $item: device.name }, icon: { $item: device.icon } }
+        params: { entity: { $item: device.switch }, name: { $item: device.name }, icon: { $item: device.icon } }
         grid_options: { columns: 6 }
     - { $slot: more }
 variants:

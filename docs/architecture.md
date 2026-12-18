@@ -168,7 +168,7 @@ render:
 
 | Level | How an instance is written | Mechanism |
 |---|---|---|
-| Primitive | Inside a tangram or card config: `type: tangram`, `tangram: my_icon` | Resolved by the renderer |
+| Part | Inside a tangram or card config: `type: tangram`, `tangram: my_icon` | Resolved by the renderer |
 | Card | `type: custom:tangram-card` (a custom element name needs a hyphen), `tangram: room_light`, `params: {...}`, `slots: {...}` | A custom card that resolves from the registry |
 | Section | `strategy: { type: custom:tangram, tangram: living_room, params: {...} }` on a section, or `custom:tangram-card` anywhere | A section strategy, so it produces a real HA section; or one card holding a twelve-column grid |
 
@@ -219,10 +219,10 @@ to refine.*
 Start from one card and grow it, as decided: inspired by Bubble Card, taking Mushroom's option
 consistency and Ultra Card's composability.
 
-**The button card** (`tangram-button`) is made of primitives, each also usable on its own and
+**The button card** (`tangram-button`) is made of parts, each also usable on its own and
 inside blueprints:
 
-| Primitive | Role | Taken from |
+| Part | Role | Taken from |
 |---|---|---|
 | `icon` | Entity, MDI or picture icon; state colour; optional badge | Mushroom `icon_type`, Bubble `force_icon` |
 | `text` (title and subtitle) | Primary and secondary info: name, state, attribute, last changed, template, a value picked by state; each may read another entity and have a time `format`, `prefix` and `suffix` | Mushroom `primary_info`/`secondary_info`, Bubble `state_content` |
@@ -270,7 +270,7 @@ features show made-up states and their presses go to the mock. The keys and the 
 HA's (`createContext` returns the name). `ha_card` does not do this yet, so an embedded HA card may
 show the real state in a variant (not checked).
 
-The library's own ready-made cards are themselves blueprints over these primitives wherever
+The library's own ready-made cards are themselves blueprints over these parts wherever
 possible. That tests the blueprint model on real components from day one.
 
 **Rules for every component:**
@@ -420,7 +420,7 @@ making one from a component or a copy, or by import (S14); and the editor:
   footer connected draws; the others only show in the editor. The current badge is found from its
   `navigate` path or `#hash`, or its `popup` action, on every `location-changed`, `popstate` and
   `hashchange`. The bar sits below pop-ups, which are modal: the page behind them is inert anyway.
-  Proposed `order: { by: last_changed, entity_of: badge }`; built as `order: last_changed`, on each
+  Proposed `order: { by: last_changed, entity_of: badge }`; built as `sort: last_changed`, on each
   badge's own entity.
 - **Visual builder (S11):** `src/studio/builder.ts`, with what
   can be tested apart in `builder-model.ts`. With "Arrange" on, the preview resolves as before and

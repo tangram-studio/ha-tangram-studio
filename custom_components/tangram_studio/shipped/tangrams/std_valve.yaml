@@ -2,31 +2,28 @@
 tangram: std_valve
 level: card
 params:
-  valve: { type: entity, domain: valve, required: true }
+  entity: { type: entity, domain: valve, required: true }
   name: { type: string }
 render:
   type: button
-  entity: { $param: valve }
+  entity: { $param: entity }
   name: { $param: name }
   slider: { step: 5, show_value: always }
   commands: {}
-  when:
-    - if: { condition: width, below: 300 }
-      set: { commands: { position: bottom } }
   icon_tap_action: { action: more-info }
 variants:
   Open:
-    params: { valve: valve.demo_tap, name: Garden tap }
+    params: { entity: valve.demo_tap, name: Garden tap }
     states:
       valve.demo_tap: { state: open, attributes: { reports_position: false, supported_features: 3, device_class: water } }
   Closed:
-    params: { valve: valve.demo_tap, name: Garden tap }
+    params: { entity: valve.demo_tap, name: Garden tap }
     states:
       valve.demo_tap: { state: closed, attributes: { reports_position: false, supported_features: 3, device_class: water } }
   With position:
-    params: { valve: valve.demo_tap, name: Garden tap }
+    params: { entity: valve.demo_tap, name: Garden tap }
     states:
       valve.demo_tap: { state: open, attributes: { current_position: 60, reports_position: true, supported_features: 15, device_class: water } }
   Unavailable:
-    params: { valve: valve.demo_tap, name: Garden tap }
+    params: { entity: valve.demo_tap, name: Garden tap }
     states: { valve.demo_tap: unavailable }

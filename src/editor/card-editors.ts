@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
 import "./part-editor";
 import "./tangram-editor";
+import { renamedInCard, renamedNotice } from "./renamed";
 
 type Config = Record<string, unknown>;
 
@@ -23,16 +24,16 @@ abstract class PartCardEditor extends LitElement {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
     const { type, ...options } = config;
-    return html`<tgs-part-editor
-      .hass=${hass}
-      .value=${options}
-      .type=${this.component}
-      .top=${true}
-      @value-changed=${(event: CustomEvent<{ value: Config }>) => {
-        event.stopPropagation();
-        this.save({ type, ...event.detail.value });
-      }}
-    ></tgs-part-editor>`;
+    return html`${renamedNotice(renamedInCard(this.component, options))}<tgs-part-editor
+        .hass=${hass}
+        .value=${options}
+        .type=${this.component}
+        .top=${true}
+        @value-changed=${(event: CustomEvent<{ value: Config }>) => {
+          event.stopPropagation();
+          this.save({ type, ...event.detail.value });
+        }}
+      ></tgs-part-editor>`;
   }
 
   protected save(config: Config): void {

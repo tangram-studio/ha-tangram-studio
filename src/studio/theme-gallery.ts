@@ -177,7 +177,7 @@ export const GALLERY: GallerySample[] = [
   },
   {
     title: "A heading button",
-    part: { type: "button", name: "Living room", icon: "mdi:sofa", heading: 2 },
+    part: { type: "button", name: "Living room", icon: "mdi:sofa", heading_level: 2 },
   },
   {
     title: "A card's heading, a list and a divider",
@@ -207,6 +207,27 @@ export const GALLERY: GallerySample[] = [
       parts: [
         { type: "heading", title: { text: "Downstairs" }, heading_style: "title" },
         { type: "heading", title: { text: "Lights" }, heading_style: "subtitle" },
+      ],
+    },
+  },
+  {
+    title: "Lines after the text, and sub-buttons that move below when the text has no room",
+    part: {
+      type: "stack",
+      style: { background: "transparent", border_width: 0 },
+      parts: [
+        { type: "heading", title: { text: "Upstairs" }, line: true },
+        {
+          type: "button",
+          entity: "light.preview_lamp",
+          line: true,
+          sub_buttons: [
+            { entity: "sensor.preview_temperature", title: "state" },
+            { entity: "switch.preview_heater", title: "name" },
+            { entity: "switch.preview_kettle", title: "state" },
+            { entity: "switch.preview_router" },
+          ],
+        },
       ],
     },
   },

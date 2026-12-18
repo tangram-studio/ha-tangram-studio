@@ -4,21 +4,21 @@ A tangram is a component made of others, kept in `config/tangram/` as YAML and e
 
 ```yaml
 tangram: std_light
-level: card              # primitive, card or section
+level: card              # part, card or section
 params:
-  light: { type: entity, domain: light, required: true }
+  entity: { type: entity, domain: light, required: true }
   name: { type: string }
 slots:
-  extra: { accepts: sub_button }
+  more: { accepts: sub_button }
 render:
   type: button
-  entity: { $param: light }
+  entity: { $param: entity }
   name: { $param: name }
   tint: true
-  sub_buttons: [{ $slot: extra }]
+  sub_buttons: [{ $slot: more }]
 variants:
   "Off":
-    params: { light: light.demo_lamp }
+    params: { entity: light.demo_lamp }
     states: { light.demo_lamp: "off" }
 ```
 
@@ -131,7 +131,7 @@ render:
       render:
         type: tangram
         tangram: std_switch
-        params: { switch: { $item: device.switch }, name: { $item: device.name } }
+        params: { entity: { $item: device.switch }, name: { $item: device.name } }
 ```
 
 `{ $item: device.switch }` reads a field, `{ $item: device }` the whole item, `{ $index: device }`

@@ -5,7 +5,7 @@ type Config = Record<string, unknown>;
 export const SLIDER_ON = { enabled: true, haptic: true };
 
 const BLOCKS = new Set(["style", "slider", "menu", "stepper", "commands"]);
-export const STEPPER_ON = { enabled: true, haptic: true, show_value: true };
+export const STEPPER_ON = { enabled: true, haptic: true };
 const ON: Record<string, Config> = {
   slider: SLIDER_ON,
   menu: { enabled: true, show_arrow: true },

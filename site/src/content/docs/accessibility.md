@@ -43,7 +43,7 @@ to what opened it.
   Details"), so the two are not confused.
 - **A slider** is a slider with its value in words ("50%", "21 °C"); a stepper's buttons say what
   they do and the value is read between them.
-- **Headings**: a button with `heading: 2` (1 to 6) and no tap action is a heading of that level,
+- **Headings**: a button with `heading_level: 2` (1 to 6) and no tap action is a heading of that level,
   so a dashboard can be moved through by its headings. The standard heading tangram uses it.
 - **The nav bar** is a navigation landmark, and the badge for the page you are on says so.
 - **Pictures and icons** that only decorate are hidden from screen readers.

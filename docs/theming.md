@@ -77,7 +77,7 @@ theme of it, that one is applied to the card, as Home Assistant's own cards appl
 type: custom:tangram-card
 tangram: std_light
 theme: slight_rounding
-params: { light: light.kitchen }
+params: { entity: light.kitchen }
 ```
 
 **A theme or a `style`?** A theme is a look, kept once and named, for many cards to share. A
@@ -89,7 +89,7 @@ type: custom:tangram-card
 tangram: std_light
 theme: slight_rounding
 style: { title_color: amber, border_radius: 20 }   # this card only, over its theme
-params: { light: light.kitchen }
+params: { entity: light.kitchen }
 ```
 
 A `style` used on many cards is a theme waiting to be made: give it a name in the Themes page, so
@@ -157,9 +157,13 @@ colour as the light reports it. A part's `light_color: false` draws its light as
 | `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal |
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
 | `--tangram-value-size` | A slider's or stepper's value beside the text | 13px |
-| `--tangram-heading-size` | The title of a button that is a heading (`heading`, as `std_heading`), and of a [heading](components.md#heading) drawn as a card's header | the title size; 24px for a card's header |
-| `--tangram-heading-weight` | Its weight | the title weight; 400 for a card's header |
-| `--tangram-heading-padding` | Space around a [heading](components.md#heading) drawn as a card's header (`heading_style: card`), in px as CSS `padding` takes it | `20px 16px 8.2px`: the title 20px from the card's top and 16px in, and with a list's 8px under it, its first row 16.2px below, as Home Assistant's cards |
+| `--tangram-text-min-width` | The least room a button's text keeps beside its sub-buttons; with less, they all move to the row below (unless `sub_position: side`) | 40px |
+| `--tangram-line-color` | The line after a button's or heading's text (`line: true`) | `--tangram-divider-color` |
+| `--tangram-line-width` | Its thickness | 6px |
+| `--tangram-line-opacity` | Its opacity | 100% |
+| `--tangram-header-size` | The title of a button that is a heading (`heading_level`, as `std_heading`), and of a [heading](components.md#heading) drawn as a card's header | the title size; 24px for a card's header |
+| `--tangram-header-weight` | Its weight | the title weight; 400 for a card's header |
+| `--tangram-header-padding` | Space around a [heading](components.md#heading) drawn as a card's header (`heading_style: card`), in px as CSS `padding` takes it | `20px 16px 8.2px`: the title 20px from the card's top and 16px in, and with a list's 8px under it, its first row 16.2px below, as Home Assistant's cards |
 | `--tangram-heading-title-color` | A [heading](components.md#heading)'s text, as a title | `--primary-text-color` |
 | `--tangram-heading-title-size` | Its size | 16px, as Home Assistant's heading card |
 | `--tangram-heading-title-weight` | Its weight | 400 |

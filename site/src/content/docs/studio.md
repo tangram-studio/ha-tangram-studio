@@ -62,6 +62,9 @@ middle and the **options** of the selected part on the right. The bar above them
 - **Discard changes**, **Undo** and **Redo**, for the draft. The draft survives reloading the page,
   so nothing is lost before **Save**.
 - Where the tangram is kept: Home Assistant's storage, or its file in `config/tangram/`.
+- **Use on a dashboard**: the YAML that puts the tangram on a dashboard, as a card, a section or a
+  part, with the preview's parameters, to **Copy**, and where it goes. The Studio never changes a
+  dashboard itself.
 - **Duplicate** (a copy under another name), **Export** (see [Sharing](#sharing)), **Rename**, and
   **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
   leave with an error first.
@@ -264,5 +267,5 @@ replaced or renamed, as they choose.
 
 In a narrower window the editor shows the preview beside one panel, with **Structure** and
 **Options** tabs. On a phone it shows one pane at a time, with **Structure**, **Preview** and
-**Options** in a bar at the bottom; picking a part in the structure opens its options. Duplicate,
-Export, Rename and Delete move into the ⋮ menu.
+**Options** in a bar at the bottom; picking a part in the structure opens its options. Use on a
+dashboard, Duplicate, Export, Rename and Delete move into the ⋮ menu.

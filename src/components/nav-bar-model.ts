@@ -33,8 +33,8 @@ export function currentOf(action: Action | undefined, at: Place): "page" | "true
 }
 
 /** The badges, those whose entity changed last first when asked; ties keep their order. */
-export function ordered(badges: Badge[], order: string | undefined, hass: Hass): Badge[] {
-  if (order !== "last_changed") return badges;
+export function ordered(badges: Badge[], sort: string | undefined, hass: Hass): Badge[] {
+  if (sort !== "last_changed") return badges;
   const when = (badge: Badge): number => {
     const entity = typeof badge.entity === "string" ? hass.states[badge.entity] : undefined;
     const time = entity ? Date.parse(entity.last_changed) : NaN;

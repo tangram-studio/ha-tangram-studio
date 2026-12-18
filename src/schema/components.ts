@@ -210,7 +210,8 @@ const stepperFields = {
   min: z.number().optional(),
   max: z.number().optional(),
   step: z.number().positive().optional(),
-  show_value: z.boolean().optional(),
+  /** Its value between the buttons (the default), or not. */
+  show_value: z.enum(["always", "never"]).optional(),
   /** How long to wait after the last press before the value is sent, in milliseconds. */
   delay: z.number().min(0).max(5000).optional(),
   icon_minus: iconName.optional(),
@@ -219,8 +220,8 @@ const stepperFields = {
 };
 export const stepperOptionsSchema = z.strictObject({
   enabled: z.boolean().optional(),
-  /** row: on the main line before its sub-buttons; end: after them; bottom: a line of its own. */
-  position: z.enum(["row", "end", "bottom"]).optional(),
+  /** side: beside the text, before its sub-buttons; end: after them; bottom: a line of its own. */
+  position: z.enum(["side", "end", "bottom"]).optional(),
   ...stepperFields,
 });
 
@@ -231,7 +232,7 @@ export const commandsOptionsSchema = z.strictObject({
   buttons: z.array(z.enum(ALL_COMMANDS)).min(1).optional(),
   icons: z.record(z.string(), iconName).optional(),
   /** Beside the text, or in a row of their own below it. */
-  position: z.enum(["row", "bottom"]).optional(),
+  position: z.enum(["side", "bottom"]).optional(),
 });
 
 type Issues = Pick<z.core.$RefinementCtx, "addIssue">;
@@ -415,7 +416,7 @@ const subButtonObject = z.strictObject({
   /** Inside a button: hide while the button's entity is unavailable or missing. */
   with_parent: z.boolean().optional(),
   /** Where the icon goes beside the text. */
-  layout: z.enum(SUB_BUTTON_LAYOUTS).optional(),
+  icon_position: z.enum(SUB_BUTTON_LAYOUTS).optional(),
   /** Take the room left in its row, shared with others that do. */
   fill_width: z.boolean().optional(),
   width: z.number().positive().optional(),
@@ -461,7 +462,7 @@ const buttonObject = z.strictObject({
   scroll_text: z.boolean().optional(),
   layout: z.enum(["horizontal", "vertical", "icon"]).optional(),
   /** A heading of this level for screen readers, while a tap does nothing. */
-  heading: z.number().int().min(1).max(6).optional(),
+  heading_level: z.number().int().min(1).max(6).optional(),
   slider: sliderOptionsSchema.optional(),
   menu: menuOptionsSchema.optional(),
   stepper: stepperOptionsSchema.optional(),
@@ -480,8 +481,14 @@ const buttonObject = z.strictObject({
   sub_buttons: subButtonList.optional(),
   /** Lay the sub-buttons beside the text in this many rows, filled column by column. */
   sub_rows: z.number().int().min(1).max(3).optional(),
-  /** `bottom` puts the sub-buttons in the row below, so the text has the card's whole width. */
+  /**
+   * `bottom` puts the sub-buttons in the row below, so the text has the card's whole width;
+   * `side` keeps them beside it however narrow. Left out, they move below when they would leave
+   * the text less than --tangram-text-min-width.
+   */
   sub_position: z.enum(["side", "bottom"]).optional(),
+  /** A line from the text to what follows it in the row, as Bubble Card's separator. */
+  line: z.boolean().optional(),
   bottom: subButtonList.optional(),
   ...actions,
   /** With any of these, the icon is a button of its own. */
@@ -668,8 +675,8 @@ export const navBarSchema = z.strictObject({
   badges: z.array(nestedBadge),
   /** Marks the badge whose view or pop-up is open (`current`, the default), or none. */
   highlight: z.enum(["current", "none"]).optional(),
-  /** `last_changed`: the badges whose entity changed last come first. */
-  order: z.enum(["as_written", "last_changed"]).optional(),
+  /** `last_changed`: the badges whose entity changed last come first; left out, as written. */
+  sort: z.enum(["last_changed"]).optional(),
 });
 
 /** Where an element stands over a picture: percentages of its width and height, as Home Assistant's picture-elements card places them, or any CSS length. */
@@ -735,6 +742,8 @@ export const headingSchema = z.strictObject({
   name: z.string().optional(),
   /** Home Assistant's heading card's `title` or `subtitle`, or `card`, a card's own header. */
   heading_style: z.enum(["title", "subtitle", "card"]).optional(),
+  /** A line from the title to the end of the row, as Bubble Card's separator. */
+  line: z.boolean().optional(),
   ...actions,
 });
 
@@ -1079,21 +1088,21 @@ export type StepperOptions = z.infer<typeof stepperOptionsSchema>;
 export type ComponentConfig = z.infer<typeof componentSchema>;
 export type ComponentType = ComponentConfig["type"];
 
-export type Level = "primitive" | "card" | "section" | "dashboard";
-export const LEVELS: readonly Level[] = ["primitive", "card", "section", "dashboard"];
+export type Level = "part" | "card" | "section";
+export const LEVELS: readonly Level[] = ["part", "card", "section"];
 
 export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
-  icon: "primitive",
-  text: "primitive",
-  slider: "primitive",
-  sub_button: "primitive",
-  stepper: "primitive",
-  row: "primitive",
-  badge: "primitive",
-  divider: "primitive",
-  graph: "primitive",
-  forecast: "primitive",
-  spacer: "primitive",
+  icon: "part",
+  text: "part",
+  slider: "part",
+  sub_button: "part",
+  stepper: "part",
+  row: "part",
+  badge: "part",
+  divider: "part",
+  graph: "part",
+  forecast: "part",
+  spacer: "part",
   button: "card",
   list: "card",
   badges: "card",
@@ -1105,7 +1114,7 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   popup: "card",
   nav_bar: "card",
   tabs: "card",
-  tab: "primitive",
+  tab: "part",
   section: "section",
 };
 

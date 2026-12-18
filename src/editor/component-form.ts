@@ -99,6 +99,7 @@ const LOOK = new Set([
   "icon_animation",
   "animation",
   "layout",
+  "icon_position",
   "tint",
   "background",
   "show_background",
@@ -217,7 +218,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         {
           title: "Size and layout",
           fields: [
-            { name: "layout", selector: choice([...SUB_BUTTON_LAYOUTS]) },
+            { name: "icon_position", selector: choice([...SUB_BUTTON_LAYOUTS]) },
             bool("fill_width"),
             px("width"),
             px("height"),
@@ -385,6 +386,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             line("title"),
             icon("icon"),
             { name: "heading_style", selector: choice(["title", "subtitle", "card"]) },
+            { name: "line", selector: { boolean: {} } },
             entity,
             text("name"),
           ],
@@ -429,7 +431,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           title: "Nav bar",
           fields: [
             { name: "highlight", selector: choice(["current", "none"]) },
-            { name: "order", selector: choice(["as_written", "last_changed"]) },
+            { name: "sort", selector: choice(["last_changed"]) },
           ],
         },
         conditions(),
@@ -555,11 +557,10 @@ const PSEUDO: Record<string, string | undefined> = {
 const BLOCKS = new Set(["slider", "menu", "stepper", "commands"]);
 
 /** Toggles that are on unless set; a form shows an absent one as off. */
-function onUnlessSet(field: Field, block: string | undefined): boolean {
+function onUnlessSet(field: Field): boolean {
   if (!("boolean" in (field.selector ?? {}))) return false;
   if (field.on) return true;
-  if (["show_icon", "show_background", "haptic", "show_arrow"].includes(field.name)) return true;
-  return field.name === "show_value" && (block === "stepper" || block === undefined);
+  return ["show_icon", "show_background", "haptic", "show_arrow"].includes(field.name);
 }
 
 /** Not an option of its own but a way to set one; it cannot be handed to a parameter. */
@@ -574,7 +575,7 @@ export function fieldValue(node: Node, field: Field, block?: string): unknown {
   if (isPseudo(field, block)) return isNode(holder) && holder.enabled !== false;
   const value = isNode(holder) ? holder[name] : undefined;
   if (field.selector === LINE_SELECTOR) return toRows(value);
-  return value === undefined && onUnlessSet(field, block) ? true : value;
+  return value === undefined && onUnlessSet(field) ? true : value;
 }
 
 /** The component with an option set to what its form field now says. */
@@ -600,7 +601,7 @@ export function withField(node: Node, field: Field, value: unknown, block?: stri
   } else if (value === "" || value === null) next = undefined;
   else if (Array.isArray(value) && value.length === 0) next = undefined;
   else if (isNode(value) && Object.keys(value).length === 0) next = undefined;
-  else if (value === true && onUnlessSet(field, block)) next = undefined;
+  else if (value === true && onUnlessSet(field)) next = undefined;
   if (!block) return put(node, name, next);
   if (next === undefined && !isNode(node[block])) return node;
   const holder = put(isNode(node[block]) ? node[block] : {}, name, next);

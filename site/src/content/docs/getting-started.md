@@ -37,7 +37,7 @@ major version.
   Assistant's dashboard editor.
 - **Tangram**: a blueprint made of components, with a name. Every place that uses it follows when it
   changes. A place that uses one is an **instance**.
-- **Level**: how big a tangram is. A **primitive** is a part, such as a sub-button; a **card** is a
+- **Level**: how big a tangram is. A **part** is a piece of a card, such as a sub-button; a **card** is a
   whole card; a **section** is a group of cards and their layout.
 - **Parameter**: a value each instance gives, such as which light. A **slot** is a place where an
   instance puts parts of its own, such as an extra sub-button.
@@ -108,7 +108,9 @@ every dashboard that uses it changes with it. To make one:
    parameter too.
 5. Press **Save**.
 
-Then use it on a dashboard by name, giving its parameters:
+Then use it on a dashboard. In the dashboard's editor, add a card and pick **Tangram: my_light**
+(each card-level tangram has its own entry, searchable by name): its parameters are filled in with
+a light to start from, and its editor opens. Or write it in YAML by name, giving its parameters:
 
 ```yaml
 type: custom:tangram-card
@@ -124,8 +126,14 @@ A tangram is not only for this library's components: any card, Home Assistant's 
 one, can be made a tangram, with parameters, variants and the Studio's preview. See
 [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
 
+A section-level tangram, such as `std_room`, is a whole section. In a dashboard's editor, press
+**Create section**, then **Automatic section**, and pick **Tangram** under **Community sections**:
+the section's editor opens on your first section tangram, where you pick another, fill in its
+parameters and add to its slots. In YAML it is a section whose strategy is `custom:tangram`, as in
+[Section](/ha-tangram-studio/components/section/).
+
 Some come ready-made: the standard tangrams ship with the integration, one for each common kind of
-device, and work at once, `tangram: std_light` with `params: { light: light.kitchen }`. Each has a
+device, and work at once, `tangram: std_light` with `params: { entity: light.kitchen }`. Each has a
 page under [Examples](/ha-tangram-studio/examples/) with its parameters. To change one, duplicate it
 in the Studio.
 

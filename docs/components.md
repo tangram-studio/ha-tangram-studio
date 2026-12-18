@@ -37,9 +37,9 @@ duplicates one to make your own. Their pages are under Examples.
 ```yaml
 type: custom:tangram-card
 tangram: std_light
-params: { light: light.kitchen, name: Kitchen }
+params: { entity: light.kitchen, name: Kitchen }
 slots:
-  extra:
+  more:
     - { icon: mdi:timer-outline, tap_action: { action: more-info } }
 ```
 
@@ -67,7 +67,7 @@ win. For a part further in, give the tangram a parameter.
 ```yaml
 type: custom:tangram-card
 tangram: std_light
-params: { light: light.kitchen }
+params: { entity: light.kitchen }
 when:
   - if: { condition: state, state: "on" }
     set: { style: { background: amber } }
@@ -231,8 +231,8 @@ that order, `labels` and `icons` rename and mark them, `items` offers entries of
 (`{ name, icon, action }`) instead, and `show_arrow` adds a ▾.
 
 **`stepper`** (buttons): minus and plus buttons with the value between. The `control`, `min`, `max`
-and `step` of a slider, plus `show_value`, `delay` (how long after the last press the value is
-sent), `icon_minus`, `icon_plus`, `haptic` and `position`: `row` (the default) beside the text and before the sub-buttons, `end`
+and `step` of a slider, plus `show_value` (`always`, the default, or `never`), `delay` (how long after the last press the value is
+sent), `icon_minus`, `icon_plus`, `haptic` and `position`: `side` (the default) beside the text and before the sub-buttons, `end`
 after the sub-buttons, or `bottom`, a line of its own.
 
 **`commands`** (buttons): a button for each thing the entity can be told to do: cover and valve
@@ -244,7 +244,7 @@ is disarmed, and otherwise only `disarm`; vacuum `start`, `pause`, `stop`, `retu
 As on Bubble Card, a media player that is off shows only `power`, an unavailable one shows none,
 `play_pause` is drawn round and filled, the others have no background, and every icon is in the
 text colour (see [Theming](theming.md)). The volume panel shows its level at the end. `buttons` picks
-which and in what order, `icons` changes theirs, and `position` is `row` or `bottom`.
+which and in what order, `icons` changes theirs, and `position` is `side` or `bottom`.
 
 ## Button
 
@@ -259,14 +259,15 @@ card.
 | `show_icon`, `icon_animation`, `icon_badge` | Hide the icon; `spin`, `pulse`, `blink` or `shake` it; a small mark on its corner (`{ icon, text, color }`) |
 | `title`, `subtitle` | [Text lines](#text-lines); `subtitle: false` leaves none |
 | `subtitle_animation`, `scroll_text` | `pulse` or `blink` the subtitle; slide text that does not fit back and forth |
-| `heading` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-heading-size` and `--tangram-heading-weight` |
+| `heading_level` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-header-size` and `--tangram-header-weight` |
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
 | `tint` | Colour the whole body while the entity is on |
 | `artwork` | `true`: the entity's picture, such as a media player's artwork, blurred behind the card, as Bubble Card's `cover_background`. A new picture fades in over the old one (`--tangram-artwork-blur`, `--tangram-artwork-opacity`) |
 | `slider`, `menu`, `stepper`, `commands` | A slider, menu, stepper or command buttons, each a block of options: see [Sliders, menus, steppers and commands](#sliders-menus-steppers-and-commands) |
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
 | `sub_buttons`, `bottom`, `sub_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it, with [dividers](#divider) between them if wanted |
-| `sub_position` | `bottom` puts the sub-buttons in the row below too, so the text has the whole width; with a `width` condition, only on a narrow card |
+| `sub_position` | Left out, the sub-buttons move below when the text would get under `--tangram-text-min-width`; `bottom` always, `side` never |
+| `line` | `true`: a line from the text to the sub-buttons, as Bubble Card's separator |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)). With any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own, with the same defaults for the ones left out |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
@@ -286,13 +287,13 @@ sub_buttons:
 
 ## Sub-button
 
-A small button inside a button or a row. Level: primitive.
+A small button inside a button or a row. Level: part.
 
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button |
 | `title` | A [text line](#text-lines) beside the icon; `false` for the icon alone |
-| `layout` | Where the icon goes beside the text: `left`, `right`, `top`, `bottom` |
+| `icon_position` | Where the icon goes beside the text: `left`, `right`, `top`, `bottom` |
 | `slider`, `menu` | A slider inside it, or a list to pick from |
 | `tint`, `background`, `show_background` | Colour it while on (off unless set: Bubble Card's sub-buttons are coloured while on by default); its own background; or none |
 | `fill_width`, `width`, `height` | Take the room left in its row; a fixed size in pixels |
@@ -314,13 +315,13 @@ sub_buttons:
 
 ## Row
 
-One line of a list: icon, title, subtitle and a value. Level: primitive.
+One line of a list: icon, title, subtitle and a value. Level: part.
 
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button, except that `state_color` is off unless set to `true` |
 | `title`, `subtitle` | [Text lines](#text-lines): the main line, and a smaller one under it |
-| `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type its value in, as on Home Assistant's entities card. It is sent on Enter or when the box loses focus, once it is the right length, matches the entity's pattern, and is within its minimum and maximum; what is wrong is said under the row. A `button` or `input_button` row shows a Press button, as there too, greyed out while unavailable. `false` shows the value instead |
+| `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type its value in, as on Home Assistant's entities card. It is sent on Enter or on leaving the box, once it is valid for the entity (length, pattern, minimum and maximum); what is wrong is said under the row. A `button` or `input_button` row shows a Press button, greyed out while unavailable. `false` shows the value instead |
 | `confirmation` | Asks before the Press button presses, as Home Assistant asks for an action's `confirmation`: `true`, or `{ text: "Restart the router?" }` |
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
 | `wrap` | Wrap long text instead of cutting it |
@@ -360,7 +361,7 @@ A card of rows. Level: card. Its title is a [heading](#heading) in a [stack](#st
 
 ```yaml
 type: custom:tangram-stack
-style: { heading_size: 16, heading_weight: 500 }
+style: { header_size: 16, header_weight: 500 }
 parts:
   - { type: heading, heading_style: card, title: { text: Server }, icon: mdi:server }
   - type: list
@@ -403,7 +404,7 @@ rows_from:
 
 ## Badge
 
-A small pill: an icon and a short line, with an optional smaller line above it. Level: primitive; used
+A small pill: an icon and a short line, with an optional smaller line above it. Level: part; used
 alone as `custom:tangram-badge` in a dashboard's badges.
 
 | Option | What it does |
@@ -450,7 +451,7 @@ badges:
 
 ## Slider
 
-A slider as a card of its own, a wide bar. Level: primitive, usable as a card.
+A slider as a card of its own, a wide bar. Level: part, usable as a card.
 
 | Option | What it does |
 |---|---|
@@ -469,7 +470,7 @@ show_value: always
 
 ## Stepper
 
-Minus and plus buttons with a value, on their own. Level: primitive.
+Minus and plus buttons with a value, on their own. Level: part.
 
 | Option | What it does |
 |---|---|
@@ -487,7 +488,7 @@ name: Bedroom
 
 ## Icon
 
-An icon on its own. Level: primitive.
+An icon on its own. Level: part.
 
 | Option | What it does |
 |---|---|
@@ -506,7 +507,7 @@ tap_action: { action: toggle }
 
 ## Text
 
-A line on its own. Level: primitive.
+A line on its own. Level: part.
 
 | Option | What it does |
 |---|---|
@@ -538,7 +539,8 @@ heading_style: subtitle
 |---|---|
 | `title`, `icon` | The heading, a [text line](#text-lines), and an icon before it |
 | `entity`, `name` | What the title's items read |
-| `heading_style` | `title` (16px, the default) or `subtitle` (14px, secondary colour), as Home Assistant's heading card; or `card`, first in a [stack](#stack) or [group](#group), as Home Assistant's cards draw their `title`: 24px, 20px down, 16px in (a stack's or group's `style` sets `heading_size`, `heading_weight`, `heading_padding`) |
+| `line` | `true`: a line after the heading, to its right edge |
+| `heading_style` | `title` (16px, the default) or `subtitle` (14px, secondary colour), as Home Assistant's heading card; or `card`, first in a [stack](#stack) or [group](#group), as Home Assistant's cards draw their `title`: 24px, 20px down, 16px in (a stack's or group's `style` sets `header_size`, `header_weight`, `header_padding`) |
 | actions | `tap_action`, `hold_action` and `double_tap_action`; by default none does anything ([defaults](#actions)) |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card; the whole width of a section unless `grid_options` says |
 
@@ -611,7 +613,7 @@ Its title is a [heading](#heading) among its cards. Level: card.
 type: custom:tangram-group
 cards:
   - { type: heading, heading_style: card, title: { text: Living room }, icon: mdi:sofa }
-  - { type: tangram, tangram: std_light, params: { light: light.living_room }, grid_options: { columns: 6 } }
+  - { type: tangram, tangram: std_light, params: { entity: light.living_room }, grid_options: { columns: 6 } }
   - { type: button, entity: binary_sensor.living_room_window, grid_options: { columns: 6 } }
 ```
 
@@ -619,7 +621,7 @@ cards:
 |---|---|
 | `cards` | What a section takes, headings, other groups and tabs among them, except pop-ups and nav bars, by this library's names (`type: button`, `type: tangram`) |
 | `cards_from` | More cards after them, one for each [entity that fits a filter](filters.md). `cards` can then be left out |
-| `style` | As every part's; `heading_size`, `heading_weight` and `heading_padding` style its headings |
+| `style` | As every part's; `header_size`, `header_weight` and `header_padding` style its headings |
 | `visibility`, `hidden`, `when`, `grid_options` | As every card |
 
 While every card in it but its headings is hidden, a group is hidden too and takes no place.
@@ -629,7 +631,7 @@ While every card in it but its headings is hidden, a group is hidden too and tak
 Parts one after another in one card: a list with a footer row under a line, two buttons side by
 side, a picture over a list. Level: card. Where a [group](#group) places cards, each in its own
 frame, a stack is one card: a part that is a card on its own, such as a list or a button, is drawn
-here without its frame, and a primitive, such as a row or a text, in the padding it would have as a
+here without its frame, and a part, such as a row or a text, in the padding it would have as a
 card.
 
 | Option | What it does |
@@ -680,7 +682,7 @@ render:
 
 ## Divider
 
-A line between two parts, `{ type: divider }`. Level: primitive. Where it is put decides how it
+A line between two parts, `{ type: divider }`. Level: part. Where it is put decides how it
 stands:
 
 - in a [stack](#stack), across the card, as Home Assistant's entities card draws above its footer:
@@ -713,13 +715,13 @@ sub-buttons, its height and spacing are
 
 `{ type: spacer }` grows: in a horizontal [stack](#stack) or among [badges](#badges) it pushes what
 follows to the far end, small parts as wide as they draw; vertically, it takes the height left.
-Level: primitive.
+Level: part.
 
 ## Graph
 
 A history line edge to edge, Home Assistant's own graph as its entities card draws in its footer:
 put it in a [stack](#stack) under a list (with `padding: "8 8 0"`, as there) or a button. Level:
-primitive. A press opens more-info. It draws real history, not the Studio's made-up states.
+part. A press opens more-info. It draws real history, not the Studio's made-up states.
 
 | Option | What it does |
 |---|---|
@@ -732,7 +734,7 @@ primitive. A press opens more-info. It draws real history, not the Studio's made
 ## Forecast
 
 The coming days or hours of a weather entity, side by side: when, the conditions, the temperature and
-the low. Put it in a [stack](#stack) under a button, as `std_weather` does. Level: primitive.
+the low. Put it in a [stack](#stack) under a button, as `std_weather` does. Level: part.
 
 | Option | What it does |
 |---|---|
@@ -762,7 +764,7 @@ header:                       # parts side by side, before the close button
     title: { text: Kitchen }
     tap_action: { action: toggle }
 cards:                        # what a section takes, except another pop-up
-  - { type: tangram, tangram: std_light, params: { light: light.kitchen } }
+  - { type: tangram, tangram: std_light, params: { entity: light.kitchen } }
 trigger: [{ condition: state, entity: binary_sensor.door, state: "on" }]
 close_after: 30
 ```
@@ -775,7 +777,7 @@ close_after: 30
 | `cards` | Buttons, sliders, lists, badges and card-level tangrams, by this library's names (`type: button`, `type: tangram`), not `custom:tangram-*`; a card of Home Assistant's own goes in `{ type: ha_card, card: {...} }` |
 | `trigger` | [Conditions](#conditions): the pop-up opens when they come to hold (not when the page opens while they already hold) |
 | `trigger_close` | Closes when the `trigger` conditions stop holding; on unless `false`. So a pop-up that waits for something is `trigger` on "waiting", and closes once it is done |
-| `close_when` | [Conditions](#conditions) that close it when they come to hold while it is open, however it was opened; they never open it. Holding already when it opens, they wait for the next change. So a pop-up opened by hand can close on success and stay open on a failure, to show it: `close_when: [{ condition: state, entity: sensor.sign_in, state: success }]` |
+| `close_when` | [Conditions](#conditions) that close it when they come to hold while it is open, however it was opened; they never open it. Holding already when it opens, they wait for the next change. So a pop-up can close on success and stay open on a failure: `close_when: [{ condition: state, entity: sensor.sign_in, state: success }]` |
 | `close_after` | Seconds without a touch or a key, then it closes |
 | `close_inside` | `true`: closes after any press on its cards |
 | `close_outside` | `false`: a press outside it does not close it |
@@ -817,14 +819,14 @@ badges:
   - { icon: mdi:sofa, title: { text: Living }, tap_action: { action: navigate, navigation_path: /home/living } }
   - { icon: mdi:bed, title: { text: Bedroom }, tap_action: { action: navigate, navigation_path: /home/bedroom } }
   - { entity: light.kitchen, tap_action: { action: popup, popup: kitchen } }
-order: last_changed
+sort: last_changed
 ```
 
 | Option | What it does |
 |---|---|
 | `badges` | The badges, each with its own actions |
 | `highlight` | `current` (the default) marks the badge whose view or `#hash` the page is on, or whose pop-up is open; `none` marks nothing |
-| `order` | `as_written` (the default), or `last_changed`: the badges whose entity changed last come first, as with a motion sensor per room |
+| `sort` | `last_changed`: the badges whose entity changed last come first (left out, as written), as with a motion sensor per room |
 
 To share one nav bar between views, make it a tangram and put an instance of it on each view. One
 nav bar is drawn per page: a second shows in the editor with a note and draws nothing. On a wide
