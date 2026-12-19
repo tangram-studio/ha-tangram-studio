@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Tangrams } from "../tangram/resolve";
-import { breaks, instancesOf, rootsOf, usagesOf, viewThemeOf, type Root } from "./usage";
+import { breaks, givenIn, instancesOf, rootsOf, usagesOf, viewThemeOf, type Root } from "./usage";
+import { toUse } from "./levels";
 
 const tangrams = {
   lamp: {
@@ -49,6 +50,40 @@ describe("instancesOf", () => {
         slots: {},
       },
     ]);
+  });
+});
+
+describe("givenIn: the values a preview starts from", () => {
+  it("takes the first use on a dashboard, also inside a section", () => {
+    const inSection: Root[] = [
+      {
+        where: "System",
+        url: "/trial/system",
+        config: {
+          type: "custom:tangram",
+          tangram: "room",
+          slots: {
+            cards: [{ type: "tangram", tangram: "lamp", params: { light: "light.c" } }],
+          },
+        },
+      },
+    ];
+    expect(givenIn("lamp", inSection, tangrams)).toEqual({ light: "light.c" });
+    expect(givenIn("lamp", roots, tangrams)).toEqual({ light: "light.a" });
+  });
+
+  it("leaves out values that come from another tangram's parameters", () => {
+    expect(givenIn("lamp", [], tangrams)).toEqual({});
+    expect(givenIn("lamp", undefined, tangrams)).toEqual({});
+  });
+});
+
+describe("toUse: where a tangram is added", () => {
+  it("names the dashboard editor's entry for its level", () => {
+    expect(toUse("dev_server", "card")).toContain('pick "Tangram: dev_server"');
+    expect(toUse("std_light", "card")).toContain('pick "Tangram" and choose std_light');
+    expect(toUse("rooms", "section")).toContain('Automatic section, and pick "Tangram: rooms"');
+    expect(toUse("chip", "part")).toBe("Add it to another tangram here.");
   });
 });
 

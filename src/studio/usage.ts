@@ -255,3 +255,22 @@ export function breaks(
   }
   return broken;
 }
+
+/**
+ * Real parameters to preview a tangram with: those of its first use, on a dashboard before inside
+ * another tangram, without values that come from that tangram's own parameters.
+ */
+export function givenIn(
+  id: string,
+  roots: readonly Root[] | undefined,
+  tangrams: Tangrams,
+): Record<string, unknown> {
+  if (!roots) return {};
+  const instances = instancesOf(id, roots, tangrams);
+  const place = instances.find(({ url }) => !url.startsWith("/tangram-studio/")) ?? instances[0];
+  return Object.fromEntries(
+    Object.entries(place?.params ?? {}).filter(
+      ([, value]) => !JSON.stringify(value).includes('"$param"'),
+    ),
+  );
+}

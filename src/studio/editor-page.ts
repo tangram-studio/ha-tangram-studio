@@ -31,7 +31,6 @@ import {
 } from "./backend";
 import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
-import { givenIn } from "./list-page";
 import { after, entitiesIn, mocksOf, statesOf, type MockAction, type Mocks } from "./mock";
 import { LiveController, liveSwitch } from "./live";
 import { Builder, type Dragged } from "./builder";
@@ -61,7 +60,7 @@ import {
 } from "./editor-helpers";
 
 import { readTheme, themeVariables, THEME_VARIABLES } from "../tangram/themes";
-import { breaks, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
+import { breaks, givenIn, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
 import { diffLines, parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
 
@@ -327,6 +326,25 @@ class EditorPage extends EditorInspector {
     else if (entry && this.base && !same(entry, this.base) && !this.busy && !this.dirty) {
       this.start(entry);
     }
+    this.openVariant();
+  }
+
+  /** The tangram whose first view is settled: a use's values, a variant or the samples. */
+  private opened: unknown;
+  /**
+   * A tangram that is used nowhere and has variants opens on its first, rather than on values the
+   * Studio picks from the house; only before anything is changed, and once the uses are known.
+   */
+  private openVariant(): void {
+    if (!this.draft || !this.roots || this.opened === this.base) return;
+    this.opened = this.base;
+    const first = Object.keys(this.variants)[0];
+    const untouched =
+      this.variant === undefined &&
+      !Object.keys(this.samples).length &&
+      !Object.keys(this.mocks).length;
+    const used = Object.keys(givenIn(this.tangram, this.roots, this.snapshot.tangrams)).length;
+    if (first !== undefined && untouched && !used) this.showVariant(first);
   }
 
   private start(entry: RegistryEntry | undefined): void {
@@ -515,7 +533,7 @@ class EditorPage extends EditorInspector {
   private instanceWith(samples: Node, mocks: Mocks, slots: unknown, uses: boolean): Node {
     const parsed = definitionSchema.safeParse(this.draft);
     const given = {
-      ...(uses ? this.usable(givenIn(this.tangram, this.roots)) : {}),
+      ...(uses ? this.usable(givenIn(this.tangram, this.roots, this.snapshot.tangrams)) : {}),
       ...this.usable(samples),
     };
     const made = Object.keys(mocks).filter((id) => !mocks[id]!.missing);
@@ -1000,6 +1018,15 @@ ${lines.map((line) =>
     const lists = all.filter(({ name }) => isList(name));
     const given = (instance.params ?? {}) as Node;
     const data = withDefaults(parsed.success ? parsed.data.params : {}, given);
+    // What the Studio chose itself, so it is not taken for what someone set.
+    const chosen =
+      this.variant === undefined
+        ? {
+            ...this.usable(givenIn(this.tangram, this.roots, this.snapshot.tangrams)),
+            ...this.usable(this.samples),
+          }
+        : given;
+    const picked = (name: string) => given[name] !== undefined && chosen[name] === undefined;
     const resolved = resolveInstance(instance, tangrams);
     const entities = resolved.ok ? entitiesIn(resolved.config) : [];
     const mocked = Object.keys(this.mocks).length > 0;
@@ -1091,6 +1118,8 @@ ${lines.map((line) =>
                 .data=${templateTexts(fields, data)}
                 .schema=${withTemplates(fields, data)}
                 .computeLabel=${label}
+                .computeHelper=${({ name }: { name: string }) =>
+                  picked(name) ? "Picked for the preview" : undefined}
                 @value-changed=${(event: Change) => {
                   event.stopPropagation();
                   this.samples = fromTemplateTexts(fields, data, {
@@ -1137,6 +1166,13 @@ ${lines.map((line) =>
 
   private single(tangrams: Tangrams, instance: Node) {
     const arranging = this.arranging && this.editable;
+    const parsed = definitionSchema.safeParse(this.draft);
+    const missing = parsed.success && !arranging ? d.lacking(parsed.data, instance) : [];
+    if (missing.length) {
+      return html`<p class="dim center">
+        Nothing in this house fits ${missing.join(", ")}: pick one in Try it with to see it.
+      </p>`;
+    }
     return html`${arranging ? this.palette() : nothing}
       <div
         class=${arranging ? "frame arranging" : "frame"}

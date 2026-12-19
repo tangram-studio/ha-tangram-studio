@@ -11,7 +11,7 @@ import "./preview";
 import { ui } from "./ui";
 import { GROUPS, groupOf, type Group } from "./levels";
 import type { Advice } from "./reuse";
-import { usagesOf, type Root } from "./usage";
+import { givenIn, instancesOf, type Root } from "./usage";
 
 /** Every tangram there is, drawn. */
 class ListPage extends LitElement {
@@ -34,10 +34,7 @@ class ListPage extends LitElement {
   declare only: Group | "";
   declare problem: string | undefined;
   /** The same instance for as long as the tangrams are the same. */
-  private samples = new WeakMap<
-    RegistryEntry,
-    { instance: Record<string, unknown>; mocks: Mocks }
-  >();
+  private samples = new WeakMap<RegistryEntry, Sample>();
 
   static override styles = [
     ui,
@@ -277,7 +274,8 @@ class ListPage extends LitElement {
 
   private card(id: string, entry: RegistryEntry) {
     const parsed = definitionSchema.safeParse(entry.definition);
-    const uses = this.roots && usagesOf(id, this.roots, this.snapshot.tangrams).length;
+    // Every instance counts, so two cards in one section are two uses, as in the About panel.
+    const uses = this.roots && instancesOf(id, this.roots, this.snapshot.tangrams).length;
     const url = `/tangram-studio/${id}`;
     return html`<a
       class="card"
@@ -290,16 +288,22 @@ class ListPage extends LitElement {
     >
       <div class="stage ${parsed.success && parsed.data.level === "section" ? "tall" : ""}" inert>
         ${
-          parsed.success
-            ? html`<tgs-studio-preview
-                quiet
-                demo
-                .hass=${this.hass}
-                .tangrams=${this.snapshot.tangrams}
-                .instance=${this.sample(id, entry, parsed.data).instance}
-                .mocks=${this.sample(id, entry, parsed.data).mocks}
-              ></tgs-studio-preview>`
-            : html`<p class="dim">This tangram has an error.</p>`
+          !parsed.success
+            ? html`<p class="dim">This tangram has an error.</p>`
+            : this.sample(id, entry, parsed.data).missing.length
+              ? html`<p class="dim">
+                  Nothing in this house fits
+                  ${this.sample(id, entry, parsed.data).missing.join(", ")}: pick one in its editor
+                  to see it.
+                </p>`
+              : html`<tgs-studio-preview
+                  quiet
+                  demo
+                  .hass=${this.hass}
+                  .tangrams=${this.snapshot.tangrams}
+                  .instance=${this.sample(id, entry, parsed.data).instance}
+                  .mocks=${this.sample(id, entry, parsed.data).mocks}
+                ></tgs-studio-preview>`
         }
       </div>
       <strong>${id}</strong>
@@ -322,26 +326,23 @@ class ListPage extends LitElement {
   }
 
   /**
-   * What the list draws a tangram with: its first use's parameters, else samples from this house;
-   * where this house has nothing to give a required parameter, its first variant, made-up states
-   * and all.
+   * What the list draws a tangram with: its first use's parameters; with no use, its first variant,
+   * made-up states and all; else values picked from this house. `missing` names the required
+   * parameters nothing could fill.
    */
   private sample(
     id: string,
     entry: RegistryEntry,
     definition: Parameters<typeof sampleInstance>[0] & { variants?: Record<string, unknown> },
-  ): { instance: Record<string, unknown>; mocks: Mocks } {
+  ): Sample {
     let sample = this.samples.get(entry);
     if (!sample) {
-      const instance = sampleInstance(
-        definition,
-        id,
-        givenIn(id, this.roots),
-        Object.keys(this.hass.states),
-      );
+      const given = givenIn(id, this.roots, this.snapshot.tangrams);
+      const instance = sampleInstance(definition, id, given, Object.keys(this.hass.states));
       const variant = Object.values(definition.variants ?? {}).find(isNode);
+      const missing = lacking(definition, instance);
       sample =
-        lacking(definition, instance).length && variant
+        variant && (missing.length || !Object.keys(given).length)
           ? {
               instance: {
                 ...instance,
@@ -349,8 +350,9 @@ class ListPage extends LitElement {
                 slots: isNode(variant.slots) ? variant.slots : {},
               },
               mocks: isNode(variant.states) ? mocksOf(variant.states, this.hass.states) : {},
+              missing: [],
             }
-          : { instance, mocks: {} };
+          : { instance, mocks: {}, missing };
       if (this.roots) this.samples.set(entry, sample);
     }
     return sample;
@@ -368,6 +370,12 @@ class ListPage extends LitElement {
 }
 customElements.define("tgs-list-page", ListPage);
 
+interface Sample {
+  instance: Record<string, unknown>;
+  mocks: Mocks;
+  missing: string[];
+}
+
 const SHOWN = "tangram-studio:list-shown";
 function remembered(): Group | "" {
   try {
@@ -376,10 +384,4 @@ function remembered(): Group | "" {
   } catch {
     return "";
   }
-}
-
-/** Real parameters to preview with, from the first place the tangram is used. */
-export function givenIn(id: string, roots: readonly Root[] | undefined): Record<string, unknown> {
-  const root = roots?.find(({ config }) => config.tangram === id && isNode(config.params));
-  return (root?.config.params as Record<string, unknown> | undefined) ?? {};
 }

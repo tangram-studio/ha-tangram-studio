@@ -15,7 +15,8 @@ here (tangram, part, parameter, slot, variant) are explained in
 ![The Studio's list of tangrams: a search box, New tangram, Import and Reload files, filters by level, and a card per tangram drawn as it looks](/ha-tangram-studio/studio/list.png)
 
 The Studio opens on every tangram it knows, each drawn as it looks, with the file it is in and how
-many places use it. Above them:
+many times it is used. Each is drawn with the values of its first use; one used nowhere, with its
+first variant, or else with entities the Studio picks from this house. Above them:
 
 - **Search** finds a tangram by its name, file or description; **All**, **Sections**, **Cards** and **Parts**
   show one [level](/ha-tangram-studio/getting-started/#words-used-here) at a time.
@@ -153,7 +154,10 @@ list of tangrams and on the Themes page. The switch is kept in the browser. Abov
 
 Below it:
 
-- **Try it with** gives the parameters values to draw with: which light, which name.
+- **Try it with** gives the parameters values to draw with: which light, which name. A tangram
+  opens with the values of its first use; one used nowhere opens on its first variant. What nothing
+  gives, the Studio picks, and marks **Picked for the preview**. Where nothing in this house fits a
+  parameter, the preview asks you to pick one.
 - **Entity states** shows any entity the preview uses as unavailable, unknown, missing, with a
   long name or value, or in a state you make up, and **Make up an entity** adds one that does not
   exist. Only the preview sees these; pressing a part with a made-up state does not reach Home

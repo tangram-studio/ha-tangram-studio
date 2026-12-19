@@ -69,6 +69,7 @@ import {
 
 import { themeChoices, type ThemeChoice } from "../tangram/themes";
 import { instancesOf, namesIn, namesOf, type Instance, type Root, type Usage } from "./usage";
+import { toUse } from "./levels";
 
 /**
  * The tangram editor's inspector: the options of the part, parameter or slot selected, the
@@ -971,8 +972,7 @@ export abstract class EditorInspector extends LitElement {
       }
       <h3>To use it</h3>
       <p class="dim">
-        Add a Tangram card to a dashboard and choose ${this.tangram}, or add it to another tangram
-        here.
+        ${toUse(this.tangram, typeof draft?.level === "string" ? draft.level : undefined)}
       </p>`;
   }
 
