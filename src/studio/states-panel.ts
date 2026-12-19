@@ -38,7 +38,8 @@ export class StatesPanel extends LitElement {
       }
       .entity {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto auto;
+        /* The last column keeps the X's width when there is none, so the select never moves. */
+        grid-template-columns: minmax(0, 1fr) auto 32px;
         align-items: center;
         gap: 4px 8px;
         padding: 6px 0;
