@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
-import { ADAPTERS, CHECKED_ON, checkAll, type Checked } from "../ha/adapters";
+import { ADAPTERS, checkAll, type Checked } from "../ha/adapters";
 import type { Hass } from "../ha/types";
 import { ui } from "./ui";
 
@@ -81,8 +81,9 @@ class CompatPage extends LitElement {
     const checked = this.checked;
     return html`<p class="dim">
         Parts of Home Assistant's frontend that Tangram Studio relies on but that Home Assistant
-        does not promise to custom cards, checked on this Home Assistant. Last checked by its makers
-        on ${CHECKED_ON}. Where one is missing, what happens is said beside it.
+        does not promise to custom cards, checked on this Home Assistant. Every change to Tangram
+        Studio is checked on the oldest supported Home Assistant, the previous release and the
+        latest. Where one is missing, what happens is said beside it.
       </p>
       <div class="bar">
         <button ?disabled=${!checked} @click=${() => void this.check()}>Check again</button>

@@ -194,16 +194,16 @@ inside cards appear at once. Added or removed cards need the section made again:
 a browser, HA 2026.11), so on an idle instance that part waits for the next state change. HA's own
 cards in a strategy section are placed as they are and change with it.
 
-**Sections from the dashboard editor.** The strategy is listed in `window.customStrategies`, so HA's
-Create section, Automatic section dialog offers it under Community sections, drawn from its
-`getStubConfig`: the user's first section tangram, else `std_room`. Picking it opens the section's
-editor on our tangram editor (verified in a browser, HA 2026.11).
-
-**Each tangram in the card picker.** HA's card picker makes a pick `{ type, ...getStubConfig() }`,
-so the stub's own type wins (2026.11's frontend). For each card-level tangram the cards add an
-entry, `tangram-pick-<id>`, whose element exists only for its `getStubConfig`: a plain
-`custom:tangram-card` instance with sample parameters. The entries follow the registry, once HA's
-`hass` exists.
+**Tangrams in the dashboard editor.** The section strategy is listed in `window.customStrategies`,
+so HA's Create section, Automatic section dialog offers it under Community sections, drawn from its
+`getStubConfig` (`std_room`); picking it opens the section's editor on our tangram editor (verified
+in a browser, HA 2026.11). The card picker's Tangram entry starts from `std_light` the same way.
+These two entries are how the standard tangrams are picked. Each of the user's own card-level and
+section-level tangrams gets an entry of its own, `tangram-pick-<id>`, whose element exists only for
+its `getStubConfig`: a plain `custom:tangram-card` instance, or a `custom:tangram` section, with
+sample parameters. Both dialogs make a pick from the stub, so its own type wins (the card picker
+makes `{ type, ...getStubConfig() }`; the section dialog saves `{ strategy: getStubConfig() }`;
+2026.11's and 2026.12's frontend). The entries follow the registry, once HA's `hass` exists.
 
 ### 4.4 Errors and last valid render (R15)
 

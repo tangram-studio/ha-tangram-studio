@@ -328,8 +328,8 @@ export class TangramButton extends Part<ButtonConfig> {
         color: var(--tangram-title-color, inherit);
       }
       .title[role="heading"] {
-        font-size: var(--tangram-header-size, var(--tangram-title-size, 14px));
-        font-weight: var(--tangram-header-weight, var(--tangram-title-weight, 500));
+        font-size: var(--tangram-heading-title-size, var(--tangram-title-size, 14px));
+        font-weight: var(--tangram-heading-title-weight, var(--tangram-title-weight, 500));
       }
       .subtitle {
         font-size: var(--tangram-subtitle-size, 12px);

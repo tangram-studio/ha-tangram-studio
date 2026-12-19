@@ -5,7 +5,8 @@ import { definitionSchema } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
 import type { RegistryEntry } from "../tangram/resolve";
 import { deleteTangram, messageOf, navigate } from "./backend";
-import { sampleInstance } from "./draft";
+import { lacking, sampleInstance } from "./draft";
+import { mocksOf, type Mocks } from "./mock";
 import "./preview";
 import { ui } from "./ui";
 import { GROUPS, groupOf, type Group } from "./levels";
@@ -33,7 +34,10 @@ class ListPage extends LitElement {
   declare only: Group | "";
   declare problem: string | undefined;
   /** The same instance for as long as the tangrams are the same. */
-  private samples = new WeakMap<RegistryEntry, Record<string, unknown>>();
+  private samples = new WeakMap<
+    RegistryEntry,
+    { instance: Record<string, unknown>; mocks: Mocks }
+  >();
 
   static override styles = [
     ui,
@@ -292,7 +296,8 @@ class ListPage extends LitElement {
                 demo
                 .hass=${this.hass}
                 .tangrams=${this.snapshot.tangrams}
-                .instance=${this.sample(id, entry, parsed.data)}
+                .instance=${this.sample(id, entry, parsed.data).instance}
+                .mocks=${this.sample(id, entry, parsed.data).mocks}
               ></tgs-studio-preview>`
             : html`<p class="dim">This tangram has an error.</p>`
         }
@@ -316,22 +321,39 @@ class ListPage extends LitElement {
     </a>`;
   }
 
+  /**
+   * What the list draws a tangram with: its first use's parameters, else samples from this house;
+   * where this house has nothing to give a required parameter, its first variant, made-up states
+   * and all.
+   */
   private sample(
     id: string,
     entry: RegistryEntry,
-    definition: Parameters<typeof sampleInstance>[0],
-  ): Record<string, unknown> {
-    let instance = this.samples.get(entry);
-    if (!instance) {
-      instance = sampleInstance(
+    definition: Parameters<typeof sampleInstance>[0] & { variants?: Record<string, unknown> },
+  ): { instance: Record<string, unknown>; mocks: Mocks } {
+    let sample = this.samples.get(entry);
+    if (!sample) {
+      const instance = sampleInstance(
         definition,
         id,
         givenIn(id, this.roots),
         Object.keys(this.hass.states),
       );
-      if (this.roots) this.samples.set(entry, instance);
+      const variant = Object.values(definition.variants ?? {}).find(isNode);
+      sample =
+        lacking(definition, instance).length && variant
+          ? {
+              instance: {
+                ...instance,
+                params: isNode(variant.params) ? variant.params : {},
+                slots: isNode(variant.slots) ? variant.slots : {},
+              },
+              mocks: isNode(variant.states) ? mocksOf(variant.states, this.hass.states) : {},
+            }
+          : { instance, mocks: {} };
+      if (this.roots) this.samples.set(entry, sample);
     }
-    return instance;
+    return sample;
   }
 
   private async drop(id: string, entry: RegistryEntry): Promise<void> {

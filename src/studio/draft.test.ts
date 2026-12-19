@@ -1,6 +1,6 @@
 import { ALIASES } from "../tangram/resolve";
 import { describe, expect, test } from "vitest";
-import { definitionSchema } from "../schema/tangram";
+import { definitionSchema, ownOfLevel } from "../schema/tangram";
 import { resolveInstance, type Tangrams } from "../tangram/resolve";
 import * as d from "./draft";
 import { breaks, mentions, rootsOf, usagesOf } from "./usage";
@@ -333,18 +333,15 @@ describe("$if in a draft", () => {
   });
 });
 
-describe("the Tangram section in Home Assistant's section dialog", () => {
+describe("tangrams in Home Assistant's dashboard editor", () => {
   const section = (tangram: string, params: unknown) =>
     entry({ tangram, level: "section", params, render: { type: "section", cards: [] } });
   const std = section("std_room", { name: { type: "string" } });
+  const hall = section("hall", { area: { type: "string", required: true } });
 
-  test("the user's own section tangram comes before the standard one", () => {
-    const tangrams = {
-      std_room: std,
-      lamp: entry(draft),
-      hall: section("hall", { area: { type: "string", required: true } }),
-    } as Tangrams;
-    expect(d.sectionStub(tangrams, ["light.a"])).toEqual({
+  test("a section tangram's own entry adds a section of it, with what it needs filled in", () => {
+    const tangrams = { std_room: std, lamp: entry(draft), hall } as Tangrams;
+    expect(d.sectionStub(tangrams, ["light.a"], "hall")).toEqual({
       type: "custom:tangram",
       tangram: "hall",
       params: { area: "Area" },
@@ -352,8 +349,8 @@ describe("the Tangram section in Home Assistant's section dialog", () => {
     });
   });
 
-  test("else std_room, and with no section tangram an empty one to pick in the editor", () => {
-    expect(d.sectionStub({ std_room: std } as Tangrams, [])).toMatchObject({
+  test("the Tangram section entry starts from std_room; with none, an empty one", () => {
+    expect(d.sectionStub({ std_room: std, hall } as Tangrams, [])).toMatchObject({
       type: "custom:tangram",
       tangram: "std_room",
     });
@@ -362,14 +359,12 @@ describe("the Tangram section in Home Assistant's section dialog", () => {
       tangram: "",
     });
   });
-});
 
-describe("a tangram in Home Assistant's card picker", () => {
-  test("adds a Tangram card of it, with what it needs filled in", () => {
+  test("a card tangram's own entry adds a Tangram card of it, with what it needs filled in", () => {
     const tangrams = {
       lamp: entry({ ...draft, params: { name: { type: "string", required: true } } }),
     };
-    expect(d.cardStub(tangrams as Tangrams, "lamp", [])).toEqual({
+    expect(d.cardStub(tangrams as Tangrams, [], "lamp")).toEqual({
       type: "custom:tangram-card",
       tangram: "lamp",
       params: { name: "Name" },
@@ -377,10 +372,60 @@ describe("a tangram in Home Assistant's card picker", () => {
     });
   });
 
-  test("one that is gone gives a Tangram card to pick one in", () => {
-    expect(d.cardStub({} as Tangrams, "lamp", [])).toEqual({
+  test("the Tangram card entry starts from std_light; one that is gone gives an empty one", () => {
+    const tangrams = { std_light: entry({ ...draft, tangram: "std_light" }) } as Tangrams;
+    expect(d.cardStub(tangrams, [])).toMatchObject({ tangram: "std_light" });
+    expect(d.cardStub({} as Tangrams, [], "lamp")).toEqual({
       type: "custom:tangram-card",
       tangram: "",
+    });
+  });
+
+  test("only the user's own tangrams get entries of their own", () => {
+    const tangrams = {
+      std_room: std,
+      hall,
+      std_light: entry({ ...draft, tangram: "std_light" }),
+      lamp: entry(draft),
+    } as Tangrams;
+    expect(ownOfLevel(tangrams, "section").map(({ id }) => id)).toEqual(["hall"]);
+    expect(ownOfLevel(tangrams, "card").map(({ id }) => id)).toEqual(["lamp"]);
+  });
+});
+
+describe("the parameters an instance lacks", () => {
+  test("names each required one with no default and no value", () => {
+    const params = {
+      entity: { type: "entity", domain: "lock", required: true },
+      name: { type: "string" },
+      icon: { type: "icon", required: true, default: "mdi:lock" },
+    } as const;
+    expect(d.lacking({ params }, { params: { name: "Door" } })).toEqual(["entity"]);
+    expect(d.lacking({ params }, { params: { entity: "lock.front" } })).toEqual([]);
+  });
+});
+
+describe("a sample entity for a parameter with no domain", () => {
+  const entities = ["light.lamp", "sun.sun", "number.volume", "input_number.target"];
+  const definition = {
+    params: { entity: { type: "entity", required: true } },
+    variants: {
+      Low: { params: { entity: "input_number.demo" } },
+      High: { params: { entity: "number.demo" } },
+    },
+  } as const;
+
+  test("is of a kind its variants use, in their order", () => {
+    expect(d.sampleInstance(definition, "std_number", {}, entities).params).toEqual({
+      entity: "input_number.target",
+    });
+  });
+
+  test("else a light, a switch or a sensor, as before", () => {
+    expect(
+      d.sampleInstance({ params: definition.params }, "std_number", {}, entities).params,
+    ).toEqual({
+      entity: "light.lamp",
     });
   });
 });

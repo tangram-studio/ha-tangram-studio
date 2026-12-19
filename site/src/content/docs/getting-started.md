@@ -109,8 +109,9 @@ every dashboard that uses it changes with it. To make one:
 5. Press **Save**.
 
 Then use it on a dashboard. In the dashboard's editor, add a card and pick **Tangram: my_light**
-(each card-level tangram has its own entry, searchable by name): its parameters are filled in with
-a light to start from, and its editor opens. Or write it in YAML by name, giving its parameters:
+(each of your card-level tangrams has its own entry, searchable by name): its parameters are filled
+in with a light to start from, and its editor opens. Or write it in YAML by name, giving its
+parameters:
 
 ```yaml
 type: custom:tangram-card
@@ -127,15 +128,17 @@ one, can be made a tangram, with parameters, variants and the Studio's preview. 
 [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
 
 A section-level tangram, such as `std_room`, is a whole section. In a dashboard's editor, press
-**Create section**, then **Automatic section**, and pick **Tangram** under **Community sections**:
-the section's editor opens on your first section tangram, where you pick another, fill in its
-parameters and add to its slots. In YAML it is a section whose strategy is `custom:tangram`, as in
-[Section](/ha-tangram-studio/components/section/).
+**Create section**, then **Automatic section**: each of your section tangrams is listed under
+**Community sections** as **Tangram:** and its name. Picking one opens the section's editor, where
+you fill in its parameters and add to its slots. In YAML it is a section whose strategy is
+`custom:tangram`, as in [Section](/ha-tangram-studio/components/section/).
 
 Some come ready-made: the standard tangrams ship with the integration, one for each common kind of
 device, and work at once, `tangram: std_light` with `params: { entity: light.kitchen }`. Each has a
-page under [Examples](/ha-tangram-studio/examples/) with its parameters. To change one, duplicate it
-in the Studio.
+page under [Examples](/ha-tangram-studio/examples/) with its parameters. In the dashboard's editor
+they share one entry, **Tangram**, both in the card picker (starting from `std_light`) and under
+**Automatic section** (starting from `std_room`): its editor picks another. To change one, duplicate
+it in the Studio.
 
 The [Studio](/ha-tangram-studio/studio/) page goes through the editor step by step, with pictures;
 how tangrams, parameters and slots work is in [Tangrams](/ha-tangram-studio/components/tangrams/).

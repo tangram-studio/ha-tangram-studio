@@ -560,12 +560,20 @@ export const starter = (type: string, entity?: string): Node => {
   }
 };
 
-/** Something to show for a parameter nobody has given a value yet. */
-export function sampleFor(name: string, param: Param, entities: readonly string[]): unknown {
+/**
+ * Something to show for a parameter nobody has given a value yet. An entity parameter with no
+ * domain takes one of the kinds `hinted` names first: those its tangram's variants use.
+ */
+export function sampleFor(
+  name: string,
+  param: Param,
+  entities: readonly string[],
+  hinted: readonly string[] = [],
+): unknown {
   switch (param.type) {
     case "entity": {
       const domains = param.domain === undefined ? [] : [param.domain].flat();
-      if (!domains.length) domains.push("light", "switch", "sensor");
+      if (!domains.length) domains.push(...hinted, "light", "switch", "sensor");
       const of = (domain: string) => entities.find((id) => id.startsWith(`${domain}.`));
       const found = domains.map(of).find((id) => id !== undefined);
       return found ?? (param.domain === undefined ? entities[0] : undefined);
@@ -598,9 +606,27 @@ export function sampleFor(name: string, param: Param, entities: readonly string[
   }
 }
 
+/** The kinds of entity a tangram's variants give a parameter, in the order they first appear. */
+function domainsIn(variants: unknown, name: string): string[] {
+  const values = isNode(variants)
+    ? Object.values(variants).map((variant) =>
+        isNode(variant) && isNode(variant.params) ? variant.params[name] : undefined,
+      )
+    : [];
+  return [
+    ...new Set(
+      values.flatMap((value) =>
+        typeof value === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(value)
+          ? [value.split(".")[0]!]
+          : [],
+      ),
+    ),
+  ];
+}
+
 /** Parameters and slots to preview a tangram with: what was given, then what it needs filled in. */
 export function sampleInstance(
-  definition: { params?: Record<string, Param> | undefined; slots?: unknown },
+  definition: { params?: Record<string, Param> | undefined; slots?: unknown; variants?: unknown },
   tangram: string,
   given: Node,
   entities: readonly string[],
@@ -610,7 +636,7 @@ export function sampleInstance(
     const own = given[name];
     if (own !== undefined && own !== null) params[name] = own;
     else if (param.required && param.default === undefined) {
-      const sample = sampleFor(name, param, entities);
+      const sample = sampleFor(name, param, entities, domainsIn(definition.variants, name));
       if (sample !== undefined) params[name] = sample;
     }
   }
@@ -624,24 +650,39 @@ export function sampleInstance(
   return { type: "custom:tangram-card", tangram, params, slots };
 }
 
-/**
- * What Home Assistant's "Automatic section" dialog adds for the Tangram section strategy: the
- * user's first section tangram, else `std_room`, with what it needs filled in.
- */
-export function sectionStub(tangrams: Tangrams, entities: readonly string[]): Node {
-  const sections = ofLevel(tangrams, "section");
-  const chosen =
-    sections.find(({ id }) => !id.startsWith("std_")) ??
-    sections.find(({ id }) => id === "std_room");
-  if (!chosen) return { type: "custom:tangram", tangram: "" };
-  return { ...sampleInstance(chosen.definition, chosen.id, {}, entities), type: "custom:tangram" };
+/** The required parameters, with no default, that an instance gives no value. */
+export function lacking(
+  definition: { params?: Record<string, Param> | undefined },
+  instance: Node,
+): string[] {
+  const given = isNode(instance.params) ? instance.params : {};
+  return Object.entries(definition.params ?? {})
+    .filter(([, param]) => param.required && param.default === undefined)
+    .filter(([name]) => given[name] === undefined || given[name] === null)
+    .map(([name]) => name);
 }
 
 /**
- * What Home Assistant's card picker adds for one card-level tangram: an instance of it with what
- * it needs filled in, or a Tangram card to pick one in if it is gone.
+ * What Home Assistant's "Automatic section" dialog adds for a section tangram, with what it needs
+ * filled in. Its own entries name one; the Tangram entry, which picks among the standard ones and
+ * any other in its editor, starts from `std_room`.
  */
-export function cardStub(tangrams: Tangrams, id: string, entities: readonly string[]): Node {
+export function sectionStub(
+  tangrams: Tangrams,
+  entities: readonly string[],
+  id = "std_room",
+): Node {
+  const found = ofLevel(tangrams, "section").find((tangram) => tangram.id === id);
+  if (!found) return { type: "custom:tangram", tangram: "" };
+  return { ...sampleInstance(found.definition, id, {}, entities), type: "custom:tangram" };
+}
+
+/**
+ * What Home Assistant's card picker adds for a card-level tangram: an instance of it with what it
+ * needs filled in, or a Tangram card to pick one in if it is gone. The Tangram entry starts from
+ * `std_light`.
+ */
+export function cardStub(tangrams: Tangrams, entities: readonly string[], id = "std_light"): Node {
   const found = ofLevel(tangrams, "card").find((tangram) => tangram.id === id);
   return found
     ? sampleInstance(found.definition, id, {}, entities)

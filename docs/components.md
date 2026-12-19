@@ -259,7 +259,7 @@ card.
 | `show_icon`, `icon_animation`, `icon_badge` | Hide the icon; `spin`, `pulse`, `blink` or `shake` it; a small mark on its corner (`{ icon, text, color }`) |
 | `title`, `subtitle` | [Text lines](#text-lines); `subtitle: false` leaves none |
 | `subtitle_animation`, `scroll_text` | `pulse` or `blink` the subtitle; slide text that does not fit back and forth |
-| `heading_level` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-header-size` and `--tangram-header-weight` |
+| `heading_level` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-heading-title-size` and `-weight` |
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
 | `tint` | Colour the whole body while the entity is on |
 | `artwork` | `true`: the entity's picture, such as a media player's artwork, blurred behind the card, as Bubble Card's `cover_background`. A new picture fades in over the old one (`--tangram-artwork-blur`, `--tangram-artwork-opacity`) |

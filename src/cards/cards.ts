@@ -297,8 +297,11 @@ class TangramCard extends TangramCardBase {
     return editor("tangram-card-editor");
   }
 
-  static getStubConfig(): CardConfig {
-    return { tangram: "" };
+  /** The picker's Tangram entry: a standard tangram to start from, another picked in the editor. */
+  static async getStubConfig(hass: Hass): Promise<CardConfig> {
+    const { tangrams } = await registry.ready(hass);
+    const { cardStub } = await import("../studio/draft");
+    return cardStub(tangrams, Object.keys(hass.states)) as CardConfig;
   }
 
   override setConfig(config: CardConfig): void {
@@ -588,8 +591,9 @@ class TangramSectionStrategy extends HTMLElement {
   }
 
   /**
-   * What Home Assistant's Create section → Automatic section shows and starts from: a section
-   * tangram, the user's own before the shipped ones, with sample parameters as the Studio picks.
+   * What Home Assistant's Create section → Automatic section shows and starts from for the Tangram
+   * entry: `std_room` with sample parameters, another picked in the section's editor. Each of the
+   * user's section tangrams has an entry of its own (picker.ts).
    */
   static async getStubConfig(hass: Hass): Promise<CardConfig> {
     const { tangrams } = await registry.ready(hass);
@@ -658,14 +662,15 @@ window.customStrategies.push({
   type: "tangram",
   strategyType: "section",
   name: "Tangram",
-  description: "A section made from a section tangram.",
+  description: "A standard section tangram, or another, picked in its editor.",
 });
 window.customCards ??= [];
 window.customCards.push(
   {
     type: "tangram-card",
     name: "Tangram",
-    description: "An instance of a tangram: your own reusable blueprint for components.",
+    description: "A standard tangram, or another, picked in its editor.",
+    preview: true,
   },
   { type: "tangram-button", name: "Tangram button", description: "The Tangram Studio button." },
   { type: "tangram-list", name: "Tangram list", description: "Rows of readouts." },

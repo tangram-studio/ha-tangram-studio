@@ -263,3 +263,9 @@ export function ofLevel(
     return parsed.success && parsed.data.level === level ? [{ id, definition: parsed.data }] : [];
   });
 }
+
+/** The user's own tangrams of one level: the standard ones share one entry in the dashboard editor. */
+export const ownOfLevel = (
+  tangrams: Record<string, { definition: unknown }>,
+  level: Definition["level"],
+) => ofLevel(tangrams, level).filter(({ id }) => !id.startsWith("std_"));
