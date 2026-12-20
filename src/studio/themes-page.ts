@@ -71,8 +71,8 @@ class ThemesPage extends LitElement {
       .theme {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        padding: 12px 14px;
+        gap: 8px;
+        padding: 12px 16px;
         border-radius: 12px;
         border: 1px solid var(--divider-color);
         background: var(--card-background-color);
@@ -176,9 +176,9 @@ class ThemesPage extends LitElement {
       .row {
         display: grid;
         grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(0, 1fr));
-        gap: 6px;
+        gap: 8px;
         align-items: center;
-        margin-top: 6px;
+        margin-top: 8px;
       }
       .row.head {
         font-size: 12px;
@@ -196,12 +196,12 @@ class ThemesPage extends LitElement {
       .cell input[type="text"] {
         flex: 1;
         min-width: 0;
-        padding: 0 6px;
+        padding: 0 8px;
       }
       .cell input[type="color"] {
         flex: none;
         width: 36px;
-        padding: 2px;
+        padding: 4px;
       }
       /* Nothing set: the picker's black would read as a value. */
       .cell input[type="color"].unset {

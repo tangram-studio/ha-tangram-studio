@@ -51,7 +51,7 @@ class ExportDialog extends LitElement {
       dialog {
         width: min(760px, calc(100vw - 32px));
         max-height: calc(100vh - 32px);
-        padding: 20px;
+        padding: 24px;
         border: none;
         border-radius: 12px;
         background: var(--card-background-color);
@@ -67,7 +67,7 @@ class ExportDialog extends LitElement {
       }
       th,
       td {
-        padding: 6px 8px 6px 0;
+        padding: 8px 8px 8px 0;
         text-align: start;
         vertical-align: middle;
       }
@@ -83,7 +83,7 @@ class ExportDialog extends LitElement {
         max-height: 320px;
         overflow: auto;
         margin: 8px 0;
-        padding: 10px;
+        padding: 12px;
         border-radius: 8px;
         background: var(--primary-background-color);
         font-size: 12px;

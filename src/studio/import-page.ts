@@ -57,7 +57,7 @@ class ImportPage extends LitElement {
       textarea {
         width: 100%;
         min-height: 200px;
-        padding: 10px;
+        padding: 12px;
         border: 1px solid var(--divider-color);
         border-radius: 8px;
         background: var(--card-background-color);
@@ -66,7 +66,7 @@ class ImportPage extends LitElement {
         font-size: 12px;
       }
       .tangram {
-        padding: 10px 0;
+        padding: 12px 0;
         border-bottom: 1px solid var(--divider-color);
       }
       .tangram input {
@@ -86,7 +86,7 @@ class ImportPage extends LitElement {
         background: color-mix(in srgb, var(--error-color) 22%, transparent);
       }
       .actions {
-        margin-top: 20px;
+        margin-top: 24px;
       }
       label.file {
         position: relative;

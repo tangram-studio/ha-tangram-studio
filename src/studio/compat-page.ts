@@ -32,7 +32,7 @@ class CompatPage extends LitElement {
         gap: 8px;
       }
       li {
-        padding: 12px 14px;
+        padding: 12px 16px;
         border-radius: 12px;
         border: 1px solid var(--divider-color);
         background: var(--card-background-color);
@@ -51,7 +51,7 @@ class CompatPage extends LitElement {
       }
       .dim {
         color: var(--secondary-text-color);
-        font-size: 13px;
+        font-size: 14px;
       }
       code {
         font-size: 12px;

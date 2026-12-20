@@ -76,7 +76,7 @@ class ListPage extends LitElement {
       }
       .tabs button {
         height: 32px;
-        border-radius: 16px;
+        border-radius: 999px;
       }
       .count {
         font-size: 12px;
@@ -85,8 +85,8 @@ class ListPage extends LitElement {
       .card {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        padding: 14px;
+        gap: 12px;
+        padding: 16px;
         border-radius: 12px;
         border: 1px solid var(--divider-color);
         background: var(--card-background-color);

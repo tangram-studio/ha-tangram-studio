@@ -16,7 +16,6 @@ export const editorStyles = css`
   .tabs [aria-selected="true"] {
     border-color: var(--primary-color);
     background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-    font-weight: 600;
   }
   .tools {
     padding: 8px 16px;
@@ -101,9 +100,9 @@ export const editorStyles = css`
     align-items: stretch;
     gap: 4px;
     min-width: 180px;
-    padding: 6px;
+    padding: 8px;
     border: 1px solid var(--divider-color);
-    border-radius: 10px;
+    border-radius: 999px;
     background: var(--card-background-color);
     box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
   }
@@ -151,10 +150,10 @@ export const editorStyles = css`
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
     height: auto;
     min-height: 48px;
-    padding: 6px 4px;
+    padding: 8px 4px;
     border: 0;
     border-radius: 0;
     background: none;
@@ -165,11 +164,10 @@ export const editorStyles = css`
     flex-direction: row;
     justify-content: center;
     font-size: 14px;
-    gap: 6px;
+    gap: 8px;
   }
   .switch button[aria-selected="true"] {
     color: var(--primary-color);
-    font-weight: 600;
     box-shadow: inset 0 -2px var(--primary-color);
   }
   :host([layout="narrow"]) .switch button[aria-selected="true"] {
@@ -223,8 +221,8 @@ export const editorStyles = css`
     --mdc-icon-size: 16px;
   }
   .children {
-    margin-inline-start: 14px;
-    padding-inline-start: 6px;
+    margin-inline-start: 16px;
+    padding-inline-start: 8px;
     border-inline-start: 1px solid var(--divider-color);
   }
   .diff {
@@ -251,8 +249,8 @@ export const editorStyles = css`
   .group {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 2px 8px;
+    gap: 8px;
+    padding: 4px 8px;
     font-size: 12px;
     color: var(--secondary-text-color);
   }
@@ -282,7 +280,7 @@ export const editorStyles = css`
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     margin: 0 auto 8px;
     max-width: 760px;
   }
@@ -293,8 +291,8 @@ export const editorStyles = css`
   .palette .tangrams summary {
     cursor: pointer;
     color: var(--secondary-text-color);
-    font-size: 13px;
-    margin-bottom: 6px;
+    font-size: 14px;
+    margin-bottom: 8px;
   }
   .palette .chip {
     cursor: grab;
@@ -317,8 +315,8 @@ export const editorStyles = css`
     color: inherit;
     background: var(--card-background-color);
     border: 1px solid var(--divider-color);
-    border-radius: 6px;
-    padding: 4px 6px;
+    border-radius: 8px;
+    padding: 4px 8px;
   }
   .side {
     display: flex;
@@ -334,7 +332,7 @@ export const editorStyles = css`
     display: flex;
     align-items: baseline;
     gap: 8px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
   .link-like {
     border: 0;
@@ -347,9 +345,9 @@ export const editorStyles = css`
   .given {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 8px;
+    gap: 4px 8px;
     margin: 4px 0;
-    font-size: 0.9em;
+    font-size: 12px;
   }
   .given dt {
     color: var(--secondary-text-color);
@@ -359,7 +357,7 @@ export const editorStyles = css`
     overflow-wrap: anywhere;
   }
   .uses li {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   /* Live is marked in the error colour, as the preview that it reaches Home Assistant from. */
   .live-switch.on {
@@ -369,7 +367,7 @@ export const editorStyles = css`
   .played {
     max-width: 760px;
     margin: 4px auto;
-    padding-inline-start: 20px;
+    padding-inline-start: 24px;
     color: var(--secondary-text-color);
   }
   details {
@@ -396,7 +394,7 @@ export const editorStyles = css`
   label {
     display: grid;
     gap: 4px;
-    margin: 10px 0;
+    margin: 12px 0;
     font-size: 12px;
     color: var(--secondary-text-color);
   }
@@ -409,7 +407,7 @@ export const editorStyles = css`
   }
   ul.uses {
     margin: 4px 0;
-    padding-left: 18px;
+    padding-left: 16px;
     line-height: 1.7;
     overflow-wrap: anywhere;
   }

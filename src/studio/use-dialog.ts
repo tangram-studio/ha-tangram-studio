@@ -22,7 +22,7 @@ class UseDialog extends LitElement {
       dialog {
         width: min(560px, calc(100vw - 32px));
         max-height: calc(100vh - 32px);
-        padding: 20px;
+        padding: 24px;
         border: none;
         border-radius: 12px;
         background: var(--card-background-color);
@@ -36,7 +36,7 @@ class UseDialog extends LitElement {
         max-height: 320px;
         overflow: auto;
         margin: 8px 0;
-        padding: 10px;
+        padding: 12px;
         border-radius: 8px;
         background: var(--primary-background-color);
         font-size: 12px;

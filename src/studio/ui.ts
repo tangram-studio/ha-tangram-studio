@@ -49,7 +49,7 @@ export const ui = css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     white-space: nowrap;
   }
   button:hover:not(:disabled),
@@ -86,22 +86,21 @@ export const ui = css`
   button[aria-pressed="true"] {
     border-color: var(--primary-color);
     background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-    font-weight: 600;
   }
   :focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
   }
   .tag {
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 10px;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 999px;
     background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
     color: var(--secondary-text-color);
     white-space: nowrap;
   }
   .note {
-    padding: 10px 14px;
+    padding: 12px 16px;
     border-radius: 8px;
     background: color-mix(in srgb, var(--info-color, #039be5) 12%, transparent);
     overflow-wrap: anywhere;
@@ -114,7 +113,7 @@ export const ui = css`
   }
   .note ul {
     margin: 4px 0;
-    padding-left: 20px;
+    padding-left: 24px;
   }
   .bar {
     display: flex;
@@ -138,7 +137,7 @@ export const linkStyles = css`
   .option {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     margin: 8px 0;
   }
   .option > ha-form,
@@ -151,7 +150,7 @@ export const linkStyles = css`
     align-items: center;
     gap: 8px;
     min-height: 48px;
-    padding: 6px 12px;
+    padding: 8px 12px;
     border-radius: 8px;
     border: 1px solid color-mix(in srgb, var(--primary-color) 50%, transparent);
     background: color-mix(in srgb, var(--primary-color) 10%, transparent);

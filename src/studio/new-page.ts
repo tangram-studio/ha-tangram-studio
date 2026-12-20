@@ -148,7 +148,7 @@ class NewPage extends LitElement {
         justify-content: flex-start;
         height: auto;
         padding: 12px;
-        gap: 6px;
+        gap: 8px;
         text-align: start;
         white-space: normal;
       }
@@ -164,7 +164,7 @@ class NewPage extends LitElement {
         color: var(--primary-text-color);
       }
       .actions {
-        margin-top: 20px;
+        margin-top: 24px;
       }
     `,
   ];

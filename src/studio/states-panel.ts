@@ -42,7 +42,7 @@ export class StatesPanel extends LitElement {
         grid-template-columns: minmax(0, 1fr) auto 32px;
         align-items: center;
         gap: 4px 8px;
-        padding: 6px 0;
+        padding: 8px 0;
         border-top: 1px solid var(--divider-color);
       }
       .id {
@@ -57,7 +57,7 @@ export class StatesPanel extends LitElement {
       .made {
         grid-column: 1 / -1;
         display: grid;
-        gap: 6px;
+        gap: 8px;
       }
       select,
       input {
@@ -65,8 +65,8 @@ export class StatesPanel extends LitElement {
         color: inherit;
         background: var(--card-background-color);
         border: 1px solid var(--divider-color);
-        border-radius: 6px;
-        padding: 4px 6px;
+        border-radius: 8px;
+        padding: 4px 8px;
       }
       .add {
         display: flex;

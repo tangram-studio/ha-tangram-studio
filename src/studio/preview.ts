@@ -102,9 +102,9 @@ export class StudioPreview extends LitElement {
       }
       .badge {
         display: inline-block;
-        margin-bottom: 6px;
+        margin-bottom: 8px;
         padding: 0 8px;
-        border-radius: 9px;
+        border-radius: 999px;
         font-size: 12px;
         line-height: 18px;
         color: var(--text-primary-color, #fff);
