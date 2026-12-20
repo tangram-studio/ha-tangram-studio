@@ -18,6 +18,8 @@ import { GALLERY, GALLERY_STATES, galleryTangrams } from "./theme-gallery";
 import type { Tangrams } from "../tangram/resolve";
 import "./preview";
 import { COLUMNS, asHex, valueAt, withValue, type Column } from "./theme-draft";
+import { baseVariables, lookVariables, pageVariables, themesOf } from "./themes";
+import { after, type MockAction, type Mocks } from "./mock";
 import { ui } from "./ui";
 
 const ORIGIN: Record<ThemeEntry["origin"], string> = {
@@ -34,6 +36,7 @@ class ThemesPage extends LitElement {
     chosen: { state: true },
     draft: { state: true },
     dark: { state: true },
+    states: { state: true },
     problem: { state: true },
     busy: { state: true },
   };
@@ -45,6 +48,8 @@ class ThemesPage extends LitElement {
   declare draft: Theme | undefined;
   /** The previews' mode; undefined follows the page. */
   declare dark: boolean | undefined;
+  /** The previews' made-up states, as presses have changed them. */
+  declare states: Mocks;
   declare problem: string | undefined;
   declare busy: boolean;
 
@@ -72,8 +77,49 @@ class ThemesPage extends LitElement {
         border: 1px solid var(--divider-color);
         background: var(--card-background-color);
       }
+      .theme {
+        position: relative;
+      }
+      /* Shown: an outline outside the border, so nothing inside moves. */
       .theme.open {
         border-color: var(--primary-color);
+        box-shadow: 0 0 0 1px var(--primary-color);
+      }
+      /* The name's button covers the tile, so a press anywhere on it shows the theme. */
+      .theme > button.name::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+      }
+      .theme > button.name:focus-visible {
+        outline: none;
+      }
+      .theme:has(> button.name:focus-visible) {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 2px;
+      }
+      /* Above the press area, so its button works; the rest of the row passes presses through. */
+      .theme .bar {
+        position: relative;
+        pointer-events: none;
+      }
+      .theme .bar button {
+        pointer-events: auto;
+      }
+      .theme .ids {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: auto;
+      }
+      .theme .in-use {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 12px;
+        color: var(--primary-color);
+        font-weight: 500;
       }
       .theme > button.name {
         justify-content: flex-start;
@@ -85,16 +131,36 @@ class ThemesPage extends LitElement {
         text-align: start;
         white-space: normal;
       }
+      /* Values and preview scroll apart, each the window's height, so what a value styles stays
+         in view however far down the list it is. */
       .editor {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+        grid-template-rows: minmax(0, 1fr);
         gap: 24px;
         margin-top: 24px;
-        align-items: start;
+        height: calc(100vh - var(--header-height, 56px) - 32px);
+        min-height: 480px;
+        scroll-margin-top: 16px;
+      }
+      .editor > * {
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      .editor > .look {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .editor > .look .previews {
+        flex: 1;
+        min-height: 0;
       }
       @media (max-width: 900px) {
         .editor {
           grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
         }
       }
       fieldset {
@@ -142,8 +208,6 @@ class ThemesPage extends LitElement {
         opacity: 0.25;
       }
       .previews {
-        position: sticky;
-        top: 8px;
         display: flex;
         flex-direction: column;
         gap: 12px;
@@ -151,8 +215,8 @@ class ThemesPage extends LitElement {
         border-radius: 12px;
         background: var(--primary-background-color);
         color: var(--primary-text-color);
-        max-height: calc(100vh - 16px);
         overflow: auto;
+        overscroll-behavior: contain;
       }
       .previews figure {
         display: flex;
@@ -177,6 +241,7 @@ class ThemesPage extends LitElement {
   constructor() {
     super();
     this.busy = false;
+    this.states = GALLERY_STATES;
   }
 
   private get themes(): Record<string, ThemeEntry> {
@@ -234,23 +299,27 @@ class ThemesPage extends LitElement {
     const { problem } = readTheme(this.snapshot, id);
     const about = (entry.definition as { description?: unknown } | undefined)?.description;
     return html`<div class="theme ${this.chosen === id ? "open" : ""}" role="listitem">
-      <button class="name" aria-expanded=${this.chosen === id} @click=${() => this.open(id)}>
+      <button class="name" aria-pressed=${this.chosen === id} @click=${() => this.open(id)}>
         ${this.label(id)}
       </button>
       ${typeof about === "string" ? html`<span class="dim">${about}</span>` : nothing}
       ${problem ? html`<span class="dim" role="alert">${problem}</span>` : nothing}
-      <span class="bar">
+      <span class="ids">
         <span class="tag">${ORIGIN[entry.origin]}</span>
         <code class="dim">${id}</code>
-        <span class="grow"></span>
-        <button
-          aria-pressed=${isGlobal}
-          ?disabled=${this.busy || Boolean(problem)}
-          title="Use it for every tangram card"
-          @click=${() => this.setGlobal(isGlobal ? null : id)}
-        >
-          Global
-        </button>
+      </span>
+      <span class="bar">
+        ${
+          isGlobal
+            ? html`<span class="in-use">In use</span>`
+            : html`<button
+                ?disabled=${this.busy || Boolean(problem)}
+                title="Use it for every tangram card"
+                @click=${() => this.setGlobal(id)}
+              >
+                Use everywhere
+              </button>`
+        }
       </span>
     </div>`;
   }
@@ -269,13 +338,24 @@ class ThemesPage extends LitElement {
     this.problem = undefined;
   }
 
+  /**
+   * A theme is always shown: the global one, or with none Default, which is then what applies.
+   * Only a new theme's draft shows instead.
+   */
+  protected override willUpdate(): void {
+    if (this.draft !== undefined || (this.chosen && this.themes[this.chosen])) return;
+    const ids = Object.keys(this.themes);
+    const global = this.snapshot.theme;
+    const first =
+      (global && this.themes[global] && global) ||
+      (this.themes.default ? "default" : undefined) ||
+      ids[0];
+    if (first !== undefined) this.open(first);
+  }
+
   private open(id: string): void {
     this.problem = undefined;
-    if (this.chosen === id) {
-      this.chosen = undefined;
-      this.draft = undefined;
-      return;
-    }
+    if (this.chosen === id) return;
     this.chosen = id;
     const entry = this.themes[id]!;
     this.draft = entry.origin === "studio" ? readTheme(this.snapshot, id).theme : undefined;
@@ -434,9 +514,17 @@ class ThemesPage extends LitElement {
 
   /** Parts that show every theme variable, drawn with the theme, as a card's `theme:` would. */
   private previews(theme: Theme) {
-    const dark = this.dark ?? this.hass.themes?.darkMode === true;
-    const variables = themeVariables(theme, dark);
-    return html`<div>
+    const themes = themesOf(this.hass);
+    const dark = this.dark ?? themes.darkMode === true;
+    // Home Assistant's own colours for that mode under the theme's, as the editor's preview does:
+    // a theme that leaves a colour to Home Assistant changes with the mode too.
+    const variables = {
+      ...lookVariables({ dark }, themes, baseVariables(), pageVariables()),
+      ...themeVariables(theme, dark),
+      background: "var(--primary-background-color)",
+      color: "var(--primary-text-color)",
+    };
+    return html`<div class="look">
       <div class="bar">
         <h2 class="grow">Preview</h2>
         ${(["light", "dark"] as const).map(
@@ -450,8 +538,7 @@ class ThemesPage extends LitElement {
         )}
       </div>
       <p class="dim">
-        In ${dark ? "dark" : "light"} mode, on this page's Home Assistant theme. The Studio's own
-        colours are not changed.
+        In ${dark ? "dark" : "light"} mode. The Studio's own colours are not changed.
       </p>
       <div class="previews" style=${styleMap(variables)}>
         ${this.gallery().instances.map(
@@ -466,12 +553,19 @@ class ThemesPage extends LitElement {
                 .hass=${this.hass}
                 .tangrams=${this.gallery().tangrams}
                 .instance=${instance}
-                .mocks=${GALLERY_STATES}
+                .mocks=${this.states}
+                @mock-action=${(event: CustomEvent<MockAction>) => this.play(event.detail)}
               ></tgs-studio-preview>
             </figure>`,
         )}
       </div>
     </div>`;
+  }
+
+  /** A press in a preview changes its made-up state, as in the editor's demo. */
+  private play({ entity, after: change }: MockAction): void {
+    if (!entity || !change) return;
+    this.states = { ...this.states, [entity]: after(this.states[entity], change) };
   }
 
   private galleryMemo: { on: Tangrams; drawn: ReturnType<typeof galleryTangrams> } | undefined;
@@ -525,6 +619,8 @@ class ThemesPage extends LitElement {
     this.busy = true;
     try {
       await setGlobalTheme(this.hass, id);
+      // The theme now in use is the one shown, unless a new one is being made.
+      if (id && !this.isNew) this.open(id);
       this.problem = undefined;
     } catch (error) {
       this.problem = messageOf(error);

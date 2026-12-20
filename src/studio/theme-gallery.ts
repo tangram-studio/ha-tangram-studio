@@ -282,7 +282,12 @@ export const GALLERY: GallerySample[] = [
           icon: "mdi:lamp",
           cards: [{ type: "button", entity: "light.preview_lamp" }],
         },
-        { name: "More", icon: "mdi:dots-horizontal", cards: [] },
+        // As tall as the first, so switching tabs moves nothing.
+        {
+          name: "Kettle",
+          icon: "mdi:kettle",
+          cards: [{ type: "button", entity: "switch.preview_kettle" }],
+        },
       ],
     },
   },
@@ -299,6 +304,33 @@ export const GALLERY: GallerySample[] = [
 
 const idOf = (index: number): string => `theme_gallery_${index}`;
 
+/** Kinds of entity a press turns on and off, as the standard tangrams do. */
+const TOGGLES = ["light", "switch", "fan"];
+
+/**
+ * A part as the standard tangrams set it up: a press on a light, switch or fan toggles it,
+ * so every part in the gallery answers a press in its made-up state.
+ */
+function asStandard(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(asStandard);
+  if (!value || typeof value !== "object") return value;
+  const part = Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([key, v]) => [key, asStandard(v)]),
+  );
+  // Only parts that take a press; a menu or a slider on one already takes it.
+  const { type, entity, tap_action, menu, slider } = part;
+  const presses =
+    type === undefined || type === "button" || type === "sub_button" || type === "badge";
+  const toggles = typeof entity === "string" && TOGGLES.includes(entity.split(".")[0]!);
+  return presses &&
+    toggles &&
+    tap_action === undefined &&
+    menu === undefined &&
+    slider === undefined
+    ? { ...part, tap_action: { action: "toggle" } }
+    : part;
+}
+
 /** The gallery's parts as tangrams of their own, laid beside the registry's, and an instance of each. */
 export function galleryTangrams(tangrams: Tangrams): {
   tangrams: Tangrams;
@@ -307,7 +339,10 @@ export function galleryTangrams(tangrams: Tangrams): {
   const own: Tangrams = Object.fromEntries(
     GALLERY.map(({ part }, index) => [
       idOf(index),
-      { file: "theme-gallery", definition: { tangram: idOf(index), level: "card", render: part } },
+      {
+        file: "theme-gallery",
+        definition: { tangram: idOf(index), level: "card", render: asStandard(part) },
+      },
     ]),
   );
   return {

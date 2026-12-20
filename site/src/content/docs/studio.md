@@ -231,7 +231,7 @@ Press **Arrange** again to use the preview as a dashboard.
 
 ## Themes
 
-![The Themes page: the four shipped themes with their Global switches, and Blue open, its values in Both, Light and Dark columns beside its preview](/ha-tangram-studio/studio/themes.png)
+![The Themes page: the four shipped themes, Blue shown, its values in Both, Light and Dark columns beside its preview](/ha-tangram-studio/studio/themes.png)
 
 **Themes**, on the list of tangrams, opens the themes: named sets of colours, sizes and corners for
 every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Four ship with Tangram
@@ -239,9 +239,11 @@ Studio: **Default** (every value follows your Home Assistant theme), **Blue** (o
 slider, tint and chosen menu entry), **Bubble Card** (Bubble Card's look and its blue accent) and
 **Slight rounding** (smaller corners).
 
-- **Global** on a theme uses it for every tangram card; **Use none** stops. A card's own `theme:`
-  overrides it.
-- Pressing a theme's name opens it: its values for each [theme variable](/ha-tangram-studio/theming/),
+- One theme is always shown: the page opens on the one in use for every card, or on **Default**
+  when none is. Pressing another theme shows it, which changes nothing else.
+- **Use everywhere** on a theme uses it for every tangram card, and that theme says **In use**;
+  **Use none** stops. A card's own `theme:` overrides it.
+- A theme shown has its values for each [theme variable](/ha-tangram-studio/theming/),
   in **Both** modes or only **Light** or **Dark**, with a preview in it, in light or dark mode, as
   you type. The preview shows every variable: parts in made-up states that draw each one, a few
   once a menu, the volume panel or the pop-up is opened, or the Press button pointed at, as their
