@@ -3,4 +3,7 @@ homeassistant==2026.12.0
 pytest-homeassistant==2026.12.0
 # Required by HA's frontend integration in 2026.12.0 (components/frontend/manifest.json)
 home-assistant-frontend==20261125.4
+# Home Assistant's own pin (package_constraints.txt): pip otherwise takes the newest, whose API
+# the test plugin's Bluetooth mocks no longer match.
+habluetooth==7.2.1
 ruff==0.17.6
