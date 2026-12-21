@@ -5,7 +5,7 @@ params:
   entity: { type: entity, domain: weather, required: true }
   name: { type: string }
   forecast_type: { type: enum, options: [daily, hourly, twice_daily], description: "The first the entity has if left out" }
-  forecast_slots: { type: number, min: 1, max: 24, default: 5, description: "How many days or hours" }
+  forecast_slots: { type: number, min: 1, max: 24, default: 5, description: "How many days or hours, at most as many as the entity forecasts: often 7 days" }
 render:
   type: stack
   parts:
@@ -45,6 +45,19 @@ variants:
             - { datetime: "2026-06-01T05:00:00", condition: fog, temperature: 8 }
             - { datetime: "2026-06-01T06:00:00", condition: fog, temperature: 10 }
             - { datetime: "2026-06-01T07:00:00", condition: sunny, temperature: 13 }
+  Twice daily:
+    params: { entity: weather.demo_home, name: Outside, forecast_type: twice_daily, forecast_slots: 4 }
+    states:
+      weather.demo_home:
+        state: partlycloudy
+        attributes:
+          temperature: 18
+          temperature_unit: °C
+          forecast:
+            - { datetime: "2026-06-01T06:00:00", is_daytime: true, condition: partlycloudy, temperature: 21 }
+            - { datetime: "2026-06-01T18:00:00", is_daytime: false, condition: clear-night, temperature: 12 }
+            - { datetime: "2026-06-02T06:00:00", is_daytime: true, condition: rainy, temperature: 17 }
+            - { datetime: "2026-06-02T18:00:00", is_daytime: false, condition: partlycloudy, temperature: 11 }
   No forecast:
     params: { entity: weather.demo_home, name: Outside }
     states:

@@ -105,11 +105,13 @@ export function slots(
       const night = item.is_daytime === false;
       return {
         when: type === "hourly" ? hourOf(hass, at) : weekday.format(at),
-        ...(type === "twice_daily" && {
-          part:
-            hass.localize?.(`ui.card.weather.${night ? "night" : "day"}`) ||
-            (night ? "Night" : "Day"),
-        }),
+        // Day or night only where the forecast says which; daily data has neither.
+        ...(type === "twice_daily" &&
+          typeof item.is_daytime === "boolean" && {
+            part:
+              hass.localize?.(`ui.card.weather.${night ? "night" : "day"}`) ||
+              (night ? "Night" : "Day"),
+          }),
         // A clear night is sent as one; a cloudy one only by the time it is for.
         icon:
           night && condition === "partlycloudy"

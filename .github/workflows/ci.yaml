@@ -54,13 +54,12 @@ jobs:
   # real Home Assistant: its latest release, the one before, and the floor, the oldest supported
   # (hacs.json's `homeassistant`, at its last patch). Run by hand, it takes any list of releases, to
   # find how far back we reach. A Home Assistant release that changes a
-  # part of its frontend we rely on shows here first. Screens stay on the dev machine: their pictures depend on its fonts.
+  # part of its frontend we rely on shows here first.
   ha:
     needs: frontend
     # Pull requests, main and tags; not other branches' pushes, which a pull request covers.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
-    # Playwright 1.60 has no browser for ubuntu-latest (26.04) yet.
-    runs-on: "ubuntu-24.04"
+    runs-on: "ubuntu-latest"
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -121,5 +120,16 @@ jobs:
       - run: node dev/parity.mjs
       - run: node dev/speed.mjs
       - run: node dev/theme-gallery.mjs
+      # The pictures are kept for one release: older ones draw parts of Home Assistant differently.
+      - if: matrix.release == 'latest'
+        run: node dev/screens.mjs
+      - if: failure() && matrix.release == 'latest'
+        uses: "actions/upload-artifact@v7"
+        with:
+          name: screens
+          path: |
+            dev/screens/**/*.new.png
+            dev/screens/**/*.diff.png
+          if-no-files-found: ignore
       - if: failure()
         run: docker logs ha 2>&1 | tail -200

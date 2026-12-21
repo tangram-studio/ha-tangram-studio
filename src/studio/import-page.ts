@@ -11,7 +11,7 @@ import { slug, unique } from "./draft";
 import { parseBundle, prepare, saveOrder, statusOf, unfilled, type Parsed } from "./share";
 import { namesIn, mentions } from "./usage";
 import { diffLines } from "./yaml-text";
-import { ui } from "./ui";
+import { note, toggle, ui } from "./ui";
 
 const MARK = { same: "  ", added: "+ ", removed: "- " };
 const yamlOf = (value: unknown): string =>
@@ -54,23 +54,18 @@ class ImportPage extends LitElement {
         max-width: 900px;
         margin: 0 auto;
       }
-      textarea {
-        width: 100%;
+      ha-code-editor {
+        display: block;
         min-height: 200px;
-        padding: 12px;
-        border: 1px solid var(--divider-color);
-        border-radius: 8px;
-        background: var(--card-background-color);
-        color: inherit;
-        font-family: var(--ha-font-family-code, monospace);
-        font-size: 12px;
+        margin: 8px 0;
+        --code-mirror-max-height: 50vh;
       }
       .tangram {
         padding: 12px 0;
         border-bottom: 1px solid var(--divider-color);
       }
-      .tangram input {
-        width: 220px;
+      .tangram ha-input {
+        width: 240px;
       }
       .diff {
         max-height: 40vh;
@@ -86,16 +81,11 @@ class ImportPage extends LitElement {
         background: color-mix(in srgb, var(--error-color) 22%, transparent);
       }
       .actions {
+        justify-content: flex-end;
         margin-top: 24px;
       }
-      label.file {
-        position: relative;
-      }
-      label.file input {
-        position: absolute;
-        inset: 0;
-        opacity: 0;
-        cursor: pointer;
+      input[type="file"] {
+        display: none;
       }
     `,
   ];
@@ -114,29 +104,35 @@ class ImportPage extends LitElement {
         Paste a tangram someone shared, or open the file. It may hold several, each after a line of
         ---.
       </p>
-      <textarea
+      <ha-code-editor
+        mode="yaml"
         dir="ltr"
         aria-label="Tangrams to import"
-        placeholder="tangram: reading_lamp"
+        .hass=${this.hass}
         .value=${this.text}
-        @input=${(event: Event) => this.read((event.target as HTMLTextAreaElement).value)}
-      ></textarea>
+        @value-changed=${(event: CustomEvent<{ value: string }>) => {
+          event.stopPropagation();
+          if (event.detail.value !== this.text) this.read(event.detail.value);
+        }}
+      ></ha-code-editor>
       <div class="bar">
-        <label class="file">
-          <button tabindex="-1"><ha-icon icon="mdi:file-upload"></ha-icon>Open a file</button>
-          <input
-            type="file"
-            accept=".yaml,.yml,text/yaml,application/yaml,text/plain"
-            aria-label="Open a file"
-            @change=${(event: Event) => void this.open(event.target as HTMLInputElement)}
-          />
-        </label>
+        <ha-button
+          appearance="plain"
+          @click=${() => this.renderRoot.querySelector<HTMLInputElement>("input[type=file]")?.click()}
+        >
+          <ha-icon slot="start" icon="mdi:file-upload"></ha-icon>Open a file
+        </ha-button>
+        <input
+          type="file"
+          accept=".yaml,.yml,text/yaml,application/yaml,text/plain"
+          @change=${(event: Event) => void this.open(event.target as HTMLInputElement)}
+        />
       </div>
       ${
         parsed === undefined
           ? nothing
           : "error" in parsed
-            ? html`<div class="note error" role="alert">${parsed.error}</div>`
+            ? note("error", parsed.error)
             : this.plan(parsed)
       }`;
   }
@@ -253,10 +249,10 @@ class ImportPage extends LitElement {
               ></ha-form>`
           : nothing
       }
-      ${this.problem ? html`<div class="note error" role="alert">${this.problem}</div>` : nothing}
+      ${this.problem ? note("error", this.problem) : nothing}
       <div class="bar actions">
-        <button
-          class="primary"
+        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio")}>Cancel</ha-button>
+        <ha-button
           ?disabled=${!ready || toSave.length === 0}
           @click=${() =>
             this.store(
@@ -265,8 +261,7 @@ class ImportPage extends LitElement {
             )}
         >
           ${toSave.length === 0 ? "Nothing new to import" : `Import ${toSave.length === 1 ? "it" : toSave.length}`}
-        </button>
-        <button @click=${() => navigate("/tangram-studio")}>Cancel</button>
+        </ha-button>
       </div>`;
   }
 
@@ -303,37 +298,33 @@ class ImportPage extends LitElement {
                     ? html`<span class="dim"
                         >Yours is in ${here?.file}, so this one takes another id:</span
                       >`
-                    : html`<button aria-pressed=${replacing} @click=${() => set({ replace: true })}>
-                          Replace yours
-                        </button>
-                        <button
-                          aria-pressed=${!replacing}
-                          @click=${() => set({ replace: false, id: this.newId(id) })}
-                        >
-                          Import as
-                        </button>`
+                    : html`${toggle("Replace yours", replacing, () => set({ replace: true }))}
+                      ${toggle("Import as", !replacing, () =>
+                        set({ replace: false, id: this.newId(id) }),
+                      )}`
                 }
                 ${
                   choice && !choice.replace
-                    ? html`<input
-                        aria-label="New id for ${id}"
+                    ? html`<ha-input
+                        label="New id"
                         .value=${choice.id}
                         @input=${(event: Event) =>
                           set({
                             replace: false,
                             id: slug((event.target as HTMLInputElement).value),
                           })}
-                      />`
+                      ></ha-input>`
                     : nothing
                 }
                 ${
                   replacing
-                    ? html`<button
+                    ? html`<ha-button
+                        appearance="plain"
                         aria-expanded=${this.showing === id}
                         @click=${() => (this.showing = this.showing === id ? undefined : id)}
                       >
                         What changes
-                      </button>`
+                      </ha-button>`
                     : nothing
                 }
               </div>
@@ -342,11 +333,12 @@ class ImportPage extends LitElement {
       }
       ${
         status !== "same" && problems.length
-          ? html`<div class="note error" role="alert">
-              <ul>
+          ? note(
+              "error",
+              html`<ul>
                 ${problems.map((text) => html`<li>${text}</li>`)}
-              </ul>
-            </div>`
+              </ul>`,
+            )
           : nothing
       }
     </div>`;

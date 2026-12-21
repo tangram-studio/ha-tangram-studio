@@ -15,7 +15,7 @@ import {
   type Choice,
   type Found,
 } from "./share";
-import { ui } from "./ui";
+import { choose, ui } from "./ui";
 
 /** Where in a tangram a value is, for people: `sub_buttons 1 › entity`. */
 export const placeOf = (path: Path): string =>
@@ -36,6 +36,7 @@ class ExportDialog extends LitElement {
     choices: { state: true },
     copied: { state: true },
     users: { state: true },
+    opened: { state: true },
   };
   declare hass: Hass;
   declare tangrams: Tangrams;
@@ -44,23 +45,11 @@ class ExportDialog extends LitElement {
   declare copied: boolean | string;
   /** This house's users, to name the ones its conditions show to. */
   declare users: User[] | undefined;
+  declare opened: boolean;
 
   static override styles = [
     ui,
     css`
-      dialog {
-        width: min(760px, calc(100vw - 32px));
-        max-height: calc(100vh - 32px);
-        padding: 24px;
-        border: none;
-        border-radius: 12px;
-        background: var(--card-background-color);
-        color: var(--primary-text-color);
-        box-shadow: 0 8px 32px rgb(0 0 0 / 35%);
-      }
-      dialog::backdrop {
-        background: rgb(0 0 0 / 40%);
-      }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -80,7 +69,8 @@ class ExportDialog extends LitElement {
         overflow-wrap: anywhere;
       }
       pre {
-        max-height: 320px;
+        /* As much of the text as the window has room for; the rest scrolls. */
+        max-height: max(320px, 100vh - 360px);
         overflow: auto;
         margin: 8px 0;
         padding: 12px;
@@ -88,9 +78,11 @@ class ExportDialog extends LitElement {
         background: var(--primary-background-color);
         font-size: 12px;
       }
-      .end {
-        justify-content: flex-end;
-        margin-top: 12px;
+      td ha-select {
+        width: 100%;
+      }
+      .copied {
+        min-height: 20px;
       }
     `,
   ];
@@ -99,6 +91,7 @@ class ExportDialog extends LitElement {
     super();
     this.choices = {};
     this.copied = false;
+    this.opened = false;
   }
 
   /** Opens it afresh. */
@@ -106,7 +99,7 @@ class ExportDialog extends LitElement {
     this.choices = {};
     this.copied = false;
     void loadUsers(this.hass).then((users) => (this.users = users));
-    void this.updateComplete.then(() => this.renderRoot.querySelector("dialog")?.showModal());
+    this.opened = true;
   }
 
   override updated(changed: PropertyValues<this>): void {
@@ -126,8 +119,15 @@ class ExportDialog extends LitElement {
     const others = bundle.slice(1).map((one) => String(one.tangram));
     const hasVariants = bundle.some((one) => one.variants !== undefined);
     const users = usersIn(bundle);
-    return html`<dialog aria-labelledby="title" @close=${() => (this.copied = false)}>
-      <h2 id="title">Export ${this.tangram}</h2>
+    return html`<ha-dialog
+      .open=${this.opened}
+      .headerTitle=${`Export ${this.tangram}`}
+      width="large"
+      @closed=${() => {
+        this.opened = false;
+        this.copied = false;
+      }}
+    >
       <p class="dim">
         The text below is the tangram to share, without the entity ids of this house. Whoever
         imports it in their Studio picks their own entities, and users.
@@ -147,7 +147,7 @@ class ExportDialog extends LitElement {
                 <tr>
                   <th>Where</th>
                   <th>Entity</th>
-                  <th>Shared as</th>
+                  <th><span class="dim">How it is shared</span></th>
                 </tr>
                 ${fixed.map((one) => this.row(one, bundle))}
               </table>`
@@ -159,7 +159,7 @@ class ExportDialog extends LitElement {
               <table>
                 <tr>
                   <th>User</th>
-                  <th>Shared as</th>
+                  <th><span class="dim">How it is shared</span></th>
                 </tr>
                 ${users.map((id) => this.userRow(id))}
               </table>`
@@ -201,23 +201,21 @@ class ExportDialog extends LitElement {
           : nothing
       }
       <pre dir="ltr" tabindex="0" aria-label="The text to share">${text}</pre>
-      <div class="bar end">
-        ${
-          typeof this.copied === "string"
-            ? html`<span class="grow" role="alert">${this.copied}</span>`
-            : this.copied
-              ? html`<span class="grow dim" role="status">Copied</span>`
-              : nothing
-        }
-        <button @click=${() => this.copy(text)}>
-          <ha-icon icon="mdi:content-copy"></ha-icon>Copy
-        </button>
-        <button @click=${() => this.download(text)}>
-          <ha-icon icon="mdi:download"></ha-icon>Download
-        </button>
-        <button @click=${() => this.renderRoot.querySelector("dialog")?.close()}>Close</button>
-      </div>
-    </dialog>`;
+      <p class="copied ${typeof this.copied === "string" ? "" : "dim"}" role="status">
+        ${typeof this.copied === "string" ? this.copied : this.copied ? "Copied" : ""}
+      </p>
+      <ha-dialog-footer slot="footer">
+        <ha-button slot="secondaryAction" appearance="plain" @click=${() => (this.opened = false)}
+          >Close</ha-button
+        >
+        <ha-button slot="secondaryAction" appearance="plain" @click=${() => this.download(text)}>
+          <ha-icon slot="start" icon="mdi:download"></ha-icon>Download
+        </ha-button>
+        <ha-button slot="primaryAction" @click=${() => void this.copy(text)}>
+          <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Copy
+        </ha-button>
+      </ha-dialog-footer>
+    </ha-dialog>`;
   }
 
   private row(one: Found, bundle: readonly Node[]) {
@@ -231,16 +229,15 @@ class ExportDialog extends LitElement {
       <td>
         ${
           param
-            ? html`<select
-                aria-label="Share ${where} as"
-                @change=${(event: Event) => {
-                  const value = (event.target as HTMLSelectElement).value as Choice;
-                  this.choices = { ...this.choices, [key]: value };
-                }}
-              >
-                <option value="param" ?selected=${choice === "param"}>A parameter</option>
-                <option value="fill" ?selected=${choice === "fill"}>To fill in on import</option>
-              </select>`
+            ? choose(
+                `Share ${where} as`,
+                choice,
+                [
+                  { value: "param", label: "A parameter" },
+                  { value: "fill", label: "To fill in on import" },
+                ],
+                (value) => (this.choices = { ...this.choices, [key]: value as Choice }),
+              )
             : html`<span
                 title=${
                   one.kind === "text"
@@ -261,16 +258,15 @@ class ExportDialog extends LitElement {
     return html`<tr>
       <td>${name ?? html`<code>${id}</code>`}</td>
       <td>
-        <select
-          aria-label="Share ${name ?? id} as"
-          @change=${(event: Event) => {
-            const value = (event.target as HTMLSelectElement).value as Choice;
-            this.choices = { ...this.choices, [key]: value };
-          }}
-        >
-          <option value="fill" ?selected=${choice === "fill"}>To fill in on import</option>
-          <option value="keep" ?selected=${choice === "keep"}>Keep the id</option>
-        </select>
+        ${choose(
+          `Share ${name ?? id} as`,
+          choice,
+          [
+            { value: "fill", label: "To fill in on import" },
+            { value: "keep", label: "Keep the id" },
+          ],
+          (value) => (this.choices = { ...this.choices, [key]: value as Choice }),
+        )}
       </td>
     </tr>`;
   }

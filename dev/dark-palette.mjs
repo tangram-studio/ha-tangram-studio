@@ -43,7 +43,11 @@ if (!tokens) throw new Error("Set HA_TOKENS");
       for (const name of html.style) {
         if (!name.startsWith("--") || name.startsWith("--safe-area")) continue;
         const value = html.style.getPropertyValue(name).trim();
-        if (base[name] !== value) vars[name] = value;
+        // Closed brackets only: Home Assistant 2026.12 sets one whose value runs on into a CSS rule.
+        const closed =
+          !/[{};]/.test(value) &&
+          (value.match(/\(/g) ?? []).length === (value.match(/\)/g) ?? []).length;
+        if (base[name] !== value && closed) vars[name] = value;
       }
       const hass = document.querySelector("home-assistant").hass;
       return { vars, version: hass.config.version };

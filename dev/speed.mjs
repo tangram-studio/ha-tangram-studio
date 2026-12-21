@@ -12,7 +12,7 @@
 // It needs what dev/screens.mjs needs: the dev Home Assistant running with a fresh build, the login
 // in dev/config/.dev-login, and a Chromium for playwright-core (`CHROMIUM=/path/to/chrome`).
 import { chromium } from "playwright-core";
-import { BASE, login } from "./login.mjs";
+import { BASE, login, withoutGlobalTheme } from "./login.mjs";
 
 const CARDS = 102;
 const RUNS = 3;
@@ -21,9 +21,11 @@ const SLOWDOWN = 4;
 /**
  * At most this many times Home Assistant's own time to show every card. About a fifth above the
  * worst of 28 CI runs (2026-12-10: first 1.06, frame 1.13, all 2.91), which differ that much on the
- * same code: what they catch is a real slowdown, as 0.1.6's 13.7 s, not the runners' noise.
+ * same code: what they catch is a real slowdown, as 0.1.6's 13.7 s, not the runners' noise. The
+ * frame's went from 1.5 to 1.6 (2026-12-21): sub-buttons that move below a name with less than
+ * 72px beside them take a second layout of their card.
  */
-const LIMITS = { first: 1.25, frame: 1.5, all: 3.5 };
+const LIMITS = { first: 1.25, frame: 1.6, all: 3.5 };
 
 const VIEWS = {
   ours: { path: "speed", what: "Tangram Studio's" },
@@ -46,6 +48,8 @@ async function measure(path) {
     await context.addInitScript((tokens) => {
       localStorage.hassTokens = JSON.stringify(tokens);
     }, tokens);
+    // The defaults, as in CI: not the global theme the instance was last given.
+    await context.addInitScript(withoutGlobalTheme);
     const page = await context.newPage();
     await page.goto(`${BASE}/tangram-dev/home-replica`);
     await page.waitForFunction(() => document.querySelector("home-assistant")?.hass?.states, null, {

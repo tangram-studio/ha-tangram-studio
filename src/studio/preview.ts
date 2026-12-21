@@ -12,7 +12,7 @@ import {
 } from "./mock";
 import { annotate } from "./builder-model";
 import { LiveController } from "./live";
-import { ui } from "./ui";
+import { note, ui } from "./ui";
 
 /** An instance, drawn as a dashboard draws it. */
 export class StudioPreview extends LitElement {
@@ -91,7 +91,7 @@ export class StudioPreview extends LitElement {
       :host {
         display: block;
       }
-      .note {
+      ha-alert {
         margin-top: 8px;
       }
       /* Live: presses here reach Home Assistant, so it says so, in its own colour. */
@@ -159,12 +159,13 @@ export class StudioPreview extends LitElement {
         ? nothing
         : this.quiet
           ? html`<p class="dim">${errors[0]}</p>`
-          : html`<div class="note error" role="alert">
-              ${this.good ? "Showing the last version that works." : nothing}
-              <ul>
-                ${errors.map((error) => html`<li>${error}</li>`)}
-              </ul>
-            </div>`
+          : note(
+              "error",
+              html`${this.good ? "Showing the last version that works." : nothing}
+                <ul>
+                  ${errors.map((error) => html`<li>${error}</li>`)}
+                </ul>`,
+            )
     }
     ${
       real.length

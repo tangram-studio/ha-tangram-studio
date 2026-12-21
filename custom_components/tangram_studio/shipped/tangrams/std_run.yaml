@@ -17,6 +17,9 @@ render:
   when:
     - if: { condition: not, conditions: [{ condition: available }] }
       set: { subtitle: state }
+    # Never used yet: its last change is only when Home Assistant started.
+    - if: { condition: state, entity: { $param: entity }, state: unknown }
+      set: { subtitle: state }
 variants:
   Scene:
     params: { entity: scene.demo_movie, name: Movie night, icon: mdi:movie-open }

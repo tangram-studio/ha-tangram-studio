@@ -112,6 +112,7 @@ the global tangram theme.
 | `--tangram-gap` | Space between a button's lines (main line, sub-buttons below, card features) | 8px |
 | `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px |
 | `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30% |
+| `--tangram-light-tint-opacity` | The same behind a button tinted in its light's own colour | `--tangram-tint-opacity` |
 | `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's |
 | `--tangram-artwork-blur` | How far `artwork` blurs the picture, as Bubble Card's cover background | 50px |
 | `--tangram-artwork-opacity` | How strong that picture is | 50% |
@@ -136,11 +137,11 @@ the global tangram theme.
 | `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; as `style.icon_off_opacity` in %, 100 for no fade | 0.6 |
 | `--tangram-light-color` | Every light that is on, in place of its own colour: `var(--tangram-active-color)` draws lights as any entity | the light's own |
 | `--tangram-sub-light-color` | The same for sub-buttons only | `--tangram-light-color` |
-| `--tangram-light-icon-factor` | A light's colour, as icon and tint: its `rgb_color` times this | 0.8, in dark mode 1 |
+| `--tangram-light-icon-factor` | A light's colour, as icon: its `rgb_color` times this | 0.8, in dark mode 1 |
 
 A light that is on is drawn in its own colour, shaded as Bubble Card shades it: each channel of its
-`rgb_color` times `--tangram-light-icon-factor`, rounded, for the icon, the tint and the
-sub-buttons; that times `--tangram-light-fill-factor`, rounded, for a slider's fill. A light within
+`rgb_color` times `--tangram-light-icon-factor`, rounded, for the icon and the
+sub-buttons; that times `--tangram-light-fill-factor`, rounded, for a slider's fill and a button's tint. A light within
 40 of white on every channel uses `rgb(225, 225, 210)` instead. Set both factors to 1 to draw the
 colour as the light reports it. A part's `light_color: false` draws its light as any entity that is on, over these variables; `true` keeps the light's own colour.
 
@@ -161,7 +162,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal |
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
 | `--tangram-value-size` | A slider's or stepper's value beside the text | 13px |
-| `--tangram-text-min-width` | The least room a button's text keeps beside its sub-buttons; with less, they all move to the row below (unless `sub_position: side`) | 40px |
+| `--tangram-text-min-width` | The least room a button's text keeps beside its sub-buttons; with less, they all move to the row below (unless `sub_position: side`) | 72px |
 | `--tangram-line-color` | The line after a button's or heading's text (`line: true`) | `--tangram-divider-color` |
 | `--tangram-line-width` | Its thickness | 6px |
 | `--tangram-line-opacity` | Its opacity | 100% |
@@ -218,7 +219,7 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-slider-tint-opacity` | A tinted button's tint under its slider, whose fill already shows the state | `--tangram-tint-opacity` |
 | `--tangram-slider-handle-color` | The handle | `--primary-text-color` |
 | `--tangram-value-background` | Behind the value shown over the slider | `--card-background-color` |
-| `--tangram-light-fill-factor` | A light's fill: its icon colour times this, see [Icon](#icon) | 1.16, in dark mode 0.84 |
+| `--tangram-light-fill-factor` | A light's fill and tint: its icon colour times this, see [Icon](#icon) | 1.16, in dark mode 0.84 |
 
 ## Menu
 
@@ -252,6 +253,7 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-badge-radius` | Its corners | `--ha-badge-border-radius`, then 18px |
 | `--tangram-badge-background` | Its fill | `--ha-card-background`, then `--card-background-color` |
 | `--tangram-badge-border-color` | Its border | `--divider-color` |
+| `--tangram-badge-tinted-icon-color` | A tinted badge's icon colour, so it stays visible on a strong tint | the icon's own colour |
 
 ## Stacks
 

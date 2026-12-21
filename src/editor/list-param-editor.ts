@@ -92,16 +92,18 @@ class ListParamEditor extends FormElement {
           : nothing
       }
       <div class="add">
-        <button
-          class="wide"
+        <ha-button
+          size="s"
+          appearance="plain"
           ?disabled=${full}
           @click=${() => {
             this.open = items.length;
             this.emit([...items, newItem(param)]);
           }}
         >
-          <ha-icon icon="mdi:plus"></ha-icon>Add to ${labelFor(this.name).toLowerCase()}
-        </button>
+          <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add to
+          ${labelFor(this.name).toLowerCase()}
+        </ha-button>
       </div>`;
   }
 

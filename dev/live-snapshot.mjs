@@ -301,14 +301,15 @@ try {
     await mkdir(dir, { recursive: true });
     await page.goto(`${BASE}/tangram-studio/${tangram.tangram}`);
     await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
-    await page.locator('tgs-editor-page button[title="Show every variant at once"]').click();
+    await page.locator('tgs-editor-page ha-button[title="Show every variant at once"]').click();
     const figures = page.locator("tgs-editor-page .side figure");
     await figures.first().waitFor();
     // Long enough for templates to come back and icons to load.
     await page.waitForTimeout(2500);
     for (let i = 0; i < (await figures.count()); i++) {
       const figure = figures.nth(i);
-      const variant = (await figure.locator("figcaption button").textContent()).trim();
+      const variant = (await figure.locator("figcaption ha-button").textContent()).trim();
+      if (!variant) throw new Error(`${tangram.tangram}: a variant without a name in the Studio`);
       const html = await figure.locator("tgs-studio-preview").evaluate(serialize);
       await writeFile(join(dir, fileOf(variant)), `${html}\n`);
       drawn++;

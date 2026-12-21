@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
 import type { Hass } from "../ha/types";
 import {
@@ -6,13 +6,14 @@ import {
   PRESET_LABELS,
   isEntityId,
   preset,
-  presetOf,
+  plain,
+  shownPreset,
   timeOf,
   type Mock,
   type Mocks,
   type Preset,
 } from "./mock";
-import { iconButton, ui } from "./ui";
+import { choose, iconButton, ui } from "./ui";
 
 type Choice = Preset | "real" | "custom";
 
@@ -39,7 +40,7 @@ export class StatesPanel extends LitElement {
       .entity {
         display: grid;
         /* The last column keeps the X's width when there is none, so the select never moves. */
-        grid-template-columns: minmax(0, 1fr) auto 32px;
+        grid-template-columns: minmax(0, 1fr) 176px 40px;
         align-items: center;
         gap: 4px 8px;
         padding: 8px 0;
@@ -59,23 +60,14 @@ export class StatesPanel extends LitElement {
         display: grid;
         gap: 8px;
       }
-      select,
-      input {
-        font: inherit;
-        color: inherit;
-        background: var(--card-background-color);
-        border: 1px solid var(--divider-color);
-        border-radius: 8px;
-        padding: 4px 8px;
-      }
       .add {
         display: flex;
+        align-items: center;
         gap: 8px;
         margin-top: 8px;
       }
-      .add input {
+      .add ha-input {
         flex: 1;
-        min-width: 0;
       }
     `,
   ];
@@ -87,7 +79,20 @@ export class StatesPanel extends LitElement {
     this.adding = "";
   }
 
+  /**
+   * What each entity showed before a preset was first chosen for it here (a variant's made-up
+   * state, or nothing): every preset starts from it, so Unavailable then Long name keeps the
+   * variant's state. Forgotten when the mocks come from elsewhere, such as another variant.
+   */
+  private readonly origin = new Map<string, Mock | undefined>();
+  private sent: Mocks | undefined;
+
+  override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has("mocks") && this.mocks !== this.sent) this.origin.clear();
+  }
+
   private set(mocks: Mocks): void {
+    this.sent = mocks;
     this.dispatchEvent(new CustomEvent("mocks-changed", { detail: mocks }));
   }
   private put(id: string, mock: Mock | undefined): void {
@@ -96,55 +101,70 @@ export class StatesPanel extends LitElement {
     else next[id] = mock;
     this.set(next);
   }
+  /** A made-up state changed by hand: a preset chosen next starts from it. */
+  private edit(id: string, mock: Mock | undefined): void {
+    this.origin.delete(id);
+    this.put(id, mock);
+  }
   private choose(id: string, choice: Choice): void {
     const real = this.hass.states[id];
+    const base = plain(this.mocks[id]);
     if (choice === "real") this.put(id, undefined);
-    else if (choice === "custom")
-      this.put(id, { state: this.mocks[id]?.state ?? real?.state ?? "on" });
-    else this.put(id, preset(choice, real));
+    else if (choice === "custom") {
+      // Made up from here on: a preset chosen next starts from it.
+      this.origin.delete(id);
+      this.put(id, { ...base, state: base?.state ?? real?.state ?? "on" });
+    } else {
+      if (!this.origin.has(id)) this.origin.set(id, this.mocks[id]);
+      this.put(id, preset(choice, real, this.origin.get(id)));
+    }
   }
 
   override render() {
     const ids = [...new Set([...this.entities, ...Object.keys(this.mocks)])];
     return html`${ids.map((id) => this.entity(id))}
-      <form
-        class="add"
-        @submit=${(event: Event) => {
-          event.preventDefault();
-          const id = this.adding.trim();
-          if (!isEntityId(id)) return;
-          this.put(id, { state: this.hass.states[id]?.state ?? "on" });
-          this.adding = "";
-        }}
-      >
-        <input
-          aria-label="Entity id"
+      <div class="add">
+        <ha-input
+          label="Entity id"
           placeholder="light.made_up"
           .value=${live(this.adding)}
           @input=${(event: Event) => (this.adding = (event.target as HTMLInputElement).value)}
-        />
-        <button ?disabled=${!isEntityId(this.adding.trim())}>Make up an entity</button>
-      </form>`;
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === "Enter") this.add();
+          }}
+        ></ha-input>
+        <ha-button
+          appearance="plain"
+          ?disabled=${!isEntityId(this.adding.trim())}
+          @click=${() => this.add()}
+          >Make up an entity</ha-button
+        >
+      </div>`;
+  }
+
+  private add(): void {
+    const id = this.adding.trim();
+    if (!isEntityId(id)) return;
+    this.put(id, { state: this.hass.states[id]?.state ?? "on" });
+    this.adding = "";
   }
 
   private entity(id: string) {
     const real = this.hass.states[id];
     const mock = this.mocks[id];
-    const choice = presetOf(mock, real);
+    const choice = shownPreset(mock, real);
     const choices: Choice[] = real ? ["real", ...PRESETS, "custom"] : [...PRESETS, "custom"];
     return html`<div class="entity">
       <div class="id" title=${id}>
         ${id}
         <small>${real ? `Really ${real.state}` : "Not in Home Assistant"}</small>
       </div>
-      <select
-        aria-label="State of ${id}"
-        .value=${live(choice === "real" && !real ? "custom" : choice)}
-        @change=${(event: Event) =>
-          this.choose(id, (event.target as HTMLSelectElement).value as Choice)}
-      >
-        ${choices.map((value) => html`<option value=${value}>${PRESET_LABELS[value]}</option>`)}
-      </select>
+      ${choose(
+        "State",
+        choice === "real" && !real ? "custom" : choice,
+        choices.map((value) => ({ value, label: PRESET_LABELS[value] })),
+        (value) => this.choose(id, value as Choice),
+      )}
       ${
         mock
           ? iconButton("mdi:close", `Show ${id} as it really is`, () => this.put(id, undefined))
@@ -156,28 +176,27 @@ export class StatesPanel extends LitElement {
 
   private made(id: string, mock: Mock) {
     return html`<div class="made">
-      <input
-        aria-label="State"
-        placeholder="State"
+      <ha-input
+        label="State"
         .value=${live(mock.state ?? "")}
         @change=${(event: Event) => {
           const state = (event.target as HTMLInputElement).value;
           const rest = { ...mock };
           delete rest.state;
-          this.put(id, state === "" ? rest : { ...rest, state });
+          this.edit(id, state === "" ? rest : { ...rest, state });
         }}
-      />
-      <input
-        aria-label="Changed (how long ago, such as 15m, 2h or 3d, or a time; empty: now)"
-        placeholder="Changed: now, 15m, 2h…"
+      ></ha-input>
+      <ha-input
+        label="Changed"
+        hint="How long ago, such as 15m, 2h or 3d, or a time. Empty: now"
         .value=${live(mock.last_changed ?? "")}
         @change=${(event: Event) => {
           const value = (event.target as HTMLInputElement).value.trim();
           const rest = { ...mock };
           delete rest.last_changed;
-          this.put(id, value && timeOf(value) ? { ...rest, last_changed: value } : rest);
+          this.edit(id, value && timeOf(value) ? { ...rest, last_changed: value } : rest);
         }}
-      />
+      ></ha-input>
       <ha-yaml-editor
         .hass=${this.hass}
         .defaultValue=${mock.attributes ?? {}}
@@ -189,7 +208,7 @@ export class StatesPanel extends LitElement {
           const attributes = (value ?? {}) as Record<string, unknown>;
           const rest = { ...mock };
           delete rest.attributes;
-          this.put(id, Object.keys(attributes).length ? { ...rest, attributes } : rest);
+          this.edit(id, Object.keys(attributes).length ? { ...rest, attributes } : rest);
         }}
       ></ha-yaml-editor>
     </div>`;

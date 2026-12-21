@@ -86,13 +86,16 @@ class CompatPage extends LitElement {
         latest. Where one is missing, what happens is said beside it.
       </p>
       <div class="bar">
-        <button ?disabled=${!checked} @click=${() => void this.check()}>Check again</button>
-        <button
+        <ha-button appearance="plain" ?disabled=${!checked} @click=${() => void this.check()}
+          >Check again</ha-button
+        >
+        <ha-button
+          appearance="plain"
           ?disabled=${!checked}
           @click=${() => void navigator.clipboard?.writeText(this.report())}
         >
-          <ha-icon icon="mdi:content-copy"></ha-icon>Copy for a report
-        </button>
+          <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Copy for a report
+        </ha-button>
       </div>
       ${checked ? nothing : html`<p role="status">Checking…</p>`}
       <ul>

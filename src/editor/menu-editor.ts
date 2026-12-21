@@ -4,7 +4,7 @@ import { domainOf } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 import { offeredIn } from "../schema/menus";
 import { hasReference, type Path } from "../studio/draft";
-import { iconButton } from "../studio/ui";
+import { iconButton, toggle } from "../studio/ui";
 import {
   dropped,
   listOf,
@@ -66,21 +66,12 @@ class MenuEditor extends FormElement {
         <span class="grow dim">Entries</span>
         ${
           can("items") && (own || can("options") || can("labels") || can("icons"))
-            ? html`<button
-                  aria-pressed=${!own}
-                  @click=${() => own && this.emit(without(menu, "items"))}
-                >
-                  From a list</button
-                ><button
-                  aria-pressed=${own}
-                  @click=${() => {
-                    if (own) return;
-                    this.open = 0;
-                    this.emit({ ...menu, items: [newItem(1)] });
-                  }}
-                >
-                  My own
-                </button>`
+            ? html`${toggle("From a list", !own, () => own && this.emit(without(menu, "items")))}
+              ${toggle("My own", own, () => {
+                if (own) return;
+                this.open = 0;
+                this.emit({ ...menu, items: [newItem(1)] });
+              })}`
             : nothing
         }
         ${this.yamlSwitch()}
@@ -123,8 +114,7 @@ class MenuEditor extends FormElement {
       const named = labels[item.value];
       return html`<div class="card">
         <div class="head">
-          <input
-            type="checkbox"
+          <ha-checkbox
             aria-label="Offer ${item.value}"
             .checked=${live(item.shown)}
             ?disabled=${!can("options")}
@@ -135,7 +125,7 @@ class MenuEditor extends FormElement {
                   shown: (event.target as HTMLInputElement).checked,
                 }),
               )}
-          />
+          ></ha-checkbox>
           <button
             class="toggle ${item.shown ? "" : "dim"}"
             aria-expanded=${open}
@@ -201,17 +191,18 @@ class MenuEditor extends FormElement {
     ${
       can("options")
         ? html`<div class="bar">
-            <input
+            <ha-input
               class="grow"
-              aria-label="Value to add"
-              placeholder="Another value"
+              label="Another value"
               .value=${this.adding}
               @input=${(event: Event) => (this.adding = (event.target as HTMLInputElement).value)}
               @keydown=${(event: KeyboardEvent) => {
                 if (event.key === "Enter") add();
               }}
-            />
-            <button ?disabled=${!this.adding.trim()} @click=${add}>Add</button>
+            ></ha-input>
+            <ha-button appearance="plain" ?disabled=${!this.adding.trim()} @click=${add}
+              >Add</ha-button
+            >
           </div>`
         : nothing
     }`;
@@ -309,15 +300,16 @@ class MenuEditor extends FormElement {
           }
         </div>`;
       })}
-      <button
-        class="wide"
+      <ha-button
+        size="s"
+        appearance="plain"
         @click=${() => {
           this.open = items.length;
           put([...items, newItem(items.length + 1)]);
         }}
       >
-        <ha-icon icon="mdi:plus"></ha-icon>Add an entry
-      </button>`;
+        <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add an entry
+      </ha-button>`;
   }
 }
 customElements.define("tgs-menu-editor", MenuEditor);

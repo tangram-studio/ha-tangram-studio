@@ -53,25 +53,9 @@ class TangramButtonEditor extends LitElement {
       gap: 8px;
       margin-top: 16px;
     }
-    button,
-    input {
-      font: inherit;
-      color: inherit;
-      height: 36px;
-      padding: 0 12px;
-      border: 1px solid var(--divider-color);
-      border-radius: 8px;
-      background: none;
-    }
-    button {
-      cursor: pointer;
-    }
-    button:disabled {
-      opacity: 0.5;
-    }
-    input {
+    ha-input {
       flex: 1;
-      min-width: 120px;
+      min-width: 160px;
     }
     details {
       margin-top: 16px;
@@ -113,18 +97,19 @@ class TangramButtonEditor extends LitElement {
   private make() {
     if (this.name === undefined) {
       return html`<div class="make">
-        <button @click=${() => (this.name = "")}>Make this a tangram</button>
+        <ha-button appearance="plain" @click=${() => (this.name = "")}
+          >Make this a tangram</ha-button
+        >
       </div>`;
     }
     return html`<div class="make">
-        <input
-          aria-label="Name"
-          placeholder="Name of the tangram"
+        <ha-input
+          label="Name of the tangram"
           .value=${this.name}
           @input=${(event: Event) => (this.name = (event.target as HTMLInputElement).value)}
-        />
-        <button ?disabled=${!slug(this.name)} @click=${this.create}>Create</button>
-        <button @click=${() => (this.name = undefined)}>Cancel</button>
+        ></ha-input>
+        <ha-button appearance="plain" @click=${() => (this.name = undefined)}>Cancel</ha-button>
+        <ha-button ?disabled=${!slug(this.name)} @click=${this.create}>Create</ha-button>
       </div>
       <p class=${this.problem ? "problem" : ""} role="status">
         ${

@@ -8,7 +8,8 @@ import { deleteTangram, messageOf, navigate } from "./backend";
 import { lacking, sampleInstance } from "./draft";
 import { mocksOf, type Mocks } from "./mock";
 import "./preview";
-import { ui } from "./ui";
+import { ask } from "./dialog";
+import { note, toggle, ui } from "./ui";
 import { GROUPS, groupOf, type Group } from "./levels";
 import type { Advice } from "./reuse";
 import { givenIn, instancesOf, type Root } from "./usage";
@@ -74,10 +75,6 @@ class ListPage extends LitElement {
       .tabs {
         margin-top: 16px;
       }
-      .tabs button {
-        height: 32px;
-        border-radius: 999px;
-      }
       .count {
         font-size: 12px;
         color: var(--secondary-text-color);
@@ -114,13 +111,16 @@ class ListPage extends LitElement {
       .stage.tall {
         align-items: start;
       }
-      input {
+      .bar > ha-input {
         flex: 1;
-        min-width: 140px;
+        min-width: 160px;
         max-width: 420px;
       }
-      .note {
+      ha-alert {
         margin-top: 12px;
+      }
+      ha-alert summary {
+        cursor: pointer;
       }
       strong {
         font-weight: 500;
@@ -139,18 +139,21 @@ class ListPage extends LitElement {
   private repeats() {
     const advice = this.advice ?? [];
     if (!advice.length) return nothing;
-    return html`<details class="note warning repeats">
-      <summary>
-        ${advice.length === 1 ? "1 thing repeats" : `${advice.length} things repeat`}: say each
-        once, in a theme, a tangram or a parameter
-      </summary>
-      <ul>
-        ${advice.map(
-          ({ message, places }) =>
-            html`<li>${message} <span class="dim">${places.join(" · ")}</span></li>`,
-        )}
-      </ul>
-    </details>`;
+    return note(
+      "warning",
+      html`<details class="repeats">
+        <summary>
+          ${advice.length === 1 ? "1 thing repeats" : `${advice.length} things repeat`}: say each
+          once, in a theme, a tangram or a parameter
+        </summary>
+        <ul>
+          ${advice.map(
+            ({ message, places }) =>
+              html`<li>${message} <span class="dim">${places.join(" · ")}</span></li>`,
+          )}
+        </ul>
+      </details>`,
+    );
   }
 
   override render() {
@@ -167,26 +170,31 @@ class ListPage extends LitElement {
     const only = groups.some(({ group }) => group === this.only) ? this.only : "";
     const shown = groups.filter(({ group }) => !only || group === only);
     return html`<div class="bar">
-        <input
+        <ha-input
           type="search"
           placeholder="Search ${ids.length} tangrams"
-          aria-label="Search"
+          .accessibleLabel=${"Search"}
+          with-clear
           .value=${this.search}
           @input=${(event: Event) => (this.search = (event.target as HTMLInputElement).value)}
-        />
-        <button class="primary" @click=${() => navigate("/tangram-studio/_new")}>
-          <ha-icon icon="mdi:plus"></ha-icon>New tangram
-        </button>
-        <button @click=${() => navigate("/tangram-studio/_import")}>
-          <ha-icon icon="mdi:import"></ha-icon>Import
-        </button>
-        <button @click=${() => navigate("/tangram-studio/_themes")}>
-          <ha-icon icon="mdi:palette-outline"></ha-icon>Themes
-        </button>
-        <button @click=${() => navigate("/tangram-studio/_compatibility")}>
-          <ha-icon icon="mdi:stethoscope"></ha-icon>Compatibility
-        </button>
-        <button @click=${() => this.reload()}>Reload files</button>
+        >
+          <ha-icon slot="start" icon="mdi:magnify"></ha-icon>
+        </ha-input>
+        <ha-button @click=${() => navigate("/tangram-studio/_new")}>
+          <ha-icon slot="start" icon="mdi:plus"></ha-icon>New tangram
+        </ha-button>
+        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio/_import")}>
+          <ha-icon slot="start" icon="mdi:import"></ha-icon>Import
+        </ha-button>
+        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio/_themes")}>
+          <ha-icon slot="start" icon="mdi:palette-outline"></ha-icon>Themes
+        </ha-button>
+        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio/_compatibility")}>
+          <ha-icon slot="start" icon="mdi:stethoscope"></ha-icon>Compatibility
+        </ha-button>
+        <ha-button appearance="plain" @click=${() => this.reload()}>
+          <ha-icon slot="start" icon="mdi:refresh"></ha-icon>Reload files
+        </ha-button>
       </div>
       ${
         groups.length > 1
@@ -198,34 +206,35 @@ class ListPage extends LitElement {
                   title,
                   count: grouped.get(group)!.length,
                 })),
-              ].map(
-                ({ group, title, count }) =>
-                  html`<button aria-pressed=${only === group} @click=${() => this.choose(group)}>
-                    ${title} <span class="count">${count}</span>
-                  </button>`,
+              ].map(({ group, title, count }) =>
+                toggle(`${title} ${count}`, only === group, () => this.choose(group)),
               )}
             </div>`
           : nothing
       }
       ${
         errors.length
-          ? html`<div class="note error" role="alert">
-              <ul>
-                ${errors.map(
-                  ({ file, message }) => html`<li><strong>${file}</strong>: ${message}</li>`,
-                )}
-              </ul>
-              ${Object.entries(shadowed).map(
-                ([id, entry]) =>
-                  html`<button class="danger" @click=${() => this.drop(id, entry)}>
-                    Delete the Studio's copy of ${id}
-                  </button>`,
-              )}
-            </div>`
+          ? note(
+              "error",
+              html`<ul>
+                  ${errors.map(
+                    ({ file, message }) => html`<li><strong>${file}</strong>: ${message}</li>`,
+                  )}
+                </ul>
+                ${Object.entries(shadowed).map(
+                  ([id, entry]) =>
+                    html`<ha-button
+                      variant="danger"
+                      appearance="plain"
+                      @click=${() => this.drop(id, entry)}
+                    >
+                      Delete the Studio's copy of ${id}
+                    </ha-button>`,
+                )}`,
+            )
           : nothing
       }
-      ${this.problem ? html`<div class="note error" role="alert">${this.problem}</div>` : nothing}
-      ${this.repeats()}
+      ${this.problem ? note("error", this.problem) : nothing} ${this.repeats()}
       ${
         shown.length
           ? shown.map(
@@ -359,7 +368,13 @@ class ListPage extends LitElement {
   }
 
   private async drop(id: string, entry: RegistryEntry): Promise<void> {
-    if (!window.confirm(`Delete the Studio's copy of ${id}? The file is not touched.`)) return;
+    const sure = await ask({
+      title: `Delete ${id}?`,
+      text: "This deletes the Studio's copy. The file is not touched.",
+      yes: "Delete",
+      danger: true,
+    });
+    if (!sure) return;
     try {
       await deleteTangram(this.hass, id, entry.revision ?? "");
       this.problem = undefined;

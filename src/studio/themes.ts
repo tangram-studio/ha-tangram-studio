@@ -33,6 +33,27 @@ export function baseVariables(root: Document = document): Record<string, string>
   return out;
 }
 
+/**
+ * Whether a value can go into an inline style without taking what follows with it: brackets
+ * closed, no blocks. Home Assistant 2026.12 sets one in dark mode whose value runs on into a CSS
+ * rule (`var(--ha-space-3)@layer wa-utilities{@supports (scrollbar-gutter`): set alone it is taken,
+ * but in a style attribute its open bracket swallows every declaration after it.
+ */
+export function wellFormed(value: string): boolean {
+  const open: string[] = [];
+  const pairs: Record<string, string> = { ")": "(", "]": "[" };
+  let quote: string | undefined;
+  for (const c of value) {
+    if (quote) {
+      if (c === quote) quote = undefined;
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === "{" || c === "}" || c === ";") return false;
+    else if (c === "(" || c === "[") open.push(c);
+    else if (c in pairs && open.pop() !== pairs[c]) return false;
+  }
+  return !quote && open.length === 0;
+}
+
 /** The variables the page itself has now on <html>, as set by its theme. */
 export function pageVariables(root: Document = document): Record<string, string> {
   const style = root.documentElement.style;
@@ -113,5 +134,6 @@ export function lookVariables(
   }
   if (theme) Object.assign(out, themeVariables(theme, dark));
   out["color-scheme"] = dark ? "dark" : "light";
+  for (const [key, value] of Object.entries(out)) if (!wellFormed(value)) delete out[key];
   return out;
 }

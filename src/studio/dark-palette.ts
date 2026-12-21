@@ -191,5 +191,4 @@ export const DARK: Record<string, string> = {
   "--secondary-background-color": "#282828",
   "--secondary-text-color": "#9b9b9b",
   "--shadow-color": "#0000007a",
-  "--wa-form-control-padding-inline": "var(--ha-space-3)@layer wa-utilities{@supports (scrollbar-gutter",
 };

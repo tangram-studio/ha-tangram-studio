@@ -6,7 +6,7 @@ import { rowsFromSchema } from "../schema/components";
 import { takesEntity } from "../schema/found";
 import { NOTHING } from "../components/made";
 import { hasReference, starter, type Path } from "../studio/draft";
-import { iconButton } from "../studio/ui";
+import { choose, iconButton, toggle } from "../studio/ui";
 import { FormElement } from "./form-element";
 import { choice, labelFor, type Field } from "./forms";
 import "./part-editor";
@@ -85,14 +85,10 @@ class RowsFromEditor extends FormElement {
         this.asYaml || odd
           ? this.yaml(value, (next) => this.emit(next))
           : html`<div class="bar">
-                ${choices.map(
-                  ([kind, text]) =>
-                    html`<button
-                      aria-pressed=${kind === source}
-                      @click=${() => kind !== source && this.emit(withSource(value, kind))}
-                    >
-                      ${text}
-                    </button>`,
+                ${choices.map(([kind, text]) =>
+                  toggle(text, kind === source, () => {
+                    if (kind !== source) this.emit(withSource(value, kind));
+                  }),
                 )}
               </div>
               ${
@@ -238,21 +234,20 @@ class RowsFromEditor extends FormElement {
         </div>`;
       })}
       <div class="bar">
-        <input
-          class="grow"
-          aria-label="Attribute"
-          placeholder="Attribute"
-          list="attributes"
-          .value=${this.naming}
-          @input=${(event: Event) => (this.naming = (event.target as HTMLInputElement).value)}
-          @keydown=${(event: KeyboardEvent) => event.key === "Enter" && add()}
-        />
-        <datalist id="attributes">
-          ${names.map((name) => html`<option value=${name}></option>`)}
-        </datalist>
-        <button ?disabled=${!this.naming.trim()} @click=${add}>
-          <ha-icon icon="mdi:plus"></ha-icon>Add an attribute
-        </button>
+        <div class="grow">
+          ${this.form(
+            {
+              name: "attribute",
+              title: "Attribute",
+              selector: { select: { mode: "dropdown", custom_value: true, options: names } },
+            },
+            this.naming || undefined,
+            (next) => (this.naming = typeof next === "string" ? next : ""),
+          )}
+        </div>
+        <ha-button appearance="plain" ?disabled=${!this.naming.trim()} @click=${add}>
+          <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add an attribute
+        </ha-button>
       </div>`;
   }
 
@@ -307,22 +302,19 @@ class RowsFromEditor extends FormElement {
       )}
       <div class="bar" role="group" aria-label="While there are none">
         <span class="grow">While there are none</span>
-        <button aria-pressed=${!own} @click=${() => own && set(put(from, "empty", undefined))}>
-          A text</button
-        ><button
-          aria-pressed=${own}
-          @click=${() =>
-            !own &&
+        ${toggle("A text", !own, () => {
+          if (own) set(put(from, "empty", undefined));
+        })}
+        ${toggle(`A ${words.one}`, own, () => {
+          if (!own)
             set({
               ...from,
               empty: {
                 ...(this.maker === "cards_from" && { type: "button" }),
                 title: { text: typeof empty === "string" ? empty : NOTHING },
               },
-            })}
-        >
-          A ${words.one}
-        </button>
+            });
+        })}
       </div>
       ${
         own
@@ -354,16 +346,12 @@ class RowsFromEditor extends FormElement {
       const bare = inherits && (next === "button" || next === "slider");
       change(bare ? { type: next } : starter(next));
     };
-    return html`<select
-        class="wide"
-        aria-label="Card type"
-        .value=${type}
-        @change=${(event: Event) => pick((event.target as HTMLSelectElement).value)}
-      >
-        ${types.map(
-          (one) => html`<option value=${one} ?selected=${one === type}>${nounOf(one)}</option>`,
-        )}
-      </select>
+    return html`${choose(
+        "Card type",
+        type,
+        types.map((one) => ({ value: one, label: nounOf(one) })),
+        pick,
+      )}
       ${
         type === "tangram"
           ? html`<tangram-card-editor

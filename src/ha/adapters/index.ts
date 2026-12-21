@@ -6,8 +6,10 @@ import { adapter as appRoot } from "./app-root";
 import { adapter as basics } from "./basics";
 import { adapter as cardFeatures } from "./card-features";
 import { adapter as cardHelpers } from "./card-helpers";
+import { adapter as controls } from "./controls";
 import { adapter as forms } from "./forms";
 import { adapter as haEditors } from "./ha-editors";
+import { adapter as statesContext } from "./states-context";
 import { fallbacks } from "./status";
 
 export interface Adapter {
@@ -27,9 +29,11 @@ export interface Adapter {
 export const ADAPTERS: readonly Adapter[] = [
   basics,
   forms,
+  controls,
   cardHelpers,
   cardFeatures,
   haEditors,
+  statesContext,
   appRoot,
   actions,
 ];

@@ -476,6 +476,8 @@ const buttonObject = z.strictObject({
   features_position: z.enum(["bottom", "inline"]).optional(),
   /** Colour the whole body while the entity is on. */
   tint: z.boolean().optional(),
+  /** Over the tint, the text turns dark or light, whichever reads better. */
+  contrast: z.boolean().optional(),
   /** The entity's picture, such as a media player's artwork, blurred behind the card. */
   artwork: z.boolean().optional(),
   sub_buttons: subButtonList.optional(),

@@ -63,6 +63,11 @@ it("tells the night from the day where a day has both", () => {
   });
 });
 
+it("says neither day nor night where the forecast does not", () => {
+  const day = { datetime: "2026-06-01T12:00:00Z", condition: "sunny", temperature: 21 };
+  expect(slots(hass, weather(), "twice_daily", [day], 5)[0]!.part).toBeUndefined();
+});
+
 it("reads an hour on the clock Home Assistant is set to", () => {
   const item = { datetime: "2026-06-01T18:00:00Z", condition: "sunny", temperature: 9 };
   const there = { ...hass, config: { time_zone: "Asia/Tokyo" } } as Hass;

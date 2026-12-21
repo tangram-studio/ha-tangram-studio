@@ -10,28 +10,17 @@ class UseDialog extends LitElement {
     level: {},
     instance: { attribute: false },
     copied: { state: true },
+    opened: { state: true },
   };
   declare tangram: string;
   declare level: string;
   declare instance: Node;
   declare copied: boolean | string;
+  declare opened: boolean;
 
   static override styles = [
     ui,
     css`
-      dialog {
-        width: min(560px, calc(100vw - 32px));
-        max-height: calc(100vh - 32px);
-        padding: 24px;
-        border: none;
-        border-radius: 12px;
-        background: var(--card-background-color);
-        color: var(--primary-text-color);
-        box-shadow: 0 8px 32px rgb(0 0 0 / 35%);
-      }
-      dialog::backdrop {
-        background: rgb(0 0 0 / 40%);
-      }
       pre {
         max-height: 320px;
         overflow: auto;
@@ -41,9 +30,12 @@ class UseDialog extends LitElement {
         background: var(--primary-background-color);
         font-size: 12px;
       }
-      .end {
-        justify-content: flex-end;
-        margin-top: 12px;
+      ul {
+        margin: 8px 0;
+        padding-inline-start: 24px;
+      }
+      .copied {
+        min-height: 20px;
       }
     `,
   ];
@@ -51,38 +43,44 @@ class UseDialog extends LitElement {
   constructor() {
     super();
     this.copied = false;
+    this.opened = false;
   }
 
   /** Opens it afresh. */
   open(): void {
     this.copied = false;
-    void this.updateComplete.then(() => this.renderRoot.querySelector("dialog")?.showModal());
+    this.opened = true;
   }
 
   override render() {
     if (!this.instance) return nothing;
     const text = useYaml(this.level, this.instance);
-    return html`<dialog aria-labelledby="title" @close=${() => (this.copied = false)}>
-      <h2 id="title">Use ${this.tangram} on a dashboard</h2>
+    return html`<ha-dialog
+      .open=${this.opened}
+      .headerTitle=${`Use ${this.tangram} on a dashboard`}
+      width="medium"
+      @closed=${() => {
+        this.opened = false;
+        this.copied = false;
+      }}
+    >
       <p class="dim">With the values the preview uses; change them to the ones you want.</p>
       <ul>
         ${useSteps(this.level, this.tangram).map((step) => html`<li>${step}</li>`)}
       </ul>
       <pre dir="ltr" tabindex="0" aria-label="The YAML to paste">${text}</pre>
-      <div class="bar end">
-        ${
-          typeof this.copied === "string"
-            ? html`<span class="grow" role="alert">${this.copied}</span>`
-            : this.copied
-              ? html`<span class="grow dim" role="status">Copied</span>`
-              : nothing
-        }
-        <button @click=${() => void this.copy(text)}>
-          <ha-icon icon="mdi:content-copy"></ha-icon>Copy
-        </button>
-        <button @click=${() => this.renderRoot.querySelector("dialog")?.close()}>Close</button>
-      </div>
-    </dialog>`;
+      <p class="copied ${typeof this.copied === "string" ? "" : "dim"}" role="status">
+        ${typeof this.copied === "string" ? this.copied : this.copied ? "Copied" : ""}
+      </p>
+      <ha-dialog-footer slot="footer">
+        <ha-button slot="secondaryAction" appearance="plain" @click=${() => (this.opened = false)}
+          >Close</ha-button
+        >
+        <ha-button slot="primaryAction" @click=${() => void this.copy(text)}>
+          <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Copy
+        </ha-button>
+      </ha-dialog-footer>
+    </ha-dialog>`;
   }
 
   private async copy(text: string): Promise<void> {

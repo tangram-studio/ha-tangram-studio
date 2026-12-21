@@ -129,6 +129,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
             ? html`<ha-icon class="problem" icon="mdi:alert-circle"></ha-icon>`
             : (now.show_icon ?? true) && (now.entity || now.icon)
               ? html`<tgs-icon
+                  style=${tinted ? "--tgs-tinted-icon: var(--tangram-badge-tinted-icon-color)" : ""}
                   .hass=${hass}
                   .config=${{
                     entity: now.entity,

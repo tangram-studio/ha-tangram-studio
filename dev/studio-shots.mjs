@@ -22,6 +22,7 @@ const browser = await chromium.launch({
   ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
 });
 const taken = [];
+let restore;
 try {
   const open = async (width, height) => {
     const context = await browser.newContext({
@@ -61,6 +62,32 @@ try {
   await page.goto(`${BASE}/tangram-studio`);
   await page.getByRole("button", { name: "New tangram" }).waitFor({ timeout: 30000 });
   await page.waitForTimeout(1500);
+  // The pictures show no global theme, whatever the instance was last given; it is put back after.
+  const globalTheme = (theme) =>
+    page.evaluate((theme) => {
+      const find = (root) => {
+        for (const node of root.querySelectorAll("*")) {
+          if (node.localName === "tangram-studio-app") return node;
+          const inner = node.shadowRoot && find(node.shadowRoot);
+          if (inner) return inner;
+        }
+        return undefined;
+      };
+      const app = find(document);
+      const before = app.snapshot?.theme ?? null;
+      if (theme === undefined || theme === before) return before;
+      return app.hass.connection
+        .sendMessagePromise({ type: "tangram_studio/global_theme", theme })
+        .then(() => before);
+    }, theme);
+  const before = await globalTheme(undefined);
+  if (before) {
+    await globalTheme(null);
+    restore = () => globalTheme(before);
+    await page.reload();
+    await page.getByRole("button", { name: "New tangram" }).waitFor({ timeout: 30000 });
+    await page.waitForTimeout(1500);
+  }
   await shoot(panel(page), "list");
   await page.getByRole("button", { name: "New tangram" }).click();
   await page.waitForTimeout(800);
@@ -83,17 +110,15 @@ try {
 
   // Made-up states: the light unavailable, in the preview only.
   await editor(page);
-  await page
-    .locator("tgs-editor-page select")
-    .filter({ hasText: "Long value" })
-    .first()
-    .selectOption({ label: "Unavailable" });
+  await page.locator("tgs-states-panel ha-select").first().click();
+  await page.waitForTimeout(400);
+  await page.getByText("Unavailable", { exact: true }).last().click();
   await page.waitForTimeout(800);
   await top(page.locator("tgs-editor-page .stage"), "states", 740);
 
   // Every variant at once.
   await editor(page);
-  await page.locator('tgs-editor-page button[title="Show every variant at once"]').click();
+  await page.locator('tgs-editor-page ha-button[title="Show every variant at once"]').click();
   await page.waitForTimeout(1500);
   await top(page.locator("tgs-editor-page .stage"), "variants", 640);
 
@@ -114,6 +139,7 @@ try {
   await editor(phone);
   await shoot(phone, "phone");
 } finally {
+  await restore?.();
   await browser.close();
 }
 console.log(`${OUT}: ${taken.join(", ")}`);

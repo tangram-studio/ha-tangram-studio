@@ -81,7 +81,7 @@ The **component** at the top is the tangram's card (or section, or part), with i
 as a tree: a button's sub-buttons, a list's rows, a section's cards. Pressing one selects it, and
 its options open on the right.
 
-- **Add…** beside a list of parts adds one: a component, one of your tangrams, or **Slot, filled in
+- **Add** beside a list of parts adds one: a component, one of your tangrams, or **Slot, filled in
   by each use** (see [slots](#slots-letting-each-use-add-its-own-parts)).
 - The handle beside a part drags it to another place in the tree.
 - **Parameters** lists what each use sets, with its type; **Add** makes a new one. Pressing one
@@ -161,7 +161,9 @@ Below it:
 - **Entity states** shows any entity the preview uses as unavailable, unknown, missing, with a
   long name or value, or in a state you make up, and **Make up an entity** adds one that does not
   exist. Only the preview sees these; pressing a part with a made-up state does not reach Home
-  Assistant.
+  Assistant. Unavailable keeps only what Home Assistant keeps for an unavailable entity, such as
+  its name, icon and unit. A long name shows where a card uses the entity's own name, not where a
+  parameter gives it one.
 
 ![The preview with the light shown as unavailable, and the Entity states list below it](/ha-tangram-studio/studio/states.png)
 
@@ -184,7 +186,7 @@ params: { entity: light.kitchen, name: Kitchen }
 ## Slots: letting each use add its own parts
 
 A slot is a place in a list of parts where each use adds parts of its own, such as an extra
-sub-button. Pick **Add… → Slot, filled in by each use** in the list it belongs in, and name it. Each
+sub-button. Pick **Add → Slot, filled in by each use** in the list it belongs in, and name it. Each
 use then fills it:
 
 ```yaml

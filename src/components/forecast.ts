@@ -93,8 +93,10 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
 
   /** Hidden when the entity has no such forecast, as a sub-button whose menu has nothing. */
   protected override offers(): boolean {
-    const own = ownForecast(this.hass.states[this.now.entity]);
-    return (own ?? this.items)?.length !== 0 && this.type !== undefined;
+    const stateObj = this.hass.states[this.now.entity];
+    // Unavailable keeps its place, empty, so the card does not change size.
+    if (stateObj?.state === "unavailable") return this.type !== undefined;
+    return (ownForecast(stateObj) ?? this.items)?.length !== 0 && this.type !== undefined;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -162,7 +164,9 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
     const stateObj = hass.states[now.entity];
     const { type } = this;
     if (!stateObj || !type) return nothing;
-    const items = ownForecast(stateObj) ?? this.items ?? [];
+    // Home Assistant may still hold a forecast; an unavailable entity shows none of it.
+    const items =
+      stateObj.state === "unavailable" ? [] : (ownForecast(stateObj) ?? this.items ?? []);
     const shown = slots(hass, stateObj, type, items, now.forecast_slots ?? SLOTS);
     const actions = withDefaults(now);
     const usable = [actions.tap_action, actions.hold_action, actions.double_tap_action].some(

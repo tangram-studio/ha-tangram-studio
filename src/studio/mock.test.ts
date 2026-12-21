@@ -54,6 +54,12 @@ describe("mockedStates", () => {
     expect(out["light.desk"]!.attributes.brightness).toBe(100);
     expect(states["light.desk"].state).toBe("on");
   });
+  it("keeps only what Home Assistant keeps for an unavailable entity", () => {
+    const out = mockedStates(states, { "light.desk": { state: "unavailable" } });
+    expect(out["light.desk"]!.attributes.brightness).toBeUndefined();
+    const unknown = mockedStates(states, { "light.desk": { state: "unknown" } });
+    expect(unknown["light.desk"]!.attributes.brightness).toBe(100);
+  });
   it("removes missing ones and makes up unknown ones", () => {
     const out = mockedStates(states, {
       "light.desk": { missing: true },
@@ -246,6 +252,21 @@ describe("interceptedAction", () => {
         states,
       ),
     ).toMatchObject({ entity: "light.desk", text: "light.turn_off", after: { state: "off" } });
+  });
+});
+
+describe("long presets over made-up states", () => {
+  it("keep what an entity only made up shows, and come off again", async () => {
+    const { plain, shownPreset } = await import("./mock");
+    const made = { state: "sunny", attributes: { forecast: [1] } };
+    const long = preset("long_name", undefined, made);
+    expect(long).toMatchObject({ state: "sunny", attributes: { forecast: [1] } });
+    expect(shownPreset(long, undefined)).toBe("long_name");
+    expect(presetOf(long, undefined)).toBe("custom");
+    expect(plain(long)).toEqual(made);
+    const value = preset("long_value", undefined, long);
+    expect(value.attributes).toEqual({ forecast: [1] });
+    expect(shownPreset(value, undefined)).toBe("long_value");
   });
 });
 

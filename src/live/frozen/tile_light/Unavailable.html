@@ -4,28 +4,21 @@ h2 { margin: 0px; font-size: 16px; font-weight: 500; }
 h3, h2.small { margin: 16px 0px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--secondary-text-color); }
 p { margin: 4px 0px; line-height: 1.4; }
 .dim { color: var(--secondary-text-color); }
-button, select, input { font: inherit; color: inherit; height: 36px; padding: 0px 12px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--card-background-color); min-width: 0px; }
-button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
-button:hover:not(:disabled), select:hover { background: color-mix(in srgb, var(--primary-text-color) 7%, var(--card-background-color)); }
-button:disabled { opacity: 0.45; cursor: default; }
-button.primary { background: color-mix(in srgb, #000 25%, var(--primary-color)); border-color: color-mix(in srgb, #000 25%, var(--primary-color)); color: var(--text-primary-color, #fff); }
-button.primary:hover:not(:disabled) { background: color-mix(in srgb, #000 35%, var(--primary-color)); }
-button.danger { color: var(--error-color); }
-button.icon { width: 32px; height: 32px; padding: 0px; border-color: transparent; background: none; }
-button.icon frozen-ha-icon { --mdc-icon-size: 18px; }
-button[aria-pressed="true"] { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); font-weight: 600; }
+ha-icon-button { --ha-icon-button-size: 40px; --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: 0 0 auto; }
+ha-select, ha-input { min-width: 0px; }
+ha-dropdown.pick ha-button { width: 208px; white-space: nowrap; --ha-button-label-overflow: hidden; }
+ha-dropdown.pick ha-button::part(label) { white-space: nowrap; flex: 1 1 0%; min-width: 0px; overflow: hidden; text-overflow: ellipsis; text-align: start; }
+ha-alert { display: block; overflow-wrap: anywhere; }
+button { font: inherit; color: inherit; text-align: start; cursor: pointer; padding: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: none; }
+button:disabled { cursor: default; opacity: 0.45; }
 :focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); color: var(--secondary-text-color); white-space: nowrap; }
-.note { padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--info-color, #039be5) 12%, transparent); overflow-wrap: anywhere; }
-.note.warning { background: color-mix(in srgb, var(--warning-color) 16%, transparent); }
-.note.error { background: color-mix(in srgb, var(--error-color) 14%, transparent); }
-.note ul { margin: 4px 0px; padding-left: 20px; }
+.tag { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); color: var(--secondary-text-color); white-space: nowrap; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .grow { flex: 1 1 0%; min-width: 0px; }
 a { color: var(--tgs-link-color); }</style><style>:host { display: block; }
-.note { margin-top: 8px; }
+ha-alert { margin-top: 8px; }
 .live { outline: 2px solid var(--error-color, #db4437); outline-offset: 4px; border-radius: var(--ha-card-border-radius, 12px); }
-.badge { display: inline-block; margin-bottom: 6px; padding: 0px 8px; border-radius: 9px; font-size: 12px; line-height: 18px; color: var(--text-primary-color, #fff); background: var(--error-color, #db4437); }
+.badge { display: inline-block; margin-bottom: 8px; padding: 0px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; color: var(--text-primary-color, #fff); background: var(--error-color, #db4437); }
 .real { color: var(--secondary-text-color); font-size: 12px; }</style><frozen-tgs-frame editing="" class="" dir="ltr"><template shadowrootmode="open"><style>:host { --tgs-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px)); --tgs-surface: var(
       --tangram-surface-color,
       color-mix(in srgb, var(--primary-text-color) 7%, transparent)

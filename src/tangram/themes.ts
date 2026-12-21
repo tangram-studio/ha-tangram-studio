@@ -22,6 +22,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "gap",
       "content-gap",
       "tint-opacity",
+      "light-tint-opacity",
       "tint-color",
       "artwork-blur",
       "artwork-opacity",
@@ -141,6 +142,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "badge-radius",
       "badge-background",
       "badge-border-color",
+      "badge-tinted-icon-color",
     ],
   },
   {
@@ -393,6 +395,13 @@ export function setVariables(
 }
 
 const GLOBAL_ID = "tangram-studio-theme";
+const MODE_ID = "tangram-studio-mode";
+
+/** Whether the page shows the global tangram theme: its sheet is there and not switched off. */
+export function globalThemeShown(): boolean {
+  const sheet = typeof document === "undefined" ? null : document.getElementById(GLOBAL_ID);
+  return sheet instanceof HTMLStyleElement && sheet.media !== "not all" && !sheet.sheet?.disabled;
+}
 
 /**
  * The global tangram theme, as a style sheet on the page's root. Home Assistant puts its own theme
@@ -401,25 +410,31 @@ const GLOBAL_ID = "tangram-studio-theme";
  */
 export function applyGlobalTheme(snapshot: Snapshot | undefined, hass: Hass | undefined): void {
   if (!snapshot || typeof document === "undefined") return;
+  // Bubble Card's light shade in dark mode: the icon at the light's colour, the fill darker. In a
+  // sheet of its own: it belongs to the mode, whatever the theme.
+  writeSheet(
+    MODE_ID,
+    isDark(hass) ? { "--tgs-light-icon-factor": "1", "--tgs-light-fill-factor": "0.84" } : {},
+  );
   const { theme } = snapshot.theme ? readTheme(snapshot, snapshot.theme) : {};
-  // Bubble Card's light shade in dark mode: the icon at the light's colour, the fill darker.
-  const modeDefaults: Record<string, string> = isDark(hass)
-    ? { "--tgs-light-icon-factor": "1", "--tgs-light-fill-factor": "0.84" }
-    : {};
-  const variables = { ...modeDefaults, ...(theme ? themeVariables(theme, isDark(hass)) : {}) };
+  writeSheet(GLOBAL_ID, theme ? themeVariables(theme, isDark(hass)) : {});
+}
+
+/** Variables on the page's root as a style sheet with this id; none removes the sheet. */
+function writeSheet(id: string, variables: Record<string, string>): void {
   const text = Object.keys(variables).length
     ? `:root {\n${Object.entries(variables)
         .map(([name, value]) => `  ${name}: ${value};`)
         .join("\n")}\n}\n`
     : "";
-  let sheet = document.getElementById(GLOBAL_ID);
+  let sheet = document.getElementById(id);
   if (!text) {
     sheet?.remove();
     return;
   }
   if (!sheet) {
     sheet = document.createElement("style");
-    sheet.id = GLOBAL_ID;
+    sheet.id = id;
     document.head.append(sheet);
   }
   if (sheet.textContent !== text) sheet.textContent = text;

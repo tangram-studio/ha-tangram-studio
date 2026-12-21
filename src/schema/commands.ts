@@ -261,6 +261,23 @@ export interface ShownCommand {
  * The commands to show for an entity, in order: those asked for, or every one it supports. An
  * asked-for command the entity does not support is left out, as Home Assistant's own cards do.
  */
+/**
+ * The most buttons the entity can show in any state: those it supports. An alarm panel shows the
+ * ways to arm it or how to disarm it, never both.
+ */
+export function mostCommands(entity: HassEntity, asked?: readonly string[]): number {
+  const domain = entity.entity_id.split(".")[0]!;
+  const set: Record<string, Command> = Object.hasOwn(COMMANDS, domain)
+    ? COMMANDS[domain as CommandDomain]
+    : {};
+  const names = (asked ?? Object.keys(set)).filter(
+    (name) => set[name] && supports(entity, set[name].feature),
+  );
+  if (domain !== "alarm_control_panel") return names.length;
+  const arming = names.filter((name) => name !== "disarm").length;
+  return Math.max(arming, names.length - arming);
+}
+
 export function shownCommands(entity: HassEntity, asked?: readonly string[]): ShownCommand[] {
   const domain = entity.entity_id.split(".")[0]!;
   const set: Record<string, Command> = Object.hasOwn(COMMANDS, domain)

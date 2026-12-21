@@ -54,14 +54,19 @@ The scripts log in with `dev/login.mjs`, which reads that file. Playwright's Chr
 | `node dev/adapters.mjs` | Every Home Assistant internal used goes through an adapter | Exit 0 |
 | `node dev/theme-gallery.mjs` | Every theme variable changes what the Themes page paints | Exit 0 |
 | `node dev/speed.mjs` | 102 cards at 4x slower CPU against Home Assistant's own cards | Exit 0; the limits are in `docs/consistency.md` |
-| `node dev/screens.mjs` | Every variant of every test and standard tangram against `dev/screens/` | "unchanged", or each changed picture looked at |
+| `node dev/screens.mjs` | Every variant of every test and standard tangram, light and dark, and the states panel's made-up states, against `dev/screens/` | "unchanged", or each changed picture looked at |
 | `node dev/live-snapshot.mjs` | What the site's live examples need from Home Assistant | Exit 0; commit what it rewrites |
 | `node dev/studio-shots.mjs` | The Studio pictures in `site/public/studio/` | Exit 0; look at what changed |
 
-CI runs the first four against the oldest supported release, the latest and the one before.
+CI runs the first four against the oldest supported release, the latest and the one before, and
+screens against the latest. Screens draws with DejaVu only (`dev/fonts.conf`), so its pictures are
+the same here and in CI.
 
 ## Screens
 
+- The whole set takes about three minutes: pages run in parallel, one per CPU, and each picture
+  is taken once it has settled, not after a fixed wait. Keep it that way: a new step waits for
+  what it needs (an element, an icon), never for a number of milliseconds.
 - `node dev/screens.mjs std_light tabs` checks only those tangrams; run it while working, the whole
   set before calling a change done.
 - A changed picture is written beside its baseline as `NAME.new.png`, with the differing pixels in

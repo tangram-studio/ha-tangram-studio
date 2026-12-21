@@ -250,17 +250,15 @@ export const editorStyles = css`
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 8px;
+    padding-block: 4px;
+    padding-inline: 8px 0;
     font-size: 12px;
     color: var(--secondary-text-color);
   }
-  .group select,
-  .add {
+  /* Add, at the end of the Parameters heading; a list's label grows to put it at the end too. */
+  h2.bar > ha-button {
     margin-inline-start: auto;
-    height: 26px;
-    padding: 0 4px;
-    font-size: 12px;
-    max-width: 96px;
+    flex: none;
   }
   .frame {
     margin: 0 auto;
@@ -360,10 +358,6 @@ export const editorStyles = css`
     margin-bottom: 12px;
   }
   /* Live is marked in the error colour, as the preview that it reaches Home Assistant from. */
-  .live-switch.on {
-    color: var(--error-color, #db4437);
-    border-color: var(--error-color, #db4437);
-  }
   .played {
     max-width: 760px;
     margin: 4px auto;

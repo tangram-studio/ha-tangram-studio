@@ -335,6 +335,7 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "state_color", selector: { boolean: {} }, on: true },
     { name: "light_color", selector: { boolean: {} }, on: true },
     { name: "tint", selector: { boolean: {} } },
+    { name: "contrast", selector: { boolean: {} } },
     { name: "artwork", selector: { boolean: {} } },
     { name: "disabled", selector: { boolean: {} } },
     { name: "icon_animation", selector: choice([...ANIMATIONS]) },

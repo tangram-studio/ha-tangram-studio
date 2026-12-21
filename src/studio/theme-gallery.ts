@@ -37,6 +37,9 @@ const PLAYING = {
 };
 
 /** The made-up entities, by id. */
+/** No card around what stands on a section, so no fill and no corners to cut into it. */
+const SECTION = { background: "transparent", border_width: 0, border_radius: 0 };
+
 export const GALLERY_STATES: Mocks = {
   "light.preview_lamp": {
     state: "on",
@@ -124,12 +127,18 @@ export const GALLERY: GallerySample[] = [
     },
   },
   {
-    title: "Any entity that is on, tinted",
+    title: "Any entity that is on, tinted, and a light in its own colour",
     part: {
-      type: "button",
-      entity: "switch.preview_kettle",
-      tint: true,
-      subtitle: { text: "Boiling" },
+      type: "stack",
+      parts: [
+        {
+          type: "button",
+          entity: "switch.preview_kettle",
+          tint: true,
+          subtitle: { text: "Boiling" },
+        },
+        { type: "button", entity: "light.preview_strip", tint: true },
+      ],
     },
   },
   {
@@ -202,8 +211,10 @@ export const GALLERY: GallerySample[] = [
   },
   {
     title: "Headings, as a title and as a subtitle",
+    // Headings as they stand on a section, not on a card: a card's corners would cut into them.
     part: {
       type: "stack",
+      style: SECTION,
       parts: [
         { type: "heading", title: { text: "Downstairs" }, heading_style: "title" },
         { type: "heading", title: { text: "Lights" }, heading_style: "subtitle" },
@@ -214,7 +225,7 @@ export const GALLERY: GallerySample[] = [
     title: "Lines after the text, and sub-buttons that move below when the text has no room",
     part: {
       type: "stack",
-      style: { background: "transparent", border_width: 0 },
+      style: SECTION,
       parts: [
         { type: "heading", title: { text: "Upstairs" }, line: true },
         {

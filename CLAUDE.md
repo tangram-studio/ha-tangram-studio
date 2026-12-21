@@ -55,8 +55,8 @@ npm run build && (cd site && npm run build)
 
 A change to what is drawn also needs the development instance (skill `dev-instance`):
 `dev/parity.mjs`, `dev/theme-gallery.mjs`, `dev/adapters.mjs` and `dev/speed.mjs` must pass, as in
-CI. `dev/screens.mjs` must say "unchanged", or each changed picture is looked at before
-`--update`. Take the pictures after the last change to CSS.
+CI. `dev/screens.mjs` must say "unchanged", as CI checks against the latest release, or each
+changed picture is looked at before `--update`. Take the pictures after the last change to CSS.
 
 ## Invariants
 

@@ -6,7 +6,7 @@ import { messageOf, navigate, saveTangram } from "./backend";
 import { expose, levelOf, setParam, slug, starter } from "./draft";
 import "./preview";
 import { GROUPS, groupOf, type Group } from "./levels";
-import { ui } from "./ui";
+import { choose, note, ui } from "./ui";
 
 const KINDS: { type: string; label: string; about: string; group: Group }[] = [
   {
@@ -125,8 +125,9 @@ class NewPage extends LitElement {
         max-width: 900px;
         margin: 0 auto;
       }
-      input,
-      select {
+      ha-input,
+      ha-select {
+        display: block;
         width: 100%;
       }
       .grid {
@@ -146,11 +147,22 @@ class NewPage extends LitElement {
         flex-direction: column;
         align-items: stretch;
         justify-content: flex-start;
-        height: auto;
         padding: 12px;
         gap: 8px;
-        text-align: start;
-        white-space: normal;
+        border: 1px solid var(--divider-color);
+        border-radius: 12px;
+        background: var(--card-background-color);
+      }
+      .kind:hover {
+        background: color-mix(in srgb, var(--primary-text-color) 4%, var(--card-background-color));
+      }
+      /* Chosen: the outline is drawn outside the border, so nothing moves. */
+      .kind[aria-pressed="true"] {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 1px var(--primary-color);
+      }
+      .kind strong {
+        font-weight: 500;
       }
       .stage {
         display: grid;
@@ -164,6 +176,7 @@ class NewPage extends LitElement {
         color: var(--primary-text-color);
       }
       .actions {
+        justify-content: flex-end;
         margin-top: 24px;
       }
     `,
@@ -184,16 +197,15 @@ class NewPage extends LitElement {
     const id = this.wanted;
     const taken = Object.hasOwn(this.snapshot.tangrams, id);
     const ready = id !== "" && !taken && !this.busy;
-    return html`<h3>Name</h3>
-      <input
-        aria-label="Name"
+    return html`<ha-input
+        label="Name"
         placeholder="Reading lamp"
         .value=${this.name}
         @input=${(event: Event) => (this.name = (event.target as HTMLInputElement).value)}
         @keydown=${(event: KeyboardEvent) => {
           if (event.key === "Enter" && ready) void this.create();
         }}
-      />
+      ></ha-input>
       <p class="dim">
         ${
           taken
@@ -212,33 +224,17 @@ class NewPage extends LitElement {
             </div>`,
       )}
       <h3>Or from one you have</h3>
-      <select
-        aria-label="Start from a tangram"
-        @change=${(event: Event) => {
-          const { value } = event.target as HTMLSelectElement;
-          if (value) this.from = value;
-        }}
-      >
-        <option value="" ?selected=${!this.from.startsWith("tangram:")}>Copy a tangram…</option>
-        ${GROUPS.map(({ group, title }) => {
-          const ids = Object.keys(this.snapshot.tangrams)
+      ${choose(
+        "Copy a tangram",
+        this.from.startsWith("tangram:") ? this.from : "",
+        GROUPS.flatMap(({ group, title }) =>
+          Object.keys(this.snapshot.tangrams)
             .filter((other) => groupOf(this.snapshot.tangrams[other]!.definition) === group)
-            .sort();
-          return ids.length
-            ? html`<optgroup label=${title}>
-                ${ids.map(
-                  (other) =>
-                    html`<option
-                      value="tangram:${other}"
-                      ?selected=${this.from === `tangram:${other}`}
-                    >
-                      ${other}
-                    </option>`,
-                )}
-              </optgroup>`
-            : nothing;
-        })}
-      </select>
+            .sort()
+            .map((other) => ({ value: `tangram:${other}`, label: `${other} · ${title}` })),
+        ),
+        (value) => (this.from = value),
+      )}
       <p class="dim">
         To bring in a tangram someone shared, use
         <a
@@ -250,10 +246,10 @@ class NewPage extends LitElement {
           >Import</a
         >.
       </p>
-      ${this.problem ? html`<div class="note error" role="alert">${this.problem}</div>` : nothing}
+      ${this.problem ? note("error", this.problem) : nothing}
       <div class="bar actions">
-        <button class="primary" ?disabled=${!ready} @click=${() => this.create()}>Create</button>
-        <button @click=${() => navigate("/tangram-studio")}>Cancel</button>
+        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio")}>Cancel</ha-button>
+        <ha-button ?disabled=${!ready} @click=${() => this.create()}>Create</ha-button>
       </div>`;
   }
 

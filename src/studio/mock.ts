@@ -46,7 +46,12 @@ const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
 export const isEntityId = (value: unknown): value is string =>
   typeof value === "string" && ENTITY_ID.test(value);
 
-export function preset(kind: Preset, real: HassEntity | undefined): Mock {
+/**
+ * A preset. A long name or a long value goes over what the entity shows now (`current`, such as a
+ * variant's made-up state), so an entity that is only made up keeps its state and attributes.
+ */
+export function preset(kind: Preset, real: HassEntity | undefined, current?: Mock): Mock {
+  const base = plain(current);
   switch (kind) {
     case "unavailable":
     case "unknown":
@@ -54,13 +59,42 @@ export function preset(kind: Preset, real: HassEntity | undefined): Mock {
     case "missing":
       return { missing: true };
     case "long_name":
-      return { attributes: { friendly_name: LONG_NAME } };
+      return after(base, { attributes: { friendly_name: LONG_NAME } });
     case "long_value": {
-      const numeric =
-        real !== undefined && real.state !== "" && Number.isFinite(Number(real.state));
-      return { state: numeric ? LONG_NUMBER : LONG_TEXT };
+      const now = base?.state ?? real?.state;
+      const numeric = now !== undefined && now !== "" && Number.isFinite(Number(now));
+      return after(base, { state: numeric ? LONG_NUMBER : LONG_TEXT });
     }
   }
+}
+
+/** A mock without a long name or a long value laid over it; undefined when nothing else is left. */
+export function plain(mock: Mock | undefined): Mock | undefined {
+  if (!mock || mock.missing) return undefined;
+  const { friendly_name, ...attributes } = mock.attributes ?? {};
+  const state = mock.state === LONG_TEXT || mock.state === LONG_NUMBER ? undefined : mock.state;
+  const kept = {
+    ...(state !== undefined && state !== "unavailable" && state !== "unknown" ? { state } : {}),
+    ...(friendly_name !== undefined && friendly_name !== LONG_NAME
+      ? { attributes: { friendly_name, ...attributes } }
+      : Object.keys(attributes).length
+        ? { attributes }
+        : {}),
+    ...(mock.last_changed !== undefined ? { last_changed: mock.last_changed } : {}),
+  };
+  return Object.keys(kept).length ? kept : undefined;
+}
+
+/** What a mock shows, for the states panel: a long name or value counts over other made-up data. */
+export function shownPreset(
+  mock: Mock | undefined,
+  real: HassEntity | undefined,
+): Preset | "real" | "custom" {
+  const kind = presetOf(mock, real);
+  if (kind !== "custom") return kind;
+  if (mock?.attributes?.friendly_name === LONG_NAME) return "long_name";
+  if (mock?.state === LONG_TEXT || mock?.state === LONG_NUMBER) return "long_value";
+  return kind;
 }
 
 /** Which preset a mock is, or `custom`. */
@@ -89,6 +123,52 @@ export function timeOf(value: string, now = new Date().toISOString()): string | 
   return Number.isNaN(at) ? undefined : new Date(at).toISOString();
 }
 
+/**
+ * What Home Assistant still writes for an entity that is unavailable: the attributes every entity
+ * has and its domain's capabilities. The rest (a temperature, a version, a forecast) is dropped.
+ */
+const KEPT_UNAVAILABLE = new Set([
+  "friendly_name",
+  "icon",
+  "entity_picture",
+  "supported_features",
+  "device_class",
+  "unit_of_measurement",
+  "assumed_state",
+  "attribution",
+  "restored",
+  "editable",
+  "supported_color_modes",
+  "min_color_temp_kelvin",
+  "max_color_temp_kelvin",
+  "min_mireds",
+  "max_mireds",
+  "effect_list",
+  "hvac_modes",
+  "min_temp",
+  "max_temp",
+  "target_temp_step",
+  "fan_modes",
+  "preset_modes",
+  "swing_modes",
+  "swing_horizontal_modes",
+  "min_humidity",
+  "max_humidity",
+  "available_modes",
+  "source_list",
+  "sound_mode_list",
+  "options",
+  "min",
+  "max",
+  "step",
+  "mode",
+  "state_class",
+  "operation_list",
+  "available_tones",
+]);
+const keptWhenUnavailable = (attributes: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(attributes).filter(([key]) => KEPT_UNAVAILABLE.has(key)));
+
 /** The states with the mocks laid over them; the real map is not changed. */
 export function mockedStates(
   states: Hass["states"],
@@ -114,7 +194,10 @@ export function mockedStates(
     out[id] = {
       ...base,
       state: mock.state ?? base.state,
-      attributes: { ...base.attributes, ...mock.attributes },
+      attributes: {
+        ...(mock.state === "unavailable" ? keptWhenUnavailable(base.attributes) : base.attributes),
+        ...mock.attributes,
+      },
       ...(changed ? { last_changed: now, last_updated: now } : {}),
       ...(since ? { last_changed: since, last_updated: since } : {}),
     };

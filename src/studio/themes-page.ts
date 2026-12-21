@@ -5,6 +5,7 @@ import type { Hass } from "../ha/types";
 import type { Snapshot } from "../tangram/registry-client";
 import {
   THEME_GROUPS,
+  THEME_VARIABLES,
   isColorVariable,
   readTheme,
   themeSchema,
@@ -20,7 +21,8 @@ import "./preview";
 import { COLUMNS, asHex, valueAt, withValue, type Column } from "./theme-draft";
 import { baseVariables, lookVariables, pageVariables, themesOf } from "./themes";
 import { after, type MockAction, type Mocks } from "./mock";
-import { ui } from "./ui";
+import { ask } from "./dialog";
+import { note, toggle, ui } from "./ui";
 
 const ORIGIN: Record<ThemeEntry["origin"], string> = {
   shipped: "Standard",
@@ -104,7 +106,7 @@ class ThemesPage extends LitElement {
         position: relative;
         pointer-events: none;
       }
-      .theme .bar button {
+      .theme .bar ha-button {
         pointer-events: auto;
       }
       .theme .ids {
@@ -116,20 +118,13 @@ class ThemesPage extends LitElement {
       .theme .in-use {
         display: inline-flex;
         align-items: center;
-        height: 36px;
+        height: 40px;
         padding: 0 12px;
         color: var(--primary-color);
         font-weight: 500;
       }
       .theme > button.name {
-        justify-content: flex-start;
-        height: auto;
-        padding: 0;
-        border: 0;
-        background: none;
         font-weight: 500;
-        text-align: start;
-        white-space: normal;
       }
       /* Values and preview scroll apart, each the window's height, so what a value styles stays
          in view however far down the list it is. */
@@ -193,15 +188,28 @@ class ThemesPage extends LitElement {
         gap: 4px;
         min-width: 0;
       }
-      .cell input[type="text"] {
+      .cell ha-input {
         flex: 1;
         min-width: 0;
-        padding: 0 8px;
       }
+      /* The browser's own colour picker, drawn as a swatch beside the value. */
       .cell input[type="color"] {
         flex: none;
-        width: 36px;
-        padding: 4px;
+        align-self: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 1px solid var(--divider-color);
+        border-radius: 8px;
+        background: none;
+        cursor: pointer;
+      }
+      .cell input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+      }
+      .cell input[type="color"]::-webkit-color-swatch {
+        border: none;
+        border-radius: 8px;
       }
       /* Nothing set: the picker's black would read as a value. */
       .cell input[type="color"].unset {
@@ -227,12 +235,7 @@ class ThemesPage extends LitElement {
       .previews figcaption {
         font-size: 12px;
       }
-      label.field {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .note {
+      ha-alert {
         margin-top: 12px;
       }
     `,
@@ -267,29 +270,34 @@ class ThemesPage extends LitElement {
         theme that sets <code>--tangram-*</code> variables overrides the global one.
       </p>
       <div class="bar">
-        <button class="primary" ?disabled=${this.busy} @click=${() => this.start()}>
-          <ha-icon icon="mdi:plus"></ha-icon>New theme
-        </button>
+        <ha-button ?disabled=${this.busy} @click=${() => this.start()}>
+          <ha-icon slot="start" icon="mdi:plus"></ha-icon>New theme
+        </ha-button>
         <span class="grow"></span>
         <span>Global theme: <strong>${global ? this.label(global) : "none"}</strong></span>
         ${
           global
-            ? html`<button ?disabled=${this.busy} @click=${() => this.setGlobal(null)}>
+            ? html`<ha-button
+                appearance="plain"
+                ?disabled=${this.busy}
+                @click=${() => this.setGlobal(null)}
+              >
                 Use none
-              </button>`
+              </ha-button>`
             : nothing
         }
       </div>
       ${
         errors.length
-          ? html`<div class="note error" role="alert">
-              <ul>
+          ? note(
+              "error",
+              html`<ul>
                 ${errors.map(({ file, message }) => html`<li><strong>${file}</strong>: ${message}</li>`)}
-              </ul>
-            </div>`
+              </ul>`,
+            )
           : nothing
       }
-      ${this.problem ? html`<div class="note error" role="alert">${this.problem}</div>` : nothing}
+      ${this.problem ? note("error", this.problem) : nothing}
       <div class="list" role="list">${ids.map((id) => this.item(id, global === id))}</div>
       ${this.chosen !== undefined || this.draft ? this.editor() : nothing}`;
   }
@@ -312,13 +320,14 @@ class ThemesPage extends LitElement {
         ${
           isGlobal
             ? html`<span class="in-use">In use</span>`
-            : html`<button
+            : html`<ha-button
+                appearance="plain"
                 ?disabled=${this.busy || Boolean(problem)}
                 title="Use it for every tangram card"
                 @click=${() => this.setGlobal(id)}
               >
                 Use everywhere
-              </button>`
+              </ha-button>`
         }
       </span>
     </div>`;
@@ -387,50 +396,48 @@ class ThemesPage extends LitElement {
         ${
           editable
             ? nothing
-            : html`<div class="note">
-                ${
+            : note(
+                "info",
+                html`${
                   entry?.origin === "shipped"
                     ? "This theme ships with Tangram Studio and is updated with it, so the Studio does not change it."
                     : html`This theme is in the file <strong>${entry?.file}</strong>; change it
                         there.`
                 }
-                Duplicate it to make your own.
-              </div>`
+                Duplicate it to make your own.`,
+              )
         }
         <div class="bar" style="margin-top: 12px">
           ${
             this.isNew
-              ? html`<label class="field">
-                  Id
-                  <input
-                    .value=${live(theme.theme)}
-                    @input=${(event: Event) =>
-                      (this.draft = { ...theme, theme: (event.target as HTMLInputElement).value })}
-                  />
-                </label>`
+              ? html`<ha-input
+                  label="Id"
+                  .value=${live(theme.theme)}
+                  @input=${(event: Event) =>
+                    (this.draft = { ...theme, theme: (event.target as HTMLInputElement).value })}
+                ></ha-input>`
               : nothing
           }
-          <label class="field grow">
-            Name
-            <input
-              ?disabled=${!editable}
-              .value=${live(theme.name ?? "")}
-              @input=${(event: Event) =>
-                (this.draft = { ...theme, name: (event.target as HTMLInputElement).value })}
-            />
-          </label>
+          <ha-input
+            class="grow"
+            label="Name"
+            ?readonly=${!editable}
+            .value=${live(theme.name ?? "")}
+            @input=${(event: Event) =>
+              (this.draft = { ...theme, name: (event.target as HTMLInputElement).value })}
+          ></ha-input>
         </div>
         <div class="bar" style="margin-top: 12px">
           ${
             editable
-              ? html`<button
-                    class="primary"
+              ? html`<ha-button
                     ?disabled=${!dirty || this.busy || Boolean(error)}
                     @click=${() => this.save()}
                   >
                     Save
-                  </button>
-                  <button
+                  </ha-button>
+                  <ha-button
+                    appearance="plain"
                     ?disabled=${this.busy}
                     @click=${() => {
                       if (this.isNew) this.draft = undefined;
@@ -438,29 +445,34 @@ class ThemesPage extends LitElement {
                     }}
                   >
                     ${this.isNew ? "Cancel" : "Discard changes"}
-                  </button>`
+                  </ha-button>`
               : nothing
           }
           ${
             this.isNew
               ? nothing
-              : html`<button ?disabled=${this.busy} @click=${() => this.start(this.chosen)}>
-                  <ha-icon icon="mdi:content-copy"></ha-icon>Duplicate
-                </button>`
+              : html`<ha-button
+                  appearance="plain"
+                  ?disabled=${this.busy}
+                  @click=${() => this.start(this.chosen)}
+                >
+                  <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Duplicate
+                </ha-button>`
           }
           ${
             entry?.origin === "studio"
-              ? html`<button
-                  class="danger"
+              ? html`<ha-button
+                  variant="danger"
+                  appearance="plain"
                   ?disabled=${this.busy}
                   @click=${() => this.deleteChosen()}
                 >
-                  Delete
-                </button>`
+                  <ha-icon slot="start" icon="mdi:delete-outline"></ha-icon>Delete
+                </ha-button>`
               : nothing
           }
         </div>
-        ${error && editable ? html`<div class="note error" role="alert">${error}</div>` : nothing}
+        ${error && editable ? note("error", error) : nothing}
         ${THEME_GROUPS.map(
           ({ label, variables }) =>
             html`<fieldset>
@@ -490,13 +502,13 @@ class ThemesPage extends LitElement {
       this.draft = withValue(this.draft!, column, name, text);
     };
     return html`<span class="cell">
-      <input
-        type="text"
-        aria-label="--tangram-${name}, ${label}"
-        ?disabled=${!editable}
+      <ha-input
+        appearance="outlined"
+        .accessibleLabel=${`--tangram-${name}, ${label}`}
+        ?readonly=${!editable}
         .value=${live(value)}
         @change=${(event: Event) => set((event.target as HTMLInputElement).value)}
-      />
+      ></ha-input>
       ${
         isColorVariable(name) && editable
           ? html`<input
@@ -518,23 +530,27 @@ class ThemesPage extends LitElement {
     const dark = this.dark ?? themes.darkMode === true;
     // Home Assistant's own colours for that mode under the theme's, as the editor's preview does:
     // a theme that leaves a colour to Home Assistant changes with the mode too.
+    // Every variable the theme leaves out goes back to its default, not to the global theme's.
+    const own = themeVariables(theme, dark);
+    const reset = Object.fromEntries(
+      [...THEME_VARIABLES].map((name) => [
+        `--tangram-${name}`,
+        own[`--tangram-${name}`] ?? "initial",
+      ]),
+    );
     const variables = {
       ...lookVariables({ dark }, themes, baseVariables(), pageVariables()),
-      ...themeVariables(theme, dark),
+      ...reset,
       background: "var(--primary-background-color)",
       color: "var(--primary-text-color)",
     };
     return html`<div class="look">
       <div class="bar">
         <h2 class="grow">Preview</h2>
-        ${(["light", "dark"] as const).map(
-          (mode) =>
-            html`<button
-              aria-pressed=${dark === (mode === "dark")}
-              @click=${() => (this.dark = mode === "dark")}
-            >
-              ${mode === "dark" ? "Dark" : "Light"}
-            </button>`,
+        ${(["light", "dark"] as const).map((mode) =>
+          toggle(mode === "dark" ? "Dark" : "Light", dark === (mode === "dark"), () => {
+            this.dark = mode === "dark";
+          }),
         )}
       </div>
       <p class="dim">
@@ -596,12 +612,13 @@ class ThemesPage extends LitElement {
     const id = this.chosen;
     const entry = id ? this.themes[id] : undefined;
     if (!id || !entry) return;
-    if (
-      !window.confirm(
-        `Delete the theme ${this.label(id)}? Cards that name it will say it is missing.`,
-      )
-    )
-      return;
+    const sure = await ask({
+      title: `Delete ${this.label(id)}?`,
+      text: "Cards that name this theme will say it is missing.",
+      yes: "Delete",
+      danger: true,
+    });
+    if (!sure) return;
     this.busy = true;
     try {
       await deleteTheme(this.hass, id, entry.revision ?? "");

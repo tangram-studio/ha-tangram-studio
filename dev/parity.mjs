@@ -12,7 +12,7 @@ import zlib from "node:zlib";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { fillKitchen } from "./kitchen.mjs";
-import { login } from "./login.mjs";
+import { login, withoutGlobalTheme } from "./login.mjs";
 
 const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
 
@@ -1193,6 +1193,8 @@ try {
     await context.addInitScript((tokens) => {
       localStorage.hassTokens = JSON.stringify(tokens);
     }, tokens);
+    // Only the Bubble Card theme set here: not the global one the instance was last given.
+    await context.addInitScript(withoutGlobalTheme);
     const page = await context.newPage();
     await page.goto(`${BASE}/tangram-studio`);
     await page.waitForFunction(() => document.querySelector("home-assistant")?.hass?.states, null, {

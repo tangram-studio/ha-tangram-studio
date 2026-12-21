@@ -48,7 +48,7 @@ import "./preview";
 import "./states-panel";
 import { rangeOf, rangeText, setAt as setAtWidth, viewAt } from "./widths";
 import { type Look } from "./themes";
-import { iconButton } from "./ui";
+import { choose, iconButton, note, tabs as tabBar } from "./ui";
 import {
   type Change,
   type Selection,
@@ -227,9 +227,12 @@ export abstract class EditorInspector extends LitElement {
     if (kind === "slot") {
       return html`${head}
         <p class="dim">What each use puts in the slot appears here.</p>
-        <button @click=${() => (this.selection = { kind: "slot", name: type })}>
+        <ha-button
+          appearance="plain"
+          @click=${() => (this.selection = { kind: "slot", name: type })}
+        >
           Edit the slot
-        </button>`;
+        </ha-button>`;
     }
     if (kind === "each") {
       return html`${head}
@@ -254,7 +257,8 @@ export abstract class EditorInspector extends LitElement {
       kind === "component" && path.length > 0
         ? html`<details>
             <summary>Reuse</summary>
-            <button
+            <ha-button
+              appearance="plain"
               @click=${() =>
                 (this.naming = {
                   what: "part",
@@ -264,7 +268,7 @@ export abstract class EditorInspector extends LitElement {
                 })}
             >
               Make it a tangram of its own
-            </button>
+            </ha-button>
           </details>`
         : nothing
     }
@@ -292,23 +296,21 @@ export abstract class EditorInspector extends LitElement {
     const tabs = TABS.filter((tab) => groups.some((group) => tabOf(group) === tab));
     const tab = tabs.includes(this.tab) ? this.tab : tabs[0];
     const shown = groups.filter((group) => tabOf(group) === tab);
-    return html`<div class="tabs" role="tablist" aria-label="Options">
-        ${tabs.map(
-          (one) =>
-            html`<button role="tab" aria-selected=${one === tab} @click=${() => (this.tab = one)}>
-              ${TAB_LABELS[one]}
-            </button>`,
-        )}
-      </div>
-      ${
-        this.onlyHere
-          ? html`<p class="note">
-              Options changed here apply only while the card is ${rangeText(range)}, as a condition
-              under Conditions. Parts added, moved or removed apply at every width.
-            </p>`
-          : nothing
-      }
-      ${shown.map((group, index) => this.group(path, node, group, index === 0))}`;
+    return html`${tabBar(
+      tabs.map((one) => ({ value: one, label: TAB_LABELS[one] })),
+      tab!,
+      (one) => (this.tab = one),
+    )}
+    ${
+      this.onlyHere
+        ? note(
+            "info",
+            html`Options changed here apply only while the card is ${rangeText(range)}, as a
+            condition under Conditions. Parts added, moved or removed apply at every width.`,
+          )
+        : nothing
+    }
+    ${shown.map((group, index) => this.group(path, node, group, index === 0))}`;
   }
 
   /** Its entity, or its area: its own, or the sample of the parameter that gives it. */
@@ -334,27 +336,21 @@ export abstract class EditorInspector extends LitElement {
   }
 
   private rootType(type: string) {
-    return html`<label>
-      Component
-      <select
-        @change=${(event: Event) => {
-          const next = (event.target as HTMLSelectElement).value;
-          const entity = d.getAt(this.draft?.render, ["entity"]);
-          const render = d.starter(next, this.anEntity(next));
-          if (entity !== undefined && "entity" in render) render.entity = entity;
-          this.edit({
-            ...this.draft,
-            level: d.levelOf(render, this.snapshot.tangrams),
-            render,
-          });
-        }}
-      >
-        ${Object.keys(COMPONENT_LEVEL).map(
-          (other) =>
-            html`<option value=${other} ?selected=${other === type}>${labelFor(other)}</option>`,
-        )}
-      </select>
-    </label>`;
+    return choose(
+      "Component",
+      type,
+      Object.keys(COMPONENT_LEVEL).map((other) => ({ value: other, label: labelFor(other) })),
+      (next) => {
+        const entity = d.getAt(this.draft?.render, ["entity"]);
+        const render = d.starter(next, this.anEntity(next));
+        if (entity !== undefined && "entity" in render) render.entity = entity;
+        this.edit({
+          ...this.draft,
+          level: d.levelOf(render, this.snapshot.tangrams),
+          render,
+        });
+      },
+    );
   }
 
   private group(path: Path, node: Node, group: OptionGroup | typeof PLACE, open: boolean) {
@@ -628,30 +624,43 @@ export abstract class EditorInspector extends LitElement {
     const suitable = Object.entries(this.params)
       .filter(([name, param]) => name === bound || (isNode(param) && alike(kind, param)))
       .map(([name]) => name);
-    return html`<span class="link ${bound === undefined ? "" : "on"}" title="Parameter">
-      <ha-icon icon=${bound === undefined ? "mdi:link-variant-plus" : "mdi:link-variant"}></ha-icon>
-      <select
-        aria-label="Parameter for ${option}"
-        @click=${(event: Event) => event.stopPropagation()}
-        @change=${(event: Event) => {
-          const select = event.target as HTMLSelectElement;
-          const { value } = select;
-          select.value = bound === undefined ? "own" : `=${bound}`;
-          this.choose(at, kind, value);
-        }}
+    const items = [
+      { value: "own", label: "The same in every use", on: bound === undefined },
+      ...(bound === undefined
+        ? [{ value: "new", label: "Let each use set it (new parameter)", on: false }]
+        : []),
+      ...suitable.map((name) => ({
+        value: `=${name}`,
+        label: `Set by ${name}`,
+        on: name === bound,
+      })),
+    ];
+    return html`<ha-dropdown
+      placement="bottom-end"
+      @click=${(event: Event) => event.stopPropagation()}
+      @wa-select=${(event: CustomEvent<{ item?: { value?: string } }>) => {
+        event.stopPropagation();
+        const value = event.detail.item?.value;
+        if (value) this.choose(at, kind, value);
+      }}
+    >
+      <ha-icon-button
+        slot="trigger"
+        class="link ${bound === undefined ? "" : "on"}"
+        .label=${`Parameter for ${option}`}
+        title="Parameter"
       >
-        <option value="own" ?selected=${bound === undefined}>The same in every use</option>
-        ${
-          bound === undefined
-            ? html`<option value="new">Let each use set it (new parameter)</option>`
-            : nothing
-        }
-        ${suitable.map(
-          (name) =>
-            html`<option value="=${name}" ?selected=${name === bound}>Set by ${name}</option>`,
-        )}
-      </select>
-    </span>`;
+        <ha-icon
+          icon=${bound === undefined ? "mdi:link-variant-plus" : "mdi:link-variant"}
+        ></ha-icon>
+      </ha-icon-button>
+      ${items.map(
+        ({ value, label, on }) =>
+          html`<ha-dropdown-item value=${value}>
+            <ha-icon slot="icon" icon=${on ? "mdi:check" : "mdi:blank"}></ha-icon>${label}
+          </ha-dropdown-item>`,
+      )}
+    </ha-dropdown>`;
   }
 
   private choose(at: Path, kind: Node, value: string): void {
@@ -678,7 +687,7 @@ export abstract class EditorInspector extends LitElement {
         A use of <a href="/tangram-studio/${id}" target="_blank">${id}</a>. Changing that tangram
         changes this too.
       </p>
-      ${parsed.success ? nothing : html`<div class="note error">There is an error in ${id}.</div>`}
+      ${parsed.success ? nothing : note("error", `There is an error in ${id}.`)}
       ${fields.map((field) => {
         const param = declared[field.name]!;
         const at = [...path, "params", field.name];
@@ -711,7 +720,7 @@ export abstract class EditorInspector extends LitElement {
 
   private paramInspector(name: string) {
     const param = this.params[name];
-    if (!isNode(param)) return html`<div class="note error">Edit this in the YAML.</div>`;
+    if (!isNode(param)) return note("error", "Edit this in the YAML.");
     const set = (next: Node) => this.edit(d.setParam(this.draft!, name, next), `param:${name}`);
     const fields = fieldsOfParam(param);
     const uses = d.usesOfParam(this.draft!, name);
@@ -779,53 +788,39 @@ export abstract class EditorInspector extends LitElement {
     const single = typeof of.type === "string";
     const types = PARAM_TYPES.map((value) => ({ value, label: labelFor(value) }));
     const typeSelect = (value: unknown, label: string, change: (type: string) => void) =>
-      html`<select
-        aria-label=${label}
-        .value=${String(value)}
-        @change=${(event: Event) => change((event.target as HTMLSelectElement).value)}
-      >
-        ${types.map(
-          (t) =>
-            html`<option value=${t.value} ?selected=${t.value === String(value)}>
-              ${t.label}
-            </option>`,
-        )}
-      </select>`;
+      choose(label, String(value), types, change);
     const setOf = (next: Node) => set({ ...param, of: next });
     const fields = single ? [] : Object.entries(of);
     return html`<h3>Each item</h3>
       <div class="bar">
-        <select
-          aria-label="Each item is"
-          .value=${single ? "one" : "fields"}
-          @change=${(event: Event) => {
-            const one = (event.target as HTMLSelectElement).value === "one";
-            setOf(one ? { type: "entity" } : { name: { type: "string" } });
-          }}
-        >
-          <option value="one">One value</option>
-          <option value="fields">A few fields</option>
-        </select>
+        ${choose(
+          "Each item is",
+          single ? "one" : "fields",
+          [
+            { value: "one", label: "One value" },
+            { value: "fields", label: "A few fields" },
+          ],
+          (value) => setOf(value === "one" ? { type: "entity" } : { name: { type: "string" } }),
+        )}
         ${single ? typeSelect(of.type, "Type of each item", (type) => setOf({ type })) : nothing}
       </div>
       ${fields.map(
         ([name, field]) =>
           html`<div class="bar">
-            <input
-              aria-label="Field name"
+            <ha-input
+              label="Field name"
               .value=${name}
               @change=${(event: Event) => {
                 const to = d.slug((event.target as HTMLInputElement).value);
                 if (!to || to === name || Object.hasOwn(of, to)) return;
                 setOf(Object.fromEntries(fields.map(([k, v]) => [k === name ? to : k, v])));
               }}
-            />
+            ></ha-input>
             ${typeSelect(isNode(field) ? field.type : "", `Type of ${name}`, (type) =>
               setOf({ ...of, [name]: { type } }),
             )}
             <label class="check">
-              <input
-                type="checkbox"
+              <ha-checkbox
                 .checked=${isNode(field) && field.required === true}
                 @change=${(event: Event) => {
                   const required = (event.target as HTMLInputElement).checked;
@@ -834,7 +829,8 @@ export abstract class EditorInspector extends LitElement {
                   else delete next.required;
                   setOf({ ...of, [name]: next });
                 }}
-              />Required
+              ></ha-checkbox
+              >Required
             </label>
             ${iconButton(
               "mdi:delete-outline",
@@ -850,12 +846,12 @@ export abstract class EditorInspector extends LitElement {
       ${
         single
           ? nothing
-          : html`<button
-              class="wide"
+          : html`<ha-button
+              appearance="plain"
               @click=${() => setOf({ ...of, [d.unique("field", Object.keys(of))]: { type: "string" } })}
             >
-              <ha-icon icon="mdi:plus"></ha-icon>Add a field
-            </button>`
+              <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add a field
+            </ha-button>`
       }
       ${this.form(
         { name: "of", title: "Each item, in full (YAML)", selector: { object: {} } },
@@ -870,7 +866,7 @@ export abstract class EditorInspector extends LitElement {
 
   private slotInspector(name: string) {
     const slot = this.slots[name];
-    if (!isNode(slot)) return html`<div class="note error">Edit this in the YAML.</div>`;
+    if (!isNode(slot)) return note("error", "Edit this in the YAML.");
     const fields: Field[] = [
       { name: "accepts", selector: select(SLOT_TYPES, true) },
       { name: "max", selector: { number: { min: 1, mode: "box" } } },
@@ -917,18 +913,16 @@ export abstract class EditorInspector extends LitElement {
 
   private nameField(name: string, rename: (to: string) => void) {
     const taken = [...Object.keys(this.params), ...Object.keys(this.slots)];
-    return html`<label>
-      Name
-      <input
-        .value=${name}
-        @change=${(event: Event) => {
-          const input = event.target as HTMLInputElement;
-          const to = d.slug(input.value);
-          if (!to || to === name || taken.includes(to)) input.value = name;
-          else rename(to);
-        }}
-      />
-    </label>`;
+    return html`<ha-input
+      label="Name"
+      .value=${name}
+      @change=${(event: Event) => {
+        const input = event.target as HTMLInputElement;
+        const to = d.slug(input.value);
+        if (!to || to === name || taken.includes(to)) input.value = name;
+        else rename(to);
+      }}
+    ></ha-input>`;
   }
 
   private aboutInspector() {
@@ -1003,14 +997,16 @@ export abstract class EditorInspector extends LitElement {
       }
       ${
         Object.keys(literal).length
-          ? html`<button
+          ? html`<ha-button
+              size="s"
+              appearance="plain"
               @click=${() => {
                 this.showVariant(undefined);
                 this.samples = literal;
               }}
             >
               Preview it like this
-            </button>`
+            </ha-button>`
           : nothing
       }
     </li>`;
@@ -1020,11 +1016,7 @@ export abstract class EditorInspector extends LitElement {
     if (this.inFile && this.base?.writable) {
       const shown = this.textError === undefined ? this.fileText : this.text;
       return html`<h2>${this.base.file}</h2>
-        ${
-          this.textError === undefined
-            ? nothing
-            : html`<div class="note error" role="alert">${this.textError}</div>`
-        }
+        ${this.textError === undefined ? nothing : note("error", this.textError)}
         ${
           shown === undefined
             ? html`<p class="dim">

@@ -601,10 +601,29 @@ export function sampleFor(
       return [];
     case "enum":
       return param.options[0];
+    case "list": {
+      // As many items as it needs at least, each with what it needs filled in.
+      const count = param.min ?? 0;
+      if (count === 0) return undefined;
+      const item = (): unknown => {
+        if (!isFieldMap(param.of)) return sampleFor(name, param.of, entities, hinted);
+        const fields: Node = {};
+        for (const [field, of] of Object.entries(param.of)) {
+          if (!of.required || of.default !== undefined) continue;
+          const value = sampleFor(field, of, entities, hinted);
+          if (value !== undefined) fields[field] = value;
+        }
+        return fields;
+      };
+      return Array.from({ length: count }, item);
+    }
     default:
       return undefined;
   }
 }
+
+const isFieldMap = (of: Param | Record<string, Param>): of is Record<string, Param> =>
+  !("type" in of) || typeof (of as { type: unknown }).type !== "string";
 
 /** The kinds of entity a tangram's variants give a parameter, in the order they first appear. */
 function domainsIn(variants: unknown, name: string): string[] {
@@ -635,7 +654,10 @@ export function sampleInstance(
   for (const [name, param] of Object.entries(definition.params ?? {})) {
     const own = given[name];
     if (own !== undefined && own !== null) params[name] = own;
-    else if (param.required && param.default === undefined) {
+    else if (
+      (param.required || (param.type === "list" && (param.min ?? 0) > 0)) &&
+      param.default === undefined
+    ) {
       const sample = sampleFor(name, param, entities, domainsIn(definition.variants, name));
       if (sample !== undefined) params[name] = sample;
     }

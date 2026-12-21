@@ -6,6 +6,7 @@ import "../editor/conditions-editor";
 import "../editor/features-editor";
 import "../editor/rows-from-editor";
 import { loadHaEditor } from "../ha/adapters/ha-editors";
+import { provideStates } from "../ha/adapters/states-context";
 import "../editor/list-param-editor";
 import { withDefaults } from "../editor/defaults";
 import {
@@ -15,6 +16,7 @@ import {
   templateTexts,
   fromTemplateTexts,
 } from "../editor/forms";
+import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, SECTION_CARDS, issues, type ComponentType } from "../schema/components";
 import { acceptedTypes, acceptsInWords, definitionSchema, type Param } from "../schema/tangram";
@@ -31,7 +33,15 @@ import {
 } from "./backend";
 import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
-import { after, entitiesIn, mocksOf, statesOf, type MockAction, type Mocks } from "./mock";
+import {
+  after,
+  entitiesIn,
+  mockedStates,
+  mocksOf,
+  statesOf,
+  type MockAction,
+  type Mocks,
+} from "./mock";
 import { LiveController, liveSwitch } from "./live";
 import { Builder, type Dragged } from "./builder";
 import { listFor } from "./builder-model";
@@ -41,7 +51,7 @@ import "./preview";
 import "./states-panel";
 import { WIDTHS } from "./widths";
 import { baseVariables, lookVariables, modesOf, pageVariables, themesOf } from "./themes";
-import { iconButton, linkStyles, ui } from "./ui";
+import { addMenu, iconButton, linkStyles, note, pickMenu, toggle, ui } from "./ui";
 import { editorStyles } from "./editor-page-styles";
 import { EditorInspector } from "./editor-inspector";
 import {
@@ -59,7 +69,7 @@ import {
   stringOf,
 } from "./editor-helpers";
 
-import { readTheme, themeVariables, THEME_VARIABLES } from "../tangram/themes";
+import { globalThemeShown, readTheme, themeVariables, THEME_VARIABLES } from "../tangram/themes";
 import { breaks, givenIn, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
 import { diffLines, parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
@@ -139,6 +149,8 @@ class EditorPage extends EditorInspector {
     window.removeEventListener("pointerdown", this.outside, true);
     this.builder?.dispose();
     this.builder = undefined;
+    this.samplesStates?.dispose();
+    this.samplesStates = undefined;
     window.removeEventListener("beforeunload", this.leaving);
     window.removeEventListener("keydown", this.keyed);
   }
@@ -169,7 +181,16 @@ class EditorPage extends EditorInspector {
       : null;
     if (frame && !this.builder) this.builder = new Builder(this.builderHost);
     this.builder?.attach(frame ?? undefined);
+    // Try it with's pickers read the made-up states too.
+    const samples = this.renderRoot.querySelector(".samples") as HTMLElement | null;
+    if (samples !== this.samplesStates?.host) {
+      this.samplesStates?.dispose();
+      this.samplesStates = samples
+        ? { host: samples, ...provideStates(samples, () => this.formHass.states) }
+        : undefined;
+    } else this.samplesStates?.update();
   }
+  private samplesStates?: { host: HTMLElement; update(): void; dispose(): void };
 
   // --- the visual builder (S11) ----------------------------------------------------------------
 
@@ -562,13 +583,12 @@ class EditorPage extends EditorInspector {
     const { draft } = this;
     if (!draft) {
       return html`<div class="messages">
-        <div class="note warning">
-          ${
-            this.entry
-              ? `${this.entry.file} does not hold a tangram that can be shown.`
-              : `There is no tangram called ${this.tangram}.`
-          }
-        </div>
+        ${note(
+          "warning",
+          this.entry
+            ? `${this.entry.file} does not hold a tangram that can be shown.`
+            : `There is no tangram called ${this.tangram}.`,
+        )}
       </div>`;
     }
     const tree = d.outline(draft.render, this.snapshot.tangrams);
@@ -640,17 +660,20 @@ class EditorPage extends EditorInspector {
     return html`<div class="bar tools">
       ${
         editable
-          ? html`<button
-                class="primary"
+          ? html`<ha-button
                 title="Ctrl+S"
                 ?disabled=${!dirty || busy || this.textError !== undefined}
                 @click=${() => this.save()}
               >
                 Save
-              </button>
-              <button ?disabled=${!dirty || busy} @click=${() => this.discard()}>
+              </ha-button>
+              <ha-button
+                appearance="plain"
+                ?disabled=${!dirty || busy}
+                @click=${() => this.discard()}
+              >
                 Discard changes
-              </button>`
+              </ha-button>`
           : nothing
       }
       ${iconButton("mdi:undo", "Undo", () => this.step(this.past, this.future), !this.past.length)}
@@ -675,16 +698,15 @@ class EditorPage extends EditorInspector {
         this.layout === "wide"
           ? this.more()
           : html`<span class="more">
-              <button
-                class="icon"
-                aria-label="More"
+              <ha-icon-button
+                .label=${"More"}
                 title="More"
                 aria-haspopup="true"
-                aria-expanded=${this.menuOpen}
+                aria-expanded=${this.menuOpen ? "true" : "false"}
                 @click=${() => (this.menuOpen = !this.menuOpen)}
               >
                 <ha-icon icon="mdi:dots-vertical"></ha-icon>
-              </button>
+              </ha-icon-button>
               ${
                 this.menuOpen
                   ? html`<div class="menu" @click=${this.closeMenu}>${this.more()}</div>`
@@ -708,15 +730,17 @@ class EditorPage extends EditorInspector {
   /** Duplicate, export, rename and delete: beside the rest when there is room, else in a menu. */
   private more() {
     const { editable, dirty, busy } = this;
-    return html`<button
+    return html`<ha-button
+        appearance="plain"
         ?disabled=${dirty}
         title=${dirty ? "Save your changes first" : "The YAML to put it on a dashboard"}
         @click=${() =>
           (this.renderRoot.querySelector("tgs-use-dialog") as { open(): void } | null)?.open()}
       >
-        <ha-icon icon="mdi:view-dashboard-edit-outline"></ha-icon>Use on a dashboard
-      </button>
-      <button
+        <ha-icon slot="start" icon="mdi:view-dashboard-edit-outline"></ha-icon>Use on a dashboard
+      </ha-button>
+      <ha-button
+        appearance="plain"
         @click=${() =>
           (this.naming = {
             what: "copy",
@@ -731,31 +755,38 @@ class EditorPage extends EditorInspector {
             ),
           })}
       >
-        <ha-icon icon="mdi:content-copy"></ha-icon>Duplicate
-      </button>
-      <button
+        <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Duplicate
+      </ha-button>
+      <ha-button
+        appearance="plain"
         title="As text to share, without the entity ids of this house"
         @click=${() =>
           (this.renderRoot.querySelector("tgs-export-dialog") as { open(): void } | null)?.open()}
       >
-        <ha-icon icon="mdi:export"></ha-icon>Export
-      </button>
+        <ha-icon slot="start" icon="mdi:export"></ha-icon>Export
+      </ha-button>
       ${
         editable
-          ? html`<button
+          ? html`<ha-button
+              appearance="plain"
               ?disabled=${busy || dirty}
               title=${dirty ? "Save or discard your changes first" : "Give it another id"}
               @click=${() => (this.renaming = { id: this.tangram, update: false })}
             >
-              Rename
-            </button>`
+              <ha-icon slot="start" icon="mdi:rename-outline"></ha-icon>Rename
+            </ha-button>`
           : nothing
       }
       ${
         editable && !this.inFile
-          ? html`<button class="danger" ?disabled=${busy} @click=${() => this.askDelete()}>
-              Delete
-            </button>`
+          ? html`<ha-button
+              variant="danger"
+              appearance="plain"
+              ?disabled=${busy}
+              @click=${() => this.askDelete()}
+            >
+              <ha-icon slot="start" icon="mdi:delete-outline"></ha-icon>Delete
+            </ha-button>`
           : nothing
       }`;
   }
@@ -775,212 +806,258 @@ class EditorPage extends EditorInspector {
   }
 
   private messages() {
-    const { message, asking, naming, entry } = this;
+    const { message, entry } = this;
     const foreign = this.editable && entry?.revision !== this.base?.revision && !this.busy;
     return html`${
       this.editable
         ? nothing
         : this.base?.origin === "shipped"
-          ? html`<div class="note">
-              <strong>${this.tangram}</strong> ships with Tangram Studio and is updated with it, so
-              the Studio does not change it. Use it on a dashboard as it is, or duplicate it to make
-              your own. You can try things out here.
-            </div>`
-          : html`<div class="note">
-              <strong>${this.base?.file}</strong> is a link to a file elsewhere, so the Studio does
-              not change it. You can try things out here, and keep them by duplicating it.
-            </div>`
+          ? note(
+              "info",
+              html`<strong>${this.tangram}</strong> ships with Tangram Studio and is updated with
+                it, so the Studio does not change it. Use it on a dashboard as it is, or duplicate
+                it to make your own. You can try things out here.`,
+            )
+          : note(
+              "info",
+              html`<strong>${this.base?.file}</strong> is a link to a file elsewhere, so the Studio
+                does not change it. You can try things out here, and keep them by duplicating it.`,
+            )
     }
     ${
       foreign
-        ? html`<div class="note warning" role="alert">
-            <p>
-              ${
-                entry
-                  ? "Someone else saved this tangram while you were editing it."
-                  : "This tangram was deleted while you were editing it."
-              }
-              Saving would overwrite their work, so it is not possible; duplicate yours to keep it.
-            </p>
+        ? note(
+            "warning",
+            html`${
+              entry
+                ? "Someone else saved this tangram while you were editing it."
+                : "This tangram was deleted while you were editing it."
+            }
+            Saving would overwrite their work, so it is not possible; duplicate yours to keep it.
             ${
               entry
-                ? html`<button
+                ? html`<ha-button
+                    slot="action"
+                    appearance="plain"
                     @click=${() => {
                       sessionStorage.removeItem(draftKey(this.tangram));
                       this.start(entry);
                     }}
                   >
                     Drop mine and load theirs
-                  </button>`
+                  </ha-button>`
                 : nothing
-            }
-          </div>`
+            }`,
+          )
         : nothing
     }
-    ${
-      asking
-        ? html`<div class="note warning" role="alert">
-            <p>
-              ${
-                asking.what === "save"
-                  ? "Saving this would break places that work now:"
-                  : asking.places.length
-                    ? "Deleting this tangram leaves an error in these places:"
-                    : "This tangram is not used anywhere. Delete it?"
-              }
-            </p>
-            <ul>
-              ${asking.places.map(
-                ({ where, url, error }) =>
-                  html`<li>
-                    <a href=${url} target="_blank">${where}</a>${error ? `: ${error}` : ""}
-                  </li>`,
-              )}
-            </ul>
-            <div class="bar">
-              <button
-                class="danger"
-                @click=${() => (asking.what === "save" ? this.store() : this.delete())}
-              >
-                ${asking.what === "save" ? "Save anyway" : "Delete"}
-              </button>
-              <button @click=${() => (this.asking = undefined)}>Cancel</button>
-            </div>
-          </div>`
-        : nothing
-    }
-    ${this.reviewNote()} ${this.renameNote()}
-    ${
-      naming
-        ? html`<div class="note">
-            <p>
-              ${
-                naming.what === "copy"
-                  ? "Copy what is on this page to a new tangram called:"
-                  : "Make this part a tangram of its own, used here and wherever you like, called:"
-              }
-            </p>
-            <div class="bar">
-              <input
-                aria-label="Id"
-                .value=${naming.id}
-                @input=${(event: Event) => {
-                  naming.id = d.slug((event.target as HTMLInputElement).value);
-                }}
-                @keydown=${(event: KeyboardEvent) => {
-                  if (event.key === "Enter") void this.named();
-                }}
-              />
-              <button class="primary" ?disabled=${this.busy} @click=${() => this.named()}>
-                Create
-              </button>
-              <button @click=${() => (this.naming = undefined)}>Cancel</button>
-            </div>
-          </div>`
-        : nothing
-    }
-    ${
-      message
-        ? html`<div class="note ${message.error ? "error" : ""}" role="status">
-            ${message.text}
-          </div>`
-        : nothing
-    }`;
+    ${message ? note(message.error ? "error" : "info", message.text) : nothing} ${this.askDialog()}
+    ${this.nameDialog()} ${this.reviewDialog()} ${this.renameDialog()}`;
   }
 
-  private reviewNote() {
+  /** Home Assistant's dialog, open for as long as `open`; Escape or Cancel calls `cancel`. */
+  private dialog(
+    open: boolean,
+    title: string,
+    body: unknown,
+    yes: { label: string; run: () => void; danger?: boolean; disabled?: boolean },
+    cancel: () => void,
+    width: "small" | "medium" | "large" = "medium",
+  ) {
+    return html`<ha-dialog
+      .open=${open}
+      .headerTitle=${title}
+      width=${width}
+      @closed=${(event: Event) => {
+        if (event.target === event.currentTarget) cancel();
+      }}
+    >
+      ${body}
+      <ha-dialog-footer slot="footer">
+        <ha-button slot="secondaryAction" appearance="plain" @click=${cancel}>Cancel</ha-button>
+        <ha-button
+          slot="primaryAction"
+          variant=${yes.danger ? "danger" : "brand"}
+          ?disabled=${yes.disabled ?? false}
+          @click=${yes.run}
+          >${yes.label}</ha-button
+        >
+      </ha-dialog-footer>
+    </ha-dialog>`;
+  }
+
+  private askDialog() {
+    const { asking } = this;
+    const save = asking?.what === "save";
+    return this.dialog(
+      asking !== undefined,
+      save ? "Save anyway?" : `Delete ${this.tangram}?`,
+      html`<p>
+          ${
+            save
+              ? "Saving this would break places that work now:"
+              : asking?.places.length
+                ? "Deleting this tangram leaves an error in these places:"
+                : "This tangram is not used anywhere."
+          }
+        </p>
+        <ul>
+          ${(asking?.places ?? []).map(
+            ({ where, url, error }) =>
+              html`<li>
+                <a href=${url} target="_blank">${where}</a>${error ? `: ${error}` : ""}
+              </li>`,
+          )}
+        </ul>`,
+      {
+        label: save ? "Save anyway" : "Delete",
+        danger: true,
+        disabled: this.busy,
+        run: () => void (save ? this.store() : this.delete()),
+      },
+      () => (this.asking = undefined),
+    );
+  }
+
+  private nameDialog() {
+    const { naming } = this;
+    return this.dialog(
+      naming !== undefined,
+      naming?.what === "copy" ? `Duplicate ${this.tangram}` : "Make it a tangram",
+      html`<p>
+          ${
+            naming?.what === "copy"
+              ? "Copy what is on this page to a new tangram called:"
+              : "Make this part a tangram of its own, used here and wherever you like, called:"
+          }
+        </p>
+        <ha-input
+          label="Id"
+          .value=${live(naming?.id ?? "")}
+          @input=${(event: Event) => {
+            if (naming) naming.id = d.slug((event.target as HTMLInputElement).value);
+          }}
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === "Enter") void this.named();
+          }}
+        ></ha-input>`,
+      { label: "Create", disabled: this.busy, run: () => void this.named() },
+      () => (this.naming = undefined),
+      "small",
+    );
+  }
+
+  private reviewDialog() {
     const { review } = this;
-    if (review === undefined) return nothing;
-    const lines = diffLines(this.baseText ?? "", review);
-    return html`<div class="note">
-      <p>This is what changes in <strong>${this.base?.file}</strong>:</p>
-      <pre class="diff">
+    const lines = review === undefined ? [] : diffLines(this.baseText ?? "", review);
+    return this.dialog(
+      review !== undefined,
+      `Write ${this.base?.file ?? "the file"}?`,
+      html`<p>This is what changes in <strong>${this.base?.file}</strong>:</p>
+        <pre class="diff">
 ${lines.map((line) =>
-          line === "gap"
-            ? html`<span class="dim"> …</span> `
-            : html`<span class=${line.kind}>${MARK[line.kind]}${line.text}</span> `,
-        )}</pre>
-      <div class="bar">
-        <button class="primary" ?disabled=${this.busy} @click=${() => this.store()}>
-          Write the file
-        </button>
-        <button @click=${() => (this.review = undefined)}>Cancel</button>
-      </div>
-    </div>`;
+            line === "gap"
+              ? html`<span class="dim"> …</span> `
+              : html`<span class=${line.kind}>${MARK[line.kind]}${line.text}</span> `,
+          )}</pre>`,
+      { label: "Write the file", disabled: this.busy, run: () => void this.store() },
+      () => (this.review = undefined),
+      "large",
+    );
   }
 
-  private renameNote() {
+  private renameDialog() {
     const { renaming, roots } = this;
-    if (!renaming) return nothing;
     const { tangrams } = this.snapshot;
-    const uses = roots ? usagesOf(this.tangram, roots, tangrams) : [];
+    const uses = renaming && roots ? usagesOf(this.tangram, roots, tangrams) : [];
     // Dashboards are the user's: listed, never changed from here. The alias keeps them working.
     const inTangram = ({ url }: Usage) => url.startsWith("/tangram-studio/");
     const dashboards = uses.filter((use) => !inTangram(use));
     const open = uses.filter((use) => inTangram(use) && !use.fixed);
     const fixed = uses.filter((use) => inTangram(use) && use.fixed);
-    const list = (places: Usage[]) =>
-      html`<ul>
-        ${places.map(
-          ({ where, url }) => html`<li><a href=${url} target="_blank">${where}</a></li>`,
+    // One line a place, with how many uses it has: three cards on one view are one line.
+    const list = (places: Usage[]) => {
+      const counted = new Map<string, { where: string; url: string; count: number }>();
+      for (const { where, url } of places) {
+        const key = `${where}\n${url}`;
+        const seen = counted.get(key);
+        if (seen) seen.count++;
+        else counted.set(key, { where, url, count: 1 });
+      }
+      return html`<ul>
+        ${[...counted.values()].map(
+          ({ where, url, count }) =>
+            html`<li>
+              <a href=${url} target="_blank">${where}</a>${count > 1 ? `, ${count} uses` : ""}
+            </li>`,
         )}
       </ul>`;
-    return html`<div class="note">
-      <p>
-        The old name keeps working for as long as anything uses it, and is then free again.
-        ${uses.length ? nothing : "Nothing uses this tangram."}
-      </p>
-      ${
-        open.length
-          ? html`<label class="check">
-                <input
-                  type="checkbox"
-                  .checked=${renaming.update}
-                  @change=${(event: Event) => {
-                    const update = (event.target as HTMLInputElement).checked;
-                    this.renaming = { ...renaming, update };
-                  }}
-                />
-                <span>Change these tangrams to the new name too.</span>
-              </label>
-              ${list(open)}`
-          : nothing
-      }
-      ${
-        dashboards.length
-          ? html`<p>
-                These dashboards keep using the old name. Change them to the new one when you like:
-              </p>
-              ${list(dashboards)}`
-          : nothing
-      }
-      ${
-        fixed.length
-          ? html`<p>These are kept in YAML that the Studio does not change:</p>
-              ${list(fixed)}`
-          : nothing
-      }
-      <div class="bar">
-        <input
-          aria-label="New id"
-          .value=${renaming.id}
+    };
+    return this.dialog(
+      renaming !== undefined,
+      `Rename ${this.tangram}`,
+      html`<ha-input
+          label="New id"
+          .value=${live(renaming?.id ?? "")}
           @input=${(event: Event) => {
-            renaming.id = d.slug((event.target as HTMLInputElement).value);
+            if (renaming)
+              this.renaming = {
+                ...renaming,
+                id: (event.target as HTMLInputElement).value,
+              };
           }}
           @keydown=${(event: KeyboardEvent) => {
             if (event.key === "Enter") void this.rename();
           }}
-        />
-        <button class="primary" ?disabled=${this.busy} @click=${() => this.rename()}>Rename</button>
-        <button @click=${() => (this.renaming = undefined)}>Cancel</button>
-      </div>
-    </div>`;
+        ></ha-input>
+        <p>
+          The old name keeps working for as long as anything uses it, and is then free again.
+          ${uses.length ? nothing : "Nothing uses this tangram."}
+        </p>
+        ${
+          open.length && renaming
+            ? html`<label class="check">
+                  <ha-checkbox
+                    .checked=${renaming.update}
+                    @change=${(event: Event) => {
+                      const update = (event.target as HTMLInputElement).checked;
+                      this.renaming = { ...renaming, update };
+                    }}
+                  ></ha-checkbox>
+                  <span>Change these tangrams to the new name too.</span>
+                </label>
+                ${list(open)}`
+            : nothing
+        }
+        ${
+          dashboards.length
+            ? html`<p>
+                  These dashboards keep using the old name. Change them to the new one when you
+                  like:
+                </p>
+                ${list(dashboards)}`
+            : nothing
+        }
+        ${
+          fixed.length
+            ? html`<p>These are kept in YAML that the Studio does not change:</p>
+                ${list(fixed)}`
+            : nothing
+        }`,
+      {
+        label: "Rename",
+        disabled: this.busy || [undefined, "", this.tangram].includes(d.slug(renaming?.id ?? "")),
+        run: () => void this.rename(),
+      },
+      () => (this.renaming = undefined),
+    );
   }
 
   private async rename(): Promise<void> {
     const { renaming, tangram: old } = this;
     if (!renaming || this.busy || this.dirty) return;
-    const { id, update } = renaming;
+    const { update } = renaming;
+    const id = d.slug(renaming.id);
     if (!id || id === old) return;
     this.busy = true;
     try {
@@ -1009,6 +1086,21 @@ ${lines.map((line) =>
     }
   }
 
+  /** A button that stays pressed, with an icon and a label that a narrow preview leaves out. */
+  private pressable(label: string, icon: string, pressed: boolean, run: () => void, title: string) {
+    return html`<ha-button
+      size="s"
+      appearance=${pressed ? "filled" : "plain"}
+      variant=${pressed ? "brand" : "neutral"}
+      aria-pressed=${pressed ? "true" : "false"}
+      aria-label=${label}
+      title=${title}
+      @click=${run}
+    >
+      <ha-icon slot="start" icon=${icon}></ha-icon><span class="label">${label}</span>
+    </ha-button>`;
+  }
+
   private stage() {
     const { tangrams, instance } = this.shown;
     const parsed = definitionSchema.safeParse(this.draft);
@@ -1033,33 +1125,26 @@ ${lines.map((line) =>
     return html`<div class="bar" style="margin-bottom: 8px">
         ${WIDTHS.map(
           ({ label: name, width, title }) =>
-            html`<button
-              aria-pressed=${this.width === width}
-              title=${title}
-              @click=${() => (this.width = width)}
-            >
-              ${name}
-            </button>`,
+            html`<span title=${title}>
+              ${toggle(name, this.width === width, () => (this.width = width))}
+            </span>`,
         )}
-        <button
-          aria-pressed=${this.onlyHere}
-          aria-label="Only at this width"
-          title="Options changed in the inspector apply only at the width shown"
-          @click=${() => (this.onlyHere = !this.onlyHere)}
-        >
-          <ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon
-          ><span class="label">Only at this width</span>
-        </button>
+        ${this.pressable(
+          "Only at this width",
+          "mdi:arrow-expand-horizontal",
+          this.onlyHere,
+          () => (this.onlyHere = !this.onlyHere),
+          "Options changed in the inspector apply only at the width shown",
+        )}
         ${
           this.editable
-            ? html`<button
-                aria-pressed=${this.arranging}
-                aria-label="Arrange"
-                title="Press a part in the preview to select it, drag it to move it, drag a card's edge to set its width"
-                @click=${() => (this.arranging = !this.arranging)}
-              >
-                <ha-icon icon="mdi:cursor-move"></ha-icon><span class="label">Arrange</span>
-              </button>`
+            ? this.pressable(
+                "Arrange",
+                "mdi:cursor-move",
+                this.arranging,
+                () => (this.arranging = !this.arranging),
+                "Press a part in the preview to select it, drag it to move it, drag a card's edge to set its width",
+              )
             : nothing
         }
         ${this.lookTools()} ${liveSwitch(this.studio.live)}
@@ -1081,9 +1166,9 @@ ${lines.map((line) =>
         }
         ${
           Object.keys(this.copies).length && !this.studio.live && this.variant === undefined
-            ? html`<button class="link-like" @click=${() => (this.copies = {})}>
+            ? html`<ha-button size="s" appearance="plain" @click=${() => (this.copies = {})}>
                 Back to the real states
-              </button>`
+              </ha-button>`
             : nothing
         }
       </p>
@@ -1103,18 +1188,19 @@ ${lines.map((line) =>
       ${
         parsed.success
           ? nothing
-          : html`<div class="note error" role="alert">
-              <ul>
+          : note(
+              "error",
+              html`<ul>
                 ${issues(parsed.error).map((error) => html`<li>${error}</li>`)}
-              </ul>
-            </div>`
+              </ul>`,
+            )
       }
       ${
         all.length
           ? html`<div class="samples">
               <h3>Try it with</h3>
               <ha-form
-                .hass=${this.hass}
+                .hass=${this.formHass}
                 .data=${templateTexts(fields, data)}
                 .schema=${withTemplates(fields, data)}
                 .computeLabel=${label}
@@ -1151,7 +1237,8 @@ ${lines.map((line) =>
         <p class="dim">
           Show any entity as unavailable, unknown, missing, with a long name, or in a state you make
           up. Only this preview sees them. Templates, and conditions in Home Assistant's own format,
-          are worked out by Home Assistant, from the real states.
+          are worked out by Home Assistant, from the real states. A long name shows where the card
+          uses the entity's own name, not where a parameter gives it one.
         </p>
         <tgs-states-panel
           .hass=${this.hass}
@@ -1207,15 +1294,16 @@ ${lines.map((line) =>
         ({ name, instance, mocks }) =>
           html`<figure>
             <figcaption>
-              <button
-                class="link-like"
+              <ha-button
+                size="s"
+                appearance="plain"
                 @click=${() => {
                   this.sideBySide = false;
                   this.showVariant(name);
                 }}
               >
                 ${name}
-              </button>
+              </ha-button>
               <span class="dim">${String(this.variants[name]?.description ?? "")}</span>
             </figcaption>
             <div
@@ -1245,37 +1333,29 @@ ${lines.map((line) =>
       .filter((name) => name !== viewTheme)
       .sort((a, b) => a.localeCompare(b));
     const { dark, modes } = this.shownLook();
-    return html`<span class="grow"></span>
-      <select
-        aria-label="Theme"
-        .value=${live(this.look.theme ?? "")}
-        @change=${(event: Event) => {
-          const value = (event.target as HTMLSelectElement).value;
-          this.look = { ...this.look, theme: value === "" ? undefined : value };
-        }}
-      >
-        <option value="">
-          ${viewTheme ? `Its views' theme: ${viewTheme}` : "This page's theme"}
-        </option>
-        <option value="_page" ?hidden=${!viewTheme}>This page's theme</option>
-        <option value="default">Home Assistant</option>
-        ${names.map((name) => html`<option value=${name}>${name}</option>`)}
-      </select>
+    return html`<span class="grow"></span> ${pickMenu(
+        "Theme",
+        this.look.theme ?? "",
+        [
+          { value: "", label: viewTheme ? `Its views' theme: ${viewTheme}` : "This page's theme" },
+          ...(viewTheme ? [{ value: "_page", label: "This page's theme" }] : []),
+          { value: "default", label: "Home Assistant" },
+          ...names.map((name) => ({ value: name, label: name })),
+        ],
+        (value) => (this.look = { ...this.look, theme: value === "" ? undefined : value }),
+      )}
       ${this.tangramThemes()}
       ${(["light", "dark"] as const).map(
         (mode) =>
-          html`<button
-            aria-pressed=${dark === (mode === "dark")}
-            aria-label=${mode === "dark" ? "Dark" : "Light"}
-            ?disabled=${!modes.includes(mode)}
-            title=${modes.includes(mode) ? "" : "This theme has no " + mode + " mode"}
-            @click=${() => (this.look = { ...this.look, dark: mode === "dark" })}
-          >
-            <ha-icon
-              icon=${mode === "dark" ? "mdi:weather-night" : "mdi:white-balance-sunny"}
-            ></ha-icon
-            ><span class="label">${mode === "dark" ? "Dark" : "Light"}</span>
-          </button>`,
+          html`<span title=${modes.includes(mode) ? "" : "This theme has no " + mode + " mode"}
+            >${toggle(
+              mode === "dark" ? "Dark" : "Light",
+              dark === (mode === "dark"),
+              () => (this.look = { ...this.look, dark: mode === "dark" }),
+              mode === "dark" ? "mdi:weather-night" : "mdi:white-balance-sunny",
+              !modes.includes(mode),
+            )}</span
+          >`,
       )}`;
   }
 
@@ -1287,20 +1367,18 @@ ${lines.map((line) =>
       const name = (themes[id]?.definition as { name?: unknown } | undefined)?.name;
       return typeof name === "string" && name ? name : id;
     };
-    return html`<select
-      aria-label="Tangram theme"
-      .value=${live(this.look.tangram ?? "_global")}
-      @change=${(event: Event) => {
-        const value = (event.target as HTMLSelectElement).value;
-        this.look = { ...this.look, tangram: value === "_global" ? undefined : value };
-      }}
-    >
-      <option value="_global">${global ? `Global: ${label(global)}` : "No tangram theme"}</option>
-      ${global ? html`<option value="">No tangram theme</option>` : nothing}
-      ${Object.keys(themes)
-        .sort()
-        .map((id) => html`<option value=${id}>${label(id)}</option>`)}
-    </select>`;
+    return pickMenu(
+      "Tangram theme",
+      this.look.tangram ?? "_global",
+      [
+        { value: "_global", label: global ? `Global: ${label(global)}` : "No tangram theme" },
+        ...(global ? [{ value: "", label: "No tangram theme" }] : []),
+        ...Object.keys(themes)
+          .sort()
+          .map((id) => ({ value: id, label: label(id) })),
+      ],
+      (value) => (this.look = { ...this.look, tangram: value === "_global" ? undefined : value }),
+    );
   }
 
   /**
@@ -1330,6 +1408,18 @@ ${lines.map((line) =>
     const vars = lookVariables({ theme, dark }, themes, baseVariables(), pageVariables());
     // A chosen tangram theme over the global one; "" takes every variable back to its default.
     const chosen = this.look.tangram;
+    if (chosen === undefined && Object.keys(vars).length) {
+      // The global tangram theme is declared on the page's root, where a value such as
+      // `var(--secondary-background-color)` is worked out in the page's mode; declared again
+      // here, it follows the theme and mode shown.
+      const global =
+        this.snapshot.theme && globalThemeShown()
+          ? readTheme(this.snapshot, this.snapshot.theme)
+          : {};
+      if (global.theme) Object.assign(vars, themeVariables(global.theme, dark));
+      vars["--tgs-light-icon-factor"] = dark ? "1" : "initial";
+      vars["--tgs-light-fill-factor"] = dark ? "0.84" : "initial";
+    }
     if (chosen !== undefined) {
       const { theme: own } = chosen ? readTheme(this.snapshot, chosen) : {};
       const set = own ? themeVariables(own, dark) : {};
@@ -1410,99 +1500,91 @@ ${lines.map((line) =>
     const naming = this.namingVariant;
     return html`<div class="bar variants" role="group" aria-label="Variants">
       <span class="wide-only bar">
-        <button
-          aria-pressed=${this.variant === undefined}
-          @click=${() => this.showVariant(undefined)}
-        >
-          As it is
-        </button>
+        ${toggle("As it is", this.variant === undefined, () => this.showVariant(undefined))}
         ${names.map(
           (name) =>
-            html`<button
-              aria-pressed=${this.variant === name}
-              title=${String(this.variants[name]?.description ?? "")}
-              @click=${() => this.showVariant(name)}
-            >
-              ${name}
-            </button>`,
+            html`<span title=${String(this.variants[name]?.description ?? "")}
+              >${toggle(name, this.variant === name, () => this.showVariant(name))}</span
+            >`,
         )}
       </span>
       ${
         names.length
-          ? html`<select
-              class="narrow-only"
-              aria-label="Variant"
-              .value=${live(this.variant ?? "")}
-              @change=${(event: Event) => {
-                const value = (event.target as HTMLSelectElement).value;
-                this.showVariant(value === "" ? undefined : value);
-              }}
-            >
-              <option value="">As it is</option>
-              ${names.map((name) => html`<option value=${name}>${name}</option>`)}
-            </select>`
+          ? html`<span class="narrow-only">
+              ${pickMenu(
+                "Variant",
+                this.variant ?? "",
+                [
+                  { value: "", label: "As it is" },
+                  ...names.map((name) => ({ value: name, label: name })),
+                ],
+                (value) => this.showVariant(value === "" ? undefined : value),
+              )}
+            </span>`
           : nothing
       }
       ${
         names.length
-          ? html`<button
-              aria-pressed=${this.sideBySide}
-              aria-label="All at once"
-              title="Show every variant at once"
-              @click=${() => (this.sideBySide = !this.sideBySide)}
-            >
-              <ha-icon icon="mdi:view-grid-outline"></ha-icon><span class="label">All at once</span>
-            </button>`
+          ? this.pressable(
+              "All at once",
+              "mdi:view-grid-outline",
+              this.sideBySide,
+              () => (this.sideBySide = !this.sideBySide),
+              "Show every variant at once",
+            )
           : nothing
       }
       <span class="grow"></span>
       ${
         !this.editable || this.sideBySide
           ? nothing
-          : naming !== undefined
-            ? html`<form
-                class="bar"
-                @submit=${(event: Event) => {
-                  event.preventDefault();
-                  if (naming.trim()) this.keepVariant(naming.trim());
-                }}
+          : html`${
+                changed
+                  ? html`<ha-button
+                      size="s"
+                      appearance="plain"
+                      @click=${() => this.keepVariant(this.variant!)}
+                    >
+                      Update ${this.variant}
+                    </ha-button>`
+                  : nothing
+              }
+              <ha-button
+                size="s"
+                appearance="plain"
+                ?disabled=${!anything}
+                title=${anything ? "" : "Set parameters or entity states first"}
+                @click=${() => (this.namingVariant = "")}
               >
-                <input
-                  aria-label="Name of the variant"
-                  placeholder="Name"
-                  .value=${live(naming)}
-                  @input=${(event: Event) =>
-                    (this.namingVariant = (event.target as HTMLInputElement).value)}
-                />
-                <button class="primary" ?disabled=${!naming.trim()}>
-                  ${Object.hasOwn(this.variants, naming.trim()) ? "Replace" : "Keep"}
-                </button>
-                <button type="button" @click=${() => (this.namingVariant = undefined)}>
-                  Cancel
-                </button>
-              </form>`
-            : html`${
-                  changed
-                    ? html`<button @click=${() => this.keepVariant(this.variant!)}>
-                        Update ${this.variant}
-                      </button>`
-                    : nothing
-                }
-                <button
-                  ?disabled=${!anything}
-                  title=${anything ? "" : "Set parameters or entity states first"}
-                  @click=${() => (this.namingVariant = "")}
-                >
-                  Keep as a variant
-                </button>
-                ${
-                  this.variant !== undefined
-                    ? iconButton("mdi:delete-outline", `Remove the variant ${this.variant}`, () =>
-                        this.dropVariant(this.variant!),
-                      )
-                    : nothing
-                }`
+                Keep as a variant
+              </ha-button>
+              ${
+                this.variant !== undefined
+                  ? iconButton("mdi:delete-outline", `Remove the variant ${this.variant}`, () =>
+                      this.dropVariant(this.variant!),
+                    )
+                  : nothing
+              }`
       }
+      ${this.dialog(
+        naming !== undefined,
+        "Keep as a variant",
+        html`<ha-input
+          label="Name"
+          .value=${live(naming ?? "")}
+          @input=${(event: Event) => (this.namingVariant = (event.target as HTMLInputElement).value)}
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === "Enter" && naming?.trim()) this.keepVariant(naming.trim());
+          }}
+        ></ha-input>`,
+        {
+          label: naming && Object.hasOwn(this.variants, naming.trim()) ? "Replace" : "Keep",
+          disabled: !naming?.trim(),
+          run: () => naming?.trim() && this.keepVariant(naming.trim()),
+        },
+        () => (this.namingVariant = undefined),
+        "small",
+      )}
     </div>`;
   }
 
@@ -1524,6 +1606,20 @@ ${lines.map((line) =>
 
   private shownMemo?: { on: unknown[]; mocks: Mocks };
   /** What the preview shows: the made-up states, over a demo's copies. */
+  private formMemo?: { on: unknown[]; hass: Hass };
+  /** Home Assistant with the made-up states, so a picker knows an entity only a variant has. */
+  private get formHass(): Hass {
+    const on = [this.hass, this.mocks];
+    if (!this.formMemo?.on.every((value, i) => value === on[i]))
+      this.formMemo = {
+        on,
+        hass: Object.keys(this.mocks).length
+          ? { ...this.hass, states: mockedStates(this.hass.states, this.mocks) }
+          : this.hass,
+      };
+    return this.formMemo.hass;
+  }
+
   private get shownMocks(): Mocks {
     const copies = this.studio.live || this.variant !== undefined ? {} : this.copies;
     const on = [copies, this.mocks];
@@ -1553,7 +1649,9 @@ ${lines.map((line) =>
       ${this.branch(tree)}
       <h2 class="small bar">
         Parameters
-        <button class="add" @click=${() => this.addParam()}>Add</button>
+        <ha-button size="s" appearance="plain" @click=${() => this.addParam()}>
+          <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
+        </ha-button>
       </h2>
       ${
         Object.keys(this.params).length
@@ -1613,7 +1711,9 @@ ${lines.map((line) =>
     ${item.groups.map(
       (group) =>
         html`<div class="children">
-          <div class="group">${labelFor(group.label)}${this.adder(group)}</div>
+          <div class="group">
+            <span class="grow">${labelFor(group.label)}</span>${this.adder(group)}
+          </div>
           <div .dragList=${{ path: group.key, kind: group.accepts }}>
             ${group.items.map(
               (child) =>
@@ -1656,27 +1756,22 @@ ${lines.map((line) =>
       .filter((id) => id !== this.tangram)
       .filter((id) => d.fits(id, group.accepts, level, this.snapshot.tangrams))
       .sort();
-    return html`<select
-      aria-label="Add to ${labelFor(group.label)}"
-      .value=${""}
-      @change=${(event: Event) => {
-        const select = event.target as HTMLSelectElement;
-        const [what, value = ""] = select.value.split(":");
-        select.value = "";
+    return addMenu(
+      `Add to ${labelFor(group.label)}`,
+      [
+        ...kinds.map((kind) => ({
+          value: `new:${kind}`,
+          label: labelFor(kind),
+          icon: ICONS[kind],
+        })),
+        ...ids.map((id) => ({ value: `tangram:${id}`, label: id, icon: ICONS.tangram })),
+        { value: "slot:", label: "Slot, filled in by each use", icon: ICONS.slot },
+      ],
+      (picked) => {
+        const [what, value = ""] = picked.split(":");
         if (what) this.add(group, what, value);
-      }}
-    >
-      <option value="">Add…</option>
-      ${kinds.map((kind) => html`<option value="new:${kind}">${labelFor(kind)}</option>`)}
-      ${
-        ids.length
-          ? html`<optgroup label="Tangrams">
-              ${ids.map((id) => html`<option value="tangram:${id}">${id}</option>`)}
-            </optgroup>`
-          : nothing
-      }
-      <option value="slot:">Slot, filled in by each use</option>
-    </select>`;
+      },
+    );
   }
 
   private add(group: Group, what: string, value: string): void {

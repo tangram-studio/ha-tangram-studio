@@ -47,3 +47,14 @@ export async function login() {
     expires: Date.now() + tokens.expires_in * 1000,
   };
 }
+
+/**
+ * For a context's init script: the instance's global tangram theme does not apply, so pictures
+ * show the defaults whatever theme the instance was last given.
+ */
+export function withoutGlobalTheme() {
+  new MutationObserver(() => {
+    const sheet = document.getElementById("tangram-studio-theme");
+    if (sheet && sheet.media !== "not all") sheet.media = "not all";
+  }).observe(document, { childList: true, subtree: true });
+}

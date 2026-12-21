@@ -64,7 +64,9 @@ class TangramStudioApp extends LitElement {
         color: var(--app-header-text-color, #fff);
         border-bottom: var(--app-header-border-bottom, none);
       }
-      header button.icon {
+      header ha-icon-button {
+        --ha-icon-button-size: 48px;
+        --mdc-icon-size: 24px;
         color: inherit;
       }
       h1 {
@@ -167,13 +169,12 @@ class TangramStudioApp extends LitElement {
     return html`<header>
         ${
           page
-            ? html`<button
-                class="icon"
-                aria-label="Back to all tangrams"
+            ? html`<ha-icon-button
+                .label=${"Back to all tangrams"}
                 @click=${() => navigate("/tangram-studio")}
               >
                 <ha-icon icon="mdi:arrow-left"></ha-icon>
-              </button>`
+              </ha-icon-button>`
             : html`<ha-menu-button .hass=${hass} .narrow=${this.narrow ?? false}></ha-menu-button>`
         }
         <h1 tabindex="-1">${title}</h1>

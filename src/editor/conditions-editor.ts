@@ -32,7 +32,7 @@ import {
   type ConditionKind,
   type Target,
 } from "./conditions-model";
-import { iconButton } from "../studio/ui";
+import { addMenu, choose, iconButton, note } from "../studio/ui";
 import { FormElement } from "./form-element";
 import { LINE_SELECTOR, type Field } from "./forms";
 import { loadHaConditions, notForHa, toHa } from "./ha-conditions";
@@ -101,7 +101,13 @@ class ConditionsEditor extends FormElement {
           <span class="grow dim">
             ${why ? `Home Assistant's editor is not used here: ${why}.` : nothing}
           </span>
-          ${why ? nothing : html`<button @click=${() => (this.ours = false)}>Home Assistant's editor</button>`}
+          ${
+            why
+              ? nothing
+              : html`<ha-button size="s" appearance="plain" @click=${() => (this.ours = false)}
+                  >Home Assistant's editor</ha-button
+                >`
+          }
         </div>`;
     }
     return html`<ha-card-conditions-editor
@@ -116,7 +122,9 @@ class ConditionsEditor extends FormElement {
         <span class="grow dim">
           ${this.links ? "For a parameter, or the part's own entity:" : "For the part's own entity:"}
         </span>
-        <button @click=${() => (this.ours = true)}>This library's editor</button>
+        <ha-button size="s" appearance="plain" @click=${() => (this.ours = true)}
+          >This library's editor</ha-button
+        >
       </div>`;
   }
 
@@ -129,20 +137,15 @@ class ConditionsEditor extends FormElement {
   /** This library's own editor. */
   private own(items: unknown[]) {
     return html`${items.map((item, index) => this.item(items, item, index))}
-      <select
-        class="wide"
-        aria-label="Add a condition"
-        @change=${(event: Event) => {
-          const select = event.target as HTMLSelectElement;
-          const kind = select.value as ConditionKind;
-          select.value = "";
-          this.open = items.length;
-          this.emit([...items, newCondition(kind, this.stateNow())]);
-        }}
-      >
-        <option value="" selected>Add a condition</option>
-        ${CONDITION_KINDS.map((kind) => html`<option value=${kind}>${KIND_LABELS[kind]}</option>`)}
-      </select>`;
+    ${addMenu(
+      "Add a condition",
+      CONDITION_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] })),
+      (kind) => {
+        this.open = items.length;
+        this.emit([...items, newCondition(kind as ConditionKind, this.stateNow())]);
+      },
+      "Add a condition",
+    )}`;
   }
 
   private at(index: number, name: string): Path {
@@ -211,24 +214,21 @@ class ConditionsEditor extends FormElement {
     return html`<div class="bar">
         ${
           editable(item)
-            ? html`<select
-                class="grow"
-                aria-label="Kind"
-                @change=${(event: Event) =>
-                  set(asKind(item, (event.target as HTMLSelectElement).value as ConditionKind))}
-              >
-                ${CONDITION_KINDS.map(
-                  (kind) =>
-                    html`<option value=${kind} ?selected=${kind === item.condition}>
-                      ${KIND_LABELS[kind]}
-                    </option>`,
+            ? html`<span class="grow">
+                ${choose(
+                  "Kind",
+                  String(item.condition),
+                  CONDITION_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] })),
+                  (kind) => set(asKind(item, kind as ConditionKind)),
                 )}
-              </select>`
+              </span>`
             : html`<span class="grow"></span>`
         }
         ${
           editable(item)
-            ? html`<button
+            ? html`<ha-button
+                size="s"
+                appearance="plain"
                 @click=${() => {
                   if (this.raw.has(index)) this.raw.delete(index);
                   else this.raw.add(index);
@@ -236,12 +236,12 @@ class ConditionsEditor extends FormElement {
                 }}
               >
                 ${raw ? "Form" : "YAML"}
-              </button>`
+              </ha-button>`
             : nothing
         }
       </div>
       ${raw ? this.yaml(item, set) : this.fields(item as Node, index, set)}
-      ${problem ? html`<div class="note error" role="alert">${problem}</div>` : nothing}`;
+      ${problem ? note("error", problem) : nothing}`;
   }
 
   private fields(item: Node, index: number, set: (next: Node) => void) {
@@ -405,15 +405,16 @@ class WhenEditor extends FormElement {
         <span class="grow dim">Later ones win</span>${items.length ? this.yamlSwitch() : nothing}
       </div>
       ${items.map((item, index) => this.item(items, item, index, targets))}
-      <button
-        class="wide"
+      <ha-button
+        size="s"
+        appearance="plain"
         @click=${() => {
           this.open = items.length;
           this.emit([...items, { if: [], set: {} }]);
         }}
       >
-        <ha-icon icon="mdi:plus"></ha-icon>Change options while…
-      </button>`;
+        <ha-icon slot="start" icon="mdi:plus"></ha-icon>Change options while…
+      </ha-button>`;
   }
 
   private item(items: unknown[], item: unknown, index: number, targets: Target[]) {
@@ -504,27 +505,25 @@ class WhenEditor extends FormElement {
             )
           : nothing
       }
-      <select
-        class="wide"
-        aria-label="Add an option"
-        @change=${(event: Event) => {
-          const select = event.target as HTMLSelectElement;
-          const target = targets.find((t) => t.key === select.value);
+      ${addMenu(
+        "Add an option",
+        [
+          ...targets
+            .filter((target) => !shown.includes(target))
+            .map((target) => ({ value: target.key, label: target.title })),
+          { value: "*", label: "Other options (YAML)" },
+        ],
+        (picked) => {
+          const target = targets.find((t) => t.key === picked);
           this.pending.add(target ? key(target) : other);
-          select.value = "";
           const start = target && startOf(this.node, target);
           if (target && start !== undefined) {
             put({ ...item, set: setTarget(set, target, start) });
           }
           this.requestUpdate();
-        }}
-      >
-        <option value="" selected>Add an option</option>
-        ${targets
-          .filter((target) => !shown.includes(target))
-          .map((target) => html`<option value=${target.key}>${target.title}</option>`)}
-        <option value="*">Other options (YAML)</option>
-      </select>`;
+        },
+        "Add an option",
+      )}`;
   }
 
   private target(

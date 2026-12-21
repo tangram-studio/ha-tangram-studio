@@ -19,6 +19,7 @@ import "./conditions-editor";
 import "./features-editor";
 import { transfer, type DropDetail } from "./drag";
 import { FormElement } from "./form-element";
+import { addMenu, tabs as tabBar } from "../studio/ui";
 import { asYaml, type Field } from "./forms";
 import "./menu-editor";
 import "./rows-from-editor";
@@ -152,23 +153,20 @@ export class PartEditor extends FormElement {
     );
     const tab = tabs.includes(this.tab) ? this.tab : tabs[0]!;
     const shown = groups.filter((group) => group.tab === tab);
-    return html`<div role="tablist" aria-label="Options">
-        ${tabs.map(
-          (one) =>
-            html`<button role="tab" aria-selected=${one === tab} @click=${() => (this.tab = one)}>
-              ${TAB_LABELS[one]}
-            </button>`,
-        )}
-      </div>
-      ${shown.map((group, index) =>
-        index === 0
-          ? this.group(type, group)
-          : html`<details>
-              <summary>${group.title}</summary>
-              ${this.group(type, group)}
-            </details>`,
-      )}
-      ${tab === "general" ? children.map((list) => this.partsOf(list)) : nothing}`;
+    return html`${tabBar(
+      tabs.map((one) => ({ value: one, label: TAB_LABELS[one] })),
+      tab,
+      (one) => (this.tab = one),
+    )}
+    ${shown.map((group, index) =>
+      index === 0
+        ? this.group(type, group)
+        : html`<details>
+            <summary>${group.title}</summary>
+            ${this.group(type, group)}
+          </details>`,
+    )}
+    ${tab === "general" ? children.map((list) => this.partsOf(list)) : nothing}`;
   }
 
   private group(type: string, group: OptionGroup) {
@@ -346,20 +344,18 @@ export class PartsEditor extends FormElement {
       <div class="add">
         ${
           offered.length > 1
-            ? html`<select
-                aria-label="Add"
-                @change=${(event: Event) => {
-                  const select = event.target as HTMLSelectElement;
-                  if (select.value) this.add(items, select.value);
-                  select.value = "";
-                }}
+            ? addMenu(
+                "Add",
+                offered.map((type) => ({ value: type, label: nounOf(type) })),
+                (type) => this.add(items, type),
+              )
+            : html`<ha-button
+                size="s"
+                appearance="plain"
+                @click=${() => this.add(items, this.accepts[0]!)}
               >
-                <option value="" selected>Add…</option>
-                ${offered.map((type) => html`<option value=${type}>${nounOf(type)}</option>`)}
-              </select>`
-            : html`<button class="wide" @click=${() => this.add(items, this.accepts[0]!)}>
-                <ha-icon icon="mdi:plus"></ha-icon>Add ${nounOf(this.accepts[0] ?? "")}
-              </button>`
+                <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add ${nounOf(this.accepts[0] ?? "")}
+              </ha-button>`
         }
       </div>`;
   }

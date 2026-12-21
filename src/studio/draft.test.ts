@@ -429,3 +429,21 @@ describe("a sample entity for a parameter with no domain", () => {
     });
   });
 });
+
+test("a list that needs items gets them, each filled in", () => {
+  const definition = {
+    params: {
+      devices: {
+        type: "list",
+        min: 1,
+        of: {
+          switch: { type: "entity", domain: "switch", required: true },
+          name: { type: "string" },
+        },
+      },
+    },
+  } as const;
+  expect(
+    d.sampleInstance(definition, "std_device_group", {}, ["light.lamp", "switch.kettle"]).params,
+  ).toEqual({ devices: [{ switch: "switch.kettle" }] });
+});

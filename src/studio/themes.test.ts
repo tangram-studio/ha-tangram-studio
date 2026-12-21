@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DARK } from "./dark-palette";
-import { lookVariables, modesOf, rgbOf, themeVariables } from "./themes";
+import { lookVariables, modesOf, rgbOf, themeVariables, wellFormed } from "./themes";
 
 const base = {
   "--card-background-color": "#fff",
@@ -51,5 +51,36 @@ describe("themes", () => {
   it("lay a theme on top", () => {
     const out = lookVariables({ theme: "Square" }, themes, base, {});
     expect(out["--ha-card-border-radius"]).toBe("0px");
+  });
+});
+
+describe("wellFormed", () => {
+  it("keeps what an inline style can hold", () => {
+    expect(wellFormed("var(--ha-space-3)")).toBe(true);
+    expect(wellFormed("color-mix(in srgb, var(--a) 30%, transparent)")).toBe(true);
+    expect(wellFormed('"a ( b"')).toBe(true);
+  });
+  it("drops a value that would swallow the declarations after it", () => {
+    // As Home Assistant 2026.12's stylesheet has it.
+    expect(wellFormed("var(--ha-space-3)@layer wa-utilities{@supports (scrollbar-gutter")).toBe(
+      false,
+    );
+    expect(wellFormed("calc(1px")).toBe(false);
+    expect(wellFormed("a)")).toBe(false);
+    expect(wellFormed('"open')).toBe(false);
+  });
+});
+
+describe("the look's variables in a style attribute", () => {
+  it("hold only values that cannot swallow the declarations after them", () => {
+    const broken = "var(--ha-space-3)@layer wa-utilities{@supports (scrollbar-gutter";
+    const page = { "--wa-form-control-padding-inline": broken, "--primary-color": "#03a9f4" };
+    const out = lookVariables({ dark: true }, { darkMode: true, themes: {} } as never, {}, page);
+    expect(out).not.toHaveProperty("--wa-form-control-padding-inline");
+    for (const value of Object.values(out)) expect(wellFormed(value)).toBe(true);
+  });
+  it("from the dark palette are all well formed", () => {
+    for (const [name, value] of Object.entries(DARK))
+      expect([name, wellFormed(value)]).toEqual([name, true]);
   });
 });

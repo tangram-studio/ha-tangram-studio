@@ -26,7 +26,6 @@ class MapEditor extends FormElement {
     const rows = mapRows(map);
     const id = map.entity ?? this.entity;
     const states = id ? statesOf(this.hass?.states[id]) : [];
-    const list = `states-${this.path.join("-")}`;
     const set = (next: ValueMap) => this.emit(next);
     return html`<div class="card">
       <div class="body">
@@ -56,19 +55,27 @@ class MapEditor extends FormElement {
               }),
             ),
         )}
-        <datalist id=${list}>${states.map((s) => html`<option value=${s}></option>`)}</datalist>
         ${rows.map(
           (row, index) =>
             html`<div class="bar">
-              <input
-                aria-label="State"
-                list=${list}
-                .value=${row.key}
-                @change=${(event: Event) => {
-                  const key = (event.target as HTMLInputElement).value;
-                  set(withMapRows(map, rows.with(index, { ...row, key })));
-                }}
-              />
+              <div class="state">
+                ${this.form(
+                  {
+                    name: "state",
+                    title: "State",
+                    selector: {
+                      select: {
+                        mode: "dropdown",
+                        custom_value: true,
+                        options: [...new Set([row.key, ...states])].filter(Boolean),
+                      },
+                    },
+                  },
+                  row.key,
+                  (key) =>
+                    set(withMapRows(map, rows.with(index, { ...row, key: String(key ?? "") }))),
+                )}
+              </div>
               <div class="grow">
                 ${this.form({ ...field, title: "Then" }, row.value, (next) =>
                   set(withMapRows(map, rows.with(index, { ...row, value: next }))),
@@ -79,16 +86,17 @@ class MapEditor extends FormElement {
               )}
             </div>`,
         )}
-        <button
-          class="wide"
+        <ha-button
+          size="s"
+          appearance="plain"
           @click=${() => {
             const used = new Set(rows.map(({ key }) => key));
             const key = states.find((s) => !used.has(s)) ?? "";
             set(withMapRows(map, [...rows, { key, value: map.default }]));
           }}
         >
-          <ha-icon icon="mdi:plus"></ha-icon>Add a state
-        </button>
+          <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add a state
+        </ha-button>
         ${this.form({ ...field, title: "Any other state" }, map.default, (next) =>
           set({ ...map, default: next ?? undefined }),
         )}

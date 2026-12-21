@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COMMAND_LOOKS, commandButtons } from "../components/command-buttons";
 import { buttonSchema } from "./components";
-import { shownCommands } from "./commands";
+import { mostCommands, shownCommands } from "./commands";
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({
   entity_id,
@@ -119,5 +119,20 @@ describe("the commands option", () => {
     expect(parse("cover.c", { icons: { lock: "mdi:lock" } })).toBe(false);
     expect(parse(undefined, {})).toBe(false);
     expect(parse(undefined, { enabled: false })).toBe(true);
+  });
+});
+
+describe("mostCommands", () => {
+  const player = (state: string) => ({
+    entity_id: "media_player.tv",
+    state,
+    attributes: { supported_features: 21437 },
+    last_changed: "",
+    last_updated: "",
+  });
+  it("counts what a state could show, whatever the state now", () => {
+    const asked = ["power", "previous", "next", "volume", "play_pause"];
+    expect(shownCommands(player("off"), asked)).toHaveLength(1);
+    expect(mostCommands(player("off"), asked)).toBe(shownCommands(player("playing"), asked).length);
   });
 });

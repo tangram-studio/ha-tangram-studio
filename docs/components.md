@@ -56,7 +56,7 @@ tabs. Every option can also be written in YAML.
 | `when` | Options that change while conditions hold: `[{ if: <condition or list>, set: { option: value } }]`. Later entries win |
 | `disabled` | (most components) Shown greyed and does nothing when pressed |
 | `theme` | A [theme](theming.md#themes) for this part and everything in it: one of this library's, or else one of Home Assistant's by name. A class on the part |
-| `style` | [Theme variables](theming.md) for this part and everything in it, inline on it, so they beat its `theme`: the name without `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity's in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic` |
+| `style` | [Theme variables](theming.md) for this part and everything in it, inline, so they beat its `theme`: the name less `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity's in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic` |
 | `grid_options` | (cards) Where Home Assistant's grid puts it: `columns` (1 to 12, or `full`) and `rows` (a number or `auto`). Left out, a card takes the whole width of the section, as Home Assistant's own cards do |
 
 A tangram's instance (`custom:tangram-card`, or `type: tangram` inside another) takes
@@ -261,7 +261,7 @@ card.
 | `subtitle_animation`, `scroll_text` | `pulse` or `blink` the subtitle; slide text that does not fit back and forth |
 | `heading_level` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-heading-title-size` and `-weight` |
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
-| `tint` | Colour the whole body while the entity is on |
+| `tint`, `contrast` | Colour the body while the entity is on; `contrast` turns the text dark or light |
 | `artwork` | `true`: the entity's picture, such as a media player's artwork, blurred behind the card, as Bubble Card's `cover_background`. A new picture fades in over the old one (`--tangram-artwork-blur`, `--tangram-artwork-opacity`) |
 | `slider`, `menu`, `stepper`, `commands` | A slider, menu, stepper or command buttons, each a block of options: see [Sliders, menus, steppers and commands](#sliders-menus-steppers-and-commands) |
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
@@ -321,7 +321,7 @@ One line of a list: icon, title, subtitle and a value. Level: part.
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button, except that `state_color` is off unless set to `true` |
 | `title`, `subtitle` | [Text lines](#text-lines): the main line, and a smaller one under it |
-| `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type its value in, as on Home Assistant's entities card. It is sent on Enter or on leaving the box, once it is valid for the entity (length, pattern, minimum and maximum); what is wrong is said under the row. A `button` or `input_button` row shows a Press button, greyed out while unavailable. `false` shows the value instead |
+| `input` | An `input_text` or `text` row, or an `input_number` or `number` row in box mode, shows a box to type in, as Home Assistant's entities card. It is sent on Enter or on leaving the box once valid (length, pattern, minimum, maximum); what is wrong shows under the row. A `button` or `input_button` row shows a Press button, greyed out while unavailable. `false` shows the value instead |
 | `confirmation` | Asks before the Press button presses, as Home Assistant asks for an action's `confirmation`: `true`, or `{ text: "Restart the router?" }` |
 | `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
 | `wrap` | Wrap long text instead of cutting it |
@@ -740,12 +740,12 @@ the low. Put it in a [stack](#stack) under a button, as `std_weather` does. Leve
 |---|---|
 | `entity` | A `weather` entity (required) |
 | `forecast_type` | `daily`, `hourly` or `twice_daily`, as on Home Assistant's weather card; the first the entity has if left out |
-| `forecast_slots` | How many days or hours (5); more than fit can be scrolled sideways |
+| `forecast_slots` | How many days or hours (5), up to what the entity forecasts; scroll for more |
 | actions | `tap_action`, `hold_action`, `double_tap_action`; by default a tap and a hold open its entity's more-info and a double tap does nothing ([defaults](#actions)) |
 
 It is hidden while the entity has no such forecast. For the Studio's made-up states and a tangram's
 variants, give the forecast as a `forecast` attribute: a list of `{ datetime, condition, temperature,
-templow }`.
+templow }`. For `twice_daily`, add `is_daytime`.
 
 ## Pop-up
 

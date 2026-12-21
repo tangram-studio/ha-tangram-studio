@@ -1,4 +1,4 @@
-import { css, html, type TemplateResult } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
 
 export const ui = css`
   :host {
@@ -32,60 +32,48 @@ export const ui = css`
   .dim {
     color: var(--secondary-text-color);
   }
-  button,
-  select,
-  input {
-    font: inherit;
-    color: inherit;
-    height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--divider-color);
-    border-radius: 8px;
-    background: var(--card-background-color);
+  /* Home Assistant's own controls; ours only size them to one row height. */
+  ha-icon-button {
+    --ha-icon-button-size: 40px;
+    --mdc-icon-size: 20px;
+    color: var(--secondary-text-color);
+    flex: none;
+  }
+  ha-select,
+  ha-input {
     min-width: 0;
   }
-  button {
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+  ha-dropdown.pick ha-button {
+    width: 208px;
     white-space: nowrap;
+    --ha-button-label-overflow: hidden;
   }
-  button:hover:not(:disabled),
-  select:hover {
-    background: color-mix(in srgb, var(--primary-text-color) 7%, var(--card-background-color));
+  ha-dropdown.pick ha-button::part(label) {
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: start;
   }
-  button:disabled {
-    opacity: 0.45;
-    cursor: default;
+  ha-alert {
+    display: block;
+    overflow-wrap: anywhere;
   }
-  /* Darkened, so that white text on it reads at 4.5:1 with Home Assistant's own blue. */
-  button.primary {
-    background: color-mix(in srgb, #000 25%, var(--primary-color));
-    border-color: color-mix(in srgb, #000 25%, var(--primary-color));
-    color: var(--text-primary-color, #fff);
-  }
-  button.primary:hover:not(:disabled) {
-    background: color-mix(in srgb, #000 35%, var(--primary-color));
-  }
-  button.danger {
-    color: var(--error-color);
-  }
-  button.icon {
-    width: 32px;
-    height: 32px;
+  /* A native button is never a control here, but a tile, a row or an item to choose; each draws
+     its own look on this. Controls are Home Assistant's. */
+  button {
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
     padding: 0;
-    border-color: transparent;
+    border: none;
     background: none;
   }
-  button.icon ha-icon {
-    --mdc-icon-size: 18px;
-  }
-  /* The colour is in the border and fill; the text keeps the text colour, to stay legible. */
-  button[aria-pressed="true"] {
-    border-color: var(--primary-color);
-    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  button:disabled {
+    cursor: default;
+    opacity: 0.45;
   }
   :focus-visible {
     outline: 2px solid var(--primary-color);
@@ -98,22 +86,6 @@ export const ui = css`
     background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
     color: var(--secondary-text-color);
     white-space: nowrap;
-  }
-  .note {
-    padding: 12px 16px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--info-color, #039be5) 12%, transparent);
-    overflow-wrap: anywhere;
-  }
-  .note.warning {
-    background: color-mix(in srgb, var(--warning-color) 16%, transparent);
-  }
-  .note.error {
-    background: color-mix(in srgb, var(--error-color) 14%, transparent);
-  }
-  .note ul {
-    margin: 4px 0;
-    padding-left: 24px;
   }
   .bar {
     display: flex;
@@ -156,50 +128,25 @@ export const linkStyles = css`
     background: color-mix(in srgb, var(--primary-color) 10%, transparent);
     overflow-wrap: anywhere;
   }
-  .link {
-    position: relative;
-    flex: none;
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    display: grid;
-    place-items: center;
-    color: var(--secondary-text-color);
-  }
-  .link.on {
-    color: var(--primary-color);
-  }
-  .link:hover,
-  .link:focus-within {
-    background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
-  }
-  .link:focus-within {
-    outline: 2px solid var(--primary-color);
-  }
-  .link ha-icon {
+  ha-icon-button.link {
+    --ha-icon-button-size: 40px;
     --mdc-icon-size: 18px;
-    pointer-events: none;
   }
-  .link select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
+  ha-icon-button.link.on {
+    color: var(--primary-color);
   }
 `;
 
+/** An icon button, as Home Assistant's own; `run` gets the press, which goes no further. */
 export const iconButton = (
   icon: string,
   label: string,
   run: () => void,
   disabled = false,
 ): TemplateResult =>
-  html`<button
-    class="icon"
+  html`<ha-icon-button
+    .label=${label}
     title=${label}
-    aria-label=${label}
     ?disabled=${disabled}
     @click=${(event: Event) => {
       event.stopPropagation();
@@ -207,4 +154,163 @@ export const iconButton = (
     }}
   >
     <ha-icon icon=${icon}></ha-icon>
-  </button>`;
+  </ha-icon-button>`;
+
+/**
+ * One of a set of choices that shows which is on, as a button that is filled when pressed. Every
+ * state has the same size and weight, so pressing one moves nothing.
+ */
+export const toggle = (
+  label: string,
+  pressed: boolean,
+  run: () => void,
+  icon?: string,
+  disabled = false,
+): TemplateResult =>
+  html`<ha-button
+    class="toggle"
+    size="s"
+    appearance=${pressed ? "filled" : "plain"}
+    variant=${pressed ? "brand" : "neutral"}
+    aria-pressed=${pressed ? "true" : "false"}
+    title=${icon ? label : nothing}
+    aria-label=${icon ? label : nothing}
+    ?disabled=${disabled}
+    @click=${run}
+    >${icon ? html`<ha-icon icon=${icon}></ha-icon>` : label}</ha-button
+  >`;
+
+export interface Choice {
+  value: string;
+  label: string;
+}
+
+/** Home Assistant's select: it does not change its own value, so `pick` must. */
+export const choose = (
+  label: string,
+  value: string,
+  options: readonly Choice[],
+  pick: (value: string) => void,
+  disabled = false,
+): TemplateResult =>
+  html`<ha-select
+    .label=${label}
+    .value=${value}
+    .options=${options}
+    ?disabled=${disabled}
+    @selected=${(event: CustomEvent<{ value: string }>) => {
+      event.stopPropagation();
+      if (event.detail.value !== value) pick(event.detail.value);
+    }}
+  ></ha-select>`;
+
+/** Tabs, as Home Assistant's own; only the bar: what shows under it is the caller's. */
+export const tabs = <T extends string>(
+  items: readonly { value: T; label: string }[],
+  current: T,
+  pick: (value: T) => void,
+): TemplateResult =>
+  html`<ha-tab-group
+    @wa-tab-show=${(event: CustomEvent<{ name: string }>) => {
+      event.stopPropagation();
+      if (event.detail.name !== current) pick(event.detail.name as T);
+    }}
+  >
+    ${items.map(
+      ({ value, label }) =>
+        html`<ha-tab-group-tab slot="nav" .panel=${value} .active=${value === current}
+          >${label}</ha-tab-group-tab
+        >`,
+    )}
+  </ha-tab-group>`;
+
+export interface MenuItem {
+  value: string;
+  label: string;
+  icon?: string;
+}
+
+/** A menu of things to add, as Home Assistant's own, opened from a button that says `text`. */
+export const addMenu = (
+  label: string,
+  items: readonly MenuItem[],
+  pick: (value: string) => void,
+  text = "Add",
+): TemplateResult =>
+  html`<ha-dropdown
+    placement="bottom-end"
+    @wa-select=${(event: CustomEvent<{ item?: { value?: string } }>) => {
+      event.stopPropagation();
+      const value = event.detail.item?.value;
+      if (value) pick(value);
+    }}
+  >
+    <ha-button
+      slot="trigger"
+      size="s"
+      appearance="plain"
+      aria-label=${label}
+      title=${text === label ? nothing : label}
+    >
+      <ha-icon slot="start" icon="mdi:plus"></ha-icon>${text}
+    </ha-button>
+    ${items.map(
+      ({ value, label: text, icon }) =>
+        html`<ha-dropdown-item value=${value}>
+          ${icon ? html`<ha-icon slot="icon" icon=${icon}></ha-icon>` : nothing}${text}
+        </ha-dropdown-item>`,
+    )}
+  </ha-dropdown>`;
+
+/**
+ * A choice in a toolbar: a small button that says what is chosen and opens a menu, as Home
+ * Assistant's own. Its width is fixed, so choosing another moves nothing beside it.
+ */
+export const pickMenu = (
+  label: string,
+  value: string,
+  options: readonly Choice[],
+  pick: (value: string) => void,
+): TemplateResult => {
+  const current = options.find((option) => option.value === value)?.label ?? label;
+  return html`<ha-dropdown
+    class="pick"
+    placement="bottom-start"
+    @wa-select=${(event: CustomEvent<{ item?: { value?: string } }>) => {
+      event.stopPropagation();
+      const next = event.detail.item?.value;
+      if (next !== undefined && next !== value) pick(next);
+    }}
+  >
+    <ha-button
+      slot="trigger"
+      size="s"
+      appearance="plain"
+      variant="neutral"
+      .withCaret=${true}
+      title=${`${label}: ${current}`}
+      aria-label=${`${label}: ${current}`}
+      >${current}</ha-button
+    >
+    ${options.map(
+      (option) =>
+        html`<ha-dropdown-item .value=${option.value}>
+          <ha-icon slot="icon" icon=${option.value === value ? "mdi:check" : "mdi:blank"}></ha-icon
+          >${option.label}
+        </ha-dropdown-item>`,
+    )}
+  </ha-dropdown>`;
+};
+
+/** A note, as Home Assistant's own: info, warning or error. */
+export const note = (
+  kind: "info" | "warning" | "error" | "success",
+  content: unknown,
+  title?: string,
+): TemplateResult =>
+  html`<ha-alert
+    alert-type=${kind}
+    title=${title ?? nothing}
+    role=${kind === "error" || kind === "warning" ? "alert" : "status"}
+    >${content}</ha-alert
+  >`;

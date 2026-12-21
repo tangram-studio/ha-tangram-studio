@@ -1,11 +1,12 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { availability, isActive, stateColor, type HassEntity } from "../ha/types";
+import { availability, domainOf, isActive, stateColor, type HassEntity } from "../ha/types";
 import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
 import { actionWords, describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
 import type { ButtonConfig, DividerConfig, SubButtonConfig } from "../schema/components";
+import { mostCommands } from "../schema/commands";
 import { withArea } from "./area";
 import { Part, shared } from "./base";
 import { placeSubDividers } from "./divider";
@@ -104,8 +105,19 @@ export class TangramButton extends Part<ButtonConfig> {
         inset: 0;
         border-radius: inherit;
       }
+      .card {
+        --tgs-tint-opacity: var(--tangram-tint-opacity, 30%);
+      }
+      /* A light in its own colour, as Bubble Card's: its own strength (70% in Bubble Card). */
+      .card.light-tint {
+        --tgs-tint-opacity: var(--tangram-light-tint-opacity, var(--tangram-tint-opacity, 30%));
+      }
+      /* Under a slider, whose fill already shows the state; Bubble Card draws none there. */
+      .card.sliding {
+        --tgs-tint-opacity: var(--tangram-slider-tint-opacity, var(--tangram-tint-opacity, 30%));
+      }
       .tint {
-        opacity: var(--tangram-tint-opacity, 30%);
+        opacity: var(--tgs-tint-opacity);
         /* On and off, as Bubble Card's: fades in its own colour over 1.5 s. */
         transition: opacity 1.5s ease;
       }
@@ -116,10 +128,6 @@ export class TangramButton extends Part<ButtonConfig> {
         .tint {
           transition: none;
         }
-      }
-      /* Under a slider, whose fill already shows the state; Bubble Card draws none there. */
-      .sliding .tint {
-        opacity: var(--tangram-slider-tint-opacity, var(--tangram-tint-opacity, 30%));
       }
       /* Bubble Card's cover background: blurred by 50px at 50%, clipped to the card's corners. */
       .artworks {
@@ -251,7 +259,7 @@ export class TangramButton extends Part<ButtonConfig> {
          that any length works and a change to it is seen. */
       .least {
         position: absolute;
-        width: var(--tangram-text-min-width, 40px);
+        width: var(--tangram-text-min-width, 72px);
         height: 0;
         visibility: hidden;
         pointer-events: none;
@@ -514,7 +522,8 @@ export class TangramButton extends Part<ButtonConfig> {
   private tintOf(config: ButtonConfig, stateObj: HassEntity | undefined): string {
     const on = !config.entity || isActive(stateObj);
     if (on || this.lastTint === undefined) {
-      const tint = `var(--tangram-tint-color, ${config.color ? cssColor(config.color) : stateColor(stateObj)})`;
+      // A light is shaded as a slider's fill, as Bubble Card shades its background.
+      const tint = `var(--tangram-tint-color, ${config.color ? cssColor(config.color) : stateColor(stateObj, "fill")})`;
       if (!on) return tint;
       this.lastTint = tint;
     }
@@ -530,6 +539,11 @@ export class TangramButton extends Part<ButtonConfig> {
     const sliding = slider !== undefined && !disabled && canSlide(hass, slider);
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
     const tinted = config.tint === true && (!config.entity || isActive(stateObj));
+    const lightTint =
+      config.tint === true &&
+      !config.color &&
+      !!config.entity &&
+      domainOf(config.entity) === "light";
     const menu = hasMenu(config.menu) ? config.menu : undefined;
     const vertical = config.layout === "vertical";
     const lined = config.line === true && (config.layout ?? "horizontal") === "horizontal";
@@ -537,6 +551,13 @@ export class TangramButton extends Part<ButtonConfig> {
     const commands = commandButtons(config, stateObj);
     const commandsBelow = config.commands?.position === "bottom";
     const beside = [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])];
+    // As many as there can be beside the text in any state, so that where they go does not change
+    // with the state.
+    this.mostBeside =
+      (config.sub_buttons ?? []).length +
+      (commandsBelow || !stateObj || !config.commands || config.commands.enabled === false
+        ? 0
+        : mostCommands(stateObj, config.commands.buttons));
     // Left to itself (no sub_position), a group that would crowd the text out goes below whole.
     const movable = this.movable(config, beside);
     const moved = this.crowded && movable;
@@ -579,7 +600,8 @@ export class TangramButton extends Part<ButtonConfig> {
     });
 
     return html`<div
-      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""}"
+      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""} ${lightTint ? "light-tint" : ""}"
+      style=${styleMap(tinted && config.contrast === true ? contrasting(this.tintOf(config, stateObj)) : {})}
       ?inert=${disabled}
       aria-disabled=${disabled ? "true" : nothing}
     >
@@ -944,7 +966,7 @@ export class TangramButton extends Part<ButtonConfig> {
   }
 
   /**
-   * The text keeps at least --tangram-text-min-width (40px, about four letters) beside the
+   * The text keeps at least --tangram-text-min-width (72px, about seven letters) beside the
    * sub-buttons; with less, they all go to the row below, and come back once they fit again.
    */
   private fitSubs(): void {
@@ -961,26 +983,38 @@ export class TangramButton extends Part<ButtonConfig> {
     const gap = parseFloat(getComputedStyle(subs).columnGap) || 0;
     const items = [...subs.children].slice(0, this.crowded ? this.movedCount : undefined);
     const shown = items.filter((item) => (item as HTMLElement).offsetWidth > 0);
-    const width =
-      shown.reduce((sum, item) => sum + (item as HTMLElement).offsetWidth, 0) +
-      gap * Math.max(0, shown.length - 1);
+    // Those not there now count as wide as the shown ones on average: one that comes with a state
+    // (a player's previous and next) then does not move the group, nor change the card's height.
+    const count = Math.max(items.length, this.mostBeside);
+    const each = shown.reduce((sum, item) => sum + (item as HTMLElement).offsetWidth, 0);
+    const width = (shown.length ? (each / shown.length) * count : 0) + gap * Math.max(0, count - 1);
     const rowGap = parseFloat(getComputedStyle(text.parentElement!).columnGap) || 0;
     // With a line, the text is as wide as it needs and the line gives way first.
     const line = this.renderRoot.querySelector<HTMLElement>(".row > .line");
     const textRoom = text.clientWidth + (line ? line.offsetWidth : 0);
-    const room = this.crowded ? textRoom - width - rowGap : textRoom;
+    // Beside the text, those not there now still take their room from it.
+    const shownWidth = each + gap * Math.max(0, shown.length - 1);
+    const room = this.crowded ? textRoom - width - rowGap : textRoom - (width - shownWidth);
     const crowded = room < least.offsetWidth - 0.5;
     if (crowded === this.crowded) return;
     // At most two moves at one width and one least room, so that a measure that disagrees with
     // itself cannot move them back and forth for ever.
     const at = `${text.parentElement!.clientWidth} ${least.offsetWidth}`;
+    // Once below at a width, they stay below at that width: a state that shows fewer (a player
+    // that is off) does not bring them back, and the card keeps its height. A new width decides
+    // again.
+    if (!crowded && at === this.crowdedAt) return;
     if (at !== this.movedAt) [this.movedAt, this.moves] = [at, 0];
     if (this.moves >= 2) return;
     this.moves++;
     this.crowded = crowded;
+    if (crowded) this.crowdedAt = at;
   }
 
+  private crowdedAt = "";
+
   private movedAt = "";
+  private mostBeside = 0;
   private moves = 0;
 
   /** How many of the bottom row's sub-buttons moved there from beside the text. */
@@ -1031,3 +1065,17 @@ const iconOf = ({
   badge: icon_badge,
 });
 customElements.define("tgs-button", TangramButton);
+
+/**
+ * The text's colours over a tint: near black where the tint, mixed with the card at its strength,
+ * is light, and white where it is dark, whichever has more contrast (a relative luminance of about
+ * 0.18 is where they cross).
+ */
+function contrasting(tint: string): Record<string, string> {
+  const under = `color-mix(in srgb, ${tint} var(--tgs-tint-opacity), var(--tangram-background, var(--ha-card-background, var(--card-background-color))))`;
+  const light = "clamp(0, (r * 0.2126 + g * 0.7152 + b * 0.0722 - 118) * 1000, 1)";
+  const channel = `calc(255 - 255 * ${light})`;
+  const text = `rgb(from ${under} ${channel} ${channel} ${channel} / calc(1 - 0.13 * ${light}))`;
+  const secondary = `rgb(from ${under} ${channel} ${channel} ${channel} / calc(0.7 - 0.1 * ${light}))`;
+  return { "--primary-text-color": text, "--secondary-text-color": secondary };
+}
