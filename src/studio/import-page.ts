@@ -163,7 +163,7 @@ class ImportPage extends LitElement {
    */
   private choiceOf(id: string, definition: Node): Choice | undefined {
     const { tangrams } = this.snapshot;
-    if (statusOf(prepare(definition, this.values, {}), tangrams) !== "different") return undefined;
+    if (this.statusOf(definition) !== "different") return undefined;
     if (tangrams[id]?.origin === "file") {
       const picked = this.choices[id];
       return picked && !picked.replace ? picked : { replace: false, id: this.newId(id) };
@@ -171,8 +171,15 @@ class ImportPage extends LitElement {
     return this.choices[id] ?? { replace: true };
   }
 
+  private statusOf(definition: Node) {
+    return statusOf(prepare(definition, this.values, {}), this.snapshot.tangrams, {
+      raw: definition,
+      real: this.hass.states,
+    });
+  }
+
   private newId(id: string): string {
-    return unique(`${id}_2`, namesIn(this.snapshot.tangrams));
+    return unique(id, namesIn(this.snapshot.tangrams));
   }
 
   /** The new id of each imported tangram that takes another one. */
@@ -190,7 +197,7 @@ class ImportPage extends LitElement {
     const renames = this.renames(parsed);
     const ids = new Set(parsed.tangrams.map(({ id }) => renames[id] ?? id));
     const rows = parsed.tangrams.map(({ id, definition }) => {
-      const status = statusOf(prepare(definition, this.values, {}), tangrams);
+      const status = this.statusOf(definition);
       const final = prepare(definition, this.values, renames);
       const problems: string[] = [];
       const left = unfilled(final);

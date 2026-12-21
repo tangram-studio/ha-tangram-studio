@@ -89,6 +89,17 @@ export function findNode(tree: TreeNode, path: Path): TreeNode | undefined {
   return undefined;
 }
 
+/** The parts from `tree` down to the one at `path`, both included; empty when it is not there. */
+export function trail(tree: TreeNode, path: Path): TreeNode[] {
+  if (JSON.stringify(tree.path) === JSON.stringify(path)) return [tree];
+  for (const group of tree.groups)
+    for (const item of group.items) {
+      const below = trail(item, path);
+      if (below.length) return [tree, ...below];
+    }
+  return [];
+}
+
 /** The list a part dropped on `over` goes into: its own first, then the one it is in, upwards. */
 export function listFor(
   tree: TreeNode,

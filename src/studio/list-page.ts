@@ -9,7 +9,7 @@ import { lacking, sampleInstance } from "./draft";
 import { mocksOf, type Mocks } from "./mock";
 import "./preview";
 import { ask } from "./dialog";
-import { note, toggle, ui } from "./ui";
+import { Fitter, moreMenu, note, toggle, ui } from "./ui";
 import { GROUPS, groupOf, type Group } from "./levels";
 import type { Advice } from "./reuse";
 import { givenIn, instancesOf, type Root } from "./usage";
@@ -23,6 +23,8 @@ class ListPage extends LitElement {
     advice: { attribute: false },
     search: { state: true },
     only: { state: true },
+    standard: { state: true },
+    tidying: { state: true },
     problem: { state: true },
   };
   declare hass: Hass;
@@ -33,7 +35,28 @@ class ListPage extends LitElement {
   declare search: string;
   /** The one group shown, or all of them. */
   declare only: Group | "";
+  /** Whether the standard tangrams are shown, each at its level. */
+  declare standard: boolean;
+  /** Whether what repeats is listed. */
+  declare tidying: boolean;
   declare problem: string | undefined;
+  /** Makes each preview small enough to fit its stage. */
+  private readonly fitter = new Fitter();
+
+  override updated(): void {
+    this.fitter.watch(this.renderRoot);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.fitter.stop();
+  }
+
   /** The same instance for as long as the tangrams are the same. */
   private samples = new WeakMap<RegistryEntry, Sample>();
 
@@ -59,10 +82,10 @@ class ListPage extends LitElement {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
       }
       .grid.of-part .stage {
-        height: 110px;
+        height: 112px;
       }
       .grid.of-section .stage {
-        height: 260px;
+        height: 264px;
       }
       section {
         margin-top: 24px;
@@ -72,8 +95,15 @@ class ListPage extends LitElement {
         align-items: baseline;
         gap: 8px;
       }
-      .tabs {
+      .chips {
         margin-top: 16px;
+      }
+      .standard {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        cursor: pointer;
       }
       .count {
         font-size: 12px;
@@ -82,7 +112,7 @@ class ListPage extends LitElement {
       .card {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 4px;
         padding: 16px;
         border-radius: 12px;
         border: 1px solid var(--divider-color);
@@ -95,21 +125,37 @@ class ListPage extends LitElement {
         border-color: var(--primary-color);
       }
       .stage {
-        display: grid;
-        /* As wide as the card, whatever the tangram inside would like. */
-        grid-template-columns: minmax(0, 1fr);
-        align-items: center;
-        height: 170px;
-        padding: 12px;
+        position: relative;
+        height: 168px;
+        margin-bottom: 8px;
         border-radius: 8px;
         overflow: hidden;
         background: var(--primary-background-color);
         pointer-events: none;
-        /* A long section fades out instead of being cut. */
-        mask-image: linear-gradient(#000 85%, transparent);
       }
-      .stage.tall {
-        align-items: start;
+      .stage > p {
+        margin: 0;
+        padding: 12px;
+      }
+      /* The tangram at its own width, made smaller to fit the stage when it is taller, and centred. */
+      .fit {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: calc(100% - 24px);
+        transform: translate(-50%, -50%) scale(var(--fit, 1));
+      }
+      .about {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        height: calc(2 * 20px);
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .meta {
+        font-size: 12px;
       }
       .bar > ha-input {
         flex: 1;
@@ -133,26 +179,23 @@ class ListPage extends LitElement {
     super();
     this.search = "";
     this.only = remembered();
+    this.standard = recall(STANDARD) !== "hidden";
+    this.tidying = false;
   }
 
   /** Settings and cards repeated where a theme, a tangram or a parameter would say it once. */
   private repeats() {
     const advice = this.advice ?? [];
-    if (!advice.length) return nothing;
+    if (!advice.length || !this.tidying) return nothing;
     return note(
-      "warning",
-      html`<details class="repeats">
-        <summary>
-          ${advice.length === 1 ? "1 thing repeats" : `${advice.length} things repeat`}: say each
-          once, in a theme, a tangram or a parameter
-        </summary>
+      "info",
+      html`<p>Say each of these once, in a theme, a tangram or a parameter.</p>
         <ul>
           ${advice.map(
             ({ message, places }) =>
               html`<li>${message} <span class="dim">${places.join(" · ")}</span></li>`,
           )}
-        </ul>
-      </details>`,
+        </ul>`,
     );
   }
 
@@ -160,19 +203,21 @@ class ListPage extends LitElement {
     const { tangrams, errors, shadowed = {} } = this.snapshot;
     const wanted = this.search.trim().toLowerCase();
     const ids = Object.keys(tangrams).sort();
-    const found = ids.filter((id) => !wanted || this.text(id).includes(wanted));
+    const found = ids.filter(
+      (id) =>
+        (this.standard || tangrams[id]!.origin !== "shipped") &&
+        (!wanted || this.text(id).includes(wanted)),
+    );
     const grouped = new Map<Group, string[]>(GROUPS.map(({ group }) => [group, []]));
-    for (const id of found) {
-      const entry = tangrams[id]!;
-      grouped.get(entry.origin === "shipped" ? "standard" : groupOf(entry.definition))!.push(id);
-    }
+    for (const id of found) grouped.get(groupOf(tangrams[id]!.definition))!.push(id);
     const groups = GROUPS.filter(({ group }) => grouped.get(group)!.length > 0);
     const only = groups.some(({ group }) => group === this.only) ? this.only : "";
     const shown = groups.filter(({ group }) => !only || group === only);
+    const advice = this.advice ?? [];
     return html`<div class="bar">
         <ha-input
           type="search"
-          placeholder="Search ${ids.length} tangrams"
+          placeholder="Search"
           .accessibleLabel=${"Search"}
           with-clear
           .value=${this.search}
@@ -183,35 +228,51 @@ class ListPage extends LitElement {
         <ha-button @click=${() => navigate("/tangram-studio/_new")}>
           <ha-icon slot="start" icon="mdi:plus"></ha-icon>New tangram
         </ha-button>
-        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio/_import")}>
-          <ha-icon slot="start" icon="mdi:import"></ha-icon>Import
-        </ha-button>
-        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio/_themes")}>
-          <ha-icon slot="start" icon="mdi:palette-outline"></ha-icon>Themes
-        </ha-button>
-        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio/_compatibility")}>
-          <ha-icon slot="start" icon="mdi:stethoscope"></ha-icon>Compatibility
-        </ha-button>
-        <ha-button appearance="plain" @click=${() => this.reload()}>
-          <ha-icon slot="start" icon="mdi:refresh"></ha-icon>Reload files
-        </ha-button>
+        ${moreMenu(
+          [
+            { value: "import", label: "Import", icon: "mdi:import" },
+            { value: "reload", label: "Reload files", icon: "mdi:refresh" },
+          ],
+          (value) =>
+            value === "import" ? navigate("/tangram-studio/_import") : void this.reload(),
+        )}
       </div>
-      ${
-        groups.length > 1
-          ? html`<div class="bar tabs" role="group" aria-label="Show">
-              ${[
-                { group: "" as const, title: "All", count: found.length },
-                ...groups.map(({ group, title }) => ({
-                  group,
-                  title,
-                  count: grouped.get(group)!.length,
-                })),
-              ].map(({ group, title, count }) =>
-                toggle(`${title} ${count}`, only === group, () => this.choose(group)),
-              )}
-            </div>`
-          : nothing
-      }
+      <div class="bar chips">
+        <span role="group" aria-label="Show" class="bar">
+          ${[
+            { group: "" as const, title: "All", count: found.length },
+            ...groups.map(({ group, title }) => ({
+              group,
+              title,
+              count: grouped.get(group)!.length,
+            })),
+          ].map(({ group, title, count }) =>
+            toggle(`${title} ${count}`, only === group, () => this.choose(group)),
+          )}
+        </span>
+        <label class="standard">
+          <ha-switch
+            .checked=${this.standard}
+            @change=${(event: Event) => this.show((event.target as HTMLInputElement).checked)}
+          ></ha-switch>
+          Standard
+        </label>
+        ${
+          advice.length
+            ? html`<ha-button
+                size="s"
+                appearance="plain"
+                variant="neutral"
+                aria-expanded=${this.tidying ? "true" : "false"}
+                @click=${() => (this.tidying = !this.tidying)}
+              >
+                <ha-icon slot="start" icon="mdi:content-duplicate"></ha-icon>
+                ${advice.length === 1 ? "1 thing repeats" : `${advice.length} things repeat`}
+              </ha-button>`
+            : nothing
+        }
+      </div>
+      ${this.repeats()}
       ${
         errors.length
           ? note(
@@ -234,14 +295,13 @@ class ListPage extends LitElement {
             )
           : nothing
       }
-      ${this.problem ? note("error", this.problem) : nothing} ${this.repeats()}
+      ${this.problem ? note("error", this.problem) : nothing}
       ${
         shown.length
           ? shown.map(
-              ({ group, title, about }) =>
+              ({ group, title }) =>
                 html`<section aria-label=${title}>
                   <h2>${title} <span class="count">${grouped.get(group)!.length}</span></h2>
-                  <p class="dim">${about}</p>
                   <div class="grid of-${group}">
                     ${grouped.get(group)!.map((id) => this.card(id, tangrams[id]!))}
                   </div>
@@ -259,11 +319,12 @@ class ListPage extends LitElement {
 
   private choose(group: Group | ""): void {
     this.only = group;
-    try {
-      localStorage.setItem(SHOWN, group);
-    } catch {
-      // Not remembered, then.
-    }
+    remember(SHOWN, group);
+  }
+
+  private show(standard: boolean): void {
+    this.standard = standard;
+    remember(STANDARD, standard ? "shown" : "hidden");
   }
 
   private async reload(): Promise<void> {
@@ -295,7 +356,7 @@ class ListPage extends LitElement {
         navigate(url);
       }}
     >
-      <div class="stage ${parsed.success && parsed.data.level === "section" ? "tall" : ""}" inert>
+      <div class="stage" inert>
         ${
           !parsed.success
             ? html`<p class="dim">This tangram has an error.</p>`
@@ -305,32 +366,25 @@ class ListPage extends LitElement {
                   ${this.sample(id, entry, parsed.data).missing.join(", ")}: pick one in its editor
                   to see it.
                 </p>`
-              : html`<tgs-studio-preview
-                  quiet
-                  demo
-                  .hass=${this.hass}
-                  .tangrams=${this.snapshot.tangrams}
-                  .instance=${this.sample(id, entry, parsed.data).instance}
-                  .mocks=${this.sample(id, entry, parsed.data).mocks}
-                ></tgs-studio-preview>`
+              : html`<div class="fit">
+                  <tgs-studio-preview
+                    quiet
+                    demo
+                    .hass=${this.hass}
+                    .tangrams=${this.snapshot.tangrams}
+                    .instance=${this.sample(id, entry, parsed.data).instance}
+                    .mocks=${this.sample(id, entry, parsed.data).mocks}
+                  ></tgs-studio-preview>
+                </div>`
         }
       </div>
       <strong>${id}</strong>
-      ${
-        parsed.success && parsed.data.description
-          ? html`<span class="dim">${parsed.data.description}</span>`
-          : nothing
-      }
-      <span class="bar">
-        <span class="tag"
-          >${entry.origin === "studio" ? "Studio" : entry.origin === "shipped" ? "Standard" : entry.file}</span
-        >
-        ${
-          uses === undefined
-            ? nothing
-            : html`<span class="tag">${uses === 1 ? "1 use" : `${uses} uses`}</span>`
-        }
-      </span>
+      <span class="about dim">${parsed.success ? (parsed.data.description ?? "") : ""}</span>
+      <span class="meta dim"
+        >${entry.origin === "studio" ? "Studio" : entry.origin === "shipped" ? "Standard" : entry.file}${
+          uses === undefined ? "" : uses === 1 ? ", 1 use" : `, ${uses} uses`
+        }</span
+      >
     </a>`;
   }
 
@@ -392,11 +446,22 @@ interface Sample {
 }
 
 const SHOWN = "tangram-studio:list-shown";
+const STANDARD = "tangram-studio:list-standard";
 function remembered(): Group | "" {
+  const group = recall(SHOWN) as Group | null;
+  return GROUPS.some((known) => known.group === group) ? group! : "";
+}
+function recall(key: string): string | null {
   try {
-    const group = localStorage.getItem(SHOWN) as Group | null;
-    return GROUPS.some((known) => known.group === group) ? group! : "";
+    return localStorage.getItem(key);
   } catch {
-    return "";
+    return null;
+  }
+}
+function remember(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Not remembered, then.
   }
 }

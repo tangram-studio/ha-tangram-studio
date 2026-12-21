@@ -22,7 +22,7 @@ import { COLUMNS, asHex, valueAt, withValue, type Column } from "./theme-draft";
 import { baseVariables, lookVariables, pageVariables, themesOf } from "./themes";
 import { after, type MockAction, type Mocks } from "./mock";
 import { ask } from "./dialog";
-import { note, toggle, ui } from "./ui";
+import { docsLink, note, toggle, ui } from "./ui";
 
 const ORIGIN: Record<ThemeEntry["origin"], string> = {
   shipped: "Standard",
@@ -265,27 +265,22 @@ class ThemesPage extends LitElement {
     const global = this.snapshot.theme ?? null;
     const errors = this.snapshot.errors.filter(({ file }) => file.startsWith("themes/"));
     return html`<p class="dim">
-        A theme sets the look of every tangram card: colours, sizes and corners. The global theme
-        applies everywhere; a card's <code>theme:</code> option overrides it, and a Home Assistant
-        theme that sets <code>--tangram-*</code> variables overrides the global one.
+        A theme sets the look of every tangram card.
+        ${docsLink("theming/#themes", "How themes combine")}
       </p>
       <div class="bar">
         <ha-button ?disabled=${this.busy} @click=${() => this.start()}>
           <ha-icon slot="start" icon="mdi:plus"></ha-icon>New theme
         </ha-button>
         <span class="grow"></span>
-        <span>Global theme: <strong>${global ? this.label(global) : "none"}</strong></span>
-        ${
-          global
-            ? html`<ha-button
-                appearance="plain"
-                ?disabled=${this.busy}
-                @click=${() => this.setGlobal(null)}
-              >
-                Use none
-              </ha-button>`
-            : nothing
-        }
+        <ha-button
+          appearance="plain"
+          title=${global ? `Stop using ${this.label(global)} everywhere` : "No theme is used everywhere"}
+          ?disabled=${this.busy || !global}
+          @click=${() => this.setGlobal(null)}
+        >
+          Use none everywhere
+        </ha-button>
       </div>
       ${
         errors.length
@@ -400,7 +395,7 @@ class ThemesPage extends LitElement {
                 "info",
                 html`${
                   entry?.origin === "shipped"
-                    ? "This theme ships with Tangram Studio and is updated with it, so the Studio does not change it."
+                    ? "Ships with Tangram Studio, so it is not changed here."
                     : html`This theme is in the file <strong>${entry?.file}</strong>; change it
                         there.`
                 }
@@ -444,7 +439,7 @@ class ThemesPage extends LitElement {
                       else this.draft = saved;
                     }}
                   >
-                    ${this.isNew ? "Cancel" : "Discard changes"}
+                    ${this.isNew ? "Cancel" : "Discard"}
                   </ha-button>`
               : nothing
           }

@@ -696,7 +696,15 @@ export function sectionStub(
 ): Node {
   const found = ofLevel(tangrams, "section").find((tangram) => tangram.id === id);
   if (!found) return { type: "custom:tangram", tangram: "" };
-  return { ...sampleInstance(found.definition, id, {}, entities), type: "custom:tangram" };
+  return { ...picked(sampleInstance(found.definition, id, {}, entities)), type: "custom:tangram" };
+}
+
+/** What the dashboard keeps: no empty `params` or `slots`. */
+function picked(instance: Node): Node {
+  const out = { ...instance };
+  for (const key of ["params", "slots"])
+    if (isNode(out[key]) && !Object.keys(out[key]).length) delete out[key];
+  return out;
 }
 
 /**
@@ -707,6 +715,6 @@ export function sectionStub(
 export function cardStub(tangrams: Tangrams, entities: readonly string[], id = "std_light"): Node {
   const found = ofLevel(tangrams, "card").find((tangram) => tangram.id === id);
   return found
-    ? sampleInstance(found.definition, id, {}, entities)
+    ? picked(sampleInstance(found.definition, id, {}, entities))
     : { type: "custom:tangram-card", tangram: "" };
 }

@@ -63,6 +63,8 @@ same pull request:
 
 - [`docs/components.md`](docs/components.md): every component and its options. A unit test checks
   that each component's section names every option it takes.
+- [`docs/common.md`](docs/common.md): what every component takes: actions, text lines, conditions,
+  colours, templates.
 - [`docs/tangrams.md`](docs/tangrams.md): tangrams, parameters, slots and loops.
 - [`docs/filters.md`](docs/filters.md): rows, badges and cards for the entities that fit a filter.
 - [`docs/tabs.md`](docs/tabs.md): the tabs card.

@@ -38,8 +38,8 @@ inside Home Assistant to build and try them.
   internals.
 - `custom_components/tangram_studio/`: the integration. `registry.py` reads and writes the YAML,
   `websocket.py` holds its commands, `usage.py` finds tangrams on dashboards.
-- `docs/`: `components.md`, `tangrams.md`, `filters.md`, `tabs.md` and `theming.md` become the
-  site through `site/scripts/gather.mjs`.
+- `docs/`: `components.md`, `common.md`, `tangrams.md`, `filters.md`, `tabs.md` and `theming.md`
+  become the site through `site/scripts/gather.mjs`.
 - `dev/`: the development instance's config, its test tangrams (`dev/config/tangram/`) and their
   pictures (`dev/screens/`), and the checks run against it.
 
@@ -75,7 +75,7 @@ changed picture is looked at before `--update`. Take the pictures after the last
   checks it.
 - `std_` names belong to the shipped tangrams.
 - A docs file is read whole, so it stays under 50,000 characters: a large new topic gets a file of
-  its own, joined in `gather.mjs` (as `filters.md` and `tabs.md`).
+  its own, joined in `gather.mjs` (as `common.md`, `filters.md` and `tabs.md`).
 - Before 1.0 nothing is kept for compatibility: a better design replaces an option, and the change
   says what users must change. From 1.0, breaking documentation changes wait for their release.
 - Prefer composable building blocks over per-card options. Names are short, and Home Assistant's

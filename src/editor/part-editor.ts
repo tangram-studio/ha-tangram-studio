@@ -245,7 +245,7 @@ export class PartEditor extends FormElement {
   }
 
   private visibility() {
-    return html`<h3>Shown only while</h3>
+    return html`<h3>Show when</h3>
       <tgs-conditions-editor
         .hass=${this.hass}
         .value=${this.node.visibility}

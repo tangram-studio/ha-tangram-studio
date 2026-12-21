@@ -43,21 +43,21 @@ export class LiveController implements ReactiveController {
 }
 
 /** The switch: a button that says which it is and turns it over. */
-export function liveSwitch(live: boolean) {
+export function liveSwitch(live: boolean, mocked = false) {
   return html`<ha-button
     class="live-switch"
     size="s"
     appearance=${live ? "filled" : "plain"}
     variant=${live ? "danger" : "neutral"}
     aria-pressed=${live ? "true" : "false"}
-    aria-label=${live ? "Live" : "Demo"}
     title=${
       live
-        ? "Live: presses in the preview really act, except on made-up states. Press for a demo."
-        : "Demo: presses in the preview change only its copies of the entities. Press to go live."
+        ? `Live: presses in the preview really act${mocked ? ", except on made-up states" : ""}. Press for a demo.`
+        : "Demo: presses in the preview change only its copies of the entities, never Home Assistant. Press to go live."
     }
     @click=${() => setLive(!live)}
   >
-    <ha-icon icon=${live ? "mdi:access-point" : "mdi:flask-outline"}></ha-icon>
+    <ha-icon slot="start" icon=${live ? "mdi:access-point" : "mdi:flask-outline"}></ha-icon
+    >${live ? "Live" : "Demo"}
   </ha-button>`;
 }

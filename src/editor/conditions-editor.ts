@@ -105,7 +105,7 @@ class ConditionsEditor extends FormElement {
             why
               ? nothing
               : html`<ha-button size="s" appearance="plain" @click=${() => (this.ours = false)}
-                  >Home Assistant's editor</ha-button
+                  >Use Home Assistant's editor</ha-button
                 >`
           }
         </div>`;
@@ -123,7 +123,7 @@ class ConditionsEditor extends FormElement {
           ${this.links ? "For a parameter, or the part's own entity:" : "For the part's own entity:"}
         </span>
         <ha-button size="s" appearance="plain" @click=${() => (this.ours = true)}
-          >This library's editor</ha-button
+          >Use Tangram Studio's editor</ha-button
         >
       </div>`;
   }
@@ -402,7 +402,8 @@ class WhenEditor extends FormElement {
     const items = list as unknown[];
     const targets = targetsOf(this.groups);
     return html`<div class="bar">
-        <span class="grow dim">Later ones win</span>${items.length ? this.yamlSwitch() : nothing}
+        <span class="grow dim">The last one that holds wins</span
+        >${items.length ? this.yamlSwitch() : nothing}
       </div>
       ${items.map((item, index) => this.item(items, item, index, targets))}
       <ha-button
@@ -413,7 +414,7 @@ class WhenEditor extends FormElement {
           this.emit([...items, { if: [], set: {} }]);
         }}
       >
-        <ha-icon slot="start" icon="mdi:plus"></ha-icon>Change options while…
+        <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
       </ha-button>`;
   }
 

@@ -7,6 +7,7 @@ import type { Path } from "./draft";
 import {
   bundleOf,
   canBeParam,
+  defaultChoices,
   exportBundle,
   findIds,
   keyOf,
@@ -272,11 +273,8 @@ class ExportDialog extends LitElement {
   }
 
   private choicesWithDefaults(bundle: readonly Node[]): Record<string, Choice> {
-    const out: Record<string, Choice> = {};
-    for (const id of usersIn(bundle)) out[userKey(id)] = this.choices[userKey(id)] ?? "fill";
-    for (const one of bundle.flatMap((definition) => findIds(definition))) {
-      if (canBeParam(one, bundle)) out[keyOf(one)] = this.choices[keyOf(one)] ?? "param";
-    }
+    const out = defaultChoices(bundle);
+    for (const key of Object.keys(out)) out[key] = this.choices[key] ?? out[key]!;
     return out;
   }
 

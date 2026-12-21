@@ -1,7 +1,8 @@
 import { LitElement, css, html, nothing } from "lit";
 import { ADAPTERS, checkAll, type Checked } from "../ha/adapters";
 import type { Hass } from "../ha/types";
-import { ui } from "./ui";
+import { VERSION } from "../version";
+import { docsLink, ui } from "./ui";
 
 /**
  * The parts of Home Assistant's frontend this library relies on that are not promised to custom
@@ -72,6 +73,7 @@ class CompatPage extends LitElement {
   private report(): string {
     const version = (this.hass as { config?: { version?: string } }).config?.version ?? "?";
     return [
+      `Tangram Studio ${VERSION}`,
       `Home Assistant ${version}`,
       ...(this.checked ?? []).map(({ adapter, result }) => `${adapter.name}: ${result}`),
     ].join("\n");
@@ -79,11 +81,11 @@ class CompatPage extends LitElement {
 
   override render() {
     const checked = this.checked;
-    return html`<p class="dim">
-        Parts of Home Assistant's frontend that Tangram Studio relies on but that Home Assistant
-        does not promise to custom cards, checked on this Home Assistant. Every change to Tangram
-        Studio is checked on the oldest supported Home Assistant, the previous release and the
-        latest. Where one is missing, what happens is said beside it.
+    const ha = (this.hass as { config?: { version?: string } }).config?.version ?? "?";
+    return html`<p>Tangram Studio ${VERSION} on Home Assistant ${ha}</p>
+      <p class="dim">
+        What Tangram Studio uses of Home Assistant's frontend beyond what custom cards are promised.
+        ${docsLink("updating/#when-home-assistant-updates", "When Home Assistant updates")}
       </p>
       <div class="bar">
         <ha-button appearance="plain" ?disabled=${!checked} @click=${() => void this.check()}

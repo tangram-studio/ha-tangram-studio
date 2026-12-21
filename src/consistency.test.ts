@@ -17,9 +17,11 @@ import { starter } from "./studio/draft";
 
 const root = join(__dirname, "..");
 const read = (...path: string[]) => readFileSync(join(root, ...path), "utf8");
-// Tabs have a page of their own, joined to the components as the site joins them.
+// The common options and tabs have files of their own, joined to the components as the site joins
+// them.
 const components = [
   read("docs", "components.md"),
+  read("docs", "common.md").replace(/^# /, "## "),
   read("docs", "tabs.md").replace(/^# /, "## "),
 ].join("\n");
 const theming = read("docs", "theming.md");
@@ -113,7 +115,9 @@ describe.each(Object.keys(COMPONENT_SCHEMA))("%s", (type) => {
   it("says what its actions do when they are left out", () => {
     if (!keysOf(schema).includes("tap_action")) return;
     const text = section(components, `## ${HEADING[type]}`);
-    expect(text, "its actions' defaults, linked to Actions").toContain("([defaults](#actions))");
+    expect(text, "its actions' defaults, linked to Actions").toContain(
+      "([defaults](common.md#actions))",
+    );
   });
 
   it("can be started in the Studio", () => {

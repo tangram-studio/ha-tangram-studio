@@ -51,7 +51,20 @@ import "./preview";
 import "./states-panel";
 import { WIDTHS } from "./widths";
 import { baseVariables, lookVariables, modesOf, pageVariables, themesOf } from "./themes";
-import { addMenu, iconButton, linkStyles, note, pickMenu, toggle, ui } from "./ui";
+import {
+  addMenu,
+  choose,
+  docsLink,
+  tabs as tabBar,
+  iconButton,
+  linkStyles,
+  menuButton,
+  moreMenu,
+  note,
+  toggle,
+  ui,
+  type MenuEntry,
+} from "./ui";
 import { editorStyles } from "./editor-page-styles";
 import { EditorInspector } from "./editor-inspector";
 import {
@@ -74,6 +87,8 @@ import { breaks, givenIn, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } 
 import { diffLines, parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
 
+/** What the page shows: the tangram being built, or one of its views across the page. */
+type View = "build" | "about" | "yaml";
 /** Edits one tangram: its outline, its options and parameters, and a live preview. */
 class EditorPage extends EditorInspector {
   private readonly studio = new LiveController(this);
@@ -125,28 +140,26 @@ class EditorPage extends EditorInspector {
     this.layout = "wide";
     this.pane = "preview";
     this.side = "structure";
-    this.menuOpen = false;
+    this.below = "try";
   }
+
+  /** Whether the Look popover is open. */
+  private lookOpen = false;
 
   override connectedCallback(): void {
     super.connectedCallback();
+    window.addEventListener("pointerdown", this.outside, true);
     window.addEventListener("beforeunload", this.leaving);
     window.addEventListener("keydown", this.keyed);
     this.sized.observe(this);
-    window.addEventListener("pointerdown", this.outside, true);
     if (this.haLayout === undefined) {
       void loadHaEditor(this.hass, "hui-card-layout-editor").then((ok) => (this.haLayout = ok));
     }
   }
-  /** A press outside the open menu closes it. */
-  private readonly outside = (event: PointerEvent): void => {
-    const menu = this.renderRoot.querySelector(".more");
-    if (this.menuOpen && menu && !event.composedPath().includes(menu)) this.menuOpen = false;
-  };
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.sized.disconnect();
     window.removeEventListener("pointerdown", this.outside, true);
+    this.sized.disconnect();
     this.builder?.dispose();
     this.builder = undefined;
     this.samplesStates?.dispose();
@@ -155,13 +168,24 @@ class EditorPage extends EditorInspector {
     window.removeEventListener("keydown", this.keyed);
   }
 
+  /** A press outside the Look popover closes it. */
+  private readonly outside = (event: PointerEvent): void => {
+    const look = this.renderRoot.querySelector(".look");
+    if (!this.lookOpen || !look || event.composedPath().includes(look)) return;
+    // Its selects open their lists outside it.
+    if (event.composedPath().some((el) => (el as Element).localName === "ha-select")) return;
+    this.lookOpen = false;
+    this.requestUpdate();
+  };
+
   private readonly leaving = (event: BeforeUnloadEvent): void => {
     if (this.dirty) event.preventDefault();
   };
   private readonly keyed = (event: KeyboardEvent): void => {
-    if (event.key === "Escape" && this.menuOpen) {
-      this.menuOpen = false;
-      (this.renderRoot.querySelector(".more > button") as HTMLElement | null)?.focus();
+    if (event.key === "Escape" && this.lookOpen) {
+      this.lookOpen = false;
+      this.requestUpdate();
+      (this.renderRoot.querySelector(".look > ha-button") as HTMLElement | null)?.focus();
       return;
     }
     if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
@@ -582,7 +606,7 @@ class EditorPage extends EditorInspector {
   override render() {
     const { draft } = this;
     if (!draft) {
-      return html`<div class="messages">
+      return html`<div class="missing">
         ${note(
           "warning",
           this.entry
@@ -593,15 +617,31 @@ class EditorPage extends EditorInspector {
     }
     const tree = d.outline(draft.render, this.snapshot.tangrams);
     const nav = html`<nav aria-label="Structure" @click=${this.picked}>
+      ${
+        this.layout === "wide"
+          ? html`<div class="bar head"><h2 class="grow">Structure</h2></div>`
+          : nothing
+      }
       ${this.structure(tree)}
     </nav>`;
     const stage = html`<div class="stage">${this.stage()}</div>`;
     const aside = html`<aside aria-label="Options">${this.inspector(tree)}</aside>`;
     const { layout } = this;
-    return html`${this.tools()}
-      <div class="messages">${this.messages()}</div>
-      ${
-        layout === "wide"
+    const view = this.viewOf();
+    return html`${this.tools()} ${this.messages()} ${this.askDialog()} ${this.nameDialog()}
+    ${this.reviewDialog()} ${this.renameDialog()}
+    ${
+      view !== "build"
+        ? html`<div class="view">${this.inspector(tree)}</div>
+            ${
+              layout === "narrow"
+                ? this.switcher(["structure", "preview", "options"], undefined, (one) => {
+                    this.pane = one;
+                    this.showView("build");
+                  })
+                : nothing
+            }`
+        : layout === "wide"
           ? html`<div class="panes">${nav}${stage}${aside}</div>`
           : layout === "medium"
             ? html`<div class="panes">
@@ -619,7 +659,22 @@ class EditorPage extends EditorInspector {
                   this.pane,
                   (one) => (this.pane = one),
                 )}`
-      }`;
+    }`;
+  }
+
+  /** The page's view: building the tangram, or its About and uses or YAML across the page. */
+  private viewOf(): View {
+    const { kind } = this.selection;
+    return kind === "about" || kind === "yaml" ? kind : "build";
+  }
+
+  /** The part selected before a view was opened, selected again when building resumes. */
+  private building: Selection = { kind: "node", path: [] };
+
+  protected override showView(view: View): void {
+    if (view === this.viewOf()) return;
+    if (this.viewOf() === "build") this.building = this.selection;
+    this.selection = view === "build" ? this.building : { kind: view };
   }
 
   /** A part picked in the structure shows its options, where they are not beside it. */
@@ -636,7 +691,7 @@ class EditorPage extends EditorInspector {
   /** Tabs between panes, named after what is selected where that helps. */
   private switcher<T extends "structure" | "preview" | "options">(
     panes: T[],
-    current: T,
+    current: T | undefined,
     choose: (pane: T) => void,
   ) {
     const icons = {
@@ -657,6 +712,11 @@ class EditorPage extends EditorInspector {
 
   private tools() {
     const { editable, dirty, busy } = this;
+    const wide = this.layout === "wide";
+    const shipped = this.base?.origin === "shipped";
+    const readOnly = shipped
+      ? `${this.tangram} ships with Tangram Studio and is updated with it, so the Studio does not change it. Try things out here, use it as it is, or duplicate it to make your own.`
+      : `${this.base?.file ?? "Its file"} is a link to a file elsewhere, so the Studio does not change it. Try things out here, and keep them by duplicating it.`;
     return html`<div class="bar tools">
       ${
         editable
@@ -672,9 +732,9 @@ class EditorPage extends EditorInspector {
                 ?disabled=${!dirty || busy}
                 @click=${() => this.discard()}
               >
-                Discard changes
+                Discard
               </ha-button>`
-          : nothing
+          : html`<ha-button @click=${() => this.duplicate()}>Duplicate</ha-button>`
       }
       ${iconButton("mdi:undo", "Undo", () => this.step(this.past, this.future), !this.past.length)}
       ${iconButton(
@@ -683,37 +743,98 @@ class EditorPage extends EditorInspector {
         () => this.step(this.future, this.past),
         !this.future.length,
       )}
-      <span class="grow dim">
+      <span class="grow dim" title=${editable ? nothing : readOnly}>
         ${
-          dirty && editable
-            ? "Not saved"
-            : this.base?.origin === "shipped"
-              ? "Standard, read-only"
-              : this.inFile
-                ? `In ${this.base?.file ?? "a file"}`
-                : "Saved"
+          editable
+            ? dirty
+              ? "Not saved"
+              : "Saved"
+            : wide
+              ? "Read-only"
+              : html`<ha-icon icon="mdi:lock-outline" aria-label="Read-only"></ha-icon>`
         }
       </span>
       ${
-        this.layout === "wide"
-          ? this.more()
-          : html`<span class="more">
-              <ha-icon-button
-                .label=${"More"}
-                title="More"
-                aria-haspopup="true"
-                aria-expanded=${this.menuOpen ? "true" : "false"}
-                @click=${() => (this.menuOpen = !this.menuOpen)}
-              >
-                <ha-icon icon="mdi:dots-vertical"></ha-icon>
-              </ha-icon-button>
-              ${
-                this.menuOpen
-                  ? html`<div class="menu" @click=${this.closeMenu}>${this.more()}</div>`
-                  : nothing
-              }
-            </span>`
+        this.layout !== "narrow"
+          ? tabBar(
+              [
+                { value: "build" as const, label: "Build" },
+                { value: "about" as const, label: "About and uses" },
+                { value: "yaml" as const, label: "YAML" },
+              ],
+              this.viewOf(),
+              (view) => this.showView(view),
+            )
+          : nothing
       }
+      ${
+        wide
+          ? html`<ha-button
+              appearance="plain"
+              ?disabled=${dirty}
+              title=${dirty ? "Save your changes first" : "The YAML to put it on a dashboard"}
+              @click=${() => this.useDialog()}
+            >
+              <ha-icon slot="start" icon="mdi:view-dashboard-edit-outline"></ha-icon>Use on a
+              dashboard
+            </ha-button>`
+          : iconButton(
+              "mdi:view-dashboard-edit-outline",
+              dirty ? "Save your changes first" : "Use on a dashboard",
+              () => this.useDialog(),
+              dirty,
+            )
+      }
+      ${moreMenu(
+        [
+          ...(this.layout !== "narrow"
+            ? []
+            : [
+                {
+                  value: "view:about",
+                  label: "About and uses",
+                  icon: this.viewOf() === "about" ? "mdi:check" : "mdi:information-outline",
+                },
+                {
+                  value: "view:yaml",
+                  label: "YAML",
+                  icon: this.viewOf() === "yaml" ? "mdi:check" : "mdi:code-braces",
+                },
+              ]),
+          ...(editable ? [{ value: "copy", label: "Duplicate", icon: "mdi:content-copy" }] : []),
+          { value: "export", label: "Export", icon: "mdi:export" },
+          ...(editable
+            ? [
+                {
+                  value: "rename",
+                  label: "Rename",
+                  icon: "mdi:rename-outline",
+                  disabled: busy || dirty,
+                },
+              ]
+            : []),
+          ...(editable && !this.inFile
+            ? [
+                {
+                  value: "delete",
+                  label: "Delete",
+                  icon: "mdi:delete-outline",
+                  disabled: busy,
+                  danger: true,
+                },
+              ]
+            : []),
+        ],
+        (value) => {
+          if (value === "view:about" || value === "view:yaml")
+            this.showView(this.viewOf() === value.slice(5) ? "build" : (value.slice(5) as View));
+          else if (value === "copy") this.duplicate();
+          else if (value === "export")
+            (this.renderRoot.querySelector("tgs-export-dialog") as { open(): void } | null)?.open();
+          else if (value === "rename") this.renaming = { id: this.tangram, update: false };
+          else if (value === "delete") void this.askDelete();
+        },
+      )}
       <tgs-export-dialog
         .hass=${this.hass}
         .tangrams=${this.exportable()}
@@ -727,73 +848,24 @@ class EditorPage extends EditorInspector {
     </div>`;
   }
 
-  /** Duplicate, export, rename and delete: beside the rest when there is room, else in a menu. */
-  private more() {
-    const { editable, dirty, busy } = this;
-    return html`<ha-button
-        appearance="plain"
-        ?disabled=${dirty}
-        title=${dirty ? "Save your changes first" : "The YAML to put it on a dashboard"}
-        @click=${() =>
-          (this.renderRoot.querySelector("tgs-use-dialog") as { open(): void } | null)?.open()}
-      >
-        <ha-icon slot="start" icon="mdi:view-dashboard-edit-outline"></ha-icon>Use on a dashboard
-      </ha-button>
-      <ha-button
-        appearance="plain"
-        @click=${() =>
-          (this.naming = {
-            what: "copy",
-            path: [],
-            type: "",
-            // A copy of a shipped one cannot keep the std_ that marks them.
-            id: d.unique(
-              this.tangram.startsWith("std_")
-                ? this.tangram.replace(/^std_/, "my_")
-                : `${this.tangram}_copy`,
-              namesIn(this.snapshot.tangrams),
-            ),
-          })}
-      >
-        <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Duplicate
-      </ha-button>
-      <ha-button
-        appearance="plain"
-        title="As text to share, without the entity ids of this house"
-        @click=${() =>
-          (this.renderRoot.querySelector("tgs-export-dialog") as { open(): void } | null)?.open()}
-      >
-        <ha-icon slot="start" icon="mdi:export"></ha-icon>Export
-      </ha-button>
-      ${
-        editable
-          ? html`<ha-button
-              appearance="plain"
-              ?disabled=${busy || dirty}
-              title=${dirty ? "Save or discard your changes first" : "Give it another id"}
-              @click=${() => (this.renaming = { id: this.tangram, update: false })}
-            >
-              <ha-icon slot="start" icon="mdi:rename-outline"></ha-icon>Rename
-            </ha-button>`
-          : nothing
-      }
-      ${
-        editable && !this.inFile
-          ? html`<ha-button
-              variant="danger"
-              appearance="plain"
-              ?disabled=${busy}
-              @click=${() => this.askDelete()}
-            >
-              <ha-icon slot="start" icon="mdi:delete-outline"></ha-icon>Delete
-            </ha-button>`
-          : nothing
-      }`;
+  private useDialog(): void {
+    (this.renderRoot.querySelector("tgs-use-dialog") as { open(): void } | null)?.open();
   }
 
-  private readonly closeMenu = (): void => {
-    this.menuOpen = false;
-  };
+  private duplicate(): void {
+    this.naming = {
+      what: "copy",
+      path: [],
+      type: "",
+      // A copy of a shipped one cannot keep the std_ that marks them.
+      id: d.unique(
+        this.tangram.startsWith("std_")
+          ? this.tangram.replace(/^std_/, "my_")
+          : `${this.tangram}_copy`,
+        namesIn(this.snapshot.tangrams),
+      ),
+    };
+  }
 
   /** The tangrams to export from: this one as it is on the page, saved or not. */
   private exportable(): Tangrams {
@@ -808,51 +880,47 @@ class EditorPage extends EditorInspector {
   private messages() {
     const { message, entry } = this;
     const foreign = this.editable && entry?.revision !== this.base?.revision && !this.busy;
-    return html`${
-      this.editable
-        ? nothing
-        : this.base?.origin === "shipped"
+    if (!foreign && !message) return nothing;
+    return html`<div class="messages">
+      ${
+        foreign
           ? note(
-              "info",
-              html`<strong>${this.tangram}</strong> ships with Tangram Studio and is updated with
-                it, so the Studio does not change it. Use it on a dashboard as it is, or duplicate
-                it to make your own. You can try things out here.`,
+              "warning",
+              html`${
+                entry
+                  ? "Someone else saved this tangram while you were editing it."
+                  : "This tangram was deleted while you were editing it."
+              }
+              Saving would overwrite their work, so it is not possible; duplicate yours to keep it.
+              ${
+                entry
+                  ? html`<ha-button
+                      slot="action"
+                      appearance="plain"
+                      @click=${() => {
+                        sessionStorage.removeItem(draftKey(this.tangram));
+                        this.start(entry);
+                      }}
+                    >
+                      Drop mine and load theirs
+                    </ha-button>`
+                  : nothing
+              }`,
             )
-          : note(
-              "info",
-              html`<strong>${this.base?.file}</strong> is a link to a file elsewhere, so the Studio
-                does not change it. You can try things out here, and keep them by duplicating it.`,
-            )
-    }
-    ${
-      foreign
-        ? note(
-            "warning",
-            html`${
-              entry
-                ? "Someone else saved this tangram while you were editing it."
-                : "This tangram was deleted while you were editing it."
-            }
-            Saving would overwrite their work, so it is not possible; duplicate yours to keep it.
-            ${
-              entry
-                ? html`<ha-button
-                    slot="action"
-                    appearance="plain"
-                    @click=${() => {
-                      sessionStorage.removeItem(draftKey(this.tangram));
-                      this.start(entry);
-                    }}
-                  >
-                    Drop mine and load theirs
-                  </ha-button>`
-                : nothing
-            }`,
-          )
-        : nothing
-    }
-    ${message ? note(message.error ? "error" : "info", message.text) : nothing} ${this.askDialog()}
-    ${this.nameDialog()} ${this.reviewDialog()} ${this.renameDialog()}`;
+          : nothing
+      }
+      ${
+        message
+          ? html`<ha-alert
+              alert-type=${message.error ? "error" : "info"}
+              role=${message.error ? "alert" : "status"}
+              dismissable
+              @alert-dismissed-clicked=${() => (this.message = undefined)}
+              >${message.text}</ha-alert
+            >`
+          : nothing
+      }
+    </div>`;
   }
 
   /** Home Assistant's dialog, open for as long as `open`; Escape or Cancel calls `cancel`. */
@@ -1122,130 +1190,118 @@ ${lines.map((line) =>
     const resolved = resolveInstance(instance, tangrams);
     const entities = resolved.ok ? entitiesIn(resolved.config) : [];
     const mocked = Object.keys(this.mocks).length > 0;
-    return html`<div class="bar" style="margin-bottom: 8px">
-        ${WIDTHS.map(
-          ({ label: name, width, title }) =>
-            html`<span title=${title}>
-              ${toggle(name, this.width === width, () => (this.width = width))}
-            </span>`,
-        )}
-        ${this.pressable(
-          "Only at this width",
-          "mdi:arrow-expand-horizontal",
-          this.onlyHere,
-          () => (this.onlyHere = !this.onlyHere),
-          "Options changed in the inspector apply only at the width shown",
-        )}
-        ${
-          this.editable
-            ? this.pressable(
-                "Arrange",
-                "mdi:cursor-move",
-                this.arranging,
-                () => (this.arranging = !this.arranging),
-                "Press a part in the preview to select it, drag it to move it, drag a card's edge to set its width",
-              )
-            : nothing
-        }
-        ${this.lookTools()} ${liveSwitch(this.studio.live)}
-      </div>
-      ${this.variantsBar()}
-      ${this.sideBySide && Object.keys(this.variants).length ? this.allVariants(tangrams) : this.single(tangrams, instance)}
-
-      <p class="dim center">
-        ${
-          this.arranging && this.editable && !this.sideBySide
-            ? "Arranging: a press selects a part, a drag moves it, the handle on a selected card's edge sets its width."
-            : this.variant !== undefined
-              ? "A variant is always a demo: presses change only its made-up states."
-              : this.studio.live
-                ? mocked
-                  ? "Live: pressing things here really does them, except on made-up states."
-                  : "Live: pressing things here really does them."
-                : "Demo: presses change only the preview's copies of the entities, never Home Assistant."
-        }
-        ${
-          Object.keys(this.copies).length && !this.studio.live && this.variant === undefined
-            ? html`<ha-button size="s" appearance="plain" @click=${() => (this.copies = {})}>
-                Back to the real states
-              </ha-button>`
-            : nothing
-        }
-      </p>
-      ${
-        this.played.length
-          ? html`<ul class="played" aria-live="polite">
-              ${this.played.map(
-                (action) =>
-                  html`<li>
-                    ${action.entity ? html`<strong>${action.entity}</strong>` : nothing}
-                    ${action.text}${action.after || !action.entity ? "" : ", which changes nothing here"}
-                  </li>`,
-              )}
-            </ul>`
-          : nothing
-      }
-      ${
-        parsed.success
-          ? nothing
-          : note(
-              "error",
-              html`<ul>
-                ${issues(parsed.error).map((error) => html`<li>${error}</li>`)}
-              </ul>`,
-            )
-      }
-      ${
-        all.length
-          ? html`<div class="samples">
-              <h3>Try it with</h3>
-              <ha-form
-                .hass=${this.formHass}
-                .data=${templateTexts(fields, data)}
-                .schema=${withTemplates(fields, data)}
-                .computeLabel=${label}
-                .computeHelper=${({ name }: { name: string }) =>
-                  picked(name) ? "Picked for the preview" : undefined}
-                @value-changed=${(event: Change) => {
-                  event.stopPropagation();
-                  this.samples = fromTemplateTexts(fields, data, {
-                    ...data,
-                    ...(event.detail.value as Node),
-                  });
-                }}
-              ></ha-form>
-              ${lists.map(
-                ({ name }) =>
-                  html`<h4>${label({ name })}</h4>
-                    <tgs-list-param-editor
-                      .hass=${this.hass}
-                      .param=${parsed.success ? parsed.data.params![name] : undefined}
-                      .name=${name}
-                      .value=${data[name]}
-                      .path=${["params", name]}
-                      @value-changed=${(event: Change) => {
-                        event.stopPropagation();
-                        this.samples = { ...data, [name]: event.detail.value };
-                      }}
-                    ></tgs-list-param-editor>`,
-              )}
-            </div>`
-          : nothing
-      }
-      <div class="samples">
-        <h3>Entity states</h3>
-        <p class="dim">
-          Show any entity as unavailable, unknown, missing, with a long name, or in a state you make
-          up. Only this preview sees them. Templates, and conditions in Home Assistant's own format,
-          are worked out by Home Assistant, from the real states. A long name shows where the card
-          uses the entity's own name, not where a parameter gives it one.
+    const below = all.length ? this.below : "states";
+    const last = this.played[0];
+    const together = this.sideBySide && Object.keys(this.variants).length > 0;
+    return html`<div class=${together ? "pinned together" : "pinned"}>
+        <div class="bar stage-tools">
+          ${this.widthMenu()} ${this.lookMenu()}
+          ${
+            this.editable
+              ? this.pressable(
+                  "Arrange",
+                  "mdi:cursor-move",
+                  this.arranging,
+                  () => (this.arranging = !this.arranging),
+                  "Arrange: a press in the preview selects a part, a drag moves it, the handle on a selected card's edge sets its width",
+                )
+              : nothing
+          }
+          ${liveSwitch(this.studio.live, mocked)}
+          ${iconButton(
+            "mdi:restore",
+            "Back to the real states",
+            () => (this.copies = {}),
+            !Object.keys(this.copies).length || this.studio.live || this.variant !== undefined,
+          )}
+          <span class="grow"></span>
+          ${this.variantMenu()}
+        </div>
+        ${this.sideBySide && Object.keys(this.variants).length ? this.allVariants(tangrams) : this.single(tangrams, instance)}
+        <p
+          class="played"
+          aria-live="polite"
+          title=${this.played.map((action) => `${action.entity ?? ""} ${action.text}`.trim()).join("\n")}
+        >
+          ${
+            last
+              ? html`${last.entity ? html`<strong>${last.entity}</strong>` : nothing}
+                ${last.text}${last.after || !last.entity ? "" : ", which changes nothing here"}`
+              : nothing
+          }
         </p>
-        <tgs-states-panel
-          .hass=${this.hass}
-          .entities=${entities}
-          .mocks=${this.mocks}
-          @mocks-changed=${(event: CustomEvent<Mocks>) => (this.mocks = event.detail)}
-        ></tgs-states-panel>
+        ${
+          parsed.success
+            ? nothing
+            : note(
+                "error",
+                html`<ul>
+                  ${issues(parsed.error).map((error) => html`<li>${error}</li>`)}
+                </ul>`,
+              )
+        }
+      </div>
+      <div class="below">
+        ${tabBar(
+          [
+            ...(all.length ? [{ value: "try" as const, label: "Try it with" }] : []),
+            { value: "states" as const, label: "Entity states" },
+          ],
+          below,
+          (value) => (this.below = value),
+        )}
+        ${
+          below === "try"
+            ? html`<div class="samples">
+                <ha-form
+                  .hass=${this.formHass}
+                  .data=${templateTexts(fields, data)}
+                  .schema=${withTemplates(fields, data)}
+                  .computeLabel=${label}
+                  .computeHelper=${({ name }: { name: string }) =>
+                    picked(name) ? "Picked for the preview" : undefined}
+                  @value-changed=${(event: Change) => {
+                    event.stopPropagation();
+                    this.samples = fromTemplateTexts(fields, data, {
+                      ...data,
+                      ...(event.detail.value as Node),
+                    });
+                  }}
+                ></ha-form>
+                ${lists.map(
+                  ({ name }) =>
+                    html`<h4>${label({ name })}</h4>
+                      <tgs-list-param-editor
+                        .hass=${this.hass}
+                        .param=${parsed.success ? parsed.data.params![name] : undefined}
+                        .name=${name}
+                        .value=${data[name]}
+                        .path=${["params", name]}
+                        @value-changed=${(event: Change) => {
+                          event.stopPropagation();
+                          this.samples = { ...data, [name]: event.detail.value };
+                        }}
+                      ></tgs-list-param-editor>`,
+                )}
+              </div>`
+            : nothing
+        }
+        ${
+          below === "states"
+            ? html`<div class="samples">
+                <p class="dim">
+                  Only this preview sees these states.
+                  ${docsLink("studio/#the-preview", "How they work")}
+                </p>
+                <tgs-states-panel
+                  .hass=${this.hass}
+                  .entities=${entities}
+                  .mocks=${this.mocks}
+                  @mocks-changed=${(event: CustomEvent<Mocks>) => (this.mocks = event.detail)}
+                ></tgs-states-panel>
+              </div>`
+            : nothing
+        }
       </div>`;
   }
 
@@ -1289,7 +1345,7 @@ ${lines.map((line) =>
       });
       this.variantMemo = { on, shown };
     }
-    return html`<div class="side">
+    return html`<div class="side" style=${styleMap({ "--column": `${this.width + 34}px` })}>
       ${this.variantMemo.shown.map(
         ({ name, instance, mocks }) =>
           html`<figure>
@@ -1326,37 +1382,98 @@ ${lines.map((line) =>
     </div>`;
   }
 
-  private lookTools() {
+  /** The width the preview is drawn at, and whether changes apply at that width only. */
+  private widthMenu() {
+    const shown = WIDTHS.find(({ width }) => width === this.width);
+    return menuButton(
+      "Width",
+      shown?.label ?? "Width",
+      136,
+      [
+        ...WIDTHS.map(({ label, width }) => ({
+          value: String(width),
+          label,
+          checked: this.width === width,
+        })),
+        {
+          value: "_only",
+          label: "Changes only at this width",
+          checked: this.onlyHere,
+          apart: true,
+        },
+      ],
+      (value) => {
+        if (value === "_only") this.onlyHere = !this.onlyHere;
+        else this.width = Number(value) as typeof this.width;
+      },
+      this.onlyHere ? "mdi:arrow-expand-horizontal" : undefined,
+    );
+  }
+
+  /** How the previews look: Home Assistant's theme, the tangram theme, and light or dark. */
+  private lookMenu() {
     const themes = themesOf(this.hass);
     const viewTheme = this.viewTheme();
     const names = Object.keys(themes.themes ?? {})
       .filter((name) => name !== viewTheme)
       .sort((a, b) => a.localeCompare(b));
     const { dark, modes } = this.shownLook();
-    return html`<span class="grow"></span> ${pickMenu(
-        "Theme",
-        this.look.theme ?? "",
-        [
-          { value: "", label: viewTheme ? `Its views' theme: ${viewTheme}` : "This page's theme" },
-          ...(viewTheme ? [{ value: "_page", label: "This page's theme" }] : []),
-          { value: "default", label: "Home Assistant" },
-          ...names.map((name) => ({ value: name, label: name })),
-        ],
-        (value) => (this.look = { ...this.look, theme: value === "" ? undefined : value }),
-      )}
-      ${this.tangramThemes()}
-      ${(["light", "dark"] as const).map(
-        (mode) =>
-          html`<span title=${modes.includes(mode) ? "" : "This theme has no " + mode + " mode"}
-            >${toggle(
-              mode === "dark" ? "Dark" : "Light",
-              dark === (mode === "dark"),
-              () => (this.look = { ...this.look, dark: mode === "dark" }),
-              mode === "dark" ? "mdi:weather-night" : "mdi:white-balance-sunny",
-              !modes.includes(mode),
-            )}</span
-          >`,
-      )}`;
+    return html`<span class="look">
+      <ha-button
+        size="s"
+        appearance="plain"
+        variant="neutral"
+        .withCaret=${true}
+        aria-haspopup="dialog"
+        aria-expanded=${this.lookOpen ? "true" : "false"}
+        @click=${() => {
+          this.lookOpen = !this.lookOpen;
+          this.requestUpdate();
+        }}
+      >
+        <ha-icon
+          slot="start"
+          icon=${dark ? "mdi:weather-night" : "mdi:white-balance-sunny"}
+        ></ha-icon
+        >Look
+      </ha-button>
+      ${
+        this.lookOpen
+          ? html`<div class="popover" role="dialog" aria-label="Look">
+              ${choose(
+                "Home Assistant theme",
+                this.look.theme ?? "",
+                [
+                  {
+                    value: "",
+                    label: viewTheme ? `Its views' theme: ${viewTheme}` : "This page's theme",
+                  },
+                  ...(viewTheme ? [{ value: "_page", label: "This page's theme" }] : []),
+                  { value: "default", label: "Home Assistant" },
+                  ...names.map((name) => ({ value: name, label: name })),
+                ],
+                (value) => (this.look = { ...this.look, theme: value === "" ? undefined : value }),
+              )}
+              ${this.tangramThemes()}
+              <div class="bar" role="group" aria-label="Mode">
+                ${(["light", "dark"] as const).map(
+                  (mode) =>
+                    html`<span
+                      title=${modes.includes(mode) ? "" : "This theme has no " + mode + " mode"}
+                      >${toggle(
+                        mode === "dark" ? "Dark" : "Light",
+                        dark === (mode === "dark"),
+                        () => (this.look = { ...this.look, dark: mode === "dark" }),
+                        undefined,
+                        !modes.includes(mode),
+                      )}</span
+                    >`,
+                )}
+              </div>
+            </div>`
+          : nothing
+      }
+    </span>`;
   }
 
   /** Which of this library's themes the previews show, the global one unless another is chosen. */
@@ -1367,7 +1484,7 @@ ${lines.map((line) =>
       const name = (themes[id]?.definition as { name?: unknown } | undefined)?.name;
       return typeof name === "string" && name ? name : id;
     };
-    return pickMenu(
+    return choose(
       "Tangram theme",
       this.look.tangram ?? "_global",
       [
@@ -1489,7 +1606,8 @@ ${lines.map((line) =>
     this.showVariant(undefined);
   }
 
-  private variantsBar() {
+  /** The variant shown, with what can be done with variants. */
+  private variantMenu() {
     const names = Object.keys(this.variants);
     const current = this.variantOf(this.variant);
     const changed =
@@ -1498,94 +1616,75 @@ ${lines.map((line) =>
     const anything =
       Object.keys(this.mocks).length > 0 || Object.keys(this.usable(this.samples)).length > 0;
     const naming = this.namingVariant;
-    return html`<div class="bar variants" role="group" aria-label="Variants">
-      <span class="wide-only bar">
-        ${toggle("As it is", this.variant === undefined, () => this.showVariant(undefined))}
-        ${names.map(
-          (name) =>
-            html`<span title=${String(this.variants[name]?.description ?? "")}
-              >${toggle(name, this.variant === name, () => this.showVariant(name))}</span
-            >`,
-        )}
-      </span>
-      ${
-        names.length
-          ? html`<span class="narrow-only">
-              ${pickMenu(
-                "Variant",
-                this.variant ?? "",
-                [
-                  { value: "", label: "As it is" },
-                  ...names.map((name) => ({ value: name, label: name })),
-                ],
-                (value) => this.showVariant(value === "" ? undefined : value),
-              )}
-            </span>`
-          : nothing
-      }
-      ${
-        names.length
-          ? this.pressable(
-              "All at once",
-              "mdi:view-grid-outline",
-              this.sideBySide,
-              () => (this.sideBySide = !this.sideBySide),
-              "Show every variant at once",
-            )
-          : nothing
-      }
-      <span class="grow"></span>
-      ${
-        !this.editable || this.sideBySide
-          ? nothing
-          : html`${
-                changed
-                  ? html`<ha-button
-                      size="s"
-                      appearance="plain"
-                      @click=${() => this.keepVariant(this.variant!)}
-                    >
-                      Update ${this.variant}
-                    </ha-button>`
-                  : nothing
-              }
-              <ha-button
-                size="s"
-                appearance="plain"
-                ?disabled=${!anything}
-                title=${anything ? "" : "Set parameters or entity states first"}
-                @click=${() => (this.namingVariant = "")}
-              >
-                Keep as a variant
-              </ha-button>
-              ${
-                this.variant !== undefined
-                  ? iconButton("mdi:delete-outline", `Remove the variant ${this.variant}`, () =>
-                      this.dropVariant(this.variant!),
-                    )
-                  : nothing
-              }`
-      }
-      ${this.dialog(
-        naming !== undefined,
-        "Keep as a variant",
-        html`<ha-input
-          label="Name"
-          .value=${live(naming ?? "")}
-          @input=${(event: Event) => (this.namingVariant = (event.target as HTMLInputElement).value)}
-          @keydown=${(event: KeyboardEvent) => {
-            if (event.key === "Enter" && naming?.trim()) this.keepVariant(naming.trim());
-          }}
-        ></ha-input>`,
-        {
-          label: naming && Object.hasOwn(this.variants, naming.trim()) ? "Replace" : "Keep",
-          disabled: !naming?.trim(),
-          run: () => naming?.trim() && this.keepVariant(naming.trim()),
-        },
-        () => (this.namingVariant = undefined),
-        "small",
-      )}
-    </div>`;
+    const editing = this.editable && !this.sideBySide;
+    const entries: MenuEntry[] = [
+      {
+        value: "_as",
+        label: "No variant",
+        checked: this.variant === undefined && !this.sideBySide,
+      },
+      ...names.map((name) => ({
+        value: `_v:${name}`,
+        label: name,
+        checked: this.variant === name && !this.sideBySide,
+      })),
+      ...(names.length
+        ? [{ value: "_all", label: "All at once", checked: this.sideBySide, apart: true }]
+        : []),
+      ...(editing
+        ? [
+            {
+              value: "_keep",
+              label: "Add a variant…",
+              icon: "mdi:plus",
+              disabled: !anything,
+              apart: true,
+            },
+            ...(changed
+              ? [{ value: "_update", label: `Update ${this.variant}`, icon: "mdi:content-save" }]
+              : []),
+            ...(this.variant !== undefined
+              ? [
+                  {
+                    value: "_drop",
+                    label: `Remove ${this.variant}`,
+                    icon: "mdi:delete-outline",
+                    danger: true,
+                  },
+                ]
+              : []),
+          ]
+        : []),
+    ];
+    const text = this.sideBySide ? "All at once" : (this.variant ?? "No variant");
+    return html`${menuButton("Variant", text, 160, entries, (value) => {
+      if (value === "_as" || value.startsWith("_v:")) this.sideBySide = false;
+      if (value === "_as") this.showVariant(undefined);
+      else if (value.startsWith("_v:")) this.showVariant(value.slice(3));
+      else if (value === "_all") this.sideBySide = !this.sideBySide;
+      else if (value === "_keep") this.namingVariant = "";
+      else if (value === "_update") this.keepVariant(this.variant!);
+      else if (value === "_drop") this.dropVariant(this.variant!);
+    })}
+    ${this.dialog(
+      naming !== undefined,
+      "Add a variant",
+      html`<ha-input
+        label="Name"
+        .value=${live(naming ?? "")}
+        @input=${(event: Event) => (this.namingVariant = (event.target as HTMLInputElement).value)}
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key === "Enter" && naming?.trim()) this.keepVariant(naming.trim());
+        }}
+      ></ha-input>`,
+      {
+        label: naming && Object.hasOwn(this.variants, naming.trim()) ? "Replace" : "Add",
+        disabled: !naming?.trim(),
+        run: () => naming?.trim() && this.keepVariant(naming.trim()),
+      },
+      () => (this.namingVariant = undefined),
+      "small",
+    )}`;
   }
 
   private play(action: MockAction): void {
@@ -1677,10 +1776,7 @@ ${lines.map((line) =>
           unused(d.usesOfSlot(this.draft!, name)) ||
             (isNode(slot) ? acceptsInWords(slot.accepts) : ""),
         ),
-      )}
-      <h2 class="small">Tangram</h2>
-      ${entry({ kind: "about" }, "mdi:information-outline", "About and uses")}
-      ${entry({ kind: "yaml" }, "mdi:code-braces", "YAML")}`;
+      )}`;
   }
 
   private branch(item: TreeNode): TemplateResult {
@@ -1726,6 +1822,13 @@ ${lines.map((line) =>
     )}`;
   }
 
+  protected override stepOf(item: TreeNode): string {
+    const { kind, type, node, path } = item;
+    if (kind !== "component" || !isNode(node)) return this.titleOf(item);
+    const at = path.at(-1);
+    return typeof at === "number" ? `${labelFor(type)} ${at + 1}` : labelFor(type);
+  }
+
   protected override titleOf({ kind, type, node }: TreeNode): string {
     if (kind === "slot") return `Slot: ${type}`;
     if (kind === "each" && isNode(node)) {
@@ -1736,7 +1839,8 @@ ${lines.map((line) =>
     if (!isNode(node)) return "Something else";
     if (kind === "tangram") return String(node.tangram ?? "Tangram");
     if (type === "ha_card" && isNode(node.card)) {
-      return `${String(node.card.type)}${node.card.heading ? `: ${stringOf(node.card.heading)}` : ""}`;
+      const heading = stringOf(this.sample(d.paramOf(node.card.heading)) ?? node.card.heading);
+      return `${String(node.card.type)}${heading ? `: ${heading}` : ""}`;
     }
     const entity = this.sample(d.paramOf(node.entity)) ?? node.entity;
     const text =

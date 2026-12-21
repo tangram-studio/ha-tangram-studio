@@ -345,7 +345,6 @@ describe("tangrams in Home Assistant's dashboard editor", () => {
       type: "custom:tangram",
       tangram: "hall",
       params: { area: "Area" },
-      slots: {},
     });
   });
 
@@ -368,7 +367,6 @@ describe("tangrams in Home Assistant's dashboard editor", () => {
       type: "custom:tangram-card",
       tangram: "lamp",
       params: { name: "Name" },
-      slots: {},
     });
   });
 

@@ -43,18 +43,18 @@ export const ui = css`
   ha-input {
     min-width: 0;
   }
-  ha-dropdown.pick ha-button {
-    width: 208px;
-    white-space: nowrap;
-    --ha-button-label-overflow: hidden;
-  }
-  ha-dropdown.pick ha-button::part(label) {
+  ha-dropdown.menu-button ha-button::part(label) {
     white-space: nowrap;
     flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     text-align: start;
+  }
+  .menu-apart {
+    height: 1px;
+    margin: 4px 0;
+    background: var(--divider-color);
   }
   ha-alert {
     display: block;
@@ -134,6 +134,24 @@ export const linkStyles = css`
   }
   ha-icon-button.link.on {
     color: var(--primary-color);
+  }
+  /* Home Assistant draws a switch at the top of its row: the link lines up with it. */
+  .option.toggle {
+    align-items: flex-start;
+  }
+  .option.toggle ha-icon-button.link {
+    margin-top: -8px;
+  }
+  /* With a pointer, a link shows on its row's hover or focus, and always once a parameter is set. */
+  @media (hover: hover) {
+    .option ha-icon-button.link:not(.on) {
+      opacity: 0;
+    }
+    .option:hover ha-icon-button.link,
+    .option:focus-within ha-icon-button.link,
+    .option ha-dropdown[open] ha-icon-button.link {
+      opacity: 1;
+    }
   }
 `;
 
@@ -224,10 +242,48 @@ export const tabs = <T extends string>(
     )}
   </ha-tab-group>`;
 
+/**
+ * Makes each `.fit` in a root small enough for its parent, the stage it is centred in: `--fit` is
+ * the scale, which the stage's CSS applies. `watch` after each render, `stop` when disconnected.
+ */
+export class Fitter {
+  private readonly observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const fit = target as HTMLElement;
+      const room = (fit.parentElement?.clientHeight ?? 0) - 24;
+      const scale = room > 0 && fit.offsetHeight > room ? room / fit.offsetHeight : 1;
+      fit.style.setProperty("--fit", String(Math.round(scale * 1000) / 1000));
+    }
+  });
+  private watched = new WeakSet<Element>();
+
+  watch(root: ParentNode): void {
+    for (const fit of root.querySelectorAll(".fit")) {
+      if (this.watched.has(fit)) continue;
+      this.watched.add(fit);
+      this.observer.observe(fit);
+    }
+  }
+
+  stop(): void {
+    this.observer.disconnect();
+    this.watched = new WeakSet();
+  }
+}
+
+/** Where the documentation is published. */
+export const DOCS = "https://tangram-studio.github.io/ha-tangram-studio/";
+
+/** A link to a page of the documentation, `page` as `studio/#the-preview`, in a new tab. */
+export const docsLink = (page: string, text: string): TemplateResult =>
+  html`<a href=${DOCS + page} target="_blank" rel="noreferrer">${text}</a>`;
+
 export interface MenuItem {
   value: string;
   label: string;
   icon?: string;
+  disabled?: boolean;
+  danger?: boolean;
 }
 
 /** A menu of things to add, as Home Assistant's own, opened from a button that says `text`. */
@@ -262,24 +318,32 @@ export const addMenu = (
     )}
   </ha-dropdown>`;
 
+export interface MenuEntry extends MenuItem {
+  /** A choice: a check mark beside it when chosen, room for one when not. */
+  checked?: boolean;
+  /** A line above it, to set it apart from what comes before. */
+  apart?: boolean;
+}
+
 /**
- * A choice in a toolbar: a small button that says what is chosen and opens a menu, as Home
- * Assistant's own. Its width is fixed, so choosing another moves nothing beside it.
+ * A toolbar menu, as Home Assistant's own: a small button saying `text`, at a fixed width so that
+ * a change of text moves nothing beside it, opening choices and actions.
  */
-export const pickMenu = (
+export const menuButton = (
   label: string,
-  value: string,
-  options: readonly Choice[],
+  text: string,
+  width: number,
+  entries: readonly MenuEntry[],
   pick: (value: string) => void,
-): TemplateResult => {
-  const current = options.find((option) => option.value === value)?.label ?? label;
-  return html`<ha-dropdown
-    class="pick"
+  icon?: string,
+): TemplateResult =>
+  html`<ha-dropdown
+    class="menu-button"
     placement="bottom-start"
     @wa-select=${(event: CustomEvent<{ item?: { value?: string } }>) => {
       event.stopPropagation();
-      const next = event.detail.item?.value;
-      if (next !== undefined && next !== value) pick(next);
+      const value = event.detail.item?.value;
+      if (value !== undefined) pick(value);
     }}
   >
     <ha-button
@@ -288,19 +352,64 @@ export const pickMenu = (
       appearance="plain"
       variant="neutral"
       .withCaret=${true}
-      title=${`${label}: ${current}`}
-      aria-label=${`${label}: ${current}`}
-      >${current}</ha-button
+      style="width: ${width}px"
+      title=${`${label}: ${text}`}
+      aria-label=${`${label}: ${text}`}
     >
-    ${options.map(
-      (option) =>
-        html`<ha-dropdown-item .value=${option.value}>
-          <ha-icon slot="icon" icon=${option.value === value ? "mdi:check" : "mdi:blank"}></ha-icon
-          >${option.label}
+      ${icon ? html`<ha-icon slot="start" icon=${icon}></ha-icon>` : nothing}${text}
+    </ha-button>
+    ${entries.map(
+      (entry) =>
+        html`${entry.apart ? html`<div class="menu-apart" role="separator"></div>` : nothing}
+          <ha-dropdown-item
+            .value=${entry.value}
+            ?disabled=${entry.disabled === true}
+            variant=${entry.danger ? "danger" : "default"}
+          >
+            <ha-icon
+              slot="icon"
+              icon=${
+                entry.checked === undefined
+                  ? (entry.icon ?? "mdi:blank")
+                  : entry.checked
+                    ? "mdi:check"
+                    : "mdi:blank"
+              }
+            ></ha-icon
+            >${entry.label}
+          </ha-dropdown-item>`,
+    )}
+  </ha-dropdown>`;
+
+/** Rarer actions behind a ⋮ button, as Home Assistant's own pages keep theirs. */
+export const moreMenu = (
+  items: readonly MenuItem[],
+  pick: (value: string) => void,
+  label = "More actions",
+  trigger = "mdi:dots-vertical",
+): TemplateResult =>
+  html`<ha-dropdown
+    placement="bottom-end"
+    @wa-select=${(event: CustomEvent<{ item?: { value?: string } }>) => {
+      event.stopPropagation();
+      const value = event.detail.item?.value;
+      if (value) pick(value);
+    }}
+  >
+    <ha-icon-button slot="trigger" .label=${label} title=${label}>
+      <ha-icon icon=${trigger}></ha-icon>
+    </ha-icon-button>
+    ${items.map(
+      ({ value, label: text, icon, disabled, danger }) =>
+        html`<ha-dropdown-item
+          value=${value}
+          ?disabled=${disabled === true}
+          variant=${danger ? "danger" : "default"}
+        >
+          ${icon ? html`<ha-icon slot="icon" icon=${icon}></ha-icon>` : nothing}${text}
         </ha-dropdown-item>`,
     )}
   </ha-dropdown>`;
-};
 
 /** A note, as Home Assistant's own: info, warning or error. */
 export const note = (

@@ -231,6 +231,47 @@ describe("import", () => {
     expect(statusOf({ ...lamp, description: "x" }, tangrams)).toBe("different");
   });
 
+  it("knows a tangram of this house shared back, as its export reads", () => {
+    const plain: Node = {
+      tangram: "plain",
+      level: "card",
+      params: { light: { type: "entity", domain: "light" } },
+      render: { type: "button", entity: { $param: "light" } },
+      variants: { On: { params: { light: "light.kitchen" } } },
+    };
+    const hall: Node = { ...room, tangram: "hall", render: { type: "tangram", tangram: "plain" } };
+    const here = Object.assign({}, tangrams, {
+      plain: entry(plain, "file"),
+      hall: entry(hall),
+    }) as unknown as Tangrams;
+    for (const from of ["plain", "hall"]) {
+      const shared = parseBundle(exportBundle(bundleOf(from, here), {}, real).text);
+      if ("error" in shared) throw new Error(shared.error);
+      const back = shared.tangrams.find((one) => one.id === "plain")!.definition;
+      expect(back).not.toEqual(plain);
+      expect(statusOf(back, here)).toBe("different");
+      expect(statusOf(back, here, { raw: back, real })).toBe("same");
+      const changed = { ...back, description: "x" };
+      expect(statusOf(changed, here, { raw: changed, real })).toBe("different");
+    }
+  });
+
+  it("numbers each tangram's made-up entities from 1, whatever goes with it", () => {
+    const glow: Node = {
+      tangram: "glow",
+      level: "card",
+      params: { light: { type: "entity", domain: "light" } },
+      render: { type: "button", entity: { $param: "light" } },
+      variants: { Off: { params: { light: "light.hall" }, states: { "light.hall": "off" } } },
+    };
+    const two = Object.assign({}, tangrams, { glow: entry(glow) }) as unknown as Tangrams;
+    const both = exportBundle([lamp, glow], {}, real).text;
+    const alone = exportBundle([glow], {}, real).text;
+    expect(both.split("---\n")[1]).toContain("light.example_1");
+    expect(both.split("---\n")[1]).toBe(alone);
+    expect(bundleOf("glow", two)).toHaveLength(1);
+  });
+
   it("saves what is used before what uses it", () => {
     expect(saveOrder([room, lamp]).map((d) => d.tangram)).toEqual(["lamp", "room"]);
   });

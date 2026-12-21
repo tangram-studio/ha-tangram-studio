@@ -57,7 +57,12 @@ function sections(text, level) {
 /** Pages of the Components group, from the `##` sections; some are joined or renamed. */
 const PAGES = {
   "Using them": { page: "components", title: "Using the components", order: 0 },
-  "What every component takes": { page: "components/common", title: "Common options", order: 1 },
+  "What every component takes": {
+    page: "components/common",
+    title: "Common options",
+    order: 1,
+    source: "common.md",
+  },
   Tangrams: { page: "components/tangrams", title: "Tangrams", order: 2, source: "tangrams.md" },
   Filters: { page: "components/filters", title: "Filters", order: 3, source: "filters.md" },
   Tabs: { page: "components/tabs", title: "Tabs", source: "tabs.md", after: "Group" },
@@ -65,14 +70,14 @@ const PAGES = {
 };
 
 async function components() {
-  // tangrams.md and filters.md are one more `##` section each, their links to components.md made
-  // local.
+  // common.md, tangrams.md, filters.md and tabs.md are one more `##` section each, their links to
+  // components.md and common.md made local.
+  const local = (text) => text.replace(/\]\((?:components|common)\.md(#[^)]+)\)/g, "]($1)");
   const more = async (file) =>
-    (await readFile(join(ROOT, "docs", file), "utf8"))
-      .replace(/^# /, "## ")
-      .replace(/\]\(components\.md(#[^)]+)\)/g, "]($1)");
+    local((await readFile(join(ROOT, "docs", file), "utf8")).replace(/^# /, "## "));
   const text = [
-    await readFile(join(ROOT, "docs/components.md"), "utf8"),
+    local(await readFile(join(ROOT, "docs/components.md"), "utf8")),
+    await more("common.md"),
     await more("tangrams.md"),
     await more("filters.md"),
     await more("tabs.md"),
@@ -111,7 +116,7 @@ async function components() {
       )
       .replace(/\]\(theming\.md(#[^)]*)?\)/g, (_, hash = "") => `](${BASE}/theming/${hash})`)
       .replace(
-        /\]\((tangrams|filters|tabs)\.md(#[^)]*)?\)/g,
+        /\]\((common|tangrams|filters|tabs)\.md(#[^)]*)?\)/g,
         (_, name, hash = "") => `](${BASE}/components/${name}/${hash})`,
       )
       // Headings one level up: a page's sections are its `##`.

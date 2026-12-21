@@ -12,36 +12,40 @@ here (tangram, part, parameter, slot, variant) are explained in
 
 ## The list of tangrams
 
-![The Studio's list of tangrams: a search box, New tangram, Import and Reload files, filters by level, and a card per tangram drawn as it looks](/ha-tangram-studio/studio/list.png)
+![The Studio's list of tangrams: tabs for Tangrams, Themes and Compatibility, a search box, New tangram, filters by level, and a card per tangram drawn as it looks](/ha-tangram-studio/studio/list.png)
 
 The Studio opens on every tangram it knows, each drawn as it looks, with the file it is in and how
 many times it is used. Each is drawn with the values of its first use; one used nowhere, with its
-first variant, or else with entities the Studio picks from this house. Above them:
+first variant, or else with entities the Studio picks from this house. The tabs at the top (at the
+bottom on a phone) are **Tangrams**, [**Themes**](#themes) and **Compatibility**. Above the list:
 
 - **Search** finds a tangram by its name, file or description; **All**, **Sections**, **Cards** and **Parts**
   show one [level](/ha-tangram-studio/getting-started/#words-used-here) at a time.
 - **New tangram** starts one (below).
-- **Import** reads a tangram someone shared, from pasted YAML or a file (see [Sharing](#sharing)).
-- **Themes** opens the [themes](#themes).
-- **Compatibility** checks, on your Home Assistant, the parts of its frontend Tangram Studio relies
-  on that Home Assistant does not promise to custom cards (its card helpers, card features, forms
-  and editors), and says what happens where one is missing. **Copy for a report** copies the list
-  with your Home Assistant's version, for an issue.
-- **Reload files** reads `config/tangram/` again after its files were changed by hand.
+- The **⋮** menu has **Import**, which reads a tangram someone shared, from pasted YAML or a file
+  (see [Sharing](#sharing)), and **Reload files**, which reads `config/tangram/` again after its
+  files were changed by hand.
+- **Standard** shows or hides the tangrams that ship with Tangram Studio (`std_light`,
+  `std_climate`, ...), each at its level and marked **Standard**. They are read-only and updated
+  with the integration: use them on a dashboard as they are, or open one and **Duplicate** it to
+  make your own.
 
-The **Standard** group holds the tangrams that ship with Tangram Studio (`std_light`,
-`std_climate`, ...). They are read-only and updated with the integration: use them on a dashboard as
-they are, or open one and **Duplicate** it to make your own. Pressing a tangram opens it in the
-editor.
+Pressing a tangram opens it in the editor.
 
-When something on your dashboards repeats, a note above the list says what and where: the same
-look on three or more components, three or more cards that differ only in their entity, name or
-icon, or two tangrams of your own that differ in one value. Each belongs in a theme, a tangram or a
+**Compatibility** checks, on your Home Assistant, the parts of its frontend Tangram Studio relies on
+that Home Assistant does not promise to custom cards (its card helpers, card features, forms and
+editors), and says what happens where one is missing. **Copy for a report** copies the list with
+the versions of Tangram Studio and Home Assistant, for an issue.
+
+When something on your dashboards repeats, a button beside the filters says how many things do;
+pressing it lists what and where: the same look on three or more components, three or more cards
+that differ only in their entity, name or icon, or two tangrams of your own that differ in one
+value. Each belongs in a theme, a tangram or a
 parameter instead; see [Designing a dashboard](/ha-tangram-studio/designing/).
 
 ## Making a new tangram
 
-![The New tangram page: a name, then what to start from, grouped as sections, cards and parts, each drawn as it would look](/ha-tangram-studio/studio/new.png)
+![The New tangram page: a name, then what to start from, each drawn as it would look and marked with its level](/ha-tangram-studio/studio/new.png)
 
 1. Press **New tangram**.
 2. Type a **name**. Dashboards refer to the tangram by it, so it is made of lower-case letters,
@@ -56,18 +60,23 @@ parameter instead; see [Designing a dashboard](/ha-tangram-studio/designing/).
 ![The editor on a wide screen: the structure on the left, the preview in the middle, the selected part's options on the right](/ha-tangram-studio/studio/editor.png)
 
 On a wide screen the editor has three panes: the **structure** on the left, the **preview** in the
-middle and the **options** of the selected part on the right. The bar above them has:
+middle and the **options** of the selected part on the right. The tangram's file is named beside
+its title. The bar above them has:
 
 - **Save**, which writes the tangram. If the change would break a place that uses it, those places
-  are listed first, and **Save anyway** goes ahead.
-- **Discard changes**, **Undo** and **Redo**, for the draft. The draft survives reloading the page,
-  so nothing is lost before **Save**.
-- Where the tangram is kept: Home Assistant's storage, or its file in `config/tangram/`.
+  are listed first, and **Save anyway** goes ahead. A tangram the Studio cannot change, a standard
+  one or a link to a file elsewhere, is marked **Read-only** and has **Duplicate** in its place.
+- **Discard**, **Undo** and **Redo**, for the draft. The draft survives reloading the page, so
+  nothing is lost before **Save**.
+- **Build**, **About and uses** and **YAML**, the page's views. **About and uses** has the
+  tangram's description and level, and every dashboard view and tangram that uses it, with what
+  each use sets; the eye button previews the tangram as that use does. **YAML** is the whole
+  tangram as text, to read or edit directly. On a phone these two are in the **⋮** menu.
 - **Use on a dashboard**: the YAML that puts the tangram on a dashboard, as a card, a section or a
   part, with the preview's parameters, to **Copy**, and where it goes. The Studio never changes a
   dashboard itself.
-- **Duplicate** (a copy under another name), **Export** (see [Sharing](#sharing)), **Rename**, and
-  **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
+- In the **⋮** menu: **Duplicate** (a copy under another name), **Export** (see
+  [Sharing](#sharing)), **Rename**, and **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
   leave with an error first.
 - **Rename** keeps the old name working for as long as anything uses it. Its **Change these
   tangrams to the new name too** changes the other tangrams that use it. Dashboards are never
@@ -75,7 +84,7 @@ middle and the **options** of the selected part on the right. The bar above them
 
 ### The structure
 
-![The structure pane: the component and its parts as a tree, the parameters and slots, About and uses, and YAML](/ha-tangram-studio/studio/structure.png)
+![The structure pane: the component and its parts as a tree, the parameters and slots](/ha-tangram-studio/studio/structure.png)
 
 The **component** at the top is the tangram's card (or section, or part), with its parts below it
 as a tree: a button's sub-buttons, a list's rows, a section's cards. Pressing one selects it, and
@@ -88,15 +97,13 @@ its options open on the right.
   opens it on the right: its name, type, default and whether it is required, the options it sets,
   and **Remove**.
 - **Slots** lists the places where each use adds parts of its own.
-- **About and uses** has the tangram's description and every dashboard, view and tangram that uses
-  it.
-- **YAML** is the whole tangram as text, to read or edit directly.
 
 ### The options
 
 ![The options of the selected part, on its Actions tab: tap, hold and double-tap actions, and the same for the icon](/ha-tangram-studio/studio/inspector.png)
 
-The right pane edits the selected part in four tabs, as Home Assistant's own card editors do:
+The right pane is titled with where the part sits (**Button › Sub-button 2**), and edits it in four
+tabs, as Home Assistant's own card editors do:
 
 - **General**: what it shows: its entity, name, icon, picture, and what it holds (a button's
   slider, its text).
@@ -115,17 +122,18 @@ The right pane edits the selected part in four tabs, as Home Assistant's own car
 A button's **card features** are edited in Home Assistant's own features editor, as in a tile card,
 and an option holding a template in its template editor.
 
-**Component** at the top changes what kind of part it is. The link beside an option makes it a
-parameter (see [parameters](#parameters-letting-each-use-choose)). **YAML of this part**, at the
+The ⇄ button beside the title of the tangram's own component changes what kind it is. The link
+beside an option, shown when the pointer is on its row, makes it a parameter (see
+[parameters](#parameters-letting-each-use-choose)); an option a parameter sets always shows it. **YAML of this part**, at the
 bottom, is the part alone as text.
 
 ### The preview
 
 The preview draws the tangram as a dashboard does, with your entities' real states. What a press
-does depends on **Demo** and **Live**, one switch for the whole Studio (the flask button):
+does depends on **Demo** and **Live**, one switch for the whole Studio:
 
 - **Demo**, the default: the preview works on its own copies of the entities. Pressing a light
-  turns the copy on, and a list below the preview says what Home Assistant would have been asked to
+  turns the copy on, and a line under the preview says what Home Assistant would have been asked to
   do. Nothing reaches Home Assistant: no action, no page change, no link. **Back to the real
   states** drops the copies.
 - **Live**: pressing really does what it says, and the light turns on. The preview is outlined in
@@ -138,21 +146,22 @@ the reason. Home Assistant's dashboard editor shows it the same way.
 A [variant](#variants-the-cases-to-check) is always a demo, and so are the small previews in the
 list of tangrams and on the Themes page. The switch is kept in the browser. Above the preview:
 
-- **Half**, **Section** and **Wide** set the width it is drawn at.
-  **Only at this width** (the ↔ button) makes the options changed from then on apply at that width
-  only (see
+- The width menu: **Half**, **Section** and **Wide** set the width it is drawn at.
+  **Changes only at this width** makes the options changed from then on apply at that width only
+  (see
   [a different look at each width](/ha-tangram-studio/components/tangrams/#a-different-look-at-each-width)).
+- **Look** opens the Home Assistant theme, the tangram theme, and **Light** and **Dark**, which
+  change how the preview is drawn, not the dashboard's. Where every view the tangram is on has the
+  same Home Assistant theme (`theme:` on the view), the preview starts in it, **Its views' theme**,
+  as the dashboard draws it; **This page's theme** shows it in the Studio's own.
 - **Arrange** (the ✥ button) turns the preview into a builder (see [Arranging](#arranging-in-the-preview)).
-- **Demo** or **Live**, the flask button, red when live, is the switch described above.
-- The **theme** menu, and **Light** and **Dark**, change how the preview is drawn, not the
-  dashboard's. Where every view the tangram is on has the same Home Assistant theme (`theme:` on the
-  view), the preview starts in it, **Its views' theme**, as the dashboard draws it; **This page's
-  theme** shows it in the Studio's own.
-- The **variant** menu ("As it is" is the tangram with its real entities) and **All at once** (the
-  grid button) show its [variants](#variants-the-cases-to-check).
-- **Keep as a variant** saves what the preview shows now as a variant.
+- **Demo** or **Live**, red when live, is the switch described above, and the ↺ button goes back
+  to the real states.
+- The **variant** menu shows the tangram with **No variant**, one of its
+  [variants](#variants-the-cases-to-check), or **All at once**, side by side. **Add a variant**
+  saves what the preview shows now as a variant; **Update** and **Remove** change the one shown.
 
-Below it:
+The preview stays in view; under it, in two tabs:
 
 - **Try it with** gives the parameters values to draw with: which light, which name. A tangram
   opens with the values of its first use; one used nowhere opens on its first variant. What nothing
@@ -165,7 +174,7 @@ Below it:
   its name, icon and unit. A long name shows where a card uses the entity's own name, not where a
   parameter gives it one.
 
-![The preview with the light shown as unavailable, and the Entity states list below it](/ha-tangram-studio/studio/states.png)
+![The preview with the light shown as unavailable, and the Entity states tab below it](/ha-tangram-studio/studio/states.png)
 
 ## Parameters: letting each use choose
 
@@ -203,11 +212,11 @@ slots:
 
 A variant is a named case kept with the tangram: values for its parameters and slots, and made-up
 states, such as "Off" or "Unavailable". To make one, set the preview up as you want it (**Try it
-with**, **Entity states**), press **Keep as a variant** and name it. The variant menu then shows it
+with**, **Entity states**), pick **Add a variant** in the variant menu and name it. The variant menu then shows it
 again at any time.
 
-**All at once** shows every variant one after another, to check a change against all of them in one
-look:
+**All at once** shows every variant side by side, as many to a row as fit, to check a change
+against all of them in one look:
 
 ![Every variant of a light card at once: Dimmed, White, Colour, On or off only, Off](/ha-tangram-studio/studio/variants.png)
 
@@ -235,7 +244,7 @@ Press **Arrange** again to use the preview as a dashboard.
 
 ![The Themes page: the four shipped themes, Blue shown, its values in Both, Light and Dark columns beside its preview](/ha-tangram-studio/studio/themes.png)
 
-**Themes**, on the list of tangrams, opens the themes: named sets of colours, sizes and corners for
+The **Themes** tab opens the themes: named sets of colours, sizes and corners for
 every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Four ship with Tangram
 Studio: **Default** (every value follows your Home Assistant theme), **Blue** (one blue for every
 slider, tint and chosen menu entry), **Bubble Card** (Bubble Card's look and its blue accent) and
@@ -244,18 +253,17 @@ slider, tint and chosen menu entry), **Bubble Card** (Bubble Card's look and its
 - One theme is always shown: the page opens on the one in use for every card, or on **Default**
   when none is. Pressing another theme shows it, which changes nothing else.
 - **Use everywhere** on a theme uses it for every tangram card, and that theme says **In use**;
-  **Use none** stops. A card's own `theme:` overrides it.
+  **Use none everywhere** stops. A card's own `theme:` overrides it.
 - A theme shown has its values for each [theme variable](/ha-tangram-studio/theming/),
   in **Both** modes or only **Light** or **Dark**, with a preview in it, in light or dark mode, as
   you type. The preview shows every variable: parts in made-up states that draw each one, a few
   once a menu, the volume panel or the pop-up is opened, or the Press button pointed at, as their
   captions say.
 - **New theme** starts an empty one and **Duplicate** copies one; the Studio keeps them in Home
-  Assistant's storage. **Save**, **Discard changes** and **Delete** work as for tangrams. A shipped
+  Assistant's storage. **Save**, **Discard** and **Delete** work as for tangrams. A shipped
   theme, or one in a file in `config/tangram/themes/`, is changed only by duplicating it.
 
-In the editor, the second list beside the **theme** menu shows the previews in another theme of
-this library's, or in none.
+In the editor, **Look** above the preview shows it in another theme of this library's, or in none.
 
 ## Sharing
 
@@ -275,5 +283,5 @@ replaced or renamed, as they choose.
 
 In a narrower window the editor shows the preview beside one panel, with **Structure** and
 **Options** tabs. On a phone it shows one pane at a time, with **Structure**, **Preview** and
-**Options** in a bar at the bottom; picking a part in the structure opens its options. Use on a
-dashboard, Duplicate, Export, Rename and Delete move into the ⋮ menu.
+**Options** in a bar at the bottom; picking a part in the structure opens its options. **Use on a
+dashboard** becomes an icon, and **About and uses** and **YAML** move into the ⋮ menu.

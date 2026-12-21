@@ -6,7 +6,7 @@ import { messageOf, navigate, saveTangram } from "./backend";
 import { expose, levelOf, setParam, slug, starter } from "./draft";
 import "./preview";
 import { GROUPS, groupOf, type Group } from "./levels";
-import { choose, note, ui } from "./ui";
+import { choose, Fitter, note, ui } from "./ui";
 
 const KINDS: { type: string; label: string; about: string; group: Group }[] = [
   {
@@ -97,6 +97,14 @@ const KINDS: { type: string; label: string; about: string; group: Group }[] = [
   },
 ];
 
+/** A start's level, as its tile names it. */
+const LEVEL: Record<Group, string> = {
+  section: "Section",
+  card: "Card",
+  part: "Part",
+  broken: "",
+};
+
 /** Names a tangram, and picks what it starts from. */
 class NewPage extends LitElement {
   static override properties = {
@@ -135,14 +143,8 @@ class NewPage extends LitElement {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
         gap: 12px;
       }
-      .kinds {
-        margin: 16px 0 8px;
-      }
-      .kinds strong {
-        color: var(--primary-text-color);
-        font-weight: 500;
-      }
       .kind {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: stretch;
@@ -164,16 +166,41 @@ class NewPage extends LitElement {
       .kind strong {
         font-weight: 500;
       }
+      .kind .check {
+        position: absolute;
+        top: 4px;
+        inset-inline-end: 4px;
+        z-index: 1;
+        color: var(--primary-color);
+        background: var(--card-background-color);
+        border-radius: 50%;
+      }
+      .name {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .level {
+        font-size: 12px;
+        color: var(--secondary-text-color);
+      }
+      /* The start at a tile's width, made smaller to fit when it is taller, and centred. */
       .stage {
-        display: grid;
-        align-items: center;
-        height: 90px;
-        padding: 8px;
+        position: relative;
+        height: 120px;
         overflow: hidden;
         border-radius: 8px;
         background: var(--primary-background-color);
         pointer-events: none;
         color: var(--primary-text-color);
+      }
+      .fit {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: calc(100% - 24px);
+        transform: translate(-50%, -50%) scale(var(--fit, 1));
       }
       .actions {
         justify-content: flex-end;
@@ -216,13 +243,11 @@ class NewPage extends LitElement {
         }
       </p>
       <h3>Start from</h3>
-      ${GROUPS.filter(({ group }) => KINDS.some((kind) => kind.group === group)).map(
-        ({ group, title, about }) =>
-          html`<p class="dim kinds"><strong>${title}</strong> · ${about}</p>
-            <div class="grid">
-              ${KINDS.filter((kind) => kind.group === group).map((kind) => this.kind(kind))}
-            </div>`,
-      )}
+      <div class="grid">
+        ${GROUPS.flatMap(({ group }) => KINDS.filter((kind) => kind.group === group)).map((kind) =>
+          this.kind(kind),
+        )}
+      </div>
       <h3>Or from one you have</h3>
       ${choose(
         "Copy a tangram",
@@ -253,24 +278,40 @@ class NewPage extends LitElement {
       </div>`;
   }
 
-  private kind({ type, label, about }: (typeof KINDS)[number]) {
-    return html`<button
-      class="kind"
-      aria-pressed=${this.from === type}
-      @click=${() => (this.from = type)}
-    >
+  private kind({ type, label, about, group }: (typeof KINDS)[number]) {
+    const picked = this.from === type;
+    return html`<button class="kind" aria-pressed=${picked} @click=${() => (this.from = type)}>
+      ${picked ? html`<ha-icon class="check" icon="mdi:check-circle"></ha-icon>` : nothing}
       <div class="stage" inert>
-        <tgs-studio-preview
-          quiet
-          demo
-          .hass=${this.hass}
-          .tangrams=${this.previews(type)}
-          .instance=${PREVIEW}
-        ></tgs-studio-preview>
+        <div class="fit">
+          <tgs-studio-preview
+            quiet
+            demo
+            .hass=${this.hass}
+            .tangrams=${this.previews(type)}
+            .instance=${PREVIEW}
+          ></tgs-studio-preview>
+        </div>
       </div>
-      <strong>${label}</strong>
+      <span class="name"><strong>${label}</strong><span class="level">${LEVEL[group]}</span></span>
       <span class="dim">${about}</span>
     </button>`;
+  }
+
+  private readonly fitter = new Fitter();
+
+  override updated(): void {
+    this.fitter.watch(this.renderRoot);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.fitter.stop();
   }
 
   private readonly cache = new Map<string, Snapshot["tangrams"]>();
@@ -288,13 +329,7 @@ class NewPage extends LitElement {
   private starter(type: string): Node {
     this.starters ??= Object.fromEntries(
       KINDS.map((kind) => {
-        const wanted =
-          kind.type === "row" ||
-          kind.type === "badge" ||
-          kind.type === "list" ||
-          kind.type === "badges"
-            ? "sensor."
-            : "light.";
+        const wanted = `${DOMAINS[kind.type] ?? "light"}.`;
         const found = Object.keys(this.hass.states).find((id) => id.startsWith(wanted));
         return [kind.type, starter(kind.type, found)];
       }),
@@ -309,8 +344,13 @@ class NewPage extends LitElement {
     // What differs from place to place is nearly always the entity.
     const { draft: exposed } = expose(draft, ["entity"], { type: "entity" });
     if (type === "slider" || type === "stepper") return exposed;
-    // Anything at all; narrowing it is up to whoever makes the tangram.
-    return setParam(exposed, "entity", { type: "entity", required: true });
+    // Anything that part can show; narrowing it more is up to whoever makes the tangram.
+    const domain = NARROW.has(type) ? DOMAINS[type] : undefined;
+    return setParam(exposed, "entity", {
+      type: "entity",
+      ...(domain && { domain }),
+      required: true,
+    });
   }
 
   private async create(): Promise<void> {
@@ -333,4 +373,15 @@ class NewPage extends LitElement {
   }
 }
 const PREVIEW = { type: "custom:tangram-card", tangram: "preview" };
+/** The domain each kind starts with, where a light is not the best example. */
+const DOMAINS: Record<string, string> = {
+  row: "sensor",
+  badge: "sensor",
+  list: "sensor",
+  badges: "sensor",
+  graph: "sensor",
+  forecast: "weather",
+};
+/** Kinds that show only their domain. */
+const NARROW = new Set(["graph", "forecast"]);
 customElements.define("tgs-new-page", NewPage);

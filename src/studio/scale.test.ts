@@ -2,10 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// The Studio's look keeps to one scale: spacing in steps of 4 (4, 8, 12, 16, 24, 32), three text
-// sizes (12, 14, 16, and Home Assistant's own 20 for the page title), and corners of 8 for
-// controls, 12 for cards and round pills. A pressed or chosen control keeps its text's weight, so
-// nothing beside it moves.
+// The Studio's look keeps to one scale: spacing in steps of 4 (4, 8, 12, 16, 24, 32, negative to
+// reach an edge), three text sizes (12, 14, 16, and Home Assistant's own 20 for the page title),
+// and corners of 8 for controls, 12 for cards and round pills. A pressed or chosen control keeps
+// its text's weight, so nothing beside it moves.
 
 const DIR = join(__dirname);
 const files = readdirSync(DIR).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"));
@@ -29,7 +29,7 @@ function offScale(property: RegExp, allowed: Set<string>): string[] {
         .replace(/(?:var|calc|env|max|min)\([^()]*\)/g, "")
         .trim()
         .split(/\s+/)
-        .filter((value) => value && !allowed.has(value))
+        .filter((value) => value && !allowed.has(value.replace(/^-/, "")))
         .map((value) => `${name}: ${m[0].trim()} (${value})`),
     ),
   );

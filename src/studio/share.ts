@@ -262,6 +262,8 @@ export function exportBundle(
 ): Exported {
   const names: Names = { fills: new Map(), users: new Map(), neutral: new Map() };
   const documents = bundle.map((original) => {
+    // Each tangram numbers its own made-up entities, so it reads the same whatever goes with it.
+    names.neutral = new Map();
     let definition: Node = structuredClone(original);
     const found = findIds(definition);
     const params = isNode(definition.params) ? { ...definition.params } : {};
@@ -486,11 +488,44 @@ export const unfilled = (definition: Node): string[] => {
 
 export type Status = "new" | "same" | "different";
 
-/** Whether an imported tangram is new here, the same as one here, or different from it. */
-export function statusOf(definition: Node, tangrams: Tangrams): Status {
-  const here = tangrams[String(definition.tangram)];
+/**
+ * Whether an imported tangram is new here, the same as one here, or different from it. `shared` is
+ * the text as imported, before anything was filled in: when it is what the one here exports as,
+ * with neutral ids in its variants, it is the same one shared back.
+ */
+export function statusOf(
+  definition: Node,
+  tangrams: Tangrams,
+  shared?: { raw: Node; real: Hass["states"] },
+): Status {
+  const id = String(definition.tangram);
+  const here = tangrams[id];
   if (here === undefined) return "new";
-  return same(here.definition, definition) ? "same" : "different";
+  if (same(here.definition, definition)) return "same";
+  if (!shared) return "different";
+  const back = sharedForms(id, tangrams, shared.real);
+  return back.some((form) => same(form, shared.raw)) ? "same" : "different";
+}
+
+/** The choices the export starts with: a parameter where an id can be one, else a placeholder. */
+export function defaultChoices(bundle: readonly Node[]): Record<string, Choice> {
+  const out: Record<string, Choice> = {};
+  for (const id of usersIn(bundle)) out[userKey(id)] = "fill";
+  for (const one of bundle.flatMap((definition) => findIds(definition)))
+    if (canBeParam(one, bundle)) out[keyOf(one)] = "param";
+  return out;
+}
+
+/**
+ * A tangram here as its export reads: with the export's first choices, and with every id a
+ * placeholder, as it reads when another tangram of the bundle uses it.
+ */
+function sharedForms(id: string, tangrams: Tangrams, real: Hass["states"]): Node[] {
+  const bundle = bundleOf(id, tangrams);
+  return [defaultChoices(bundle), {}].flatMap((choices) => {
+    const parsed = parseBundle(exportBundle(bundle, choices, real).text);
+    return "error" in parsed ? [] : parsed.tangrams.slice(0, 1).map((one) => one.definition);
+  });
 }
 
 /** Order to save in: what is used before what uses it. */

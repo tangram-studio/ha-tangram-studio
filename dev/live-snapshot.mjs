@@ -26,6 +26,7 @@ import { parse } from "yaml";
 import { fileOf, needsHomeAssistant, serialize } from "./frozen.mjs";
 import { fillKitchen } from "./kitchen.mjs";
 import { login } from "./login.mjs";
+import { pick } from "./studio-menus.mjs";
 
 const DEV = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(DEV);
@@ -301,7 +302,7 @@ try {
     await mkdir(dir, { recursive: true });
     await page.goto(`${BASE}/tangram-studio/${tangram.tangram}`);
     await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
-    await page.locator('tgs-editor-page ha-button[title="Show every variant at once"]').click();
+    await pick(page, "Variant", "All at once");
     const figures = page.locator("tgs-editor-page .side figure");
     await figures.first().waitFor();
     // Long enough for templates to come back and icons to load.

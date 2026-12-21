@@ -25,7 +25,7 @@ tabs:
 |---|---|
 | `tabs` | The tabs, in order, each with the options below; its `type` can be left out |
 | `default` | The name of the tab shown first; the first that shows unless given |
-| `remember` | Left out, it opens on `default` each time. `browser`: each browser keeps the tab last picked, on that view. `url`: the tab picked is in the page's address, `#climate` for Climate, so a link, a bookmark or a [`navigate` action](components.md#actions) to `#climate` opens it |
+| `remember` | Left out, it opens on `default` each time. `browser`: each browser keeps the tab last picked, on that view. `url`: the tab picked is in the page's address, `#climate` for Climate, so a link, a bookmark or a [`navigate` action](common.md#actions) to `#climate` opens it |
 | `swipe` | `true`: on a touch screen, swiping sideways over the cards goes to the next tab or the last. Off unless set, so that it never takes a drag meant for a slider or a map |
 | `position` | `top` (the default) or `bottom`: where the bar stands |
 | `bar` | `segmented` (the default): Home Assistant's segmented control, as under a tile card, the tab picked filled with its colour. `underline`: Home Assistant's tab bar, as in its dialogs, the tab picked underlined |

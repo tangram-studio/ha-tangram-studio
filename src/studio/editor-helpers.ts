@@ -128,7 +128,7 @@ export function fieldsOfParam(param: Node): Field[] {
     });
   }
   if (type === "enum") {
-    fields.push({ name: "options", selector: { text: { multiple: true } } });
+    fields.push({ name: "options", title: "Option", selector: { text: { multiple: true } } });
   }
   if (type === "list") {
     const count = { number: { min: 0, mode: "box", step: 1 } };

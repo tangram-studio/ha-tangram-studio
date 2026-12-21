@@ -6,9 +6,10 @@ import type { Hass } from "../ha/types";
 import { logProblems } from "../ha/log";
 import { isNode } from "../schema/check";
 import { oursOnly } from "../schema/conditions";
-import { SAMPLE_PICTURE, type ComponentConfig } from "../schema/components";
+import { type ComponentConfig } from "../schema/components";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { offerTangrams } from "./picker";
+import { BUTTON_STUB, stub } from "./stubs";
 import { resolveComponent, resolveInstance, type Resolved } from "../tangram/resolve";
 
 /** The editors are loaded when a card is first edited, not on every page. */
@@ -322,7 +323,7 @@ class TangramButtonCard extends TangramCardBase {
 
   static getStubConfig(hass: Hass): CardConfig {
     const entity = Object.keys(hass.states).find((id) => id.startsWith("light."));
-    return entity ? { entity } : { title: { text: "Button" }, icon: "mdi:gesture-tap" };
+    return entity ? { entity } : structuredClone(BUTTON_STUB);
   }
 
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
@@ -346,7 +347,7 @@ class TangramListCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return { title: { text: "Readouts" }, rows: [{ entity: "sun.sun" }] };
+    return stub("list");
   }
 
   override setConfig(config: CardConfig): void {
@@ -367,7 +368,7 @@ class TangramBadgesCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return { badges: [{ entity: "sun.sun" }] };
+    return stub("badges");
   }
 
   override setConfig(config: CardConfig): void {
@@ -388,7 +389,7 @@ class TangramBadgeCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return { entity: "sun.sun" };
+    return stub("badge");
   }
 
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
@@ -408,12 +409,7 @@ class TangramPopupCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return {
-      hash: "popup",
-      title: { text: "Pop-up" },
-      icon: "mdi:card-outline",
-      cards: [{ type: "list", rows: [{ entity: "sun.sun" }] }],
-    };
+    return stub("popup");
   }
 
   override setConfig(config: CardConfig): void {
@@ -433,7 +429,7 @@ class TangramPictureCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return { image: SAMPLE_PICTURE, aspect_ratio: "16:9" };
+    return stub("picture");
   }
 
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
@@ -448,7 +444,7 @@ class TangramGroupCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return { title: { text: "Group" }, cards: [{ type: "button", entity: "sun.sun" }] };
+    return stub("group");
   }
 
   override setConfig(config: CardConfig): void {
@@ -469,12 +465,7 @@ class TangramTabsCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return {
-      tabs: [
-        { name: "Sun", icon: "mdi:weather-sunny", cards: [{ type: "button", entity: "sun.sun" }] },
-        { name: "More", icon: "mdi:dots-horizontal", cards: [] },
-      ],
-    };
+    return stub("tabs");
   }
 
   override setConfig(config: CardConfig): void {
@@ -494,13 +485,7 @@ class TangramStackCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return {
-      parts: [
-        { type: "list", title: { text: "Stack" }, rows: [{ entity: "sun.sun" }] },
-        { type: "divider" },
-        { type: "row", icon: "mdi:gesture-tap", title: { text: "Footer" }, value: false },
-      ],
-    };
+    return stub("stack");
   }
 
   override setConfig(config: CardConfig): void {
@@ -520,7 +505,7 @@ class TangramHeadingCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return { title: { text: "Heading" } };
+    return stub("heading");
   }
 
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
@@ -535,15 +520,7 @@ class TangramNavBarCard extends TangramCardBase {
   }
 
   static getStubConfig(): CardConfig {
-    return {
-      badges: [
-        {
-          icon: "mdi:home",
-          title: { text: "Home" },
-          tap_action: { action: "navigate", navigation_path: "#home" },
-        },
-      ],
-    };
+    return stub("nav_bar");
   }
 
   override setConfig(config: CardConfig): void {

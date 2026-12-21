@@ -1,15 +1,20 @@
 // Pictures of the Studio for the documentation site's Studio page (site/public/studio/), taken in
 // the dev Home Assistant:
 //   node dev/studio-shots.mjs
-// Run it after the Studio changes how it looks. It opens things and saves nothing: no Save, no
-// "Keep as a variant", and its browser keeps no draft. Like dev/screens.mjs it needs the dev
-// instance running with a fresh build, the login in dev/config/.dev-login, and a Chromium for
-// playwright-core (`CHROMIUM=/path/to/chrome` if it is not where playwright-core looks).
-import { mkdir } from "node:fs/promises";
+// Run it after the Studio changes how it looks: a picture that looks the same is left as it is, and
+// each that changed is listed, with its differing pixels in a folder outside the repository. It
+// opens things and saves nothing: no Save, no "Add a variant", and its browser keeps no draft.
+// Like dev/screens.mjs it needs the dev instance running with a fresh build, the login in
+// dev/config/.dev-login, and a Chromium for playwright-core (`CHROMIUM=/path/to/chrome` if it is
+// not where playwright-core looks).
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { compare, SHARE } from "./compare.mjs";
 import { BASE, login } from "./login.mjs";
+import { below, more, pick } from "./studio-menus.mjs";
 
 const OUT = join(dirname(dirname(fileURLToPath(import.meta.url))), "site/public/studio");
 /** The tangram the editor pictures show: a file one, since a standard one is read-only. */
@@ -22,6 +27,27 @@ const browser = await chromium.launch({
   ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
 });
 const taken = [];
+const changed = [];
+/** Where the differing pixels of a changed picture go: outside the repository. */
+const DIFFS = join(tmpdir(), "tangram-studio-shots");
+await mkdir(DIFFS, { recursive: true });
+/**
+ * Keeps a picture: a file that looks the same is left as it is, so only what changed shows in git,
+ * and each change is listed with a picture of where.
+ */
+async function keep(page, name, shot) {
+  taken.push(name);
+  const file = join(OUT, `${name}.png`);
+  const before = await readFile(file).catch(() => undefined);
+  if (before) {
+    const result = await compare(page, before, shot);
+    if (result.share <= SHARE) return;
+    if (result.diff)
+      await writeFile(join(DIFFS, `${name}.diff.png`), Buffer.from(result.diff, "base64"));
+    changed.push(`${name}: ${result.size ?? `${(result.share * 100).toFixed(2)}% of pixels`}`);
+  } else changed.push(`${name}: new`);
+  await writeFile(file, shot);
+}
 let restore;
 try {
   const open = async (width, height) => {
@@ -37,18 +63,17 @@ try {
   /** The Studio's panel, without Home Assistant's sidebar (which shows the instance's own pages). */
   const panel = (page) => page.locator("ha-panel-custom").first();
   const shoot = async (target, name, clip) => {
-    await target.screenshot({ path: join(OUT, `${name}.png`), animations: "disabled", ...clip });
-    taken.push(name);
+    const page = "page" in target ? target.page() : target;
+    await keep(page, name, await target.screenshot({ animations: "disabled", ...clip }));
   };
   /** The top of an element, `height` CSS pixels of it. */
   const top = async (target, name, height) => {
     const box = await target.boundingBox();
-    await target.page().screenshot({
-      path: join(OUT, `${name}.png`),
+    const shot = await target.page().screenshot({
       animations: "disabled",
       clip: { ...box, height: Math.min(height, box.height) },
     });
-    taken.push(name);
+    await keep(target.page(), name, shot);
   };
   const editor = async (page) => {
     await page.goto(`${BASE}/tangram-studio/${TANGRAM}`);
@@ -110,6 +135,7 @@ try {
 
   // Made-up states: the light unavailable, in the preview only.
   await editor(page);
+  await below(page, "Entity states");
   await page.locator("tgs-states-panel ha-select").first().click();
   await page.waitForTimeout(400);
   await page.getByText("Unavailable", { exact: true }).last().click();
@@ -118,7 +144,7 @@ try {
 
   // Every variant at once.
   await editor(page);
-  await page.locator('tgs-editor-page ha-button[title="Show every variant at once"]').click();
+  await pick(page, "Variant", "All at once");
   await page.waitForTimeout(1500);
   await top(page.locator("tgs-editor-page .stage"), "variants", 640);
 
@@ -130,7 +156,7 @@ try {
 
   // Export.
   await editor(page);
-  await page.locator("tgs-editor-page").getByRole("button", { name: "Export" }).click();
+  await more(page, "Export");
   await page.waitForTimeout(800);
   await shoot(page.getByRole("dialog").first(), "export");
 
@@ -142,4 +168,6 @@ try {
   await restore?.();
   await browser.close();
 }
-console.log(`${OUT}: ${taken.join(", ")}`);
+console.log(`${OUT}: ${taken.length} pictures, ${changed.length ? "changed:" : "unchanged"}`);
+for (const line of changed) console.log(`  ${line}`);
+if (changed.length) console.log(`Where each changed: ${DIFFS}`);

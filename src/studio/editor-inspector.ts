@@ -47,8 +47,9 @@ import "./export-dialog";
 import "./preview";
 import "./states-panel";
 import { rangeOf, rangeText, setAt as setAtWidth, viewAt } from "./widths";
+import { trail } from "./builder-model";
 import { type Look } from "./themes";
-import { choose, iconButton, note, tabs as tabBar } from "./ui";
+import { choose, iconButton, moreMenu, note, tabs as tabBar } from "./ui";
 import {
   type Change,
   type Selection,
@@ -106,8 +107,8 @@ export abstract class EditorInspector extends LitElement {
     arranging: { state: true },
     layout: { type: String, reflect: true },
     pane: { state: true },
+    below: { state: true },
     side: { state: true },
-    menuOpen: { state: true },
     tab: { state: true },
   };
   declare hass: Hass;
@@ -158,10 +159,10 @@ export abstract class EditorInspector extends LitElement {
   declare layout: Layout;
   /** On a phone, the pane shown. */
   declare pane: "structure" | "preview" | "options";
+  /** The tab under the preview. */
+  declare below: "try" | "states";
   /** At medium width, what the side panel shows. */
   declare side: "structure" | "options";
-  /** The menu of Duplicate, Export, Rename and Delete, where they do not fit beside the rest. */
-  declare menuOpen: boolean;
   /** The saved tangram this draft started from. */
   protected base: RegistryEntry | undefined;
 
@@ -175,6 +176,22 @@ export abstract class EditorInspector extends LitElement {
   protected abstract showVariant(name: string | undefined): void;
   protected abstract get slots(): Node;
   protected abstract titleOf(node: TreeNode): string;
+  /** A part as one step of where another sits: its type, and its number in a list. */
+  protected abstract stepOf(node: TreeNode): string;
+  protected abstract showView(view: "build" | "about" | "yaml"): void;
+
+  /** The inspector's title: where the part sits, from the top, the part itself last. */
+  private where(steps: TreeNode[]): TemplateResult {
+    const shown = steps.slice(-3);
+    return html`<h2 class="grow where" title=${steps.map((step) => this.stepOf(step)).join(" › ")}>
+      ${steps.length > shown.length ? html`<span class="dim">…</span><span class="dim">›</span>` : nothing}
+      ${shown.map((step, at) =>
+        at === shown.length - 1
+          ? html`<span class="here">${this.stepOf(step)}</span>`
+          : html`<span class="dim">${this.stepOf(step)}</span><span class="dim">›</span>`,
+      )}
+    </h2>`;
+  }
   protected abstract typed(text: string): void;
 
   protected inspector(tree: TreeNode): TemplateResult {
@@ -183,26 +200,27 @@ export abstract class EditorInspector extends LitElement {
       case "param":
         return Object.hasOwn(this.params, selection.name)
           ? this.paramInspector(selection.name)
-          : this.nodeInspector(tree);
+          : this.nodeInspector(tree, tree);
       case "slot":
         return Object.hasOwn(this.slots, selection.name)
           ? this.slotInspector(selection.name)
-          : this.nodeInspector(tree);
+          : this.nodeInspector(tree, tree);
       case "about":
         return this.aboutInspector();
       case "yaml":
         return this.yamlInspector();
       case "node":
-        return this.nodeInspector(findNode(tree, selection.path) ?? tree);
+        return this.nodeInspector(tree, findNode(tree, selection.path) ?? tree);
     }
   }
 
-  private nodeInspector(item: TreeNode): TemplateResult {
+  private nodeInspector(tree: TreeNode, item: TreeNode): TemplateResult {
     const { path, kind, type } = item;
     const list = path.at(-2);
     const inList = typeof path.at(-1) === "number";
-    const head = html`<div class="bar">
-      <h2 class="grow">${this.titleOf(item)}</h2>
+    const head = html`<div class="bar head">
+      ${this.where(trail(tree, item.path))}
+      ${path.length === 0 && kind === "component" ? this.rootType(type) : nothing}
       ${
         inList
           ? html`${iconButton("mdi:arrow-up", "Move up", () => this.moveBy(path, -1))}
@@ -250,8 +268,7 @@ export abstract class EditorInspector extends LitElement {
     const body =
       kind === "tangram"
         ? this.instanceOptions(path, node)
-        : html`${path.length === 0 ? this.rootType(type) : nothing}
-          ${this.tabbed(path, node, type, list === "cards")}`;
+        : this.tabbed(path, node, type, list === "cards");
     return html`${head}${body}
     ${
       kind === "component" && path.length > 0
@@ -335,12 +352,16 @@ export abstract class EditorInspector extends LitElement {
     });
   }
 
+  /** Another type for the whole tangram, from a menu beside its title. */
   private rootType(type: string) {
-    return choose(
-      "Component",
-      type,
-      Object.keys(COMPONENT_LEVEL).map((other) => ({ value: other, label: labelFor(other) })),
+    return moreMenu(
+      Object.keys(COMPONENT_LEVEL).map((other) => ({
+        value: other,
+        label: labelFor(other),
+        icon: other === type ? "mdi:check" : "mdi:blank",
+      })),
       (next) => {
+        if (next === type) return;
         const entity = d.getAt(this.draft?.render, ["entity"]);
         const render = d.starter(next, this.anEntity(next));
         if (entity !== undefined && "entity" in render) render.entity = entity;
@@ -350,6 +371,8 @@ export abstract class EditorInspector extends LitElement {
           render,
         });
       },
+      "Change type",
+      "mdi:swap-horizontal",
     );
   }
 
@@ -484,7 +507,7 @@ export abstract class EditorInspector extends LitElement {
     };
     if (name === "when") {
       const type = String(node.type);
-      return html`<h3>While conditions hold</h3>
+      return html`<h3>Change options when</h3>
         <tgs-when-editor
           .hass=${this.hass}
           .value=${node.when}
@@ -498,7 +521,7 @@ export abstract class EditorInspector extends LitElement {
     }
     const param = d.paramOf(node.visibility);
     return html`<div class="bar">
-        <h3 class="grow">Shown only while</h3>
+        <h3 class="grow">Show when</h3>
         ${this.link(at, { type: "conditions" }, param)}
       </div>
       ${
@@ -576,7 +599,8 @@ export abstract class EditorInspector extends LitElement {
         }}
       ></tgs-map-editor>`;
     }
-    return html`<div class="option">
+    const toggle = bound === undefined && isNode(shown.selector) && "boolean" in shown.selector;
+    return html`<div class=${toggle ? "option toggle" : "option"}>
       ${
         bound === undefined
           ? this.form(shown, special ? raw : fieldValue(node, field, block), (value) =>
@@ -694,7 +718,8 @@ export abstract class EditorInspector extends LitElement {
         const bound = d.paramOf(given[field.name]);
         const special = d.hasReference(given[field.name]) || asYaml(field, given[field.name]);
         const kind = kindOf(param);
-        return html`<div class="option">
+        const toggle = bound === undefined && !special && param.type === "boolean";
+        return html`<div class=${toggle ? "option toggle" : "option"}>
           ${
             bound === undefined
               ? this.form(
@@ -728,7 +753,7 @@ export abstract class EditorInspector extends LitElement {
       ...param,
       ...(param.domain !== undefined && { domain: [param.domain].flat() }),
     };
-    return html`<div class="bar">
+    return html`<div class="bar head">
         <h2 class="grow">Parameter</h2>
         ${iconButton("mdi:delete-outline", "Remove", () => {
           this.edit(d.removeParam(this.draft!, name, this.sample(name)));
@@ -873,7 +898,7 @@ export abstract class EditorInspector extends LitElement {
       { name: "required", selector: { boolean: {} } },
       { name: "description", selector: { text: {} } },
     ];
-    return html`<div class="bar">
+    return html`<div class="bar head">
         <h2 class="grow">Slot</h2>
         ${iconButton("mdi:delete-outline", "Remove", () => {
           this.edit(d.removeSlot(this.draft!, name));
@@ -929,7 +954,7 @@ export abstract class EditorInspector extends LitElement {
     const { draft, roots } = this;
     const instances = roots ? instancesOf(this.tangram, roots, this.snapshot.tangrams) : undefined;
     const olds = namesOf(this.tangram, this.snapshot.tangrams).slice(1);
-    return html`<h2>About</h2>
+    return html`<div class="bar head"><h2 class="grow">About</h2></div>
       ${this.form(
         { name: "description", selector: { text: { multiline: true } } },
         draft?.description ?? "",
@@ -940,7 +965,7 @@ export abstract class EditorInspector extends LitElement {
         },
       )}
       ${this.form(
-        { name: "level", selector: select(["part", "card", "section"]) },
+        { name: "level", required: true, selector: select(["part", "card", "section"]) },
         draft?.level,
         (value) => this.edit({ ...draft, level: value }),
       )}
@@ -950,9 +975,7 @@ export abstract class EditorInspector extends LitElement {
         instances === undefined
           ? html`<p class="dim">Reading the dashboards…</p>`
           : instances.length
-            ? html`<ul class="uses">
-                ${instances.map((place) => this.use(place))}
-              </ul>`
+            ? this.uses(instances)
             : html`<p class="dim">Nowhere yet.</p>`
       }
       ${
@@ -970,52 +993,65 @@ export abstract class EditorInspector extends LitElement {
       </p>`;
   }
 
-  /** One place it is used: what that place sets itself, and a way to see it so. */
+  /** Where it is used, by view: one row for each use, with what it sets itself. */
+  private uses(instances: Instance[]) {
+    const views = new Map<string, Instance[]>();
+    for (const place of instances)
+      views.set(place.where, [...(views.get(place.where) ?? []), place]);
+    return html`${[...views].map(
+      ([where, places]) =>
+        html`<h4 class="where-used"><a href=${places[0]!.url} target="_blank">${where}</a></h4>
+          <table class="uses-table">
+            ${places.map((place) => this.use(place))}
+          </table>`,
+    )}`;
+  }
+
+  /** One use: what it sets itself, and a way to see it so. */
   private use(place: Instance) {
     const own = Object.entries(place.params);
     const literal = Object.fromEntries(
       own.filter(([, value]) => !JSON.stringify(value).includes('"$param"')),
     );
     const slots = Object.keys(place.slots);
-    return html`<li>
-      <a href=${place.url} target="_blank">${place.where}</a>${place.as ? `, as ${place.as}` : ""}
-      ${
-        own.length || slots.length
-          ? html`<dl class="given">
-              ${own.map(
+    return html`<tr>
+      <td>
+        ${place.as ? html`<span class="dim">as ${place.as}</span>` : nothing}
+        ${
+          own.length || slots.length
+            ? html`${own.map(
                 ([name, value]) =>
-                  html`<dt>${name}</dt>
-                    <dd>${short(value)}</dd>`,
+                  html`<span class="set"><span class="dim">${name}</span> ${short(value)}</span>`,
               )}
               ${slots.map(
                 (name) =>
-                  html`<dt>${name}</dt>
-                    <dd class="dim">slot, ${(place.slots[name] as unknown[]).length} filled</dd>`,
-              )}
-            </dl>`
-          : html`<p class="dim">Everything from the tangram.</p>`
-      }
-      ${
-        Object.keys(literal).length
-          ? html`<ha-button
-              size="s"
-              appearance="plain"
-              @click=${() => {
-                this.showVariant(undefined);
-                this.samples = literal;
-              }}
-            >
-              Preview it like this
-            </ha-button>`
-          : nothing
-      }
-    </li>`;
+                  html`<span class="set"
+                    ><span class="dim">${name}</span> ${(place.slots[name] as unknown[]).length} in
+                    its slot</span
+                  >`,
+              )}`
+            : html`<span class="dim">Everything from the tangram</span>`
+        }
+      </td>
+      <td class="act">
+        ${iconButton(
+          "mdi:eye-outline",
+          "Preview it like this",
+          () => {
+            this.showVariant(undefined);
+            this.samples = literal;
+            this.showView("build");
+          },
+          !Object.keys(literal).length,
+        )}
+      </td>
+    </tr>`;
   }
 
   private yamlInspector() {
     if (this.inFile && this.base?.writable) {
       const shown = this.textError === undefined ? this.fileText : this.text;
-      return html`<h2>${this.base.file}</h2>
+      return html`<div class="bar head"><h2 class="grow">${this.base.file}</h2></div>
         ${this.textError === undefined ? nothing : note("error", this.textError)}
         ${
           shown === undefined
@@ -1038,7 +1074,7 @@ export abstract class EditorInspector extends LitElement {
               ></ha-code-editor>`
         }`;
     }
-    return html`<h2>YAML</h2>
+    return html`<div class="bar head"><h2 class="grow">YAML</h2></div>
       <p class="dim">The same format as a file in the tangram folder.</p>
       ${this.form({ name: "yaml", title: " ", selector: { object: {} } }, this.draft, (value) => {
         // The id is how dashboards find it.

@@ -19,15 +19,13 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { fillKitchen } from "./kitchen.mjs";
+import { compare, SHARE } from "./compare.mjs";
 import { login, withoutGlobalTheme } from "./login.mjs";
+import { below, look, pick } from "./studio-menus.mjs";
 
 const DEV = dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
 const SCREENS = join(DEV, "screens");
-/** A pixel counts as changed when a channel moves by more than this (anti-aliasing stays below). */
-const TOLERANCE = 40;
-/** A picture counts as changed when more than this share of its pixels did. */
-const SHARE = 0.002;
 
 const args = process.argv.slice(2);
 const update = args.includes("--update");
@@ -40,43 +38,6 @@ async function tangrams(dir) {
     else if (entry.name.endsWith(".yaml")) out.push(entry.name.slice(0, -5));
   }
   return out.sort();
-}
-
-/** The share of pixels that differ, and a picture of where, worked out in the browser. */
-function compare(page, before, after) {
-  return page.evaluate(
-    async ([before, after, tolerance]) => {
-      const load = async (b64) => {
-        const bitmap = await createImageBitmap(
-          await (await fetch(`data:image/png;base64,${b64}`)).blob(),
-        );
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        const context = canvas.getContext("2d");
-        context.drawImage(bitmap, 0, 0);
-        return context.getImageData(0, 0, bitmap.width, bitmap.height);
-      };
-      const [a, b] = await Promise.all([load(before), load(after)]);
-      if (a.width !== b.width || a.height !== b.height)
-        return { share: 1, size: `${a.width}x${a.height} → ${b.width}x${b.height}` };
-      const diff = new ImageData(a.width, a.height);
-      let changed = 0;
-      for (let i = 0; i < a.data.length; i += 4) {
-        let moved = false;
-        for (let c = 0; c < 4; c++)
-          if (Math.abs(a.data[i + c] - b.data[i + c]) > tolerance) moved = true;
-        diff.data.set(moved ? [255, 0, 0, 255] : [a.data[i], a.data[i + 1], a.data[i + 2], 40], i);
-        if (moved) changed++;
-      }
-      const canvas = new OffscreenCanvas(a.width, a.height);
-      canvas.getContext("2d").putImageData(diff, 0, 0);
-      const blob = await canvas.convertToBlob();
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      let binary = "";
-      for (const byte of bytes) binary += String.fromCharCode(byte);
-      return { share: changed / (a.width * a.height), diff: btoa(binary) };
-    },
-    [before.toString("base64"), after.toString("base64"), TOLERANCE],
-  );
 }
 
 const names = [
@@ -228,9 +189,7 @@ async function one(page, scheme, name) {
   await open(page, name);
   const folder = scheme === "dark" ? join(SCREENS, name, "dark") : join(SCREENS, name);
   // Every variant side by side; a tangram without variants is pictured as it is previewed.
-  const all = page.locator('tgs-editor-page ha-button[title="Show every variant at once"]');
-  const some = (await all.count()) > 0;
-  if (some) await all.click();
+  const some = await pick(page, "Variant", "All at once");
   const shots = [];
   if (some) {
     const figures = page.locator("tgs-editor-page .side figure");
@@ -248,8 +207,7 @@ async function one(page, scheme, name) {
   if (scheme === "dark") return;
   // Dark through the Studio's own toggle, on a light page: the preview lays Home Assistant's dark
   // palette over the page's, a different path from a page that is dark itself.
-  const editor = page.locator("tgs-editor-page");
-  await editor.getByRole("button", { name: "Dark", exact: true }).click();
+  await look(page, "Dark");
   for (const [variant, target] of shots) {
     const frame = some ? target : page.locator("tgs-editor-page .frame").first();
     const shot = await settled(target);
@@ -258,14 +216,13 @@ async function one(page, scheme, name) {
       changed.push(`${name} ${variant}: Studio dark draws ${background}, not the dark page's`);
     await check(page, join(SCREENS, name, "studio-dark", fileName(variant)), shot);
   }
-  await editor.getByRole("button", { name: "Light", exact: true }).click();
+  await look(page, "Light");
   // The presets, one at a time, over the first variant.
   if (some) {
-    await all.click();
-    // Its toggle may be in a menu at this width: the editor's own way to show one.
-    await editor.evaluate((editor, name) => editor.showVariant(name), shots[0][0]);
+    await pick(page, "Variant", shots[0][0]);
   }
   const preview = page.locator("tgs-editor-page tgs-studio-preview").first();
+  await below(page, "Entity states");
   const select = page.locator("tgs-states-panel ha-select").first();
   if (!(await select.count())) return;
   for (const [label, preset] of PRESETS) {

@@ -3,9 +3,13 @@ import { css } from "lit";
 /** The tangram editor's own styles, beside the Studio's shared ones. */
 export const editorStyles = css`
   :host {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
+  }
+  .missing {
+    padding: 16px;
   }
   .tabs {
     display: flex;
@@ -22,10 +26,35 @@ export const editorStyles = css`
     border-bottom: 1px solid var(--divider-color);
     background: var(--card-background-color);
   }
-  .messages:not(:empty) {
-    padding: 8px 16px 0;
+  /* Messages float over the bottom of the page, so nothing moves when one comes or goes. */
+  .messages {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    z-index: 6;
+    transform: translateX(-50%);
+    width: min(640px, calc(100% - 32px));
     display: grid;
     gap: 8px;
+  }
+  :host([layout="narrow"]) .messages {
+    bottom: 80px;
+  }
+  .messages > ha-alert {
+    border-radius: 8px;
+    background: var(--card-background-color);
+    box-shadow: var(--ha-card-box-shadow, 0 4px 16px rgb(0 0 0 / 0.16));
+  }
+  /* About and uses, or YAML, across the page. */
+  .view {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 12px 16px 32px;
+  }
+  .view > * {
+    max-width: 960px;
+    margin-inline: auto;
   }
   .panes {
     flex: 1;
@@ -48,6 +77,49 @@ export const editorStyles = css`
   }
   .stage {
     container-type: inline-size;
+  }
+  /* The preview stays in view; what it is tried with scrolls under it, in tabs. */
+  :host(:not([layout="narrow"])) .stage {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  :host(:not([layout="narrow"])) .pinned {
+    flex: none;
+    max-height: 60%;
+    overflow: auto;
+  }
+  :host(:not([layout="narrow"])) .pinned.together {
+    flex: 1;
+    max-height: none;
+  }
+  /* Each variant brings its own values and states, so nothing is tried with here. */
+  .pinned.together + .below {
+    display: none;
+  }
+  :host([layout="narrow"]) .pinned.together {
+    position: static;
+    max-height: none;
+  }
+  :host(:not([layout="narrow"])) .below {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 32px;
+  }
+  :host([layout="narrow"]) .pinned {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    max-height: 55vh;
+    overflow: auto;
+    background: var(--primary-background-color);
+  }
+  .below > ha-tab-group {
+    display: block;
+    max-width: 760px;
+    margin: 8px auto 0;
   }
   .narrow-only {
     display: none;
@@ -72,6 +144,12 @@ export const editorStyles = css`
   .tools {
     flex-wrap: nowrap;
   }
+  .tools > ha-tab-group {
+    --track-color: transparent;
+    flex: none;
+    align-self: end;
+    margin-bottom: -8px;
+  }
   .tools .grow {
     min-width: 0;
     overflow: hidden;
@@ -80,34 +158,6 @@ export const editorStyles = css`
   }
   .tools > button {
     flex: none;
-  }
-  .more {
-    position: relative;
-    flex: none;
-  }
-  .more > button {
-    width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-  .more .menu {
-    position: absolute;
-    inset-inline-end: 0;
-    top: calc(100% + 4px);
-    z-index: 5;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    min-width: 180px;
-    padding: 8px;
-    border: 1px solid var(--divider-color);
-    border-radius: 999px;
-    background: var(--card-background-color);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
-  }
-  .more .menu button {
-    justify-content: flex-start;
   }
   :host([layout="medium"]) .panes {
     grid-template-columns: minmax(0, 1fr) minmax(300px, min(380px, 40%));
@@ -303,9 +353,61 @@ export const editorStyles = css`
   .center {
     text-align: center;
   }
-  .variants {
+  /* Each column starts with one row of the same height: its title, or the preview's tools. */
+  .head,
+  .stage-tools {
+    min-height: 40px;
+    align-items: center;
+  }
+  .head {
+    flex-wrap: nowrap;
+  }
+  .head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 40px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .head + h2.small {
+    margin-top: 8px;
+  }
+  .stage-tools {
     margin-bottom: 12px;
     flex-wrap: wrap;
+  }
+  h2.where {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+  }
+  h2.where > span {
+    flex: none;
+  }
+  h2.where > .dim {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .look {
+    position: relative;
+  }
+  .look .popover {
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(100% + 4px);
+    z-index: 5;
+    display: grid;
+    gap: 12px;
+    width: 288px;
+    padding: 16px;
+    border: 1px solid var(--divider-color);
+    border-radius: 12px;
+    background: var(--card-background-color);
+    box-shadow: var(--ha-card-box-shadow, 0 4px 16px rgb(0 0 0 / 0.16));
   }
   .variants input,
   .bar select {
@@ -316,21 +418,32 @@ export const editorStyles = css`
     border-radius: 8px;
     padding: 4px 8px;
   }
+  /* All at once: as many columns of the preview's width as fit, each variant named above it. */
   .side {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, min(100%, var(--column)));
     justify-content: center;
+    align-items: start;
+    gap: 16px 24px;
   }
   .side figure {
     margin: 0;
-    max-width: 100%;
+    min-width: 0;
+  }
+  .side .frame {
+    margin: 0;
   }
   .side figcaption {
     display: flex;
     align-items: baseline;
     gap: 8px;
     margin-bottom: 8px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .side figcaption .dim {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .link-like {
     border: 0;
@@ -340,28 +453,40 @@ export const editorStyles = css`
     font-weight: 500;
     color: var(--tgs-link-color);
   }
-  .given {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 4px 8px;
-    margin: 4px 0;
-    font-size: 12px;
-  }
-  .given dt {
-    color: var(--secondary-text-color);
-  }
-  .given dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
   .uses li {
     margin-bottom: 12px;
   }
-  /* Live is marked in the error colour, as the preview that it reaches Home Assistant from. */
+  h4.where-used {
+    margin: 12px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .uses-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .uses-table td {
+    padding: 4px 0;
+    border-bottom: 1px solid var(--divider-color);
+    vertical-align: middle;
+    font-size: 14px;
+  }
+  .uses-table td.act {
+    width: 40px;
+  }
+  .uses-table .set {
+    margin-inline-end: 16px;
+    overflow-wrap: anywhere;
+  }
+  /* The last press in a demo, on one line kept for it, so nothing moves when one comes. */
   .played {
     max-width: 760px;
-    margin: 4px auto;
-    padding-inline-start: 24px;
+    min-height: 20px;
+    margin: 4px auto 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: center;
     color: var(--secondary-text-color);
   }
   details {

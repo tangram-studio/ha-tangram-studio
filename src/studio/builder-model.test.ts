@@ -5,6 +5,7 @@ import {
   columnsAt,
   draftPathOf,
   findNode,
+  trail,
   indexAmong,
   isPlain,
   listFor,
@@ -98,6 +99,21 @@ describe("listFor", () => {
     expect(isPlain(each.groups[0]!)).toBe(false);
     expect(listFor(each, [], cards)).toBeUndefined();
     expect(findNode(each, ["cards", 0])?.kind).toBe("each");
+  });
+});
+
+describe("trail", () => {
+  it("goes from the top down to the part, through each list", () => {
+    const tree = outline(
+      { type: "section", cards: [{ type: "button", sub_buttons: [{}, { icon: "mdi:x" }] }] },
+      {},
+    );
+    expect(trail(tree, ["cards", 0, "sub_buttons", 1]).map((node) => node.path)).toEqual([
+      [],
+      ["cards", 0],
+      ["cards", 0, "sub_buttons", 1],
+    ]);
+    expect(trail(tree, ["cards", 3])).toEqual([]);
   });
 });
 

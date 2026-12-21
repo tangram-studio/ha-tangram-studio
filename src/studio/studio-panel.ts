@@ -2,7 +2,6 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
-import { VERSION } from "../version";
 import { loadHaElements } from "../ha/adapters/forms";
 import { loadDashboards, navigate } from "./backend";
 import "./editor-page";
@@ -54,6 +53,7 @@ class TangramStudioApp extends LitElement {
         background: var(--primary-background-color);
       }
       header {
+        position: relative;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -82,10 +82,67 @@ class TangramStudioApp extends LitElement {
         min-height: 0;
         overflow: auto;
       }
-      .version {
-        margin-left: auto;
+      .where {
+        flex: none;
         font-size: 12px;
-        opacity: 0.7;
+        color: var(--secondary-text-color);
+      }
+      h1.hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      /* As Home Assistant's tabbed pages: in the header, centred; on a phone, a bar at the bottom. */
+      header .tabs {
+        display: flex;
+        position: absolute;
+        inset-inline: 0;
+        justify-content: center;
+        height: 100%;
+        pointer-events: none;
+      }
+      .tabs a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 32px;
+        color: var(--app-header-text-color, var(--primary-text-color));
+        font-size: 14px;
+        text-decoration: none;
+        white-space: nowrap;
+        border-bottom: 2px solid transparent;
+        pointer-events: auto;
+      }
+      .tabs a[aria-current="page"] {
+        color: var(--primary-color);
+        border-bottom-color: var(--primary-color);
+      }
+      .tabs a:hover {
+        background: var(--secondary-background-color);
+      }
+      .tabs a:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+      }
+      :host > .tabs {
+        display: flex;
+        flex: none;
+        justify-content: space-around;
+        padding-bottom: env(safe-area-inset-bottom);
+        border-top: 1px solid var(--divider-color);
+        background: var(--app-header-background-color, var(--primary-background-color));
+      }
+      :host > .tabs a {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        height: 56px;
+        padding: 0 8px;
+        font-size: 12px;
+        border-bottom: none;
       }
       .loading {
         padding: 24px;
@@ -154,31 +211,21 @@ class TangramStudioApp extends LitElement {
   override render() {
     const { hass, snapshot, ready } = this;
     const page = this.pageId;
-    const title =
-      page === ""
-        ? "Tangram Studio"
-        : page === "_new"
-          ? "New tangram"
-          : page === "_import"
-            ? "Import tangrams"
-            : page === "_themes"
-              ? "Themes"
-              : page === "_compatibility"
-                ? "Compatibility"
-                : page;
+    const tab = TABS.find(({ path }) => path === page);
+    const title = tab?.label ?? TITLES[page] ?? page;
     return html`<header>
         ${
-          page
-            ? html`<ha-icon-button
+          tab
+            ? html`<ha-menu-button .hass=${hass} .narrow=${this.narrow ?? false}></ha-menu-button>`
+            : html`<ha-icon-button
                 .label=${"Back to all tangrams"}
                 @click=${() => navigate("/tangram-studio")}
               >
                 <ha-icon icon="mdi:arrow-left"></ha-icon>
               </ha-icon-button>`
-            : html`<ha-menu-button .hass=${hass} .narrow=${this.narrow ?? false}></ha-menu-button>`
         }
-        <h1 tabindex="-1">${title}</h1>
-        ${page ? nothing : html`<span class="version">${VERSION}</span>`}
+        <h1 tabindex="-1" class=${tab && !this.narrow ? "hidden" : ""}>${title}</h1>
+        ${this.where(page)} ${tab && !this.narrow ? this.tabs(page) : nothing}
       </header>
       <main>
         ${
@@ -186,7 +233,37 @@ class TangramStudioApp extends LitElement {
             ? this.page(page, hass, snapshot)
             : html`<p class="loading">Loading…</p>`
         }
-      </main>`;
+      </main>
+      ${tab && this.narrow ? this.tabs(page) : nothing}`;
+  }
+
+  /** Where the tangram being edited is kept, small beside its name. */
+  private where(page: string) {
+    const entry = this.snapshot?.tangrams[page];
+    if (!entry) return nothing;
+    const where =
+      entry.origin === "shipped" ? "Standard" : entry.origin === "studio" ? "Studio" : entry.file;
+    return html`<span class="where">${where}</span>`;
+  }
+
+  /** The Studio's three pages, as Home Assistant's own tabbed pages show theirs. */
+  private tabs(page: string) {
+    return html`<nav class="tabs" aria-label="Tangram Studio">
+      ${TABS.map(
+        ({ path, label, icon }) =>
+          html`<a
+            href="/tangram-studio/${path}"
+            aria-current=${path === page ? "page" : "false"}
+            @click=${(event: MouseEvent) => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+              event.preventDefault();
+              navigate(`/tangram-studio/${path}`);
+            }}
+          >
+            <ha-icon icon=${icon}></ha-icon><span>${label}</span>
+          </a>`,
+      )}
+    </nav>`;
   }
 
   private page(page: string, hass: Hass, snapshot: Snapshot) {
@@ -219,6 +296,13 @@ class TangramStudioApp extends LitElement {
   }
 }
 customElements.define("tangram-studio-app", TangramStudioApp);
+
+const TABS = [
+  { path: "", label: "Tangrams", icon: "mdi:puzzle-outline" },
+  { path: "_themes", label: "Themes", icon: "mdi:palette-outline" },
+  { path: "_compatibility", label: "Compatibility", icon: "mdi:stethoscope" },
+];
+const TITLES: Record<string, string> = { _new: "New tangram", _import: "Import tangrams" };
 
 /** Puts the Studio in the panel; the result passes on what Home Assistant gives it. */
 export function mountStudio(host: HTMLElement): (props: StudioProps) => void {

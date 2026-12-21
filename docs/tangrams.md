@@ -42,17 +42,17 @@ the comma.
 | `number` | a number | `min`, `max` |
 | `boolean` | `true` or `false` | |
 | `icon` | an icon, `mdi:name` | |
-| `color` | a [colour](components.md#colours) | |
+| `color` | a [colour](common.md#colours) | |
 | `enum` | one of `options` | `options`: the list |
-| `line` | a [text line](components.md#text-lines), or `false` (or `[]`) for no line, where the option it fills takes `false`, as `subtitle` does | |
+| `line` | a [text line](common.md#text-lines), or `false` (or `[]`) for no line, where the option it fills takes `false`, as `subtitle` does | |
 | `template` | a template's text, for a `{ template: ... }` | |
-| `action` | an [action](components.md#actions) | |
-| `conditions` | a list of [conditions](components.md#conditions) | |
+| `action` | an [action](common.md#actions) | |
+| `conditions` | a list of [conditions](common.md#conditions) | |
 | `style`, `slider`, `menu`, `stepper`, `commands` | that block of options; given ones are laid over the default one by one | `options`: which of the block's options the instance may set |
 | `list` | any number of items | `of`, `min`, `max`: see [Lists and loops](#lists-and-loops) |
 
 `entity`, `area`, `string`, `number`, `boolean`, `icon`, `color` and `enum` also take a [value that changes
-with the state](components.md#values-that-change-with-the-state) or a [template](components.md#templates), whose results are
+with the state](common.md#values-that-change-with-the-state) or a [template](common.md#templates), whose results are
 checked like the value itself.
 
 `{ $param: name }` stands for a parameter's value and `{ $slot: name }` for whatever an instance puts
