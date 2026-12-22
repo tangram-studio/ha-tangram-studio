@@ -66,7 +66,7 @@ card.
 type: custom:tangram-button
 entity: light.kitchen
 tint: true
-slider: { activation: swipe, show_value: always }
+slider: { show_value: always }
 tap_action: { action: toggle }
 icon_tap_action: { action: more-info }
 sub_buttons:
@@ -79,7 +79,7 @@ sub_buttons:
 | `area` | An area's id, such as `kitchen`: its name and icon where none are given, and Home Assistant's area controls among the `features` (`type: area-controls`), as `std_area` has them |
 | `state_color`, `light_color` | `false`: without a `color`, the icon is `--state-icon-color`, not its state's colour; a light is not drawn in its own colour ([Colours](common.md#colours)) |
 | `show_icon`, `icon_animation`, `icon_badge` | Hide the icon; `spin`, `pulse`, `blink` or `shake` it; a small mark on its corner (`{ icon, text, color }`) |
-| `title`, `subtitle` | [Text lines](common.md#text-lines); `subtitle: false` leaves none |
+| `title`, `subtitle` | [Text lines](common.md#text-lines); `subtitle: false` leaves none. Left out, it is the state, unless a number's slider (`show_value: always`) or stepper already shows it |
 | `subtitle_animation`, `scroll_text` | `pulse` or `blink` the subtitle; slide text that does not fit back and forth |
 | `heading_level` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-heading-title-size` and `-weight` |
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |

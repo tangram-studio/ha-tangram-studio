@@ -11,7 +11,7 @@ render:
   name: { $param: name }
   tint: true
   icon_animation: spin
-  slider: { activation: swipe, show_value: always }
+  slider: { show_value: always }
   commands: {}
   tap_action: { action: toggle }
   icon_tap_action: { action: more-info }

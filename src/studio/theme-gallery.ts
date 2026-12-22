@@ -60,6 +60,15 @@ export const GALLERY_STATES: Mocks = {
       ...COLOR_LIGHT,
     },
   },
+  "light.preview_porch": {
+    state: "on",
+    attributes: {
+      friendly_name: "Porch",
+      brightness: 130,
+      supported_color_modes: ["brightness"],
+      color_mode: "brightness",
+    },
+  },
   "switch.preview_kettle": { state: "on", attributes: { friendly_name: "Kettle" } },
   "switch.preview_heater": { state: "off", attributes: { friendly_name: "Heater" } },
   "fan.preview_fan": { state: "on", attributes: { friendly_name: "Fan", percentage: 60 } },
@@ -127,7 +136,7 @@ export const GALLERY: GallerySample[] = [
     },
   },
   {
-    title: "Any entity that is on, tinted, and a light in its own colour",
+    title: "Any entity that is on, tinted, a light in its own colour, and one that only dims",
     part: {
       type: "stack",
       parts: [
@@ -138,6 +147,7 @@ export const GALLERY: GallerySample[] = [
           subtitle: { text: "Boiling" },
         },
         { type: "button", entity: "light.preview_strip", tint: true },
+        { type: "button", entity: "light.preview_porch", tint: true, slider: {} },
       ],
     },
   },
@@ -328,7 +338,7 @@ function asStandard(value: unknown): unknown {
   const part = Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, v]) => [key, asStandard(v)]),
   );
-  // Only parts that take a press; a menu or a slider on one already takes it.
+  // Only parts that take a press; a menu on one, or a sub-button's slider, already takes it.
   const { type, entity, tap_action, menu, slider } = part;
   const presses =
     type === undefined || type === "button" || type === "sub_button" || type === "badge";
@@ -337,7 +347,7 @@ function asStandard(value: unknown): unknown {
     toggles &&
     tap_action === undefined &&
     menu === undefined &&
-    slider === undefined
+    (slider === undefined || type === "button")
     ? { ...part, tap_action: { action: "toggle" } }
     : part;
 }

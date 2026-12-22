@@ -24,9 +24,6 @@ div.examples > * {
   margin: 0;
   min-width: 0;
 }
-div.examples > .wide {
-  grid-column: 1 / -1;
-}
 /* The four on the main page: two and two. */
 div.examples.four {
   max-width: 52rem;

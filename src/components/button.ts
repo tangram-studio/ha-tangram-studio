@@ -1,7 +1,15 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { availability, domainOf, isActive, stateColor, type HassEntity } from "../ha/types";
+import {
+  availability,
+  domainOf,
+  isActive,
+  isLocked,
+  isOff,
+  stateColor,
+  type HassEntity,
+} from "../ha/types";
 import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
 import { actionWords, describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
@@ -106,15 +114,26 @@ export class TangramButton extends Part<ButtonConfig> {
         border-radius: inherit;
       }
       .card {
-        --tgs-tint-opacity: var(--tangram-tint-opacity, 30%);
+        --tgs-tint-opacity: var(--tangram-tint-opacity, var(--tgs-default-tint, 30%));
       }
       /* A light in its own colour, as Bubble Card's: its own strength (70% in Bubble Card). */
       .card.light-tint {
-        --tgs-tint-opacity: var(--tangram-light-tint-opacity, var(--tangram-tint-opacity, 30%));
+        --tgs-tint-opacity: var(
+          --tangram-light-tint-opacity,
+          var(--tangram-tint-opacity, var(--tgs-default-tint, 30%))
+        );
       }
       /* Under a slider, whose fill already shows the state; Bubble Card draws none there. */
       .card.sliding {
-        --tgs-tint-opacity: var(--tangram-slider-tint-opacity, var(--tangram-tint-opacity, 30%));
+        --tgs-tint-opacity: var(
+          --tangram-slider-tint-opacity,
+          var(--tangram-tint-opacity, var(--tgs-default-tint, 30%))
+        );
+      }
+      /* Over a colour, Home Assistant's grey second line is too faint: the text colour, a little lighter. */
+      .card.tinted,
+      .card.sliding {
+        --tgs-over-color: color-mix(in srgb, var(--primary-text-color) 92%, transparent);
       }
       .tint {
         opacity: var(--tgs-tint-opacity);
@@ -199,6 +218,14 @@ export class TangramButton extends Part<ButtonConfig> {
         background: var(--tangram-icon-background, var(--tgs-surface));
         /* A badge sits on the circle's corner rather than the glyph's. */
         --tgs-badge-at: -12px;
+      }
+      /* A theme may put the icon's own colour in its circle, as Home Assistant's tile. */
+      .icon.colored {
+        background: color-mix(
+          in srgb,
+          var(--tgs-icon-tint) var(--tangram-icon-tint-opacity, 0%),
+          var(--tangram-icon-background, var(--tgs-surface))
+        );
       }
       /* An entity's picture fills the circle rather than sitting in it at icon size. */
       .icon.picture tgs-icon {
@@ -343,7 +370,7 @@ export class TangramButton extends Part<ButtonConfig> {
         font-size: var(--tangram-subtitle-size, 12px);
         font-weight: var(--tangram-subtitle-weight, normal);
         font-style: var(--tangram-subtitle-style, normal);
-        color: var(--tangram-subtitle-color, var(--secondary-text-color));
+        color: var(--tangram-subtitle-color, var(--tgs-over-color, var(--secondary-text-color)));
       }
       /* Round, as Bubble Card's play and pause, with its 20px icon. */
       tgs-sub-button.main {
@@ -534,7 +561,7 @@ export class TangramButton extends Part<ButtonConfig> {
     if (!this.hass || !this.now) return nothing;
     const { now: config, hass } = this;
     const state = availability(hass, config.entity);
-    const slider = sliderFor(config);
+    const slider = sliderFor(config, "button");
     const disabled = config.disabled === true;
     const sliding = slider !== undefined && !disabled && canSlide(hass, slider);
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
@@ -587,7 +614,12 @@ export class TangramButton extends Part<ButtonConfig> {
         : nothing;
     // Stacked, the value takes the place of the last line of text, so the card keeps its height.
     const over = sliding && vertical && !centred ? this.sliderValue : "";
-    const subtitle = config.subtitle ?? (config.entity ? "state" : false);
+    // A number's state is the value its slider or stepper always shows: not said twice.
+    const shown =
+      (sliding && !vertical && slider.show_value === "always") ||
+      (config.stepper && config.stepper.enabled !== false && config.stepper.show_value !== "never");
+    const twice = shown && state === "ok" && isNumber(config.entity);
+    const subtitle = config.subtitle ?? (config.entity && !twice ? "state" : false);
     // A heading only while it is not a button.
     const heading = doesSomething(withDefaults(config).tap_action)
       ? undefined
@@ -739,7 +771,7 @@ export class TangramButton extends Part<ButtonConfig> {
       own && (own.control ?? "volume") === "volume"
         ? { min: own.min, max: own.max, step: own.step }
         : {};
-    const slider = sliderFor({ entity, slider: { ...limits, activation: "tap" } });
+    const slider = sliderFor({ entity, slider: { ...limits, activation: "tap" } }, "button");
     return slider && canSlide(this.hass, slider) ? slider : undefined;
   }
 
@@ -860,16 +892,28 @@ export class TangramButton extends Part<ButtonConfig> {
   }
 
   /** The icon; a button of its own when it has actions of its own. */
+  /** The colour for the icon's circle: the icon's own, while it has one (not off, nor plain). */
+  private iconTint(): string | undefined {
+    const { entity, color, state_color } = this.now;
+    const stateObj = entity ? this.hass.states[entity] : undefined;
+    if (entity && state_color !== false && isOff(stateObj) && !isLocked(stateObj)) return undefined;
+    if (color) return cssColor(color);
+    return entity && state_color !== false ? stateColor(stateObj) : undefined;
+  }
+
   private icon(exists: boolean) {
     const { now: config, hass } = this;
     const inner = html`<tgs-icon .hass=${hass} .config=${iconOf(config)}></tgs-icon>`;
     const pictured =
       config.picture === true &&
       typeof (config.entity && hass.states[config.entity]?.attributes.entity_picture) === "string";
+    const tint = pictured ? undefined : this.iconTint();
+    const classes = `${pictured ? "picture" : ""} ${tint ? "colored" : ""}`;
+    const style = styleMap({ "--tgs-icon-tint": tint });
     const { tap_action, hold_action, double_tap_action } = this.iconHost();
     const actions = [tap_action, hold_action, double_tap_action];
     if (!actions.some((action) => action !== undefined)) {
-      return html`<span class="icon ${pictured ? "picture" : ""}">${inner}</span>`;
+      return html`<span class="icon ${classes}" style=${style}>${inner}</span>`;
     }
     const gestures = this.iconGestures;
     const host = withDefaults(this.iconHost());
@@ -877,7 +921,8 @@ export class TangramButton extends Part<ButtonConfig> {
     const label = `${entityName(hass, config.entity, config.name) || "Icon"}: ${does}`;
     return html`<span id="icon-actions" hidden>${describeActions(this.iconHost())}</span>
       <button
-        class="icon own ${pictured ? "picture" : ""}"
+        class="icon own ${classes}"
+        style=${style}
         aria-label=${label}
         aria-describedby="icon-actions"
         ?disabled=${!exists || !Object.values(withDefaults(this.iconHost())).some((a) => typeof a === "object" && doesSomething(a))}
@@ -961,7 +1006,7 @@ export class TangramButton extends Part<ButtonConfig> {
       (config.sub_rows ?? 1) === 1 &&
       (config.layout ?? "horizontal") === "horizontal" &&
       beside.some((item) => item.type !== "divider") &&
-      !beside.some((item) => item.type !== "divider" && sliderFor(item) !== undefined)
+      !beside.some((item) => item.type !== "divider" && sliderFor(item, "sub_button") !== undefined)
     );
   }
 
@@ -1026,7 +1071,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const offline = parent === "unavailable" || parent === "missing";
     const shown = list.filter((item) => item.type === "divider" || !(offline && item.with_parent));
     const slides = (item: SubButtonConfig | DividerConfig) =>
-      item.type !== "divider" && sliderFor(item) !== undefined;
+      item.type !== "divider" && sliderFor(item, "sub_button") !== undefined;
     // Dividers alone divide nothing.
     if (shown.every((item) => item.type === "divider")) return nothing;
     return html`<div
@@ -1065,6 +1110,10 @@ const iconOf = ({
   badge: icon_badge,
 });
 customElements.define("tgs-button", TangramButton);
+
+/** An entity that is one number to set, so its state and its value are the same. */
+const isNumber = (entity: string | undefined): boolean =>
+  !!entity && ["number", "input_number"].includes(domainOf(entity));
 
 /**
  * The text's colours over a tint: near black where the tint, mixed with the card at its strength,

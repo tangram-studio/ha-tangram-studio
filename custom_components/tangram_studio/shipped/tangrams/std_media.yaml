@@ -20,7 +20,6 @@ render:
   picture: true
   artwork: { $param: artwork }
   slider:
-    activation: swipe
     show_value: always
     min: { $param: min_volume }
     max: { $param: max_volume }

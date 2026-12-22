@@ -39,6 +39,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "icon-size",
       "icon-radius",
       "icon-background",
+      "icon-tint-opacity",
       "icon-badge-size",
       "tinted-icon-color",
       "plain-icon-color",
@@ -46,6 +47,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "icon-off-color",
       "icon-off-opacity",
       "light-color",
+      "plain-light-color",
+      "plain-light-fill-color",
       "sub-light-color",
       "light-icon-factor",
     ],
@@ -83,6 +86,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "sub-height",
       "sub-radius",
       "sub-background",
+      "sub-tint-opacity",
       "sub-color",
       "sub-icon-size",
       "sub-text-size",
@@ -404,18 +408,25 @@ export function globalThemeShown(): boolean {
 }
 
 /**
+ * Defaults that belong to the mode, whatever the theme; none in light. Bubble Card's light shade in
+ * dark mode: the icon at the light's colour, the fill darker. Tints and fills are lighter there, so
+ * that white text over them stays legible (dev/contrast.mjs).
+ */
+export const DARK_DEFAULTS: Readonly<Record<string, string>> = {
+  "--tgs-light-icon-factor": "1",
+  "--tgs-light-fill-factor": "0.84",
+  "--tgs-default-tint": "20%",
+  "--tgs-default-fill": "22%",
+};
+
+/**
  * The global tangram theme, as a style sheet on the page's root. Home Assistant puts its own theme
  * on the root as inline values, which beat a style sheet, so a Home Assistant theme that sets
  * `--tangram-*` variables still wins, as decided.
  */
 export function applyGlobalTheme(snapshot: Snapshot | undefined, hass: Hass | undefined): void {
   if (!snapshot || typeof document === "undefined") return;
-  // Bubble Card's light shade in dark mode: the icon at the light's colour, the fill darker. In a
-  // sheet of its own: it belongs to the mode, whatever the theme.
-  writeSheet(
-    MODE_ID,
-    isDark(hass) ? { "--tgs-light-icon-factor": "1", "--tgs-light-fill-factor": "0.84" } : {},
-  );
+  writeSheet(MODE_ID, isDark(hass) ? DARK_DEFAULTS : {});
   const { theme } = snapshot.theme ? readTheme(snapshot, snapshot.theme) : {};
   writeSheet(GLOBAL_ID, theme ? themeVariables(theme, isDark(hass)) : {});
 }

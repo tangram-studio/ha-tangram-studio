@@ -82,7 +82,13 @@ import {
   stringOf,
 } from "./editor-helpers";
 
-import { globalThemeShown, readTheme, themeVariables, THEME_VARIABLES } from "../tangram/themes";
+import {
+  DARK_DEFAULTS,
+  globalThemeShown,
+  readTheme,
+  themeVariables,
+  THEME_VARIABLES,
+} from "../tangram/themes";
 import { breaks, givenIn, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
 import { diffLines, parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
@@ -1534,8 +1540,8 @@ ${lines.map((line) =>
           ? readTheme(this.snapshot, this.snapshot.theme)
           : {};
       if (global.theme) Object.assign(vars, themeVariables(global.theme, dark));
-      vars["--tgs-light-icon-factor"] = dark ? "1" : "initial";
-      vars["--tgs-light-fill-factor"] = dark ? "0.84" : "initial";
+      for (const [name, value] of Object.entries(DARK_DEFAULTS))
+        vars[name] = dark ? value : "initial";
     }
     if (chosen !== undefined) {
       const { theme: own } = chosen ? readTheme(this.snapshot, chosen) : {};

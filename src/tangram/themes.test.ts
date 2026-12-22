@@ -35,6 +35,7 @@ it("reads every shipped theme", () => {
     "bubble.yaml",
     "default.yaml",
     "slight_rounding.yaml",
+    "tile.yaml",
   ]);
   for (const file of files) {
     const definition: unknown = parse(readFileSync(join(folder, file), "utf8"));

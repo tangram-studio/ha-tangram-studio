@@ -4,7 +4,7 @@
 import { holds } from "../ha/conditions";
 import type { Hass, HassEntity } from "../ha/types";
 import { isNode, overlay, type Node } from "../schema/check";
-import type { When } from "../schema/components";
+import { defaultActivation, type When } from "../schema/components";
 import type { Condition } from "../schema/conditions";
 import { definitionSchema } from "../schema/tangram";
 import { sampleInstance } from "../studio/draft";
@@ -265,7 +265,7 @@ function gesturesOf(part: Node, states: Record<string, HassEntity | undefined>, 
   };
   const slider =
     !gone && enabled(part.slider) && entity && !part.slider.read_only ? part.slider : undefined;
-  const activation = slider ? String(slider.activation ?? "tap") : undefined;
+  const activation = slider ? String(slider.activation ?? defaultActivation(part.type)) : undefined;
   const menu = !gone && enabled(part.menu) ? part.menu : undefined;
   const filled = withDefaults({ ...part, entity } as Parameters<typeof withDefaults>[0]);
   // A tap slider takes every press; a hold slider takes the hold.

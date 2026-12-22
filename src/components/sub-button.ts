@@ -207,7 +207,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       config.disabled !== true &&
       [actions.tap_action, actions.hold_action, actions.double_tap_action].some(doesSomething);
     const name = entityName(hass, config.entity, config.name);
-    const slider = sliderFor(config);
+    const slider = sliderFor(config, "sub_button");
     const sliding = slider !== undefined && config.disabled !== true && canSlide(hass, slider);
     const menu = hasMenu(config.menu) ? config.menu : undefined;
     const domain = config.entity ? domainOf(config.entity) : "";
@@ -222,7 +222,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     const own = config.color ? cssColor(config.color) : stateColor(stateObj);
     const tint = `var(--tangram-tint-color, ${own})`;
     const background = tinted
-      ? `color-mix(in srgb, ${this.apart ?? tint} var(--tangram-tint-opacity, 30%), transparent)`
+      ? `color-mix(in srgb, ${this.apart ?? tint} var(--tangram-sub-tint-opacity, var(--tangram-tint-opacity, var(--tgs-default-tint, 30%))), transparent)`
       : config.background
         ? cssColor(config.background)
         : config.show_background === false

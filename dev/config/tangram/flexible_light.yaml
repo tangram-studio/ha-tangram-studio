@@ -5,7 +5,7 @@ level: card
 params:
   light: { type: entity, domain: light, required: true }
   style: { type: style, default: { border_radius: 20 } }
-  slider: { type: slider, default: { activation: swipe } }
+  slider: { type: slider, default: {} }
 slots:
   extra: { accepts: sub_button }
 render:

@@ -10,6 +10,7 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import type { Hass, HassEntity } from "../ha/types";
 import { DARK } from "../studio/dark-palette";
+import { DARK_DEFAULTS } from "../tangram/themes";
 import { after, mockedStates, type MockAction } from "../studio/mock";
 import "../studio/preview";
 import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
@@ -159,16 +160,22 @@ const nameOf = (entity: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+interface Look {
+  values?: Record<string, string>;
+  modes?: { light?: Record<string, string>; dark?: Record<string, string> };
+}
+
 /** The name a component example is drawn under, as a tangram of its own. */
 const EXAMPLE = "docs_example";
 
 /** The tangrams with a component example among them, its made-up states as its one variant. */
 function withExample(all: Tangrams, component: string | null, made: string | null): Tangrams {
   if (!component) return all;
+  const render = JSON.parse(component) as { type?: unknown };
   const definition = {
     tangram: EXAMPLE,
-    level: "card",
-    render: JSON.parse(component) as unknown,
+    level: render.type === "section" ? "section" : "card",
+    render,
     variants: { Example: { states: made ? (JSON.parse(made) as unknown) : {} } },
   };
   return { ...all, [EXAMPLE]: { file: "", origin: "file", definition } } as unknown as Tangrams;
@@ -190,6 +197,7 @@ export class TangramLive extends LitElement {
     bare: { type: Boolean, reflect: true },
     component: {},
     states: {},
+    look: { type: Object },
     dark: { type: Boolean, reflect: true },
     live: { type: Boolean, reflect: true },
     shown: { state: true },
@@ -208,6 +216,8 @@ export class TangramLive extends LitElement {
   declare component: string | null;
   /** Its entities' made-up states, as JSON: `{ "light.kitchen": { state, attributes } }`. */
   declare states: string | null;
+  /** A theme to draw it in: its values, and those of one mode. */
+  declare look: Look | null;
   declare dark: boolean;
   /** Drawn live; otherwise the picture inside is shown. */
   declare live: boolean;
@@ -231,6 +241,7 @@ export class TangramLive extends LitElement {
     this.frozen = null;
     this.component = null;
     this.states = null;
+    this.look = null;
     this.dark = false;
     this.live = false;
     this.settled = false;
@@ -239,7 +250,7 @@ export class TangramLive extends LitElement {
 
   static override styles = [
     unsafeCSS(`.frame{${declarations(ha.light)}}`),
-    unsafeCSS(`:host([dark]) .frame{${declarations(DARK)}}`),
+    unsafeCSS(`:host([dark]) .frame{${declarations({ ...DARK, ...DARK_DEFAULTS })}}`),
     css`
       :host {
         display: block;
@@ -388,6 +399,15 @@ export class TangramLive extends LitElement {
     }
   }
 
+  /** The theme's variables, set on what is drawn as the Studio sets them on its preview. */
+  private lookStyle(): string {
+    const { values, modes } = this.look ?? {};
+    const all = { ...values, ...(this.dark ? modes?.dark : modes?.light) };
+    return declarations(
+      Object.fromEntries(Object.entries(all).map(([name, value]) => [`--tangram-${name}`, value])),
+    );
+  }
+
   override render() {
     const { shown } = this;
     if (!shown && this.drawn !== undefined)
@@ -398,7 +418,7 @@ export class TangramLive extends LitElement {
         </p>`;
     return html`${
       shown
-        ? html`<div class="frame" ?inert=${this.held !== null}>
+        ? html`<div class="frame" style=${this.lookStyle()} ?inert=${this.held !== null}>
               <tgs-studio-preview
                 .hass=${this.hass}
                 .tangrams=${this.all}

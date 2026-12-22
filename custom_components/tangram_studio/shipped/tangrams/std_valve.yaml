@@ -1,4 +1,4 @@
-# A valve: as a cover, drag or press for the position where it has one, buttons for the rest.
+# A valve: as a cover, swipe for the position where it has one, buttons for the rest.
 tangram: std_valve
 level: card
 params:

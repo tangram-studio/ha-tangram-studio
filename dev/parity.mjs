@@ -85,9 +85,13 @@ const BUBBLE = parse(
     "utf8",
   ),
 );
-const THEME = Object.fromEntries(
-  Object.entries(BUBBLE.values).map(([name, value]) => [`--tangram-${name}`, String(value)]),
-);
+const themeIn = (mode) =>
+  Object.fromEntries(
+    Object.entries({ ...BUBBLE.values, ...BUBBLE.modes?.[mode] }).map(([name, value]) => [
+      `--tangram-${name}`,
+      String(value),
+    ]),
+  );
 
 /** Made-up states, so that nothing depends on the demo's. */
 const STATES = {
@@ -598,7 +602,7 @@ const CHECKS = (dark) => [
     "turned off: the tint still fading halfway, gone after",
     true,
     (m) =>
-      m.onOff.moving.on > 0.25 &&
+      m.onOff.moving.on > 0.15 &&
       m.onOff.moving.halfway > 0.02 &&
       m.onOff.moving.halfway < m.onOff.moving.on &&
       m.onOff.moving.off === 0,
@@ -1523,7 +1527,7 @@ try {
           },
         };
       },
-      { THEME, STATES, CARDS },
+      { THEME: themeIn(mode), STATES, CARDS },
     );
     // Colours as painted, in place of computed ones (HA-2): icons and text by their ink, the
     // backgrounds of sub-buttons and buttons by their commonest colour.

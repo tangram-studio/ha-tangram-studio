@@ -103,7 +103,7 @@ params:
 render:
   type: button
   entity: { $param: entity }
-  slider: { activation: swipe }
+  slider: {}
   tap_action: { action: toggle }
 ```
 
@@ -111,7 +111,7 @@ It draws this card. Press it to switch the light, or swipe it to dim:
 
 <div class="example">
   <tangram-live
-    component='{"type":"button","entity":"light.kitchen","slider":{"activation":"swipe"},"tap_action":{"action":"toggle"}}'
+    component='{"type":"button","entity":"light.kitchen","slider":{},"tap_action":{"action":"toggle"}}'
     states='{"light.kitchen":{"state":"on","attributes":{"friendly_name":"Kitchen","brightness":150,"color_mode":"color_temp","color_temp_kelvin":3000,"rgb_color":[255,180,107],"min_color_temp_kelvin":2000,"max_color_temp_kelvin":6500,"supported_color_modes":["color_temp"]}}}'
     tangrams="/ha-tangram-studio/live/tangrams.json"
   ></tangram-live>

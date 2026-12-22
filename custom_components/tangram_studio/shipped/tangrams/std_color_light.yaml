@@ -1,4 +1,4 @@
-# A light with its white and colour as sliders of their own, in sub-buttons.
+# A light with its white and colour as sliders of their own, in a row below.
 tangram: std_color_light
 level: card
 params:
@@ -9,17 +9,19 @@ render:
   tangram: std_light
   params: { entity: { $param: entity }, name: { $param: name } }
   slots:
-    more:
+    bottom:
       - type: sub_button
         entity: { $param: entity }
         icon: mdi:thermometer
         name: White
         slider: { control: color_temp }
+        fill_width: true
       - type: sub_button
         entity: { $param: entity }
         icon: mdi:palette
         name: Colour
         slider: { control: hue, saturation: 100 }
+        fill_width: true
 variants:
   Colour:
     params: { entity: light.demo_lamp, name: Lamp }

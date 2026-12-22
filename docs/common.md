@@ -162,7 +162,7 @@ turned on.
 | Option | What it does |
 |---|---|
 | `control` | What it sets, by the entity's kind (below) |
-| `activation` | What starts it: `tap` (the default), `hold` or `swipe` (below) |
+| `activation` | What starts it: `swipe`, `hold` or `tap` (below) |
 | `hold_time` | How long `hold` waits, 50 to 2000 ms |
 | `direction` | Which way it grows: `right`, `left`, `up`, `down`. Left out, it grows the way the text reads (`left` in a right-to-left language) |
 | `min`, `max`, `step` | The range; the entity's own when left out. On a light's brightness the track still spans 0 to 100 % and fills to the brightness exactly; `min` and `max` only limit what a drag can set |
@@ -173,10 +173,12 @@ turned on.
 
 `activation` decides what else a press can do:
 
-- `tap`: any press or drag sets the value, so the component cannot also have a tap, hold or
-  double-tap action, or a menu;
+- `swipe`: a drag along the slider slides at once. A tap still does the tap action. The default on a
+  button, so that a touch while scrolling sets nothing;
 - `hold`: press, wait, then drag. A tap still does the tap action;
-- `swipe`: a sideways drag slides at once. A tap still does the tap action.
+- `tap`: any press or drag sets the value, so the component cannot also have a tap, hold or
+  double-tap action, or a menu. The default on a sub-button and for a [slider](components.md#slider)
+  on its own, which are there only to be set.
 
 | Entity | `control`, the first by default |
 |---|---|

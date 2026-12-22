@@ -275,9 +275,10 @@ class TangramRegistry:
                     "themes": {},
                     "global": None,
                 }
-                self._shipped = await self._hass.async_add_executor_job(
-                    _load_shipped, self._shipped_folder
-                )
+            # Read again each time, so that a reload shows a changed file while developing.
+            self._shipped = await self._hass.async_add_executor_job(
+                _load_shipped, self._shipped_folder
+            )
             await self._load_files()
             self._publish()
 

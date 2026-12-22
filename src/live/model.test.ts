@@ -180,8 +180,13 @@ describe("howTo", () => {
       ),
     ).toBe("Tap: switch on or off · Swipe sideways: brightness · Tap the icon: details");
     // A tap slider takes every press.
-    expect(howTo({ type: "button", entity: "light.lamp", slider: {} }, states)).toBe(
+    const slider = { activation: "tap" };
+    expect(howTo({ type: "button", entity: "light.lamp", slider }, states)).toBe(
       "Press or drag: brightness",
+    );
+    // A button's starts on a swipe, a sub-button's on a press.
+    expect(howTo({ type: "button", entity: "light.lamp", slider: {} }, states)).toContain(
+      "Swipe sideways: brightness",
     );
     expect(howTo({ type: "button", entity: "lock.door" }, states)).toBe("Tap: details");
   });

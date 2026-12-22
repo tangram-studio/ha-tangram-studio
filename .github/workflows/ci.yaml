@@ -120,6 +120,7 @@ jobs:
       - run: node dev/parity.mjs
       - run: node dev/speed.mjs
       - run: node dev/theme-gallery.mjs
+      - run: node dev/contrast.mjs
       # The pictures are kept for one release: older ones draw parts of Home Assistant differently.
       - if: matrix.release == 'latest'
         run: node dev/screens.mjs

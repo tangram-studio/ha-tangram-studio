@@ -36,6 +36,9 @@ values:
   # Bubble Card's play and pause, and its volume panel's fill, are its accent whatever the state.
   main-command-background: var(--tangram-accent-color)
   volume-color: var(--tangram-accent-color)
+  # An entity that is off, a locked lock too, as Bubble Card's: the text colour, faded.
+  icon-off-color: var(--primary-text-color)
+  icon-off-opacity: 60%
   # Bubble Card: a light's fill at 0.7, any other at 1, and no tint under a slider.
   # An icon without its state colour: in the text colour, as Bubble Card's.
   plain-icon-color: var(--primary-text-color)
@@ -44,3 +47,11 @@ values:
   slider-opacity: 100%
   light-slider-opacity: 70%
   slider-tint-opacity: 0%
+# A light that reports no colour, as Bubble Card's: a warm grey, as the shades of any other light.
+modes:
+  light:
+    plain-light-color: rgb(180 180 168)
+    plain-light-fill-color: rgb(209 209 195)
+  dark:
+    plain-light-color: rgb(225 225 210)
+    plain-light-fill-color: rgb(189 189 176)

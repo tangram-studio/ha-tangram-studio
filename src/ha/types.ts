@@ -84,6 +84,44 @@ const INACTIVE = new Set([
 const STATELESS = new Set(["button", "input_button", "scene", "sensor", "number", "input_number"]);
 
 /**
+ * The domains Home Assistant colours by their state (its STATE_COLORED_DOMAIN, 2026.12); any other
+ * is drawn in its one icon colour.
+ */
+const COLORED = new Set([
+  "alarm_control_panel",
+  "alert",
+  "automation",
+  "binary_sensor",
+  "calendar",
+  "camera",
+  "climate",
+  "cover",
+  "device_tracker",
+  "fan",
+  "group",
+  "humidifier",
+  "input_boolean",
+  "lawn_mower",
+  "light",
+  "lock",
+  "media_player",
+  "person",
+  "plant",
+  "remote",
+  "schedule",
+  "script",
+  "siren",
+  "sun",
+  "switch",
+  "timer",
+  "update",
+  "vacuum",
+  "valve",
+  "water_heater",
+  "weather",
+]);
+
+/**
  * Off, unavailable or missing: what Bubble Card fades. Entities without an on and off (sensors,
  * buttons, scenes, numbers) are never off while they have a state.
  */
@@ -119,6 +157,19 @@ const HVAC_ACTION_COLOR: Record<string, string> = {
 };
 const INACTIVE_COLOR = "var(--state-inactive-color, var(--disabled-color))";
 
+export const isLocked = (entity: HassEntity | undefined): boolean =>
+  !!entity && domainOf(entity.entity_id) === "lock" && entity.state === "locked";
+
+/**
+ * The icon of an entity that is off, before a theme's `--tangram-icon-off-*`: the text colour, faded.
+ * A locked lock is as it should be, not switched off, so it keeps Home Assistant's green.
+ */
+export function offIcon(entity: HassEntity | undefined): { color: string; opacity: string } {
+  return isLocked(entity)
+    ? { color: stateColor(entity), opacity: "1" }
+    : { color: "var(--primary-text-color)", opacity: "0.6" };
+}
+
 /** A light's colour when every channel is this close to white is drawn as [225,225,210] instead. */
 const NEAR_WHITE = 40;
 
@@ -151,7 +202,10 @@ const slug = (text: string): string => text.toLowerCase().replaceAll(/[^a-z0-9]+
 const lightColor = (own: string): string =>
   `var(--tgs-light-color, var(--tangram-light-color, ${own}))`;
 
-/** What an on light is drawn in with `light_color: false`: any entity's colour while on. */
+/**
+ * What an on light is drawn in with `light_color: false`, and one that reports no colour unless a
+ * theme gives it one (`--tangram-plain-light-color`): any entity's colour while on.
+ */
 export const PLAIN_LIGHT_COLOR =
   "var(--tangram-active-color, var(--state-light-on-color, var(--state-light-active-color, " +
   "var(--state-active-color, var(--primary-color)))))";
@@ -171,19 +225,31 @@ export function lightVariables(lightColorOption: unknown): Record<string, string
  * The colour Home Assistant gives an entity in its state, as a chain of its own theme variables:
  * by device class, by state, then active or inactive for the domain and for everything. Names keep
  * underscores (`--state-alarm_control_panel-armed_away-color`), as Home Assistant's do. A light shows
- * its own colour.
+ * its own colour, and a kind Home Assistant does not colour (a sensor, a select) its icon colour.
+ * `own` leaves out the theme's one colour for everything that is on, as a forecast's weather needs.
  */
-export function stateColor(entity: HassEntity | undefined, part: "icon" | "fill" = "icon"): string {
+export function stateColor(
+  entity: HassEntity | undefined,
+  part: "icon" | "fill" | "own" = "icon",
+): string {
   if (!entity || entity.state === "unavailable" || entity.state === "unknown")
     return INACTIVE_COLOR;
   let active = isActive(entity);
   const rgb = entity.attributes.rgb_color;
   if (active && Array.isArray(rgb) && rgb.length === 3) {
-    return lightColor(lightShade(rgb.map(Number), part));
+    return lightColor(lightShade(rgb.map(Number), part === "fill" ? "fill" : "icon"));
   }
   const domain = domainOf(entity.entity_id);
-  // A light with no colour (brightness only) is drawn as a white one, as Bubble Card draws it.
-  if (active && domain === "light") return lightColor(lightShade([255, 255, 255], part));
+  // A light with no colour (brightness only).
+  if (active && domain === "light") {
+    const plain = `var(--tangram-plain-light-color, ${PLAIN_LIGHT_COLOR})`;
+    return lightColor(part === "fill" ? `var(--tangram-plain-light-fill-color, ${plain})` : plain);
+  }
+  if (!COLORED.has(domain)) {
+    const own = "var(--state-icon-color, var(--primary-color))";
+    // A number's slider is filled in the theme's one colour, as Bubble Card's; its icon is not.
+    return active || part === "fill" ? `var(--tangram-active-color, ${own})` : own;
+  }
   let state = slug(entity.state);
   const action = entity.attributes.hvac_action;
   if (domain === "climate" && typeof action === "string") {
@@ -204,5 +270,7 @@ export function stateColor(entity: HassEntity | undefined, part: "icon" | "fill"
   const own = chain.reduceRight((inner, name) => `var(${name}, ${inner})`, last);
   // A theme may give every entity that is on one colour, as Bubble Card's accent; climate keeps
   // the colour of what it is doing.
-  return active && domain !== "climate" ? `var(--tangram-active-color, ${own})` : own;
+  return active && domain !== "climate" && part !== "own"
+    ? `var(--tangram-active-color, ${own})`
+    : own;
 }

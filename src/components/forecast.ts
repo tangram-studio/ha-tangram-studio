@@ -199,7 +199,7 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
               ${slot.part ? html`<div class="part">${slot.part}</div>` : nothing}
               <ha-icon
                 .icon=${slot.icon}
-                style="color: ${stateColor({ ...stateObj, state: slot.condition, attributes: {} })}"
+                style="color: ${stateColor({ ...stateObj, state: slot.condition, attributes: {} }, "own")}"
               ></ha-icon>
               <div>${slot.high ?? "–"}</div>
               ${slot.low ? html`<div class="low">${slot.low}</div>` : nothing}

@@ -2,7 +2,7 @@ import { haptic } from "../ha/adapters/actions";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { stateColor, type Hass } from "../ha/types";
-import type { SliderConfig, SliderOptions } from "../schema/components";
+import { defaultActivation, type SliderConfig, type SliderOptions } from "../schema/components";
 import { Part, shared } from "./base";
 import {
   formatValue,
@@ -31,10 +31,14 @@ interface Host {
   slider?: SliderOptions | undefined;
 }
 
-/** The slider of a button or sub-button: by default any press sets the value (`activation: tap`). */
-export function sliderFor({ entity, name, color, slider }: Host): SliderPartConfig | undefined {
+/** The slider of a button or a sub-button, started as that kind of part's is by default. */
+export function sliderFor(
+  { entity, name, color, slider }: Host,
+  host: "button" | "sub_button",
+): SliderPartConfig | undefined {
   if (!entity || !slider || slider.enabled === false) return undefined;
-  return { ...slider, activation: slider.activation ?? "tap", entity, name, color };
+  const activation = slider.activation ?? defaultActivation(host);
+  return { ...slider, activation, entity, name, color };
 }
 
 function modelOf(hass: Hass, config: SliderPartConfig): SliderModel | undefined {
@@ -125,15 +129,23 @@ export class TangramSlider extends Part<SliderPartConfig> {
       :focus-visible {
         outline-offset: -2px;
       }
-      .fill,
       .gradient {
         position: absolute;
         inset: 0;
-        opacity: var(--tangram-slider-opacity, 35%);
+        /* Its colours are what is picked from, so a theme's faint fill does not wash them out. */
+        opacity: max(35%, var(--tangram-slider-opacity, 35%));
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+        opacity: var(--tangram-slider-opacity, var(--tgs-default-fill, 35%));
       }
       /* Bubble Card fills a light more lightly than the rest (0.7 to 1). */
       .fill.light {
-        opacity: var(--tangram-light-slider-opacity, var(--tangram-slider-opacity, 35%));
+        opacity: var(
+          --tangram-light-slider-opacity,
+          var(--tangram-slider-opacity, var(--tgs-default-fill, 35%))
+        );
       }
       /* As Bubble Card's fill: to a new value, and its colour on and off, in 0.5 s. */
       .fill {

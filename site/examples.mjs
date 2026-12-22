@@ -71,8 +71,13 @@ export const UNLISTED = new Set([
   "square_light",
 ]);
 
-/** Cards that need more than half the page's width in the list. */
-export const WIDE = new Set(["std_color_light"]);
+/** The cards the Theming page draws in each shipped theme: a standard tangram and its variant. */
+export const THEMED = [
+  ["std_light", "White"],
+  ["std_cover", "Half open"],
+  ["std_lock", "Locked"],
+  ["std_climate", "Heating"],
+];
 
 const LAMP = {
   "light.lamp": {
@@ -123,7 +128,7 @@ style: { border_radius: 0 }`,
 entity: light.lamp
 subtitle: [state, { attribute: brightness }]
 tint: true
-slider: { activation: swipe }
+slider: {}
 tap_action: { action: toggle }`,
     },
   ],

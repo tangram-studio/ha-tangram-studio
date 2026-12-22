@@ -2,7 +2,7 @@ import { css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { doesSomething, withDefaults } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
-import { isOff, isStateless, stateColor } from "../ha/types";
+import { isOff, isStateless, offIcon, stateColor } from "../ha/types";
 import type { IconConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import { cssColor } from "./style";
@@ -180,7 +180,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
     const source = picture ? stateObj?.attributes.entity_picture : undefined;
     if (typeof source === "string") return html`<img src=${source} alt="" />`;
     // Off, unavailable or missing, as Bubble Card draws it: in the text colour, or the colour
-    // given, faded. Without state colours (list rows), Home Assistant's icon colour, as its rows.
+    // given, faded; a locked lock stays green (offIcon). Without state colours (list rows), Home Assistant's icon colour, as its rows.
     const off = !!entity && state_color !== false && isOff(stateObj);
     const style = styleMap({
       // On a tinted card, --tgs-tinted-icon (from --tangram-tinted-icon-color) wins when set.
@@ -193,7 +193,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
               ? // A button may give these one colour (--tangram-plain-icon-color); a row may not.
                 "var(--tgs-plain-icon, var(--state-icon-color))"
               : off
-                ? "var(--tangram-icon-off-color, var(--primary-text-color))"
+                ? `var(--tangram-icon-off-color, ${offIcon(stateObj).color})`
                 : // A sub-button may give its icons one colour (--tangram-sub-icon-color), and a
                   // theme those of entities without on and off (--tangram-icon-color).
                   `var(--tgs-own-icon, ${
@@ -202,7 +202,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
                       : stateColor(stateObj)
                   })`
       })`,
-      opacity: off ? "var(--tangram-icon-off-opacity, 0.6)" : undefined,
+      opacity: off ? `var(--tangram-icon-off-opacity, ${offIcon(stateObj).opacity})` : undefined,
     });
     // ha-icon and ha-state-icon are Home Assistant's own elements: they resolve every icon set.
     return stateObj && !icon

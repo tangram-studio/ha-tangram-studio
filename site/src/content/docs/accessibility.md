@@ -50,13 +50,14 @@ to what opened it.
 
 ## Dragging
 
-A slider set to `activation: swipe` or `activation: hold` is set by dragging. WCAG asks for a way
+A button's slider is set by dragging, unless it has `activation: tap`. WCAG asks for a way
 that needs no drag (2.5.7); two are there without changing anything:
 
 - the keys above, and
 - the icon's details dialog (`more-info`), whose own controls are pressed, not dragged.
 
-`activation: tap`, the default, also needs no drag: a single press sets the value where it lands.
+A sub-button's slider and one on its own also need no drag: a single press sets the value where it
+lands.
 
 In the Studio, Arrange mode moves parts and sets a card's width by dragging. The same can be done
 without it: **Move up** and **Move down** in the options move a part, and the card's size options

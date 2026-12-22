@@ -215,13 +215,23 @@ describe("validation", () => {
 
   it("rejects actions that a slider would make unreachable", () => {
     const base = { type: "button", entity: "light.a", hold_action: { action: "more-info" } };
-    expect(resolveComponent({ ...base, slider: {} }, {}).ok).toBe(false);
+    // A button's slider starts on a swipe unless told otherwise, so the presses stay free.
+    expect(resolveComponent({ ...base, slider: {} }, {}).ok).toBe(true);
     expect(resolveComponent({ ...base, slider: { activation: "tap" } }, {}).ok).toBe(false);
     expect(resolveComponent({ ...base, slider: { read_only: true } }, {}).ok).toBe(true);
     expect(resolveComponent({ ...base, slider: { enabled: false } }, {}).ok).toBe(true);
-    // A slider is set by any press unless told otherwise, so a tap action needs another activation.
     const tapping = { type: "button", entity: "light.a", tap_action: { action: "toggle" } };
-    expect(resolveComponent({ ...tapping, slider: {} }, {}).ok).toBe(false);
+    expect(resolveComponent({ ...tapping, slider: {} }, {}).ok).toBe(true);
+    expect(resolveComponent({ ...tapping, slider: { activation: "tap" } }, {}).ok).toBe(false);
+    // A sub-button's takes any press.
+    const sub = { ...tapping, type: "sub_button" };
+    expect(resolveComponent({ ...sub, slider: {} }, {}).ok).toBe(false);
+    expect(
+      resolveComponent(
+        { type: "button", sub_buttons: [{ ...sub, type: undefined, slider: {} }] },
+        {},
+      ).ok,
+    ).toBe(false);
     expect(resolveComponent({ ...tapping, slider: { activation: "hold" } }, {}).ok).toBe(true);
     expect(resolveComponent({ ...tapping, slider: { activation: "swipe" } }, {}).ok).toBe(true);
   });

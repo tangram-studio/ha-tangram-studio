@@ -32,7 +32,7 @@ def _snapshot(hass: HomeAssistant):
 
 @pytest.mark.shipped
 async def test_shipped_tangrams_and_themes_load(hass: HomeAssistant, client) -> None:
-    """Every std_ tangram and the three themes, read-only, with no errors."""
+    """Every std_ tangram and the themes, read-only, with no errors."""
     snapshot = _snapshot(hass)
     names = sorted(path.stem for path in (SHIPPED_FOLDER / "tangrams").glob("*.yaml"))
     assert len(names) == 25
@@ -40,7 +40,7 @@ async def test_shipped_tangrams_and_themes_load(hass: HomeAssistant, client) -> 
     assert sorted(snapshot["tangrams"]) == names
     assert {e["origin"] for e in snapshot["tangrams"].values()} == {"shipped"}
     assert not any(e["writable"] for e in snapshot["tangrams"].values())
-    assert sorted(snapshot["themes"]) == ["blue", "bubble", "default", "slight_rounding"]
+    assert sorted(snapshot["themes"]) == ["blue", "bubble", "default", "slight_rounding", "tile"]
     assert snapshot["errors"] == []
 
 
@@ -62,6 +62,25 @@ async def test_shipped_cannot_be_changed(hass: HomeAssistant, client, tmp_path: 
     await hass.services.async_call("tangram_studio", "reload", blocking=True)
     assert "std_own" not in _snapshot(hass)["tangrams"]
     assert [e["file"] for e in _snapshot(hass)["errors"]] == ["own.yaml"]
+
+
+async def test_reload_reads_shipped_again(
+    hass: HomeAssistant, client, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A shipped file changed while developing shows after a reload, without a restart."""
+    folder = tmp_path / "shipped"
+
+    def write() -> None:
+        (folder / "tangrams").mkdir(parents=True)
+        (folder / "tangrams" / "std_new.yaml").write_text(
+            "tangram: std_new\nlevel: card\nrender: {type: button}\n"
+        )
+
+    await hass.async_add_executor_job(write)
+    monkeypatch.setattr(hass.data[DATA_REGISTRY], "_shipped_folder", folder)
+    assert "std_new" not in _snapshot(hass)["tangrams"]
+    await hass.services.async_call("tangram_studio", "reload", blocking=True)
+    assert _snapshot(hass)["tangrams"]["std_new"]["origin"] == "shipped"
 
 
 def test_theme_files_refuse_tags(tmp_path: Path) -> None:

@@ -4,9 +4,10 @@ level: card
 params:
   entity: { type: entity, domain: light, required: true, description: "The light" }
   name: { type: string, description: "Left out, the entity's own name" }
-  slider: { type: slider, default: { activation: swipe, show_value: always }, description: "How the brightness is set" }
+  slider: { type: slider, default: { show_value: always }, description: "How the brightness is set" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
+  bottom: { accepts: [sub_button, divider], description: "Sub-buttons of your own, in a row below" }
 render:
   type: button
   entity: { $param: entity }
@@ -16,6 +17,7 @@ render:
   tap_action: { action: toggle }
   icon_tap_action: { action: more-info }
   sub_buttons: [{ $slot: more }]
+  bottom: [{ $slot: bottom }]
 variants:
   White:
     params: { entity: light.demo_lamp, name: Lamp }

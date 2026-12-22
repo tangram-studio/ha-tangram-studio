@@ -33,8 +33,8 @@ The scripts log in with `dev/login.mjs`, which reads that file. Playwright's Chr
 
 - **Build first.** Every check draws the last `npm run build`; `npm run build:live` too before
   `dev/live-snapshot.mjs`.
-- **Reload after editing test tangrams.** The instance does not reread `dev/config/tangram/*.yaml`
-  by itself: `dev/screens.mjs` would compare the old definitions and say "unchanged". Call the
+- **Reload after editing test or shipped tangrams and themes.** The instance does not reread
+  `dev/config/tangram/*.yaml` or `custom_components/tangram_studio/shipped/` by itself: `dev/screens.mjs` would compare the old definitions and say "unchanged". Call the
   integration's reload service first:
 
   ```sh
@@ -53,12 +53,13 @@ The scripts log in with `dev/login.mjs`, which reads that file. Playwright's Chr
 | `node dev/parity.mjs` | Each part measured against Bubble Card's or Home Assistant's own, light and dark | Every line `ok` |
 | `node dev/adapters.mjs` | Every Home Assistant internal used goes through an adapter | Exit 0 |
 | `node dev/theme-gallery.mjs` | Every theme variable changes what the Themes page paints | Exit 0 |
+| `node dev/contrast.mjs` | Every text of the standard tangrams at 4.5:1 in every shipped theme but Bubble Card's; reads the files, not the instance | Exit 0 |
 | `node dev/speed.mjs` | 102 cards at 4x slower CPU against Home Assistant's own cards | Exit 0; the limits are in `docs/consistency.md` |
 | `node dev/screens.mjs` | Every variant of every test and standard tangram, light and dark, and the states panel's made-up states, against `dev/screens/` | "unchanged", or each changed picture looked at |
 | `node dev/live-snapshot.mjs` | What the site's live examples need from Home Assistant | Exit 0; commit what it rewrites |
 | `node dev/studio-shots.mjs` | The Studio pictures in `site/public/studio/` | Exit 0; look at what changed |
 
-CI runs the first four against the oldest supported release, the latest and the one before, and
+CI runs the first five against the oldest supported release, the latest and the one before, and
 screens against the latest. Screens draws with DejaVu only (`dev/fonts.conf`), so its pictures are
 the same here and in CI.
 

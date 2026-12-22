@@ -14,7 +14,7 @@ params:
 render:
   type: button
   entity: { $param: entity }
-  slider: { activation: swipe }
+  slider: {}
 ```
 
 **A slot and a variant.** `slots` are places where a card adds parts of its own, and `variants` are
@@ -32,7 +32,7 @@ render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
-  slider: { activation: swipe }
+  slider: {}
   sub_buttons: [{ $slot: extra }]
 variants:
   "Off":

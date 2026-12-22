@@ -132,7 +132,7 @@ render:
   entity: { $param: entity }
   name: { $param: name }
   icon: { $param: icon }
-  slider: { activation: swipe }
+  slider: {}
   tap_action: { action: toggle }
   sub_buttons: [{ $slot: extra }]
 variants:

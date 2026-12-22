@@ -55,9 +55,9 @@ views:
           - { type: custom:tangram-button, entity: light.ceiling_lights, name: Temperature, subtitle: [state, { text: "Tap or drag to set" }], slider: { control: color_temp, activation: tap } }
           - { type: custom:tangram-button, entity: light.ceiling_lights, name: Hue, subtitle: [state, { text: "Tap or drag to set" }], slider: { control: hue, activation: tap, show_value: always } }
           - { type: custom:tangram-button, entity: climate.heatpump, name: Heat pump, subtitle: [state, { text: "Swipe sideways to set" }], slider: { activation: swipe, show_value: always } }
-          - { type: custom:tangram-button, entity: cover.living_room_window, name: Tilt, subtitle: [state, { text: "Tap or drag to set" }], slider: { control: tilt } }
-          - { type: custom:tangram-button, entity: humidifier.humidifier, subtitle: [state, { text: "Tap or drag to set" }], slider: { show_value: always } }
-          - { type: custom:tangram-button, entity: number.volume, subtitle: [state, { text: "Drag to change by as much" }], slider: { relative: true } }
+          - { type: custom:tangram-button, entity: cover.living_room_window, name: Tilt, subtitle: [state, { text: "Swipe sideways to set" }], slider: { control: tilt } }
+          - { type: custom:tangram-button, entity: humidifier.humidifier, subtitle: [state, { text: "Swipe sideways to set" }], slider: { show_value: always } }
+          - { type: custom:tangram-button, entity: number.volume, subtitle: [state, { text: "Swipe to change by as much" }], slider: { relative: true } }
       - type: grid
         cards:
           - { type: heading, heading: Behaviour }

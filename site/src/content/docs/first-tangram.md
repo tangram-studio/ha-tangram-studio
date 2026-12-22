@@ -32,9 +32,7 @@ The preview is a **Demo**: press the card as much as you like, and your real lig
 
 In the options on the right:
 
-- **General**: open **Slider**, turn on **Enabled** and set **Activation** to `swipe`, so a swipe
-  dims the light. Until you do, the preview says that the slider already uses the tap: by default it
-  takes every press.
+- **General**: open **Slider** and turn on **Enabled**, so a swipe dims the light.
 - **Actions**: **Tap action** is already **Toggle**. Change it if you want something else.
 - **Look**: try other corners or colours.
 

@@ -274,7 +274,15 @@ function checkSlider(
   }
 }
 
+/**
+ * What starts a part's slider when it does not say. A card's needs a sideways drag, so that touching
+ * the card while scrolling sets nothing; a sub-button's, there only to be set, takes any press.
+ */
+export const defaultActivation = (type: unknown): "swipe" | "tap" =>
+  type === "button" ? "swipe" : "tap";
+
 interface WithSlider {
+  type: string;
   area?: string | undefined;
   entity?: string | undefined;
   slider?: z.infer<typeof sliderOptionsSchema> | undefined;
@@ -355,10 +363,11 @@ function checkSliderHost(config: WithSlider, ctx: Issues): void {
     hold: ["hold_action"],
     swipe: [],
   } as const;
-  if ((slider.activation ?? "tap") === "tap" && config.menu && config.menu.enabled !== false) {
+  const activation = slider.activation ?? defaultActivation(config.type);
+  if (activation === "tap" && config.menu && config.menu.enabled !== false) {
     ctx.addIssue({ code: "custom", path: ["menu"], message: "the slider already uses this press" });
   }
-  for (const key of taken[slider.activation ?? "tap"]) {
+  for (const key of taken[activation]) {
     if (!config[key] || config[key].action === "none") continue;
     ctx.addIssue({ code: "custom", path: [key], message: "the slider already uses this press" });
   }

@@ -15,7 +15,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse, stringify } from "yaml";
 import { exampleConfig, fileOf, needsHomeAssistant } from "../../dev/frozen.mjs";
-import { GROUPS, UNLISTED, VARIATIONS, WIDE } from "../examples.mjs";
+import { GROUPS, THEMED, UNLISTED, VARIATIONS } from "../examples.mjs";
 
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
@@ -160,15 +160,46 @@ async function components() {
 
 // --- theming.md -----------------------------------------------------------------------------------
 
+/** The same cards in each shipped theme, live. */
+async function themed() {
+  const folder = join(ROOT, "custom_components/tangram_studio/shipped/themes");
+  const themes = await Promise.all(
+    (await readdir(folder)).map(async (file) => parse(await readFile(join(folder, file), "utf8"))),
+  );
+  // Default first: what the others change.
+  themes.sort((a, b) => (b.theme === "default") - (a.theme === "default"));
+  const states = {};
+  const cards = [];
+  for (const [tangram, variant] of THEMED) {
+    const file = join(ROOT, `custom_components/tangram_studio/shipped/tangrams/${tangram}.yaml`);
+    const { params, states: made } = parse(await readFile(file, "utf8")).variants[variant];
+    Object.assign(states, made);
+    cards.push({ type: "tangram", tangram, params, grid_options: { columns: 12 } });
+  }
+  const component = attr(JSON.stringify({ type: "section", cards }));
+  const drawn = themes.map(
+    ({ name, values, modes }) =>
+      `<section>\n<h3>${name}</h3>\n<tangram-live component="${component}"` +
+      ` states="${attr(JSON.stringify(states))}" look="${attr(JSON.stringify({ values, modes }))}"` +
+      ` bare tangrams="${BASE}/live/tangrams.json"></tangram-live>\n</section>\n`,
+  );
+  return `<div class="examples">\n${drawn.join("")}</div>`;
+}
+
 async function theming() {
   const text = await readFile(join(ROOT, "docs/theming.md"), "utf8");
+  const mark = "<!-- live: every theme -->";
+  if (!text.includes(mark)) throw new Error(`docs/theming.md has no ${mark}`);
+  const live = await themed();
   const body = text
     .replace(/^# Theming\n/, "")
+    .replace(mark, () => live)
     .replace(/\]\(components\.md#([^)]+)\)/g, (_, id) => `](${BASE}/components/${id}/)`)
     .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`);
   await writeFile(
     join(DOCS, "theming.md"),
-    front({ title: "Theming", editUrl: `${EDIT}/docs/theming.md` }) + body.trim() + "\n",
+    front({ title: "Theming", editUrl: `${EDIT}/docs/theming.md` }) +
+      `<script type="module" src="${BASE}/live/live.js"></script>\n\n${body.trim()}\n`,
   );
 }
 
@@ -537,7 +568,7 @@ async function examples() {
       const one = listed.find((each) => each.id === id);
       if (!one) throw new Error(`${id} is in site/examples.mjs but is no tangram`);
       index +=
-        `<section${WIDE.has(id) ? ' class="wide"' : ""}>\n<h3><a href="${BASE}/examples/${id}/">${one.title}</a></h3>\n` +
+        `<section>\n<h3><a href="${BASE}/examples/${id}/">${one.title}</a></h3>\n` +
         `<p><code>${id}</code>${one.standard ? "" : " · to copy"}</p>\n` +
         `<tangram-live tangram="${id}"${one.variant === undefined ? "" : ` variant="${attr(one.variant)}"`}` +
         `${one.held ? ` held="${attr(one.held)}"` : ""} bare tangrams="${BASE}/live/tangrams.json"></tangram-live>\n</section>\n`;

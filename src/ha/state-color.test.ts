@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAIN_LIGHT_COLOR, lightVariables, stateColor } from "./types";
+import { PLAIN_LIGHT_COLOR, lightVariables, offIcon, stateColor } from "./types";
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({
   entity_id,
@@ -48,7 +48,7 @@ describe("stateColor", () => {
       "--state-climate-heat_cool-color",
     );
   });
-  it("shows a light's own colour, and grey without a value", () => {
+  it("shows a light's own colour, and Home Assistant's without one", () => {
     const wrapped = stateColor(entity("light.l", "on", { rgb_color: [1, 2, 3] }));
     const own = /^var\(--tgs-light-color, var\(--tangram-light-color, (.*)\)\)$/.exec(wrapped);
     const icon = own?.[1] ?? "";
@@ -61,10 +61,38 @@ describe("stateColor", () => {
     expect(stateColor(entity("light.l", "on", { rgb_color: [250, 240, 230] }))).toContain(
       "rgb(225,225,210)",
     );
-    // Brightness only, no colour: as a white light, as Bubble Card.
-    expect(stateColor(entity("light.l", "on", { brightness: 230 }))).toContain("rgb(225,225,210)");
-    expect(stateColor(entity("light.l", "off"))).not.toContain("rgb(225,225,210)");
+    // Brightness only, no colour: a theme's colour for those, else as any entity that is on.
+    const plain = entity("light.l", "on", { brightness: 230 });
+    expect(stateColor(plain)).toBe(
+      `var(--tgs-light-color, var(--tangram-light-color, var(--tangram-plain-light-color, ${PLAIN_LIGHT_COLOR})))`,
+    );
+    expect(names(stateColor(plain, "fill"))[2]).toBe("--tangram-plain-light-fill-color");
+    expect(names(stateColor(entity("light.l", "off")))[0]).toBe("--state-light-off-color");
     expect(names(stateColor(entity("light.l", "unavailable")))[0]).toBe("--state-inactive-color");
+  });
+  it("draws what Home Assistant does not colour in its icon colour", () => {
+    const own = ["--state-icon-color", "--primary-color"];
+    expect(names(stateColor(entity("sensor.s", "21")))).toEqual(own);
+    expect(names(stateColor(entity("number.n", "21")))).toEqual(own);
+    // Not in its icon, but a number's slider takes the theme's one colour, as a chosen option.
+    expect(names(stateColor(entity("number.n", "21"), "fill"))[0]).toBe("--tangram-active-color");
+    expect(names(stateColor(entity("select.s", "Eco")))).toEqual([
+      "--tangram-active-color",
+      ...own,
+    ]);
+  });
+  it("leaves the theme's one colour out of a forecast", () => {
+    expect(names(stateColor(entity("weather.w", "sunny"), "own"))).not.toContain(
+      "--tangram-active-color",
+    );
+  });
+  it("keeps a locked lock green while other entities that are off fade", () => {
+    expect(names(offIcon(entity("lock.l", "locked")).color)[0]).toBe("--state-lock-locked-color");
+    expect(offIcon(entity("lock.l", "locked")).opacity).toBe("1");
+    expect(offIcon(entity("switch.s", "off"))).toEqual({
+      color: "var(--primary-text-color)",
+      opacity: "0.6",
+    });
   });
   it("lets a theme or light_color replace a light's own colour", () => {
     // A sub-button reads --tangram-sub-light-color through --tgs-light-color (sub-button.ts).
