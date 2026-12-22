@@ -66,6 +66,9 @@ describe("concerns", () => {
       ),
     ).toBe(true);
     expect(concerns(before, { ...before, language: "nl" } as unknown as Hass, watched)).toBe(true);
+    // The language's texts arrived: a state may read otherwise now.
+    const texts = { ...before, formatEntityState: () => "On" } as unknown as Hass;
+    expect(concerns(before, texts, watched)).toBe(true);
     expect(
       concerns(before, { ...before, user: { id: "v" } } as unknown as unknown as Hass, watched),
     ).toBe(true);

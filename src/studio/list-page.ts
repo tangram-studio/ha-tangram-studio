@@ -12,7 +12,7 @@ import { ask } from "./dialog";
 import { Fitter, moreMenu, note, toggle, ui } from "./ui";
 import { GROUPS, groupOf, type Group } from "./levels";
 import type { Advice } from "./reuse";
-import { givenIn, instancesOf, type Root } from "./usage";
+import { firstUse, instancesOf, type Root } from "./usage";
 
 /** Every tangram there is, drawn. */
 class ListPage extends LitElement {
@@ -389,8 +389,8 @@ class ListPage extends LitElement {
   }
 
   /**
-   * What the list draws a tangram with: its first use's parameters; with no use, its first variant,
-   * made-up states and all; else values picked from this house. `missing` names the required
+   * What the list draws a tangram with: what its first use gives it; with no use, or one that leaves
+   * out something it needs, its first variant, made-up states and all; else values picked from this house. `missing` names the required
    * parameters nothing could fill.
    */
   private sample(
@@ -400,12 +400,18 @@ class ListPage extends LitElement {
   ): Sample {
     let sample = this.samples.get(entry);
     if (!sample) {
-      const given = givenIn(id, this.roots, this.snapshot.tangrams);
-      const instance = sampleInstance(definition, id, given, Object.keys(this.hass.states));
+      const use = firstUse(id, this.roots, this.snapshot.tangrams);
+      const instance = sampleInstance(
+        definition,
+        id,
+        use?.params ?? {},
+        Object.keys(this.hass.states),
+        use?.slots,
+      );
       const variant = Object.values(definition.variants ?? {}).find(isNode);
       const missing = lacking(definition, instance);
       sample =
-        variant && (missing.length || !Object.keys(given).length)
+        variant && (!use || lacking(definition, use).length)
           ? {
               instance: {
                 ...instance,

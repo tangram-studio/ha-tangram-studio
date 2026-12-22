@@ -5,6 +5,7 @@ import type { Snapshot } from "../tangram/registry-client";
 import { messageOf, navigate, saveTangram } from "./backend";
 import { expose, levelOf, setParam, slug, starter } from "./draft";
 import "./preview";
+import { GALLERY_STATES } from "./theme-gallery";
 import { GROUPS, groupOf, type Group } from "./levels";
 import { choose, Fitter, note, ui } from "./ui";
 
@@ -290,6 +291,7 @@ class NewPage extends LitElement {
             .hass=${this.hass}
             .tangrams=${this.previews(type)}
             .instance=${PREVIEW}
+            .mocks=${GALLERY_STATES}
           ></tgs-studio-preview>
         </div>
       </div>
@@ -318,7 +320,14 @@ class NewPage extends LitElement {
   private previews(type: string): Snapshot["tangrams"] {
     let tangrams = this.cache.get(type);
     if (!tangrams) {
-      const render = this.starter(type);
+      // On made-up entities, so that a start looks like itself whatever this house has. A graph and
+      // a forecast draw what Home Assistant recorded or was told, which nothing made up has.
+      const made = NARROW.has(type)
+        ? undefined
+        : DOMAINS[type] === "sensor"
+          ? "sensor.preview_temperature"
+          : "light.preview_lamp";
+      const render = made ? starter(type, made) : this.starter(type);
       const definition = { tangram: "preview", level: levelOf(render, {}), render };
       tangrams = { preview: { file: "preview", definition } };
       this.cache.set(type, tangrams);

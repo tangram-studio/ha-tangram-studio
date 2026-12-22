@@ -7,7 +7,7 @@ import {
   type Resolved,
   type Tangrams,
 } from "../tangram/resolve";
-import { sampleInstance } from "./draft";
+import { hasReference, sampleInstance } from "./draft";
 
 // Where tangrams are used, and whether a change would break any of those places.
 
@@ -256,21 +256,24 @@ export function breaks(
   return broken;
 }
 
+const plainOnly = (values: Node): Node =>
+  Object.fromEntries(Object.entries(values).filter(([, value]) => !hasReference(value)));
+
 /**
- * Real parameters to preview a tangram with: those of its first use, on a dashboard before inside
- * another tangram, without values that come from that tangram's own parameters.
+ * What a tangram's first use gives it, on a dashboard before inside another tangram. A use inside
+ * another tangram may take values from that tangram's parameters, slots or loops, which mean nothing
+ * outside it: one without any comes first, and else those values are left out.
  */
-export function givenIn(
+export function firstUse(
   id: string,
   roots: readonly Root[] | undefined,
   tangrams: Tangrams,
-): Record<string, unknown> {
-  if (!roots) return {};
+): { params: Node; slots: Node } | undefined {
+  if (!roots) return undefined;
   const instances = instancesOf(id, roots, tangrams);
-  const place = instances.find(({ url }) => !url.startsWith("/tangram-studio/")) ?? instances[0];
-  return Object.fromEntries(
-    Object.entries(place?.params ?? {}).filter(
-      ([, value]) => !JSON.stringify(value).includes('"$param"'),
-    ),
-  );
+  const place =
+    instances.find(({ url }) => !url.startsWith("/tangram-studio/")) ??
+    instances.find(({ params, slots }) => !hasReference(params) && !hasReference(slots)) ??
+    instances[0];
+  return place && { params: plainOnly(place.params), slots: plainOnly(place.slots) };
 }

@@ -26,6 +26,9 @@ Under the preview, **Try it with** shows the entity the preview uses. Pick one o
 is only for the preview: the card has no light of its own. Its entity is a **parameter**, which each card made from the tangram
 fills in.
 
+In the structure, under **Parameters**, press `entity` and add `light` to **Only these domains**. A
+card made from the tangram can then only be given a light.
+
 The preview is a **Demo**: press the card as much as you like, and your real light stays as it is.
 
 ## 3. Shape it
@@ -61,7 +64,7 @@ Press **Save**.
 ## 7. Put it on a dashboard
 
 Edit a dashboard, add a card and pick **Tangram: my_light**. Its editor asks for the light and the
-name. Add another for a second light.
+name. Add another for a second light: it starts as a copy of the first, so change both.
 
 In YAML, the first is:
 

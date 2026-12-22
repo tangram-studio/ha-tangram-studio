@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Tangrams } from "../tangram/resolve";
-import { breaks, givenIn, instancesOf, rootsOf, usagesOf, viewThemeOf, type Root } from "./usage";
+import { breaks, firstUse, instancesOf, rootsOf, usagesOf, viewThemeOf, type Root } from "./usage";
 import { toUse } from "./levels";
 
 const tangrams = {
@@ -53,7 +53,7 @@ describe("instancesOf", () => {
   });
 });
 
-describe("givenIn: the values a preview starts from", () => {
+describe("firstUse: the values a preview starts from", () => {
   it("takes the first use on a dashboard, also inside a section", () => {
     const inSection: Root[] = [
       {
@@ -68,13 +68,52 @@ describe("givenIn: the values a preview starts from", () => {
         },
       },
     ];
-    expect(givenIn("lamp", inSection, tangrams)).toEqual({ light: "light.c" });
-    expect(givenIn("lamp", roots, tangrams)).toEqual({ light: "light.a" });
+    expect(firstUse("lamp", inSection, tangrams)).toEqual({
+      params: { light: "light.c" },
+      slots: {},
+    });
+    expect(firstUse("lamp", roots, tangrams)?.params).toEqual({ light: "light.a" });
   });
 
   it("leaves out values that come from another tangram's parameters", () => {
-    expect(givenIn("lamp", [], tangrams)).toEqual({});
-    expect(givenIn("lamp", undefined, tangrams)).toEqual({});
+    expect(firstUse("lamp", [], tangrams)).toEqual({ params: {}, slots: {} });
+    expect(firstUse("lamp", undefined, tangrams)).toBeUndefined();
+  });
+
+  it("takes neither a loop's values nor slots passed on, and a plain use before one with those", () => {
+    const made = (tangram: string, render: unknown) => ({
+      file: "",
+      definition: { tangram, level: "card", render },
+    });
+    const looped = made("group", {
+      type: "group",
+      cards: [
+        {
+          $each: "devices",
+          as: "device",
+          render: {
+            type: "tangram",
+            tangram: "plug",
+            params: { entity: { $item: "device.entity" }, name: "Plug" },
+            slots: { extra: [{ $slot: "extra" }] },
+          },
+        },
+      ],
+    });
+    const plug = made("plug", { type: "button" });
+    expect(firstUse("plug", [], { plug, looped })).toEqual({ params: { name: "Plug" }, slots: {} });
+    const slots = { extra: [{ icon: "mdi:star" }] };
+    const plain = made("plain", {
+      type: "tangram",
+      tangram: "plug",
+      params: { entity: "switch.a" },
+      slots,
+    });
+    expect(firstUse("plug", [], { plug, looped, plain })).toEqual({
+      params: { entity: "switch.a" },
+      slots,
+    });
+    expect(firstUse("plain", [], { plug, plain })).toBeUndefined();
   });
 });
 

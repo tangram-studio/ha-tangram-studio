@@ -1,5 +1,6 @@
 import { appHass } from "../ha/adapters/app-root";
 import type { Hass } from "../ha/types";
+import type { Root } from "../studio/usage";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { ownOfLevel } from "../schema/tangram";
 
@@ -11,13 +12,38 @@ import { ownOfLevel } from "../schema/tangram";
 
 const PREFIX = "tangram-pick-";
 
+/** The dashboards, read once for all the entries the picker draws together. */
+let read: { from: Hass["connection"]; at: number; roots: Promise<Root[]> } | undefined;
+const FRESH_MS = 10_000;
+function rootsFor(hass: Hass): Promise<Root[]> {
+  if (read?.from !== hass.connection || Date.now() - read.at > FRESH_MS) {
+    const roots = Promise.all([import("../studio/backend"), import("../studio/usage")])
+      .then(async ([{ loadDashboards }, { rootsOf }]) => rootsOf(await loadDashboards(hass)))
+      // Without them an entry starts as a tangram used nowhere does.
+      .catch(() => []);
+    read = { from: hass.connection, at: Date.now(), roots };
+  }
+  return read.roots;
+}
+
+/** What an entry's pick starts from: the registry, and what the tangram's first use gives it. */
+async function startOf(hass: Hass, id: string) {
+  const [{ tangrams }, roots, { firstUse }, stubs] = await Promise.all([
+    registry.ready(hass),
+    rootsFor(hass),
+    import("../studio/usage"),
+    import("../studio/draft"),
+  ]);
+  const entities = Object.keys(hass.states);
+  return { tangrams, entities, use: firstUse(id, roots, tangrams), ...stubs };
+}
+
 class CardEntry extends HTMLElement {
   static tangram = "";
 
   static async getStubConfig(hass: Hass): Promise<Record<string, unknown>> {
-    const { tangrams } = await registry.ready(hass);
-    const { cardStub } = await import("../studio/draft");
-    return cardStub(tangrams, Object.keys(hass.states), this.tangram);
+    const { tangrams, entities, use, cardStub } = await startOf(hass, this.tangram);
+    return cardStub(tangrams, entities, this.tangram, use);
   }
 }
 
@@ -25,9 +51,8 @@ class SectionEntry extends HTMLElement {
   static tangram = "";
 
   static async getStubConfig(hass: Hass): Promise<Record<string, unknown>> {
-    const { tangrams } = await registry.ready(hass);
-    const { sectionStub } = await import("../studio/draft");
-    return sectionStub(tangrams, Object.keys(hass.states), this.tangram);
+    const { tangrams, entities, use, sectionStub } = await startOf(hass, this.tangram);
+    return sectionStub(tangrams, entities, this.tangram, use);
   }
 }
 

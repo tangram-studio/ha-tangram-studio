@@ -562,16 +562,19 @@ export const starter = (type: string, entity?: string): Node => {
 
 /**
  * Something to show for a parameter nobody has given a value yet. An entity parameter with no
- * domain takes one of the kinds `hinted` names first: those its tangram's variants use.
+ * domain takes one of the kinds `hinted` names first: those its tangram's variants use; with
+ * `certain` it takes none, for a card that is kept rather than only looked at.
  */
 export function sampleFor(
   name: string,
   param: Param,
   entities: readonly string[],
   hinted: readonly string[] = [],
+  certain = false,
 ): unknown {
   switch (param.type) {
     case "entity": {
+      if (certain && param.domain === undefined) return undefined;
       const domains = param.domain === undefined ? [] : [param.domain].flat();
       if (!domains.length) domains.push(...hinted, "light", "switch", "sensor");
       const of = (domain: string) => entities.find((id) => id.startsWith(`${domain}.`));
@@ -606,11 +609,11 @@ export function sampleFor(
       const count = param.min ?? 0;
       if (count === 0) return undefined;
       const item = (): unknown => {
-        if (!isFieldMap(param.of)) return sampleFor(name, param.of, entities, hinted);
+        if (!isFieldMap(param.of)) return sampleFor(name, param.of, entities, hinted, certain);
         const fields: Node = {};
         for (const [field, of] of Object.entries(param.of)) {
           if (!of.required || of.default !== undefined) continue;
-          const value = sampleFor(field, of, entities, hinted);
+          const value = sampleFor(field, of, entities, hinted, certain);
           if (value !== undefined) fields[field] = value;
         }
         return fields;
@@ -643,12 +646,17 @@ function domainsIn(variants: unknown, name: string): string[] {
   ];
 }
 
-/** Parameters and slots to preview a tangram with: what was given, then what it needs filled in. */
+/**
+ * Parameters and slots to draw a tangram with: what was given (`filled` for the slots), then what it
+ * needs filled in, with `certain` only by entities of a kind it names.
+ */
 export function sampleInstance(
   definition: { params?: Record<string, Param> | undefined; slots?: unknown; variants?: unknown },
   tangram: string,
   given: Node,
   entities: readonly string[],
+  filled: Node = {},
+  certain = false,
 ): Node {
   const params: Node = {};
   for (const [name, param] of Object.entries(definition.params ?? {})) {
@@ -658,14 +666,21 @@ export function sampleInstance(
       (param.required || (param.type === "list" && (param.min ?? 0) > 0)) &&
       param.default === undefined
     ) {
-      const sample = sampleFor(name, param, entities, domainsIn(definition.variants, name));
+      const sample = sampleFor(
+        name,
+        param,
+        entities,
+        domainsIn(definition.variants, name),
+        certain,
+      );
       if (sample !== undefined) params[name] = sample;
     }
   }
   const slots: Node = {};
   const declared = isNode(definition.slots) ? definition.slots : {};
   for (const [name, slot] of Object.entries(declared)) {
-    if (!isNode(slot) || !slot.required) continue;
+    if (filled[name] !== undefined) slots[name] = filled[name];
+    if (!isNode(slot) || !slot.required || slots[name] !== undefined) continue;
     const types: string[] = acceptedTypes(slot.accepts);
     slots[name] = [starter(types.includes("button") ? "button" : types[0]!, entities[0])];
   }
@@ -684,19 +699,46 @@ export function lacking(
     .map(([name]) => name);
 }
 
+/** What a use of a tangram gives it, as `firstUse` finds it. */
+interface Given {
+  params: Node;
+  slots: Node;
+}
+
 /**
- * What Home Assistant's "Automatic section" dialog adds for a section tangram, with what it needs
- * filled in. Its own entries name one; the Tangram entry, which picks among the standard ones and
- * any other in its editor, starts from `std_room`.
+ * What a new card or section starts with: what the tangram's first use gives it, then what it needs
+ * filled in. An entity is only picked where the tangram names its kind: a card is pressed, so one
+ * picked by guess could switch anything.
+ */
+const started = (definition: Definition, id: string, use: Given, entities: readonly string[]) =>
+  picked(
+    sampleInstance(
+      definition,
+      id,
+      structuredClone(use.params),
+      entities,
+      structuredClone(use.slots),
+      true,
+    ),
+  );
+type Definition = Parameters<typeof sampleInstance>[0];
+const NOTHING: Given = { params: {}, slots: {} };
+
+/**
+ * What Home Assistant's "Automatic section" dialog adds for a section tangram. Its own entries name
+ * one; the Tangram entry, which picks among the standard ones and any other in its editor, starts
+ * from `std_room`. The cards of the first use's slots are not copied into a second section.
  */
 export function sectionStub(
   tangrams: Tangrams,
   entities: readonly string[],
   id = "std_room",
+  use: Given = NOTHING,
 ): Node {
   const found = ofLevel(tangrams, "section").find((tangram) => tangram.id === id);
   if (!found) return { type: "custom:tangram", tangram: "" };
-  return { ...picked(sampleInstance(found.definition, id, {}, entities)), type: "custom:tangram" };
+  const given = { params: use.params, slots: {} };
+  return { ...started(found.definition, id, given, entities), type: "custom:tangram" };
 }
 
 /** What the dashboard keeps: no empty `params` or `slots`. */
@@ -708,13 +750,17 @@ function picked(instance: Node): Node {
 }
 
 /**
- * What Home Assistant's card picker adds for a card-level tangram: an instance of it with what it
- * needs filled in, or a Tangram card to pick one in if it is gone. The Tangram entry starts from
- * `std_light`.
+ * What Home Assistant's card picker adds for a card-level tangram, or a Tangram card to pick one in
+ * if it is gone. The Tangram entry starts from `std_light`.
  */
-export function cardStub(tangrams: Tangrams, entities: readonly string[], id = "std_light"): Node {
+export function cardStub(
+  tangrams: Tangrams,
+  entities: readonly string[],
+  id = "std_light",
+  use: Given = NOTHING,
+): Node {
   const found = ofLevel(tangrams, "card").find((tangram) => tangram.id === id);
   return found
-    ? picked(sampleInstance(found.definition, id, {}, entities))
+    ? started(found.definition, id, use, entities)
     : { type: "custom:tangram-card", tangram: "" };
 }

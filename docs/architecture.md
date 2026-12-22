@@ -201,7 +201,8 @@ in a browser, HA 2026.11). The card picker's Tangram entry starts from `std_ligh
 These two entries are how the standard tangrams are picked. Each of the user's own card-level and
 section-level tangrams gets an entry of its own, `tangram-pick-<id>`, whose element exists only for
 its `getStubConfig`: a plain `custom:tangram-card` instance, or a `custom:tangram` section, with
-sample parameters. Both dialogs make a pick from the stub, so its own type wins (the card picker
+what the tangram's first use gives it. For one used nowhere an entity is filled in only where the
+parameter names its domain, since a card picked by guess could switch anything. Both dialogs make a pick from the stub, so its own type wins (the card picker
 makes `{ type, ...getStubConfig() }`; the section dialog saves `{ strategy: getStubConfig() }`;
 2026.11's and 2026.12's frontend). The entries follow the registry, once HA's `hass` exists.
 

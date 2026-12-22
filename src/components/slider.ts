@@ -57,6 +57,15 @@ function modelOf(hass: Hass, config: SliderPartConfig): SliderModel | undefined 
 export const canSlide = (hass: Hass, config: SliderPartConfig): boolean =>
   modelOf(hass, config) !== undefined;
 
+/** Whether any colour shows in a slider at rest: a fill, or the colours it is picked from. */
+export function hasFill(hass: Hass, config: SliderPartConfig): boolean {
+  const model = modelOf(hass, config);
+  if (!model) return false;
+  if (model.gradient) return !model.unset || hass.states[config.entity]?.state === "on";
+  const part = fraction({ ...model, value: model.exact ?? model.value });
+  return (config.invert ? 1 - part : part) > 0;
+}
+
 const VECTORS = {
   right: { origin: "left", gradient: "to right" },
   left: { origin: "right", gradient: "to left" },

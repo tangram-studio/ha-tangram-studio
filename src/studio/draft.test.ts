@@ -370,6 +370,42 @@ describe("tangrams in Home Assistant's dashboard editor", () => {
     });
   });
 
+  test("starts as the first use does, a section without that use's cards", () => {
+    const tangrams = {
+      lamp: entry({
+        ...draft,
+        params: { light: { type: "entity", required: true } },
+        slots: { extra: { accepts: "sub_button" } },
+      }),
+      hall,
+    } as Tangrams;
+    const use = { params: { light: "light.b" }, slots: { extra: [{ icon: "mdi:star" }] } };
+    const card = d.cardStub(tangrams, ["light.a"], "lamp", use);
+    expect(card).toEqual({ type: "custom:tangram-card", tangram: "lamp", ...use });
+    expect((card.slots as typeof use.slots).extra).not.toBe(use.slots.extra);
+    expect(
+      d.sectionStub(tangrams, [], "hall", { params: { area: "Hall" }, slots: { cards: [{}] } }),
+    ).toEqual({ type: "custom:tangram", tangram: "hall", params: { area: "Hall" } });
+  });
+
+  test("picks an entity only of a kind the tangram names, in lists too", () => {
+    const required = { type: "entity", required: true };
+    const tangrams = {
+      lamp: entry({
+        ...draft,
+        params: {
+          any: required,
+          light: { ...required, domain: "light" },
+          rows: { type: "list", min: 1, required: true, of: { entity: required } },
+        },
+      }),
+    } as Tangrams;
+    expect(d.cardStub(tangrams, ["button.restart", "light.a"], "lamp").params).toEqual({
+      light: "light.a",
+      rows: [{}],
+    });
+  });
+
   test("the Tangram card entry starts from std_light; one that is gone gives an empty one", () => {
     const tangrams = { std_light: entry({ ...draft, tangram: "std_light" }) } as Tangrams;
     expect(d.cardStub(tangrams, [])).toMatchObject({ tangram: "std_light" });

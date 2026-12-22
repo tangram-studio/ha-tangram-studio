@@ -16,7 +16,7 @@ by step. The words used here (tangram, part, parameter, slot, variant) are expla
 ![The Studio's list of tangrams: tabs for Tangrams, Themes and Compatibility, a search box, New tangram, filters by level, and a card per tangram drawn as it looks](/ha-tangram-studio/studio/list.png)
 
 The Studio opens on every tangram it knows, each drawn as it looks, with the file it is in and how
-many times it is used. Each is drawn with the values of its first use; one used nowhere, with its
+many times it is used. Each is drawn with what its first use gives it, slots too; one used nowhere, with its
 first variant, or else with entities the Studio picks from this house. The tabs at the top (at the
 bottom on a phone) are **Tangrams**, [**Themes**](#themes) and **Compatibility**. Above the list:
 
@@ -76,8 +76,12 @@ its title. The bar above them has:
   each use sets; the eye button previews the tangram as that use does. **YAML** is the whole
   tangram as text, to read or edit directly. On a phone these two are in the **⋮** menu.
 - **Use on a dashboard**: the YAML that puts the tangram on a dashboard, as a card, a section or a
-  part, with the preview's parameters, to **Copy**, and where it goes. The Studio never changes a
-  dashboard itself.
+  part, with the preview's parameters, to **Copy**, and where it goes. It says which entities are only
+  made up, to replace with yours. The Studio never changes a dashboard itself.
+- **In the card picker**, a tangram of yours starts a new card with what its first use gives it.
+  One used nowhere starts with entities only where its parameters name a domain (**Only these
+  domains**); the rest are for you to choose. A new section takes the first use's parameters, not
+  its cards.
 - In the **⋮** menu: **Duplicate** (a copy under another name), **Export** (see
   [Sharing](#sharing)), **Rename**, and **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
   leave with an error first.
@@ -167,7 +171,7 @@ list of tangrams and on the Themes page. The switch is kept in the browser. Abov
 The preview stays in view; under it, in two tabs:
 
 - **Try it with** gives the parameters values to draw with: which light, which name. A tangram
-  opens with the values of its first use; one used nowhere opens on its first variant. What nothing
+  opens with what its first use gives it; one used nowhere opens on its first variant. What nothing
   gives, the Studio picks, and marks **Picked for the preview**. Where nothing in this house fits a
   parameter, the preview asks you to pick one.
 - **Entity states** shows any entity the preview uses as unavailable, unknown, missing, with a
@@ -256,8 +260,9 @@ everything that is on), **Bubble Card** (Bubble Card's look and its blue accent)
 - One theme is always shown: the page opens on the one in use for every card, or on **Default**
   when none is. Pressing another theme shows it, which changes nothing else.
 - **Use everywhere** on a theme uses it for every tangram card, and that theme says **In use**;
-  **Use none everywhere** stops. A card's own `theme:` overrides it.
-- A theme shown has its values for each [theme variable](/ha-tangram-studio/theming/),
+  **Use none everywhere** stops. **In use**, above the themes, names it, or says none. A card's own `theme:` overrides it.
+- A theme shown has its values for each [theme variable](/ha-tangram-studio/theming/), named with
+  what it is by default,
   in **Both** modes or only **Light** or **Dark**, with a preview in it, in light or dark mode, as
   you type. The preview shows every variable: parts in made-up states that draw each one, a few
   once a menu, the volume panel or the pop-up is opened, or the Press button pointed at, as their

@@ -11,3 +11,13 @@ render:
   cards:
     - { type: heading, title: { text: { $param: title } } }
     - { $slot: content }
+variants:
+  Two cards:
+    params: { title: Hall }
+    slots:
+      content:
+        - { type: button, entity: light.demo_hall, slider: {} }
+        - { type: button, entity: switch.demo_kettle }
+    states:
+      light.demo_hall: { state: "on", attributes: { friendly_name: Hall light, brightness: 128, supported_color_modes: [brightness], color_mode: brightness } }
+      switch.demo_kettle: { state: "off", attributes: { friendly_name: Kettle } }

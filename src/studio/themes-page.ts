@@ -8,11 +8,14 @@ import {
   THEME_VARIABLES,
   isColorVariable,
   readTheme,
+  styleKey,
   themeSchema,
   themeVariables,
   type Theme,
   type ThemeEntry,
 } from "../tangram/themes";
+import { THEME_DEFAULTS } from "../tangram/theme-defaults";
+import { labelFor } from "../editor/forms";
 import { deleteTheme, messageOf, saveTheme, setGlobalTheme } from "./backend";
 import { unique } from "./draft";
 import { GALLERY, GALLERY_STATES, galleryTangrams } from "./theme-gallery";
@@ -23,6 +26,10 @@ import { baseVariables, lookVariables, pageVariables, themesOf } from "./themes"
 import { after, type MockAction, type Mocks } from "./mock";
 import { ask } from "./dialog";
 import { docsLink, note, toggle, ui } from "./ui";
+
+/** A variable's name in words, as the Look tab's Style has it. */
+const labelOf = (name: string): string =>
+  labelFor(styleKey(name)).replace(/^Sub (?=[a-z])/, "Sub-button ");
 
 const ORIGIN: Record<ThemeEntry["origin"], string> = {
   shipped: "Standard",
@@ -179,9 +186,15 @@ class ThemesPage extends LitElement {
         font-size: 12px;
         color: var(--secondary-text-color);
       }
-      .row code {
-        font-size: 12px;
+      .variable {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
         overflow-wrap: anywhere;
+      }
+      .variable .dim {
+        font-size: 12px;
       }
       .cell {
         display: flex;
@@ -273,6 +286,9 @@ class ThemesPage extends LitElement {
           <ha-icon slot="start" icon="mdi:plus"></ha-icon>New theme
         </ha-button>
         <span class="grow"></span>
+        <span class="dim"
+          >In use: ${global ? this.label(global) : `none (same as ${this.label("default")})`}</span
+        >
         <ha-button
           appearance="plain"
           title=${global ? `Stop using ${this.label(global)} everywhere` : "No theme is used everywhere"}
@@ -486,7 +502,11 @@ class ThemesPage extends LitElement {
 
   private row(theme: Theme, name: string, editable: boolean) {
     return html`<div class="row">
-      <code>--tangram-${name}</code>
+      <span class="variable">
+        <span>${labelOf(name)}</span>
+        <code class="dim">--tangram-${name}</code>
+        <span class="dim">Default: ${THEME_DEFAULTS[name]}</span>
+      </span>
       ${COLUMNS.map(({ column, label }) => this.cell(theme, column, label, name, editable))}
     </div>`;
   }

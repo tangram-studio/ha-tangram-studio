@@ -89,7 +89,7 @@ import {
   themeVariables,
   THEME_VARIABLES,
 } from "../tangram/themes";
-import { breaks, givenIn, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
+import { breaks, firstUse, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
 import { diffLines, parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
 
@@ -380,22 +380,30 @@ class EditorPage extends EditorInspector {
     this.openVariant();
   }
 
+  /** What the tangram's first use gives it, if it is used. */
+  private get first(): ReturnType<typeof firstUse> {
+    return firstUse(this.tangram, this.roots, this.snapshot.tangrams);
+  }
+
   /** The tangram whose first view is settled: a use's values, a variant or the samples. */
   private opened: unknown;
   /**
-   * A tangram that is used nowhere and has variants opens on its first, rather than on values the
-   * Studio picks from the house; only before anything is changed, and once the uses are known.
+   * A tangram that is used nowhere, or only with something it needs left out, opens on its first
+   * variant, rather than on values the Studio picks from the house; only before anything is
+   * changed, and once the uses are known.
    */
   private openVariant(): void {
     if (!this.draft || !this.roots || this.opened === this.base) return;
     this.opened = this.base;
-    const first = Object.keys(this.variants)[0];
+    const variant = Object.keys(this.variants)[0];
     const untouched =
       this.variant === undefined &&
       !Object.keys(this.samples).length &&
       !Object.keys(this.mocks).length;
-    const used = Object.keys(givenIn(this.tangram, this.roots, this.snapshot.tangrams)).length;
-    if (first !== undefined && untouched && !used) this.showVariant(first);
+    const use = this.first;
+    const parsed = definitionSchema.safeParse(this.draft);
+    const enough = use && !(parsed.success && d.lacking(parsed.data, use).length);
+    if (variant !== undefined && untouched && !enough) this.showVariant(variant);
   }
 
   private start(entry: RegistryEntry | undefined): void {
@@ -583,15 +591,19 @@ class EditorPage extends EditorInspector {
    */
   private instanceWith(samples: Node, mocks: Mocks, slots: unknown, uses: boolean): Node {
     const parsed = definitionSchema.safeParse(this.draft);
+    const use = uses ? this.first : undefined;
     const given = {
-      ...(uses ? this.usable(givenIn(this.tangram, this.roots, this.snapshot.tangrams)) : {}),
+      ...this.usable(use?.params ?? {}),
       ...this.usable(samples),
     };
     const made = Object.keys(mocks).filter((id) => !mocks[id]!.missing);
-    const instance = d.sampleInstance(parsed.success ? parsed.data : {}, this.tangram, given, [
-      ...Object.keys(this.hass.states),
-      ...made,
-    ]);
+    const instance = d.sampleInstance(
+      parsed.success ? parsed.data : {},
+      this.tangram,
+      given,
+      [...Object.keys(this.hass.states), ...made],
+      this.variant === undefined ? use?.slots : undefined,
+    );
     if (isNode(slots)) instance.slots = { ...(instance.slots as Node), ...slots };
     return instance;
   }
@@ -718,6 +730,8 @@ class EditorPage extends EditorInspector {
 
   private tools() {
     const { editable, dirty, busy } = this;
+    const toUse = this.instanceWith(this.samples, {}, undefined, true);
+    const used = resolveInstance(toUse, this.shown.tangrams);
     const wide = this.layout === "wide";
     const shipped = this.base?.origin === "shipped";
     const readOnly = shipped
@@ -849,7 +863,8 @@ class EditorPage extends EditorInspector {
       <tgs-use-dialog
         .tangram=${this.tangram}
         .level=${String(this.draft?.level ?? "card")}
-        .instance=${this.instanceWith(this.samples, {}, undefined, true)}
+        .instance=${toUse}
+        .made=${used.ok ? entitiesIn(used.config).filter((id) => !this.hass.states[id]) : []}
       ></tgs-use-dialog>
     </div>`;
   }
@@ -1188,7 +1203,7 @@ ${lines.map((line) =>
     const chosen =
       this.variant === undefined
         ? {
-            ...this.usable(givenIn(this.tangram, this.roots, this.snapshot.tangrams)),
+            ...this.usable(this.first?.params ?? {}),
             ...this.usable(this.samples),
           }
         : given;

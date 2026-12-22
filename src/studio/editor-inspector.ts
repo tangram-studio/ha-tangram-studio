@@ -1010,9 +1010,7 @@ export abstract class EditorInspector extends LitElement {
   /** One use: what it sets itself, and a way to see it so. */
   private use(place: Instance) {
     const own = Object.entries(place.params);
-    const literal = Object.fromEntries(
-      own.filter(([, value]) => !JSON.stringify(value).includes('"$param"')),
-    );
+    const literal = Object.fromEntries(own.filter(([, value]) => !d.hasReference(value)));
     const slots = Object.keys(place.slots);
     return html`<tr>
       <td>

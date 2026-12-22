@@ -136,9 +136,10 @@ try {
   // Made-up states: the light unavailable, in the preview only.
   await editor(page);
   await below(page, "Entity states");
-  await page.locator("tgs-states-panel ha-select").first().click();
+  const state = page.locator("tgs-states-panel ha-select").first();
+  await state.click();
   await page.waitForTimeout(400);
-  await page.getByText("Unavailable", { exact: true }).last().click();
+  await state.getByText("Unavailable", { exact: true }).last().click();
   await page.waitForTimeout(800);
   await top(page.locator("tgs-editor-page .stage"), "states", 740);
 

@@ -32,7 +32,7 @@ and nothing else. Five ship with Tangram Studio:
 |---|---|---|
 | Default | `default` | Nothing: every value follows your Home Assistant theme |
 | Blue | `blue` | One blue for everything that is on, lights and sliders too. A thermostat keeps its heating and cooling colours, and a `color` given to a part still wins |
-| Bubble Card | `bubble` | Bubble Card's look: grey pill cards, its blue accent for everything that is on (`--tangram-active-color`), solid state backgrounds, and its sizes. Measured against Bubble Card 3.4.3 |
+| Bubble Card | `bubble` | Bubble Card's look: grey pill cards, its blue accent for everything that is on (`--tangram-active-color`), solid state backgrounds, and its sizes. Measured against Bubble Card 3.4.3. Its text over a colour is as faint as Bubble Card's, most of all in dark mode; a button's `contrast` changes that |
 | Slight rounding | `slight_rounding` | Smaller corners on everything: cards, icons, sub-buttons, menus, badges, pictures, tabs and input boxes |
 | Tile | `tile` | Home Assistant's tile look: plain cards, with the entity's colour in the circle behind its icon |
 
@@ -170,7 +170,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-title-weight` | Title weight, a number from 100 to 900 | 500 on buttons, 400 on rows |
 | `--tangram-subtitle-size` | Subtitle (state) size, on buttons and rows | 12px |
 | `--tangram-subtitle-weight` | Subtitle weight, on buttons and rows | 400 |
-| `--tangram-subtitle-color` | Subtitle colour | `--secondary-text-color`; on a button with a tint or a slider, the text colour at 92% |
+| `--tangram-subtitle-color` | Subtitle colour | `--secondary-text-color`; over a button's tint or its slider's fill, the text colour at 92% |
 | `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal |
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
 | `--tangram-value-size` | A slider's or stepper's value beside the text | 13px |

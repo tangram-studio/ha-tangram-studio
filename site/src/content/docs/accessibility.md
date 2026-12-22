@@ -71,7 +71,12 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
 ## Colours and motion
 
 - Text and controls use your theme's colours. With Home Assistant's default themes, light and dark,
-  text has at least 4.5:1 contrast; a theme of your own can change that. Error messages use
+  the names, states and values of the standard tangrams have at least 4.5:1 contrast in every
+  shipped theme but Bubble Card. These have less: text in or on Home Assistant's primary colour (a
+  selected tab, an icon's badge, **Press**), which is 3.26:1 with its blue; what is unavailable or
+  disabled, which fades; and the Bubble Card theme, which keeps Bubble Card's own colours, in dark
+  mode as low as 2.4:1. A theme of your own can change each, and a button's
+  [`contrast`](/ha-tangram-studio/components/button/) turns its text dark or light over a tint. Error messages use
   `--tangram-error-text-color`, which can be set if a theme's error colour is too light (see
   [Theming](/ha-tangram-studio/theming/)).
 - With the system set to reduce motion, icon animations, scrolling text, blinking subtitles and the

@@ -95,6 +95,10 @@ function changedIn(before: Hass, after: Hass, wanted: EntityFilter[]): boolean {
 const SHARED = [
   "language",
   "locale",
+  // Made anew when a language's texts arrive, which may be after the cards are drawn.
+  "localize",
+  "formatEntityState",
+  "formatEntityAttributeValue",
   "themes",
   "selectedTheme",
   "user",

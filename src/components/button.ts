@@ -24,7 +24,7 @@ import "./menu";
 import { hasMenu } from "./menu-model";
 import "./stepper";
 import { cssColor } from "./style";
-import { canSlide, sliderFor, type PressEvent } from "./slider";
+import { canSlide, hasFill, sliderFor, type PressEvent } from "./slider";
 import { COMMAND_LOOKS, commandButtons } from "./command-buttons";
 import { splitFeatures, type FeatureConfig } from "./features-model";
 import "./features";
@@ -132,7 +132,7 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       /* Over a colour, Home Assistant's grey second line is too faint: the text colour, a little lighter. */
       .card.tinted,
-      .card.sliding {
+      .card.filled {
         --tgs-over-color: color-mix(in srgb, var(--primary-text-color) 92%, transparent);
       }
       .tint {
@@ -566,6 +566,8 @@ export class TangramButton extends Part<ButtonConfig> {
     const sliding = slider !== undefined && !disabled && canSlide(hass, slider);
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
     const tinted = config.tint === true && (!config.entity || isActive(stateObj));
+    // At its least, as a light that is off, a slider puts no colour behind the text.
+    const filled = sliding && hasFill(hass, slider);
     const lightTint =
       config.tint === true &&
       !config.color &&
@@ -632,7 +634,7 @@ export class TangramButton extends Part<ButtonConfig> {
     });
 
     return html`<div
-      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""} ${lightTint ? "light-tint" : ""}"
+      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""} ${filled ? "filled" : ""} ${lightTint ? "light-tint" : ""}"
       style=${styleMap(tinted && config.contrast === true ? contrasting(this.tintOf(config, stateObj)) : {})}
       ?inert=${disabled}
       aria-disabled=${disabled ? "true" : nothing}

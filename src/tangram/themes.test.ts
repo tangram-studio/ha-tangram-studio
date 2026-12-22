@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import type { Hass } from "../ha/types";
 import type { Snapshot } from "./registry-client";
+import { THEME_DEFAULTS } from "./theme-defaults";
 import {
   THEME_GROUPS,
   themeChoices,
@@ -25,6 +26,24 @@ it("groups exactly the variables docs/theming.md lists, under its headings", () 
     if (row) listed.at(-1)!.variables.push(row[1]!);
   }
   expect(THEME_GROUPS).toEqual(listed.filter((group) => group.variables.length));
+});
+
+it("knows each variable's default as docs/theming.md gives it, shortened", () => {
+  const doc = readFileSync(join(root, "docs", "theming.md"), "utf8");
+  const short = (cell: string) =>
+    cell
+      .replaceAll(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replaceAll("`", "")
+      .replaceAll(/ \([^)]*\)/g, "")
+      .split(/[;:] |\. |, (?!then |else |in dark mode |\d+ on )/)[0]!
+      .trim();
+  const listed = Object.fromEntries(
+    [...doc.matchAll(/^\| `--tangram-([a-z0-9-]+)` \|.*\| ([^|]+) \|$/gm)].map((row) => [
+      row[1]!,
+      short(row[2]!),
+    ]),
+  );
+  expect(THEME_DEFAULTS).toEqual(listed);
 });
 
 it("reads every shipped theme", () => {

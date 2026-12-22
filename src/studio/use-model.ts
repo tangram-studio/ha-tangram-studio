@@ -21,9 +21,13 @@ const isEmpty = (value: unknown): boolean =>
 
 /** The steps that go with it, for each level. */
 export function useSteps(level: unknown, id: string): string[] {
+  // The standard tangrams share the plain entry; the others each have one of their own.
+  const entry = id.startsWith("std_")
+    ? `Tangram, then choose ${id} in its editor`
+    : `Tangram: ${id}`;
   if (level === "section")
     return [
-      "Edit the dashboard, then Create section, then Automatic section, and pick Tangram.",
+      `Edit the dashboard, then Create section, then Automatic section, and pick ${entry}.`,
       "Or open a section's YAML (its menu, then Edit in YAML) and paste this in place of what is there.",
     ];
   if (level === "primitive")
@@ -31,7 +35,7 @@ export function useSteps(level: unknown, id: string): string[] {
       "This is a part: it goes inside another card, such as among a button's sub_buttons, or in a slot of another tangram.",
     ];
   return [
-    `Edit the dashboard, then Add card, and pick Tangram: ${id}.`,
+    `Edit the dashboard, then Add card, and pick ${entry}.`,
     "Or pick Manual and paste this in place of what is there.",
   ];
 }
