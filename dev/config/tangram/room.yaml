@@ -24,7 +24,6 @@ render:
     - { type: tangram, tangram: radiator, params: { climate: { $param: climate } }, grid_options: { columns: 12 } }
     - { $slot: more }
 
-# Made-up states, so the Studio and the screenshot check show the same thing every time.
 variants:
   Evening:
     params: { name: Living room, lights: [light.demo_lamp], climate: climate.demo_thermostat }

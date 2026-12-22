@@ -67,7 +67,7 @@ Change `tile_light` once, and every dashboard that uses it follows. See
   stacks, sliders, steppers, a forecast, pop-ups and a nav bar, each a card or a part of one, each
   with an editor in Home Assistant's dashboard editor. Lists, badges and groups can show every
   entity that fits a filter.
-- **A Studio inside Home Assistant.** Build a tangram from a structure tree and an inspector, see it
+- **A Studio inside Home Assistant.** Build a tangram from a structure tree and its options, see it
   at three widths, try it with made-up states, and keep its cases as variants, without touching a
   real device.
 - **Themed by Home Assistant.** Colours, sizes and fonts follow your theme in light and dark, and
@@ -126,7 +126,7 @@ Move one card at a time, and keep the rest as they are, inside tangrams.
 
 Semantic versioning, shifted one place until 1.0: a 0.x.MINOR release (0.2.3 to 0.2.4) never breaks
 what works today, and a 0.MAJOR release says what to change. See
-[Versions](https://tangram-studio.github.io/ha-tangram-studio/getting-started/#versions).
+[Versions](https://tangram-studio.github.io/ha-tangram-studio/updating/#versions).
 
 ## Contributing
 

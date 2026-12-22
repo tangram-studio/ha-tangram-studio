@@ -1,4 +1,3 @@
-# Cards in tabs: a room's lights in one, its climate in another, a tab shown only while it heats.
 tangram: tabs
 level: card
 description: A room's lights and climate in tabs; the Heating tab shows only while it heats.
@@ -7,9 +6,10 @@ params:
     type: list
     min: 1
     of: { type: entity, domain: light }
-  climate: { type: entity, domain: climate, required: true }
-  bar: { type: enum, options: [segmented, underline], default: segmented }
-  shown: { type: string, default: Lights }
+    description: "The room's lights"
+  climate: { type: entity, domain: climate, required: true, description: "The room's thermostat" }
+  bar: { type: enum, options: [segmented, underline], default: segmented, description: "How the tabs look" }
+  shown: { type: string, default: Lights, description: "The tab open at first" }
 render:
   type: tabs
   bar: { $param: bar }
@@ -24,7 +24,7 @@ render:
     - name: Climate
       icon: mdi:thermostat
       cards:
-        - { type: tangram, tangram: radiator, params: { climate: { $param: climate } } }
+        - { type: tangram, tangram: std_climate, params: { entity: { $param: climate } } }
     - name: Heating
       icon: mdi:fire
       color: orange
@@ -35,7 +35,6 @@ render:
         - type: heading
           title: { text: Heating now }
 
-# Made-up states, so the Studio and the screenshot check show the same thing every time.
 variants:
   Lights:
     params: { lights: [light.demo_lamp, light.demo_ceiling], climate: climate.demo_thermostat }

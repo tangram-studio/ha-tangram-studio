@@ -2,8 +2,8 @@
 tangram: std_room
 level: section
 params:
-  name: { type: string, required: true }
-  icon: { type: icon, default: mdi:sofa }
+  name: { type: string, required: true, description: "The heading" }
+  icon: { type: icon, default: mdi:sofa, description: "The heading's icon" }
   lights:
     type: list
     min: 1
@@ -11,7 +11,7 @@ params:
     description: Each controllable light gets a card.
   climate: { type: entity, domain: climate, description: "Its thermostat, if it has one." }
 slots:
-  more: { accepts: card }
+  more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
   type: section
   cards:

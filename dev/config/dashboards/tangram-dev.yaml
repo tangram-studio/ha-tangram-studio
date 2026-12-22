@@ -182,7 +182,7 @@ views:
           params: { name: Living room, lights: [light.bed_light, light.ceiling_lights], climate: climate.hvac }
           slots:
             more:
-              - { type: tangram, tangram: curtain, params: { curtain: cover.living_room_window, name: Curtains }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: curtain, params: { curtain: cover.living_room_window, name: Curtains, disabled_by: input_boolean.armed }, grid_options: { columns: 12 } }
               - type: button
                 entity: cover.hall_window
                 slider: { activation: swipe }
@@ -259,7 +259,7 @@ views:
               - { type: tangram, tangram: light, params: { light: light.ceiling_lights, name: Light A7 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light A8 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.ecobee, name: Heat A2 }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window, disabled_by: input_boolean.armed }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: std_media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: std_fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
       - strategy:
@@ -298,7 +298,7 @@ views:
               - { type: tangram, tangram: light, params: { light: light.ceiling_lights, name: Light B7 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light B8 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.ecobee, name: Heat B2 }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window, disabled_by: input_boolean.armed }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: std_media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: std_fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
       - strategy:
@@ -337,7 +337,7 @@ views:
               - { type: tangram, tangram: light, params: { light: light.ceiling_lights, name: Light C7 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light C8 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.ecobee, name: Heat C2 }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window, disabled_by: input_boolean.armed }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: std_media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: std_fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
   # The same 102 cards as Home Assistant's own, what dev/speed.mjs compares the Speed view with.

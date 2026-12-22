@@ -3,8 +3,8 @@
 tangram: std_climate
 level: card
 params:
-  entity: { type: entity, domain: climate, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: climate, required: true, description: "The thermostat" }
+  name: { type: string, description: "Left out, the entity's own name" }
 render:
   type: button
   entity: { $param: entity }

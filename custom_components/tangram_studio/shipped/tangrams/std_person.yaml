@@ -2,8 +2,8 @@
 tangram: std_person
 level: card
 params:
-  entity: { type: entity, domain: person, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: person, required: true, description: "The person" }
+  name: { type: string, description: "Left out, the entity's own name" }
 render:
   type: button
   entity: { $param: entity }

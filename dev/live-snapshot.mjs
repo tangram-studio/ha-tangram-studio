@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { fileOf, needsHomeAssistant, serialize } from "./frozen.mjs";
+import { VARIATIONS } from "../site/examples.mjs";
 import { fillKitchen } from "./kitchen.mjs";
 import { login } from "./login.mjs";
 import { pick } from "./studio-menus.mjs";
@@ -108,13 +109,19 @@ const madeUp = (made) => {
 };
 for (const folder of ["docs", "site/src/content/docs"])
   for (const file of await readdir(join(ROOT, folder)))
-    if (file.endsWith(".md")) {
+    if (/\.mdx?$/.test(file)) {
       const text = await readFile(join(ROOT, folder, file), "utf8");
       for (const [icon] of text.matchAll(/\bmdi:[a-z0-9-]{2,}/g)) iconNames.add(icon);
       for (const [, made] of text.matchAll(/<!-- live: ([\s\S]*?) -->/g)) madeUp(parse(made));
       for (const [, made] of text.matchAll(/ states="([^"]*)"/g))
         madeUp(JSON.parse(made.replaceAll("&quot;", '"').replaceAll("&amp;", "&")));
     }
+
+// And those of the variations on the Examples pages.
+for (const variation of Object.values(VARIATIONS).flat()) {
+  for (const [icon] of variation.yaml.matchAll(/\bmdi:[a-z0-9-]{2,}/g)) iconNames.add(icon);
+  madeUp(variation.states);
+}
 
 const tokens = await login();
 const browser = await chromium.launch(

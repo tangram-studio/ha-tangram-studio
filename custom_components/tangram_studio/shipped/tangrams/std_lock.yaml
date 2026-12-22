@@ -2,8 +2,8 @@
 tangram: std_lock
 level: card
 params:
-  entity: { type: entity, domain: lock, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: lock, required: true, description: "The lock" }
+  name: { type: string, description: "Left out, the entity's own name" }
 render:
   type: button
   entity: { $param: entity }

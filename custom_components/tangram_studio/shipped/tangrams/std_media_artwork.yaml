@@ -2,10 +2,10 @@
 tangram: std_media_artwork
 level: card
 params:
-  entity: { type: entity, domain: media_player, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: media_player, required: true, description: "The media player" }
+  name: { type: string, description: "Left out, the entity's own name" }
   commands: { type: commands, default: { buttons: [previous, next, play_pause] }, description: "Its buttons, in order; leave one out to hide it" }
-  aspect_ratio: { type: string, default: "16:9" }
+  aspect_ratio: { type: string, default: "16:9", description: "The picture's shape, such as 16:9 or 1:1" }
 render:
   type: picture
   entity: { $param: entity }

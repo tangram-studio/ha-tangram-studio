@@ -1,10 +1,10 @@
-# A switch that needs a double tap while a lock is on.
+# A switch as a sub-button for other cards. While its child lock is on, it needs a double tap.
 tangram: guarded_toggle
 level: part
 params:
-  switch: { type: entity, required: true }
-  lock: { type: entity, required: true }
-  icon: { type: icon, default: mdi:power }
+  switch: { type: entity, required: true, description: "The switch" }
+  lock: { type: entity, required: true, description: "While this is on, the switch needs a double tap" }
+  icon: { type: icon, default: mdi:power, description: "The button's icon" }
 render:
   type: sub_button
   entity: { $param: switch }
@@ -18,7 +18,6 @@ render:
         tap_action: { action: none }
         double_tap_action: { action: toggle }
 
-# Made-up states, so the Studio and the screenshot check show the same thing every time.
 variants:
   Unlocked:
     params: { switch: switch.demo_kettle, lock: input_boolean.demo_child_lock }

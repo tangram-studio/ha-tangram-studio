@@ -3,9 +3,9 @@
 tangram: status
 level: card
 params:
-  service: { type: entity, required: true }
-  name: { type: string }
-  icon: { type: icon, default: mdi:docker }
+  service: { type: entity, required: true, description: "The entity whose state is shown" }
+  name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, default: mdi:docker, description: "The icon" }
 render:
   type: button
   entity: { $param: service }

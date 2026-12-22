@@ -2,8 +2,8 @@
 tangram: std_vacuum
 level: card
 params:
-  entity: { type: entity, domain: vacuum, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: vacuum, required: true, description: "The vacuum" }
+  name: { type: string, description: "Left out, the entity's own name" }
 render:
   type: button
   entity: { $param: entity }

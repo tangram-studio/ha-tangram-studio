@@ -1,13 +1,13 @@
-# Double tap on the body toggles; the icon opens the details.
+# A switch not to press by accident: only a double tap switches it, and the icon opens its details.
 tangram: guarded_switch
 level: card
 params:
-  switch: { type: entity, required: true }
-  name: { type: string }
-  icon: { type: icon }
-  status: { type: line, default: state }
+  switch: { type: entity, required: true, description: "The switch" }
+  name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+  status: { type: line, default: state, description: "The line under the name" }
 slots:
-  extra: { accepts: sub_button }
+  extra: { accepts: sub_button, description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: switch }
@@ -21,7 +21,6 @@ render:
   icon_tap_action: { action: more-info }
   sub_buttons: [{ $slot: extra }]
 
-# Made-up states, so the Studio and the screenshot check show the same thing every time.
 variants:
   "On":
     params: { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }

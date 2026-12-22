@@ -59,7 +59,7 @@ that needs no drag (2.5.7); two are there without changing anything:
 `activation: tap`, the default, also needs no drag: a single press sets the value where it lands.
 
 In the Studio, Arrange mode moves parts and sets a card's width by dragging. The same can be done
-without it: **Move up** and **Move down** in the inspector move a part, and the card's size options
+without it: **Move up** and **Move down** in the options move a part, and the card's size options
 set its width.
 
 ## The Studio
@@ -94,7 +94,7 @@ with what you found.
 ## Known limits
 
 - **Home Assistant's own parts** are as Home Assistant makes them: its YAML editor in the Studio's
-  inspector has no name for screen readers, and some of its fields show focus without an outline.
+  options pane has no name for screen readers, and some of its fields show focus without an outline.
   The cards of Home Assistant's that a tangram holds ("Other cards") and its card features work as
   they do on any dashboard.
 - **Nav bar badges** that go to another view are buttons, not links, so they cannot be opened in a

@@ -1,12 +1,12 @@
-# Disabled, and says so, while `disabled_by` is on.
+# A curtain with a slider, disabled while another entity is on, such as an armed alarm; it says why.
 tangram: curtain
 level: card
 params:
-  curtain: { type: entity, domain: cover, required: true }
-  name: { type: string }
-  disabled_by: { type: entity, default: input_boolean.armed }
+  curtain: { type: entity, domain: cover, required: true, description: "The curtain" }
+  name: { type: string, description: "Left out, the entity's own name" }
+  disabled_by: { type: entity, required: true, description: "While this is on, the card is disabled" }
 slots:
-  extra: { accepts: sub_button }
+  extra: { accepts: sub_button, description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: curtain }

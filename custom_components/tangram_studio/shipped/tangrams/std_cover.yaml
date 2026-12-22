@@ -3,9 +3,9 @@
 tangram: std_cover
 level: card
 params:
-  entity: { type: entity, domain: cover, required: true }
-  name: { type: string }
-  commands: { type: commands, default: { position: bottom } }
+  entity: { type: entity, domain: cover, required: true, description: "The cover" }
+  name: { type: string, description: "Left out, the entity's own name" }
+  commands: { type: commands, default: { position: bottom }, description: "Its buttons, where they are and in what order" }
 render:
   type: button
   entity: { $param: entity }

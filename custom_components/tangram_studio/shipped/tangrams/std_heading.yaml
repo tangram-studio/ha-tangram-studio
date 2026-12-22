@@ -2,9 +2,9 @@
 tangram: std_heading
 level: card
 params:
-  name: { type: string, required: true }
-  icon: { type: icon }
-  tap_action: { type: action, default: { action: none } }
+  name: { type: string, required: true, description: "The heading's text" }
+  icon: { type: icon, description: "Left out, no icon" }
+  tap_action: { type: action, default: { action: none }, description: "Such as opening another view" }
 render:
   type: button
   name: { $param: name }

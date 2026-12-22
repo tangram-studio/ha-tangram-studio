@@ -1,12 +1,13 @@
-# A row that is grey without data, red when low, and never healthy by default.
+# A row for a battery, tank or signal: red when low, and grey without a reading, so that a dead
+# sensor never looks healthy.
 tangram: readout
 level: part
 params:
-  sensor: { type: entity, required: true }
-  name: { type: string }
-  icon: { type: icon }
-  low: { type: number, default: 20 }
-  subtitle: { type: line, default: last_changed }
+  sensor: { type: entity, required: true, description: "The sensor" }
+  name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+  low: { type: number, default: 20, description: "Below this, the row is red" }
+  subtitle: { type: line, default: last_changed, description: "The line under the name" }
 render:
   type: row
   entity: { $param: sensor }

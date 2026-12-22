@@ -26,7 +26,8 @@ said here about streamline-card is from its README, read on 2026-12-09.
 
 **Where streamline-card is the better fit:** you want a template around a card from another library
 with no change to it, or logic that needs JavaScript. Tangram Studio can hold any card too (below),
-but its checks, previews and themes only reach its own components.
+with parameters, variants and previews, but it checks the options and applies its themes only to its
+own components.
 
 ## Moving templates over
 
@@ -98,7 +99,9 @@ template: light_template
 variables:
   - entity: light.kitchen
   - name: Kitchen
+```
 
+```yaml
 # After
 type: custom:tangram-card
 tangram: light_template
@@ -135,7 +138,7 @@ render:
 variants:
   "Off":
     params: { entity: light.demo }
-    states: { light.demo: "off" }
+    states: { light.demo: { state: "off" } }
 ```
 
 The uses stay as they are. Moving from Bubble Card's options to these components is on the

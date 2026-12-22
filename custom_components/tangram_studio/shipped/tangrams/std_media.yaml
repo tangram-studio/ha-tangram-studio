@@ -1,9 +1,9 @@
-# A media player: what it plays, swipe for the volume, and buttons for power, previous, next, the volume, and play or pause, in Bubble Card's order.
+# A media player: what it plays, swipe for the volume, and buttons for power, previous, next, the volume, and play or pause.
 tangram: std_media
 level: card
 params:
-  entity: { type: entity, domain: media_player, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: media_player, required: true, description: "The media player" }
+  name: { type: string, description: "Left out, the entity's own name" }
   commands: { type: commands, default: { buttons: [power, previous, next, volume, play_pause] }, description: "Its buttons, in order; leave one out to hide it" }
   artwork: { type: boolean, description: "The artwork, blurred behind the card" }
   min_volume: { type: number, min: 0, max: 100, description: "The volume slider's lowest, in %" }

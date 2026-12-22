@@ -93,7 +93,7 @@ describe("needsHomeAssistant", () => {
     ).toBe(true);
   });
 
-  it("is true for templates, Home Assistant's cards, card features and graphs, anywhere inside", () => {
+  it("is true for templates, Home Assistant's cards, and card features, anywhere inside", () => {
     expect(needsHomeAssistant({ type: "button", entity: "light.lamp" })).toBe(false);
     expect(needsHomeAssistant({ type: "button", subtitle: { template: "{{ 1 }}" } })).toBe(true);
     expect(needsHomeAssistant({ type: "button", name: "{% if x %}" })).toBe(true);
@@ -113,7 +113,7 @@ describe("needsHomeAssistant", () => {
     expect(needsHomeAssistant({ type: "picture", image: "/local/a.png" })).toBe(false);
     expect(
       needsHomeAssistant({ type: "stack", parts: [{ type: "graph", entity: "sensor.t" }] }),
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 

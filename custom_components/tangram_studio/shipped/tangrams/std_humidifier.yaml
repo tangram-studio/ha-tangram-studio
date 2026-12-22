@@ -2,8 +2,8 @@
 tangram: std_humidifier
 level: card
 params:
-  entity: { type: entity, domain: humidifier, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: humidifier, required: true, description: "The humidifier" }
+  name: { type: string, description: "Left out, the entity's own name" }
 render:
   type: button
   entity: { $param: entity }

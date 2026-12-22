@@ -1,37 +1,27 @@
 # Theming
 
-Every colour and size the components draw can be changed with a `--tangram-*` CSS variable. Set them
-with a [theme of this library's](#themes) for every card or for one, in a Home Assistant theme, or
-in the `style` block of any part or tangram, to change it and everything inside it.
-A `style` key sets the variable of the same name, with `_` for `-`: `title_size: 16` sets
-`--tangram-title-size: 16px`. A number is in pixels, an opacity's in percent, and a weight's or a
-factor's as it is; text is taken as written, a colour picker's name (`primary`) as its colour.
+Out of the box, cards follow your Home Assistant theme. To change how they look:
 
-Left unset, each falls back to Home Assistant's own theme variable where there is one, so cards
-follow the theme as they are.
+- **For every card,** choose a [theme of this library's](#themes) in the Studio's **Themes** page, or
+  make one there.
+- **For one card,** give it a `style`: `style: { border_radius: 20 }`.
+- **With the rest of Home Assistant,** set the same variables in a Home Assistant theme.
+
+All three set the same things: every colour and size the components draw is a `--tangram-*` CSS
+variable, [listed below](#card), with Home Assistant's own as its default where there is one. In a
+Home Assistant theme they are written without the dashes in front:
 
 ```yaml
-# In a theme
 my_theme:
   tangram-border-radius: 20px
   tangram-sub-background: color-mix(in srgb, var(--primary-text-color) 12%, transparent)
   tangram-title-color: var(--primary-color)
 ```
 
-## Colours in light and dark mode
-
-A colour written out as a value, such as `rgb(75, 177, 254)` or `#4bb1fe`, is the same in both
-modes, so it is only right in the mode it was picked in. In a card's or tangram's options (`color`,
-`background`, `tint_color`, a `when`'s `set`, maps) it also wins over every theme. Give colours as
-variables instead:
-
-- Home Assistant's own, such as `var(--primary-color)` or `var(--state-light-active-color)`.
-- A colour used in several places, such as an accent, defined once in the theme and referred to
-  with `var(--my-accent)`.
-- A mix with the page's background, which follows the mode:
-  `color-mix(in srgb, rgb(0 145 255) 70%, var(--primary-background-color))`.
-
-The tables list each variable, what it changes and its default. A `style` block takes every one.
+A `style` key is the variable's name without `--tangram-`, with `_` for `-`: `title_size: 16` sets
+`--tangram-title-size: 16px`, for that part and everything inside it. A number is in pixels, an
+opacity's in percent, and a weight's or a factor's as it is; text is taken as written, a colour
+picker's name (`primary`) as its colour.
 
 ## Themes
 
@@ -98,6 +88,21 @@ the next change is made once.
 **One dashboard styled apart from the rest:** give its views a Home Assistant theme with `theme:`
 on each view, and set the `--tangram-*` variables in that theme. That is step 3 above, so it beats
 the global tangram theme.
+
+## Colours in light and dark mode
+
+A colour written out as a value, such as `rgb(75, 177, 254)` or `#4bb1fe`, is the same in both
+modes, so it is only right in the mode it was picked in. In a card's or tangram's options (`color`,
+`background`, `tint_color`, a `when`'s `set`, maps) it also wins over every theme. Give colours as
+variables instead:
+
+- Home Assistant's own, such as `var(--primary-color)` or `var(--state-light-active-color)`.
+- A colour used in several places, such as an accent, defined once in the theme and referred to
+  with `var(--my-accent)`.
+- A mix with the page's background, which follows the mode:
+  `color-mix(in srgb, rgb(0 145 255) 70%, var(--primary-background-color))`.
+
+The tables list each variable, what it changes and its default. A `style` block takes every one.
 
 ## Card
 

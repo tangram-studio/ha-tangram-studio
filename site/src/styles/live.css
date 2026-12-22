@@ -12,3 +12,31 @@ tangram-live:not(:defined) > img {
     visibility: visible;
   }
 }
+
+/* The list of examples: a live card for each, two beside each other where there is room. */
+div.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1.5rem 1.25rem;
+  align-items: start;
+}
+div.examples > * {
+  margin: 0;
+  min-width: 0;
+}
+div.examples > .wide {
+  grid-column: 1 / -1;
+}
+/* The four on the main page: two and two. */
+div.examples.four {
+  max-width: 52rem;
+  margin: 1.5rem auto;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+}
+div.examples h3 {
+  font-size: var(--sl-text-base);
+}
+div.examples p {
+  margin: 0 0 0.5rem;
+  font-size: var(--sl-text-sm);
+}

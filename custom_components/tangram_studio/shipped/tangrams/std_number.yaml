@@ -2,10 +2,10 @@
 tangram: std_number
 level: card
 params:
-  entity: { type: entity, required: true }
-  name: { type: string }
-  slider: { type: slider, default: { activation: swipe, show_value: always } }
-  stepper: { type: stepper, default: { enabled: false } }
+  entity: { type: entity, required: true, description: "The number, or number helper" }
+  name: { type: string, description: "Left out, the entity's own name" }
+  slider: { type: slider, default: { activation: swipe, show_value: always }, description: "How swiping sets it; enabled: false for none" }
+  stepper: { type: stepper, default: { enabled: false }, description: "The plus and minus buttons; enabled: true shows them" }
 render:
   type: button
   entity: { $param: entity }

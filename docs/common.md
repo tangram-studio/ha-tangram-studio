@@ -161,15 +161,36 @@ turned on.
 
 | Option | What it does |
 |---|---|
-| `control` | What it sets; the first is the default. light: `brightness`, `color_temp`, `hue`, `saturation`; cover: `position`, `tilt`; valve: `position`; fan: `speed`; media_player: `volume`; climate: `temperature`, `target_temp_low`, `target_temp_high`, `humidity`; water_heater: `temperature`; humidifier: `humidity`; number and input_number: `value`. Anything else is shown but cannot be dragged |
-| `activation` | `tap` (default: any press or drag sets the value, so the component cannot also have a tap, hold or double-tap action or a menu), `hold` (press, wait, then drag; a tap still does the tap action), `swipe` (a sideways drag slides at once; a tap still does the tap action) |
+| `control` | What it sets, by the entity's kind (below) |
+| `activation` | What starts it: `tap` (the default), `hold` or `swipe` (below) |
 | `hold_time` | How long `hold` waits, 50 to 2000 ms |
 | `direction` | Which way it grows: `right`, `left`, `up`, `down`. Left out, it grows the way the text reads (`left` in a right-to-left language) |
-| `min`, `max`, `step` | The range; the entity's own when left out. On a light's brightness, as on Bubble Card, the track still spans 0 to 100 % and fills to the brightness exactly; `min` and `max` only limit what a drag can set |
+| `min`, `max`, `step` | The range; the entity's own when left out. On a light's brightness the track still spans 0 to 100 % and fills to the brightness exactly; `min` and `max` only limit what a drag can set |
 | `invert`, `relative`, `live` | Fill from the other end; drag from the current value instead of jumping to the finger; send while dragging, not only on release |
 | `show_value`, `value_position` | `dragging`, `always` or `never`; in a button, `start`, `end` or `center` |
 | `saturation` | With `control: hue`, the saturation every hue is set with, so a white light takes the colour |
 | `transition`, `haptic`, `read_only` | A light's transition in seconds; haptic feedback in the app while dragging; show only |
+
+`activation` decides what else a press can do:
+
+- `tap`: any press or drag sets the value, so the component cannot also have a tap, hold or
+  double-tap action, or a menu;
+- `hold`: press, wait, then drag. A tap still does the tap action;
+- `swipe`: a sideways drag slides at once. A tap still does the tap action.
+
+| Entity | `control`, the first by default |
+|---|---|
+| light | `brightness`, `color_temp`, `hue`, `saturation` |
+| cover | `position`, `tilt` |
+| valve | `position` |
+| fan | `speed` |
+| media_player | `volume` |
+| climate | `temperature`, `target_temp_low`, `target_temp_high`, `humidity` |
+| water_heater | `temperature` |
+| humidifier | `humidity` |
+| number, input_number | `value` |
+
+Anything else is shown but cannot be dragged.
 
 The keyboard works too: the arrow keys move it a step, Page Up and Down ten steps, Home and End to
 the ends. Screen readers read it as a slider with its value.
@@ -186,13 +207,17 @@ and `step` of a slider, plus `show_value` (`always`, the default, or `never`), `
 sent), `icon_minus`, `icon_plus`, `haptic` and `position`: `side` (the default) beside the text and before the sub-buttons, `end`
 after the sub-buttons, or `bottom`, a line of its own.
 
-**`commands`** (buttons): a button for each thing the entity can be told to do: cover and valve
-`open`, `stop`, `close` (covers also `open_tilt`, `stop_tilt`, `close_tilt`); lock `lock`, `unlock`,
-`open`; alarm panel `arm_home`, `arm_away`, `arm_night`, `arm_vacation`, `arm_custom_bypass` while it
-is disarmed, and otherwise only `disarm`; vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`; fan `oscillate`,
-`direction`; media player `previous`, `play_pause` (pause while playing), `next`, `stop`, `mute`,
-`power`, `volume` (opens a panel over the card with mute, a slider and close, as on Bubble Card; its slider takes the `min`, `max` and `step` of the button's own `slider`, as Bubble Card's `min_volume` and `max_volume` limit both). Only those the entity supports are shown; those that would do nothing are greyed out.
-As on Bubble Card, a media player that is off shows only `power`, an unavailable one shows none,
-`play_pause` is drawn round and filled, the others have no background, and every icon is in the
-text colour (see [Theming](theming.md)). The volume panel shows its level at the end. `buttons` picks
-which and in what order, `icons` changes theirs, and `position` is `side` or `bottom`.
+**`commands`** (buttons): a button for each thing the entity can be told to do. Only those the entity
+supports are shown, and those that would do nothing are greyed out. `buttons` picks which and in what
+order, `icons` changes theirs, and `position` is `side` or `bottom`. The names, by entity:
+cover and valve `open`, `stop`, `close`; cover also `open_tilt`, `stop_tilt`, `close_tilt`;
+lock `lock`, `unlock`, `open`;
+alarm panel `arm_home`, `arm_away`, `arm_night`, `arm_vacation`, `arm_custom_bypass` while it is
+disarmed, and otherwise only `disarm`;
+vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`;
+fan `oscillate`, `direction`;
+media player `previous`, `play_pause`, `next`, `stop`, `mute`, `power`, `volume`.
+
+A media player that is off shows only `power`, and an unavailable one shows none. Its `volume` opens a
+panel over the card with mute, a slider and close; the slider takes the `min`, `max` and `step` of
+the button's own `slider`. Their look is on the [Theming](theming.md) page.

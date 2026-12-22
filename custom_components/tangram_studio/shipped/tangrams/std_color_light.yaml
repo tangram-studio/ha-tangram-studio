@@ -2,8 +2,8 @@
 tangram: std_color_light
 level: card
 params:
-  entity: { type: entity, domain: light, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: light, required: true, description: "The light" }
+  name: { type: string, description: "Left out, the entity's own name" }
 render:
   type: tangram
   tangram: std_light

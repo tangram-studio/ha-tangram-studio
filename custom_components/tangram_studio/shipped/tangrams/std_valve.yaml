@@ -2,8 +2,8 @@
 tangram: std_valve
 level: card
 params:
-  entity: { type: entity, domain: valve, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: valve, required: true, description: "The valve" }
+  name: { type: string, description: "Left out, the entity's own name" }
 render:
   type: button
   entity: { $param: entity }

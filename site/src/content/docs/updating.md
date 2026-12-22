@@ -16,6 +16,22 @@ After that restart, a dashboard left open in a browser or the app shows a notice
 **Reload** button. Until it is reloaded, the page keeps drawing the cards it had, so it never
 draws the new version's cards with the old one's code.
 
+## Versions
+
+Version numbers follow [semantic versioning](https://semver.org/), shifted one place until 1.0:
+0.MAJOR.MINOR, with no patch number. In 0.2.4, 2 is MAJOR and 4 is MINOR.
+
+- **A MINOR release** (0.2.3 to 0.2.4) keeps what works today working: every configuration stays
+  valid and does what it did. It brings new components and options, fixes and improvements, and a
+  card may look a little different; its notes say so.
+- **A MAJOR release** (0.2.4 to 0.3.0) can break something: an option, parameter, card type or
+  command renamed or removed, a configuration that worked no longer valid, or a change in behaviour.
+  Its notes say what to change.
+
+From 1.0 it is MAJOR.MINOR.PATCH, and nothing is removed without warning: an option on its way out
+keeps working, with a warning in the card editor and the browser's console, for at least one more
+major version.
+
 ## When Home Assistant updates
 
 Home Assistant promises custom cards only part of its frontend. Where Tangram Studio uses more,

@@ -108,7 +108,7 @@ export function formatters(ha: Snapshot) {
 
 /**
  * Whether drawing it needs Home Assistant itself: its cards and card features other than the ones
- * the site clones (clones-model.ts), a camera's live stream, its graph, or templates. A picture of
+ * the site clones (clones-model.ts), a camera's live stream, or templates. A picture of
  * another entity is drawn from the entity's own picture, as Home Assistant's card shows it.
  */
 export function needsHomeAssistant(config: unknown): boolean {
@@ -117,7 +117,6 @@ export function needsHomeAssistant(config: unknown): boolean {
   if (!isNode(config)) return false;
   if (config.type === "ha_card" && !clonedCard(config.card)) return true;
   if (config.type === "picture" && config.camera_view === "live") return true;
-  if (config.type === "graph") return true;
   if (Array.isArray(config.features) && !clonedFeatures(config.features)) return true;
   return Object.values(config).some(needsHomeAssistant);
 }

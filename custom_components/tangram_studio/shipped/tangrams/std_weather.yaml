@@ -2,8 +2,8 @@
 tangram: std_weather
 level: card
 params:
-  entity: { type: entity, domain: weather, required: true }
-  name: { type: string }
+  entity: { type: entity, domain: weather, required: true, description: "The weather entity" }
+  name: { type: string, description: "Left out, the entity's own name" }
   forecast_type: { type: enum, options: [daily, hourly, twice_daily], description: "The first the entity has if left out" }
   forecast_slots: { type: number, min: 1, max: 24, default: 5, description: "How many days or hours, at most as many as the entity forecasts: often 7 days" }
 render:

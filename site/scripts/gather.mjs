@@ -14,7 +14,8 @@ import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse, stringify } from "yaml";
-import { fileOf, needsHomeAssistant } from "../../dev/frozen.mjs";
+import { exampleConfig, fileOf, needsHomeAssistant } from "../../dev/frozen.mjs";
+import { GROUPS, UNLISTED, VARIATIONS, WIDE } from "../examples.mjs";
 
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
@@ -36,6 +37,11 @@ const slug = (text) =>
 /** Text for an HTML attribute in double quotes. */
 const attr = (text) =>
   String(text).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+
+/** A card drawn live from its options and the made-up states of its entities. */
+const liveExample = (config, states) =>
+  `<div><tangram-live component="${attr(JSON.stringify(exampleConfig(config)))}"` +
+  ` states="${attr(JSON.stringify(states))}" tangrams="${BASE}/live/tangrams.json"></tangram-live></div>`;
 
 const front = (fields) => `---\n${stringify(fields).trim()}\n---\n\n`;
 
@@ -124,15 +130,10 @@ async function components() {
       .replace(/^####/gm, "###");
   // An example marked `<!-- live: { entity: made-up state, ... } -->` is drawn above its YAML.
   const examples = (body) =>
-    body.replace(/<!-- live: ([\s\S]*?) -->\n+```yaml\n([\s\S]*?)\n```/g, (_, made, yaml) => {
-      const config = parse(yaml);
-      config.type = String(config.type).replace(/^custom:tangram-/, "");
-      const live =
-        `<div><tangram-live component="${attr(JSON.stringify(config))}"` +
-        ` states="${attr(JSON.stringify(parse(made)))}" tangrams="${BASE}/live/tangrams.json">` +
-        "</tangram-live></div>";
-      return `${live}\n\n\`\`\`yaml\n${yaml}\n\`\`\``;
-    });
+    body.replace(
+      /<!-- live: ([\s\S]*?) -->\n+```yaml\n([\s\S]*?)\n```/g,
+      (_, made, yaml) => `${liveExample(parse(yaml), parse(made))}\n\n\`\`\`yaml\n${yaml}\n\`\`\``,
+    );
   const script = (body) =>
     body.includes("<tangram-live")
       ? `<script type="module" src="${BASE}/live/live.js"></script>\n\n${body}`
@@ -189,6 +190,57 @@ async function tangramFiles() {
 
 const list = (names) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+/** Each example page's title. */
+const TITLES = Object.assign({}, ...Object.values(GROUPS));
+
+/** The names of the tangrams a tangram uses, each once. */
+function nested(node, out = new Set()) {
+  if (Array.isArray(node)) for (const each of node) nested(each, out);
+  else if (node !== null && typeof node === "object") {
+    if (node.type === "tangram" && typeof node.tangram === "string") out.add(node.tangram);
+    for (const value of Object.values(node)) nested(value, out);
+  }
+  return [...out];
+}
+
+/** An entity id of a variant as a reader would have it: `light.demo_lamp` is `light.lamp`. */
+const real = (value) =>
+  typeof value === "string"
+    ? value.replace(/^([a-z_]+\.)demo_/, "$1")
+    : Array.isArray(value)
+      ? value.map(real)
+      : value !== null && typeof value === "object"
+        ? Object.fromEntries(Object.entries(value).map(([key, each]) => [key, real(each)]))
+        : value;
+
+/** How a dashboard uses a tangram, with the parameters it must be given, from its first variant. */
+function useOf(tangram, id, level) {
+  const given = Object.values(tangram.variants ?? {})[0]?.params ?? {};
+  const params = Object.fromEntries(
+    Object.entries(tangram.params ?? {})
+      .filter(([name, param]) => (param.required || param.type === "list") && name in given)
+      .map(([name]) => [name, real(given[name])]),
+  );
+  const own = { tangram: id, ...(Object.keys(params).length ? { params } : {}) };
+  const yaml = (config) => `\`\`\`yaml\n${stringify(config, { lineWidth: 0 }).trim()}\n\`\`\``;
+  if (level === "section")
+    return `In the dashboard's editor: **Create section**, **Automatic section**, then ${
+      id.startsWith("std_") ? `**Tangram**, and pick \`${id}\` in its editor` : `**Tangram: ${id}**`
+    }. Or in YAML, as a section:\n\n${yaml([{ strategy: { type: "custom:tangram", ...own } }])}`;
+  if (level === "part") {
+    const [type, key] =
+      tangram.render.type === "row" ? ["list", "rows"] : ["button", "sub_buttons"];
+    const card = {
+      type: `custom:tangram-${type}`,
+      ...(type === "button" ? { entity: "light.lamp" } : {}),
+    };
+    return `It is a part of a card, here of a [${type}](${BASE}/components/${type}/):\n\n${yaml({ ...card, [key]: [{ type: "tangram", ...own }] })}`;
+  }
+  return `In the dashboard's editor, add a card and pick ${
+    id.startsWith("std_") ? `**Tangram**, then \`${id}\` in its editor` : `**Tangram: ${id}**`
+  }. Or in YAML:\n\n${yaml({ type: "custom:tangram-card", ...own })}`;
+}
 
 const cell = (value) =>
   String(value ?? "")
@@ -381,20 +433,29 @@ async function examples() {
         pictures.push({ name: basename(png, ".png").replaceAll("_", " "), png });
       }
     }
+    if (UNLISTED.has(id)) continue;
+    const title = TITLES[id];
+    if (!title) throw new Error(`${id} has no title in site/examples.mjs`);
     const where = file.slice(ROOT.length + 1);
-    let page = front({
-      title: id,
-      description: tangram.description ?? `The ${id} tangram.`,
-      editUrl: `${EDIT}/${file.slice(ROOT.length + 1)}`,
-    });
+    const standard = file.startsWith(SHIPPED);
     const level = tangram.level ?? "card";
-    const use = file.startsWith(SHIPPED)
-      ? `It ships with Tangram Studio: use it by its name, \`tangram: ${id}\`, with nothing to copy. It is read-only and updated with the integration; to change it, duplicate it in the Studio.`
-      : "To use it, copy its YAML below into a file in `config/tangram/`, or paste it into the Studio's **Import**, and adapt its parameters to your entities.";
-    page += `${tangram.description ?? ""}\n\nA ${level}-level tangram ([levels](${BASE}/getting-started/#words-used-here)). Press an example below to try it; the line under it says how.\n\n${use}\n\n`;
+    let page = front({
+      title,
+      description: tangram.description ?? `The ${id} tangram.`,
+      editUrl: `${EDIT}/${where}`,
+    });
+    page += `${tangram.description ?? ""}\n\n`;
+    page += standard
+      ? `**\`${id}\`** ships with Tangram Studio, so there is nothing to copy.\n\n`
+      : `**\`${id}\`** is a worked example, not installed with Tangram Studio: copy [its YAML](#the-tangram) into a file in \`config/tangram/\`, or paste it into the Studio's **Import**.\n\n`;
+    const others = nested(tangram.render).filter((name) => !name.startsWith("std_"));
+    if (others.length)
+      page += `It uses ${list(others.map((name) => `[\`${name}\`](${BASE}/examples/${name}/)`))}, so copy that too.\n\n`;
+    page += `## Use it\n\n${useOf(tangram, id, level)}\n\n`;
     if (pictures.length) {
       page += `<script type="module" src="${BASE}/live/live.js"></script>\n\n`;
-      page += "## Variants\n\n";
+      page +=
+        "## How it looks\n\nThe entities are made up. Press a card to try it; the line under it says how.\n\n";
 
       for (const { name, png, about, variant, also = [], held, frozen } of pictures) {
         page += `### ${name}\n\n${about ? `${about}\n\n` : ""}`;
@@ -413,23 +474,49 @@ async function examples() {
       }
     }
     if (params.length) {
-      page +=
-        "## Parameters\n\n| Name | Type | Required | Default | About |\n|---|---|---|---|---|\n";
+      page += "## Parameters\n\n| Name | Takes | About | Default |\n|---|---|---|---|\n";
       for (const [name, param] of params) {
-        page += `| \`${name}\` | ${cell(param?.type)} | ${param?.required ? "yes" : ""} | ${
-          param?.default === undefined ? "" : `\`${cell(JSON.stringify(param.default))}\``
-        } | ${cell(param?.description)} |\n`;
+        page += `| \`${name}\` | ${cell(param?.type)}${param?.required ? ", required" : ""} | ${cell(
+          param?.description,
+        )} | ${
+          param?.default === undefined
+            ? ""
+            : `\`${cell(stringify(param.default, { collectionStyle: "flow", lineWidth: 0 }).trim())}\``
+        } |\n`;
       }
       page += "\n";
     }
-    page += `## YAML\n\n[\`${where}\`](${REPO}/${where})\n\n\`\`\`yaml\n${text.trim()}\n\`\`\`\n`;
+    const slots = Object.entries(tangram.slots ?? {});
+    if (slots.length) {
+      page += "## Slots\n\n| Name | Takes | About |\n|---|---|---|\n";
+      for (const [name, slot] of slots)
+        page += `| \`${name}\` | ${list([slot?.accepts].flat().map((type) => `\`${type}\``))}${
+          slot?.max ? `, at most ${slot.max}` : ""
+        } | ${cell(slot?.description)} |\n`;
+      page += "\n";
+    }
+    if (VARIATIONS[id]) {
+      page += "## Variations\n\n";
+      for (const { title: name, about, states, yaml } of VARIATIONS[id])
+        page += `### ${name}\n\n${about}\n\n${liveExample(parse(yaml), states)}\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n\n`;
+    }
+    // The definition, then its variants apart: they are often longer than the tangram itself.
+    const at = text.search(/^variants:/m);
+    const own = text
+      .slice(0, at < 0 ? undefined : at)
+      .replace(/^(?:# .*\n)+/, "")
+      .trim();
+    page += `## The tangram\n\n\`\`\`yaml\n${own}\n\`\`\`\n\n`;
+    if (at >= 0)
+      page += `<details>\n<summary>Its variants, with their made-up states</summary>\n\n\`\`\`yaml\n${text.slice(at).trim()}\n\`\`\`\n\n</details>\n\n`;
+    page += `The whole file: [\`${where}\`](${REPO}/${where})\n`;
     await writeFile(join(out, `${id}.md`), page);
     listed.push({
       id,
-      description: tangram.description,
-      level: tangram.level ?? "card",
-      standard: file.startsWith(SHIPPED),
-      picture: pictures.find((p) => p.png),
+      title,
+      standard,
+      variant: pictures[0]?.variant,
+      held: pictures[0]?.held,
     });
   }
   let index = front({
@@ -438,25 +525,24 @@ async function examples() {
     editUrl: false,
   });
   index +=
-    "Tangrams drawn with the library's own code. Press one to " +
-    "try it: its entities are made up, so nothing reaches a house, and the line under it says what " +
-    "each press does. The few that need Home Assistant itself (a template, or one of its cards) are " +
-    "shown as it drew them, without presses.\n\n" +
-    "- **Standard cards** (`std_…`): one for each common kind of device, each in its usual states. " +
-    "They ship with Tangram Studio, so a dashboard uses them by name (`tangram: std_light`) with " +
-    "nothing to copy.\n" +
-    "- **Worked examples**: the components tried on cases a real dashboard needs, such as a switch " +
-    "that a child lock guards, a socket with several outlets, or a room. They are not installed: " +
-    "copy one into `config/tangram/`, or paste it into the Studio's **Import**.\n\n" +
-    `What the examples use from others is listed in [Credits](${BASE}/credits/).\n\n`;
-  for (const [heading, standard] of [
-    ["Standard cards", true],
-    ["Worked examples", false],
-  ]) {
-    index += `## ${heading}\n\n| Tangram | Level | What it is |\n|---|---|---|\n`;
-    for (const { id, level, description } of listed.filter((one) => one.standard === standard))
-      index += `| [${id}](${BASE}/examples/${id}/) | ${level} | ${cell(description)} |\n`;
-    index += "\n";
+    `<script type="module" src="${BASE}/live/live.js"></script>\n\n` +
+    "Ready-made cards and sections. Every one is live: press it to try it. The entities are made " +
+    "up, so nothing reaches a house.\n\n" +
+    "Those named `std_…` ship with Tangram Studio: use them by name, with nothing to copy. The ones " +
+    "marked **to copy** are worked examples: copy one into `config/tangram/`, or paste it into the " +
+    `Studio's **Import**. What the examples use from others is in [Credits](${BASE}/credits/).\n\n`;
+  for (const [heading, titles] of Object.entries(GROUPS)) {
+    index += `## ${heading}\n\n<div class="examples">\n`;
+    for (const id of Object.keys(titles)) {
+      const one = listed.find((each) => each.id === id);
+      if (!one) throw new Error(`${id} is in site/examples.mjs but is no tangram`);
+      index +=
+        `<section${WIDE.has(id) ? ' class="wide"' : ""}>\n<h3><a href="${BASE}/examples/${id}/">${one.title}</a></h3>\n` +
+        `<p><code>${id}</code>${one.standard ? "" : " · to copy"}</p>\n` +
+        `<tangram-live tangram="${id}"${one.variant === undefined ? "" : ` variant="${attr(one.variant)}"`}` +
+        `${one.held ? ` held="${attr(one.held)}"` : ""} bare tangrams="${BASE}/live/tangrams.json"></tangram-live>\n</section>\n`;
+    }
+    index += "</div>\n\n";
   }
   await writeFile(join(out, "index.md"), index);
   await mkdir(join(SITE, "public/live"), { recursive: true });

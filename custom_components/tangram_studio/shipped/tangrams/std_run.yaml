@@ -2,9 +2,9 @@
 tangram: std_run
 level: card
 params:
-  entity: { type: entity, required: true }
-  name: { type: string }
-  icon: { type: icon }
+  entity: { type: entity, required: true, description: "The scene, script or button" }
+  name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
 render:
   type: button
   entity: { $param: entity }

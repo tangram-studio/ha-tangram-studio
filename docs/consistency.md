@@ -9,7 +9,7 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | Rule | Where |
 |---|---|
 | Each component type has a section in `docs/components.md` that names every option it takes | `src/consistency.test.ts` |
-| Each component that takes actions says in its section what they do when left out, linked to Actions | `src/consistency.test.ts` |
+| Each component that takes actions links, in its section, to what they do when left out | `src/consistency.test.ts` |
 | Each option of `slider`, `menu`, `stepper` and `commands` is named in "Sliders, menus, steppers and commands" | `src/consistency.test.ts` |
 | Each command (`src/schema/commands.ts`) is named in the `commands` paragraph | `src/consistency.test.ts` |
 | The button's `style` row lists every style option, and only those | `src/consistency.test.ts` |

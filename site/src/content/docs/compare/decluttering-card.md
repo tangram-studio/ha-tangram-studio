@@ -44,7 +44,9 @@ decluttering_templates:
       type: button
       entity: "[[entity]]"
       icon: "[[icon]]"
+```
 
+```yaml
 # Before, each use
 type: custom:decluttering-card
 template: room_button
@@ -65,7 +67,9 @@ render:
     type: button
     entity: { $param: entity }
     icon: { $param: icon }
+```
 
+```yaml
 # After, each use
 type: custom:tangram-card
 tangram: room_button

@@ -23,7 +23,7 @@ const clonedCard = (card) =>
 
 /**
  * Whether a tangram needs Home Assistant itself: a template, one of its cards or card features the
- * site does not clone, a camera's live stream, a graph. As src/live/model.ts says.
+ * site does not clone, a camera's live stream. As src/live/model.ts says.
  */
 export const needsHomeAssistant = (node) =>
   typeof node === "string"
@@ -33,10 +33,20 @@ export const needsHomeAssistant = (node) =>
       : node !== null && typeof node === "object"
         ? (node.type === "ha_card" && !clonedCard(node.card)) ||
           (node.type === "picture" && node.camera_view === "live") ||
-          (node.graph !== undefined && node.graph !== false) ||
           (Array.isArray(node.features) && !clonedFeatures(node.features)) ||
           Object.values(node).some(needsHomeAssistant)
         : false;
+
+/**
+ * An example's YAML in the documentation as the live examples draw it: a card by its component's
+ * name (`custom:tangram-nav-bar` is `nav_bar`), and `custom:tangram-card` as the tangram it uses.
+ */
+export const exampleConfig = (config) => {
+  const type = String(config.type)
+    .replace(/^custom:tangram-/, "")
+    .replaceAll("-", "_");
+  return { ...config, type: type === "card" ? "tangram" : type };
+};
 
 /** A variant's file name, as dev/screens.mjs names its picture. */
 export const fileOf = (variant) => `${variant.replace(/[^\p{L}\p{N}_-]+/gu, "_")}.html`;

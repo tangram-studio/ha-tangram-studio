@@ -2,8 +2,8 @@
 tangram: std_device_group
 level: section
 params:
-  name: { type: string, required: true }
-  icon: { type: icon, default: mdi:power-socket-eu }
+  name: { type: string, required: true, description: "The heading" }
+  icon: { type: icon, default: mdi:power-socket-eu, description: "The heading's icon" }
   devices:
     type: list
     min: 1
@@ -13,7 +13,7 @@ params:
       name: { type: string }
       icon: { type: icon }
 slots:
-  more: { accepts: card }
+  more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
   type: section
   cards:

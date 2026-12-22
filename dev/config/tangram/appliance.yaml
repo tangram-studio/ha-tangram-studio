@@ -1,11 +1,12 @@
-# The card follows one entity and opens another; its icon colour follows the program.
+# A washing machine or dishwasher: the card follows whether it runs, its icon's colour follows the
+# program, and a tap opens the program.
 tangram: appliance
 level: card
 params:
-  running: { type: entity, required: true }
-  program: { type: entity, required: true }
-  name: { type: string }
-  icon: { type: icon }
+  running: { type: entity, required: true, description: "The entity that says whether it runs, which the card follows" }
+  program: { type: entity, required: true, description: "The entity with the program, which the card opens" }
+  name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
 render:
   type: button
   entity: { $param: running }

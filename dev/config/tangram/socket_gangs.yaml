@@ -4,13 +4,14 @@
 tangram: socket_gangs
 level: card
 params:
-  name: { type: string, required: true }
-  lock: { type: entity, required: true }
+  name: { type: string, required: true, description: "The power strip's name" }
+  lock: { type: entity, required: true, description: "The child lock" }
   gangs:
     type: list
     min: 1
     max: 6
     of: { type: entity, domain: [switch, input_boolean] }
+    description: "The outlets"
 render:
   type: button
   entity: { $param: lock }
@@ -45,7 +46,6 @@ render:
         - if: { condition: state, state: "on" }
           set: { color: red, tint: true }
 
-# Made-up states, so the Studio and the screenshot check show the same thing every time.
 variants:
   Two:
     params: { name: Desk, lock: input_boolean.demo_child_lock, gangs: [switch.demo_kettle, switch.demo_heater] }

@@ -1,13 +1,14 @@
 ---
 title: The Studio
-description: The panel in Home Assistant where tangrams are built, tried and shared, step by step.
+description: Every part of the panel in Home Assistant where tangrams are built, tried and shared.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 The Studio is **Tangram Studio** in Home Assistant's sidebar, for administrators. It is where
-tangrams are made, tried against your own entities and made-up states, and shared. The words used
-here (tangram, part, parameter, slot, variant) are explained in
+tangrams are made, tried against your own entities and made-up states, and shared. This page is the
+reference; [Make your first tangram](/ha-tangram-studio/first-tangram/) goes through it once, step
+by step. The words used here (tangram, part, parameter, slot, variant) are explained in
 [Getting started](/ha-tangram-studio/getting-started/#words-used-here).
 
 ## The list of tangrams
@@ -47,13 +48,15 @@ parameter instead; see [Designing a dashboard](/ha-tangram-studio/designing/).
 
 ![The New tangram page: a name, then what to start from, each drawn as it would look and marked with its level](/ha-tangram-studio/studio/new.png)
 
-1. Press **New tangram**.
-2. Type a **name**. Dashboards refer to the tangram by it, so it is made of lower-case letters,
-   digits and `_` (the Studio turns "Reading lamp" into `reading_lamp`).
-3. Pick what to **start from**: a section, a card (a button, a list, badges, a pop-up, a nav bar, or
-   any other card, Home Assistant's own included), a part, or one of your tangrams to copy.
-4. Press **Create**. The tangram is saved and the editor opens on it. Its entity is already a
-   parameter, since that is what nearly always differs from one place to the next.
+**New tangram** asks for:
+
+- a **name**. Dashboards refer to the tangram by it, so it is made of lower-case letters, digits and
+  `_` (the Studio turns "Reading lamp" into `reading_lamp`);
+- what to **start from**: a section, a card (a button, a list, badges, a pop-up, a nav bar, or any
+  other card, Home Assistant's own included), a part, or one of your tangrams to copy.
+
+**Create** saves it and opens the editor. Its entity is already a parameter, since that is what
+nearly always differs from one place to the next.
 
 ## The editor
 

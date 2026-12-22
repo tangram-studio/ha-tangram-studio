@@ -1,33 +1,82 @@
 # Tangrams
 
-A tangram is a component made of others, kept in `config/tangram/` as YAML and edited in the Studio:
+A tangram is a component made of others, with a name. Here is a light card, in steps; the Studio
+makes the same from its forms ([Make your first tangram](/ha-tangram-studio/first-tangram/)).
+
+**A component and a parameter.** `render` is the component drawn. `params` are what each card made
+from it fills in, and `{ $param: entity }` is where the value goes:
 
 ```yaml
-tangram: std_light
+tangram: my_light
 level: card              # part, card or section
+params:
+  entity: { type: entity, domain: light, required: true }
+render:
+  type: button
+  entity: { $param: entity }
+  slider: { activation: swipe }
+```
+
+**A slot and a variant.** `slots` are places where a card adds parts of its own, and `variants` are
+cases to look at in the Studio, with made-up states:
+
+```yaml
+tangram: my_light
+level: card
 params:
   entity: { type: entity, domain: light, required: true }
   name: { type: string }
 slots:
-  more: { accepts: sub_button }
+  extra: { accepts: sub_button }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
-  tint: true
-  sub_buttons: [{ $slot: more }]
+  slider: { activation: swipe }
+  sub_buttons: [{ $slot: extra }]
 variants:
   "Off":
     params: { entity: light.demo_lamp }
-    states: { light.demo_lamp: "off" }
+    states: { light.demo_lamp: { state: "off" } }
 ```
 
-A file holds plain YAML: tags such as `!include` are refused, and a file larger than 256 KB, its
-aliases (`&a`, `*a`) counted written out, is not read. Either way the error names the file.
+**Used on a dashboard:**
 
-A made-up state is a preset (`unavailable`, `unknown`, `missing`, `long_name`, `long_value`) or
-`{ state, attributes, last_changed }`, where `last_changed` is a time or how long ago (`15m`, `2h`,
-`3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up
+```yaml
+type: custom:tangram-card
+tangram: my_light
+params: { entity: light.kitchen, name: Kitchen }
+slots:
+  extra:
+    - { icon: mdi:timer-outline, tap_action: { action: more-info } }
+```
+
+**One tangram built from another.** A tangram's `render` can be another tangram, with its
+parameters and slots filled in. This one is `my_light` with the timer always there:
+
+```yaml
+tangram: my_timer_light
+level: card
+params:
+  entity: { type: entity, domain: light, required: true }
+render:
+  type: tangram
+  tangram: my_light
+  params: { entity: { $param: entity } }
+  slots:
+    extra:
+      - { icon: mdi:timer-outline, tap_action: { action: more-info } }
+```
+
+**Files.** The Studio keeps what it makes in Home Assistant's own storage. A tangram can also be a
+YAML file in `config/tangram/`, one per file. After changing one by hand, run the action **Tangram
+Studio: Reload**. A file holds plain YAML: tags such as `!include` are refused, and a file larger
+than 256 KB, its aliases (`&a`, `*a`) counted written out, is not read. Either way the error names
+the file.
+
+**Made-up states.** One is a preset (`unavailable`, `unknown`, `missing`, `long_name`, `long_value`)
+or `{ state, attributes, last_changed }`, where `last_changed` is a time or how long ago (`15m`,
+`2h`, `3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up
 states; the Studio says when a template reads one.
 
 **Parameter types.** Each takes `description`, `required` and a `default`. Inside `{ }`, a text with a
@@ -86,7 +135,7 @@ render:
 variants:
   "Off":
     params: { light: light.bed_light, name: Lamp }
-    states: { light.bed_light: "off" }
+    states: { light.bed_light: { state: "off" } }
 ```
 
 On a dashboard it is used as any tangram is, `tangram: tile_light` with
@@ -155,8 +204,8 @@ when:
     set: { sub_position: bottom }
 ```
 
-In the Studio, "Only at this width" writes these entries: pick Half, Section or Wide, turn it on,
-and every option changed in the inspector applies only at that width (Half: narrower than 275 px;
+In the Studio, **Changes only at this width** writes these entries: pick Half, Section or Wide, turn it on,
+and every option changed then applies only at that width (Half: narrower than 275 px;
 Section: 275 to 565 px; Wide: wider than 565 px). The Conditions tab shows the entries as they are.
 
 "Arrange" in the Studio builds a tangram by dragging its parts: see

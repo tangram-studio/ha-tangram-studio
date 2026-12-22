@@ -35,12 +35,9 @@ library is there to avoid.
 
 ## Mistakes, and what to do instead
 
-These come from porting a real Bubble Card dashboard card by card, which is the easy way to get
-it wrong.
+These come from porting a real dashboard card by card, which is the easy way to get it wrong.
 
-**One `style` block pasted into eleven lists.** Every list had
-`style: { padding: 16, border_radius: 12, border_width: 1 }`. Instead, put the values in a theme
-and choose it once:
+**The same `style` block on every list.** Put its values in a theme instead, and choose it once:
 
 ```yaml
 # config/tangram/themes/house.yaml
@@ -52,13 +49,11 @@ values:
   border-width: 1px
 ```
 
-**A colour override on every sub-button.** Twenty-seven sub-buttons each had
-`color: var(--primary-text-color)`, so they would match Bubble Card. Instead, use one theme
-variable, `sub-icon-color: var(--primary-text-color)`, or the shipped `bubble` theme, which
-sets it.
+**The same colour on every sub-button.** Use one theme variable instead, such as
+`sub-icon-color: var(--primary-text-color)`.
 
-**Two tangrams that differ by one key.** A `switch` and a `plug` tangram were the same apart from
-their icon. Instead, keep one tangram and make the icon a parameter with a default:
+**Two tangrams that differ by one value**, such as a switch and a plug with another icon. Keep one,
+and make the icon a parameter with a default:
 
 ```yaml
 tangram: switch
@@ -74,9 +69,8 @@ render:
   tap_action: { action: toggle }
 ```
 
-**Sections put together by hand.** Every section repeated a heading card and the same layout.
-Instead, make the section a tangram, with its title and icon as parameters and its cards as a slot
-that takes any card:
+**Sections put together by hand**, each with the same heading and layout. Make the section a tangram,
+with its title and icon as parameters and its cards as a slot that takes any card:
 
 ```yaml
 tangram: area

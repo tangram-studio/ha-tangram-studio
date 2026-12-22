@@ -2,9 +2,9 @@
 tangram: std_area
 level: card
 params:
-  area: { type: area, required: true }
-  name: { type: string }
-  icon: { type: icon }
+  area: { type: area, required: true, description: "The area" }
+  name: { type: string, description: "Left out, the area's own name" }
+  icon: { type: icon, description: "Left out, the area's own icon" }
   subtitle: { type: line, default: false, description: "A line under the name, such as the area's temperature" }
   tap_action: { type: action, default: { action: none }, description: "Such as opening the area's page" }
 render:

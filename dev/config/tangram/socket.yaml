@@ -4,9 +4,9 @@
 tangram: socket
 level: card
 params:
-  name: { type: string, required: true }
-  lock: { type: entity, required: true }
-  left: { type: entity, required: true }
+  name: { type: string, required: true, description: "The socket's name" }
+  lock: { type: entity, required: true, description: "The child lock" }
+  left: { type: entity, required: true, description: "The left outlet" }
   right: { type: entity, description: Left out for a single socket. }
   status:
     type: line

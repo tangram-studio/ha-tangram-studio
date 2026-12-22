@@ -1,4 +1,4 @@
-// Simple clones of Home Assistant's tile card and of its brightness and area controls card features,
+// Simple clones of Home Assistant's tile card, graph, and brightness and area controls features,
 // for the documentation site only, where Home Assistant's own do not exist. They are defined under
 // Home Assistant's names, and `window.loadCardHelpers` makes the tile, so the components draw them
 // through the same adapters as in Home Assistant. Their sizes and colours are Home Assistant's
@@ -600,7 +600,63 @@ export function defineClones(ha: Snapshot): void {
   ] as const)
     if (!customElements.get(tag)) customElements.define(tag, element);
 
-  // Home Assistant's card helpers, as far as the clones go: a tile, and nothing else, so that a
+  // --- the graph (hui-graph-header-footer, hui-graph-base) --------------------------------------
+
+  /** A day's made-up line round the entity's value: there is no history on the page. */
+  const LINE = [62, 70, 78, 80, 74, 60, 44, 30, 22, 20, 28, 40, 50];
+  class Graph extends LitElement {
+    static override properties = { hass: { attribute: false }, entity: {} };
+    declare hass: Hass | undefined;
+    declare entity: string;
+
+    static override styles = css`
+      :host {
+        display: block;
+        cursor: pointer;
+      }
+      svg {
+        display: block;
+        width: 100%;
+      }
+      .fill {
+        fill: var(--accent-color);
+        opacity: 0.1;
+      }
+      .line {
+        fill: none;
+        stroke: var(--accent-color);
+        stroke-width: 5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    `;
+
+    override connectedCallback(): void {
+      super.connectedCallback();
+      this.addEventListener("click", this.open);
+    }
+
+    private readonly open = (): void => void moreInfo(this, this.entity);
+
+    override render() {
+      const step = 500 / (LINE.length - 1);
+      const half = step / 2;
+      // Smooth: through the middle of each pair of points, each point bending the line.
+      const line = LINE.slice(1).reduce(
+        (path, y, index) =>
+          `${path} S ${(index + 1) * step - half},${y} ${(index + 1) * step},${y}`,
+        `M 0,${LINE[0]}`,
+      );
+      return html`<svg viewBox="0 0 500 100" aria-hidden="true">
+        <path class="fill" d=${`${line} L 500,100 L 0,100 z`}></path>
+        <path class="line" d=${line}></path>
+      </svg>`;
+    }
+  }
+  if (!customElements.get("hui-graph-header-footer"))
+    customElements.define("hui-graph-header-footer", Graph);
+
+  // Home Assistant's card helpers, as far as the clones go: a tile and a graph, and nothing else, so that a
   // picture falls back to its own image (picture.ts).
   window.loadCardHelpers ??= () =>
     Promise.resolve({
@@ -610,5 +666,9 @@ export function defineClones(ha: Snapshot): void {
         tile.config = config as TileCard["config"];
         return tile;
       },
+      createHeaderFooterElement: (config: Record<string, unknown>) =>
+        Object.assign(document.createElement("hui-graph-header-footer") as Graph, {
+          entity: String(config.entity),
+        }),
     });
 }

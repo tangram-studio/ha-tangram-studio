@@ -11,7 +11,6 @@ render:
     light: { $param: light }
     style: { $param: style }
 
-# Made-up states, so the Studio and the screenshot check show the same thing every time.
 variants:
   "On":
     params: { light: light.demo_lamp }

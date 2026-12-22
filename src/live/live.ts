@@ -186,6 +186,8 @@ export class TangramLive extends LitElement {
     tangrams: {},
     held: {},
     frozen: {},
+    /** The card alone, without what each press does: in the list of examples. */
+    bare: { type: Boolean, reflect: true },
     component: {},
     states: {},
     dark: { type: Boolean, reflect: true },
@@ -199,6 +201,7 @@ export class TangramLive extends LitElement {
   declare variant: string | null;
   declare tangrams: string;
   declare held: string | null;
+  declare bare: boolean;
   /** Where the variant as Home Assistant drew it is, for a variant that needs Home Assistant. */
   declare frozen: string | null;
   /** A component used directly, as JSON (an example on a Components page), in place of `tangram`. */
@@ -264,6 +267,13 @@ export class TangramLive extends LitElement {
       }
       .waiting {
         visibility: hidden;
+      }
+      :host([bare]) {
+        margin-block: 0;
+      }
+      :host([bare]) .how,
+      :host([bare]) .told {
+        display: none;
       }
       .how:empty {
         display: none;

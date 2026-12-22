@@ -42,7 +42,9 @@ building of your own, or the maturity of a widely used library.
 type: custom:mushroom-light-card
 entity: light.kitchen
 show_brightness_control: true
+```
 
+```yaml
 # After
 type: custom:tangram-card
 tangram: std_light
@@ -86,7 +88,9 @@ icon: mdi:lightbulb
 primary: "{{ state_attr(entity, 'friendly_name') }}"
 icon_tap_action:
   action: toggle
+```
 
+```yaml
 # After
 type: custom:tangram-button
 entity: light.living_room_floor_lamp

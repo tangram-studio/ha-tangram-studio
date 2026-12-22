@@ -1,18 +1,8 @@
 // The Tangram Studio documentation site (S15). Most pages are made by scripts/gather.mjs from the
 // repository's docs and dev tangrams; the rest are in src/content/docs/.
-import { readdirSync } from "node:fs";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
-
-/**
- * The example pages for the tangrams in one folder of the repository, by name (their pages keep
- * their address): the standard ones ship with the integration, the rest are the dev tangrams.
- */
-const examplesIn = (folder) =>
-  readdirSync(new URL(`../${folder}`, import.meta.url))
-    .filter((file) => file.endsWith(".yaml"))
-    .sort()
-    .map((file) => ({ slug: `examples/${file.slice(0, -5)}` }));
+import { GROUPS } from "./examples.mjs";
 
 export default defineConfig({
   // A GitHub Pages project site.
@@ -48,9 +38,10 @@ export default defineConfig({
           items: [
             { label: "Introduction", link: "/" },
             { slug: "getting-started" },
-            { slug: "updating" },
+            { slug: "first-tangram" },
             { slug: "designing" },
             { slug: "studio" },
+            { slug: "updating" },
           ],
         },
         { label: "Components", items: [{ autogenerate: { directory: "components" } }] },
@@ -62,12 +53,10 @@ export default defineConfig({
           collapsed: true,
           items: [
             { label: "All examples", link: "/examples/" },
-            {
-              label: "Standard cards",
-              collapsed: true,
-              items: examplesIn("custom_components/tangram_studio/shipped/tangrams"),
-            },
-            { label: "Worked examples", collapsed: true, items: examplesIn("dev/config/tangram") },
+            ...Object.entries(GROUPS).map(([label, titles]) => ({
+              label,
+              items: Object.keys(titles).map((id) => ({ slug: `examples/${id}` })),
+            })),
           ],
         },
         { slug: "credits" },
