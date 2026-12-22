@@ -51,6 +51,12 @@ export function pictureCard(config: PictureConfig): Record<string, unknown> | un
   };
 }
 
+/** An entity's own picture, as its `entity_picture` gives it, if it has one. */
+export function entityPicture(hass: Hass, entity: string | undefined): string | undefined {
+  const picture = entity ? hass.states[entity]?.attributes.entity_picture : undefined;
+  return typeof picture === "string" && picture ? picture : undefined;
+}
+
 /** The CSS filter for `state_filter` by `filter_entity`'s state, if any. */
 export function pictureFilter(config: PictureConfig, hass: Hass): string | undefined {
   const { state_filter, filter_entity } = config;
@@ -194,19 +200,24 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
     const elements = now.elements ?? [];
     const bottom = elements.filter((element) => element.position === "bottom");
     const placed = elements.filter((element) => element.position !== "bottom");
+    // The address, or else the entity's own picture: what Home Assistant's card shows, drawn here
+    // where its cards cannot be made.
+    const address = now.image ?? entityPicture(hass, now.entity);
+    const image = address
+      ? html`<img
+          src=${address}
+          alt=""
+          style=${styleMap({ aspectRatio: aspect ?? "16 / 9", filter })}
+        />`
+      : nothing;
     const picture = card
       ? html`<tgs-ha-card
           style=${styleMap({ filter })}
           .hass=${hass}
           .config=${{ card }}
+          .fallback=${image}
         ></tgs-ha-card>`
-      : now.image
-        ? html`<img
-            src=${now.image}
-            alt=""
-            style=${styleMap({ aspectRatio: aspect ?? "16 / 9", filter })}
-          />`
-        : nothing;
+      : image;
     return html`<div class="picture">
         ${picture}
         ${

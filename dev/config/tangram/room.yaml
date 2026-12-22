@@ -1,4 +1,4 @@
-# A whole room: a heading of Home Assistant's, our cards, and whatever else the room needs.
+# A whole room: a heading, a light card for each light, a radiator, and whatever else the room needs.
 tangram: room
 level: section
 params:
@@ -17,8 +17,7 @@ render:
   type: section
   visibility: { $param: shown_while }
   cards:
-    - type: ha_card
-      card: { type: heading, heading: { $param: name }, icon: { $param: icon } }
+    - { type: heading, title: { text: { $param: name } }, icon: { $param: icon } }
     - $each: lights
       as: light
       render: { type: tangram, tangram: light, params: { light: { $item: light } }, grid_options: { columns: 12 } }

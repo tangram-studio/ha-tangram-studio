@@ -7,6 +7,8 @@
 //   formats the state as;
 // - the SVG path of every `mdi:` icon the dev tangrams and the documentation's examples name;
 // - the styles of Home Assistant's <ha-card>, <ha-icon>, <ha-state-icon> and <ha-svg-icon>;
+// - the areas those entities are in, and the icons and words of Home Assistant's area controls,
+//   for the site's clones of its tile card and card features (src/live/clones.ts);
 // - the few settings the cards read (units, time zone, version).
 // And for each variant that needs Home Assistant itself (a template, one of its cards, card
 // features), the variant as the Studio draws it, as HTML, in src/live/frozen/TANGRAM/VARIANT.html:
@@ -27,6 +29,23 @@ import { fileOf, needsHomeAssistant, serialize } from "./frozen.mjs";
 import { fillKitchen } from "./kitchen.mjs";
 import { login } from "./login.mjs";
 import { pick } from "./studio-menus.mjs";
+
+// Home Assistant's area controls, as src/live/clones-model.ts lists them.
+const AREA_CONTROLS = [
+  "light",
+  "fan",
+  "cover-shutter",
+  "cover-blind",
+  "cover-curtain",
+  "cover-shade",
+  "cover-awning",
+  "cover-garage",
+  "cover-gate",
+  "cover-door",
+  "cover-window",
+  "cover-damper",
+  "switch",
+];
 
 const DEV = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(DEV);
@@ -54,7 +73,7 @@ function strings(value, out = []) {
 const tangrams = [];
 for (const dir of ["config/tangram", "../custom_components/tangram_studio/shipped/tangrams"])
   for (const file of await yamlFiles(join(DEV, dir)))
-    tangrams.push(parse(await readFile(file, "utf8")));
+    tangrams.push(parse(await readFile(file, "utf8"), { merge: true }));
 const named = new Set();
 const iconNames = new Set();
 const states = new Map();
@@ -71,7 +90,7 @@ for (const tangram of tangrams) {
 }
 
 // And the icons the cards' code names itself (a fallback, the commands', the stepper's...).
-for (const folder of ["cards", "components", "ha", "schema", "tangram"])
+for (const folder of ["cards", "components", "ha", "live", "schema", "tangram"])
   for (const file of await readdir(join(ROOT, "src", folder)))
     if (file.endsWith(".ts") && !file.endsWith(".test.ts"))
       for (const [icon] of (await readFile(join(ROOT, "src", folder, file), "utf8")).matchAll(
@@ -111,7 +130,7 @@ try {
     timeout: 30000,
   });
   const snapshot = await page.evaluate(
-    async ({ named, mocked, iconNames }) => {
+    async ({ named, mocked, iconNames, controlKinds }) => {
       const app = document.querySelector("home-assistant");
       // A domain's state names are loaded only when the instance has an entity of it, and the
       // examples' entities are mostly made up: load them for every domain they use.
@@ -251,6 +270,41 @@ try {
         host.append(element);
         jobs.push(pathOf(element).then((path) => path && (icons[key] = keep(path))));
       }
+      // The areas the entities are in, and the icons and words of Home Assistant's area controls
+      // for each kind of control in either state, for the site's clone of them.
+      const areas = {};
+      for (const [area_id, area] of Object.entries(hass.areas)) {
+        const held = Object.keys(entities).filter((id) => {
+          const entry = hass.entities[id];
+          const device = hass.devices[entry?.device_id];
+          return entry?.area_id ? entry.area_id === area_id : device?.area_id === area_id;
+        });
+        if (!held.length) continue;
+        areas[area_id] = { name: area.name, icon: area.icon ?? null, entities: held };
+        if (area.icon) iconNames.push(area.icon);
+      }
+      const controls = {};
+      const controlLabels = {};
+      for (const control of controlKinds) {
+        const [domain, device_class] = control.split("-");
+        for (const state of domain === "cover" ? ["open", "closed"] : ["on", "off"]) {
+          const element = document.createElement("ha-state-icon");
+          element.hass = hass;
+          element.stateObj = {
+            entity_id: `${domain}.tgs_area_control`,
+            state,
+            attributes: device_class ? { device_class } : {},
+          };
+          host.append(element);
+          jobs.push(
+            pathOf(element).then((path) => path && (controls[`${control}|${state}`] = keep(path))),
+          );
+        }
+        for (const press of ["on", "off"])
+          controlLabels[`${control}|${press}`] = hass.localize(
+            `ui.card_features.area_controls.${control}.${press}`,
+          );
+      }
       const byName = {};
       for (const name of iconNames) {
         const element = document.createElement("ha-icon");
@@ -283,9 +337,17 @@ try {
         texts,
         numbers,
         words,
+        areas,
+        controls,
+        controlLabels,
       };
     },
-    { named: [...named], mocked: Object.fromEntries(states), iconNames: [...iconNames] },
+    {
+      named: [...named],
+      mocked: Object.fromEntries(states),
+      iconNames: [...iconNames],
+      controlKinds: AREA_CONTROLS,
+    },
   );
   await writeFile(OUT, `${JSON.stringify(snapshot, null, 1)}\n`);
 

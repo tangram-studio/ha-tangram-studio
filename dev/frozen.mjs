@@ -1,9 +1,29 @@
 // The live examples a page cannot draw without Home Assistant, drawn by it once instead: see
 // dev/live-snapshot.mjs, which writes them, and site/scripts/gather.mjs, which publishes them.
 
+// What the site clones of Home Assistant's: as src/live/clones-model.ts says.
+const CLONED_FEATURES = new Set(["light-brightness", "area-controls"]);
+const TILE_OPTIONS = new Set(["type", "entity", "name", "icon", "features", "features_position"]);
+const clonedFeatures = (features) =>
+  features.every(
+    (feature) =>
+      feature !== null &&
+      typeof feature === "object" &&
+      Object.keys(feature).every((key) => key === "type") &&
+      CLONED_FEATURES.has(String(feature.type)),
+  );
+const clonedCard = (card) =>
+  card !== null &&
+  typeof card === "object" &&
+  card.type === "tile" &&
+  card.entity !== undefined &&
+  Object.keys(card).every((key) => TILE_OPTIONS.has(key)) &&
+  (card.features_position === undefined || card.features_position === "bottom") &&
+  (card.features === undefined || (Array.isArray(card.features) && clonedFeatures(card.features)));
+
 /**
- * Whether a tangram needs Home Assistant itself: a template, one of its cards (a picture of an
- * entity is drawn by its picture-entity card), card features, a graph.
+ * Whether a tangram needs Home Assistant itself: a template, one of its cards or card features the
+ * site does not clone, a camera's live stream, a graph. As src/live/model.ts says.
  */
 export const needsHomeAssistant = (node) =>
   typeof node === "string"
@@ -11,10 +31,10 @@ export const needsHomeAssistant = (node) =>
     : Array.isArray(node)
       ? node.some(needsHomeAssistant)
       : node !== null && typeof node === "object"
-        ? node.type === "ha_card" ||
-          (node.type === "picture" && node.entity !== undefined) ||
+        ? (node.type === "ha_card" && !clonedCard(node.card)) ||
+          (node.type === "picture" && node.camera_view === "live") ||
           (node.graph !== undefined && node.graph !== false) ||
-          (Array.isArray(node.features) && node.features.length > 0) ||
+          (Array.isArray(node.features) && !clonedFeatures(node.features)) ||
           Object.values(node).some(needsHomeAssistant)
         : false;
 

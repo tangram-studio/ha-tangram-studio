@@ -73,6 +73,26 @@ describe("formatters", () => {
 });
 
 describe("needsHomeAssistant", () => {
+  it("is false for what the site clones: a tile, the brightness bar and the area controls", () => {
+    const tile = { type: "tile", entity: "light.lamp", features: [{ type: "light-brightness" }] };
+    expect(needsHomeAssistant({ type: "ha_card", card: tile })).toBe(false);
+    expect(
+      needsHomeAssistant({
+        type: "button",
+        area: "kitchen",
+        features: [{ type: "area-controls" }],
+      }),
+    ).toBe(false);
+    // An option the clones do not follow is drawn by Home Assistant.
+    expect(needsHomeAssistant({ type: "ha_card", card: { ...tile, vertical: true } })).toBe(true);
+    expect(
+      needsHomeAssistant({
+        type: "button",
+        features: [{ type: "area-controls", controls: ["light"] }],
+      }),
+    ).toBe(true);
+  });
+
   it("is true for templates, Home Assistant's cards, card features and graphs, anywhere inside", () => {
     expect(needsHomeAssistant({ type: "button", entity: "light.lamp" })).toBe(false);
     expect(needsHomeAssistant({ type: "button", subtitle: { template: "{{ 1 }}" } })).toBe(true);
@@ -80,12 +100,16 @@ describe("needsHomeAssistant", () => {
     expect(needsHomeAssistant({ type: "section", cards: [{ type: "ha_card", card: {} }] })).toBe(
       true,
     );
-    expect(needsHomeAssistant({ type: "button", features: [{ type: "light-brightness" }] })).toBe(
+    expect(needsHomeAssistant({ type: "ha_card", card: { type: "entities", entities: [] } })).toBe(
       true,
     );
+    expect(needsHomeAssistant({ type: "button", features: [{ type: "fan-speed" }] })).toBe(true);
     expect(needsHomeAssistant({ type: "button", features: [] })).toBe(false);
     expect(needsHomeAssistant(["plain", 3, null])).toBe(false);
-    expect(needsHomeAssistant({ type: "picture", entity: "camera.door" })).toBe(true);
+    expect(
+      needsHomeAssistant({ type: "picture", entity: "camera.door", camera_view: "live" }),
+    ).toBe(true);
+    expect(needsHomeAssistant({ type: "picture", entity: "media_player.tv" })).toBe(false);
     expect(needsHomeAssistant({ type: "picture", image: "/local/a.png" })).toBe(false);
     expect(
       needsHomeAssistant({ type: "stack", parts: [{ type: "graph", entity: "sensor.t" }] }),
@@ -238,5 +262,37 @@ describe("howTo", () => {
         states,
       ),
     ).toBe("Tap: details · Tap its small buttons: unlock");
+  });
+});
+
+describe("how to use what the site clones of Home Assistant's", () => {
+  const states = {
+    "light.lamp": entity("light.lamp", "on", { brightness: 128 }),
+    "light.gone": entity("light.gone", "unavailable"),
+  };
+  const tile = (light: string) => ({
+    type: "ha_card",
+    card: { type: "tile", entity: light, features: [{ type: "light-brightness" }] },
+  });
+
+  it("says what a tile and its brightness bar do", () => {
+    expect(howTo(tile("light.lamp"), states)).toBe(
+      "Tap: details · Press or drag: brightness · Tap the icon: switch on or off",
+    );
+    expect(howTo(tile("light.gone"), states)).toBe("Tap: details");
+  });
+
+  it("says what the area controls do", () => {
+    expect(
+      howTo(
+        {
+          type: "button",
+          area: "kitchen",
+          tap_action: { action: "none" },
+          features: [{ type: "area-controls" }],
+        },
+        states,
+      ),
+    ).toBe("Tap its controls: all the area's lights, fans or covers at once");
   });
 });

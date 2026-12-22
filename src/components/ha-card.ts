@@ -10,11 +10,15 @@ export class TangramHaCard extends LitElement {
     config: { attribute: false },
     element: { state: true },
     failed: { state: true },
+    fallback: { attribute: false },
   };
   declare hass: Hass;
   declare config: { card: Record<string, unknown> };
   declare element: CardElement | undefined;
   declare failed: string | undefined;
+  /** Drawn in its place where Home Assistant's cards cannot be made at all, such as on a page of the site. */
+  declare fallback: unknown;
+  private unmade = false;
   private made = "";
   // Answers the card's own requests for states and the API, so its newer parts, such as a tile's
   // features, show the made-up states in the Studio as the rest of the card does (see context.ts).
@@ -40,6 +44,7 @@ export class TangramHaCard extends LitElement {
       const element = await createCard(this.config.card);
       if (wanted !== this.made) return;
       if (!element) {
+        this.unmade = true;
         this.failed = "Home Assistant's cards cannot be made in this version of Home Assistant";
         return;
       }
@@ -54,6 +59,7 @@ export class TangramHaCard extends LitElement {
         { once: true },
       );
       element.hass = this.hass;
+      this.unmade = false;
       this.failed = undefined;
       this.element = element;
     } catch (error) {
@@ -62,6 +68,7 @@ export class TangramHaCard extends LitElement {
   }
 
   override render() {
+    if (this.failed && this.unmade && this.fallback !== undefined) return this.fallback;
     return this.failed ? html`<p role="alert">${this.failed}</p>` : (this.element ?? nothing);
   }
 }

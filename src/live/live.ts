@@ -3,9 +3,10 @@
 // Assistant. What the cards need from Home Assistant comes from `snapshot.json`
 // (dev/live-snapshot.mjs): its theme, the states of the entities the examples use, icons and the
 // text of states. Every entity is made up, as in the Studio, so pressing a part plays on the page.
-// A variant that needs Home Assistant itself (its card features, one of its cards, templates) is
-// shown as Home Assistant drew it once (`frozen`, written by dev/live-snapshot.mjs), without
-// presses; failing that, as the picture the element holds.
+// Home Assistant's tile card and its brightness and area controls features are simple clones here
+// (clones.ts). A variant that needs Home Assistant itself (its other cards and card features,
+// templates) is shown as Home Assistant drew it once (`frozen`, written by dev/live-snapshot.mjs),
+// without presses; failing that, as the picture the element holds.
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import type { Hass, HassEntity } from "../ha/types";
 import { DARK } from "../studio/dark-palette";
@@ -22,9 +23,11 @@ import {
   type Shown,
   type Snapshot,
 } from "./model";
+import { defineClones } from "./clones";
 import snapshot from "./snapshot.json";
 
 const ha = snapshot as unknown as Snapshot;
+defineClones(ha);
 
 // --- Home Assistant's own elements, as far as the cards use them ---------------------------------
 
@@ -105,9 +108,21 @@ const states: Record<string, HassEntity> = Object.fromEntries(
   ]),
 );
 
+/** The areas the examples' entities are in, as Home Assistant's registries give them. */
+const areas = Object.fromEntries(
+  Object.entries(ha.areas ?? {}).map(([id, area]) => [id, { name: area.name, icon: area.icon }]),
+);
+const registry = Object.fromEntries(
+  Object.entries(ha.areas ?? {}).flatMap(([area_id, area]) =>
+    area.entities.map((entity_id) => [entity_id, { entity_id, area_id }]),
+  ),
+);
+
 function hassWith(tangrams: Tangrams): Hass {
   return {
     states,
+    areas,
+    entities: registry,
     locale: { language: "en", time_format: "language", time_zone: "local" },
     config: ha.config as Hass["config"],
     user: { id: "visitor", is_admin: false },
@@ -317,7 +332,10 @@ export class TangramLive extends LitElement {
     const action = event.detail;
     const shown = this.shown ? mockedStates(states, this.shown.mocks)[action.entity] : undefined;
     // The card's own entity by the card's name, as the page shows it.
-    const card = this.config as { entity?: unknown; name?: unknown } | undefined;
+    // Home Assistant's own card inside an ha_card, such as the cloned tile, by its own name.
+    const outer = this.config as { card?: unknown } | undefined;
+    const card = (outer?.card && typeof outer.card === "object" ? outer.card : outer) as
+      { entity?: unknown; name?: unknown } | undefined;
     const name = String(
       card?.entity === action.entity && typeof card.name === "string"
         ? card.name

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PictureConfig } from "../schema/components";
-import { aspectOf, pictureActions, pictureCard, pictureFilter } from "./picture";
+import { aspectOf, entityPicture, pictureActions, pictureCard, pictureFilter } from "./picture";
 import type { Hass } from "../ha/types";
 
 const picture = (extra: Partial<PictureConfig>): PictureConfig => ({ type: "picture", ...extra });
@@ -86,5 +86,24 @@ describe("info_entity", () => {
       tap_action: { action: "toggle" },
     });
     expect(actions.tap_action).toEqual({ action: "toggle" });
+  });
+});
+
+describe("the entity's own picture, where Home Assistant's card cannot be made", () => {
+  const hass = {
+    states: {
+      "media_player.tv": { attributes: { entity_picture: "/art.jpg" } },
+      "light.lamp": { attributes: {} },
+    },
+  } as unknown as Hass;
+
+  it("is the entity_picture attribute", () => {
+    expect(entityPicture(hass, "media_player.tv")).toBe("/art.jpg");
+  });
+
+  it("is nothing when the entity has none, or is missing", () => {
+    expect(entityPicture(hass, "light.lamp")).toBeUndefined();
+    expect(entityPicture(hass, "camera.gone")).toBeUndefined();
+    expect(entityPicture(hass, undefined)).toBeUndefined();
   });
 });

@@ -14,6 +14,7 @@ import { controlsOf } from "../schema/controls";
 import { firstMenu, MENUS } from "../schema/menus";
 import { mocksOf, type Mocks } from "../studio/mock";
 import type { Tangrams } from "../tangram/resolve";
+import { clonedCard, clonedFeatures } from "./clones-model";
 
 /** What dev/live-snapshot.mjs reads from Home Assistant. */
 export interface Snapshot {
@@ -35,6 +36,12 @@ export interface Snapshot {
   numbers: Record<string, string>;
   /** `domain|attribute|value`: how a word is shown. */
   words: Record<string, string>;
+  /** The areas the examples' entities are in, for the clone of Home Assistant's area controls. */
+  areas?: Record<string, { name: string; icon: string | null; entities: string[] }>;
+  /** `control|state` (`light|on`, `cover-window|closed`): the id of its icon's path. */
+  controls?: Record<string, string>;
+  /** `control|on` and `control|off`: Home Assistant's words for what a press does. */
+  controlLabels?: Record<string, string>;
 }
 
 const domainOf = (id: string) => id.split(".")[0]!;
@@ -100,17 +107,18 @@ export function formatters(ha: Snapshot) {
 }
 
 /**
- * Whether drawing it needs Home Assistant itself: its card features, its cards (a picture of an
- * entity is its picture-entity card), its graph, or templates.
+ * Whether drawing it needs Home Assistant itself: its cards and card features other than the ones
+ * the site clones (clones-model.ts), a camera's live stream, its graph, or templates. A picture of
+ * another entity is drawn from the entity's own picture, as Home Assistant's card shows it.
  */
 export function needsHomeAssistant(config: unknown): boolean {
   if (typeof config === "string") return /\{\{|\{%/.test(config);
   if (Array.isArray(config)) return config.some(needsHomeAssistant);
   if (!isNode(config)) return false;
-  if (config.type === "ha_card") return true;
-  if (config.type === "picture" && config.entity !== undefined) return true;
+  if (config.type === "ha_card" && !clonedCard(config.card)) return true;
+  if (config.type === "picture" && config.camera_view === "live") return true;
   if (config.type === "graph") return true;
-  if (Array.isArray(config.features) && config.features.length) return true;
+  if (Array.isArray(config.features) && !clonedFeatures(config.features)) return true;
   return Object.values(config).some(needsHomeAssistant);
 }
 
@@ -299,7 +307,19 @@ function gesturesOf(part: Node, states: Record<string, HassEntity | undefined>, 
 }
 
 const PRESSABLE = new Set(["button", "sub_button", "row", "badge", "icon"]);
+/** What the card features the site clones do (clones.ts). */
+function featuresSaid(features: unknown, gone: boolean, said: Said): void {
+  if (!Array.isArray(features)) return;
+  for (const feature of features) {
+    const type = isNode(feature) ? feature.type : undefined;
+    if (type === "light-brightness" && !gone) say(said, "press", "brightness");
+    if (type === "area-controls") say(said, "tap", "all the area's lights, fans or covers at once");
+  }
+}
+
 const PARTS: Record<string, string> = {
+  feature: "its controls",
+  tile: "the tiles",
   sub_button: "its small buttons",
   row: "the rows",
   badge: "the badges",
@@ -339,6 +359,26 @@ export function howTo(config: unknown, states: Record<string, HassEntity | undef
       for (const branch of raw.when as When[])
         if (holding(branch.if)) node = overlay(node, branch.set as Node);
     if (node.hidden === true) return;
+    // Home Assistant's tile, as the site's clone of it takes presses (clones.ts).
+    if (node.type === "ha_card" && isNode(node.card) && clonedCard(node.card)) {
+      const tile = node.card;
+      const said = root ? own : inside;
+      const state = states[String(tile.entity)];
+      const gone = !state || state.state === "unavailable";
+      say(said, "tap", "details");
+      if (!gone) say(said, "icon", "switch on or off");
+      featuresSaid(tile.features, gone, said);
+      if (!root) kinds.add("tile");
+      return;
+    }
+    if (Array.isArray(node.features)) {
+      const state = entity ? states[entity] : undefined;
+      const count = () => [...inside.values()].reduce((n, set) => n + set.size, 0);
+      const before = count();
+      const gone = entity !== undefined && (!state || state.state === "unavailable");
+      featuresSaid(node.features, gone, inside);
+      if (count() > before) kinds.add("feature");
+    }
     // A slider or stepper on its own is pressed as the one inside a button is.
     if ((node.type === "slider" || node.type === "stepper") && node.disabled !== true) {
       const part = { entity, [node.type]: node, tap_action: { action: "none" } };

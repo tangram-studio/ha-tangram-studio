@@ -325,7 +325,7 @@ async function examples() {
   const registry = {};
   for (const file of await tangramFiles()) {
     const text = await readFile(file, "utf8");
-    const tangram = parse(text);
+    const tangram = parse(text, { merge: true });
     const id = tangram?.tangram;
     if (typeof id !== "string") continue;
     // Without a description, the comment the file opens with says what it is.
