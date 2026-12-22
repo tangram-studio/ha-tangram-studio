@@ -38,4 +38,19 @@ describe("the standard tangrams", () => {
     const resolved = resolveInstance({ tangram: id, params, slots }, tangrams);
     expect(resolved.ok ? [] : resolved.errors).toEqual([]);
   });
+
+  // An animation says that something is happening: set for every state, a fan that is off spins.
+  it.each(files)("%s moves nothing without a condition", (file) => {
+    const moving = (node: unknown, path: string): string[] =>
+      node && typeof node === "object"
+        ? Object.entries(node).flatMap(([key, value]) =>
+            key === "when"
+              ? []
+              : /(^|_)animation$/.test(key)
+                ? [`${path}.${key}`]
+                : moving(value, `${path}.${key}`),
+          )
+        : [];
+    expect(moving(read(file).render, "render")).toEqual([]);
+  });
 });

@@ -10,11 +10,13 @@ render:
   entity: { $param: entity }
   name: { $param: name }
   tint: true
-  icon_animation: spin
   slider: { show_value: always }
   commands: {}
   tap_action: { action: toggle }
   icon_tap_action: { action: more-info }
+  when:
+    - if: { condition: state, entity: { $param: entity }, state: "on" }
+      set: { icon_animation: spin }
   sub_buttons:
     - type: sub_button
       entity: { $param: entity }

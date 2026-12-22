@@ -310,8 +310,10 @@ An icon on its own. Level: part.
 ```yaml
 type: icon
 entity: fan.bedroom
-animation: spin
 tap_action: { action: toggle }
+when:
+  - if: { condition: state, state: "on" }
+    set: { animation: spin }
 ```
 
 | Option | What it does |
