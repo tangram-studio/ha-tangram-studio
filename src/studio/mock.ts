@@ -119,6 +119,8 @@ export function timeOf(value: string, now = new Date().toISOString()): string | 
     const ms = Number(ago[1]) * UNIT_MS[ago[2] as keyof typeof UNIT_MS];
     return new Date(Date.parse(now) - ms).toISOString();
   }
+  // A number alone is no time: the browser would read 10 as a month.
+  if (/^\d+$/.test(value.trim())) return undefined;
   const at = Date.parse(value);
   return Number.isNaN(at) ? undefined : new Date(at).toISOString();
 }

@@ -25,6 +25,7 @@ import { COLUMNS, asHex, valueAt, withValue, type Column } from "./theme-draft";
 import { baseVariables, lookVariables, pageVariables, themesOf } from "./themes";
 import { after, type MockAction, type Mocks } from "./mock";
 import { ask } from "./dialog";
+import { typed } from "./typed";
 import { docsLink, note, toggle, ui } from "./ui";
 
 /** A variable's name in words, as the Look tab's Style has it. */
@@ -521,7 +522,7 @@ class ThemesPage extends LitElement {
         appearance="outlined"
         .accessibleLabel=${`--tangram-${name}, ${label}`}
         ?readonly=${!editable}
-        .value=${live(value)}
+        .value=${typed(value)}
         @change=${(event: Event) => set((event.target as HTMLInputElement).value)}
       ></ha-input>
       ${

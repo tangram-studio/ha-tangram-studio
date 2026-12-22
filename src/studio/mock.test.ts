@@ -330,6 +330,7 @@ describe("last_changed in a made-up state", () => {
     expect(timeOf("2h", now)).toBe("2026-11-28T10:00:00.000Z");
     expect(timeOf("2026-11-01T08:00:00Z", now)).toBe("2026-11-01T08:00:00.000Z");
     expect(timeOf("soon", now)).toBeUndefined();
+    expect(timeOf("10", now)).toBeUndefined();
     const states = mockedStates({}, { "sensor.a": { state: "1", last_changed: "3d" } }, now);
     expect(states["sensor.a"]!.last_changed).toBe("2026-11-25T12:00:00.000Z");
     expect(mockedStates({}, { "sensor.b": { state: "1" } }, now)["sensor.b"]!.last_changed).toBe(

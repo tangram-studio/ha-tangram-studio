@@ -89,6 +89,7 @@ import {
   themeVariables,
   THEME_VARIABLES,
 } from "../tangram/themes";
+import { typed } from "./typed";
 import { breaks, firstUse, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
 import { diffLines, parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
@@ -1022,7 +1023,7 @@ class EditorPage extends EditorInspector {
         </p>
         <ha-input
           label="Id"
-          .value=${live(naming?.id ?? "")}
+          .value=${typed(naming?.id ?? "")}
           @input=${(event: Event) => {
             if (naming) naming.id = d.slug((event.target as HTMLInputElement).value);
           }}

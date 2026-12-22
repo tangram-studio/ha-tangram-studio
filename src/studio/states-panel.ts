@@ -13,6 +13,7 @@ import {
   type Mocks,
   type Preset,
 } from "./mock";
+import { typed } from "./typed";
 import { choose, iconButton, ui } from "./ui";
 
 type Choice = Preset | "real" | "custom";
@@ -24,12 +25,15 @@ export class StatesPanel extends LitElement {
     entities: { attribute: false },
     mocks: { attribute: false },
     adding: { state: true },
+    refused: { state: true },
   };
   declare hass: Hass;
   /** Named by the preview, in order. */
   declare entities: string[];
   declare mocks: Mocks;
   declare adding: string;
+  /** What was typed as the time of a change and is none, by entity: kept in its field. */
+  declare refused: Record<string, string>;
 
   static override styles = [
     ui,
@@ -77,6 +81,7 @@ export class StatesPanel extends LitElement {
     this.entities = [];
     this.mocks = {};
     this.adding = "";
+    this.refused = {};
   }
 
   /**
@@ -88,7 +93,10 @@ export class StatesPanel extends LitElement {
   private sent: Mocks | undefined;
 
   override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has("mocks") && this.mocks !== this.sent) this.origin.clear();
+    if (changed.has("mocks") && this.mocks !== this.sent) {
+      this.origin.clear();
+      this.refused = {};
+    }
   }
 
   private set(mocks: Mocks): void {
@@ -107,6 +115,7 @@ export class StatesPanel extends LitElement {
     this.put(id, mock);
   }
   private choose(id: string, choice: Choice): void {
+    this.refuse(id, undefined);
     const real = this.hass.states[id];
     const base = plain(this.mocks[id]);
     if (choice === "real") this.put(id, undefined);
@@ -167,18 +176,29 @@ export class StatesPanel extends LitElement {
       )}
       ${
         mock
-          ? iconButton("mdi:close", `Show ${id} as it really is`, () => this.put(id, undefined))
+          ? iconButton("mdi:close", `Show ${id} as it really is`, () => {
+              this.refuse(id, undefined);
+              this.put(id, undefined);
+            })
           : html`<span></span>`
       }
       ${choice === "custom" && mock ? this.made(id, mock) : nothing}
     </div>`;
   }
 
+  private refuse(id: string, text: string | undefined): void {
+    const refused = { ...this.refused };
+    if (text === undefined) delete refused[id];
+    else refused[id] = text;
+    this.refused = refused;
+  }
+
   private made(id: string, mock: Mock) {
+    const refused = this.refused[id];
     return html`<div class="made">
       <ha-input
         label="State"
-        .value=${live(mock.state ?? "")}
+        .value=${typed(mock.state ?? "")}
         @change=${(event: Event) => {
           const state = (event.target as HTMLInputElement).value;
           const rest = { ...mock };
@@ -188,13 +208,21 @@ export class StatesPanel extends LitElement {
       ></ha-input>
       <ha-input
         label="Changed"
-        hint="How long ago, such as 15m, 2h or 3d, or a time. Empty: now"
-        .value=${live(mock.last_changed ?? "")}
+        hint=${
+          refused === undefined
+            ? "How long ago, such as 15m, 2h or 3d, or a time. Empty: now"
+            : "Not a time. Write how long ago, such as 15m, 2h or 3d, or 2026-12-31 18:30"
+        }
+        .invalid=${refused !== undefined}
+        .value=${typed(refused ?? mock.last_changed ?? "")}
         @change=${(event: Event) => {
           const value = (event.target as HTMLInputElement).value.trim();
+          const wrong = value !== "" && timeOf(value) === undefined;
+          this.refuse(id, wrong ? value : undefined);
+          if (wrong) return;
           const rest = { ...mock };
           delete rest.last_changed;
-          this.edit(id, value && timeOf(value) ? { ...rest, last_changed: value } : rest);
+          this.edit(id, value ? { ...rest, last_changed: value } : rest);
         }}
       ></ha-input>
       <ha-yaml-editor
