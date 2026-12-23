@@ -38,10 +38,10 @@ def test_every_other_command_is_for_admins(command: str) -> None:
 
 def test_uses_match_the_studio() -> None:
     """A rename here and the Studio's usage list look for the same types."""
-    source = (Path(__file__).parents[1] / "src" / "studio" / "usage.ts").read_text()
+    source = (Path(__file__).parents[1] / "src" / "studio" / "named.ts").read_text()
     listed = re.search(r"const INSTANCES = \[([^\]]*)\]", source)
     assert listed is not None
     instances = set(re.findall(r'"([^"]+)"', listed.group(1)))
-    # A nested instance is `type: tangram` on both sides (`mentions` in usage.ts).
+    # A nested instance is `type: tangram` on both sides (`mentions` in named.ts).
     assert {"tangram", *instances} == USES
     assert 'type === "tangram"' in source

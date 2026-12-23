@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.yaml import Secrets, load_yaml_dict
 
-# The same types as in src/studio/usage.ts (tests/test_guards.py checks it).
+# The same types as in src/studio/named.ts (tests/test_guards.py checks it).
 USES = {"tangram", "custom:tangram-card", "custom:tangram-badge", "custom:tangram"}
 
 
@@ -40,6 +40,35 @@ def mentions(value: Any) -> set[str]:
         found.add(value["tangram"])
     if _extends(value):
         found.add(value["extends"])
+    return found
+
+
+def _texts(value: Any, key: str = "") -> set[str]:
+    """Return every text inside, but not what type of thing something is."""
+    if isinstance(value, str):
+        return set() if key in ("type", "domain") else {value}
+    if isinstance(value, list):
+        return set().union(*(_texts(item, key) for item in value))
+    if isinstance(value, dict):
+        return set().union(*(_texts(item, name) for name, item in value.items()))
+    return set()
+
+
+def given(value: Any) -> set[str]:
+    """Return every text that could name a tangram through a parameter.
+
+    A card may take the name of a part as a parameter, so what parameters offer, and what is given
+    to them, may be a tangram's name. Which ones are is not worked out here: a text too many only
+    keeps an old name working for longer, and one too few would break a card.
+    """
+    if isinstance(value, list):
+        return set().union(*map(given, value))
+    if not isinstance(value, dict):
+        return set()
+    found = set().union(*map(given, value.values()))
+    for key in ("params", "tangram"):
+        if isinstance(value.get(key), dict):
+            found |= _texts(value[key])
     return found
 
 

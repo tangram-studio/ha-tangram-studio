@@ -1,0 +1,36 @@
+# One button for any number of switches: it turns them all on, or all off once all are on. It asks
+# first, and is coloured while all are on.
+tangram: all_switches
+level: part
+params:
+  name: { type: string, required: true, description: "What is written on it" }
+  switches: { type: list, min: 1, of: { type: entity }, required: true, description: "The switches" }
+  icon: { type: icon, default: mdi:power, description: "The button's icon" }
+render:
+  type: sub_button
+  icon: { $param: icon }
+  title: { text: { $param: name } }
+  fill_width: true
+  tap_action:
+    action: perform-action
+    perform_action: homeassistant.turn_on
+    target: { entity_id: [{ $each: switches, as: one, render: { $item: one } }] }
+    confirmation: true
+  when:
+    - if: [{ $each: switches, as: one, render: { condition: state, entity: { $item: one }, state: "on" } }]
+      set:
+        tint: true
+        color: amber
+        tap_action:
+          action: perform-action
+          perform_action: homeassistant.turn_off
+          target: { entity_id: [{ $each: switches, as: one, render: { $item: one } }] }
+          confirmation: true
+
+variants:
+  Some on:
+    params: { name: Outlets, switches: [switch.demo_kettle, switch.demo_heater] }
+    states: { switch.demo_kettle: { state: "on" }, switch.demo_heater: { state: "off" } }
+  All on:
+    params: { name: Outlets, switches: [switch.demo_kettle, switch.demo_heater] }
+    states: { switch.demo_kettle: { state: "on" }, switch.demo_heater: { state: "on" } }

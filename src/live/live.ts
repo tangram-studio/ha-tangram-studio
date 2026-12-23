@@ -17,6 +17,7 @@ import "../studio/preview";
 import { complete } from "../tangram/extend";
 import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
 import {
+  levelOf,
   comeAndGo,
   formatters,
   howTo,
@@ -181,10 +182,10 @@ const EXAMPLE = "docs_example";
 /** The tangrams with a component example among them, its made-up states as its one variant. */
 function withExample(all: Tangrams, component: string | null, made: string | null): Tangrams {
   if (!component) return all;
-  const render = JSON.parse(component) as { type?: unknown };
+  const render = JSON.parse(component) as Record<string, unknown>;
   const definition = {
     tangram: EXAMPLE,
-    level: render.type === "section" ? "section" : "card",
+    level: levelOf(render, all),
     render,
     variants: { Example: { states: made ? (JSON.parse(made) as unknown) : {} } },
   };

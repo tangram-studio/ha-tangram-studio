@@ -122,6 +122,13 @@ export function needsHomeAssistant(config: unknown): boolean {
   return Object.values(config).some(needsHomeAssistant);
 }
 
+/** Where a docs example is placed: a section, or an instance of a tangram that is one, else a card. */
+export function levelOf(render: Record<string, unknown>, tangrams: Tangrams): "section" | "card" {
+  const used = render.type === "tangram" ? tangrams[String(render.tangram)] : undefined;
+  const level = isNode(used?.definition) && used.definition.level;
+  return render.type === "section" || level === "section" ? "section" : "card";
+}
+
 export interface Shown {
   instance: Node;
   mocks: Mocks;

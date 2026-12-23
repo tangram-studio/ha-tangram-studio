@@ -10,6 +10,7 @@ import {
 } from "../tangram/resolve";
 import { isOriginal } from "../tangram/extend";
 import { hasReference, sampleInstance } from "./draft";
+import { isInstance, mentions, namesOfTangram } from "./named";
 
 // Where tangrams are used, and whether a change would break any of those places.
 
@@ -37,8 +38,6 @@ export interface Usage {
 export interface Root extends Usage {
   config: Node;
 }
-
-const INSTANCES = ["custom:tangram-card", "custom:tangram-badge", "custom:tangram"];
 
 /** Any card, badge or section strategy of ours on a dashboard: each is a root. */
 const isOurs = (type: unknown): boolean =>
@@ -85,23 +84,6 @@ const withoutOurs = (value: unknown): unknown =>
         : ownOf(value)
       : value;
 
-/** The ids of the tangrams mentioned anywhere inside. */
-export function mentions(value: unknown): Set<string> {
-  const found = new Set<string>();
-  const visit = (v: unknown): void => {
-    if (Array.isArray(v)) v.forEach(visit);
-    else if (isNode(v)) {
-      const type = String(v.type);
-      if (typeof v.tangram === "string" && (type === "tangram" || INSTANCES.includes(type))) {
-        found.add(v.tangram);
-      }
-      Object.values(v).forEach(visit);
-    }
-  };
-  visit(value);
-  return found;
-}
-
 const renderOf = (tangrams: Tangrams, id: string): unknown => {
   const { definition } = tangrams[id]!;
   return isNode(definition) ? definition.render : undefined;
@@ -110,8 +92,7 @@ const renderOf = (tangrams: Tangrams, id: string): unknown => {
 const usesName = (tangrams: Tangrams, other: string, name: string): boolean => {
   const { definition } = tangrams[other]!;
   return (
-    mentions(renderOf(tangrams, other)).has(name) ||
-    (isNode(definition) && definition.extends === name)
+    namesOfTangram(other, tangrams).has(name) || (isNode(definition) && definition.extends === name)
   );
 };
 
@@ -150,7 +131,7 @@ export function usagesOf(id: string, roots: readonly Root[], tangrams: Tangrams)
     const as = name === id ? {} : { as: name };
     return [
       ...roots
-        .filter(({ config }) => mentions(ownOf(config)).has(name))
+        .filter(({ config }) => mentions(ownOf(config), tangrams).has(name))
         .map(({ where, url, fixed }) => ({ where, url, ...(fixed && { fixed }), ...as })),
       ...Object.keys(tangrams)
         .filter((other) => other !== id && usesName(tangrams, other, name))
@@ -172,7 +153,7 @@ function holdersOf(id: string, tangrams: Tangrams): Set<string> {
       if (names.has(name)) continue;
       names.add(name);
       for (const other of Object.keys(tangrams)) {
-        if (mentions(renderOf(tangrams, other)).has(name)) add(other);
+        if (namesOfTangram(other, tangrams).has(name)) add(other);
       }
     }
   };
@@ -192,7 +173,9 @@ export function viewThemeOf(
   const names = holdersOf(id, tangrams);
   const themes = new Set(
     roots
-      .filter(({ config }) => [...mentions(ownOf(config))].some((name) => names.has(name)))
+      .filter(({ config }) =>
+        [...mentions(ownOf(config), tangrams)].some((name) => names.has(name)),
+      )
       .map(({ theme }) => theme),
   );
   const [only] = themes;
@@ -203,6 +186,8 @@ export function viewThemeOf(
 export interface Instance extends Usage {
   params: Node;
   slots: Node;
+  /** Not named there itself, but offered by a parameter or given to one. */
+  through?: true;
 }
 
 /** Every instance of a tangram, by any of its names, with the values each gives. */
@@ -211,13 +196,8 @@ export function instancesOf(id: string, roots: readonly Root[], tangrams: Tangra
   const within = (value: unknown, place: Usage, out: Instance[]): Instance[] => {
     if (Array.isArray(value)) value.forEach((v) => within(v, place, out));
     else if (isNode(value)) {
-      const type = String(value.type);
       const tangram = value.tangram;
-      if (
-        typeof tangram === "string" &&
-        names.has(tangram) &&
-        (type === "tangram" || INSTANCES.includes(type))
-      ) {
+      if (typeof tangram === "string" && names.has(tangram) && isInstance(value)) {
         out.push({
           ...place,
           ...(tangram === id ? {} : { as: tangram }),
@@ -229,22 +209,34 @@ export function instancesOf(id: string, roots: readonly Root[], tangrams: Tangra
     }
     return out;
   };
+  /** The uses in one place; one it only gives or offers to a parameter is one for each name. */
+  const at = (value: unknown, named: ReadonlySet<string>, place: Usage): Instance[] => {
+    const direct = within(value, place, []);
+    const seen = new Set(direct.map(({ as }) => as ?? id));
+    const through = [...names]
+      .filter((name) => named.has(name) && !seen.has(name))
+      .map((name) => ({
+        ...place,
+        ...(name === id ? {} : { as: name }),
+        params: {},
+        slots: {},
+        through: true as const,
+      }));
+    return [...direct, ...through];
+  };
   return [
-    ...roots.flatMap(({ where, url, fixed, config }) =>
-      within(ownOf(config), { where, url, ...(fixed && { fixed }) }, []),
-    ),
+    ...roots.flatMap(({ where, url, fixed, config }) => {
+      const own = ownOf(config);
+      return at(own, mentions(own, tangrams), { where, url, ...(fixed && { fixed }) });
+    }),
     ...Object.keys(tangrams)
       .filter((other) => other !== id)
       .flatMap((other) =>
-        within(
-          renderOf(tangrams, other),
-          {
-            where: `Tangram ${other}`,
-            url: `/tangram-studio/${other}`,
-            ...(tangrams[other]!.writable === false && { fixed: true }),
-          },
-          [],
-        ),
+        at(renderOf(tangrams, other), namesOfTangram(other, tangrams), {
+          where: `Tangram ${other}`,
+          url: `/tangram-studio/${other}`,
+          ...(tangrams[other]!.writable === false && { fixed: true }),
+        }),
       ),
   ];
 }
@@ -287,7 +279,7 @@ export function breaks(
     // One that extends the edited tangram has changed with it, and is tried too.
     if (edited === undefined ? before[id] === after[id] : id !== edited) {
       const parsed = definitionSchema.safeParse(before[id]!.definition);
-      if (!parsed.success || mentions(parsed.data.render).size === 0) continue;
+      if (!parsed.success || namesOfTangram(id, before).size === 0) continue;
       const instance = sampleInstance(parsed.data, id, {}, entities);
       check({ where: `Tangram ${id}`, url: `/tangram-studio/${id}` }, (tangrams) =>
         resolveInstance(instance, tangrams),
@@ -313,18 +305,19 @@ export function firstUse(
 ): { params: Node; slots: Node } | undefined {
   if (!roots) return undefined;
   const instances = instancesOf(id, roots, tangrams);
-  const direct = instances.find(({ url }) => !url.startsWith("/tangram-studio/"));
+  const named = instances.filter(({ through }) => !through);
+  const direct = named.find(({ url }) => !url.startsWith("/tangram-studio/"));
   if (!direct && instances.length) {
     const holders = holdersOf(id, tangrams);
     for (const { config } of roots) {
-      if (![...mentions(ownOf(config))].some((name) => holders.has(name))) continue;
+      if (![...mentions(ownOf(config), tangrams)].some((name) => holders.has(name))) continue;
       const given = givenIn(id, plainRoot(config), tangrams);
       if (given) return given;
     }
   }
   const place =
     direct ??
-    instances.find(({ params, slots }) => !hasReference(params) && !hasReference(slots)) ??
-    instances[0];
+    named.find(({ params, slots }) => !hasReference(params) && !hasReference(slots)) ??
+    named[0];
   return place && { params: plainOnly(place.params), slots: plainOnly(place.slots) };
 }

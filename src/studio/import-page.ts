@@ -10,7 +10,8 @@ import { messageOf, navigate, saveTangram } from "./backend";
 import { loadUsers, type User } from "../editor/conditions-editor";
 import { lacking, sampleInstance, slug, unique } from "./draft";
 import { parseBundle, prepare, saveOrder, statusOf, unfilled, type Parsed } from "./share";
-import { namesIn, mentions } from "./usage";
+import { namesWithVariants } from "./named";
+import { namesIn } from "./usage";
 import { diffLines } from "./yaml-text";
 import { note, toggle, ui } from "./ui";
 
@@ -201,8 +202,9 @@ class ImportPage extends LitElement {
     const { tangrams } = this.snapshot;
     const renames = this.renames(parsed);
     const ids = new Set(parsed.tangrams.map(({ id }) => renames[id] ?? id));
+    const bundle = parsed.tangrams.map(({ definition }) => definition);
     const finals = parsed.tangrams.map(({ definition }) =>
-      prepare(definition, this.values, renames),
+      prepare(definition, this.values, renames, bundle),
     );
     const own = Object.fromEntries(
       finals.map((final) => {
@@ -226,7 +228,7 @@ class ImportPage extends LitElement {
           ...checked.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
         );
       }
-      const missing = [...mentions([final.render, final.variants])].filter(
+      const missing = [...namesWithVariants(String(final.tangram), together)].filter(
         (used) => !ids.has(used) && idOf(used, tangrams) === undefined,
       );
       if (missing.length) problems.push(`It uses ${missing.join(", ")}, which is not here.`);

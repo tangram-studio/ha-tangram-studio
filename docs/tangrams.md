@@ -221,10 +221,13 @@ render:
 
 `{ $item: device.switch }` reads a field, `{ $item: device }` the whole item, `{ $index: device }`
 its place from 1. `{ $item: zone.words, default: { $param: words } }` falls back to the default, here a
-parameter of the whole list, for items that leave the field out. An item's own list can be repeated inside (`$each: { $item: device.parts }`).
+parameter of the whole list, for items that leave the field out. An item's own list can be repeated inside: `$each: { $item: device.parts }` within a part of the
+`render`, not as the `render` itself. A `render` can be a list of parts, and an item that is itself a
+list is put in the list around it, one after another.
 Errors name the item: `parameter "devices 2" needs "switch"`. In the dashboard editor and the
 Studio's "Try it with", a list is edited as rows that are added, moved and removed;
-`socket_gangs` and `device_group` are examples.
+`socket_gangs` and `device_group` are examples. Which tangram each item is drawn with can be chosen
+too: see [Swapping parts](swapping.md).
 
 `{ $if: name, render: part }` draws the part only while the parameter is given (a list: has
 items; a boolean: is on), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the

@@ -5,7 +5,7 @@ import { wholeOf, without } from "../tangram/extend";
 import { idOf, type Tangrams } from "../tangram/resolve";
 import { bind, getAt, setAt, setParam, unique, type Path } from "./draft";
 import { mocksOf } from "./mock";
-import { mentions } from "./usage";
+import { asTangrams, namesOfTangram, namesWithVariants, withNames } from "./named";
 import { same } from "./yaml-text";
 
 // Export and import of tangrams, to share them with other people (S14). What is shared is the
@@ -68,7 +68,7 @@ export function bundleOf(id: string, tangrams: Tangrams): Node[] {
     if (!isNode(definition)) return;
     order.push(found);
     // Variants may put tangrams in slots, and they go along.
-    for (const used of mentions([definition.render, definition.variants])) visit(used);
+    for (const used of namesWithVariants(found, tangrams)) visit(used);
   };
   visit(id);
   return order.map((one) => alone(tangrams[one]!.definition as Node));
@@ -123,8 +123,9 @@ export function findIds(definition: Node): Found[] {
 /** Whether a fixed id can become a parameter: in the render of a tangram nothing else here uses. */
 export function canBeParam(found: Found, bundle: readonly Node[]): boolean {
   if (found.kind !== "fixed" || found.path[0] !== "render") return false;
-  return !bundle.some(
-    (other) => other.tangram !== found.tangram && mentions(other.render).has(found.tangram),
+  const tangrams = asTangrams(bundle);
+  return !Object.keys(tangrams).some(
+    (other) => other !== found.tangram && namesOfTangram(other, tangrams).has(found.tangram),
   );
 }
 
@@ -456,16 +457,20 @@ export function parseBundle(text: string): Parsed | { error: string } {
   return { tangrams, fills };
 }
 
-/** The definition with the placeholders filled in and other tangrams of the bundle renamed. */
+/**
+ * The definition with the placeholders filled in and other tangrams of the bundle renamed, also
+ * where a parameter offers them.
+ */
 export function prepare(
   definition: Node,
   values: Record<string, string>,
   renames: Record<string, string>,
+  bundle: readonly Node[] = [definition],
 ): Node {
   const filled = mapStrings(definition, (text) =>
     text.replace(FILL, (token, name: string) => values[name] || token),
   ) as Node;
-  const renamed = rename(filled, renames) as Node;
+  const renamed = withNames(filled, asTangrams(bundle), renames);
   const id = String(definition.tangram);
   const from = definition.extends;
   return {
@@ -473,23 +478,6 @@ export function prepare(
     tangram: renames[id] ?? id,
     ...(typeof from === "string" && { extends: renames[from] ?? from }),
   };
-}
-
-function rename(value: unknown, renames: Record<string, string>): unknown {
-  if (Array.isArray(value)) return value.map((item) => rename(item, renames));
-  if (!isNode(value)) return value;
-  const out = Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, rename(item, renames)]),
-  );
-  const type = String(value.type);
-  if (
-    typeof value.tangram === "string" &&
-    (type === "tangram" || type.startsWith("custom:tangram"))
-  ) {
-    const to = renames[value.tangram];
-    if (to !== undefined) out.tangram = to;
-  }
-  return out;
 }
 
 /** Placeholders still in a definition. */
@@ -555,11 +543,12 @@ function sharedForms(id: string, tangrams: Tangrams, real: Hass["states"]): Node
 /** Order to save in: what is used before what uses it. */
 export const saveOrder = (definitions: readonly Node[]): Node[] => {
   const ids = new Set(definitions.map((one) => String(one.tangram)));
+  const tangrams = asTangrams(definitions);
   const done: Node[] = [];
   const visit = (one: Node, seen: Set<string>): void => {
     if (done.includes(one) || seen.has(String(one.tangram))) return;
     seen.add(String(one.tangram));
-    for (const used of [...mentions([one.render, one.variants]), String(one.extends)]) {
+    for (const used of [...namesWithVariants(String(one.tangram), tangrams), String(one.extends)]) {
       if (!ids.has(used)) continue;
       const other = definitions.find((d) => d.tangram === used);
       if (other) visit(other, seen);

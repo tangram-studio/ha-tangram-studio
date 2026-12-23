@@ -1,0 +1,24 @@
+# A switch as a sub-button for other cards: a tap turns it on and off, a hold opens its details.
+tangram: toggle
+level: part
+params:
+  switch: { type: entity, required: true, description: "The switch" }
+  icon: { type: icon, default: mdi:power, description: "The button's icon" }
+  tap_action: { type: action, default: { action: toggle }, description: "What a tap does" }
+  double_tap_action: { type: action, description: "What a double tap does" }
+render:
+  type: sub_button
+  entity: { $param: switch }
+  icon: { $param: icon }
+  tint: true
+  tap_action: { $param: tap_action }
+  double_tap_action: { $param: double_tap_action }
+  hold_action: { action: more-info }
+
+variants:
+  "On":
+    params: { switch: switch.demo_kettle }
+    states: { switch.demo_kettle: { state: "on", attributes: { friendly_name: Kettle } } }
+  "Off":
+    params: { switch: switch.demo_kettle }
+    states: { switch.demo_kettle: { state: "off", attributes: { friendly_name: Kettle } } }

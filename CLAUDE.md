@@ -38,8 +38,8 @@ inside Home Assistant to build and try them.
   internals.
 - `custom_components/tangram_studio/`: the integration. `registry.py` reads and writes the YAML,
   `websocket.py` holds its commands, `usage.py` finds tangrams on dashboards.
-- `docs/`: `components.md`, `common.md`, `tangrams.md`, `filters.md`, `tabs.md` and `theming.md`
-  become the site through `site/scripts/gather.mjs`.
+- `docs/`: `components.md`, `common.md`, `tangrams.md`, `swapping.md`, `filters.md`, `tabs.md` and
+  `theming.md` become the site through `site/scripts/gather.mjs`.
 - `dev/`: the development instance's config, its test tangrams (`dev/config/tangram/`) and their
   pictures (`dev/screens/`), and the checks run against it.
 

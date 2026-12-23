@@ -80,12 +80,12 @@ try {
     colorScheme: "light",
   });
   await context.addInitScript((t) => (localStorage.hassTokens = JSON.stringify(t)), tokens);
+  // A media player's progress follows the clock; a fixed clock keeps the pictures still. Set once,
+  // before the tabs: it is the context's, and two tabs setting it at once can find it half made.
+  await context.clock.setFixedTime(new Date("2026-12-01T12:00:00Z"));
   /** A tab of its own: which of some variables change what is painted, with `what` open. */
   const tab = async () => {
     const page = await context.newPage();
-    // A media player's progress follows the clock; a fixed clock keeps the pictures still.
-    await page.clock.setFixedTime(new Date("2026-12-01T12:00:00Z"));
-
     const fresh = async () => {
       await page.goto(`${BASE}/tangram-studio/_themes`);
       await page

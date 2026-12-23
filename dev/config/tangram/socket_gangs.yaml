@@ -1,5 +1,5 @@
-# A power strip with up to six outlets and a child lock. While locked, the outlets need a double
-# tap. The icon is amber while an outlet is on, blue while only the lock is on, grey otherwise; at
+# A power strip with up to six outlets and a child lock. Each outlet's button is a tangram chosen by
+# a parameter, one for while the strip is locked and one for while it is not. The icon is amber while an outlet is on, blue while only the lock is on, grey otherwise; at
 # half width, the buttons go below the name.
 tangram: socket_gangs
 level: card
@@ -12,6 +12,8 @@ params:
     max: 6
     of: { type: entity, domain: [switch, input_boolean] }
     description: "The outlets"
+  open: { type: enum, options: [toggle, toggle_ask, toggle_double], default: toggle, description: "An outlet's button while the strip is not locked" }
+  locked: { type: enum, options: [toggle, toggle_ask, toggle_double], default: toggle_double, description: "And while it is locked" }
 render:
   type: button
   entity: { $param: lock }
@@ -36,7 +38,15 @@ render:
   sub_buttons:
     - $each: gangs
       as: gang
-      render: { type: tangram, tangram: guarded_toggle, params: { switch: { $item: gang }, lock: { $param: lock } } }
+      render:
+        - type: tangram
+          tangram: { $param: open }
+          params: { switch: { $item: gang } }
+          visibility: [{ condition: state, entity: { $param: lock }, state: "off" }]
+        - type: tangram
+          tangram: { $param: locked }
+          params: { switch: { $item: gang } }
+          visibility: [{ condition: state, entity: { $param: lock }, state_not: "off" }]
     - type: sub_button
       entity: { $param: lock }
       icon: mdi:lock

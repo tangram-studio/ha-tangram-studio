@@ -29,7 +29,7 @@ from .const import (
     STORAGE_KEY,
     THEME_STORAGE_KEY,
 )
-from .usage import async_dashboards, mentions, text_with_name, with_name
+from .usage import async_dashboards, given, mentions, text_with_name, with_name
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -521,7 +521,10 @@ class TangramRegistry:
         return changed, failed
 
     async def _used(self) -> set[str] | None:
-        """Return every id that is used anywhere, or None if not everything could be read."""
+        """Return every id that is used anywhere, or None if not everything could be read.
+
+        Among them is any text that a parameter offers or is given, as it may name one.
+        """
         dashboards = await async_dashboards(self._hass)
         files = await self._hass.async_add_executor_job(load_folder, self._folder)
         if dashboards is None or files["errors"]:
@@ -531,7 +534,7 @@ class TangramRegistry:
             *(entry["definition"] for entry in files["tangrams"].values()),
             *(entry["definition"] for entry in (self._managed or {}).values()),
         ]
-        return set().union(*map(mentions, sources))
+        return set().union(*map(mentions, sources), *map(given, sources))
 
     async def _free(self, tangram_id: str) -> None:
         """Make an old name available for another tangram, if nothing uses it."""

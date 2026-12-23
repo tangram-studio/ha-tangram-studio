@@ -8,7 +8,7 @@ import { parse } from "yaml";
 import { exampleConfig } from "../dev/frozen.mjs";
 // @ts-expect-error Plain JavaScript, without types.
 import { VARIATIONS } from "../site/examples.mjs";
-import { needsHomeAssistant } from "./live/model";
+import { levelOf, needsHomeAssistant } from "./live/model";
 import { isNode } from "./schema/check";
 import { definitionSchema } from "./schema/tangram";
 import { complete, wholeOf } from "./tangram/extend";
@@ -26,7 +26,7 @@ const markdownIn = (dir: string) =>
 
 const FILES = [
   "README.md",
-  ...["components", "common", "tangrams", "filters", "tabs", "theming"].map(
+  ...["components", "common", "tangrams", "swapping", "filters", "tabs", "theming"].map(
     (name) => `docs/${name}.md`,
   ),
   // theming.md there is made from docs/theming.md.
@@ -73,6 +73,8 @@ function look(at: string, value: unknown): void {
     }
   } else if (/^custom:tangram-/.test(String(value.type)))
     found.push({ at: `${at}: ${String(value.type)}`, card: value });
+  else if (value.type === "custom:tangram")
+    found.push({ at: `${at}: ${String(value.tangram)}, a section`, card: { strategy: value } });
   else Object.values(value).forEach((each) => look(at, each));
 }
 for (const { at, value } of blocks) look(at, value);
@@ -109,5 +111,9 @@ describe("the site's live examples", () => {
     const resolved = resolve(value as Record<string, unknown>);
     expect(resolved).toMatchObject({ ok: true });
     expect(resolved.ok && needsHomeAssistant(resolved.config)).toBe(false);
+    // A section is drawn, and put on a dashboard, as one: on a card's place it has no height here.
+    const { strategy, ...card } = value as Record<string, unknown>;
+    const level = levelOf(exampleConfig(value), tangrams);
+    expect(strategy || card.type === "section" ? "section" : "card").toBe(level);
   });
 });

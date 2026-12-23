@@ -66,6 +66,7 @@ same pull request:
 - [`docs/common.md`](docs/common.md): what every component takes: actions, text lines, conditions,
   colours, templates.
 - [`docs/tangrams.md`](docs/tangrams.md): tangrams, parameters, slots and loops.
+- [`docs/swapping.md`](docs/swapping.md): tangrams whose parts are chosen by a parameter.
 - [`docs/filters.md`](docs/filters.md): rows, badges and cards for the entities that fit a filter.
 - [`docs/tabs.md`](docs/tabs.md): the tabs card.
 - [`docs/theming.md`](docs/theming.md): every `--tangram-*` variable, with its default.

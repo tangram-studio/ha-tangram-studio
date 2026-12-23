@@ -1,7 +1,7 @@
 // Builds the site's generated pages from the repository, so `docs/components.md`,
 // `docs/theming.md`, the dev tangrams and their screenshots stay the one source:
 // - components.md becomes Components: one page per `##` section, its links pointed at the pages,
-//   and tangrams.md, filters.md and tabs.md its Tangrams, Filters and Tabs pages;
+//   and tangrams.md, swapping.md, filters.md and tabs.md its Tangrams, Swapping parts, Filters and Tabs pages;
 // - theming.md becomes Theming;
 // - every tangram in `dev/config/tangram/` becomes an Examples page, with its variants' pictures
 //   from `dev/screens/` and its YAML. Each picture is held by a live example
@@ -72,13 +72,19 @@ const PAGES = {
     source: "common.md",
   },
   Tangrams: { page: "components/tangrams", title: "Tangrams", order: 2, source: "tangrams.md" },
-  Filters: { page: "components/filters", title: "Filters", order: 3, source: "filters.md" },
+  "Swapping parts": {
+    page: "components/swapping",
+    title: "Swapping parts",
+    order: 3,
+    source: "swapping.md",
+  },
+  Filters: { page: "components/filters", title: "Filters", order: 4, source: "filters.md" },
   Tabs: { page: "components/tabs", title: "Tabs", source: "tabs.md", after: "Group" },
   "Behaviour common to all": { page: "components/behaviour", title: "Behaviour", order: 90 },
 };
 
 async function components() {
-  // common.md, tangrams.md, filters.md and tabs.md are one more `##` section each, their links to
+  // common.md, tangrams.md, swapping.md, filters.md and tabs.md are one more `##` section each, their links to
   // components.md and common.md made local.
   const local = (text) => text.replace(/\]\((?:components|common)\.md(#[^)]+)\)/g, "]($1)");
   const more = async (file) =>
@@ -87,6 +93,7 @@ async function components() {
     local(await readFile(join(ROOT, "docs/components.md"), "utf8")),
     await more("common.md"),
     await more("tangrams.md"),
+    await more("swapping.md"),
     await more("filters.md"),
     await more("tabs.md"),
   ].join("\n");
@@ -124,7 +131,7 @@ async function components() {
       )
       .replace(/\]\(theming\.md(#[^)]*)?\)/g, (_, hash = "") => `](${BASE}/theming/${hash})`)
       .replace(
-        /\]\((common|tangrams|filters|tabs)\.md(#[^)]*)?\)/g,
+        /\]\((common|tangrams|swapping|filters|tabs)\.md(#[^)]*)?\)/g,
         (_, name, hash = "") => `](${BASE}/components/${name}/${hash})`,
       )
       // Headings one level up: a page's sections are its `##`.

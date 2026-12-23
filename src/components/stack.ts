@@ -58,6 +58,10 @@ export class TangramStackPart extends Part<StackPartConfig> {
       .padded {
         padding: 8px;
       }
+      /* A sub-button with fill_width takes the width of its place here, as in a card's row. */
+      .padded:has(> [fill]) {
+        display: flex;
+      }
       /* Beside a taller part, a picture fills the height. */
       :host([across]) .inner:has(> tgs-picture) {
         height: 100%;

@@ -39,9 +39,11 @@ export const needsHomeAssistant = (node) =>
 
 /**
  * An example's YAML in the documentation as the live examples draw it: a card by its component's
- * name (`custom:tangram-nav-bar` is `nav_bar`), and `custom:tangram-card` as the tangram it uses.
+ * name (`custom:tangram-nav-bar` is `nav_bar`), and `custom:tangram-card`, or a section's strategy,
+ * as the tangram it uses.
  */
 export const exampleConfig = (config) => {
+  if (config.strategy) return { ...config.strategy, type: "tangram" };
   const type = String(config.type)
     .replace(/^custom:tangram-/, "")
     .replaceAll("-", "_");

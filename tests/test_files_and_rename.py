@@ -18,7 +18,7 @@ from custom_components.tangram_studio.const import (
     DOMAIN,
     STORAGE_KEY,
 )
-from custom_components.tangram_studio.usage import mentions, text_with_name
+from custom_components.tangram_studio.usage import given, mentions, text_with_name
 
 from .test_init import _add_entry
 
@@ -411,3 +411,31 @@ async def test_admin_only(hass: HomeAssistant, client, hass_ws_client, hass_read
     ):
         result = await _call(other, kind, tangram="lamp", **data)
         assert result["error"]["code"] == "unauthorized"
+
+
+async def test_a_name_used_through_a_parameter_is_kept(
+    hass: HomeAssistant, client, tmp_path: Path
+) -> None:
+    """A card can take a part's name as a parameter: what it offers still finds the part."""
+    (tmp_path / "tangram" / "pair.yaml").write_text(
+        "tangram: pair\nlevel: card\n"
+        "params:\n  part: { type: enum, options: [lamp, other], default: other }\n"
+        "render: { type: group, cards: [{ type: tangram, tangram: { $param: part } }] }\n"
+    )
+    await hass.data[DATA_REGISTRY].async_reload()
+    revision = _entry(hass, "lamp")["revision"]
+    await _call(client, "rename", tangram="lamp", to="bulb", revision=revision)
+    await hass.data[DATA_REGISTRY].async_free_unused()
+    assert _aliases(hass) == {"lamp": "bulb"}
+    (tmp_path / "tangram" / "pair.yaml").unlink()
+    await hass.data[DATA_REGISTRY].async_free_unused()
+    assert _aliases(hass) == {}
+
+
+def test_what_may_name_a_tangram() -> None:
+    """Texts in parameters do, and in what chooses one; types and domains do not."""
+    use = {"type": "custom:tangram-card", "tangram": "card", "params": {"a": [{"b": "lamp"}]}}
+    assert given({"cards": [use]}) == {"lamp"}
+    assert given({"params": {"x": {"type": "entity", "domain": ["light"]}}}) == set()
+    chosen = {"$if": "x", "render": "lamp"}
+    assert "lamp" in given({"type": "tangram", "tangram": chosen})

@@ -1,0 +1,61 @@
+# A room's power strips from one list: a button for all the locks, one for all the outlets, and a
+# strip for each item. How an outlet is pressed is chosen once, for the whole room.
+tangram: socket_room
+level: section
+params:
+  title: { type: string, required: true, description: "The room's name" }
+  open: { type: enum, options: [toggle, toggle_ask, toggle_double], default: toggle, description: "An outlet's button while its strip is not locked" }
+  locked: { type: enum, options: [toggle, toggle_ask, toggle_double], default: toggle_double, description: "And while it is locked" }
+  strips:
+    type: list
+    min: 1
+    required: true
+    description: "The power strips"
+    of:
+      name: { type: string, required: true }
+      lock: { type: entity, required: true }
+      outlets: { type: list, min: 1, of: { type: entity }, required: true }
+render:
+  type: section
+  cards:
+    - { type: heading, title: { text: { $param: title } } }
+    - type: stack
+      direction: horizontal
+      parts:
+        - type: tangram
+          tangram: all_switches
+          params:
+            name: Child locks
+            icon: mdi:lock
+            switches: [{ $each: strips, as: strip, render: { $item: strip.lock } }]
+        - type: tangram
+          tangram: all_switches
+          params:
+            name: Outlets
+            switches: [{ $each: strips, as: strip, render: { $item: strip.outlets } }]
+    - $each: strips
+      as: strip
+      render:
+        type: tangram
+        tangram: socket_gangs
+        params:
+          name: { $item: strip.name }
+          lock: { $item: strip.lock }
+          gangs: { $item: strip.outlets }
+          open: { $param: open }
+          locked: { $param: locked }
+
+variants:
+  Kitchen:
+    params:
+      title: Kitchen
+      strips:
+        - { name: Counter, lock: input_boolean.demo_child_lock, outlets: [switch.demo_kettle, switch.demo_toaster] }
+        - { name: Table, lock: input_boolean.demo_table_lock, outlets: [switch.demo_mixer, switch.demo_heater] }
+    states:
+      input_boolean.demo_child_lock: { state: "off", attributes: { friendly_name: Child lock } }
+      input_boolean.demo_table_lock: { state: "on", attributes: { friendly_name: Table lock } }
+      switch.demo_kettle: { state: "on", attributes: { friendly_name: Kettle } }
+      switch.demo_toaster: { state: "off", attributes: { friendly_name: Toaster } }
+      switch.demo_mixer: { state: "on", attributes: { friendly_name: Mixer } }
+      switch.demo_heater: { state: "off", attributes: { friendly_name: Heater } }

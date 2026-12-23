@@ -3,7 +3,8 @@ import { describe, expect, test } from "vitest";
 import { definitionSchema } from "../schema/tangram";
 import { resolveInstance, type Tangrams } from "../tangram/resolve";
 import * as d from "./draft";
-import { breaks, mentions, rootsOf, usagesOf } from "./usage";
+import { mentions } from "./named";
+import { breaks, rootsOf, usagesOf } from "./usage";
 
 const draft = {
   tangram: "lamp",

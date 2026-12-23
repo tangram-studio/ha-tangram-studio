@@ -19,6 +19,7 @@ import { withArea } from "./area";
 import { Part, shared } from "./base";
 import { placeSubDividers } from "./divider";
 import "./icon";
+import { mostShown } from "./most-shown";
 import type { TangramMenu } from "./menu";
 import "./menu";
 import { CARD_COLOR, UNDER, legibleOn } from "./near-colour";
@@ -576,10 +577,10 @@ export class TangramButton extends Part<ButtonConfig> {
     const commands = commandButtons(config, stateObj);
     const commandsBelow = config.commands?.position === "bottom";
     const beside = [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])];
-    // As many as there can be beside the text in any state, so that where they go does not change
-    // with the state.
+    // As many as there can be beside the text in any one state, so that where they go does not
+    // change with the state. Two that never show together need room once.
     this.mostBeside =
-      (config.sub_buttons ?? []).length +
+      mostShown(config.sub_buttons ?? []) +
       (commandsBelow || !stateObj || !config.commands || config.commands.enabled === false
         ? 0
         : mostCommands(stateObj, config.commands.buttons));
@@ -1028,7 +1029,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const shown = items.filter((item) => (item as HTMLElement).offsetWidth > 0);
     // Those not there now count as wide as the shown ones on average: one that comes with a state
     // (a player's previous and next) then does not move the group, nor change the card's height.
-    const count = Math.max(items.length, this.mostBeside);
+    const count = Math.max(shown.length, this.mostBeside);
     const each = shown.reduce((sum, item) => sum + (item as HTMLElement).offsetWidth, 0);
     const width = (shown.length ? (each / shown.length) * count : 0) + gap * Math.max(0, count - 1);
     const rowGap = parseFloat(getComputedStyle(text.parentElement!).columnGap) || 0;

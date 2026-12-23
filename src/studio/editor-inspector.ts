@@ -1061,19 +1061,21 @@ export abstract class EditorInspector extends LitElement {
       <td>
         ${place.as ? html`<span class="dim">as ${place.as}</span>` : nothing}
         ${
-          own.length || slots.length
-            ? html`${own.map(
-                ([name, value]) =>
-                  html`<span class="set"><span class="dim">${name}</span> ${short(value)}</span>`,
-              )}
-              ${slots.map(
-                (name) =>
-                  html`<span class="set"
-                    ><span class="dim">${name}</span> ${(place.slots[name] as unknown[]).length} in
-                    its slot</span
-                  >`,
-              )}`
-            : html`<span class="dim">Everything from the tangram</span>`
+          place.through
+            ? html`<span class="dim">through a parameter</span>`
+            : own.length || slots.length
+              ? html`${own.map(
+                  ([name, value]) =>
+                    html`<span class="set"><span class="dim">${name}</span> ${short(value)}</span>`,
+                )}
+                ${slots.map(
+                  (name) =>
+                    html`<span class="set"
+                      ><span class="dim">${name}</span> ${(place.slots[name] as unknown[]).length}
+                      in its slot</span
+                    >`,
+                )}`
+              : html`<span class="dim">Everything from the tangram</span>`
         }
       </td>
       <td class="act">
