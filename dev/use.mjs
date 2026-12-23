@@ -15,7 +15,8 @@
 //   loading  the cards wait for Home Assistant, and a picture fills the height beside a taller card;
 //            the Studio's previews are drawn once, not again when the dashboards are read
 //
-// It needs what dev/screens.mjs needs. What it saves is named zz_use_* and deleted at the end.
+// Five pages work at once; USE_TABS=2 where there is little memory. It needs what dev/screens.mjs
+// needs. What it saves is named zz_use_* and deleted at the end.
 import { chromium } from "playwright-core";
 import { BASE, login, withoutGlobalTheme } from "./login.mjs";
 
@@ -1279,6 +1280,73 @@ const standards = async () => {
   await page.close();
 };
 
+/**
+ * What is missing or replaced is told: a theme used everywhere that is gone, the standard tangram
+ * that takes a deleted one's place; and `contrast` text is read on any card background.
+ */
+const told = async () => {
+  const page = await open("/tangram-studio/_themes");
+  await settle(page, 1500);
+  const gone = await page.evaluate(async () => {
+    const themes = window.useAll("tgs-themes-page")[0];
+    themes.snapshot = { ...themes.snapshot, missing_themes: ["zz_gone"] };
+    await themes.updateComplete;
+    return window.useAll("ha-alert").some((one) => one.textContent.includes("zz_gone"));
+  });
+  say(gone, "saving: a theme used everywhere that is gone is told");
+  const colours = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const last = "2026-12-01T00:00:00Z";
+    const on = { state: "on", attributes: {}, last_changed: last, last_updated: last };
+    const states = { ...hass.states, "switch.zz": { ...on, entity_id: "switch.zz" } };
+    const made = [];
+    for (const background of ["linear-gradient(red, blue)", "#111", "#fff"]) {
+      const box = document.createElement("div");
+      box.style.cssText = `--tangram-tint-opacity: 20%; --tangram-background: ${background}`;
+      const card = document.createElement("tgs-button");
+      const config = { type: "button", entity: "switch.zz", name: "Contrast" };
+      Object.assign(card, {
+        hass: { ...hass, states },
+        config: { ...config, tint: true, contrast: true },
+      });
+      box.append(card);
+      document.body.append(box);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const text = window
+        .useAll("*", card.shadowRoot)
+        .find((one) => !one.children.length && one.textContent.trim() === "Contrast");
+      made.push(text && getComputedStyle(text).color);
+      box.remove();
+    }
+    return made;
+  });
+  const [dark, light] = ["color(srgb 0 0 0 / 0.87)", "color(srgb 1 1 1)"];
+  say(same(colours, [dark, light, dark]), `saving: contrast text by its background: ${colours}`);
+
+  const id = "heading";
+  const entry = () =>
+    page.evaluate((id) => window.useAll("tangram-studio-app")[0].snapshot.tangrams[id], id);
+  if ((await entry()).origin !== "standard") {
+    say(false, "saving: heading was changed already, so its deletion was not tried");
+  } else {
+    try {
+      const definition = { tangram: id, level: "card", render: { type: "button", name: "Mine" } };
+      await call(page, { type: "tangram_studio/save", definition });
+      await page.goto(`${BASE}/tangram-studio/${id}`);
+      await page.waitForFunction(editorReady);
+      await settle(page, 1200);
+      await choose(page, "More actions", "Delete");
+      const standard = await becomes(page, () => window.useEditor().asking?.standard === true);
+      say(standard, "saving: deleting one says that the standard one takes its place");
+    } finally {
+      const { origin, revision } = await entry();
+      if (origin === "studio")
+        await call(page, { type: "tangram_studio/delete", tangram: id, revision });
+    }
+  }
+  await page.close();
+};
+
 /** Another card in the list's or a preview's place is drawn whole: nothing the last one hid stays. */
 const reused = async () => {
   const page = await open("/tangram-studio/zz_use_lamp", editorReady);
@@ -2086,13 +2154,14 @@ const todo = jobs.filter(([name]) => !only || name.includes(only));
 if (!only || "saving standard".includes(only)) {
   try {
     await standards();
+    await told();
   } catch (error) {
     say(false, `saving standard: ${String(error.message).split("\n")[0]}`);
   }
 }
 let next = 0;
 await Promise.all(
-  Array.from({ length: 5 }, async () => {
+  Array.from({ length: Number(process.env.USE_TABS ?? 5) }, async () => {
     while (next < todo.length) {
       const [name, run] = todo[next++];
       try {

@@ -215,14 +215,30 @@ export function wholeOf(own: Node, tangrams: Tangrams): { definition: Node; prob
 
 /**
  * The registry as it was sent, made whole: each tangram with what it extends in it, and each
- * standard one under its plain name too, where that name is free.
+ * standard one under its plain name too, where that name is free. It is not where a file that is
+ * for it cannot be read: its cards say so, rather than quietly showing the standard one.
  */
-export function complete(sent: Tangrams, aliases: Record<string, string> = {}): Tangrams {
+export function complete(
+  sent: Tangrams,
+  aliases: Record<string, string> = {},
+  unread: readonly { file: string; message: string; tangram?: string }[] = [],
+): Tangrams {
   const raw: Tangrams = { ...sent, [ALIASES]: aliases };
   for (const [id, { origin }] of Object.entries(sent)) {
     const plain = plainName(id);
     if (origin !== "shipped" || plain === id) continue;
     if (Object.hasOwn(sent, plain) || Object.hasOwn(aliases, plain)) continue;
+    const broken = unread.find(({ tangram }) => tangram === plain);
+    if (broken) {
+      raw[plain] = {
+        file: broken.file,
+        origin: "file",
+        writable: false,
+        problem: broken.message,
+        definition: undefined,
+      };
+      continue;
+    }
     raw[plain] = {
       file: `Standard: ${plain}`,
       origin: "standard",
@@ -249,6 +265,18 @@ export function complete(sent: Tangrams, aliases: Record<string, string> = {}): 
   };
   for (const id of Object.keys(raw)) visit(id, []);
   return out;
+}
+
+/** The registry once someone's own tangram is deleted, where a standard one then has its name. */
+export function withoutOwn(id: string, tangrams: Tangrams): Tangrams | undefined {
+  const standard = PREFIX + id;
+  if (!Object.hasOwn(tangrams, standard) || tangrams[standard]!.origin !== "shipped")
+    return undefined;
+  return withChanged(tangrams, id, {
+    file: `Standard: ${id}`,
+    origin: "standard",
+    ...wholeOf({ tangram: id, extends: standard }, tangrams),
+  });
 }
 
 /** The registry with one tangram changed, and those that extend it, at any depth, with it. */

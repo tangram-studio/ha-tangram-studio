@@ -21,7 +21,7 @@ import { placeSubDividers } from "./divider";
 import "./icon";
 import type { TangramMenu } from "./menu";
 import "./menu";
-import { legibleOn } from "./near-colour";
+import { CARD_COLOR, UNDER, legibleOn } from "./near-colour";
 import { hasMenu } from "./menu-model";
 import "./stepper";
 import { cssColor } from "./style";
@@ -41,6 +41,7 @@ export class TangramButton extends Part<ButtonConfig> {
         height: 100%;
       }
       :host {
+        ${UNDER}
         container-type: inline-size;
       }
       /* Too narrow for the text beside it: plus and minus go on a line of their own. */
@@ -1114,8 +1115,11 @@ const isNumber = (entity: string | undefined): boolean =>
 
 /** The text's colours over a tint, mixed with the card at its strength. */
 function contrasting(tint: string): Record<string, string> {
-  const under = `color-mix(in srgb, ${tint} var(--tgs-tint-opacity), var(--tangram-background, var(--ha-card-background, var(--card-background-color))))`;
+  const under = `color-mix(in srgb, ${tint} var(--tgs-tint-opacity), var(--tgs-card-color))`;
   return {
+    ...CARD_COLOR,
+    // The title inherits its colour, which was worked out outside the card.
+    color: "var(--primary-text-color)",
     "--primary-text-color": legibleOn(under),
     "--secondary-text-color": legibleOn(under, [0.6, 0.7]),
   };

@@ -135,7 +135,10 @@ export abstract class EditorInspector extends LitElement {
   declare onlyHere: boolean;
   declare message: { text: string; error?: boolean } | undefined;
   /** What to confirm before saving or deleting. */
-  declare asking: { what: "save" | "delete"; places: (Usage & { error?: string })[] } | undefined;
+  /** `standard`: once it is deleted, the standard tangram has its name. */
+  declare asking:
+    | { what: "save" | "delete"; places: (Usage & { error?: string })[]; standard?: boolean }
+    | undefined;
   declare busy: boolean;
   /** Naming a copy, or a part made a tangram of its own. */
   declare naming:

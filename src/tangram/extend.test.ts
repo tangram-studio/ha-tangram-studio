@@ -10,8 +10,10 @@ import {
   putBack,
   rebased,
   withChanged,
+  withoutOwn,
   written,
 } from "./extend";
+import { wholeSnapshot } from "./registry-client";
 import { ALIASES, resolveInstance, type RegistryEntry, type Tangrams } from "./resolve";
 
 type Node = Record<string, unknown>;
@@ -155,6 +157,27 @@ describe("the registry made whole", () => {
     expect(offeredIn(all)).toEqual(["light", "room", "std_light"]);
     // A room does not take a light that may have nothing in common with the standard one.
     expect(JSON.stringify(definitionOf(all, "room"))).toContain('"std_light"');
+  });
+
+  it("does not put the standard one in place of a file that cannot be read", () => {
+    const unread = { file: "light.yaml", message: "no closing bracket", tangram: "light" };
+    const all = complete(SHIPPED, {}, [unread, { ...unread, tangram: "porch" }]);
+    const shown = resolveInstance({ tangram: "light", params: { entity: "light.a" } }, all);
+    expect(shown).toEqual({ ok: false, errors: ["light.yaml: no closing bracket"] });
+    expect(all).not.toHaveProperty("porch");
+    expect(definitionOf(all, "room")).toBeTruthy();
+    // Its error is told once.
+    const whole = wholeSnapshot({ tangrams: SHIPPED, errors: [unread] });
+    expect(whole.errors).toEqual([unread]);
+  });
+
+  it("knows which standard tangram comes back once someone's own is deleted", () => {
+    const mine = { tangram: "light", level: "card", render: { type: "list", rows: [] } };
+    const all = complete({ ...SHIPPED, light: entry(mine), porch: entry(mine) });
+    expect(definitionOf(withoutOwn("light", all)!, "light")).toEqual(
+      definitionOf(complete(SHIPPED), "light"),
+    );
+    expect(withoutOwn("porch", all)).toBeUndefined();
   });
 
   it("leaves a plain name that is an old name of another", () => {

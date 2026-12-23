@@ -153,6 +153,25 @@ async def test_global_look_and_add_ons(hass: HomeAssistant, client) -> None:
     assert _snapshot(hass)["theme"] is None
 
 
+async def test_global_theme_that_is_gone(hass: HomeAssistant, client, hass_storage) -> None:
+    """One an update took away is not used, and is told until another choice is made."""
+    hass_storage[THEME_STORAGE_KEY] = {
+        "version": 1,
+        "key": THEME_STORAGE_KEY,
+        "data": {
+            "themes": {"mine": {"revision": "1", "definition": BLUE}},
+            "global": ["old", "mine"],
+        },
+    }
+    registry = hass.data[DATA_REGISTRY]
+    registry._managed = None  # as after a restart
+    await hass.services.async_call("tangram_studio", "reload", blocking=True)
+    assert _snapshot(hass)["theme"] == "mine"
+    assert _snapshot(hass)["missing_themes"] == ["old"]
+    assert (await _call(client, "global_theme", theme=["mine"]))["success"]
+    assert _snapshot(hass)["missing_themes"] == []
+
+
 async def test_theme_admin_only(
     hass: HomeAssistant, client, hass_ws_client, hass_read_only_access_token
 ):

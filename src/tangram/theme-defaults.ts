@@ -18,7 +18,7 @@ export const THEME_DEFAULTS: Readonly<Record<string, string>> = {
   "artwork-opacity": "50%",
   "accent-color": "--accent-color",
   "active-color": "Home Assistant's colour for the state",
-  "plain-active-color": "#2a7ad5, in dark mode #3d8fe8",
+  "plain-active-color": "#2673cc, in dark mode #3d8fe8",
   "error-text-color": "the theme's error colour",
   "off-opacity": "50%",
   "surface-color": "the text colour at 7%",

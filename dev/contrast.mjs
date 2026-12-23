@@ -33,6 +33,34 @@ const read = async (folder) =>
       ),
   );
 const tangrams = await read("tangrams");
+// What the standard ones do not have: a tinted sub-button with text, of an entity with no colour of
+// its own, on a plain card and on one filled with that colour too.
+tangrams.push({
+  tangram: "tinted_sub_buttons",
+  level: "card",
+  params: { tint: { type: "boolean", default: false } },
+  render: {
+    type: "button",
+    entity: "switch.contrast",
+    name: "Switch",
+    tint: { $param: "tint" },
+    sub_buttons: [
+      {
+        type: "sub_button",
+        entity: "switch.contrast",
+        name: "Sub-button",
+        title: "name",
+        tint: true,
+      },
+    ],
+  },
+  variants: Object.fromEntries(
+    [false, true].map((tint) => [
+      tint ? "Tinted" : "Plain",
+      { params: { tint }, states: { "switch.contrast": { state: "on" } } },
+    ]),
+  ),
+});
 /** The looks, and each add-on over each look, the Bubble Card one too: an add-on decides its text. */
 const shipped = await read("themes");
 const looks = shipped.filter(({ extend }) => !extend);
@@ -251,8 +279,9 @@ try {
     for (const { card, text, ratio } of faint)
       console.log(`       ${ratio.toFixed(2)}  ${card}: ${text}`);
     // With nothing to measure, the check could not say no.
-    if (rows.length < 100) console.log(`       only ${rows.length} texts were found`);
-    failed += faint.length + (rows.length < 100 ? 1 : 0);
+    const few = rows.length < 100 || !rows.some(({ text }) => text === "Sub-button");
+    if (few) console.log(`       only ${rows.length} texts were found, or no tinted sub-button`);
+    failed += faint.length + (few ? 1 : 0);
   }
 } finally {
   await browser.close();

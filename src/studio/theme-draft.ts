@@ -64,6 +64,8 @@ const TAKES: Record<VariableKind, [property: string, say: string]> = {
 };
 // Variables whose property takes more than their kind says.
 const PROPERTY: Record<string, string> = {
+  // The icon's colour is mixed into it, which a gradient cannot be.
+  "icon-background": "color",
   "picture-overlay": "background",
   "nav-bar-shadow": "box-shadow",
   "row-line-height": "line-height",
@@ -92,7 +94,8 @@ export function valueProblem(
         : usual);
   // These are mixed into a colour or compared with a percentage, where a bare number is an error.
   const mixed = /(tint|slider)-opacity$/.test(name) && /^[\d.]+$/.test(value);
-  return !mixed && supports(property, value) ? undefined : `Not ${say}`;
+  const what = name === "icon-background" ? TAKES.color[1] : say;
+  return !mixed && supports(property, value) ? undefined : `Not ${what}`;
 }
 
 /** The values of a theme that cannot be used, in the order of its columns. */

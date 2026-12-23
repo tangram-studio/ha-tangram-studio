@@ -59,6 +59,22 @@ def test_bad_file_is_reported_and_isolated(tmp_path: Path, text: str, message: s
     assert message in snapshot["errors"][0]["message"]
 
 
+@pytest.mark.parametrize(
+    ("file", "text", "tangram"),
+    [
+        ("lamps.yaml", "# Mine\ntangram: 'light'\nrender: [\n", "light"),
+        ("light.yaml", "render: [\n", "light"),
+        ("light.yaml", "- a\n", "light"),
+    ],
+)
+def test_bad_file_says_which_tangram_it_is_for(
+    tmp_path: Path, file: str, text: str, tangram: str
+) -> None:
+    """By what it says, or else its name: the standard one of that name must not step in."""
+    _write(tmp_path, file, text)
+    assert [e["tangram"] for e in load_folder(tmp_path)["errors"]] == [tangram]
+
+
 async def test_reload_pushes_to_subscribers(
     hass: HomeAssistant, hass_ws_client, hass_read_only_user, tmp_path: Path
 ) -> None:

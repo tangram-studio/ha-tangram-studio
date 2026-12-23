@@ -1,7 +1,9 @@
+import { css } from "lit";
+
 /**
  * Bubble Card's step for two colours that are too close (v3.4.3): a tinted sub-button whose colour
  * is within 15 of the card's fill, added over red, green and blue, is drawn 8 % lighter, or 8 %
- * darker where the text is light (dark mode), so it stays apart from the card.
+ * darker where its text is light, so it stays apart from the card.
  */
 
 export type Rgb = [number, number, number];
@@ -34,11 +36,10 @@ export function rgbOf(text: string | undefined): Rgb | undefined {
 export const tooClose = (a: Rgb, b: Rgb): boolean =>
   Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= 15;
 
-/** Light text means a dark page. */
 export const isLight = ([r, g, b]: Rgb): boolean =>
   (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5;
 
-/** The colour stepped away: darker on a dark page, lighter on a light one, as Bubble Card's. */
+/** The colour stepped away from the text on it: darker under light text, lighter under dark. */
 export function stepped(color: Rgb, lightText: boolean): string {
   const [r, g, b] = color.map((c) =>
     Math.max(0, Math.min(255, Math.round(c * (lightText ? 0.92 : 1.08)))),
@@ -56,3 +57,27 @@ export function legibleOn(under: string, [onLight, onDark] = [0.87, 1], from = "
   const channel = `calc(255 - 255 * ${light})`;
   return `rgb(from ${under} ${channel} ${channel} ${channel} / calc(${onDark} - ${Math.round((onDark! - onLight!) * 100) / 100} * ${light}))`;
 }
+
+// The card's colour, for text to be legible on. A theme's card background may be a gradient, which
+// is no colour: then it is the colour inherited from the part, that of Home Assistant's cards. Only
+// a registered property falls back like that; without it, such text would lose its colour.
+try {
+  if (typeof CSS !== "undefined")
+    CSS.registerProperty?.({
+      name: "--tgs-card-color",
+      syntax: "<color>",
+      inherits: true,
+      initialValue: "white",
+    });
+} catch {
+  // Registered already, by a second copy of this code on the page.
+}
+/** On a part's host. */
+export const UNDER = css`
+  --tgs-card-color: var(--card-background-color);
+`;
+/** On an element inside it, which may not be the host: it takes the host's where this is no colour. */
+export const CARD_COLOR = {
+  "--tgs-card-color":
+    "var(--tangram-background, var(--ha-card-background, var(--card-background-color)))",
+};

@@ -343,6 +343,7 @@ class ThemesPage extends LitElement {
           Use none everywhere
         </ha-button>
       </div>
+      ${this.gone(none)}
       ${
         errors.length
           ? note(
@@ -355,6 +356,28 @@ class ThemesPage extends LitElement {
       }
       ${this.problem ? note("error", this.problem) : nothing} ${this.lists(ids)}
       ${this.chosen !== undefined || this.draft ? this.editor() : nothing}`;
+  }
+
+  /** A theme used everywhere that is no longer there: its cards are drawn without it. */
+  private gone(none: boolean) {
+    const { missing_themes: gone = [] } = this.snapshot;
+    if (!gone.length) return nothing;
+    const { look, addOns } = globalThemes(this.snapshot);
+    const names = gone.join(" and ");
+    return note(
+      "warning",
+      html`<p>
+          ${gone.length > 1 ? `The themes ${names} were` : `The theme ${names} was`} used
+          everywhere, but ${gone.length > 1 ? "they no longer exist" : "it no longer exists"}.
+          Choose another below, or go on without.
+        </p>
+        <ha-button
+          appearance="plain"
+          ?disabled=${this.busy}
+          @click=${() => this.setGlobal(look, addOns)}
+          >${none ? "Use no theme" : "Go on without"}</ha-button
+        >`,
+    );
   }
 
   /** The looks, then the add-ons; each under its heading once there are both. */

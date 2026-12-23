@@ -38,6 +38,7 @@ import {
   wholeOf,
   withChanged,
   without,
+  withoutOwn,
   written,
   type Change as Difference,
 } from "../tangram/extend";
@@ -746,7 +747,9 @@ class EditorPage extends EditorInspector {
         ${note(
           "warning",
           this.entry
-            ? `${this.entry.file} does not hold a tangram that can be shown.`
+            ? this.entry.problem
+              ? `${this.entry.file}: ${this.entry.problem}`
+              : `${this.entry.file} does not hold a tangram that can be shown.`
             : `There is no tangram called ${this.tangram}.`,
         )}
       </div>`;
@@ -1116,7 +1119,9 @@ class EditorPage extends EditorInspector {
             save
               ? "Saving this would break places that work now:"
               : asking?.places.length
-                ? "Deleting this tangram leaves an error in these places:"
+                ? asking.standard
+                  ? "The standard tangram of this name takes its place here:"
+                  : "Deleting this tangram leaves an error in these places:"
                 : "This tangram is not used anywhere."
           }
         </p>
@@ -2330,7 +2335,19 @@ ${lines.map((line) =>
 
   private async askDelete(): Promise<void> {
     const roots = rootsOf(await loadDashboards(this.hass));
-    this.asking = { what: "delete", places: usagesOf(this.tangram, roots, this.snapshot.tangrams) };
+    const { tangrams } = this.snapshot;
+    const places: (Usage & { error?: string })[] = usagesOf(this.tangram, roots, tangrams);
+    const left = withoutOwn(this.tangram, tangrams);
+    if (left) {
+      // The standard one may not take what these places give it.
+      const entities = Object.keys(this.hass.states);
+      const broken = breaks(roots, tangrams, left, entities, this.tangram);
+      for (const place of places)
+        place.error = broken.find(
+          ({ where, url }) => where === place.where && url === place.url,
+        )?.error;
+    }
+    this.asking = { what: "delete", places, standard: left !== undefined };
   }
 
   private async delete(): Promise<void> {

@@ -564,8 +564,8 @@ export function globalThemeShown(): boolean {
 
 /**
  * Defaults that belong to the mode, whatever the theme; none in light. The blue of what has no
- * colour of its own, lighter; and Bubble Card's light shade: the icon at the light's colour, the
- * fill darker.
+ * colour of its own, lighter, except behind a sub-button's text; and Bubble Card's light shade: the
+ * icon at the light's colour, the fill darker.
  */
 export const DARK_DEFAULTS: Readonly<Record<string, string>> = {
   "--tgs-plain-active-color": "#3d8fe8",

@@ -7,7 +7,8 @@ import { VERSION } from "../version";
 
 export interface Snapshot {
   tangrams: Tangrams;
-  errors: { file: string; message: string }[];
+  /** `tangram`: the one a file that could not be read is for. */
+  errors: { file: string; message: string; tangram?: string }[];
   /** Studio tangrams not used because a file has the same id. */
   shadowed?: Tangrams;
   /** Old names that still work, and what they stand for now. */
@@ -16,6 +17,8 @@ export interface Snapshot {
   themes?: Record<string, ThemeEntry>;
   /** The global theme, if one is chosen: a look, add-ons, or a look with add-ons on top. */
   theme?: ThemeNames | null;
+  /** Chosen for every card, but there is no such theme any more. */
+  missing_themes?: string[];
   /** The integration's version: another than this frontend's after an update. */
   version?: string;
 }
@@ -38,9 +41,12 @@ export function outdated(
 
 /** What was sent, with every tangram whole, and an error for each that cannot be. */
 export function wholeSnapshot(sent: Snapshot): Snapshot {
-  const tangrams = complete(sent.tangrams, sent.aliases);
+  const tangrams = complete(sent.tangrams, sent.aliases, sent.errors);
   const problems = Object.values(tangrams).flatMap(({ file, problem }) =>
-    problem ? [{ file, message: problem }] : [],
+    // What could not be read is among the errors already.
+    problem && !sent.errors.some((error) => error.file === file && error.message === problem)
+      ? [{ file, message: problem }]
+      : [],
   );
   return { ...sent, tangrams, errors: [...sent.errors, ...problems] };
 }

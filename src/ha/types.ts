@@ -121,11 +121,13 @@ const COLORED = new Set([
   "weather",
 ]);
 
+/** Dark enough for white text on it. */
+export const PLAIN_FILL = "#2673cc";
 /**
  * What has no colour of its own while it is on, in place of Home Assistant's amber, which is left
  * to lights; dark mode's blue comes from the page's root (`applyGlobalTheme`).
  */
-const PLAIN_COLOR = "var(--tangram-plain-active-color, var(--tgs-plain-active-color, #2a7ad5))";
+const PLAIN_COLOR = `var(--tangram-plain-active-color, var(--tgs-plain-active-color, ${PLAIN_FILL}))`;
 /** The domains to which Home Assistant gives that amber by name (2026.12), lights apart. */
 const PLAIN = new Set(["binary_sensor", "switch"]);
 

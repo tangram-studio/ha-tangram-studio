@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { availability, domainOf, isActive, stateColor } from "../ha/types";
+import { PLAIN_FILL, availability, domainOf, isActive, stateColor } from "../ha/types";
 import { doesSomething, withDefaults } from "../ha/actions";
 import { describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
@@ -11,7 +11,7 @@ import type { TangramMenu } from "./menu";
 import "./menu";
 import { hasMenu } from "./menu-model";
 import { offersNothing } from "./offers";
-import { isLight, legibleOn, rgbOf, stepped, tooClose } from "./near-colour";
+import { CARD_COLOR, UNDER, isLight, legibleOn, rgbOf, stepped, tooClose } from "./near-colour";
 import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { entityName } from "./text";
@@ -39,6 +39,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     shared,
     css`
       :host {
+        ${UNDER}
         display: inline-flex;
         min-width: 0;
         position: relative;
@@ -203,7 +204,8 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     const empty = !!slider && /inset\([^)]*100(\.0+)?%/.test(getComputedStyle(slider).clipPath);
     const against = !empty && fill ? rgbOf(getComputedStyle(fill).backgroundColor) : undefined;
     if (!own || !against || !tooClose(own, against)) return undefined;
-    const text = rgbOf(getComputedStyle(this).getPropertyValue("--primary-text-color"));
+    // Away from its own text, which may be white in light mode too.
+    const text = rgbOf(getComputedStyle(button).color);
     return stepped(own, !!text && isLight(text));
   }
 
@@ -236,7 +238,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     // Dark on a bright fill and white on the rest, in light and dark mode alike. By the tint before
     // any step, so that an entity's is the same on every card.
     const onFill = `var(--tangram-sub-tinted-color, ${legibleOn(
-      `color-mix(in srgb, ${tint} ${strength}, var(--tangram-background, var(--ha-card-background, var(--card-background-color))))`,
+      `color-mix(in srgb, ${tint} ${strength}, var(--tgs-card-color))`,
       undefined,
       "var(--tangram-sub-brightness-factor, 0.55)",
     )})`;
@@ -251,6 +253,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     return html`<button
         class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.icon_position ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${tinted ? "tinted" : ""}"
         style=${styleMap({
+          ...(tinted && { ...CARD_COLOR, "--tgs-plain-active-color": PLAIN_FILL }),
           background,
           color: tinted ? onFill : undefined,
           // Unseen: the tint before any step, for comparing with the card's fill.

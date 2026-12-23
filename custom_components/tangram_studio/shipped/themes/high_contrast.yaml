@@ -24,6 +24,7 @@ values:
   slider-tint-opacity: 0%
   light-slider-opacity: 20%
   badge-tint-opacity: 20%
+  sub-tint-opacity: 20%
   icon-color: var(--tangram-title-color)
   icon-off-color: var(--tangram-title-color)
   icon-off-opacity: 100%

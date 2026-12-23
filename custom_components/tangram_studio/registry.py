@@ -94,6 +94,7 @@ def _load_definitions(
         if any(part.startswith(".") for part in parts) or (len(parts) > 1 and parts[0] == skip):
             continue
         file = path.relative_to(folder).as_posix()
+        text = b""
         try:
             with path.open("rb") as file_:
                 text = file_.read(MAX_DEFINITION + 1)
@@ -112,9 +113,9 @@ def _load_definitions(
                     f"{key} '{item_id}' is already defined in {found[item_id]['file']}"
                 )
         except OSError as err:
-            errors.append({"file": file, "message": _os_message(err)})
+            errors.append({"file": file, "message": _os_message(err), key: _meant(path, text, key)})
         except (HomeAssistantError, TypeError, ValueError) as err:
-            errors.append({"file": file, "message": str(err)})
+            errors.append({"file": file, "message": str(err), key: _meant(path, text, key)})
         else:
             found[item_id] = {
                 "file": file,
@@ -124,6 +125,15 @@ def _load_definitions(
             }
 
     return found, errors
+
+
+def _meant(path: Path, text: bytes, key: str) -> str:
+    """The id a file that cannot be read is for: the one it starts with, or else its name.
+
+    A tangram that ships is not used under that name meanwhile, as if the file were not there.
+    """
+    said = re.search(rf"^{key}:[ \t]*[\"']?([a-z][a-z0-9_]*)", text.decode(errors="ignore"), re.M)
+    return said[1] if said else path.stem
 
 
 def _plain_definition(text: str) -> Any:
@@ -705,6 +715,8 @@ class TangramRegistry:
             "aliases": aliases,
             "themes": themes,
             "theme": _as_theme([name for name in chosen if name in themes]),
+            # Chosen for every card, and gone since: with an update, or with its file.
+            "missing_themes": [name for name in chosen if name not in themes],
         }
         for listener in list(self._listeners):
             listener(self.snapshot)

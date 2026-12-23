@@ -195,7 +195,7 @@ async def test_unreadable_files_do_not_show_paths(
     errors = hass.data[DATA_REGISTRY].snapshot["errors"]
     if not errors:
         pytest.skip("run as root: the file stayed readable")
-    assert errors == [{"file": "secret.yaml", "message": "Permission denied"}]
+    assert errors == [{"file": "secret.yaml", "message": "Permission denied", "tangram": "secret"}]
     assert str(tmp_path) not in str(errors)
 
 

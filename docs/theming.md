@@ -213,7 +213,7 @@ The tables list each variable, what it changes and its default. A `style` block 
 | `--tangram-artwork-opacity` | How strong that picture is | 50% |
 | `--tangram-accent-color` | The theme's accent, for the theme's other colours to refer to (`var(--tangram-accent-color)`), as the shipped `bubble` theme does; no part reads it itself | `--accent-color` |
 | `--tangram-active-color` | One colour for every entity that is on, as Bubble Card's accent, in place of Home Assistant's colour for its state. A number's slider takes it too. Not a light with a colour of its own, nor climate, which shows what it is doing, nor a forecast's weather | Home Assistant's colour for the state |
-| `--tangram-plain-active-color` | An entity that is on and has no colour of its own in Home Assistant, which draws it amber as a light: a switch, a helper, an automation, a script, a motion or a door sensor; and a number's slider. Not a light, and not what is coloured by its kind or state, such as a fan, a blind, a lock or a smoke alarm | `#2a7ad5`, in dark mode `#3d8fe8` |
+| `--tangram-plain-active-color` | An entity that is on and has no colour of its own in Home Assistant, which draws it amber as a light: a switch, a helper, an automation, a script, a motion or a door sensor; and a number's slider. Not a light, and not what is coloured by its kind or state, such as a fan, a blind, a lock or a smoke alarm. Home Assistant gives most of these one general variable, `--state-active-color` or `--state-switch-active-color`, which is its amber unless a Home Assistant theme says otherwise, so it is not read here: a Home Assistant theme that gives them a colour sets this variable too. One for a single state, such as `--state-switch-on-color`, is used. A sub-button's fill has the darker of the two blues in both modes, for the white on it | `#2673cc`, in dark mode `#3d8fe8` |
 | `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) |
 | `--tangram-off-opacity` | How far an unavailable or disabled part fades. An unavailable button fades as a whole, its background too, as Bubble Card's | 50% |
 | `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% |
@@ -224,7 +224,7 @@ The tables list each variable, what it changes and its default. A `style` block 
 |---|---|---|
 | `--tangram-icon-size` | Icon size on a button; the circle behind it is 18px wider, 42px by default as Bubble Card's | 24px |
 | `--tangram-icon-radius` | Corners of the circle behind the icon, and of the one behind a menu's arrow | 50% |
-| `--tangram-icon-background` | Circle behind the icon | `--tangram-surface-color` |
+| `--tangram-icon-background` | Circle behind the icon. A colour, not a gradient: the icon's own colour is mixed into it | `--tangram-surface-color` |
 | `--tangram-icon-tint-opacity` | How much of the icon's own colour is in that circle, unless the entity is off | 20% |
 | `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px |
 | `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour |
