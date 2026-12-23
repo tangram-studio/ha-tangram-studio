@@ -2,9 +2,10 @@
 // icons and texts from the snapshot, whether a variant can be drawn without Home Assistant, and what
 // to draw for a variant.
 import { holds } from "../ha/conditions";
+import { entitiesThatFit } from "../ha/entity-filter";
 import type { Hass, HassEntity } from "../ha/types";
 import { isNode, overlay, type Node } from "../schema/check";
-import { defaultActivation, type When } from "../schema/components";
+import { defaultActivation, type EntityFilter, type When } from "../schema/components";
 import type { Condition } from "../schema/conditions";
 import { definitionSchema } from "../schema/tangram";
 import { sampleInstance } from "../studio/draft";
@@ -12,7 +13,7 @@ import { commandButtons } from "../components/command-buttons";
 import { withDefaults } from "../ha/actions";
 import { controlsOf } from "../schema/controls";
 import { firstMenu, MENUS } from "../schema/menus";
-import { mocksOf, type Mocks } from "../studio/mock";
+import { mocksOf, played, type Mocks } from "../studio/mock";
 import type { Tangrams } from "../tangram/resolve";
 import { clonedCard, clonedFeatures } from "./clones-model";
 
@@ -155,6 +156,39 @@ export function shownFor(
   );
   if (isNode(chosen.slots)) instance.slots = { ...(instance.slots as Node), ...chosen.slots };
   return { instance, mocks };
+}
+
+/** What a press turns on and off, or opens and closes. */
+const SWITCHED = ["light", "switch", "fan", "input_boolean", "cover", "valve", "lock"];
+
+/**
+ * The entities that come and go in it: those that a filter by state (`rows_from`, `badges_from`,
+ * `cards_from`) shows in one of their two states and not in the other. One that has gone cannot be
+ * pressed back, so the page has a switch for each.
+ */
+export function comeAndGo(config: unknown, hass: Hass): HassEntity[] {
+  const found = new Map<string, HassEntity>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(walk);
+    if (!isNode(value)) return;
+    for (const [key, inner] of Object.entries(value)) {
+      const filter = key.endsWith("_from") && isNode(inner) ? inner.filter : undefined;
+      if (isNode(filter) && filter.state !== undefined)
+        for (const entity of entitiesThatFit(hass, {
+          ...filter,
+          state: undefined,
+        } as EntityFilter)) {
+          const { entity_id: id, state } = entity;
+          if (!SWITCHED.includes(domainOf(id))) continue;
+          const other = String(played(id, entity, "homeassistant", "toggle").after?.state);
+          const wanted = [filter.state].flat();
+          if (wanted.includes(state) !== wanted.includes(other)) found.set(id, entity);
+        }
+      walk(inner);
+    }
+  };
+  walk(config);
+  return [...found.values()];
 }
 
 // --- what the visitor can do with it ----------------------------------------------------------

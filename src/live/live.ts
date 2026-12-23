@@ -8,13 +8,15 @@
 // templates) is shown as Home Assistant drew it once (`frozen`, written by dev/live-snapshot.mjs),
 // without presses; failing that, as the picture the element holds.
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
+import { keyed } from "lit/directives/keyed.js";
 import type { Hass, HassEntity } from "../ha/types";
 import { DARK } from "../studio/dark-palette";
 import { DARK_DEFAULTS, readTheme, themeVariables, type ThemeEntry } from "../tangram/themes";
-import { after, mockedStates, type MockAction } from "../studio/mock";
+import { after, mockedStates, played, type MockAction } from "../studio/mock";
 import "../studio/preview";
 import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
 import {
+  comeAndGo,
   formatters,
   howTo,
   namedIconPath,
@@ -244,6 +246,9 @@ export class TangramLive extends LitElement {
   private all?: Tangrams;
   /** The variant's configuration, resolved: what the line on how to use it is worked out from. */
   private config?: unknown;
+  /** As it was before any press: what "Start again" goes back to. */
+  private first?: Shown;
+  private times = 0;
   private readonly watch = new MutationObserver(() => this.readTheme());
 
   constructor() {
@@ -280,8 +285,12 @@ export class TangramLive extends LitElement {
         font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
         -webkit-font-smoothing: antialiased;
       }
+      .frame:focus {
+        outline: none;
+      }
       .how,
-      .told {
+      .said,
+      .switches {
         box-sizing: border-box;
         width: 404px;
         max-width: 100%;
@@ -295,14 +304,66 @@ export class TangramLive extends LitElement {
         margin-block: 0;
       }
       :host([bare]) .how,
-      :host([bare]) .told {
+      :host([bare]) .switches,
+      :host([bare]) .said {
         display: none;
       }
       .how:empty {
         display: none;
       }
       /* One line, always there: what a press did must not move what is below. */
+      .said {
+        display: flex;
+        gap: 12px;
+      }
+      .said button {
+        flex: none;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        line-height: 1.5em;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      .said button[hidden] {
+        display: block;
+        visibility: hidden;
+      }
+      .switches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .switches button {
+        padding: 4px 12px;
+        border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+        border-radius: 16px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .switches button::before {
+        content: "";
+        display: inline-block;
+        width: 0.6em;
+        height: 0.6em;
+        margin-inline-end: 0.5em;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+      }
+      .switches button[aria-checked="true"] {
+        background: color-mix(in srgb, currentColor 14%, transparent);
+      }
+      .switches button[aria-checked="true"]::before {
+        background: currentColor;
+      }
       .told {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
         height: 1.5em;
         line-height: 1.5em;
         opacity: 0.8;
@@ -356,7 +417,8 @@ export class TangramLive extends LitElement {
       this.all = all;
       this.config = resolved.config;
       this.hass = hassWith(all, themes);
-      this.shown = shown;
+      this.shown = this.first = shown;
+      this.told = "";
       this.live = true;
     } catch {
       // The picture stays.
@@ -370,8 +432,40 @@ export class TangramLive extends LitElement {
       void this.load();
   }
 
-  private played = (event: CustomEvent<MockAction>): void => {
-    const action = event.detail;
+  private played = (event: CustomEvent<MockAction>): void => this.play(event.detail);
+
+  /** Everything as it was before the first press. */
+  private again = (): void => {
+    this.shown = this.first;
+    this.times++;
+    this.told = "Started again";
+    // The button goes; the example takes its focus.
+    this.renderRoot.querySelector<HTMLElement>(".frame")?.focus({ preventScroll: true });
+  };
+
+  /** A switch for each entity that a press can make disappear from the example. */
+  private switches(shown: Shown) {
+    const now = mockedStates(states, shown.mocks);
+    const entities = comeAndGo(this.config, { ...this.hass!, states: now });
+    if (!entities.length) return nothing;
+    return html`<div class="switches" role="group" aria-label="Entities in this example">
+      ${entities.map(
+        (entity) =>
+          html`<button
+            role="switch"
+            aria-checked=${["on", "open", "unlocked"].includes(entity.state) ? "true" : "false"}
+            @click=${() => this.play(played(entity.entity_id, entity, "homeassistant", "toggle"))}
+          >
+            ${entity.attributes.friendly_name ?? nameOf(entity.entity_id)}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  private play(action: MockAction): void {
+    // A card that goes leaves its room, or the switches and the page would move under the pointer.
+    const frame = this.renderRoot.querySelector<HTMLElement>(".frame");
+    if (frame) frame.style.minHeight = `${frame.offsetHeight}px`;
     const shown = this.shown ? mockedStates(states, this.shown.mocks)[action.entity] : undefined;
     // The card's own entity by the card's name, as the page shows it.
     // Home Assistant's own card inside an ha_card, such as the cloned tile, by its own name.
@@ -394,7 +488,7 @@ export class TangramLive extends LitElement {
           [action.entity]: after(this.shown.mocks[action.entity], action.after),
         },
       };
-  };
+  }
 
   /** How to use it as it is now (its `when` rules follow the states); or, held, that it cannot be. */
   private guide(shown: Shown): string {
@@ -439,20 +533,34 @@ export class TangramLive extends LitElement {
         </p>`;
     return html`${
       shown
-        ? html`<div class="frame" style=${this.lookStyle()} ?inert=${this.held !== null}>
-              <tgs-studio-preview
-                .hass=${this.hass}
-                .tangrams=${this.all}
-                .instance=${shown.instance}
-                .mocks=${shown.mocks}
-                quiet
-                @mock-action=${this.played}
-              ></tgs-studio-preview>
+        ? html`<div
+              class="frame"
+              tabindex="-1"
+              style=${this.lookStyle()}
+              ?inert=${this.held !== null}
+            >
+              ${keyed(
+                this.times,
+                html`<tgs-studio-preview
+                  .hass=${this.hass}
+                  .tangrams=${this.all}
+                  .instance=${shown.instance}
+                  .mocks=${shown.mocks}
+                  quiet
+                  @mock-action=${this.played}
+                ></tgs-studio-preview>`,
+              )}
             </div>
+            ${this.held === null ? this.switches(shown) : nothing}
             <p class="how">${this.guide(shown)}</p>
             ${
               this.held === null
-                ? html`<p class="told" aria-live="polite" title=${this.told}>${this.told}</p>`
+                ? html`<div class="said">
+                    <p class="told" aria-live="polite" title=${this.told}>${this.told}</p>
+                    <button ?hidden=${shown === this.first} @click=${this.again}>
+                      Start again
+                    </button>
+                  </div>`
                 : nothing
             }`
         : html`<slot class=${this.settled ? "" : "waiting"}></slot>`

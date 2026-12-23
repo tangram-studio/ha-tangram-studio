@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { HassEntity } from "../ha/types";
+import type { Hass, HassEntity } from "../ha/types";
 import type { Tangrams } from "../tangram/resolve";
 import {
+  comeAndGo,
   formatters,
   howTo,
   namedIconPath,
@@ -299,5 +300,31 @@ describe("how to use what the site clones of Home Assistant's", () => {
         states,
       ),
     ).toBe("Tap its controls: all the area's lights, fans or covers at once");
+  });
+});
+
+describe("comeAndGo", () => {
+  const hass = {
+    states: {
+      "light.a": entity("light.a", "on"),
+      "light.b": entity("light.b", "off"),
+      "switch.c": entity("switch.c", "on"),
+      "sensor.d": entity("sensor.d", "on"),
+    },
+  } as unknown as Hass;
+  const ids = (filter: object) =>
+    comeAndGo({ type: "group", cards_from: { filter } }, hass).map((one) => one.entity_id);
+
+  it("are what a filter by state shows in one state only, now or not", () => {
+    expect(ids({ domain: "light", state: "on" })).toEqual(["light.a", "light.b"]);
+    expect(ids({ domain: "light", state: "on", exclude: "light.a" })).toEqual(["light.b"]);
+    expect(ids({ domain: ["light", "sensor"], state: "off" })).toEqual(["light.a", "light.b"]);
+  });
+
+  it("are none where a press makes nothing go", () => {
+    expect(ids({ domain: "light" })).toEqual([]);
+    expect(ids({ domain: "light", state: ["on", "off"] })).toEqual([]);
+    expect(ids({ domain: "light", state: "unavailable" })).toEqual([]);
+    expect(comeAndGo({ type: "button", entity: "light.a" }, hass)).toEqual([]);
   });
 });

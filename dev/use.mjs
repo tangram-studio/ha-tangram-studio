@@ -7,7 +7,8 @@
 //   typing   every text field of the Studio and the card editors keeps what is typed in it, and an
 //            entity cleared in the Studio stays cleared
 //   taps     every variant of every standard tangram is pressed on and off again: nothing moves
-//            while it is off, nothing jumps, and it comes back to what it was
+//            while it is off, nothing jumps, and it comes back to what it was; a list to pick from
+//            is whole when there is room
 //   saving   a variant, a theme and an import, saved and opened again, are what was made; what is
 //            wrong is said, not saved
 //
@@ -1024,6 +1025,97 @@ const arranging = async () => {
   await card.close();
 };
 
+/**
+ * Arrange: a card is one thing wherever it is held, however small, also with parts inside it; a
+ * double press goes in. Nothing is saved.
+ */
+const arrangingCards = async () => {
+  const page = await open("/tangram-studio/zz_use_room", editorReady);
+  await page.setViewportSize({ width: 1440, height: 1600 });
+  await settle(page, 1000);
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    const button = (name, more) => ({
+      type: "button",
+      title: { text: name },
+      icon: "mdi:sofa",
+      ...more,
+    });
+    const picture = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>";
+    const cards = [
+      button("One", { grid_options: { columns: 8 }, sub_buttons: [{ title: { text: "In" } }] }),
+      button("Two"),
+      {
+        type: "picture",
+        image: `data:image/svg+xml,${encodeURIComponent(picture)}`,
+        aspect_ratio: "16:9",
+        elements: [button("Over", { position: "bottom" })],
+      },
+      { type: "group", cards: [button("Grouped")] },
+    ];
+    editor.edit({ ...editor.draft, render: { type: "section", cards } });
+  });
+  await settle(page);
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
+  await settle(page);
+  const { middle, drag, selected } = arranger(page);
+  const cards = () =>
+    page.evaluate(() =>
+      window
+        .useEditor()
+        .draft.render.cards.map((card) => card.title?.text ?? card.type)
+        .join(" "),
+    );
+  await page.mouse.click(...(await middle("Over")));
+  await settle(page);
+  say(
+    same(await selected(), ["cards", 2]),
+    `saving: Arrange, a picture is one: ${await selected()}`,
+  );
+  // Its handle, from its right edge to a third of the section.
+  const handle = await page.evaluate(() => {
+    const one = [...document.body.children].find((e) => e.title === "Drag to set the width");
+    const { x, y, width, height } = one.getBoundingClientRect();
+    return [x + width / 2, y + height / 2];
+  });
+  await drag(handle, [handle[0] - 246, handle[1]]);
+  const columns = () =>
+    page.evaluate(
+      () =>
+        window.useEditor().draft.render.cards.find((c) => c.type === "picture").grid_options
+          ?.columns,
+    );
+  say((await columns()) === 4, `saving: Arrange, the handle makes it narrow: ${await columns()}`);
+  const [x, y] = await middle("In");
+  await drag(await middle("Over"), [x + 100, y]);
+  say(
+    (await cards()) === "One picture Two group",
+    `saving: Arrange, the narrow picture goes beside a card: ${await cards()}`,
+  );
+  const [left, top] = await middle("Two");
+  await drag(await middle("Over"), [left, top + 22]);
+  say(
+    (await cards()) === "One Two picture group",
+    `saving: Arrange, and below the next, over its lower half: ${await cards()}`,
+  );
+  const [low, first] = [await middle("Grouped"), await middle("One")];
+  await drag(low, [first[0], first[1] - 12]);
+  say(
+    (await cards()) === "group One Two picture",
+    `saving: Arrange, a group moves by a card in it: ${await cards()}`,
+  );
+  await page.mouse.click(...(await middle("In")));
+  await settle(page);
+  const card = await selected();
+  await page.mouse.dblclick(...(await middle("In")));
+  await settle(page);
+  say(
+    same(card, ["cards", 1]) && same(await selected(), ["cards", 1, "sub_buttons", 0]),
+    `saving: Arrange, a double press goes in: ${card}, then ${await selected()}`,
+  );
+  await page.close();
+};
+
 /** An import says what is wrong before it is stored. */
 const imports = async () => {
   const page = await open("/tangram-studio/_import", () => window.useAll("tgs-import-page")[0]);
@@ -1127,6 +1219,7 @@ const saving = async () => {
       lookMenu,
       arranging,
       arrangingSpread,
+      arrangingCards,
       imports,
       reused,
     };
@@ -1224,7 +1317,67 @@ const clearing = async () => {
   await page.close();
 };
 
+/** A list to pick from is whole when it can be, and never covers what opened it. */
+const menus = async () => {
+  const page = await open("/tangram-studio");
+  for (const [items, top, height, scrolls, side] of [
+    [9, 20, 900, false, "below"],
+    [9, 800, 900, false, "above"],
+    [12, 20, 900, true, "below"],
+    [9, 200, 500, true, "below"],
+    [9, 260, 500, true, "above"],
+  ]) {
+    await page.setViewportSize({ width: 800, height });
+    const at = await page.evaluate(
+      async ([items, top]) => {
+        const { hass } = document.querySelector("home-assistant");
+        const entity = "input_select.zz_use";
+        const options = Array.from({ length: items }, (_, i) => `Room ${i + 1}`);
+        const made = {
+          entity_id: entity,
+          state: options[3],
+          attributes: { options, friendly_name: "Rooms" },
+          context: { id: "" },
+          last_changed: new Date().toISOString(),
+          last_updated: new Date().toISOString(),
+        };
+        window.useMenuBox?.remove();
+        const box = (window.useMenuBox = document.createElement("div"));
+        box.style.cssText = `position:fixed;top:${top}px;left:100px;width:400px;z-index:9999`;
+        const card = document.createElement("tangram-button");
+        card.setConfig({ type: "custom:tangram-button", entity, menu: {} });
+        card.hass = { ...hass, states: { ...hass.states, [entity]: made } };
+        box.append(card);
+        document.body.append(box);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const { x, y, width, height } = card.getBoundingClientRect();
+        return [x + width / 2, y + height / 2];
+      },
+      [items, top],
+    );
+    await page.mouse.click(...at);
+    await settle(page);
+    const got = await page.evaluate(() => {
+      const [list] = window.useAll("[popover]:popover-open", window.useMenuBox);
+      if (!list) return undefined;
+      const [a, b] = [list, window.useMenuBox].map((element) => element.getBoundingClientRect());
+      return {
+        height: a.height,
+        scrolls: list.scrollHeight > list.clientHeight,
+        side: a.top >= b.bottom ? "below" : a.bottom <= b.top ? "above" : "over it",
+        whole: a.top >= 0 && a.bottom <= window.innerHeight,
+      };
+    });
+    say(
+      got && got.scrolls === scrolls && got.side === side && got.whole && got.height <= 440,
+      `taps: a list of ${items}, opened at ${top} of ${height}: ${JSON.stringify(got)}`,
+    );
+  }
+  await page.close();
+};
+
 const jobs = [
+  ["taps menus", menus],
   ["saving", saving],
   ["loading", lateApp],
   ["typing", clearing],

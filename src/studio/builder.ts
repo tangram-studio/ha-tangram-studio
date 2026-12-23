@@ -1,5 +1,6 @@
 // The visual builder (S11): while "Arrange" is on, the Studio's preview stops doing what its parts
-// do when pressed. A press selects the part in the inspector; a drag moves it to another place
+// do when pressed. A press selects a card in the inspector, a double press a part inside it; a drag
+// moves what a press there is for to another place
 // that takes it; parts from the palette are dragged in the same way; and a card in a section gets a
 // handle on its far edge that sets its width in the twelve columns. No free positioning: parts go
 // into the lists that take them, as in the structure tree. The tree, its Add menus and the
@@ -12,9 +13,10 @@ import {
   edgeStep,
   findNode,
   indexAmong,
+  lineAt,
   listFor,
   placeAmong,
-  stacked,
+  pressed,
 } from "./builder-model";
 import type { Sources } from "../tangram/resolve";
 import type { Group, Path, TreeNode } from "./draft";
@@ -49,6 +51,8 @@ export interface BuilderHost {
 }
 
 const START = 4;
+/** Two presses closer than this, in milliseconds, are a double press. */
+const TWICE = 400;
 const Z = "10000";
 
 /** The element under a point, inside shadow roots. */
@@ -257,6 +261,24 @@ export class Builder {
       : draftPathOf(this.host.render(), resolved, this.host.sources());
   }
 
+  /** The part a press at a point is for: a whole card, or, once inside one, a part of it. */
+  private pressedAt(x: number, y: number, deeper = false): Path | undefined {
+    const hit = this.partAt(x, y);
+    return hit && pressed(this.host.tree(), hit, this.host.selected(), deeper);
+  }
+
+  /** The last press that selected: another at once, in the same place, goes in. */
+  private last = { at: -Infinity, x: 0, y: 0 };
+
+  /** A press selects the part it is for; a second one at once, what is inside that part. */
+  private choose(event: PointerEvent, path: Path): void {
+    const { timeStamp: at, clientX: x, clientY: y } = event;
+    const twice =
+      at - this.last.at < TWICE && Math.hypot(x - this.last.x, y - this.last.y) < 2 * START;
+    this.last = { at: twice ? -Infinity : at, x, y };
+    this.host.select((twice && this.pressedAt(x, y, true)) || path);
+  }
+
   private read(): void {
     this.map = new Map();
     if (!this.frame) return;
@@ -314,8 +336,10 @@ export class Builder {
 
   /** The boxes around the part under the pointer and the selected one, and the width handle. */
   private show(): void {
-    place(this.hoverBox, this.hover ? this.inView(this.rectOf(this.hover)) : undefined);
     const selected = this.host.selected();
+    // One box on a part: none for the pointer where a press would change nothing.
+    const other = this.hover && JSON.stringify(this.hover) !== JSON.stringify(selected);
+    place(this.hoverBox, other ? this.inView(this.rectOf(this.hover!)) : undefined);
     place(this.selectBox, selected && this.inView(this.rectOf(selected)));
     const element = selected && this.elementsOf(selected)[0];
     const card =
@@ -344,13 +368,13 @@ export class Builder {
   }
 
   private moved(event: PointerEvent): void {
-    if (!this.dragging) this.hover = this.partAt(event.clientX, event.clientY);
+    if (!this.dragging) this.hover = this.pressedAt(event.clientX, event.clientY);
   }
 
   private down(event: PointerEvent): void {
     this.stop(event);
     if (event.button !== 0) return;
-    const path = this.partAt(event.clientX, event.clientY);
+    const path = this.pressedAt(event.clientX, event.clientY);
     if (path === undefined) return;
     const x0 = event.clientX;
     const y0 = event.clientY;
@@ -358,7 +382,7 @@ export class Builder {
     const up = (end: PointerEvent) => {
       removeEventListener("pointermove", move, true);
       removeEventListener("pointerup", up, true);
-      if (Math.hypot(end.clientX - x0, end.clientY - y0) < START) this.host.select(path);
+      if (Math.hypot(end.clientX - x0, end.clientY - y0) < START) this.choose(end, path);
     };
     const move = (next: PointerEvent) => {
       if (Math.hypot(next.clientX - x0, next.clientY - y0) < START) return;
@@ -542,7 +566,7 @@ export class Builder {
     );
     // Back from the drawn items to the list's own places.
     const { index, before } = placeAmong(drawnItems, passed, group.items.length);
-    this.drawLine(group, drawnItems, before);
+    this.drawLine(group, drawnItems, before, x, y);
     return { list: group.key, index };
   }
 
@@ -550,6 +574,8 @@ export class Builder {
     group: Group & { items: TreeNode[] },
     items: { index: number; rect: DOMRect }[],
     passed: number,
+    x: number,
+    y: number,
   ): void {
     const rects = items.map(({ rect }) => rect);
     if (!rects.length) {
@@ -564,27 +590,26 @@ export class Builder {
       });
       return;
     }
-    const down = stacked(rects);
-    const at = rects[Math.min(passed, rects.length - 1)]!;
-    const after = passed >= rects.length;
-    if (down) {
-      Object.assign(this.line.style, {
-        display: "block",
-        left: `${at.left}px`,
-        width: `${at.width}px`,
-        top: `${(after ? at.bottom : at.top) - 2}px`,
-        height: "3px",
-      });
-    } else {
-      const edge = after === this.rtl ? at.left : at.right;
-      Object.assign(this.line.style, {
-        display: "block",
-        left: `${(after ? edge : this.rtl ? at.right : at.left) - 2}px`,
-        top: `${at.top}px`,
-        width: "3px",
-        height: `${at.height}px`,
-      });
-    }
+    const { box, end, across } = lineAt(rects, passed, x, y);
+    const at = rects[box]!;
+    const side = end === this.rtl ? at.left : at.right;
+    Object.assign(
+      this.line.style,
+      { display: "block" },
+      across
+        ? {
+            left: `${at.left}px`,
+            width: `${at.width}px`,
+            top: `${(end ? at.bottom : at.top) - 2}px`,
+            height: "3px",
+          }
+        : {
+            left: `${(end ? side : this.rtl ? at.right : at.left) - 2}px`,
+            top: `${at.top}px`,
+            width: "3px",
+            height: `${at.height}px`,
+          },
+    );
   }
 
   /** Dragging the handle on a card's far edge sets its width in the section's twelve columns. */

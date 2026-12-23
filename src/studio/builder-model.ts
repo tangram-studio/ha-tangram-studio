@@ -106,6 +106,32 @@ export function trail(tree: TreeNode, path: Path): TreeNode[] {
   return [];
 }
 
+const same = (a: Path, b: Path): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The part a press on `hit` is for. A card is one thing: a press anywhere on it is for the card, not
+ * for what is inside it, until a double press (`deeper`) goes one part further in. From a part
+ * inside a card, a press on another part of the same card is for that one.
+ */
+export function pressed(
+  tree: TreeNode,
+  hit: Path,
+  selected: Path | undefined,
+  deeper = false,
+): Path {
+  let at = hit;
+  while (at.length && !findNode(tree, at)) at = parentOf(tree, at);
+  // The outermost part is around everything: a press is for it only where nothing else is.
+  const chain = trail(tree, at)
+    .slice(1)
+    .map((node) => node.path);
+  if (!chain.length) return [];
+  const now = selected ? chain.findIndex((path) => same(path, selected)) : -1;
+  if (now >= 0) return chain[Math.min(now + (deeper ? 1 : 0), chain.length - 1)]!;
+  const around = chain.filter((path) => path.every((key, i) => selected?.[i] === key)).length;
+  return chain[Math.min(around, chain.length - 1)]!;
+}
+
 /** The list a part dropped on `over` goes into: its own first, then the one it is in, upwards. */
 export function listFor(
   tree: TreeNode,
@@ -156,16 +182,31 @@ interface Box {
   bottom: number;
 }
 
+/** Whether nothing else is on a box's line. */
+export const alone = (boxes: readonly Box[], box: Box): boolean =>
+  boxes.every(
+    (other) => other === box || other.top >= box.bottom - 2 || other.bottom <= box.top + 2,
+  );
+
 /**
  * Where among drawn items a point goes, in reading order: after every item that is above it, or
- * on its line and before it (left of its middle, or right of it right to left).
+ * on its line and before it (left of its middle, or right of it right to left). An item alone on
+ * its line is passed at half its height instead, or beside its far edge; one that is alone in the
+ * list, which may go either way, across its diagonal.
  */
 export function indexAmong(boxes: readonly Box[], x: number, y: number, rtl = false): number {
   let index = 0;
   boxes.forEach((box, i) => {
-    const middle = (box.left + box.right) / 2;
-    const passed = y >= box.bottom || (y >= box.top && (rtl ? x < middle : x > middle));
-    if (passed) index = i + 1;
+    // From 0 at its near edge to 1 at its far one.
+    const across = (rtl ? box.right - x : x - box.left) / (box.right - box.left);
+    const down = (y - box.top) / (box.bottom - box.top);
+    const past =
+      boxes.length === 1
+        ? across + down > 1
+        : alone(boxes, box)
+          ? down > 0.5 || across > 1
+          : across > 0.5;
+    if (down >= 1 || (down >= 0 && past)) index = i + 1;
   });
   return index;
 }
@@ -202,9 +243,24 @@ export function placeAmong(
   return { index: at.index + 1, before: last + 1 };
 }
 
-/** Whether items run down the page rather than across it. */
-export const stacked = (boxes: readonly Box[]): boolean =>
-  boxes.length < 2 || boxes.every((box, i) => i === 0 || box.top >= boxes[i - 1]!.bottom - 2);
+/**
+ * Where the line for a place before box `before` goes: which box it is at, whether at that box's end
+ * rather than its start, and whether it lies across the page (between lines) or stands beside it.
+ */
+export function lineAt(
+  boxes: readonly Box[],
+  before: number,
+  x: number,
+  y: number,
+): { box: number; end: boolean; across: boolean } {
+  const last = boxes[before - 1];
+  // At the end of the line the pointer is on, not at the start of the next.
+  const beside = last && y >= last.top && y < last.bottom;
+  if (beside && (!alone(boxes, last) || x < last.left || x > last.right))
+    return { box: before - 1, end: true, across: false };
+  const box = Math.min(before, boxes.length - 1);
+  return { box, end: before >= boxes.length, across: alone(boxes, boxes[box]!) };
+}
 
 /** A card's width in the section's twelve columns, from where its far edge is dragged to. */
 export function columnsAt(start: number, edge: number, sectionWidth: number, rtl = false): number {

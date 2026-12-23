@@ -1279,7 +1279,7 @@ ${lines.map((line) =>
                     this.sideBySide = false;
                     this.arranging = !this.arranging;
                   },
-                  "Arrange: a press in the preview selects a part, a drag moves it, the handle on a selected card's edge sets its width",
+                  "Arrange: a press in the preview selects a card, a double press a part inside it, a drag moves it, the handle on a selected card's edge sets its width",
                 )
               : nothing
           }

@@ -239,8 +239,11 @@ tangrams they show.
 
 With **Arrange** on, the preview is a builder instead of a dashboard:
 
-- a press selects a part instead of doing what it does, and opens its options;
-- a drag moves a part to another place that takes it, with a line where it lands (Escape cancels);
+- a press selects a card, whatever is under the pointer, and opens its options instead of doing what
+  it does; a double press selects the part inside it, such as a sub-button, and the card's other
+  parts then take a single press;
+- a drag moves the card, or the part selected inside it, to another place that takes it, with a line
+  where it lands (Escape cancels);
 - the palette above the preview has parts to drag in, and **Tangrams** your own tangrams;
 - a selected card in a section has a handle on its edge that sets how wide it is, in the section's
   twelve columns (`grid_options.columns`).

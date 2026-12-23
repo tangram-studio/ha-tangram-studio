@@ -8,9 +8,10 @@ import {
   findNode,
   trail,
   indexAmong,
+  lineAt,
   listFor,
   placeAmong,
-  stacked,
+  pressed,
 } from "./builder-model";
 import { outline } from "./draft";
 
@@ -159,7 +160,10 @@ describe("indexAmong", () => {
     expect(indexAmong(boxes, 60, 10)).toBe(1);
     expect(indexAmong(boxes, 160, 10)).toBe(2);
     expect(indexAmong(boxes, 10, 60)).toBe(2);
-    expect(indexAmong(boxes, 60, 60)).toBe(3);
+    // The one below is alone on its line: half its height decides, wherever across it, or beside it.
+    expect(indexAmong(boxes, 60, 60)).toBe(2);
+    expect(indexAmong(boxes, 10, 90)).toBe(3);
+    expect(indexAmong(boxes, 150, 60)).toBe(3);
     expect(indexAmong(boxes, 10, 200)).toBe(3);
   });
 
@@ -168,6 +172,22 @@ describe("indexAmong", () => {
     expect(indexAmong(rtl, 160, 10, true)).toBe(0);
     expect(indexAmong(rtl, 110, 10, true)).toBe(1);
     expect(indexAmong(rtl, 10, 10, true)).toBe(2);
+  });
+
+  it("goes after the only one from its lower or far half", () => {
+    const only = [box(0, 0)];
+    expect(indexAmong(only, 20, 10)).toBe(0);
+    expect(indexAmong(only, 20, 45)).toBe(1);
+    expect(indexAmong(only, 80, 25)).toBe(1);
+  });
+
+  it("has its line between lines, or beside a box on the pointer's line", () => {
+    expect(lineAt(boxes, 1, 90, 10)).toEqual({ box: 0, end: true, across: false });
+    expect(lineAt(boxes, 0, 10, 10)).toEqual({ box: 0, end: false, across: false });
+    expect(lineAt(boxes, 2, 190, 10)).toEqual({ box: 1, end: true, across: false });
+    expect(lineAt(boxes, 2, 10, 60)).toEqual({ box: 2, end: false, across: true });
+    expect(lineAt(boxes, 3, 10, 90)).toEqual({ box: 2, end: true, across: true });
+    expect(lineAt(boxes, 3, 150, 60)).toEqual({ box: 2, end: true, across: false });
   });
 });
 
@@ -202,20 +222,43 @@ describe("placeAmong", () => {
   });
 });
 
-describe("stacked and columnsAt", () => {
-  it("tells a column from a row", () => {
-    const down = [
-      { left: 0, right: 100, top: 0, bottom: 50 },
-      { left: 0, right: 100, top: 50, bottom: 100 },
-    ];
-    const across = [
-      { left: 0, right: 100, top: 0, bottom: 50 },
-      { left: 100, right: 200, top: 0, bottom: 50 },
-    ];
-    expect(stacked(down)).toBe(true);
-    expect(stacked(across)).toBe(false);
+describe("pressed", () => {
+  const tree = outline(
+    {
+      type: "section",
+      cards: [
+        { type: "button", sub_buttons: [{ icon: "mdi:a" }, { icon: "mdi:b" }] },
+        { type: "picture", elements: [{ type: "button" }] },
+      ],
+    },
+    {},
+  );
+  const card = ["cards", 0];
+  const [first, second] = [0, 1].map((i) => [...card, "sub_buttons", i]);
+
+  it("is for the whole card, whatever is under it", () => {
+    expect(pressed(tree, first!, undefined)).toEqual(card);
+    expect(pressed(tree, first!, [])).toEqual(card);
+    expect(pressed(tree, first!, ["cards", 1])).toEqual(card);
+    expect(pressed(tree, first!, card)).toEqual(card);
+    expect(pressed(tree, [], card)).toEqual([]);
   });
 
+  it("goes in with a double press, and stays in the card", () => {
+    expect(pressed(tree, first!, card, true)).toEqual(first);
+    expect(pressed(tree, first!, first, true)).toEqual(first);
+    expect(pressed(tree, second!, first)).toEqual(second);
+    expect(pressed(tree, card, first)).toEqual(card);
+  });
+
+  it("is for the picture where a part of it is not in the structure", () => {
+    const inside = ["cards", 1, "elements", 0];
+    expect(pressed(tree, inside, undefined)).toEqual(["cards", 1]);
+    expect(pressed(tree, inside, ["cards", 1], true)).toEqual(["cards", 1]);
+  });
+});
+
+describe("columnsAt", () => {
   it("rounds to a column and stays between 1 and 12", () => {
     expect(columnsAt(0, 290, 1200)).toBe(3);
     expect(columnsAt(0, 5000, 1200)).toBe(12);

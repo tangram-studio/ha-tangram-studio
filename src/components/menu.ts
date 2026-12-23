@@ -8,6 +8,8 @@ import type { ServiceCall } from "./slider-model";
 import { entityName } from "./text";
 
 const GAP = 4;
+/** Kept free between a list and the screen's edge. */
+const EDGE = 8;
 
 /** A list shown above everything else next to what opened it: the menu, and a part's actions. */
 export const menuStyles = css`
@@ -21,9 +23,10 @@ export const menuStyles = css`
     box-sizing: border-box;
     min-width: 160px;
     max-width: min(320px, calc(100vw - 16px));
-    max-height: min(400px, calc(100vh - 16px));
+    max-height: min(440px, calc(100vh - 16px));
     padding: 6px;
     overflow: auto;
+    scrollbar-width: thin;
     overscroll-behavior: contain;
     border: 1px solid var(--tangram-menu-border-color, var(--divider-color));
     border-radius: var(--tangram-menu-radius, 14px);
@@ -68,14 +71,22 @@ export const menuStyles = css`
   }
 `;
 
-/** Puts a list beside what opened it, below it if there is room, or else above, on the screen. */
+/**
+ * Puts a list beside what opened it: below if it fits there, or else above. Where it fits on neither
+ * side, it takes the one with more room and scrolls, rather than cover what opened it.
+ */
 export function placeNear(popup: HTMLElement, anchor: DOMRect): void {
+  popup.style.maxHeight = "";
+  const below = window.innerHeight - EDGE - (anchor.bottom + GAP);
+  const above = anchor.top - GAP - EDGE;
+  const under = popup.offsetHeight <= below || below >= above;
+  const room = under ? below : above;
+  if (popup.offsetHeight > room) popup.style.maxHeight = `${Math.max(0, room)}px`;
   const { offsetWidth: width, offsetHeight: height } = popup;
-  const left = Math.min(Math.max(8, anchor.right - width), window.innerWidth - width - 8);
-  const below = anchor.bottom + GAP;
-  const top = below + height <= window.innerHeight - 8 ? below : anchor.top - GAP - height;
+  const left = Math.min(Math.max(EDGE, anchor.right - width), window.innerWidth - width - EDGE);
+  const top = under ? anchor.bottom + GAP : anchor.top - GAP - height;
   popup.style.left = `${left}px`;
-  popup.style.top = `${Math.max(8, Math.min(top, window.innerHeight - height - 8))}px`;
+  popup.style.top = `${Math.max(EDGE, Math.min(top, window.innerHeight - height - EDGE))}px`;
 }
 
 /** Where focus was in a part when a list opened from it, to go back to when the list closes. */
