@@ -38,6 +38,8 @@ values:
   badge-tinted-icon-color: var(--tangram-title-color)
   line-color: var(--tangram-title-color)
   line-opacity: 100%
+  # Behind white text on a picture, however bright the picture.
+  picture-overlay: rgb(0 0 0 / 75%)
   press-color: var(--tangram-title-color)
   slider-handle-color: var(--tangram-title-color)
   border-width: 2px

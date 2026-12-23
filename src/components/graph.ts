@@ -21,6 +21,43 @@ export function graphConfig(options: Partial<GraphConfig>) {
   };
 }
 
+/** The `hass` the graph is given: its history made up where the entity is (the Studio's preview). */
+export function graphHass(hass: Hass): Hass {
+  const { connection, madeUpHistory } = hass;
+  if (!madeUpHistory) return hass;
+  const subscribeMessage: Hass["connection"]["subscribeMessage"] = async (
+    callback,
+    message,
+    options,
+  ) => {
+    const { type, entity_ids: ids, start_time: from } = message;
+    const id = type === "history/stream" && Array.isArray(ids) ? String(ids[0]) : undefined;
+    const values = id === undefined ? undefined : madeUpHistory(id);
+    if (!values) return connection.subscribeMessage(callback, message, options);
+    // The graph takes its first message only once the subscription is on its way.
+    await Promise.resolve();
+    const start = Date.parse(String(from));
+    const step = (Date.now() - start) / values.length;
+    // Not on the hour, where a moment's difference would put a value in the next hour's average.
+    const states = values.map((s, at) => ({
+      s: String(s),
+      lu: (start + (at + 0.3) * step) / 1000,
+    }));
+    callback({ states: { [id!]: states } } as never);
+    return () => undefined;
+  };
+  return {
+    ...hass,
+    connection: new Proxy(connection, {
+      get(target, key) {
+        if (key === "subscribeMessage") return subscribeMessage;
+        const own = Reflect.get(target, key) as unknown;
+        return typeof own === "function" ? (own.bind(target) as unknown) : own;
+      },
+    }),
+  };
+}
+
 export class TangramGraph extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -50,7 +87,7 @@ export class TangramGraph extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("config")) void this.make();
-    if (this.element && this.hass) this.element.hass = this.hass;
+    if (this.element && this.hass) this.element.hass = graphHass(this.hass);
   }
 
   private async make(): Promise<void> {
@@ -66,7 +103,7 @@ export class TangramGraph extends LitElement {
     if (wanted !== this.made) return;
     this.failed = !element;
     if (!element) return;
-    element.hass = this.hass;
+    element.hass = graphHass(this.hass);
     this.element = element;
   }
 

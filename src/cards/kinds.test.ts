@@ -44,7 +44,7 @@ describe("the cards offered in a home", () => {
 
   it("cover every kind of the standard ones by a home that has it all", () => {
     const domains = [
-      "alarm_control_panel climate cover fan humidifier light lock media_player number person",
+      "alarm_control_panel camera climate cover fan humidifier light lock media_player number person",
       "scene select sensor switch update vacuum valve water_heater weather",
     ].flatMap((line) => line.split(" "));
     const every = offeredFor(

@@ -123,7 +123,7 @@ export const THEME_DEFAULTS: Readonly<Record<string, string>> = {
   "divider-spacing": "8px",
   "picture-radius": "Home Assistant's card radius",
   "picture-border-width": "Home Assistant's",
-  "picture-overlay": "a gradient to 60% black",
+  "picture-overlay": "a gradient to 70% black",
   "picture-text-color": "white",
   "progress-height": "4px",
   "progress-color": "--primary-color",

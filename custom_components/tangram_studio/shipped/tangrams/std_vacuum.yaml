@@ -4,10 +4,14 @@ description: "A robot vacuum, with buttons for what it can do and a menu of suct
 params:
   entity: { type: entity, domain: vacuum, required: true, description: "The vacuum" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   commands: { position: bottom }
   tap_action: { action: more-info }
   sub_buttons:
@@ -15,6 +19,7 @@ render:
       entity: { $param: entity }
       icon: mdi:fan
       menu: { list: fan_speed_list, show_arrow: false }
+    - { $slot: more }
 variants:
   Docked:
     params: { entity: vacuum.demo_vacuum, name: Vacuum }

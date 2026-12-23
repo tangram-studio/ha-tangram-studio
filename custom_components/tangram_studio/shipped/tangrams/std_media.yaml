@@ -4,14 +4,18 @@ description: "A media player. Swipe for the volume. Buttons for power, previous,
 params:
   entity: { type: entity, domain: media_player, required: true, description: "The media player" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon; shown while there is no artwork" }
   commands: { type: commands, default: { buttons: [power, previous, next, volume, play_pause] }, description: "Its buttons, in order; leave one out to hide it" }
   artwork: { type: boolean, description: "The artwork, blurred behind the card" }
   min_volume: { type: number, min: 0, max: 100, description: "The volume slider's lowest, in %" }
   max_volume: { type: number, min: 0, max: 100, description: "The volume slider's highest, in %" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   subtitle: [{ attribute: media_title }, { attribute: media_artist }]
   # Playing nothing: its state, as any button.
   when:
@@ -25,6 +29,7 @@ render:
     max: { $param: max_volume }
   commands: { $param: commands }
   tap_action: { action: more-info }
+  sub_buttons: [{ $slot: more }]
 variants:
   Playing:
     params: { entity: media_player.demo_living_room, name: Living room }

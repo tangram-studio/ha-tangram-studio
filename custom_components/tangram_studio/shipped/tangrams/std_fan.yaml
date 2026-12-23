@@ -4,10 +4,14 @@ description: "A fan. Tap to switch, swipe for the speed. Buttons to oscillate an
 params:
   entity: { type: entity, domain: fan, required: true, description: "The fan" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   tint: true
   slider: { show_value: always }
   commands: {}
@@ -21,6 +25,7 @@ render:
       entity: { $param: entity }
       icon: mdi:tune-variant
       menu: { list: preset_modes, show_arrow: false }
+    - { $slot: more }
 variants:
   Running:
     params: { entity: fan.demo_fan, name: Ceiling fan }

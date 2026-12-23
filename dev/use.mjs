@@ -1190,7 +1190,7 @@ const standards = async () => {
     await page.evaluate(() => {
       const editor = window.useEditor();
       const { draft } = editor;
-      editor.edit({ ...draft, render: { ...draft.render, style: { title_size: 37 } } });
+      editor.edit({ ...draft, render: { ...draft.render, style: { heading_title_size: 37 } } });
     });
     await settle(page);
     // What it extends changes meanwhile, as with a new release: the edit goes over it, and stays
@@ -1202,7 +1202,7 @@ const standards = async () => {
         ...entry,
         definition: {
           ...entry.definition,
-          render: { ...entry.definition.render, heading_level: 3 },
+          render: { ...entry.definition.render, line: true },
         },
       });
       const { heading, std_heading } = snapshot.tangrams;
@@ -1215,13 +1215,16 @@ const standards = async () => {
         },
       };
       await editor.updateComplete;
-      const { heading_level, style } = editor.draft.render;
-      const kept = JSON.stringify([heading_level, style, editor.changes.length]);
+      const { line, style } = editor.draft.render;
+      const kept = JSON.stringify([line, style, editor.changes.length]);
       editor.snapshot = snapshot;
       await editor.updateComplete;
       return kept;
     });
-    say(met === '[3,{"title_size":37},1]', `saving: an unsaved change meets a new release: ${met}`);
+    say(
+      met === '[true,{"heading_title_size":37},1]',
+      `saving: an unsaved change meets a new release: ${met}`,
+    );
     await page.reload();
     await page.waitForFunction(editorReady);
     await settle(page, 1200);
@@ -1242,7 +1245,7 @@ const standards = async () => {
       same(sent?.definition, {
         tangram: "heading",
         extends: "std_heading",
-        render: { style: { title_size: 37 } },
+        render: { style: { heading_title_size: 37 } },
       }),
       `saving: only what differs from the standard one is stored: ${JSON.stringify(sent?.definition)}`,
     );

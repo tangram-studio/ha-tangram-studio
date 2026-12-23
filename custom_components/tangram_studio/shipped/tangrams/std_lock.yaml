@@ -4,12 +4,17 @@ description: "A lock, with buttons to lock, unlock and, where it can, open the d
 params:
   entity: { type: entity, domain: lock, required: true, description: "The lock" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   commands: {}
   tap_action: { action: more-info }
+  sub_buttons: [{ $slot: more }]
 variants:
   Locked:
     params: { entity: lock.demo_door, name: Front door }

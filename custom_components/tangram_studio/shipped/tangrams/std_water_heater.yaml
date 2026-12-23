@@ -4,10 +4,14 @@ description: "A water heater, with plus and minus for the target and a menu of m
 params:
   entity: { type: entity, domain: water_heater, required: true, description: "The water heater" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   subtitle: [state, { attribute: current_temperature }]
   stepper: {}
   tap_action: { action: more-info }
@@ -17,6 +21,7 @@ render:
       icon: mdi:water-boiler
       tint: true
       menu: { list: operation_list, show_arrow: false }
+    - { $slot: more }
 variants:
   Eco:
     params: { entity: water_heater.demo_boiler, name: Boiler }

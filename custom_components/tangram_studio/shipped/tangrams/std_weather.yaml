@@ -4,6 +4,7 @@ description: "The weather now, and the coming days or hours under it."
 params:
   entity: { type: entity, domain: weather, required: true, description: "The weather entity" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
   forecast_type: { type: enum, options: [daily, hourly, twice_daily], description: "The first the entity has if left out" }
   forecast_slots: { type: number, min: 1, max: 24, default: 5, description: "How many days or hours, at most as many as the entity forecasts: often 7 days" }
 render:
@@ -12,6 +13,7 @@ render:
     - type: button
       entity: { $param: entity }
       name: { $param: name }
+      icon: { $param: icon }
       subtitle: [state, { attribute: temperature }]
     - type: forecast
       entity: { $param: entity }

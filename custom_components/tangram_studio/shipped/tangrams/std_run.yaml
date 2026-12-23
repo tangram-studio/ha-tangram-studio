@@ -5,6 +5,8 @@ params:
   entity: { type: entity, required: true, description: "The scene, script or button" }
   name: { type: string, description: "Left out, the entity's own name" }
   icon: { type: icon, description: "Left out, the entity's own icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
@@ -22,6 +24,7 @@ render:
         - { condition: state, entity: { $param: entity }, state: "off" }
         - { condition: state, entity: { $param: entity }, attribute: last_triggered, state_not: "" }
       set: { subtitle: { attribute: last_triggered, format: relative } }
+  sub_buttons: [{ $slot: more }]
 variants:
   Scene:
     params: { entity: scene.demo_movie, name: Movie night, icon: mdi:movie-open }

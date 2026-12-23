@@ -216,6 +216,15 @@ export function targetsOf(data: Record<string, unknown> | undefined): string[] {
   );
 }
 
+/** A made-up line round the entity's value: Home Assistant has no history of what it never had. */
+const LINE = [0.62, 0.7, 0.78, 0.8, 0.74, 0.6, 0.44, 0.3, 0.22, 0.2, 0.28, 0.4, 0.5];
+export function madeUpHistory(state: string | undefined): number[] | undefined {
+  if (state === undefined) return undefined;
+  const value = state.trim() && Number.isFinite(Number(state)) ? Number(state) : 50;
+  const swing = Math.abs(value) / 2 || 1;
+  return LINE.map((at) => value + (0.5 - at) * swing);
+}
+
 /**
  * A `hass` that shows the mocks and keeps calls on mocked entities from Home Assistant. In a demo,
  * every entity counts as mocked, and no call reaches Home Assistant at all.
@@ -231,6 +240,8 @@ export function mockedHass(
   return {
     ...hass,
     states,
+    // An entity Home Assistant has keeps its own history, whatever its state is here.
+    madeUpHistory: (id) => (hass.states[id] ? undefined : madeUpHistory(states[id]?.state)),
     callService: (domain, service, data, target) => {
       // Home Assistant's own parts may give the target apart from the data.
       const targets = targetsOf(target ? { ...data, target } : data);

@@ -34,6 +34,7 @@ export const GROUPS = {
     valve: "Valve",
     lock: "Lock",
     alarm: "Alarm panel",
+    camera: "Camera",
   },
   Media: {
     media: "Media player",
@@ -41,6 +42,7 @@ export const GROUPS = {
   },
   "Sensors and helpers": {
     sensor: "Sensor",
+    sensor_graph: "Sensor with its history",
     readout: "Reading that warns when low",
     status: "Service status",
     person: "Person",

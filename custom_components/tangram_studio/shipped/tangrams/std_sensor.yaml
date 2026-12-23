@@ -4,12 +4,17 @@ description: "A sensor, with its value and how long ago it changed. Tap for its 
 params:
   entity: { type: entity, required: true, description: "The sensor or binary sensor" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   subtitle: [state, { last_changed: true, format: relative }]
   tap_action: { action: more-info }
+  sub_buttons: [{ $slot: more }]
 variants:
   Temperature:
     params: { entity: sensor.demo_temperature, name: Living room }

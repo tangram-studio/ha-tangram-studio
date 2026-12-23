@@ -6,6 +6,8 @@ params:
   name: { type: string, description: "Left out, the entity's own name" }
   commands: { type: commands, default: { buttons: [previous, next, play_pause] }, description: "Its buttons, in order; leave one out to hide it" }
   aspect_ratio: { type: string, default: "16:9", description: "The picture's shape, such as 16:9 or 1:1" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: picture
   entity: { $param: entity }
@@ -20,6 +22,7 @@ render:
       title: [{ attribute: media_title }]
       subtitle: [{ attribute: media_artist }]
       commands: { $param: commands }
+      sub_buttons: [{ $slot: more }]
       tap_action: { action: more-info }
       style: { background: transparent, border_width: 0 }
 variants:

@@ -30,6 +30,8 @@ export interface HassRegistryEntry {
 export interface Hass {
   states: Record<string, HassEntity | undefined>;
   connection: HassConnection;
+  /** In the Studio's preview: a day or so of values for an entity made up there, oldest first. */
+  madeUpHistory?: (entity: string) => number[] | undefined;
   entities?: Record<string, HassRegistryEntry | undefined>;
   devices?: Record<string, { area_id?: string | null; labels?: string[] } | undefined>;
   areas?: Record<

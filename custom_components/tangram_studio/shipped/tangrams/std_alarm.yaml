@@ -4,16 +4,21 @@ description: "An alarm panel, with buttons to arm and disarm it. It asks for the
 params:
   entity: { type: entity, domain: alarm_control_panel, required: true, description: "The alarm panel" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
   commands: { type: commands, default: { position: bottom }, description: "Its buttons, in order; leave one out to hide it" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   commands: { $param: commands }
   tap_action: { action: more-info }
   when:
     - if: { condition: state, entity: { $param: entity }, state: [arming, pending, triggered] }
       set: { icon_animation: pulse }
+  sub_buttons: [{ $slot: more }]
 variants:
   Disarmed:
     params: { entity: alarm_control_panel.demo_home, name: Alarm }

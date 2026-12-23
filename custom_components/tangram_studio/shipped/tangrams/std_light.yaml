@@ -4,6 +4,7 @@ description: "A light. Tap to switch, swipe to dim. It has the light's own colou
 params:
   entity: { type: entity, domain: light, required: true, description: "The light" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
   slider: { type: slider, default: { show_value: always }, description: "How the brightness is set" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
@@ -12,6 +13,7 @@ render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   tint: true
   slider: { $param: slider }
   tap_action: { action: toggle }

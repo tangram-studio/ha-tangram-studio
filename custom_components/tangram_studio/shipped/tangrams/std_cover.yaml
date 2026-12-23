@@ -4,14 +4,19 @@ description: "A blind, curtain or garage door. Swipe to set the position, or use
 params:
   entity: { type: entity, domain: cover, required: true, description: "The cover" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
   commands: { type: commands, default: { position: bottom }, description: "Its buttons, where they are and in what order" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   slider: { step: 5, show_value: always }
   commands: { $param: commands }
   icon_tap_action: { action: more-info }
+  sub_buttons: [{ $slot: more }]
 variants:
   Half open:
     params: { entity: cover.demo_blind, name: Blind }

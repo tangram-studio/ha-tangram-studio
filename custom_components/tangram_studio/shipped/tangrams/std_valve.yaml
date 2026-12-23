@@ -4,13 +4,18 @@ description: "A valve. Swipe to set the position where it has one, or use the bu
 params:
   entity: { type: entity, domain: valve, required: true, description: "The valve" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   slider: { step: 5, show_value: always }
   commands: {}
   icon_tap_action: { action: more-info }
+  sub_buttons: [{ $slot: more }]
 variants:
   Open:
     params: { entity: valve.demo_tap, name: Garden tap }

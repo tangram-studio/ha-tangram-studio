@@ -4,11 +4,16 @@ description: "A choice from a list. Tap to open the options."
 params:
   entity: { type: entity, required: true, description: "The select, or dropdown helper" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   menu: {}
+  sub_buttons: [{ $slot: more }]
 variants:
   Chosen:
     params: { entity: input_select.demo_program, name: Program }

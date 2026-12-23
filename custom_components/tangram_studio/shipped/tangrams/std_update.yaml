@@ -4,17 +4,21 @@ description: "An update, with the version you have, the one that is out, and a b
 params:
   entity: { type: entity, domain: update, required: true, description: "The update" }
   name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: button
   entity: { $param: entity }
   name: { $param: name }
+  icon: { $param: icon }
   subtitle: [state, { attribute: latest_version }]
   tap_action: { action: more-info }
   when:
     - if: { condition: numeric_state, attribute: update_percentage, above: -1 }
       set:
         subtitle: [{ text: Installing }, { attribute: update_percentage, suffix: "%" }]
-        sub_buttons: []
+        sub_buttons: [{ $slot: more }]
   sub_buttons:
     - type: sub_button
       icon: mdi:download
@@ -25,6 +29,7 @@ render:
         perform_action: update.install
         target: { entity_id: { $param: entity } }
         confirmation: true
+    - { $slot: more }
 variants:
   Available:
     params: { entity: update.demo_firmware, name: Router firmware }

@@ -4,17 +4,16 @@ description: "A heading for a section, with an icon and a link if you like."
 params:
   name: { type: string, required: true, description: "The heading's text" }
   icon: { type: icon, description: "Left out, no icon" }
-  tap_action: { type: action, default: { action: none }, description: "Such as opening another view" }
+  tap_action: { type: action, default: { action: none }, description: "Such as opening another view; an arrow then follows the text" }
 render:
-  type: button
+  type: heading
   name: { $param: name }
   icon: { $param: icon }
-  subtitle: false
-  heading_level: 2
   tap_action: { $param: tap_action }
-  style: { background: transparent, border_width: 0, title_size: 18, padding: 4, icon_background: transparent }
 variants:
   Plain:
     params: { name: Living room, icon: mdi:sofa }
+  With a link:
+    params: { name: Living room, icon: mdi:sofa, tap_action: { action: navigate, navigation_path: /lovelace/living } }
   Long:
     params: { name: A heading with far more words than a section heading should ever have, icon: mdi:sofa }

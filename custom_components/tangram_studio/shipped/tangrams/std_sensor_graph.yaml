@@ -1,0 +1,32 @@
+tangram: std_sensor_graph
+level: card
+description: "A sensor's value, with a line of its history under it. Tap for more of it."
+params:
+  entity: { type: entity, domain: sensor, required: true, description: "A sensor whose value is a number" }
+  name: { type: string, description: "Left out, the entity's own name" }
+  icon: { type: icon, description: "Left out, the entity's own icon" }
+  color: { type: color, description: "The line's colour; left out, the accent colour" }
+  hours_to_show: { type: number, min: 1, max: 168, default: 24, description: "How many hours back" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
+render:
+  type: stack
+  parts:
+    - type: button
+      entity: { $param: entity }
+      name: { $param: name }
+      icon: { $param: icon }
+      tap_action: { action: more-info }
+      sub_buttons: [{ $slot: more }]
+    - type: graph
+      entity: { $param: entity }
+      hours_to_show: { $param: hours_to_show }
+      color: { $param: color }
+variants:
+  Temperature:
+    params: { entity: sensor.demo_temperature, name: Outside }
+    states:
+      sensor.demo_temperature: { state: "21.4", attributes: { unit_of_measurement: "°C", device_class: temperature, state_class: measurement } }
+  Unavailable:
+    params: { entity: sensor.demo_temperature, name: Outside }
+    states: { sensor.demo_temperature: unavailable }

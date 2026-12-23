@@ -270,7 +270,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-header-weight` | Its weight | 400 |
 | `--tangram-header-padding` | Space around a [heading](components.md#heading) drawn as a card's header (`heading_style: card`), in px as CSS `padding` takes it | `20px 16px 8.2px`: the title 20px from the card's top and 16px in, and with a list's 8px under it, its first row 16.2px below, as Home Assistant's cards |
 | `--tangram-heading-title-color` | A [heading](components.md#heading)'s text, as a title | `--primary-text-color` |
-| `--tangram-heading-title-size` | Its size, and the title of a button that is a heading (`heading_level`, as the `heading` tangram) | 16px, as Home Assistant's heading card; the title size on a button |
+| `--tangram-heading-title-size` | Its size, and the title of a button that is a heading (`heading_level`) | 16px, as Home Assistant's heading card; the title size on a button |
 | `--tangram-heading-title-weight` | Its weight, and that button's | 400; the title weight on a button |
 | `--tangram-heading-subtitle-color` | A heading's text, as a subtitle | `--secondary-text-color` |
 | `--tangram-heading-subtitle-size` | Its size | 14px |
@@ -375,7 +375,7 @@ stands apart from the card, as on Bubble Card.
 |---|---|---|
 | `--tangram-picture-radius` | A picture card's corners, in place of the card radius | Home Assistant's card radius (`--ha-card-border-radius`, 12px), as its camera and picture cards |
 | `--tangram-picture-border-width` | A picture card's border, in place of the card border | Home Assistant's (`--ha-card-border-width`, 1px) |
-| `--tangram-picture-overlay` | Behind the button along a picture's bottom | a gradient to 60% black |
+| `--tangram-picture-overlay` | Behind the button along a picture's bottom | a gradient to 70% black |
 | `--tangram-picture-text-color` | That button's text and icons | white |
 | `--tangram-progress-height` | A media player's progress bar | 4px |
 | `--tangram-progress-color` | Its filled part | `--primary-color` |

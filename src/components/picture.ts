@@ -202,7 +202,8 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         inset: auto 0 0;
         background: var(
           --tangram-picture-overlay,
-          linear-gradient(to bottom, transparent, rgb(0 0 0 / 60%))
+          /* White text reads on it over a white picture too. */
+          linear-gradient(to bottom, transparent, rgb(0 0 0 / 56%) 30%, rgb(0 0 0 / 70%))
         );
         --primary-text-color: var(--tangram-picture-text-color, #fff);
         --secondary-text-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
@@ -256,7 +257,10 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
       (a) => typeof a === "object" && doesSomething(a),
     );
     const filter = pictureFilter(now as PictureConfig, hass);
-    const elements = now.elements ?? [];
+    // Without its entity, Home Assistant's card is a line that says so, and takes no more room:
+    // nothing goes over it.
+    const missing = now.entity !== undefined && !hass.states[now.entity];
+    const elements = missing ? [] : (now.elements ?? []);
     const bottom = elements.filter((element) => element.position === "bottom");
     const placed = elements.filter((element) => element.position !== "bottom");
     // The address, or else the entity's own picture: what Home Assistant's card shows, drawn here
@@ -278,8 +282,6 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
           .fallback=${image}
         ></tgs-ha-card>`
       : image;
-    // Without its entity, Home Assistant's card is a line that says so, and takes no more room.
-    const missing = now.entity !== undefined && !hass.states[now.entity];
     return html`<div
         class="picture"
         style=${styleMap({ aspectRatio: missing ? undefined : aspect })}
@@ -312,7 +314,7 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
           </div>`;
         })}
         ${
-          bottom.length || now.progress
+          bottom.length || (now.progress && !missing)
             ? html`<div class="bottom">
                 ${bottom.map((element) => renderComponent(hass, element))}
                 ${
