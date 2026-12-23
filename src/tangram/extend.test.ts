@@ -8,6 +8,7 @@ import {
   merge,
   offeredIn,
   putBack,
+  rebased,
   withChanged,
   written,
 } from "./extend";
@@ -232,6 +233,21 @@ describe("a change of one that others extend", () => {
       slider: { step: 1 },
     });
     expect(next.std_light).toBe(all.std_light);
+  });
+
+  it("keeps an unsaved change over what a new release brings, and not what the old one said", () => {
+    const before = complete(SHIPPED);
+    const released = {
+      ...LIGHT,
+      render: { ...LIGHT.render, slider: { step: 10 }, icon: "mdi:new" },
+    };
+    const now = complete({ ...SHIPPED, std_light: entry(released, "shipped") });
+    const light = definitionOf(before, "light");
+    const draft = { ...light, render: { ...(light.render as Node), tint: false } };
+    const over = rebased(draft, before, now);
+    expect(over.render).toEqual({ ...released.render, tint: false });
+    expect(written(over, now).render).toEqual({ tint: false });
+    expect(rebased(LIGHT, before, now)).toBe(LIGHT);
   });
 
   it("is written as the difference alone", () => {

@@ -1192,6 +1192,38 @@ const standards = async () => {
       editor.edit({ ...draft, render: { ...draft.render, style: { title_size: 37 } } });
     });
     await settle(page);
+    // What it extends changes meanwhile, as with a new release: the edit goes over it, and stays
+    // the only change.
+    const met = await page.evaluate(async () => {
+      const editor = window.useEditor();
+      const { snapshot } = editor;
+      const newer = (entry) => ({
+        ...entry,
+        definition: {
+          ...entry.definition,
+          render: { ...entry.definition.render, heading_level: 3 },
+        },
+      });
+      const { heading, std_heading } = snapshot.tangrams;
+      editor.snapshot = {
+        ...snapshot,
+        tangrams: {
+          ...snapshot.tangrams,
+          heading: newer(heading),
+          std_heading: newer(std_heading),
+        },
+      };
+      await editor.updateComplete;
+      const { heading_level, style } = editor.draft.render;
+      const kept = JSON.stringify([heading_level, style, editor.changes.length]);
+      editor.snapshot = snapshot;
+      await editor.updateComplete;
+      return kept;
+    });
+    say(met === '[3,{"title_size":37},1]', `saving: an unsaved change meets a new release: ${met}`);
+    await page.reload();
+    await page.waitForFunction(editorReady);
+    await settle(page, 1200);
     const rows = await page.locator(".change").allInnerTexts();
     say(rows.length === 1, `saving: a changed standard one lists its change: ${rows}`);
     await save();

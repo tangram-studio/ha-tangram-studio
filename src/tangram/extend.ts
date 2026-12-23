@@ -193,6 +193,12 @@ export function written(whole: Node, tangrams: Tangrams, keep?: Node): Node {
   return base ? difference(whole, base, keep) : whole;
 }
 
+/** A whole tangram's own changes, over what it extends as that is now. */
+export function rebased(whole: Node, before: Tangrams, now: Tangrams): Node {
+  const { definition, problem } = wholeOf(written(whole, before), now);
+  return problem ? whole : definition;
+}
+
 /** The whole tangram for what was written; without what it extends, `problem` says why. */
 export function wholeOf(own: Node, tangrams: Tangrams): { definition: Node; problem?: string } {
   if (own.extends === undefined) return { definition: own };

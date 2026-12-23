@@ -420,6 +420,9 @@ class TangramRegistry:
             files = self._files["tangrams"]
             if new_id in files or new_id in managed:
                 raise TangramError("exists", f"there already is a tangram '{new_id}'")
+            if new_id in self._extended(tangram_id):
+                message = f"'{tangram_id}' extends '{new_id}', so it cannot take its name"
+                raise TangramError("invalid", message)
             if self._aliases.get(new_id) != tangram_id:
                 await self._free(new_id)
             aliases = {
@@ -467,6 +470,18 @@ class TangramRegistry:
                 self._publish()
         self._check_later(ALIAS_CHECK_AFTER)
         return {"changed": changed, "failed": failed}
+
+    def _extended(self, tangram_id: str) -> set[str]:
+        """Return every id a tangram extends, at any depth."""
+        found: set[str] = set()
+        every = {**(self._managed or {}), **self._files["tangrams"]}
+        while entry := every.get(tangram_id):
+            name = entry["definition"].get("extends")
+            tangram_id = self._aliases.get(name, name) if isinstance(name, str) else ""
+            if not tangram_id or tangram_id in found:
+                break
+            found.add(tangram_id)
+        return found
 
     async def _rename_uses(self, old: str, new: str) -> tuple[int, list[str]]:
         changed = 0

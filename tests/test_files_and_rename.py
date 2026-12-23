@@ -364,6 +364,21 @@ async def test_nothing_is_freed_unless_everything_was_read(
     assert _aliases(hass) == {}
 
 
+async def test_no_rename_to_what_it_extends(hass: HomeAssistant, client) -> None:
+    """A copy that extends light, at any depth, would extend itself if it were called light."""
+    mine = {"tangram": "mine", "extends": "light", "render": {"icon": "mdi:lamp"}}
+    await _call(client, "save", definition=mine)
+    await _call(client, "save", definition={"tangram": "other", "extends": "mine"})
+    for name in ("mine", "other"):
+        revision = _entry(hass, name)["revision"]
+        result = await _call(client, "rename", tangram=name, to="light", revision=revision)
+        assert result["error"]["code"] == "invalid"
+        assert "extends 'light'" in result["error"]["message"]
+    revision = _entry(hass, "mine")["revision"]
+    result = await _call(client, "rename", tangram="mine", to="hall", revision=revision)
+    assert result["success"]
+
+
 async def test_survives_removal_unless_asked(
     hass: HomeAssistant, client, hass_storage, tmp_path: Path
 ) -> None:

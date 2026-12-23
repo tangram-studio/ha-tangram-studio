@@ -34,6 +34,7 @@ import {
   isStandard,
   plainName,
   putBack,
+  rebased,
   wholeOf,
   withChanged,
   without,
@@ -439,11 +440,25 @@ class EditorPage extends EditorInspector {
     const entry = this.entry;
     if (changed.has("tangram")) this.start(entry);
     else if (!this.draft && entry) this.start(entry);
+    // What it extends has changed and it has not: what we changed goes over the new one.
+    else if (this.dirty && entry && changed.get("snapshot")) this.rebase(entry, changed);
     // Changed elsewhere, with nothing of ours to lose.
     else if (entry && this.base && !same(entry, this.base) && !this.busy && !this.dirty) {
       this.start(entry);
     }
     this.openVariant();
+  }
+
+  /** Takes over what it extends as it is now, or the draft would undo that change when saved. */
+  private rebase(entry: RegistryEntry, changed: PropertyValues): void {
+    const { base } = this;
+    const before = (changed.get("snapshot") as { tangrams: Tangrams }).tangrams;
+    if (!base || entry.revision !== base.revision || same(entry, base) || this.busy) return;
+    const over = (draft: Draft): Draft => rebased(draft, before, this.snapshot.tangrams) as Draft;
+    this.base = entry;
+    if (this.draft) this.draft = over(this.draft);
+    this.past = this.past.map(over);
+    this.future = this.future.map(over);
   }
 
   /** What the tangram's first use gives it, if it is used. */
@@ -504,7 +519,7 @@ class EditorPage extends EditorInspector {
       } | null;
       if (kept && entry && entry.revision === kept.revision && this.draft) {
         this.past = [this.draft];
-        this.draft = kept.draft;
+        this.draft = wholeOf(kept.draft, this.snapshot.tangrams).definition as Draft;
         this.text = this.goodText = kept.text;
         this.message = { text: "Your unsaved changes are still here." };
       }
@@ -587,7 +602,9 @@ class EditorPage extends EditorInspector {
     this.review = undefined;
     try {
       if (this.dirty) {
-        const kept = { revision: this.base?.revision, draft, text: this.goodText };
+        // Only what differs from what it extends, which may be another by the time it is read.
+        const own = written(draft, this.snapshot.tangrams);
+        const kept = { revision: this.base?.revision, draft: own, text: this.goodText };
         sessionStorage.setItem(draftKey(this.tangram), JSON.stringify(kept));
       } else sessionStorage.removeItem(draftKey(this.tangram));
     } catch {
