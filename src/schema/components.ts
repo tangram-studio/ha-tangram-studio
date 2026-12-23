@@ -447,6 +447,8 @@ const subButtonObject = z.strictObject({
   type: z.literal("sub_button"),
   ...common,
   disabled: z.boolean().optional(),
+  /** Its presses that lock, unlock or open a lock ask for the lock's code first, if it takes one. */
+  ask_code: z.boolean().optional(),
   ...iconFields,
   name: z.string().optional(),
   title: shownLine.optional(),
@@ -488,6 +490,8 @@ const buttonObject = z.strictObject({
   type: z.literal("button"),
   ...placed,
   disabled: z.boolean().optional(),
+  /** Its presses that lock, unlock or open a lock ask for the lock's code first, if it takes one. */
+  ask_code: z.boolean().optional(),
   entity: entityId.optional(),
   /** An area's id: its name and icon where none are given, and what the card features are about. */
   area: z.string().min(1).optional(),

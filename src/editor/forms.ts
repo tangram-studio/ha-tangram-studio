@@ -35,6 +35,7 @@ export interface Field {
 // Before first use: forms are made when this module loads.
 /** Labels where a short option name would read too short in a form. */
 const LABELS: Record<string, string | undefined> = {
+  ask_code: "Ask for the code",
   show_value_line: "show_value",
   add_ons: "add-ons on top",
   sub_rows: "sub-button rows",
@@ -451,10 +452,14 @@ export const buttonForm = (entity?: string): Field[] => [
       "icon_tap_action",
       "icon_hold_action",
       "icon_double_tap_action",
-    ].map((name) => ({
-      name,
-      selector: { ui_action: {} },
-    })),
+    ]
+      .map((name): Field => ({ name, selector: { ui_action: {} } }))
+      .concat(
+        // Only a lock's code is asked for on request.
+        entity === undefined || entity.startsWith("lock.")
+          ? [{ name: "ask_code", selector: { boolean: {} } }]
+          : [],
+      ),
   ),
 ];
 

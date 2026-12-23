@@ -41,6 +41,10 @@ An action that arms or disarms an alarm panel asks for its code first when the p
 Home Assistant's own cards do: not when the action's `data` gives a `code`, nor when the entity's
 settings in Home Assistant have a default one.
 
+A lock's code is asked for only where the button or sub-button says `ask_code: true`: before a press,
+or one of its `commands`, locks, unlocks or opens a lock that takes a code. The same two exceptions
+hold, and the code is kept nowhere. Without it, a lock that needs a code refuses the press.
+
 **Defaults.** An action left out does what Home Assistant's own cards do: a tap and a hold open the
 entity's more-info, and a double tap does nothing. A part without an entity does nothing unless an
 action is set, a part with a [menu](#sliders-menus-steppers-and-commands) opens it on a tap, and a

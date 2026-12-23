@@ -92,6 +92,7 @@ sub_buttons:
 | `sub_position` | Left out, the sub-buttons move below when the text would get under `--tangram-text-min-width`; `bottom` always, `side` never |
 | `line` | `true`: a line from the text to the sub-buttons |
 | actions | `tap_action`, `hold_action`, `double_tap_action` ([defaults](common.md#actions)). With any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own, with the same defaults for the ones left out |
+| `ask_code` | `true`: a press that locks, unlocks or opens a lock asks for its [code](common.md#actions) first, if it takes one |
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
 
@@ -119,6 +120,7 @@ sub_buttons:
 | `fill_width`, `width`, `height` | Take the room left in its row; a fixed size in pixels |
 | `with_parent` | Hide while the button's entity is unavailable or missing |
 | actions | `tap_action`, `hold_action`, `double_tap_action` ([defaults](common.md#actions)) |
+| `ask_code` | `true`: a press that locks, unlocks or opens a lock asks for its [code](common.md#actions) first, if it takes one |
 
 Inside a button, `type: sub_button` can be left out. A sub-button with nothing to show or do is
 hidden.

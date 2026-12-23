@@ -30,7 +30,7 @@ const LOOK = ["theme", "style"];
 it("offers every style option, and only options that exist", () => {
   expect(names(STYLE_FORM).sort()).toEqual(Object.keys(styleSchema.shape).sort());
   expect(names(sliderForm()).sort()).toEqual(Object.keys(sliderOptionsSchema.shape).sort());
-  const offered = names(buttonForm("light.a")).filter((name) => name !== "show_subtitle");
+  const offered = names(buttonForm("lock.a")).filter((name) => name !== "show_subtitle");
   expect([...offered, "type"].sort()).toEqual(
     Object.keys(buttonSchema.shape)
       .filter((key) => ![...OF_HOME_ASSISTANT, ...PARTS, ...LOOK].includes(key))

@@ -5,6 +5,7 @@ params:
   entity: { type: entity, domain: lock, required: true, description: "The lock" }
   name: { type: string, description: "Left out, the entity's own name" }
   icon: { type: icon, description: "Left out, the entity's own icon" }
+  ask_code: { type: boolean, description: "Ask for the lock's code before locking or unlocking, if it takes one" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
@@ -13,6 +14,7 @@ render:
   name: { $param: name }
   icon: { $param: icon }
   commands: {}
+  ask_code: { $param: ask_code }
   tap_action: { action: more-info }
   sub_buttons: [{ $slot: more }]
 variants:

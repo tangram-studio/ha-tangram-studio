@@ -37,9 +37,10 @@ const NOT_ENTITIES = new Set([
 
 const WHOLE = /^([a-z][a-z0-9_]*)\.[a-z0-9_]+$/;
 
-// After a word or a dot, it is part of something else, except in `states.light.x`.
+// After a word or a dot, it is part of something else, except in `states.light.x`; after `${`, it is a
+// repeated item's field.
 const INSIDE = new RegExp(
-  `(?<!\\w)(?:(?<!\\.)|(?<=\\bstates\\.))(${[...DOMAINS].join("|")})\\.[a-z0-9_]+(?![\\w(])`,
+  `(?<!\\w|\\$\\{)(?:(?<!\\.)|(?<=\\bstates\\.))(${[...DOMAINS].join("|")})\\.[a-z0-9_]+(?![\\w(])`,
   "g",
 );
 

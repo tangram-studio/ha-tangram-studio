@@ -1755,6 +1755,88 @@ const menus = async () => {
   await page.close();
 };
 
+/** With `ask_code`, a lock that takes a code is asked for it, and only then; the code goes along. */
+const lockCodes = async () => {
+  const page = await open("/tangram-studio");
+  const show = (config, attributes) =>
+    page.evaluate(
+      async ([config, attributes]) => {
+        const { hass } = document.querySelector("home-assistant");
+        const now = new Date().toISOString();
+        const made = { entity_id: "lock.zz_use", state: "locked", attributes, context: { id: "" } };
+        Object.assign(made, { last_changed: now, last_updated: now });
+        window.useLockBox?.remove();
+        window.useLocked = [];
+        const box = (window.useLockBox = document.createElement("div"));
+        box.style.cssText = "position:fixed;top:20px;left:100px;width:400px;z-index:9999";
+        const card = document.createElement("tangram-button");
+        card.setConfig({ type: "custom:tangram-button", entity: "lock.zz_use", ...config });
+        card.hass = { ...hass, states: { ...hass.states, "lock.zz_use": made } };
+        // What would go to Home Assistant, kept here.
+        box.addEventListener("hass-action", (event) => {
+          event.stopPropagation();
+          const { config, action } = event.detail;
+          window.useLocked.push(config[`${action}_action`]);
+        });
+        box.append(card);
+        document.body.append(box);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      },
+      [config, attributes],
+    );
+  const sent = () => page.evaluate(() => window.useLocked);
+  const asking = () => page.evaluate(() => window.useAll("dialog[open]", window.useLockBox).length);
+  const label = page.locator("tangram-button").getByRole("button", { name: /unlock/i });
+  const four = { code_format: "^\\d{4}$", supported_features: 0 };
+  const toggle = { tap_action: { action: "toggle" } };
+  const card = page.locator("tangram-button .surface").first();
+
+  await show({ ...toggle, ask_code: true }, four);
+  await card.click();
+  await settle(page);
+  say((await asking()) === 1, "taps: a lock's toggle asks for its code");
+  const keys = page.locator("tgs-alarm-code .keys button");
+  say((await keys.count()) === 11, "taps: a code of digits has a keypad");
+  await page.keyboard.type("12");
+  await page.keyboard.press("Enter");
+  await settle(page);
+  say((await asking()) === 1 && !(await sent()).length, "taps: a code too short is not sent");
+  await page.keyboard.type("34");
+  await page.keyboard.press("Enter");
+  await settle(page);
+  const [call, ...more] = await sent();
+  say(
+    !more.length &&
+      call?.perform_action === "lock.unlock" &&
+      call.data?.code === "1234" &&
+      call.target?.entity_id === "lock.zz_use" &&
+      !(await asking()),
+    `taps: a lock is unlocked with the code typed: ${JSON.stringify(call)}`,
+  );
+
+  await show({ commands: {}, ask_code: true }, four);
+  await label.last().click();
+  await settle(page);
+  say((await asking()) === 1, "taps: a lock's own button asks for its code");
+  await page.keyboard.press("Escape");
+  await settle(page);
+  say(!(await sent()).length && !(await asking()), "taps: a code not given sends nothing");
+
+  for (const [what, config, attributes] of [
+    ["without ask_code", toggle, four],
+    ["that takes no code", { ...toggle, ask_code: true }, { supported_features: 0 }],
+  ]) {
+    await show(config, attributes);
+    await card.click();
+    await settle(page);
+    say(
+      !(await asking()) && (await sent()).length === 1,
+      `taps: a lock ${what} is not asked for one`,
+    );
+  }
+  await page.close();
+};
+
 /**
  * A picture beside a taller card is as tall as that card, its parts along the bottom too, and fills
  * it as `fit_mode` says; on its own it keeps its shape. Drawn here and by Home Assistant's card.
@@ -2137,6 +2219,7 @@ const picker = async () => {
 
 const jobs = [
   ["taps menus", menus],
+  ["taps lock codes", lockCodes],
   ["saving", saving],
   ["loading", lateApp],
   ["loading pictures", pictures],

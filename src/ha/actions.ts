@@ -1,5 +1,5 @@
 import { fireAction } from "./adapters/actions";
-import { asksCode, withAlarmCode } from "../components/alarm-code";
+import { asksCode, lockService, withCode } from "../components/alarm-code";
 import type { Action } from "../schema/components";
 import type { Node } from "../schema/check";
 import type { Hass } from "./types";
@@ -12,6 +12,8 @@ export interface ActionHost {
   tap_action?: Action | undefined;
   hold_action?: Action | undefined;
   double_tap_action?: Action | undefined;
+  /** Ask for a lock's code before the press that needs it. */
+  ask_code?: boolean | undefined;
 }
 
 // Home Assistant runs the action itself, through its `hass-action` event (./adapters/actions).
@@ -35,12 +37,19 @@ export function runAction(element: HTMLElement, host: ActionHost, gesture: Gestu
     );
     return;
   }
-  const alarm = alarmCall(element, action);
-  if (action && alarm) {
-    void withAlarmCode(element, alarm.hass, alarm.entity, alarm.service).then((code) => {
+  const call = codedCall(element, host, action);
+  if (action && call) {
+    void withCode(element, call.hass, call.entity, call.service).then((code) => {
       if (!code) return;
-      const data = { ...alarm.data, ...code };
-      fireAction(element, { ...host, [`${gesture}_action`]: { ...action, data } }, gesture);
+      const data = { ...call.data, ...code };
+      const made = {
+        ...(action.confirmation !== undefined && { confirmation: action.confirmation }),
+        action: "perform-action",
+        perform_action: `${call.domain}.${call.service}`,
+        target: { entity_id: call.entity },
+        data,
+      };
+      fireAction(element, { ...host, [`${gesture}_action`]: made }, gesture);
     });
     return;
   }
@@ -49,18 +58,30 @@ export function runAction(element: HTMLElement, host: ActionHost, gesture: Gestu
   fireAction(element, { ...host, entity }, gesture);
 }
 
-/** An action that arms or disarms one alarm panel which wants a code, given without one. */
-function alarmCall(element: HTMLElement, action: Action | undefined) {
+/**
+ * An action that arms or disarms one alarm panel which wants a code, given without one; or, where
+ * the part says `ask_code`, one that locks, unlocks or opens one lock.
+ */
+function codedCall(element: HTMLElement, host: ActionHost, action: Action | undefined) {
   const hass = (element as { hass?: Hass }).hass;
-  if (!hass || !action || (action.action !== "perform-action" && action.action !== "call-service"))
-    return undefined;
+  if (!hass || !action) return undefined;
+  if (action.action === "toggle") {
+    const entity = typeof action.entity === "string" ? action.entity : host.entity;
+    const service = lockService(entity && hass.states[entity]);
+    return host.ask_code && entity && service && asksCode(hass, entity, service)
+      ? { hass, entity, domain: "lock", service, data: {} as Node }
+      : undefined;
+  }
+  if (action.action !== "perform-action" && action.action !== "call-service") return undefined;
   const [domain, service] = String(action.perform_action ?? action.service ?? "").split(".");
   const data = { ...(action.service_data as object), ...(action.data as object) } as Node;
-  if (domain !== "alarm_control_panel" || !service || data.code !== undefined) return undefined;
-  const entity = [(action.target as Node | undefined)?.entity_id ?? data.entity_id].flat();
+  if (!(domain === "alarm_control_panel" || (domain === "lock" && host.ask_code))) return undefined;
+  if (!service || data.code !== undefined) return undefined;
+  const { entity_id: named, ...rest } = data;
+  const entity = [(action.target as Node | undefined)?.entity_id ?? named].flat();
   const [only] = entity;
   return entity.length === 1 && typeof only === "string" && asksCode(hass, only, service)
-    ? { hass, entity: only, service, data }
+    ? { hass, entity: only, domain, service, data: rest }
     : undefined;
 }
 
@@ -74,6 +95,7 @@ export function withDefaults(host: ActionHost): ActionHost {
       host.tap_action ?? (host.menu && host.menu.enabled !== false ? { action: "menu" } : fallback),
     hold_action: host.hold_action ?? fallback,
     double_tap_action: host.double_tap_action ?? none,
+    ...(host.ask_code && { ask_code: true }),
   };
 }
 

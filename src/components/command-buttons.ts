@@ -16,7 +16,7 @@ export const PANEL_ACTION = "tangram-panel";
 export const COMMAND_LOOKS = new WeakMap<SubButtonConfig, "main" | "plain">();
 
 export function commandButtons(
-  config: Pick<ButtonConfig, "entity" | "commands" | "disabled">,
+  config: Pick<ButtonConfig, "entity" | "commands" | "disabled" | "ask_code">,
   entity: HassEntity | undefined,
 ): SubButtonConfig[] {
   const { commands } = config;
@@ -29,6 +29,7 @@ export function commandButtons(
       icon: commands.icons?.[name] ?? command.iconFor?.(entity) ?? command.icon,
       show_icon: true,
       ...(idle && { disabled: true }),
+      ...(config.ask_code && { ask_code: true }),
       ...(pressed && { tint: true, color: "primary" }),
       // Filled, round and 42px, as Bubble Card's play and pause. A media player's other buttons:
       // no background. Every icon, play and pause and power included, is painted in the text

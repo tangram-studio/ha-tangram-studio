@@ -126,7 +126,10 @@ describe.each(Object.keys(COMPONENT_SCHEMA))("the form of %s", (type) => {
     };
     const shape = schema.shape ?? schema.def?.in?.shape ?? schema.def?.schema?.shape ?? {};
     const offered = new Set(
-      optionGroups(type, "light.a").flatMap(({ fields }) => fields.map((f) => f.name)),
+      // A lock has one of its own.
+      ["light.a", "lock.a"].flatMap((entity) =>
+        optionGroups(type, entity).flatMap(({ fields }) => fields.map((f) => f.name)),
+      ),
     );
     expect(Object.keys(shape).length).toBeGreaterThan(3);
     const missing = Object.keys(shape).filter(

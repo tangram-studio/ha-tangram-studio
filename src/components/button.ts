@@ -532,9 +532,11 @@ export class TangramButton extends Part<ButtonConfig> {
   }
 
   private iconHost(): ActionHost {
-    const { entity, icon_tap_action, icon_hold_action, icon_double_tap_action } = this.now;
+    const { entity, ask_code, icon_tap_action, icon_hold_action, icon_double_tap_action } =
+      this.now;
     return {
       entity,
+      ask_code,
       tap_action: icon_tap_action,
       hold_action: icon_hold_action,
       double_tap_action: icon_double_tap_action,

@@ -115,6 +115,31 @@ limit the count. `variants` are the cases the Studio shows: parameters, slot con
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
 real one.
 
+### Parameters inside a text
+
+`{ $param: room }` is a whole value. Inside a text, write `${room}`:
+
+```yaml
+tangram: room_button
+level: card
+params:
+  room: { type: string, required: true }
+render:
+  type: button
+  name: "Lights in ${room}"
+  icon: mdi:sofa
+  tap_action: { action: navigate, navigation_path: "#${room}" }
+```
+
+- It works in any text of `render`, a [template](common.md#templates) too, and fills in texts, numbers
+  and `true` or `false`. A parameter that was not given leaves nothing.
+- Inside a [loop](#lists-and-loops), `${strip.name}` is a field of the item.
+- A name that is not declared is an error, so a slip shows. The exception is
+  [another project's card](#any-card-in-a-tangram), as some have code of their own in `${...}`: there,
+  only the tangram's own names are filled in, and the rest stays as written.
+- Choose a tangram with `{ $param: ... }`, not in a text: the Studio then knows
+  [which are used](swapping.md).
+
 ### Extending a tangram
 
 `extends` names a tangram to start from. Only what differs is written, and the rest keeps following

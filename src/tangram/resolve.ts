@@ -16,6 +16,7 @@ import {
 import { conditionsSchema } from "../schema/conditions";
 import { MAKERS, isMaker, mark, takesEntity } from "../schema/found";
 import { isMap } from "../ha/maps";
+import { fillText } from "./texts";
 import { asThemeNames, themeList } from "./themes";
 import { checkComponent, isTemplate, markChecked, normalize } from "../schema/check";
 import {
@@ -77,6 +78,8 @@ interface Scope {
   stack: string[];
   /** The items of the `$each` loops this part is inside, by the name each gives them. */
   items?: Record<string, { value: unknown; index: number }>;
+  /** Inside another project's card, whose own code may say `${...}`: only known names are filled in. */
+  foreign?: boolean;
   /** How many options that make parts of a filter's entities this is inside, its callers' too. */
   made?: number;
 }
@@ -336,6 +339,7 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     const expanded = expand(item, scope, tangrams, `${at}.${index}`);
     return expanded === undefined ? [] : [expanded];
   }
+  if (typeof value === "string") return withTexts(value, scope, at);
   if (!isNode(value)) return value;
 
   const param = reference(value, "$param", `${scope.where}: ${at}`);
@@ -375,10 +379,12 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
       result[key] = makes(child, maker, scope, tangrams, at ? `${at}.${key}` : key);
       continue;
     }
+    const where = at ? `${at}.${key}` : key;
+    const inside = key === "card" && value.type === "ha_card" ? { ...scope, foreign: true } : scope;
     const expanded =
       (key === "template" || key === "value_template") && typeof child === "string"
-        ? withParams(child, scope)
-        : expand(child, scope, tangrams, at ? `${at}.${key}` : key);
+        ? withParams(withTexts(child, scope, where), scope)
+        : expand(child, inside, tangrams, where);
     if (expanded !== undefined) result[key] = expanded;
   }
   return result.type === "tangram" ? resolveNested(result, scope, tangrams, at) : result;
@@ -499,6 +505,32 @@ function withParams(template: string, scope: Scope): string {
   if (!scope.definition || !/\bparams\b/.test(template)) return template;
   const json = JSON.stringify(scope.params).replaceAll("\\", "\\\\").replaceAll("'", "\\'");
   return `{% set params = '${json}' | from_json %}${template}`;
+}
+
+/**
+ * A text with the parameters and items it names filled in: `"Lights in ${room}"`. One that was not
+ * given leaves nothing. A dashboard's own text, outside any tangram, is never read this way.
+ */
+function withTexts(text: string, scope: Scope, at: string): string {
+  if (!scope.definition) return text;
+  return fillText(text, (path) => {
+    const name = path.split(".")[0]!;
+    const isItem = !!scope.items && own(scope.items, name);
+    if (!isItem && !own(scope.definition!.params ?? {}, path)) {
+      if (scope.foreign) return undefined;
+      throw new ResolveError([
+        `${scope.where}: ${at}: "\${${path}}" names no parameter, and no item of a $each here`,
+      ]);
+    }
+    const value = isItem ? itemValue(path, scope, at) : scope.params[path];
+    if (value == null) return "";
+    if (typeof value === "object") {
+      throw new ResolveError([
+        `${scope.where}: ${at}: "\${${path}}" is not a text or a number, so it cannot stand in a text`,
+      ]);
+    }
+    return String(value as string | number | boolean);
+  });
 }
 
 /** `{ $item: name.field }`, or with `default: value` for an item that leaves the field out. */

@@ -61,6 +61,11 @@ const actions = (...names: string[]): OptionGroup => ({
   fields: names.map((name) => ({ name, selector: { ui_action: {} } })),
 });
 const PRESSES = ["tap_action", "hold_action", "double_tap_action"];
+/** A lock's presses can ask for its code; for no entity yet, or one of a parameter, it may be a lock. */
+const withCode = (group: OptionGroup, domain: string | undefined): OptionGroup =>
+  domain === undefined || domain === "lock"
+    ? { ...group, fields: [...group.fields, bool("ask_code")] }
+    : group;
 const conditions = (extra: Field[] = []): OptionGroup => ({
   title: "Conditions",
   fields: [...extra, bool("hidden"), yaml("visibility"), yaml("when")],
@@ -229,7 +234,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         { title: "Slider", block: "slider", fields: sliderForm(domain) },
         { title: "Menu", block: "menu", fields: menuForm(domain) },
         conditions(),
-        actions(...PRESSES),
+        withCode(actions(...PRESSES), domain),
       ];
     case "icon":
       return [

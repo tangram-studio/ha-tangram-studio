@@ -15,6 +15,7 @@ import {
   type SlotAccepts,
 } from "../schema/tangram";
 import { idOf, type Tangrams } from "../tangram/resolve";
+import { fillText, namesInText } from "../tangram/texts";
 
 // What the Studio does to a tangram while it is being edited. Every function returns a new draft,
 // so undo is a list of drafts. A draft may be invalid at any moment; nothing here assumes otherwise.
@@ -87,10 +88,15 @@ export const hasReference = (value: unknown): boolean =>
         "$index" in value ||
         Object.values(value).some(hasReference));
 
-function mapNodes(value: unknown, change: (node: Node) => unknown): unknown {
+function mapNodes(
+  value: unknown,
+  change: (node: Node) => unknown,
+  text: (text: string) => string = (same) => same,
+): unknown {
+  if (typeof value === "string") return text(value);
   if (Array.isArray(value)) {
     return value
-      .map((item: unknown) => mapNodes(item, change))
+      .map((item: unknown) => mapNodes(item, change, text))
       .filter((item) => item !== undefined);
   }
   if (!isNode(value)) return value;
@@ -98,7 +104,7 @@ function mapNodes(value: unknown, change: (node: Node) => unknown): unknown {
   if (changed !== value) return changed;
   const result: Node = {};
   for (const [key, child] of Object.entries(value)) {
-    const next = mapNodes(child, change);
+    const next = mapNodes(child, change, text);
     if (next !== undefined) result[key] = next;
   }
   return result;
@@ -113,7 +119,11 @@ function find(value: unknown, is: (value: unknown) => boolean, path: Path = []):
 export const usesOfParam = (draft: Draft, name: string): Path[] =>
   find(
     draft.render,
-    (value) => paramOf(value) === name || eachOf(value) === name || ifOf(value) === name,
+    (value) =>
+      paramOf(value) === name ||
+      eachOf(value) === name ||
+      ifOf(value) === name ||
+      (typeof value === "string" && namesInText(value, name)),
   );
 export const usesOfSlot = (draft: Draft, name: string): Path[] =>
   find(draft.render, (value) => slotOf(value) === name);
@@ -202,6 +212,11 @@ export function removeParam(draft: Draft, name: string, instead?: unknown): Draf
   const value = isNode(param) && param.default !== undefined ? param.default : instead;
   // A loop over it goes too: without the list there is nothing to repeat. A part shown only if it
   // is given stays, with the value put in its place, while there is one.
+  const plain = typeof value === "object" ? undefined : value;
+  const text = (one: string) =>
+    fillText(one, (path) =>
+      path === name ? String((plain as string | number | boolean) ?? "") : undefined,
+    );
   const change = (node: Node): unknown =>
     paramOf(node) === name
       ? value
@@ -210,9 +225,9 @@ export function removeParam(draft: Draft, name: string, instead?: unknown): Draf
         : ifOf(node) === name
           ? value === undefined
             ? undefined
-            : mapNodes(node.render, change)
+            : mapNodes(node.render, change, text)
           : node;
-  const render = mapNodes(draft.render, change);
+  const render = mapNodes(draft.render, change, text);
   return withRecord({ ...draft, render }, "params", rest);
 }
 
@@ -222,16 +237,22 @@ const renamed = (record: Node, from: string, to: string): Node =>
 export function renameParam(draft: Draft, from: string, to: string): Draft {
   const params = paramsOf(draft);
   if (from === to || Object.hasOwn(params, to) || !Object.hasOwn(params, from)) return draft;
+  const text = (one: string) => fillText(one, (path) => (path === from ? `\${${to}}` : undefined));
   const rename = (node: Node): unknown =>
     paramOf(node) === from
       ? { $param: to }
       : eachOf(node) === from
         ? // Items named after the list keep their name, so `{ $item: from }` still finds them.
-          { ...node, $each: to, as: node.as ?? from, render: mapNodes(node.render, rename) }
+          {
+            ...node,
+            $each: to,
+            as: node.as ?? from,
+            render: mapNodes(node.render, rename, node.as === undefined ? undefined : text),
+          }
         : ifOf(node) === from
-          ? { ...node, $if: to, render: mapNodes(node.render, rename) }
+          ? { ...node, $if: to, render: mapNodes(node.render, rename, text) }
           : node;
-  const render = mapNodes(draft.render, rename);
+  const render = mapNodes(draft.render, rename, text);
   return withRecord({ ...draft, render }, "params", renamed(params, from, to));
 }
 

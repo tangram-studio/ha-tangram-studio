@@ -821,7 +821,7 @@ export abstract class EditorInspector extends LitElement {
             </ul>`
           : html`<p class="dim">
               Nothing yet. Choose it with the link beside an option, or use { $param: ${name} } in
-              YAML.
+              YAML, or \${${name}} inside a text.
             </p>`
       }`;
   }

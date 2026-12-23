@@ -1,6 +1,6 @@
 import { css, html, nothing } from "lit";
 import { runAction } from "../ha/actions";
-import { withAlarmCode } from "./alarm-code";
+import { withCode } from "./alarm-code";
 import type { MenuOptions } from "../schema/components";
 import { Part, shared } from "./base";
 import { menuItems, type MenuItem } from "./menu-model";
@@ -201,7 +201,7 @@ export class TangramMenu extends Part<{
   };
 
   private async call({ domain, service, data }: ServiceCall): Promise<void> {
-    const code = await withAlarmCode(this, this.hass, this.now.entity ?? "", service);
+    const code = await withCode(this, this.hass, this.now.entity ?? "", service);
     // Home Assistant says itself why a call failed, such as a wrong code.
     if (code) await this.hass.callService(domain, service, { ...data, ...code }).catch(() => {});
   }
