@@ -73,7 +73,7 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const { alignment = "start", bar, highlight = "none", sort } = this.now;
+    const { align = "start", bar, highlight = "none", sort } = this.now;
     const row = orderedRow(badgesOf(this.hass, this.now), sort, this.hass);
     const badges = repeat(row, keyOf, (badge) =>
       badge.type === "spacer"
@@ -88,14 +88,14 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
             <tgs-badge .hass=${this.hass} .config=${badge}></tgs-badge>
           </div>`,
     );
-    const wide = alignment === "justify" || row.some(({ type }) => type === "spacer");
-    const justify = `justify-content: ${JUSTIFY[alignment]}`;
+    const wide = align === "justify" || row.some(({ type }) => type === "spacer");
+    const justify = `justify-content: ${JUSTIFY[align]}`;
     const drawn = bar
       ? html`<div class="row" style=${justify}>
           <div
             class="bar ${wide ? "wide" : ""}"
             role=${highlight === "current" ? "list" : nothing}
-            style=${alignment === "justify" ? justify : nothing}
+            style=${align === "justify" ? justify : nothing}
           >
             ${badges}
           </div>

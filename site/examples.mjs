@@ -71,6 +71,7 @@ export const UNLISTED = new Set([
   "flexible_light",
   "swipe_light",
   "nav_bar",
+  "no_lines",
   "radiator",
   "whole_room",
   "room_light",

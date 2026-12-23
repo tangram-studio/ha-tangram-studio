@@ -105,8 +105,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
     const content = now.title ?? (now.entity ? "state" : "name");
     const menu = hasMenu(now.menu) ? now.menu : undefined;
     // Without a word to say, it is only its icon: round, as Home Assistant's.
-    const wordless =
-      now.subtitle === undefined && (content === false || (content === "name" && !name));
+    const wordless = !now.subtitle && (content === false || (content === "name" && !name));
     const line = (value: BadgeConfig["subtitle"]) => ({
       entity: now.entity,
       name: now.name,
@@ -156,7 +155,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         }
         <span class="text" id="text" ?hidden=${wordless}>
           ${
-            now.subtitle === undefined
+            !now.subtitle
               ? nothing
               : html`<tgs-line
                   class="subtitle"

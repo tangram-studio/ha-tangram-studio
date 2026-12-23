@@ -49,7 +49,7 @@ heading does nothing unless set. `{ action: none }` turns one off.
 ### Text lines
 
 `title`, `subtitle` and `value` are text lines: one item, or a list
-of items shown joined by ` · `. An item is:
+of items shown joined by ` · `. `false` shows no line, also where one would come by itself. An item is:
 
 | Item | Shows |
 |---|---|

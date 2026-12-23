@@ -133,7 +133,7 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
             : nothing
         }
         ${
-          title === undefined
+          title === undefined || title === false
             ? nothing
             : html`<tgs-line
                 .hass=${hass}

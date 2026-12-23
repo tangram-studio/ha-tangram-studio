@@ -176,7 +176,7 @@ async function shippedThemes() {
     (await readdir(folder)).map(async (file) => parse(await readFile(join(folder, file), "utf8"))),
   );
   // Every look is in THEME_ORDER; the add-ons are after them.
-  const place = ({ theme, extend }) => (extend ? THEME_ORDER.length : THEME_ORDER.indexOf(theme));
+  const place = ({ theme, add_on }) => (add_on ? THEME_ORDER.length : THEME_ORDER.indexOf(theme));
   return themes.sort((a, b) => place(a) - place(b));
 }
 
@@ -196,8 +196,8 @@ async function themed() {
   }
   const component = attr(JSON.stringify({ type: "section", cards }));
   const drawn = themes.map(
-    ({ name, extend, values, modes }) =>
-      `<section>\n<h3>${name}${extend ? ", on top of Tile" : ""}</h3>\n<tangram-live component="${component}"` +
+    ({ name, add_on, values, modes }) =>
+      `<section>\n<h3>${name}${add_on ? ", on top of Tile" : ""}</h3>\n<tangram-live component="${component}"` +
       ` states="${attr(JSON.stringify(states))}" look="${attr(JSON.stringify({ values, modes }))}"` +
       ` bare tangrams="${BASE}/live/tangrams.json"></tangram-live>\n</section>\n`,
   );

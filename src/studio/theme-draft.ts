@@ -35,13 +35,13 @@ export function withValue(theme: Theme, column: Column, name: string, text: stri
 }
 
 /** The theme as an add-on, over another theme, or as a look. */
-export function withExtend(theme: Theme, on: boolean): Theme {
+export function withAddOn(theme: Theme, on: boolean): Theme {
   const { theme: id, name, description, values, modes } = theme;
   return {
     theme: id,
     ...(name !== undefined && { name }),
     ...(description !== undefined && { description }),
-    ...(on && { extend: true }),
+    ...(on && { add_on: true }),
     ...(values && { values }),
     ...(modes && { modes }),
   };

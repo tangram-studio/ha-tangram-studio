@@ -56,11 +56,16 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
       return html`<tgs-icon standalone .hass=${hass} .config=${config}></tgs-icon>`;
     case "text": {
       const { entity, name, title = "name", subtitle } = config;
-      return html`<tgs-line .hass=${hass} .config=${{ entity, name, line: title }}></tgs-line> ${
-          subtitle === undefined
-            ? ""
-            : html`<tgs-line .hass=${hass} .config=${{ entity, name, line: subtitle }}></tgs-line>`
-        }`;
+      return html`${
+        title === false
+          ? ""
+          : html`<tgs-line .hass=${hass} .config=${{ entity, name, line: title }}></tgs-line>`
+      }
+      ${
+        subtitle === undefined || subtitle === false
+          ? ""
+          : html`<tgs-line .hass=${hass} .config=${{ entity, name, line: subtitle }}></tgs-line>`
+      }`;
     }
     // Drawn by the frame around them, since they bring their own cards.
     case "ha_card":

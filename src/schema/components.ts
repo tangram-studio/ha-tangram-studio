@@ -59,6 +59,8 @@ export const textItemSchema = z.union([
 ]);
 
 export const textLineSchema = z.union([textItemSchema, z.array(textItemSchema)]);
+/** A line as an option: `false` draws none, also where one is drawn by itself. */
+const shownLine = z.union([textLineSchema, z.literal(false)]);
 
 /** Stands in for an entity given by a template while the rest is checked. */
 export const TEMPLATED_ENTITY = "tangram_studio.template";
@@ -161,8 +163,8 @@ const iconBadge = z
 const textFields = {
   entity: entityId.optional(),
   name: z.string().optional(),
-  title: textLineSchema.optional(),
-  subtitle: textLineSchema.optional(),
+  title: shownLine.optional(),
+  subtitle: shownLine.optional(),
 };
 
 const stopValue = z.union([z.number(), z.string()]);
@@ -447,7 +449,7 @@ const subButtonObject = z.strictObject({
   disabled: z.boolean().optional(),
   ...iconFields,
   name: z.string().optional(),
-  title: z.union([textLineSchema, z.literal(false)]).optional(),
+  title: shownLine.optional(),
   show_icon: z.boolean().optional(),
   icon_animation: animation,
   slider: sliderOptionsSchema.optional(),
@@ -498,8 +500,8 @@ const buttonObject = z.strictObject({
   show_icon: z.boolean().optional(),
   icon_animation: animation,
   icon_badge: iconBadge,
-  title: textLineSchema.optional(),
-  subtitle: z.union([textLineSchema, z.literal(false)]).optional(),
+  title: shownLine.optional(),
+  subtitle: shownLine.optional(),
   subtitle_animation: z.enum(["none", "pulse", "blink"]).optional(),
   /** Slide a title or subtitle that does not fit back and forth (never with reduced motion). */
   scroll_text: z.boolean().optional(),
@@ -551,9 +553,9 @@ const rowObject = z.strictObject({
   show_icon: z.boolean().optional(),
   icon_animation: animation,
   name: z.string().optional(),
-  title: textLineSchema.optional(),
-  subtitle: textLineSchema.optional(),
-  value: z.union([textLineSchema, z.literal(false)]).optional(),
+  title: shownLine.optional(),
+  subtitle: shownLine.optional(),
+  value: shownLine.optional(),
   value_color: z.string().optional(),
   /** Before the row, as a list item's: `true` for a disc, a character such as `–`, or an icon. */
   bullet: z.union([z.boolean(), z.string().min(1)]).optional(),
@@ -673,8 +675,8 @@ const badgeObject = z.strictObject({
   icon_animation: animation,
   name: z.string().optional(),
   /** A small line above the title. */
-  subtitle: textLineSchema.optional(),
-  title: z.union([textLineSchema, z.literal(false)]).optional(),
+  subtitle: shownLine.optional(),
+  title: shownLine.optional(),
   menu: menuOptionsSchema.optional(),
   background: z.string().optional(),
   tint: z.boolean().optional(),
@@ -704,7 +706,7 @@ export const badgesSchema = z.strictObject({
   type: z.literal("badges"),
   ...placed,
   /** How `badges` share the row. */
-  alignment: z.enum(["start", "center", "end", "justify"]).optional(),
+  align: z.enum(["start", "center", "end", "justify"]).optional(),
   /** Badges, and spacers that push the badges after them to the far end. */
   badges: z.array(z.union([spacerSchema, nestedBadge])).default([]),
   badges_from: badgesFromSchema.optional(),
@@ -791,7 +793,7 @@ export const pictureSchema = z.strictObject({
 export const headingSchema = z.strictObject({
   type: z.literal("heading"),
   ...placed,
-  title: textLineSchema.optional(),
+  title: shownLine.optional(),
   icon: iconName.optional(),
   /** What the title's items read, such as `name`. */
   entity: entityId.optional(),

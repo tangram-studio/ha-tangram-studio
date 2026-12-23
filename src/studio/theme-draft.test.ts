@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Theme } from "../tangram/themes";
-import { asHex, valueAt, valueProblem, valueProblems, withExtend, withValue } from "./theme-draft";
+import { asHex, valueAt, valueProblem, valueProblems, withAddOn, withValue } from "./theme-draft";
 
 const theme: Theme = { theme: "a", values: { "tint-color": "red" } };
 
@@ -65,8 +65,8 @@ it("finds a theme's wrong values in every column", () => {
 });
 
 it("makes a theme an add-on, and a look again", () => {
-  const addOn = withExtend(theme, true);
-  expect(addOn).toEqual({ ...theme, extend: true });
-  expect(Object.keys(addOn)).toEqual(["theme", "extend", "values"]);
-  expect(withExtend(addOn, false)).toEqual(theme);
+  const addOn = withAddOn(theme, true);
+  expect(addOn).toEqual({ ...theme, add_on: true });
+  expect(Object.keys(addOn)).toEqual(["theme", "add_on", "values"]);
+  expect(withAddOn(addOn, false)).toEqual(theme);
 });

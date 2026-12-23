@@ -34,7 +34,7 @@ import {
   valueAt,
   valueProblem,
   valueProblems,
-  withExtend,
+  withAddOn,
   withValue,
   type Column,
 } from "./theme-draft";
@@ -583,16 +583,16 @@ class ThemesPage extends LitElement {
         </div>
         <label class="over ${editable ? "" : "fixed"}">
           <ha-switch
-            .checked=${live(theme.extend === true)}
+            .checked=${live(theme.add_on === true)}
             ?disabled=${!editable}
             @change=${(event: Event) =>
-              (this.draft = withExtend(theme, (event.target as HTMLInputElement).checked))}
+              (this.draft = withAddOn(theme, (event.target as HTMLInputElement).checked))}
           ></ha-switch>
           <span>
             Goes on top of another theme
             <span class="dim"
               >${
-                theme.extend
+                theme.add_on
                   ? "An add-on: what it leaves empty stays as the card's theme has it."
                   : "A look: what it leaves empty goes back to its default."
               }</span
@@ -682,11 +682,11 @@ class ThemesPage extends LitElement {
     const over = this.over && this.themes[this.over] ? this.over : look;
     const layers = {
       ...themeLayer({ theme: "tile" }, dark),
-      ...(theme.extend ? variablesOf(this.snapshot, over, dark) : themeVariables(theme, dark)),
+      ...(theme.add_on ? variablesOf(this.snapshot, over, dark) : themeVariables(theme, dark)),
       ...variablesOf(this.snapshot, others, dark),
-      ...(theme.extend && themeVariables(theme, dark)),
+      ...(theme.add_on && themeVariables(theme, dark)),
     };
-    const beside = theme.extend
+    const beside = theme.add_on
       ? `, on top of ${this.together(over, others)}`
       : others.length
         ? `, with ${others.map((id) => this.label(id)).join(" and ")} on top`

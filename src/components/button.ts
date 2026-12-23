@@ -619,6 +619,7 @@ export class TangramButton extends Part<ButtonConfig> {
       (config.stepper && config.stepper.enabled !== false && config.stepper.show_value !== "never");
     const twice = shown && state === "ok" && isNumber(config.entity);
     const subtitle = config.subtitle ?? (config.entity && !twice ? "state" : false);
+    const title = config.title ?? "name";
     // A heading only while it is not a button.
     const heading = doesSomething(withDefaults(config).tap_action)
       ? undefined
@@ -668,16 +669,20 @@ export class TangramButton extends Part<ButtonConfig> {
         ${(config.show_icon ?? true) && (config.entity || config.icon) ? this.icon(state !== "missing") : nothing}
         ${config.slider?.value_position === "start" ? value : nothing}
         <div class="text">
-          ${this.lastLine(
-            html`<tgs-line
-              class="title"
-              role=${heading ? "heading" : nothing}
-              aria-level=${heading ?? nothing}
-              .hass=${hass}
-              .config=${line(config.title ?? "name")}
-            ></tgs-line>`,
-            subtitle === false ? over : "",
-          )}
+          ${
+            title === false
+              ? nothing
+              : this.lastLine(
+                  html`<tgs-line
+                    class="title"
+                    role=${heading ? "heading" : nothing}
+                    aria-level=${heading ?? nothing}
+                    .hass=${hass}
+                    .config=${line(title)}
+                  ></tgs-line>`,
+                  subtitle === false ? over : "",
+                )
+          }
           ${
             subtitle === false
               ? nothing

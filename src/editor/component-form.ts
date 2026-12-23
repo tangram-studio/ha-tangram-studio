@@ -112,7 +112,7 @@ const LOOK = new Set([
   "scroll_text",
   "value_color",
   "wrap",
-  "alignment",
+  "align",
   "sub_rows",
   "sub_position",
 ]);
@@ -314,7 +314,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         {
           title: "Content",
           fields: [
-            { name: "alignment", selector: choice(["start", "center", "end", "justify"]) },
+            { name: "align", selector: choice(["start", "center", "end", "justify"]) },
             bool("bar"),
             { name: "highlight", selector: choice(["current", "none"]) },
             { name: "sort", selector: choice(["last_changed"]) },

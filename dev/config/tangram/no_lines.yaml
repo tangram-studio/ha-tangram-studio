@@ -1,0 +1,25 @@
+# Every part with its lines hidden: `false` is no line, also where one comes by itself.
+tangram: no_lines
+level: card
+params:
+  entity: { type: entity, required: true }
+render:
+  type: group
+  cards:
+    - { type: button, entity: { $param: entity }, title: false }
+    - { type: button, entity: { $param: entity }, title: false, subtitle: false }
+    - type: stack
+      parts:
+        - { type: row, entity: { $param: entity }, title: false, subtitle: { text: Under } }
+        - { type: row, entity: { $param: entity }, subtitle: false, value: false }
+        - { type: text, entity: { $param: entity }, title: false, subtitle: state }
+        - { type: heading, title: false, icon: mdi:sofa }
+    - type: badges
+      badges:
+        - { entity: { $param: entity }, title: false, subtitle: name }
+        - { entity: { $param: entity }, title: false, subtitle: false }
+variants:
+  Temperature:
+    params: { entity: sensor.demo_temperature }
+    states:
+      sensor.demo_temperature: { state: "21.4", attributes: { friendly_name: Living room, unit_of_measurement: "°C", device_class: temperature } }

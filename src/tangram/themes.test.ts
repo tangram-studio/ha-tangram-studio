@@ -127,7 +127,7 @@ describe("themeOn", () => {
       small: {
         file: "themes/s.yaml",
         origin: "file",
-        definition: { theme: "small", extend: true, values: { "border-radius": "8px" } },
+        definition: { theme: "small", add_on: true, values: { "border-radius": "8px" } },
       },
     },
   } as unknown as Snapshot;
@@ -190,8 +190,8 @@ describe("add-ons used everywhere", () => {
     themes: {
       round: entry({ theme: "round", values: { "border-radius": "28px", "icon-radius": "9px" } }),
       square: entry({ theme: "square", values: { "border-radius": "0" } }),
-      strong: entry({ theme: "strong", extend: true, values: { "border-width": "2px" } }),
-      thin: entry({ theme: "thin", extend: true, values: { "border-width": "1px" } }),
+      strong: entry({ theme: "strong", add_on: true, values: { "border-width": "2px" } }),
+      thin: entry({ theme: "thin", add_on: true, values: { "border-width": "1px" } }),
     },
   } as unknown as Snapshot;
   const on = (theme: string | string[]) => {
@@ -258,7 +258,7 @@ it("offers this library's looks by name, its add-ons, then Home Assistant's them
     themes: {
       sea: { file: "s", origin: "studio", definition: { theme: "sea", name: "Sea" } },
       blue: { file: "b", origin: "shipped", definition: { theme: "blue" } },
-      arc: { file: "a", origin: "file", definition: { theme: "arc", extend: true } },
+      arc: { file: "a", origin: "file", definition: { theme: "arc", add_on: true } },
     },
   } as unknown as Snapshot;
   const hass = { themes: { themes: { Nord: {}, sea: {} } } } as unknown as Hass;

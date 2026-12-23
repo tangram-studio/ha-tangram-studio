@@ -263,7 +263,7 @@ badges:
 |---|---|
 | `badges` | The [badges](#badge) (`type: badge` can be left out) and [spacers](#spacer) |
 | `badges_from` | More badges after them, one for each [entity that fits a filter](filters.md). `badges` can then be left out |
-| `alignment` | How `badges` share the row: `start`, `center`, `end`, `justify` |
+| `align` | How `badges` share the row: `start`, `center`, `end`, `justify` |
 | `bar` | `true`: on a rounded bar, as the [nav bar](#nav-bar)'s. The bar is one line, which scrolls sideways when the badges do not fit |
 | `highlight` | `current` marks the badge whose view or `#hash` the page is on, or whose pop-up is open; `none` (the default) marks nothing |
 | `sort` | `last_changed`: the badges whose entity changed last come first (left out, as written). Spacers keep their places |
@@ -277,7 +277,7 @@ section, a [group](#group) or a [stack](#stack):
 type: custom:tangram-badges
 bar: true
 highlight: current
-alignment: center
+align: center
 badges:
   - { icon: mdi:sofa, title: { text: Living }, tap_action: { action: navigate, navigation_path: /home/living } }
   - { icon: mdi:bed, title: { text: Bedroom }, tap_action: { action: navigate, navigation_path: /home/bedroom } }

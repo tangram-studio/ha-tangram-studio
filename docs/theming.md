@@ -58,7 +58,7 @@ corners on everything:
 
 ```yaml
 theme: small_corners
-extend: true                # an add-on: on top of the theme a card already has
+add_on: true                # an add-on: on top of the theme a card already has
 values:
   border-radius: 8px
   icon-radius: 10px
@@ -77,7 +77,7 @@ colours, and a `color` given to a part still wins:
 
 ```yaml
 theme: one_colour
-extend: true
+add_on: true
 values:
   active-color: "#2a7ad5"
   light-color: var(--tangram-active-color)
@@ -94,7 +94,7 @@ A theme is one of two kinds:
   cleared, and what the look leaves out goes back to its default. So `theme: tile` is Tile
   everywhere, also when every other card is in Bubble. Tile, Block, Pill and Bubble are looks, and
   so is every theme that does not say otherwise.
-- **An add-on** has `extend: true`. It changes only what it lists, on top of the theme the card
+- **An add-on** has `add_on: true`. It changes only what it lists, on top of the theme the card
   already has. `small_corners` above gives a Pill card small corners, and a Bubble one too;
   `high_contrast`, which ships, makes either easier to read.
 

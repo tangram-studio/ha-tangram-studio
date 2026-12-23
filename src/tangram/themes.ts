@@ -233,7 +233,7 @@ export const themeSchema = z.strictObject({
   name: z.string().optional(),
   description: z.string().optional(),
   /** An add-on: over the theme already there. Without it, a theme is a look, and starts afresh. */
-  extend: z.boolean().optional(),
+  add_on: z.boolean().optional(),
   values: values.optional(),
   modes: z.strictObject({ light: values.optional(), dark: values.optional() }).optional(),
 });
@@ -264,11 +264,11 @@ const AFRESH: Readonly<Record<string, string>> = Object.fromEntries(
 
 /**
  * What a theme sets where another theme may be around it. A look starts afresh: what it leaves out
- * goes back to its default, so it looks the same everywhere. An add-on (`extend: true`) sets only
+ * goes back to its default, so it looks the same everywhere. An add-on (`add_on: true`) sets only
  * its own values, over what is there.
  */
 export const themeLayer = (theme: Theme, dark: boolean): Record<string, string> =>
-  theme.extend ? themeVariables(theme, dark) : { ...AFRESH, ...themeVariables(theme, dark) };
+  theme.add_on ? themeVariables(theme, dark) : { ...AFRESH, ...themeVariables(theme, dark) };
 
 /** A part's `theme:`: one name or several, the first below. */
 export type ThemeNames = string | readonly string[];
@@ -345,7 +345,7 @@ export function variablesOf(
   let variables: Record<string, string> = {};
   for (const name of themeList(names)) {
     const { theme } = readTheme(snapshot, name);
-    if (theme) variables = { ...(theme.extend && variables), ...themeVariables(theme, dark) };
+    if (theme) variables = { ...(theme.add_on && variables), ...themeVariables(theme, dark) };
   }
   return variables;
 }
@@ -496,7 +496,7 @@ export interface ThemeChoice {
 
 /** Whether a theme goes over another one, rather than being a whole look. */
 export const isAddOn = (entry: ThemeEntry | undefined): boolean =>
-  (entry?.definition as { extend?: unknown } | undefined)?.extend === true;
+  (entry?.definition as { add_on?: unknown } | undefined)?.add_on === true;
 
 /** A theme's name, or its id without one. */
 export function themeLabel(themes: Record<string, ThemeEntry> | undefined, id: string): string {

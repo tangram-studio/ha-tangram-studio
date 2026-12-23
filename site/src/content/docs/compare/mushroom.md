@@ -57,7 +57,7 @@ params: { entity: light.kitchen }
 |---|---|
 | `entity`, `name`, `icon` | The same names |
 | `icon_color` | `color` |
-| `primary_info`, `secondary_info` (`name`, `state`, `last-changed`, `last-updated`, `none`) | `title`, `subtitle`, [text lines](/ha-tangram-studio/components/common/#text-lines): `name`, `state`, `last_changed`, `last_updated`; `subtitle: false` for none |
+| `primary_info`, `secondary_info` (`name`, `state`, `last-changed`, `last-updated`, `none`) | `title`, `subtitle`, [text lines](/ha-tangram-studio/components/common/#text-lines): `name`, `state`, `last_changed`, `last_updated`, or `false` for none |
 | `icon_type: entity-picture`, `none` | `picture: true`, `show_icon: false` |
 | `layout: vertical` | `layout: vertical` |
 | `fill_container` | `grid_options` |
@@ -108,7 +108,7 @@ formatted as Home Assistant formats it, and needs no round trip to Home Assistan
 
 | Mushroom chips | Tangram Studio badges |
 |---|---|
-| `alignment` | `alignment`, the same values |
+| `alignment` | `align`, the same values |
 | An `entity` or `light` chip | A [badge](/ha-tangram-studio/components/badge/) with that `entity` |
 | A `weather` chip | A badge with that `entity` and `title: [state, { attribute: temperature }]` |
 | An `alarm-control-panel` chip | A badge with that `entity`; with `menu: {}`, a tap arms or disarms it |

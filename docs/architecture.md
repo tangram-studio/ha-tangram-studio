@@ -599,7 +599,7 @@ is made there as a tangram that extends the shipped `std_light`, for as long as 
 tangrams that hold `std_light` hold `light` where it extends it. This replaces a single picker
 entry for all standard tangrams, and duplicating one as the only way to change it.
 
-Decided 2026-12-23: a theme is a look or, with `extend: true`, an add-on. A look sets every
+Decided 2026-12-23: a theme is a look or, with `add_on: true`, an add-on. A look sets every
 `--tangram-*` variable, those it leaves out to `initial` (so a `var()` takes its fallback), so
 nothing of an outer theme shows through; an add-on sets only its own. A `theme:` is one name or a
 list, laid in order into one class, since the order of separate classes' rules would follow the

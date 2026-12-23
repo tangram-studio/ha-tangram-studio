@@ -3,7 +3,7 @@
 theme: high_contrast
 name: High contrast
 description: Black or white text, a little larger, borders on every card and button, and nothing faded.
-extend: true
+add_on: true
 values:
   title-weight: "600"
   title-size: 15px

@@ -271,9 +271,17 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
                 >`
               : nothing
           }
-          <tgs-line class="title" .hass=${hass} .config=${line(now.title ?? "name")}></tgs-line>
           ${
-            now.subtitle === undefined
+            now.title === false
+              ? nothing
+              : html`<tgs-line
+                  class="title"
+                  .hass=${hass}
+                  .config=${line(now.title ?? "name")}
+                ></tgs-line>`
+          }
+          ${
+            now.subtitle === undefined || now.subtitle === false
               ? nothing
               : html`<tgs-line
                   id="subtitle"

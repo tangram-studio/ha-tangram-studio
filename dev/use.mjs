@@ -668,7 +668,7 @@ const addOns = async () => {
   await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.themes.zz_use_small);
   const kept = (await snapshot(page, "themes")).zz_use_small?.definition;
   say(
-    kept?.extend === true && same(kept.values, { "border-radius": "3px" }),
+    kept?.add_on === true && same(kept.values, { "border-radius": "3px" }),
     `saving: the Themes page makes an add-on: ${JSON.stringify(kept)}`,
   );
   const under = await page.evaluate(() => {
