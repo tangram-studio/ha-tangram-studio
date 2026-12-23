@@ -329,6 +329,8 @@ function gesturesOf(part: Node, states: Record<string, HassEntity | undefined>, 
             ? "swipeUp"
             : "swipe";
     say(said, gesture, controlName(control));
+    if (slider.stops && slider.free !== false && !words(part.double_tap_action))
+      say(said, "double", "any value");
   }
   say(said, "icon", words(part.icon_tap_action));
   if (!gone && enabled(part.stepper) && entity)

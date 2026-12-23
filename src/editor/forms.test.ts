@@ -77,7 +77,7 @@ it("saves only what differs from a tangram's defaults, per block option", () => 
 it("shows toggles that are on unless set as on, and saves turning them off", () => {
   const declared = { slider: { type: "slider" } };
   const shown = withDefaults(declared, {});
-  expect(shown).toEqual({ slider: { enabled: true, haptic: true } });
+  expect(shown).toEqual({ slider: { enabled: true, haptic: true, free: true } });
   expect(changed(shown, {}, shown)).toEqual({});
   expect(changed({ slider: { enabled: false, haptic: true } }, {}, shown)).toEqual({
     slider: { enabled: false },

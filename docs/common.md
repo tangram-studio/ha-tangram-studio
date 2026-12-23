@@ -166,6 +166,7 @@ turned on.
 | `activation` | What starts it: `swipe`, `hold` or `tap` (below) |
 | `hold_time` | How long `hold` waits, 50 to 2000 ms |
 | `direction` | Which way it grows: `right`, `left`, `up`, `down`. Left out, it grows the way the text reads (`left` in a right-to-left language) |
+| `stops`, `free` | The only values to choose from, and whether a double tap frees the slider from them ([below](#slider-stops)) |
 | `min`, `max`, `step` | The range; the entity's own when left out. On a light's brightness the track still spans 0 to 100 % and fills to the brightness exactly; `min` and `max` only limit what a drag can set |
 | `invert`, `relative`, `live` | Fill from the other end; drag from the current value instead of jumping to the finger; send while dragging, not only on release |
 | `show_value`, `value_position` | `dragging`, `always` or `never`; in a button, `start`, `end` or `center` |
@@ -183,7 +184,7 @@ turned on.
 
 | Entity | `control`, the first by default |
 |---|---|
-| light | `brightness`, `color_temp`, `hue`, `saturation` |
+| light | `brightness`, `color_temp`, `hue`, `saturation`, and `color` with [stops](#slider-stops) |
 | cover | `position`, `tilt` |
 | valve | `position` |
 | fan | `speed` |
@@ -197,6 +198,49 @@ Anything else is shown but cannot be dragged.
 
 The keyboard works too: the arrow keys move it a step, Page Up and Down ten steps, Home and End to
 the ends. Screen readers read it as a slider with its value.
+
+#### Slider stops
+
+`stops` lists the values a slider can be set to. A tap goes to the stop under the finger, a drag from
+stop to stop, and the arrow keys to the one before or after:
+
+<!-- live: { light.lamp: { state: "on", attributes: { friendly_name: Lamp, brightness: 153, color_mode: brightness, supported_color_modes: [brightness] } } } -->
+
+```yaml
+type: slider
+entity: light.lamp
+name: Lamp
+show_value: always
+stops: [1, 25, 60, 100]
+```
+
+- The stops are evenly spaced, so 1 % is as easy to reach as 100 %. An entity set elsewhere to a value
+  between two shows it, and stays there until the slider is touched.
+- A stop can have a name, shown in place of its value: `{ value: 2700, name: Warm }`.
+- `control: color` mixes whites and colours in one list, in the order given: `2700K`, `"#ff8800"` (in
+  quotes, or YAML reads a comment), or a name: `white`, `red`, `salmon`, `orange`, `gold`, `yellow`,
+  `green`, `turquoise`, `cyan`, `skyblue`, `blue`, `purple`, `magenta`, `violet` or `pink`.
+- A stop the entity cannot take, such as a white outside a lamp's range or a colour on a lamp without
+  colours, is left out.
+- **A double tap, or Enter, frees the slider from its stops**, for any value in `min`, `max` and `step`;
+  a colour slider then slides over every hue. It goes back to its stops 5 seconds after it is let go.
+  A single tap waits a quarter of a second to see whether a second one comes. `free: false` leaves
+  this out, and so does a `double_tap_action` of the component's own.
+
+<!-- live: { light.strip: { state: "on", attributes: { friendly_name: Strip, brightness: 200, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [color_temp, hs] } } } -->
+
+```yaml
+type: slider
+entity: light.strip
+name: Strip
+control: color
+stops:
+  - { value: 2700K, name: Warm }
+  - { value: 5000K, name: Daylight }
+  - orange
+  - magenta
+  - "#3366ff"
+```
 
 **`menu`**: a press opens a list to pick from. `list` is one of the entity's lists (`options`,
 `hvac_modes`, `preset_modes`, `fan_modes`, `swing_modes`, `swing_horizontal_modes`, `source_list`,

@@ -766,7 +766,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const own = this.now?.slider;
     const limits =
       own && (own.control ?? "volume") === "volume"
-        ? { min: own.min, max: own.max, step: own.step }
+        ? { min: own.min, max: own.max, step: own.step, stops: own.stops, free: own.free }
         : {};
     const slider = sliderFor({ entity, slider: { ...limits, activation: "tap" } }, "button");
     return slider && canSlide(this.hass, slider) ? slider : undefined;

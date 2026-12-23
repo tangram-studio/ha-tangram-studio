@@ -70,6 +70,7 @@ export const UNLISTED = new Set([
   "room",
   "room_light",
   "square_light",
+  "stops",
 ]);
 
 /** The cards the Theming page draws in each shipped theme: a standard tangram and its variant. */

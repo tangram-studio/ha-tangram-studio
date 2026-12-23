@@ -1,5 +1,6 @@
 import { ANIMATIONS, TIME_FORMATS } from "../schema/components";
-import { ALL_CONTROLS, controlsOf } from "../schema/controls";
+import { ALL_CONTROLS, controlsOf, STEPPER_CONTROLS } from "../schema/controls";
+import { fromStopRows, stopRows } from "./stops";
 import { MENU_LISTS, menusOf } from "../schema/menus";
 import { ALL_COMMANDS, commandsOf } from "../schema/commands";
 import { isNode, isTemplate } from "../schema/check";
@@ -51,6 +52,7 @@ const LABELS: Record<string, string | undefined> = {
   info_entity: "more-info entity",
   filter_entity: "state filter entity",
   artwork: "artwork background",
+  free: "a double tap frees it from its stops",
 };
 
 export const color = (name: string): Field => ({ name, selector: { ui_color: {} } });
@@ -149,6 +151,8 @@ const sliderSelectors = (domain: string | undefined): Record<string, Record<stri
   return {
     enabled: { boolean: {} },
     ...(controls.length > 1 && { control: choice(controls) }),
+    stops: STOPS_SELECTOR,
+    free: { boolean: {} },
     activation: choice(["hold", "swipe", "tap"]),
     direction: choice(["right", "left", "up", "down"]),
     show_value: choice(["dragging", "always", "never"]),
@@ -170,7 +174,11 @@ const sliderSelectors = (domain: string | undefined): Record<string, Record<stri
 };
 
 export const sliderForm = (domain?: string): Field[] =>
-  Object.entries(sliderSelectors(domain)).map(([name, selector]) => ({ name, selector }));
+  Object.entries(sliderSelectors(domain)).map(([name, selector]) => ({
+    name,
+    selector,
+    ...(name === "free" && { on: true }),
+  }));
 
 const menuSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => ({
   enabled: { boolean: {} },
@@ -187,7 +195,9 @@ export const menuForm = (domain?: string): Field[] =>
 
 const stepperSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => ({
   enabled: { boolean: {} },
-  control: choice(domain === undefined ? ALL_CONTROLS : controlsOf(domain)),
+  control: choice(
+    STEPPER_CONTROLS.filter((one) => domain === undefined || controlsOf(domain).includes(one)),
+  ),
   position: choice(["side", "end", "bottom"]),
   min: { number: { mode: "box", step: "any" } },
   max: { number: { mode: "box", step: "any" } },
@@ -282,6 +292,8 @@ export function templateTexts(
       }
       const value = from[field.name];
       if (isTemplate(value)) to[field.name] = value.template;
+      else if (field.selector === STOPS_SELECTOR && value !== undefined)
+        to[field.name] = stopRows(value);
     }
   };
   visit(fields, data, out);
@@ -304,6 +316,12 @@ export function fromTemplateTexts(
           visit(field.schema, was[field.name] as Record<string, unknown>, inner);
           to[field.name] = inner;
         }
+        continue;
+      }
+      if (field.selector === STOPS_SELECTOR && Array.isArray(to[field.name])) {
+        const stops = fromStopRows(to[field.name]);
+        if (stops === undefined) delete to[field.name];
+        else to[field.name] = stops;
         continue;
       }
       if (!isTemplate(was[field.name])) continue;
@@ -343,6 +361,9 @@ export const LINE_SELECTOR = list(
   "show",
   "value",
 );
+
+/** A slider's stops: a value each, and what to call it. */
+export const STOPS_SELECTOR = list({ value: { text: {} }, name: { text: {} } }, "value", "name");
 
 export const buttonForm = (entity?: string): Field[] => [
   { name: "entity", selector: { entity: {} } },

@@ -2,7 +2,7 @@ import { clean } from "./lines";
 
 type Config = Record<string, unknown>;
 // A toggle that is absent means on for these; the form must not show them as off.
-export const SLIDER_ON = { enabled: true, haptic: true };
+export const SLIDER_ON = { enabled: true, haptic: true, free: true };
 
 const BLOCKS = new Set(["style", "slider", "menu", "stepper", "commands"]);
 export const STEPPER_ON = { enabled: true, haptic: true };
@@ -34,6 +34,10 @@ export function withDefaults(declared: Params | undefined, given: Config): Confi
   return shown;
 }
 
+/** A list goes through the form as a copy. */
+const same = (a: unknown, b: unknown): boolean =>
+  a === b || (Array.isArray(a) && JSON.stringify(a) === JSON.stringify(b));
+
 /** Keeps what the user set and leaves defaults to the tangram, so changing one still reaches here. */
 export function changed(value: Config, given: Config, shown: Config): Config {
   const result: Config = {};
@@ -45,7 +49,7 @@ export function changed(value: Config, given: Config, shown: Config): Config {
         isConfig(shown[key]) ? shown[key] : {},
       );
       if (Object.keys(block).length) result[key] = block;
-    } else if (Object.hasOwn(given, key) || v !== shown[key]) result[key] = v;
+    } else if (Object.hasOwn(given, key) || !same(v, shown[key])) result[key] = v;
   }
   return result;
 }

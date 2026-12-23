@@ -38,30 +38,43 @@ export class TangramFrame extends Part<ComponentConfig> {
         display: block;
         height: 100%;
       }
+      /* The editor's own mark, so its corners are not the theme's. */
       :host([revealed]) {
         position: relative;
         outline: 2px dashed var(--secondary-text-color);
         outline-offset: 2px;
-        border-radius: var(--tangram-border-radius, var(--ha-card-border-radius, 12px));
+        border-radius: 4px;
       }
+      /* On the outline's corner, off what the card shows; it says why once it is pointed at. */
       .revealed {
         position: absolute;
-        inset-block-start: 4px;
-        inset-inline-end: 4px;
+        inset-block-start: -10px;
+        inset-inline-end: -10px;
         z-index: 2;
         display: flex;
         align-items: center;
-        gap: 4px;
-        padding: 2px 8px;
-        border-radius: 999px;
+        box-sizing: border-box;
+        height: 20px;
+        padding: 0 3px;
+        border-radius: 10px;
         font-size: 12px;
-        line-height: 18px;
+        line-height: 20px;
+        white-space: nowrap;
         background: var(--secondary-text-color);
         color: var(--card-background-color, #fff);
-        pointer-events: none;
       }
       .revealed ha-icon {
         --mdc-icon-size: 14px;
+      }
+      .revealed .why {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .revealed:hover .why {
+        position: static;
+        padding-inline: 4px;
+        opacity: 1;
       }
       /* The border is drawn over the card, as a shadow inside an overlay, not as the card's own
          border: a fill shaped by the card's corners (a slider, a tint, artwork) then meets the
@@ -138,7 +151,7 @@ export class TangramFrame extends Part<ComponentConfig> {
     const why = this.revealed;
     return html`${drawn}
       <div class="revealed" title="Hidden on the dashboard (${why}); shown here while editing">
-        <ha-icon icon="mdi:eye-off"></ha-icon>Hidden: ${why}
+        <ha-icon icon="mdi:eye-off"></ha-icon><span class="why">Hidden: ${why}</span>
       </div>`;
   }
 

@@ -1359,6 +1359,140 @@ const switching = async () => {
   await page.close();
 };
 
+/** Slider stops: a tap picks one, a drag goes from one to the next, a double tap frees the slider. */
+const stops = async () => {
+  const page = await open("/tangram-studio");
+  await page.evaluate(() => {
+    const app = document.querySelector("home-assistant");
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:100px;left:100px;width:400px;z-index:9999";
+    app.shadowRoot.append(box);
+    window.useCalls = [];
+    window.useGo = (config, type) => {
+      box.replaceChildren();
+      window.useCalls.length = 0;
+      const entity = "light.zz_use";
+      const card = document.createElement(type ? `tangram-${type}` : "tangram-stack");
+      card.setConfig(
+        type
+          ? { type: `custom:tangram-${type}`, entity, ...config }
+          : { type: "custom:tangram-stack", parts: [{ type: "slider", entity, ...config }] },
+      );
+      const made = {
+        entity_id: "light.zz_use",
+        state: "on",
+        attributes: {
+          brightness: 64,
+          color_mode: "hs",
+          hs_color: [0, 100],
+          supported_color_modes: ["hs"],
+        },
+        context: { id: "" },
+        last_changed: "2026-01-01T00:00:00Z",
+        last_updated: "2026-01-01T00:00:00Z",
+      };
+      card.hass = {
+        ...app.hass,
+        states: { ...app.hass.states, "light.zz_use": made },
+        callService: async (_domain, _service, data) => void window.useCalls.push(data),
+      };
+      card.addEventListener("hass-action", (event) => {
+        event.stopPropagation();
+        window.useCalls.push(event.detail.action);
+      });
+      box.append(card);
+    };
+    window.useTrack = () => {
+      const visit = (root) => {
+        for (const one of root.querySelectorAll("*")) {
+          const found =
+            one.localName === "tgs-slider" ? one : one.shadowRoot && visit(one.shadowRoot);
+          if (found) return found;
+        }
+      };
+      return visit(box);
+    };
+  });
+  const four = [1, 25, 60, 100];
+  const go = async (config, type) => {
+    await page.evaluate(([config, type]) => window.useGo(config, type), [config, type]);
+    await settle(page, 300);
+    const box = await page.evaluate(() => {
+      const { x, y, width, height } = window.useTrack().getBoundingClientRect();
+      return { x, y, width, height };
+    });
+    return (part) => [box.x + box.width * part, box.y + box.height / 2];
+  };
+  const drag = async (from, to) => {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...to, { steps: 6 });
+    await page.mouse.up();
+  };
+  const twice = async (at) => {
+    await page.mouse.click(...at);
+    await page.mouse.click(...at);
+  };
+  const calls = async (ms = 400) => {
+    await settle(page, ms);
+    return page.evaluate(() =>
+      window.useCalls.splice(0).map((one) => one.brightness_pct ?? one.hs_color ?? one),
+    );
+  };
+  const expect = (what, got, wanted) =>
+    say(
+      JSON.stringify(got) === JSON.stringify(wanted),
+      `stops, ${what}: ${JSON.stringify(got)} for ${JSON.stringify(wanted)}`,
+    );
+
+  let at = await go({ stops: four });
+  await page.mouse.click(...at(0.7));
+  expect("a tap waits for a second", await calls(100), []);
+  expect("then picks the stop under it", await calls(), [60]);
+  await drag(at(0.3), at(0.95));
+  expect("a drag ends on a stop", await calls(), [100]);
+  await twice(at(0.7));
+  expect("a double tap sets nothing", await calls(), []);
+  await drag(at(0.1), at(0.43));
+  expect("and frees the slider", await calls(), [43]);
+  await settle(page, 5200);
+  await page.mouse.click(...at(0.43));
+  expect("for a moment only", await calls(), []);
+  await page.mouse.click(...at(0.1));
+  expect("before its stops are back", await calls(), [1]);
+
+  at = await go({ stops: four, free: false });
+  await page.mouse.click(...at(0.7));
+  expect("free: false does not wait", await calls(100), [60]);
+
+  await go({ stops: four });
+  await page.evaluate(() => window.useTrack().shadowRoot.querySelector(".track").focus());
+  await page.keyboard.press("ArrowRight");
+  expect("the keyboard goes to the next", await calls(), [60]);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowRight");
+  expect("and Enter frees it", await calls(), [26]);
+
+  at = await go({ control: "color", stops: ["red", "white", "#3366ff"] });
+  await page.mouse.click(...at(0.9));
+  expect("a colour is set", await calls(), [[225, 80]]);
+
+  const button = { slider: { stops: four }, tap_action: { action: "toggle" } };
+  at = await go(button, "button");
+  await page.mouse.click(...at(0.9));
+  expect("a tap on a button is still its own", await calls(), ["tap"]);
+  await drag(at(0.3), at(0.65));
+  expect("where a swipe picks", await calls(), [60]);
+  await twice(at(0.9));
+  expect("and a double tap frees", await calls(), []);
+  await drag(at(0.3), at(0.43));
+  expect("it too", await calls(), [43]);
+  at = await go({ ...button, double_tap_action: { action: "more-info" } }, "button");
+  await twice(at(0.9));
+  expect("unless that has an action", await calls(), ["double_tap"]);
+  await page.close();
+};
+
 /** A list to pick from is whole when it can be, and never covers what opened it. */
 const menus = async () => {
   const page = await open("/tangram-studio");
@@ -1757,6 +1891,7 @@ const jobs = [
   ["loading pictures", pictures],
   ["loading once", once],
   ["loading badges", badgeBar],
+  ["stops", stops],
   ["typing", clearing],
   ["typing switches", switching],
   ...typing,

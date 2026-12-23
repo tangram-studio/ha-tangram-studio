@@ -1,0 +1,47 @@
+tangram: stops
+level: card
+description: A light set to a few values only. A double tap frees its sliders for a moment.
+params:
+  entity: { type: entity, domain: light, required: true, description: "The light" }
+  slide: { type: slider, default: { stops: [1, 25, 60, 100] }, description: "How its brightness is set, and to which values" }
+render:
+  type: button
+  entity: { $param: entity }
+  tint: true
+  tap_action: { action: toggle }
+  slider: { $param: slide }
+  bottom:
+    - type: sub_button
+      entity: { $param: entity }
+      fill_width: true
+      name: White
+      slider: { control: color_temp, stops: [{ value: 2700, name: Warm }, { value: 4000, name: Neutral }, { value: 6500, name: Cold }] }
+    - type: sub_button
+      entity: { $param: entity }
+      fill_width: true
+      name: Colour
+      slider: { control: color, stops: [2700K, orange, magenta, "#3366ff"] }
+variants:
+  At a stop:
+    params: { entity: light.demo_lamp, slide: { stops: [1, 25, 60, 100], show_value: always } }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes: { friendly_name: Lamp, brightness: 153, color_mode: color_temp, color_temp_kelvin: 2703, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [hs, color_temp] }
+  Between two:
+    params: { entity: light.demo_lamp, slide: { stops: [1, 25, 60, 100], show_value: always } }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes: { friendly_name: Lamp, brightness: 110, color_mode: hs, hs_color: [300, 100], rgb_color: [255, 0, 255], min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [hs, color_temp] }
+  No colours:
+    description: What the light cannot take is left out.
+    params: { entity: light.demo_lamp, slide: { stops: [0, 50, 100], show_value: always } }
+    states:
+      light.demo_lamp:
+        state: "on"
+        attributes: { friendly_name: Lamp, brightness: 128, color_mode: color_temp, color_temp_kelvin: 4000, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6000, rgb_color: [255, 206, 166], supported_color_modes: [color_temp] }
+  "Off":
+    params: { entity: light.demo_lamp }
+    states:
+      light.demo_lamp: { state: "off", attributes: { friendly_name: Lamp, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [hs, color_temp] } }

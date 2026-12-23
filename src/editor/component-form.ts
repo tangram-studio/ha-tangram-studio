@@ -12,6 +12,7 @@ import {
 } from "../schema/components";
 import {
   LINE_SELECTOR,
+  STOPS_SELECTOR,
   STYLE_GROUPS,
   buttonForm,
   choice,
@@ -23,6 +24,7 @@ import {
   type Field,
 } from "./forms";
 import { fromRows, toRows } from "./lines";
+import { fromStopRows, stopRows } from "./stops";
 import { splitTheme, withAddOns, withLook, type ThemeChoice } from "../tangram/themes";
 
 // The options of every component, for the Studio, which shows its children separately.
@@ -589,6 +591,7 @@ export function fieldValue(node: Node, field: Field, block?: string): unknown {
   if (isPseudo(field, block)) return isNode(holder) && holder.enabled !== false;
   const value = isNode(holder) ? holder[name] : undefined;
   if (field.selector === LINE_SELECTOR) return toRows(value);
+  if (field.selector === STOPS_SELECTOR) return stopRows(value);
   return value === undefined && onUnlessSet(field) ? true : value;
 }
 
@@ -621,7 +624,8 @@ export function withField(node: Node, field: Field, value: unknown, block?: stri
     // No rows says nothing new about a line that is switched off.
     const own = block ? undefined : node[name];
     if (next === undefined && own === false) return node;
-  } else if (value === "" || value === null) next = undefined;
+  } else if (field.selector === STOPS_SELECTOR) next = fromStopRows(value);
+  else if (value === "" || value === null) next = undefined;
   else if (Array.isArray(value) && value.length === 0) next = undefined;
   else if (isNode(value) && Object.keys(value).length === 0) next = undefined;
   else if (value === true && onUnlessSet(field)) next = undefined;

@@ -13,7 +13,7 @@ const read = (text: string): Node => {
   if ("error" in parsed) throw new Error(parsed.error);
   return parsed.value;
 };
-const comments = (text: string) => text.match(/#.*$/gm) ?? [];
+const comments = (text: string) => text.match(/(?<=^|\s)#.*$/gm) ?? [];
 
 describe.each(files)("%s", (_name, text) => {
   const draft = read(text) as Draft;

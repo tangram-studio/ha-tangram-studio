@@ -41,6 +41,12 @@ export interface SliderModel {
   range?: { min: number; max: number };
   /** The value as reported, unrounded, for the fill (a light's brightness out of 255). */
   exact?: number;
+  /** Its values are places in this list, 0 for the first (slider-stops.ts). */
+  stops?: { color?: string | undefined }[];
+  /** The first stop is the entity's lowest value, which fills nothing. */
+  fromZero?: boolean;
+  /** A value in words, when not a number with its unit. */
+  label?: (value: number, language?: string) => string;
 }
 
 const num = (value: unknown): number | undefined => {
@@ -192,6 +198,12 @@ function lightModel(
       : {};
   const turnOn = (data: Record<string, unknown>) => call("turn_on", { ...data, ...transition });
 
+  if (control === "color") {
+    // Between its stops, every colour the light has; else its whites.
+    const colors = modes.some((mode) => COLOR_MODES.includes(mode));
+    const saturated = { ...options, saturation: options.saturation ?? 100 };
+    return lightModel(entity, colors ? "hue" : "color_temp", saturated, call);
+  }
   if (control === "color_temp") {
     if (!modes.includes("color_temp")) return undefined;
     const min = num(a.min_color_temp_kelvin) ?? 2000;
@@ -296,15 +308,26 @@ function temperatureModel(
 }
 
 /** Where a value is along the track, from 0 to 1. */
-export const fraction = (model: SliderModel): number => {
+export function fraction(model: SliderModel): number {
+  const { value, stops, fromZero, gradient } = model;
   const { min, max } = model.range ?? model;
-  return Math.min(1, Math.max(0, (model.value - min) / (max - min)));
-};
+  const part = !stops
+    ? (value - min) / (max - min)
+    : gradient
+      ? (value + 0.5) / stops.length
+      : // A stop fills to the end of its own place, and one worth nothing fills nothing.
+        fromZero && value < 1
+        ? (value * 2) / stops.length
+        : (value + 1) / stops.length;
+  return Math.min(1, Math.max(0, part));
+}
 
 /** The nearest allowed value for a position from 0 to 1, without floating point noise. */
 export function valueAt(model: SliderModel, position: number): number {
   const { min, max } = model.range ?? model;
-  const raw = min + Math.min(1, Math.max(0, position)) * (max - min);
+  const part = Math.min(1, Math.max(0, position));
+  if (model.stops) return Math.min(model.max, Math.floor(part * model.stops.length));
+  const raw = min + part * (max - min);
   return snap(model, raw);
 }
 
@@ -324,6 +347,7 @@ export function blankBeforeUnit(unit: string, language?: string): string {
 }
 
 export function formatValue(model: SliderModel, value: number, language?: string): string {
+  if (model.label) return model.label(value, language);
   const decimals = model.decimals ?? Math.min(3, (String(model.step).split(".")[1] ?? "").length);
   const text = new Intl.NumberFormat(language, {
     minimumFractionDigits: decimals,

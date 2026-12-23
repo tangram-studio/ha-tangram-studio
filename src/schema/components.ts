@@ -2,7 +2,8 @@ import { z } from "zod";
 import { THEME_VARIABLES, styleKey, variableKind, type VariableKind } from "../tangram/themes";
 import { isMark } from "./found";
 import { conditionSchema, conditionsSchema, stateText, type Condition } from "./conditions";
-import { ALL_CONTROLS, controlsOf } from "./controls";
+import { ALL_CONTROLS, controlsOf, STEPPER_CONTROLS } from "./controls";
+import { LIGHT_COLORS, stopColor } from "./light-colors";
 import { MENU_LISTS, menusOf } from "./menus";
 import { ALL_COMMANDS, commandsOf } from "./commands";
 
@@ -164,8 +165,18 @@ const textFields = {
   subtitle: textLineSchema.optional(),
 };
 
+const stopValue = z.union([z.number(), z.string()]);
+const stopSchema = z.union([
+  stopValue,
+  z.strictObject({ value: stopValue, name: z.string().optional() }),
+]);
+
 const sliderFields = {
   control: z.enum(ALL_CONTROLS).optional(),
+  /** The only values it can be set to, each as easy to reach: `[1, 25, 60, 100]`. */
+  stops: z.array(stopSchema).min(2).optional(),
+  /** With stops: a double tap frees it from them for a moment (the default). */
+  free: z.boolean().optional(),
   min: z.number().optional(),
   max: z.number().optional(),
   step: z.number().positive().optional(),
@@ -209,7 +220,7 @@ const menuFields = {
 export const menuOptionsSchema = z.strictObject({ enabled: z.boolean().optional(), ...menuFields });
 
 const stepperFields = {
-  control: z.enum(ALL_CONTROLS).optional(),
+  control: z.enum(STEPPER_CONTROLS).optional(),
   min: z.number().optional(),
   max: z.number().optional(),
   step: z.number().positive().optional(),
@@ -247,6 +258,7 @@ function checkSlider(
     min?: number | undefined;
     max?: number | undefined;
     saturation?: number | undefined;
+    stops?: z.infer<typeof stopSchema>[] | undefined;
   },
   ctx: Issues,
   path: string[],
@@ -272,6 +284,25 @@ function checkSlider(
       message: "only a hue slider (control: hue) sets a saturation",
     });
   }
+  if (slider.control === "color" && !slider.stops) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...path, "stops"],
+      message: "a color slider needs the stops to choose from (control: hue slides over them all)",
+    });
+  }
+  slider.stops?.forEach((stop, i) => {
+    const value = typeof stop === "object" ? stop.value : stop;
+    if (slider.control === "color" ? stopColor(value) : typeof value === "number") return;
+    ctx.addIssue({
+      code: "custom",
+      path: [...path, "stops", i],
+      message:
+        slider.control === "color"
+          ? `${value} is no color: give a white (2700K), "#ff8800", or one of ${Object.keys(LIGHT_COLORS).join(", ")}`
+          : `${value} is not a number (colors need control: color)`,
+    });
+  });
   if (slider.min !== undefined && slider.max !== undefined && slider.min >= slider.max) {
     ctx.addIssue({ code: "custom", path: [...path, "max"], message: "must be greater than min" });
   }

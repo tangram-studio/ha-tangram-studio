@@ -318,7 +318,7 @@ stands apart from the card, as on Bubble Card.
 | Variable | Changes | Default |
 |---|---|---|
 | `--tangram-slider-color` | Fill colour | the entity's colour |
-| `--tangram-slider-opacity` | Fill strength. The colours of a `hue`, `saturation` or `color_temp` slider never go under 35% | 20% |
+| `--tangram-slider-opacity` | Fill strength. The colours of a `hue`, `saturation` or `color_temp` slider never go under 35%, nor those of a slider's [stops](common.md#slider-stops) under 60% | 20% |
 | `--tangram-light-slider-opacity` | A light's fill strength | `--tangram-slider-opacity` |
 | `--tangram-slider-tint-opacity` | A tinted button's tint under its slider, whose fill already shows the state | `--tangram-tint-opacity` |
 | `--tangram-number-slider-color` | The fill of a number's slider, which has no colour of its own | `--tangram-active-color`; without it, `--tangram-plain-active-color` |
