@@ -1,5 +1,7 @@
 import { isNode } from "../schema/check";
 import { LEVELS, type Level } from "../schema/components";
+import { isStandard } from "../tangram/extend";
+import type { RegistryEntry } from "../tangram/resolve";
 
 // Tangrams by how big they are: a whole section, a card, or a part to put inside one.
 
@@ -18,19 +20,21 @@ export function groupOf(definition: unknown): Group {
   return LEVELS.includes(level as Level) ? (level as Level) : "broken";
 }
 
+/** Where it is kept, in a word or two. */
+export function originOf(id: string, { origin, file, definition }: RegistryEntry): string {
+  if (origin === "shipped") return "Standard, original";
+  if (origin === "standard") return "Standard";
+  if (isStandard(id, definition))
+    return origin === "studio" ? "Standard, changed" : `Standard, changed in ${file}`;
+  return origin === "studio" ? "Studio" : file;
+}
+
 /** Where a tangram is added, as the dashboard editor lists it at its level. */
 export function toUse(id: string, level: string | undefined): string {
   const here = "or add it to another tangram here.";
-  const own = !id.startsWith("std_");
-  if (level === "card") {
-    return own
-      ? `In a dashboard's editor, add a card and pick "Tangram: ${id}", ${here}`
-      : `In a dashboard's editor, add a card, pick "Tangram" and choose ${id} in its editor, ${here}`;
-  }
-  if (level === "section") {
-    return own
-      ? `In a dashboard's editor, press Create section, then Automatic section, and pick "Tangram: ${id}", ${here}`
-      : `In a dashboard's editor, press Create section, then Automatic section, pick "Tangram" and choose ${id} in its editor, ${here}`;
-  }
+  if (level === "card")
+    return `In a dashboard's editor, add a card and pick "Tangram: ${id}", ${here}`;
+  if (level === "section")
+    return `In a dashboard's editor, press Create section, then Automatic section, and pick "Tangram: ${id}", ${here}`;
   return "Add it to another tangram here.";
 }

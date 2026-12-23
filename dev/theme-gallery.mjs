@@ -65,8 +65,8 @@ function opener(previews, what) {
   return popup?.shadowRoot.querySelector(".bar button") ?? null;
 }
 
-/** Tabs at once; each keeps a tall page in memory. */
-const TABS = 2;
+/** Tabs at once; each keeps a tall page in memory, so GALLERY_TABS=1 where there is little. */
+const TABS = Number(process.env.GALLERY_TABS) || 2;
 
 const tokens = await login();
 const browser = await chromium.launch({

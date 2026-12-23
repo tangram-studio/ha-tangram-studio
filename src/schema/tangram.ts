@@ -226,6 +226,8 @@ export const variantSchema = z.strictObject({
 
 export const definitionSchema = z.strictObject({
   tangram: id,
+  /** The tangram this one builds on. Laid over it before anything reads it (`tangram/extend.ts`). */
+  extends: id.optional(),
   level: z.enum(["part", "card", "section"]),
   description: z.string().optional(),
   params: z.record(id, paramSchema).optional(),
@@ -264,9 +266,3 @@ export function ofLevel(
     return parsed.success && parsed.data.level === level ? [{ id, definition: parsed.data }] : [];
   });
 }
-
-/** The user's own tangrams of one level: the standard ones share one entry in the dashboard editor. */
-export const ownOfLevel = (
-  tangrams: Record<string, { definition: unknown }>,
-  level: Definition["level"],
-) => ofLevel(tangrams, level).filter(({ id }) => !id.startsWith("std_"));

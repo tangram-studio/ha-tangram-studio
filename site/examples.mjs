@@ -5,54 +5,54 @@
 /** The groups of the list and the sidebar, each with its tangrams and their pages' titles. */
 export const GROUPS = {
   Lights: {
-    std_light: "Light",
-    std_color_light: "Light with colour sliders",
+    light: "Light",
+    color_light: "Light with colour sliders",
     tile_light: "Home Assistant's tile as a tangram",
   },
   "Switches and sockets": {
-    std_switch: "Switch",
-    std_fan: "Fan",
+    switch: "Switch",
+    fan: "Fan",
     guarded_switch: "Double-tap switch",
     guarded_toggle: "Switch button with a child lock",
     socket: "Double socket with a child lock",
     socket_gangs: "Power strip with a child lock",
   },
   "Climate and weather": {
-    std_climate: "Thermostat",
-    std_humidifier: "Humidifier",
-    std_water_heater: "Water heater",
-    std_weather: "Weather",
+    climate: "Thermostat",
+    humidifier: "Humidifier",
+    water_heater: "Water heater",
+    weather: "Weather",
   },
   "Doors, covers and security": {
-    std_cover: "Cover",
+    cover: "Cover",
     curtain: "Curtain that can be disabled",
-    std_valve: "Valve",
-    std_lock: "Lock",
-    std_alarm: "Alarm panel",
+    valve: "Valve",
+    lock: "Lock",
+    alarm: "Alarm panel",
   },
   Media: {
-    std_media: "Media player",
-    std_media_artwork: "Media player over its artwork",
+    media: "Media player",
+    media_artwork: "Media player over its artwork",
   },
   "Sensors and helpers": {
-    std_sensor: "Sensor",
+    sensor: "Sensor",
     readout: "Reading that warns when low",
     status: "Service status",
-    std_person: "Person",
-    std_number: "Number",
-    std_select: "Select",
-    std_run: "Scene, script or button",
-    std_update: "Update",
+    person: "Person",
+    number: "Number",
+    select: "Select",
+    run: "Scene, script or button",
+    update: "Update",
   },
   Appliances: {
-    std_vacuum: "Vacuum",
+    vacuum: "Vacuum",
     appliance: "Washing machine",
   },
   "Rooms and layout": {
-    std_heading: "Heading",
-    std_area: "Area",
-    std_room: "Room",
-    std_device_group: "Group of devices",
+    heading: "Heading",
+    area: "Area",
+    room: "Room",
+    device_group: "Group of devices",
     room_popup: "Room in a pop-up",
     tabs: "Room in tabs",
   },
@@ -64,10 +64,10 @@ export const UNLISTED = new Set([
   "column",
   "fancy_light",
   "flexible_light",
-  "light",
+  "swipe_light",
   "nav_bar",
   "radiator",
-  "room",
+  "whole_room",
   "room_light",
   "square_light",
   "stops",
@@ -75,10 +75,10 @@ export const UNLISTED = new Set([
 
 /** The cards the Theming page draws in each shipped theme: a standard tangram and its variant. */
 export const THEMED = [
-  ["std_light", "White"],
-  ["std_cover", "Half open"],
-  ["std_lock", "Locked"],
-  ["std_climate", "Heating"],
+  ["light", "White"],
+  ["cover", "Half open"],
+  ["lock", "Locked"],
+  ["climate", "Heating"],
 ];
 
 const LAMP = {
@@ -99,13 +99,13 @@ const LAMP = {
 
 /** What else a tangram's card can be, each drawn live from its YAML. */
 export const VARIATIONS = {
-  std_light: [
+  light: [
     {
       title: "With a button of its own",
       about: "The `more` slot takes sub-buttons. This one opens the light's details.",
       states: LAMP,
       yaml: `type: custom:tangram-card
-tangram: std_light
+tangram: light
 params: { entity: light.lamp }
 slots:
   more:
@@ -117,14 +117,14 @@ slots:
         "A `style` changes one place that uses the tangram. For a look that many cards share, make a [theme](/ha-tangram-studio/theming/).",
       states: LAMP,
       yaml: `type: custom:tangram-card
-tangram: std_light
+tangram: light
 params: { entity: light.lamp }
 style: { border_radius: 0 }`,
     },
     {
       title: "Brightness beside the state",
       about:
-        "What the tangram has no parameter for is a change to the tangram: duplicate it in the Studio, or write the [button](/ha-tangram-studio/components/button/) yourself.",
+        "What the tangram has no parameter for is a change to the tangram: [make it in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram), for every light or for a copy, or write the [button](/ha-tangram-studio/components/button/) yourself.",
       states: LAMP,
       yaml: `type: custom:tangram-button
 entity: light.lamp
@@ -134,7 +134,7 @@ slider: {}
 tap_action: { action: toggle }`,
     },
   ],
-  std_climate: [
+  climate: [
     {
       title: "Plus and minus beside the name",
       about:

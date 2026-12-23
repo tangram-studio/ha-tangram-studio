@@ -25,7 +25,7 @@ render:
           title: [{ text: { $param: name } }]
           tap_action: { action: toggle }
       cards:
-        - { type: tangram, tangram: std_light, params: { entity: { $param: light } } }
+        - { type: tangram, tangram: light, params: { entity: { $param: light } } }
         - { $slot: more }
 variants:
   Kitchen:

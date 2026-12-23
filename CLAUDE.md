@@ -33,7 +33,7 @@ inside Home Assistant to build and try them.
 - `src/components/`: the parts (Lit). `frame.ts` draws a card around one, `render.ts` maps a type
   to its element; logic that needs no page is in `*-model.ts`, tested on its own.
 - `src/cards/cards.ts`: the `custom:tangram-*` cards. `src/editor/`: their editors.
-- `src/tangram/`: `resolve.ts` (parameters, slots, `$each`), `themes.ts` (the theme variables).
+- `src/tangram/`: `resolve.ts` (parameters, slots, `$each`), `extend.ts` (`extends`), `themes.ts` (the theme variables).
 - `src/studio/`: the Studio panel. `src/ha/adapters/`: the only code that reaches Home Assistant's
   internals.
 - `custom_components/tangram_studio/`: the integration. `registry.py` reads and writes the YAML,
@@ -73,7 +73,8 @@ changed picture is looked at before `--update`. Take the pictures after the last
   `render_template`.
 - `USES` in `usage.py` and the instance types in `src/studio/usage.ts` name the same types; a test
   checks it.
-- `std_` names belong to the shipped tangrams.
+- `std_` names belong to the shipped tangrams; people use and change the plain name (`light`),
+  which extends the original (`src/tangram/extend.ts`).
 - A docs file is read whole, so it stays under 50,000 characters: a large new topic gets a file of
   its own, joined in `gather.mjs` (as `common.md`, `filters.md` and `tabs.md`).
 - Before 1.0 nothing is kept for compatibility: a better design replaces an option, and the change

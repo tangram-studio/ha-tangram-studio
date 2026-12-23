@@ -196,15 +196,20 @@ cards in a strategy section are placed as they are and change with it.
 
 **Tangrams in the dashboard editor.** The section strategy is listed in `window.customStrategies`,
 so HA's Create section, Automatic section dialog offers it under Community sections, drawn from its
-`getStubConfig` (`std_room`); picking it opens the section's editor on our tangram editor (verified
-in a browser, HA 2026.11). The card picker's Tangram entry starts from `std_light` the same way.
-These two entries are how the standard tangrams are picked. Each of the user's own card-level and
-section-level tangrams gets an entry of its own, `tangram-pick-<id>`, whose element exists only for
+`getStubConfig` (`room`); picking it opens the section's editor on our tangram editor (verified
+in a browser, HA 2026.11). The card picker's Tangram entry starts from `light` the same way.
+These two entries hold every tangram. Each of the user's own card-level and section-level tangrams
+also gets an entry of its own, and each standard one the home has an entity for
+(`src/cards/kinds.ts`): `tangram-pick-<id>`, whose element exists only for
 its `getStubConfig`: a plain `custom:tangram-card` instance, or a `custom:tangram` section, with
 what the tangram's first use gives it. For one used nowhere an entity is filled in only where the
 parameter names its domain, since a card picked by guess could switch anything. Both dialogs make a pick from the stub, so its own type wins (the card picker
 makes `{ type, ...getStubConfig() }`; the section dialog saves `{ strategy: getStubConfig() }`;
-2026.11's and 2026.12's frontend). The entries follow the registry, once HA's `hass` exists.
+2026.11's and 2026.12's frontend). The entries follow the registry and the kinds of entity there
+are, once HA's `hass` exists. For an entity picked first, `getEntitySuggestion` offers the tangrams
+whose one required parameter is of its domain (HA 2026.10). Forty entries with their previews add
+about a fifth to the time "By card" takes to settle, and nothing to when it appears (4x slower CPU,
+2026-12-23).
 
 ### 4.4 Errors and last valid render (R15)
 
@@ -583,8 +588,16 @@ Decided 2026-12-04, for themes (S19): a tangram theme is the
 library's own, a named set of `--tangram-*` values with light and dark modes, shipped (Tile,
 Block, Pill, Bubble, and High contrast over any of them), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
 strongest: the defaults, the global tangram theme, a Home Assistant theme setting `--tangram-*`
-(the user's or the view's), the card's `theme:`, the part's `style`. The 20 `std_*` tangrams ship
+(the user's or the view's), the card's `theme:`, the part's `style`. The `std_*` tangrams ship
 read-only and update with the integration.
+
+Decided 2026-12-23, for the standard tangrams: a tangram may `extends` another and hold only what
+differs. The client lays the two together where the registry arrives (`src/tangram/extend.ts`), so
+everything after it sees whole tangrams; the integration stores and sends what was written. `light`
+is made there as a tangram that extends the shipped `std_light`, for as long as nobody has a
+`light` of their own; changing it in the Studio stores a `light` with the difference. Shipped
+tangrams that hold `std_light` hold `light` where it extends it. This replaces a single picker
+entry for all standard tangrams, and duplicating one as the only way to change it.
 
 Decided 2026-12-23: a theme is a look or, with `extend: true`, an add-on. A look sets every
 `--tangram-*` variable, those it leaves out to `initial` (so a `var()` takes its fallback), so

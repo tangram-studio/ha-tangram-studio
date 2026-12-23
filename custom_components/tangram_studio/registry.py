@@ -206,7 +206,7 @@ SHIPPED_MESSAGE = "not used: names starting with std_ are for the tangrams that 
 
 def _not_shipped(tangram_id: str) -> None:
     if tangram_id.startswith(SHIPPED_PREFIX):
-        message = "the tangrams that ship cannot be changed; duplicate one to make your own"
+        message = "the std_ tangrams cannot be changed; change the one without std_ in its name"
         raise TangramError("invalid", message)
 
 

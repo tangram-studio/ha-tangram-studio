@@ -1,5 +1,5 @@
 # A light: tap to switch, swipe to dim, the icon opens its details; a slot for extra sub-buttons.
-tangram: light
+tangram: swipe_light
 level: card
 params:
   light: { type: entity, domain: light, required: true }

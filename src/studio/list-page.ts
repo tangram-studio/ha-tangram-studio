@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
 import { definitionSchema } from "../schema/tangram";
+import { offeredIn } from "../tangram/extend";
 import type { Snapshot } from "../tangram/registry-client";
 import type { RegistryEntry } from "../tangram/resolve";
 import { deleteTangram, messageOf, navigate } from "./backend";
@@ -10,7 +11,7 @@ import { mocksOf, type Mocks } from "./mock";
 import "./preview";
 import { ask } from "./dialog";
 import { Fitter, moreMenu, note, toggle, ui } from "./ui";
-import { GROUPS, groupOf, type Group } from "./levels";
+import { GROUPS, groupOf, originOf, type Group } from "./levels";
 import type { Advice } from "./reuse";
 import { firstUse, instancesOf, type Root } from "./usage";
 
@@ -239,10 +240,10 @@ class ListPage extends LitElement {
   override render() {
     const { tangrams, errors, shadowed = {} } = this.snapshot;
     const wanted = this.search.trim().toLowerCase();
-    const ids = Object.keys(tangrams).sort();
+    const ids = offeredIn(tangrams);
     const found = ids.filter(
       (id) =>
-        (this.standard || tangrams[id]!.origin !== "shipped") &&
+        (this.standard || !["shipped", "standard"].includes(tangrams[id]!.origin ?? "")) &&
         (!wanted || this.text(id).includes(wanted)),
     );
     const grouped = new Map<Group, string[]>(GROUPS.map(({ group }) => [group, []]));
@@ -420,7 +421,7 @@ class ListPage extends LitElement {
       <strong>${id}</strong>
       <span class="about dim">${parsed.success ? (parsed.data.description ?? "") : ""}</span>
       <span class="meta dim"
-        >${entry.origin === "studio" ? "Studio" : entry.origin === "shipped" ? "Standard" : entry.file}${
+        >${originOf(id, entry)}${
           uses === undefined ? "" : uses === 1 ? ", 1 use" : `, ${uses} uses`
         }</span
       >

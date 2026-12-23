@@ -21,13 +21,25 @@ import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, SECTION_CARDS, issues, type ComponentType } from "../schema/components";
 import { acceptedTypes, acceptsInWords, definitionSchema, type Param } from "../schema/tangram";
 import {
-  ALIASES,
   resolveInstance,
   sourcesIn,
   type RegistryEntry,
   type Sources,
   type Tangrams,
 } from "../tangram/resolve";
+import {
+  baseOf,
+  changesOf,
+  isOriginal,
+  isStandard,
+  plainName,
+  putBack,
+  wholeOf,
+  withChanged,
+  without,
+  written,
+  type Change as Difference,
+} from "../tangram/extend";
 import {
   deleteTangram,
   loadDashboards,
@@ -100,7 +112,16 @@ import {
   variablesOf,
 } from "../tangram/themes";
 import { typed } from "./typed";
-import { breaks, firstUse, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
+import {
+  breaks,
+  choicesIn,
+  firstUse,
+  namesIn,
+  rootsOf,
+  usagesOf,
+  viewThemeOf,
+  type Usage,
+} from "./usage";
 import { diffLines, parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
 
@@ -376,7 +397,7 @@ class EditorPage extends EditorInspector {
     const kinds = [...SECTION_CARDS, ...(Object.keys(COMPONENT_LEVEL) as ComponentType[])].filter(
       (kind, index, all) => accepted.has(kind) && all.indexOf(kind) === index,
     );
-    const ids = namesIn(tangrams)
+    const ids = choicesIn(tangrams)
       .filter((id) => id !== this.tangram)
       .filter((id) => d.fits(id, [...accepted], level, tangrams))
       .sort();
@@ -511,10 +532,26 @@ class EditorPage extends EditorInspector {
     return Object.hasOwn(tangrams, this.tangram) ? tangrams[this.tangram] : undefined;
   }
   protected override get inFile(): boolean {
-    return this.base !== undefined && this.base.origin !== "studio";
+    return this.base !== undefined && !["studio", "standard"].includes(this.base.origin ?? "");
   }
   private get editable(): boolean {
-    return this.base?.origin === "studio" || this.base?.writable === true;
+    const { origin, writable } = this.base ?? {};
+    // A standard one nobody has changed is stored from its first saved change on.
+    return origin === "studio" || origin === "standard" || writable === true;
+  }
+
+  /** What the draft extends, whole; undefined where it extends nothing. */
+  private get parent(): Node | undefined {
+    return baseOf(this.draft?.extends, this.snapshot.tangrams);
+  }
+  private get changes(): Difference[] {
+    const { draft, parent } = this;
+    return draft && parent ? changesOf(draft, parent) : [];
+  }
+  /** Everything as in what it extends, as one step to undo. */
+  private backToParent(): void {
+    const { draft, parent } = this;
+    if (draft && parent) this.edit({ ...parent, tangram: draft.tangram, extends: draft.extends });
   }
   private get dirty(): boolean {
     return (
@@ -579,7 +616,9 @@ class EditorPage extends EditorInspector {
     const { text, draft } = this;
     if (text === undefined || !draft) return undefined;
     if (this.patched?.text !== text || this.patched.draft !== draft) {
-      this.patched = { text, draft, result: patchText(text, draft) };
+      const said = parseText(text);
+      const own = written(draft, this.snapshot.tangrams, "value" in said ? said.value : undefined);
+      this.patched = { text, draft, result: patchText(text, own) };
     }
     return this.patched.result;
   }
@@ -591,10 +630,15 @@ class EditorPage extends EditorInspector {
     else if (parsed.value.tangram !== this.tangram) {
       this.textError = `The id stays ${this.tangram}; use Rename to change it.`;
     } else {
+      const { definition, problem } = wholeOf(parsed.value, this.snapshot.tangrams);
+      if (problem) {
+        this.textError = `${problem[0]!.toUpperCase()}${problem.slice(1)}.`;
+        return;
+      }
       this.textError = undefined;
       this.goodText = text;
       const before = this.draft;
-      this.edit(parsed.value, "text");
+      this.edit(definition, "text");
       // Only a comment changed.
       if (this.draft === before && before) this.put(before);
     }
@@ -627,7 +671,7 @@ class EditorPage extends EditorInspector {
     ];
     if (this.memo?.on.every((value, i) => value === on[i])) return this.memo;
     const entry = { ...this.base, file: this.base?.file ?? this.tangram, definition: this.draft };
-    const tangrams = { ...this.snapshot.tangrams, [this.tangram]: entry };
+    const tangrams = withChanged(this.snapshot.tangrams, this.tangram, entry);
     const variant = this.variantOf(this.variant);
     const instance = this.instanceWith(this.samples, this.mocks, variant?.slots, !variant);
     this.memo = { on, tangrams, instance };
@@ -791,8 +835,11 @@ class EditorPage extends EditorInspector {
     const used = resolveInstance(toUse, this.shown.tangrams);
     const wide = this.layout === "wide";
     const shipped = this.base?.origin === "shipped";
+    const plain = plainName(this.tangram);
     const readOnly = shipped
-      ? `${this.tangram} ships with Tangram Studio and is updated with it, so the Studio does not change it. Try things out here, use it as it is, or duplicate it to make your own.`
+      ? isOriginal(this.tangram, this.snapshot.tangrams)
+        ? `${this.tangram} is the original that ${plain} starts from, and stays as it ships. Change ${plain} instead.`
+        : `${this.tangram} ships with Tangram Studio and is updated with it, so the Studio does not change it. Duplicate it to make your own.`
       : `${this.base?.file ?? "Its file"} is a link to a file elsewhere, so the Studio does not change it. Try things out here, and keep them by duplicating it.`;
     return html`<div class="bar tools">
       ${
@@ -825,7 +872,9 @@ class EditorPage extends EditorInspector {
           editable
             ? dirty
               ? "Not saved"
-              : "Saved"
+              : this.base?.origin === "standard"
+                ? "Unchanged"
+                : "Saved"
             : wide
               ? "Read-only"
               : html`<ha-icon icon="mdi:lock-outline" aria-label="Read-only"></ha-icon>`
@@ -880,7 +929,19 @@ class EditorPage extends EditorInspector {
               ]),
           ...(editable ? [{ value: "copy", label: "Duplicate", icon: "mdi:content-copy" }] : []),
           { value: "export", label: "Export", icon: "mdi:export" },
-          ...(editable
+          ...(editable && this.parent
+            ? [
+                {
+                  value: "back",
+                  label: isStandard(this.tangram, this.draft)
+                    ? "Back to standard"
+                    : `Back to ${String(this.draft?.extends)}`,
+                  icon: "mdi:restore",
+                  disabled: busy || !this.changes.length,
+                },
+              ]
+            : []),
+          ...(editable && this.base?.origin !== "standard"
             ? [
                 {
                   value: "rename",
@@ -890,7 +951,8 @@ class EditorPage extends EditorInspector {
                 },
               ]
             : []),
-          ...(editable && !this.inFile
+          // Without its changes, a standard one is the standard one again: there is nothing to delete.
+          ...(editable && !this.inFile && !isStandard(this.tangram, this.draft)
             ? [
                 {
                   value: "delete",
@@ -909,6 +971,7 @@ class EditorPage extends EditorInspector {
           else if (value === "export")
             (this.renderRoot.querySelector("tgs-export-dialog") as { open(): void } | null)?.open();
           else if (value === "rename") this.renaming = { id: this.tangram, update: false };
+          else if (value === "back") this.backToParent();
           else if (value === "delete") void this.askDelete();
         },
       )}
@@ -935,13 +998,8 @@ class EditorPage extends EditorInspector {
       what: "copy",
       path: [],
       type: "",
-      // A copy of a shipped one cannot keep the std_ that marks them.
-      id: d.unique(
-        this.tangram.startsWith("std_")
-          ? this.tangram.replace(/^std_/, "my_")
-          : `${this.tangram}_copy`,
-        namesIn(this.snapshot.tangrams),
-      ),
+      id: d.unique(`${plainName(this.tangram)}_copy`, namesIn(this.snapshot.tangrams)),
+      follow: this.base?.origin === "shipped" || isStandard(this.tangram, this.draft),
     };
   }
 
@@ -950,9 +1008,7 @@ class EditorPage extends EditorInspector {
     const tangrams = this.snapshot.tangrams;
     const here = tangrams[this.tangram];
     if (!here || !this.draft) return tangrams;
-    const next: Tangrams = { ...tangrams, [this.tangram]: { ...here, definition: this.draft } };
-    next[ALIASES] = tangrams[ALIASES];
-    return next;
+    return withChanged(tangrams, this.tangram, { ...here, definition: this.draft });
   }
 
   private messages() {
@@ -1088,7 +1144,26 @@ class EditorPage extends EditorInspector {
           @keydown=${(event: KeyboardEvent) => {
             if (event.key === "Enter") void this.named();
           }}
-        ></ha-input>`,
+        ></ha-input>
+        ${
+          naming?.what === "copy"
+            ? html`<label class="check">
+                <ha-checkbox
+                  .checked=${naming.follow ?? false}
+                  @change=${(event: Event) => {
+                    this.naming = {
+                      ...naming,
+                      follow: (event.target as HTMLInputElement).checked,
+                    };
+                  }}
+                ></ha-checkbox>
+                <span
+                  >Extend ${this.tangram}: what you do not change in the copy keeps following
+                  it.</span
+                >
+              </label>`
+            : nothing
+        }`,
       { label: "Create", disabled: this.busy, run: () => void this.named() },
       () => (this.naming = undefined),
       "small",
@@ -1894,7 +1969,63 @@ ${lines.map((line) =>
           used(d.usesOfSlot(this.draft!, name), isNode(slot) ? acceptsInWords(slot.accepts) : ""),
           need(slot),
         ),
-      )}`;
+      )}
+      ${this.changed()}`;
+  }
+
+  /** What this tangram says otherwise than the one it extends, each with a way back. */
+  private changed() {
+    const { draft, parent } = this;
+    if (!draft || !parent) return nothing;
+    const { changes } = this;
+    const from = isStandard(this.tangram, draft) ? "the standard" : String(draft.extends);
+    const WHAT = {
+      render: "option",
+      params: "parameter",
+      slots: "slot",
+      variants: "variant",
+      top: "",
+    };
+    const show = ({ in: place, name, how }: Difference): Selection =>
+      place === "params" && how !== "removed"
+        ? { kind: "param", name }
+        : place === "slots" && how !== "removed"
+          ? { kind: "slot", name }
+          : place === "top"
+            ? { kind: "about" }
+            : { kind: "node", path: [] };
+    return html`<h2 class="small">Changed from ${from}</h2>
+      ${
+        changes.length
+          ? changes.map((change) => {
+              const name =
+                change.in === "render" || change.in === "top" ? labelFor(change.name) : change.name;
+              const note = [WHAT[change.in], change.how === "changed" ? "" : change.how]
+                .filter(Boolean)
+                .join(", ");
+              return html`<div class="movable change">
+                <button
+                  class="item"
+                  title=${note ? `${name}: ${note}` : name}
+                  @click=${() => (this.selection = show(change))}
+                >
+                  <ha-icon icon="mdi:circle-medium"></ha-icon><span class="name">${name}</span
+                  ><span class="dim kind">${note}</span>
+                </button>
+                ${
+                  this.editable
+                    ? iconButton("mdi:restore", `Put ${name} back`, () =>
+                        this.edit(putBack(draft, parent, change)),
+                      )
+                    : nothing
+                }
+              </div>`;
+            })
+          : html`<p class="dim">
+              Nothing. A change here reaches every use of ${this.tangram}; the rest keeps following
+              ${from}.
+            </p>`
+      }`;
   }
 
   private branch(item: TreeNode): TemplateResult {
@@ -1982,7 +2113,7 @@ ${lines.map((line) =>
   private adder(group: Group) {
     const kinds = this.kindsFor(group);
     const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
-    const ids = namesIn(this.snapshot.tangrams)
+    const ids = choicesIn(this.snapshot.tangrams)
       .filter((id) => id !== this.tangram)
       .filter((id) => d.fits(id, group.accepts, level, this.snapshot.tangrams))
       .sort();
@@ -2069,6 +2200,7 @@ ${lines.map((line) =>
         this.snapshot.tangrams,
         tangrams,
         entities,
+        this.tangram,
       );
       const result = resolveInstance(instance, tangrams);
       if (!result.ok && !places.length) {
@@ -2107,11 +2239,31 @@ ${lines.map((line) =>
     this.busy = true;
     try {
       const { revision: from } = this.base!;
+      if (text === undefined && isStandard(this.tangram, draft) && !this.changes.length) {
+        // Nothing differs any more: what was stored goes, and it is the standard one again.
+        if (from !== undefined) await deleteTangram(this.hass, this.tangram, from);
+        this.base = { file: `Standard: ${this.tangram}`, origin: "standard", definition: draft };
+        sessionStorage.removeItem(draftKey(this.tangram));
+        this.message = { text: "It is the standard one again, everywhere it is used." };
+        return;
+      }
+      const own = written(draft, this.snapshot.tangrams);
       const revision =
         text === undefined
-          ? await saveTangram(this.hass, draft, from)
-          : await saveFile(this.hass, this.tangram, text, from ?? "", draft);
-      this.base = { ...this.base!, definition: draft, revision };
+          ? await saveTangram(this.hass, own, from)
+          : await saveFile(
+              this.hass,
+              this.tangram,
+              text,
+              from ?? "",
+              (parseText(text) as { value: Node }).value,
+            );
+      this.base = {
+        ...this.base!,
+        ...(text === undefined && { origin: "studio", file: `Studio: ${this.tangram}` }),
+        definition: draft,
+        revision,
+      };
       this.review = undefined;
       if (text !== undefined) this.text = this.goodText = this.baseText = text;
       sessionStorage.removeItem(draftKey(this.tangram));
@@ -2131,7 +2283,11 @@ ${lines.map((line) =>
     this.busy = true;
     try {
       if (naming.what === "copy") {
-        await saveTangram(this.hass, { ...draft, tangram: id });
+        const whole = without(draft, "extends");
+        const copy = naming.follow
+          ? written({ ...whole, tangram: id, extends: this.tangram }, this.snapshot.tangrams)
+          : { ...whole, tangram: id };
+        await saveTangram(this.hass, copy);
         // The changes are in the copy now.
         sessionStorage.removeItem(draftKey(this.tangram));
         this.naming = undefined;

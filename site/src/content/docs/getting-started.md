@@ -35,7 +35,7 @@ The integration adds:
 - **Tangram Studio** in the sidebar, for administrators;
 - the action **Tangram Studio: Reload** (`tangram_studio.reload`), which reads the tangrams again
   after their files are changed by hand;
-- the [standard tangrams](/ha-tangram-studio/examples/), `std_light` and the rest,
+- the [standard tangrams](/ha-tangram-studio/examples/), `light` and the rest,
   ready to use, and five [themes](/ha-tangram-studio/theming/#themes).
 
 ## Your first card
@@ -59,16 +59,17 @@ Every option of every component is in [Components](/ha-tangram-studio/components
 ## Use a ready-made tangram
 
 A **tangram** is a card with a name, to use in many places. Some come ready-made, one for each
-common kind of device. Add a card, pick **Tangram**, and choose one in its editor; or name it in
-YAML:
+common kind of device. In a dashboard's editor, press **Add card**, pick a light, and choose
+**Tangram - light** among the suggestions; under **By card** it is **Tangram: light**. Or write:
 
 ```yaml
 type: custom:tangram-card
-tangram: std_light
+tangram: light
 params: { entity: light.kitchen }
 ```
 
-[Examples](/ha-tangram-studio/examples/) shows them all, live.
+[Examples](/ha-tangram-studio/examples/) shows them all, live. To have every light card another
+way, [change `light` in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram) once.
 
 ## Your first tangram
 
@@ -100,10 +101,9 @@ adds a slot and a variant.
 - **Build a dashboard:** [Designing a dashboard](/ha-tangram-studio/designing/) says what belongs in
   a theme, a tangram and a parameter.
 - **A whole room at once:** a section-level tangram such as
-  [`std_room`](/ha-tangram-studio/examples/std_room/) fills a section. In a dashboard's editor,
-  press **Create section**, then **Automatic section**, and pick **Tangram** under **Community
-  sections**; its editor is where you choose the tangram. One of your own has its own entry there,
-  such as **Tangram: my_room**.
+  [`room`](/ha-tangram-studio/examples/room/) fills a section. In a dashboard's editor,
+  press **Create section**, then **Automatic section**, and pick **Tangram: room** under **Community
+  sections**. One of your own is there too, such as **Tangram: my_room**.
 - **A card from another library:** any card can be made a tangram; see
   [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
 - **Look something up:** [Components](/ha-tangram-studio/components/) has every option, and

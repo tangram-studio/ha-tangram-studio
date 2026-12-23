@@ -614,8 +614,8 @@ class TangramSectionStrategy extends HTMLElement {
 
   /**
    * What Home Assistant's Create section → Automatic section shows and starts from for the Tangram
-   * entry: `std_room` with sample parameters, another picked in the section's editor. Each of the
-   * user's section tangrams has an entry of its own (picker.ts).
+   * entry: `room` with sample parameters, another picked in the section's editor. Each section
+   * tangram has an entry of its own too (picker.ts).
    */
   static async getStubConfig(hass: Hass): Promise<CardConfig> {
     const { tangrams } = await registry.ready(hass);
@@ -688,14 +688,14 @@ window.customStrategies.push({
   type: "tangram",
   strategyType: "section",
   name: "Tangram",
-  description: "A standard section tangram, or another, picked in its editor.",
+  description: "Any section tangram, picked in its editor.",
 });
 window.customCards ??= [];
 window.customCards.push(
   {
     type: "tangram-card",
     name: "Tangram",
-    description: "A standard tangram, or another, picked in its editor.",
+    description: "Any tangram, picked in its editor.",
     preview: true,
   },
   { type: "tangram-button", name: "Tangram button", description: "The Tangram Studio button." },

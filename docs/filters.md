@@ -59,7 +59,7 @@ tangram's parameter takes it:
 type: custom:tangram-group
 cards_from:
   filter: { domain: light, state: "on" }
-  card: { type: tangram, tangram: std_light, params: { entity: { $item: entity } } }
+  card: { type: tangram, tangram: light, params: { entity: { $item: entity } } }
 ```
 
 Inside a card that has a filter of its own, it is the inner one's entity.

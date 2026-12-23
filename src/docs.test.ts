@@ -11,6 +11,7 @@ import { VARIATIONS } from "../site/examples.mjs";
 import { needsHomeAssistant } from "./live/model";
 import { isNode } from "./schema/check";
 import { definitionSchema } from "./schema/tangram";
+import { complete, wholeOf } from "./tangram/extend";
 import { type Tangrams, resolveComponent } from "./tangram/resolve";
 
 const root = join(__dirname, "..");
@@ -63,7 +64,7 @@ const size = (definition: Record<string, unknown>) => JSON.stringify(definition)
 function look(at: string, value: unknown): void {
   if (Array.isArray(value)) value.forEach((each) => look(at, each));
   if (!isNode(value)) return;
-  if (typeof value.tangram === "string" && isNode(value.render)) {
+  if (typeof value.tangram === "string" && (isNode(value.render) || "extends" in value)) {
     found.push({ at: `${at}: ${value.tangram}`, definition: value });
     // The pages build one up in steps: a card may use its fullest.
     if (!(value.tangram in definitions) || size(value) > (built.get(value.tangram) ?? Infinity)) {
@@ -76,19 +77,22 @@ function look(at: string, value: unknown): void {
 }
 for (const { at, value } of blocks) look(at, value);
 
-const tangrams = Object.fromEntries(
+const sent = Object.fromEntries(
   Object.entries(definitions).map(([id, definition]) => [
     id,
-    { file: "", origin: "file", definition },
+    { file: "", origin: id.startsWith("std_") ? "shipped" : "file", definition },
   ]),
 ) as unknown as Tangrams;
+const tangrams = complete(sent);
 
 const resolve = (config: Record<string, unknown>) =>
   resolveComponent(exampleConfig(config), tangrams);
 
 describe("the documentation's YAML", () => {
   it.each(found.filter((one) => one.definition))("$at is a valid tangram", ({ definition }) => {
-    expect(definitionSchema.safeParse(definition).error?.issues ?? []).toEqual([]);
+    const whole = wholeOf(definition as Record<string, unknown>, tangrams);
+    expect(whole.problem).toBeUndefined();
+    expect(definitionSchema.safeParse(whole.definition).error?.issues ?? []).toEqual([]);
   });
   it.each(found.filter((one) => one.card))("$at is a valid card", ({ card }) => {
     expect(resolve(card!)).toMatchObject({ ok: true });

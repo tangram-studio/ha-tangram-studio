@@ -11,6 +11,7 @@ import "./new-page";
 import "./compat-page";
 import "./themes-page";
 import { ui } from "./ui";
+import { originOf } from "./levels";
 import { reuseAdvice } from "./reuse";
 import { rootsOf, type Dashboard, type Root } from "./usage";
 
@@ -244,9 +245,7 @@ class TangramStudioApp extends LitElement {
   private where(page: string) {
     const entry = this.snapshot?.tangrams[page];
     if (!entry) return nothing;
-    const where =
-      entry.origin === "shipped" ? "Standard" : entry.origin === "studio" ? "Studio" : entry.file;
-    return html`<span class="where">${where}</span>`;
+    return html`<span class="where">${originOf(page, entry)}</span>`;
   }
 
   /** The Studio's three pages, as Home Assistant's own tabbed pages show theirs. */

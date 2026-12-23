@@ -17,7 +17,7 @@ win. For a part further in, give the tangram a parameter.
 
 ```yaml
 type: custom:tangram-card
-tangram: std_light
+tangram: light
 params: { entity: light.kitchen }
 when:
   - if: { condition: state, state: "on" }

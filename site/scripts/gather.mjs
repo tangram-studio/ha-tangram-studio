@@ -179,7 +179,10 @@ async function themed() {
   const states = {};
   const cards = [];
   for (const [tangram, variant] of THEMED) {
-    const file = join(ROOT, `custom_components/tangram_studio/shipped/tangrams/${tangram}.yaml`);
+    const file = join(
+      ROOT,
+      `custom_components/tangram_studio/shipped/tangrams/std_${tangram}.yaml`,
+    );
     const { params, states: made } = parse(await readFile(file, "utf8")).variants[variant];
     Object.assign(states, made);
     cards.push({ type: "tangram", tangram, params, grid_options: { columns: 12 } });
@@ -242,6 +245,9 @@ async function tangramFiles() {
 const list = (names) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
+/** The name to use for a tangram: `light` of the shipped `std_light`. */
+const plain = (id) => id.replace(/^std_/, "");
+
 /** Each example page's title. */
 const TITLES = Object.assign({}, ...Object.values(GROUPS));
 
@@ -276,9 +282,7 @@ function useOf(tangram, id, level) {
   const own = { tangram: id, ...(Object.keys(params).length ? { params } : {}) };
   const yaml = (config) => `\`\`\`yaml\n${stringify(config, { lineWidth: 0 }).trim()}\n\`\`\``;
   if (level === "section")
-    return `In the dashboard's editor: **Create section**, **Automatic section**, then ${
-      id.startsWith("std_") ? `**Tangram**, and pick \`${id}\` in its editor` : `**Tangram: ${id}**`
-    }. Or in YAML, as a section:\n\n${yaml([{ strategy: { type: "custom:tangram", ...own } }])}`;
+    return `In the dashboard's editor: **Create section**, **Automatic section**, then **Tangram: ${id}**. Or in YAML, as a section:\n\n${yaml([{ strategy: { type: "custom:tangram", ...own } }])}`;
   if (level === "part") {
     const [type, key] =
       tangram.render.type === "row" ? ["list", "rows"] : ["button", "sub_buttons"];
@@ -288,9 +292,7 @@ function useOf(tangram, id, level) {
     };
     return `It is a part of a card, here of a [${type}](${BASE}/components/${type}/):\n\n${yaml({ ...card, [key]: [{ type: "tangram", ...own }] })}`;
   }
-  return `In the dashboard's editor, add a card and pick ${
-    id.startsWith("std_") ? `**Tangram**, then \`${id}\` in its editor` : `**Tangram: ${id}**`
-  }. Or in YAML:\n\n${yaml({ type: "custom:tangram-card", ...own })}`;
+  return `In the dashboard's editor, add a card and pick **Tangram: ${id}**. Or in YAML:\n\n${yaml({ type: "custom:tangram-card", ...own })}`;
 }
 
 const cell = (value) =>
@@ -424,6 +426,9 @@ async function examples() {
   await rm(shots, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   const listed = [];
+  const shippedNames = new Set();
+  for (const file of await tangramFiles())
+    if (file.startsWith(SHIPPED)) shippedNames.add(plain(basename(file, ".yaml")));
   /** For the live examples: every tangram, as the integration would send it. */
   const registry = {};
   for (const file of await tangramFiles()) {
@@ -434,7 +439,14 @@ async function examples() {
     // Without a description, the comment the file opens with says what it is.
     tangram.description ??=
       /^((?:# .*\n)+)/.exec(text)?.[1].replace(/^# /gm, "").replace(/\n/g, " ").trim() || undefined;
-    registry[id] = { file: file.slice(ROOT.length + 1), origin: "file", definition: tangram };
+    const standard = file.startsWith(SHIPPED);
+    registry[id] = {
+      file: file.slice(ROOT.length + 1),
+      origin: standard ? "shipped" : "file",
+      definition: tangram,
+    };
+    // A page is about the name to use: `light`, which stands for `std_light` until it is changed.
+    const name = plain(id);
     const params = Object.entries(tangram.params ?? {});
     const variants = Object.entries(tangram.variants ?? {});
     const dir = join(ROOT, "dev/screens", id);
@@ -484,41 +496,40 @@ async function examples() {
         pictures.push({ name: basename(png, ".png").replaceAll("_", " "), png });
       }
     }
-    if (UNLISTED.has(id)) continue;
-    const title = TITLES[id];
-    if (!title) throw new Error(`${id} has no title in site/examples.mjs`);
+    if (UNLISTED.has(name)) continue;
+    const title = TITLES[name];
+    if (!title) throw new Error(`${name} has no title in site/examples.mjs`);
     const where = file.slice(ROOT.length + 1);
-    const standard = file.startsWith(SHIPPED);
     const level = tangram.level ?? "card";
     let page = front({
       title,
-      description: tangram.description ?? `The ${id} tangram.`,
+      description: tangram.description ?? `The ${name} tangram.`,
       editUrl: `${EDIT}/${where}`,
     });
     page += `${tangram.description ?? ""}\n\n`;
     page += standard
-      ? `**\`${id}\`** ships with Tangram Studio, so there is nothing to copy.\n\n`
+      ? `**\`${name}\`** ships with Tangram Studio, so there is nothing to copy. [Change it in the Studio](${BASE}/studio/#changing-a-standard-tangram), and every one you have follows.\n\n`
       : `**\`${id}\`** is a worked example, not installed with Tangram Studio: copy [its YAML](#the-tangram) into a file in \`config/tangram/\`, or paste it into the Studio's **Import**.\n\n`;
-    const others = nested(tangram.render).filter((name) => !name.startsWith("std_"));
+    const others = nested(tangram.render).filter((used) => !shippedNames.has(plain(used)));
     if (others.length)
-      page += `It uses ${list(others.map((name) => `[\`${name}\`](${BASE}/examples/${name}/)`))}, so copy that too.\n\n`;
-    page += `## Use it\n\n${useOf(tangram, id, level)}\n\n`;
+      page += `It uses ${list(others.map((used) => `[\`${used}\`](${BASE}/examples/${used}/)`))}, so copy that too.\n\n`;
+    page += `## Use it\n\n${useOf(tangram, name, level)}\n\n`;
     if (pictures.length) {
       page += `<script type="module" src="${BASE}/live/live.js"></script>\n\n`;
       page +=
         "## How it looks\n\nThe entities are made up. Press a card to try it; the line under it says how.\n\n";
 
-      for (const { name, png, about, variant, also = [], held, frozen } of pictures) {
-        page += `### ${name}\n\n${about ? `${about}\n\n` : ""}`;
+      for (const { name: shown, png, about, variant, also = [], held, frozen } of pictures) {
+        page += `### ${shown}\n\n${about ? `${about}\n\n` : ""}`;
         if (also.length)
           page += `Press it to see ${list(also.map((one) => `“${one}”`))} as well.\n\n`;
         if (!png) {
           page += "No picture yet.\n\n";
           continue;
         }
-        const picture = `<img src="${BASE}/screens/${id}/${png}" alt="${attr(`${id}, ${name}`)}" />`;
+        const picture = `<img src="${BASE}/screens/${id}/${png}" alt="${attr(`${name}, ${shown}`)}" />`;
         page +=
-          `<tangram-live tangram="${attr(id)}"${variant === undefined ? "" : ` variant="${attr(variant)}"`}` +
+          `<tangram-live tangram="${attr(name)}"${variant === undefined ? "" : ` variant="${attr(variant)}"`}` +
           `${held ? ` held="${attr(held)}"` : ""}${frozen ? ` frozen="${attr(frozen)}"` : ""} tangrams="${BASE}/live/tangrams.json">${picture}</tangram-live>\n\n`;
         // In a <div>, so that Markdown takes it as a block of HTML and not as a paragraph.
         page = page.replace(/(<tangram-live[^\n]*<\/tangram-live>)\n\n$/, "<div>$1</div>\n\n");
@@ -526,8 +537,8 @@ async function examples() {
     }
     if (params.length) {
       page += "## Parameters\n\n| Name | Takes | About | Default |\n|---|---|---|---|\n";
-      for (const [name, param] of params) {
-        page += `| \`${name}\` | ${cell(param?.type)}${param?.required ? ", required" : ""} | ${cell(
+      for (const [key, param] of params) {
+        page += `| \`${key}\` | ${cell(param?.type)}${param?.required ? ", required" : ""} | ${cell(
           param?.description,
         )} | ${
           param?.default === undefined
@@ -546,10 +557,10 @@ async function examples() {
         } | ${cell(slot?.description)} |\n`;
       page += "\n";
     }
-    if (VARIATIONS[id]) {
+    if (VARIATIONS[name]) {
       page += "## Variations\n\n";
-      for (const { title: name, about, states, yaml } of VARIATIONS[id])
-        page += `### ${name}\n\n${about}\n\n${liveExample(parse(yaml), states)}\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n\n`;
+      for (const { title: called, about, states, yaml } of VARIATIONS[name])
+        page += `### ${called}\n\n${about}\n\n${liveExample(parse(yaml), states)}\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n\n`;
     }
     // The definition, then its variants apart: they are often longer than the tangram itself.
     const at = text.search(/^variants:/m);
@@ -561,9 +572,9 @@ async function examples() {
     if (at >= 0)
       page += `<details>\n<summary>Its variants, with their made-up states</summary>\n\n\`\`\`yaml\n${text.slice(at).trim()}\n\`\`\`\n\n</details>\n\n`;
     page += `The whole file: [\`${where}\`](${REPO}/${where})\n`;
-    await writeFile(join(out, `${id}.md`), page);
+    await writeFile(join(out, `${name}.md`), page);
     listed.push({
-      id,
+      id: name,
       title,
       standard,
       variant: pictures[0]?.variant,
@@ -579,7 +590,8 @@ async function examples() {
     `<script type="module" src="${BASE}/live/live.js"></script>\n\n` +
     "Ready-made cards and sections. Every one is live: press it to try it. The entities are made " +
     "up, so nothing reaches a house.\n\n" +
-    "Those named `std_…` ship with Tangram Studio: use them by name, with nothing to copy. The ones " +
+    "Most ship with Tangram Studio: use them by name, with nothing to copy, and " +
+    `[change them](${BASE}/studio/#changing-a-standard-tangram) as you like. The ones ` +
     "marked **to copy** are worked examples: copy one into `config/tangram/`, or paste it into the " +
     `Studio's **Import**. What the examples use from others is in [Credits](${BASE}/credits/).\n\n`;
   for (const [heading, titles] of Object.entries(GROUPS)) {

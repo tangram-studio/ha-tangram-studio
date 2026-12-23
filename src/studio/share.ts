@@ -1,6 +1,7 @@
 import { Document, parseAllDocuments } from "yaml";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
+import { wholeOf, without } from "../tangram/extend";
 import { idOf, type Tangrams } from "../tangram/resolve";
 import { bind, getAt, setAt, setParam, unique, type Path } from "./draft";
 import { mocksOf } from "./mock";
@@ -70,8 +71,11 @@ export function bundleOf(id: string, tangrams: Tangrams): Node[] {
     for (const used of mentions([definition.render, definition.variants])) visit(used);
   };
   visit(id);
-  return order.map((one) => tangrams[one]!.definition as Node);
+  return order.map((one) => alone(tangrams[one]!.definition as Node));
 }
+
+/** Whole, so that it is the same wherever it is taken: what it extended is in it. */
+const alone = (definition: Node): Node => without(definition, "extends");
 
 export interface Found {
   tangram: string;
@@ -463,7 +467,12 @@ export function prepare(
   ) as Node;
   const renamed = rename(filled, renames) as Node;
   const id = String(definition.tangram);
-  return { ...renamed, tangram: renames[id] ?? id };
+  const from = definition.extends;
+  return {
+    ...renamed,
+    tangram: renames[id] ?? id,
+    ...(typeof from === "string" && { extends: renames[from] ?? from }),
+  };
 }
 
 function rename(value: unknown, renames: Record<string, string>): unknown {
@@ -504,16 +513,19 @@ export type Status = "new" | "same" | "different";
  * with neutral ids in its variants, it is the same one shared back.
  */
 export function statusOf(
-  definition: Node,
+  imported: Node,
   tangrams: Tangrams,
   shared?: { raw: Node; real: Hass["states"] },
 ): Status {
-  const id = String(definition.tangram);
+  const id = String(imported.tangram);
   const here = tangrams[id];
   if (here === undefined) return "new";
-  if (same(here.definition, definition)) return "same";
+  const definition = alone(wholeOf(imported, tangrams).definition);
+  const mine = isNode(here.definition) ? alone(here.definition) : here.definition;
+  if (same(mine, definition)) return "same";
   // Of a standard tangram, only the examples may differ, as on the documentation's pages.
-  if (here.origin === "shipped" && same(drawn(here.definition), drawn(definition))) return "same";
+  const standard = here.origin === "shipped" || here.origin === "standard";
+  if (standard && same(drawn(mine), drawn(definition))) return "same";
   if (!shared) return "different";
   const back = sharedForms(id, tangrams, shared.real);
   return back.some((form) => same(form, shared.raw)) ? "same" : "different";
@@ -547,7 +559,7 @@ export const saveOrder = (definitions: readonly Node[]): Node[] => {
   const visit = (one: Node, seen: Set<string>): void => {
     if (done.includes(one) || seen.has(String(one.tangram))) return;
     seen.add(String(one.tangram));
-    for (const used of mentions([one.render, one.variants])) {
+    for (const used of [...mentions([one.render, one.variants]), String(one.extends)]) {
       if (!ids.has(used)) continue;
       const other = definitions.find((d) => d.tangram === used);
       if (other) visit(other, seen);

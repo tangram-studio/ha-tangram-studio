@@ -29,7 +29,7 @@ library is there to avoid.
 | the same card with a small difference | a parameter of that tangram | `icon: { type: icon, default: mdi:toggle-switch }` |
 | a part only on some uses | a parameter and `$if` | `{ $if: lock, render: { entity: { $param: lock } } }` |
 | the same Home Assistant or custom card for several entities | a tangram with that card in `ha_card`, the entity as a parameter | `render: { type: ha_card, card: { type: tile, entity: { $param: light } } }`; see [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram) |
-| a card built on another | a tangram that uses the other | `{ type: tangram, tangram: std_light, params: { … } }` in its render |
+| a card built on another | a tangram that uses the other | `{ type: tangram, tangram: light, params: { … } }` in its render |
 | room for anything inside, such as a section's cards | a slot | `slots: { cards: { accepts: card } }` and `{ $slot: cards }` |
 | one card per item of a list | a `list` parameter and `$each` | see [Lists and loops](/ha-tangram-studio/components/tangrams/#lists-and-loops) |
 
@@ -84,7 +84,7 @@ render:
   type: section
   cards:
     - type: tangram
-      tangram: std_heading
+      tangram: heading
       params: { name: { $param: title }, icon: { $param: icon } }
       grid_options: { columns: 12 }
     - { $slot: cards }
@@ -115,7 +115,7 @@ it is and where it belongs instead.
 
 Before writing a card:
 
-1. **Look for a tangram that already does it**, standard ones included (`std_light`, `std_media`, …).
+1. **Look for a tangram that already does it**, standard ones included (`light`, `media`, …).
    Use it with parameters.
 2. **Before adding an option to a card, check whether another card has it.** If so, it belongs in a
    theme (a look) or a tangram (anything else).

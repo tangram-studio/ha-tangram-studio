@@ -746,12 +746,12 @@ const NOTHING: Given = { params: {}, slots: {} };
 /**
  * What Home Assistant's "Automatic section" dialog adds for a section tangram. Its own entries name
  * one; the Tangram entry, which picks among the standard ones and any other in its editor, starts
- * from `std_room`. The cards of the first use's slots are not copied into a second section.
+ * from `room`. The cards of the first use's slots are not copied into a second section.
  */
 export function sectionStub(
   tangrams: Tangrams,
   entities: readonly string[],
-  id = "std_room",
+  id = "room",
   use: Given = NOTHING,
 ): Node {
   const found = ofLevel(tangrams, "section").find((tangram) => tangram.id === id);
@@ -770,12 +770,12 @@ function picked(instance: Node): Node {
 
 /**
  * What Home Assistant's card picker adds for a card-level tangram, or a Tangram card to pick one in
- * if it is gone. The Tangram entry starts from `std_light`.
+ * if it is gone. The Tangram entry starts from `light`.
  */
 export function cardStub(
   tangrams: Tangrams,
   entities: readonly string[],
-  id = "std_light",
+  id = "light",
   use: Given = NOTHING,
 ): Node {
   const found = ofLevel(tangrams, "card").find((tangram) => tangram.id === id);

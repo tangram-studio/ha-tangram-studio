@@ -26,10 +26,9 @@ bottom on a phone) are **Tangrams**, [**Themes**](#themes) and **Compatibility**
 - The **⋮** menu has **Import**, which reads a tangram someone shared, from pasted YAML or a file
   (see [Sharing](#sharing)), and **Reload files**, which reads `config/tangram/` again after its
   files were changed by hand.
-- **Standard** shows or hides the tangrams that ship with Tangram Studio (`std_light`,
-  `std_climate`, ...), each at its level and marked **Standard**. They are read-only and updated
-  with the integration: use them on a dashboard as they are, or open one and **Duplicate** it to
-  make your own.
+- **Standard** shows or hides the tangrams that ship with Tangram Studio (`light`, `climate`, ...),
+  each at its level and marked **Standard** until you
+  [change it](#changing-a-standard-tangram).
 
 Pressing a tangram opens it in the editor.
 
@@ -67,8 +66,8 @@ middle and the **options** of the selected part on the right. The tangram's file
 its title. The bar above them has:
 
 - **Save**, which writes the tangram. If the change would break a place that uses it, those places
-  are listed first, and **Save anyway** goes ahead. A tangram the Studio cannot change, a standard
-  one or a link to a file elsewhere, is marked **Read-only** and has **Duplicate** in its place.
+  are listed first, and **Save anyway** goes ahead. A tangram the Studio cannot change, such as a
+  link to a file elsewhere, is marked **Read-only** and has **Duplicate** in its place.
 - **Discard**, **Undo** and **Redo**, for the draft. The draft survives reloading the page, so
   nothing is lost before **Save**.
 - **Build**, **About and uses** and **YAML**, the page's views. **About and uses** has the
@@ -78,16 +77,35 @@ its title. The bar above them has:
 - **Use on a dashboard**: the YAML that puts the tangram on a dashboard, as a card, a section or a
   part, with the preview's parameters, to **Copy**, and where it goes. It says which entities are only
   made up, to replace with yours. The Studio never changes a dashboard itself.
-- **In the card picker**, a tangram of yours starts a new card with what its first use gives it.
+- **In the card picker**, every tangram of yours has an entry, and so does each standard one your
+  home has something for: **Tangram: vacuum** is there once there is a vacuum. **Tangram** alone
+  holds them all. Picking an entity first suggests the tangrams made for its kind. A new card
+  starts with what the tangram's first use gives it.
   One used nowhere starts with entities only where its parameters name a domain (**Only these
   domains**); the rest are for you to choose. A new section takes the first use's parameters, not
   its cards.
-- In the **⋮** menu: **Duplicate** (a copy under another name), **Export** (see
-  [Sharing](#sharing)), **Rename**, and **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
+- In the **⋮** menu: **Duplicate** (a copy under another name; with **Extend** on, the copy holds
+  only what you change and [follows the first](/ha-tangram-studio/components/tangrams/#extending-a-tangram)
+  in the rest), **Export** (see
+  [Sharing](#sharing)), **Back to standard**, **Rename**, and **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
   leave with an error first.
 - **Rename** keeps the old name working for as long as anything uses it. Its **Change these
   tangrams to the new name too** changes the other tangrams that use it. Dashboards are never
   changed: the dashboards that use the old name are listed, to change by hand when you like.
+
+### Changing a standard tangram
+
+Open `light` and change it as you would one of your own: another icon, a parameter more, rounder
+corners. After **Save**, every light card follows, and so does the `room` that holds some.
+
+Only what you changed is stored. The rest keeps coming from the standard tangram, so a release that
+improves it improves yours too. **Changed from the standard**, at the end of the structure, lists each
+change with a button to put it back; **Back to standard** in the **⋮** menu puts them all back.
+Both are steps to undo, and take effect with **Save**.
+
+The original stays as `std_light`, untouched: name it on a dashboard for a card that must not follow
+your changes. To have both kinds, leave `light` alone and **Duplicate** it instead. If you had a
+tangram called `light` already, yours keeps the name, and the standard one is listed as `std_light`.
 
 ### The structure
 

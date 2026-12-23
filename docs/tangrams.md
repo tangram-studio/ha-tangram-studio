@@ -68,6 +68,9 @@ render:
       - { icon: mdi:timer-outline, tap_action: { action: more-info } }
 ```
 
+To change what is inside another tangram instead of only filling it in, [extend
+it](#extending-a-tangram).
+
 **Files.** The Studio keeps what it makes in Home Assistant's own storage. A tangram can also be a
 YAML file in `config/tangram/`, one per file. After changing one by hand, run the action **Tangram
 Studio: Reload**. A file holds plain YAML: tags such as `!include` are refused, and a file larger
@@ -111,6 +114,38 @@ in the slot. A slot `accepts` a component type, `card` (what a section takes), o
 limit the count. `variants` are the cases the Studio shows: parameters, slot contents, and made-up states
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
 real one.
+
+### Extending a tangram
+
+`extends` names a tangram to start from. Only what differs is written, and the rest keeps following
+the other when it changes:
+
+```yaml
+tangram: hall_light
+extends: light
+params:
+  icon: { type: icon, default: mdi:ceiling-light }   # one parameter more
+render:
+  icon: { $param: icon }                             # and the option it sets
+  tint: null                                         # without the light's colour
+```
+
+- `params`, `slots` and `variants` are laid over the other's by name: a new name is added, and one
+  it has already is replaced whole.
+- `render` is laid over by option, each replaced whole: a list of `sub_buttons` takes the place of the
+  other's list. Leave out `type`, or repeat it; another `type` replaces the whole `render`.
+- `null` takes a parameter, a slot, a variant or an option away.
+- A tangram that extends one that extends another gets both. One that ends up extending itself, or
+  a tangram that is not there, is an error that names it.
+
+The Studio writes this for you: **Duplicate** with **Extend** on. Its editor shows the whole
+tangram, lists what is **Changed**, and saves only that.
+
+**The standard tangrams** use it too. `light` is a tangram that extends `std_light`, the original,
+and changes nothing until you do. Changing `light`, in the Studio or with a file of your own that
+says `tangram: light` and `extends: std_light`, changes every card made from it, and the standard
+tangrams that hold it, such as `room`. `std_light` stays as it ships. A tangram named `light` that
+does not extend `std_light` is simply your own: it takes the name, and `room` keeps the original.
 
 ### Any card in a tangram
 
@@ -180,7 +215,7 @@ render:
       as: device             # the source's name if left out
       render:
         type: tangram
-        tangram: std_switch
+        tangram: switch
         params: { entity: { $item: device.switch }, name: { $item: device.name } }
 ```
 
@@ -189,7 +224,7 @@ its place from 1. `{ $item: zone.words, default: { $param: words } }` falls back
 parameter of the whole list, for items that leave the field out. An item's own list can be repeated inside (`$each: { $item: device.parts }`).
 Errors name the item: `parameter "devices 2" needs "switch"`. In the dashboard editor and the
 Studio's "Try it with", a list is edited as rows that are added, moved and removed;
-`socket_gangs` and `std_device_group` are examples.
+`socket_gangs` and `device_group` are examples.
 
 `{ $if: name, render: part }` draws the part only while the parameter is given (a list: has
 items; a boolean: is on), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the

@@ -141,7 +141,9 @@ export function reuseAdvice(dashboards: readonly Dashboard[], tangrams: Tangrams
 
   // Tangrams of one's own that differ in one value: one tangram, with that as a parameter.
   const own = Object.entries(tangrams)
-    .filter(([, entry]) => entry.origin !== "shipped" && isNode(entry.definition))
+    .filter(([, { origin }]) => origin !== "shipped" && origin !== "standard")
+    // One that extends another says once already what they share.
+    .filter(([, { definition }]) => isNode(definition) && definition.extends === undefined)
     .map(([id, entry]) => ({ id, render: (entry.definition as Node).render }));
   for (let i = 0; i < own.length; i++) {
     for (let j = i + 1; j < own.length; j++) {

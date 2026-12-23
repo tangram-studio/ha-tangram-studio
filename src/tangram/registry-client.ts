@@ -1,6 +1,7 @@
 import { notify } from "../ha/adapters/app-root";
 import type { Hass, HassConnection } from "../ha/types";
-import { ALIASES, type Tangrams } from "./resolve";
+import { complete } from "./extend";
+import type { Tangrams } from "./resolve";
 import type { ThemeEntry, ThemeNames } from "./themes";
 import { VERSION } from "../version";
 
@@ -33,6 +34,15 @@ export function outdated(
   reloadedFor: string | null,
 ): boolean {
   return !!sent && sent !== own && reloadedFor !== sent;
+}
+
+/** What was sent, with every tangram whole, and an error for each that cannot be. */
+export function wholeSnapshot(sent: Snapshot): Snapshot {
+  const tangrams = complete(sent.tangrams, sent.aliases);
+  const problems = Object.values(tangrams).flatMap(({ file, problem }) =>
+    problem ? [{ file, message: problem }] : [],
+  );
+  return { ...sent, tangrams, errors: [...sent.errors, ...problems] };
 }
 
 type Listener = (snapshot: Snapshot) => void;
@@ -94,9 +104,9 @@ class RegistryClient {
             }
             if (this.snapshot) return;
           }
-          snapshot.tangrams[ALIASES] = snapshot.aliases ?? {};
-          this.snapshot = snapshot;
-          for (const listener of [...this.listeners]) listener(snapshot);
+          const whole = wholeSnapshot(snapshot);
+          this.snapshot = whole;
+          for (const listener of [...this.listeners]) listener(whole);
         },
         { type: "tangram_studio/subscribe" },
         { resubscribe: false },

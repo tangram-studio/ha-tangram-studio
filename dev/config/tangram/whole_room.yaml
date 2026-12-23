@@ -1,5 +1,5 @@
 # A whole room: a heading, a light card for each light, a radiator if it has one, and whatever else it needs.
-tangram: room
+tangram: whole_room
 level: section
 params:
   name: { type: string, required: true }
@@ -20,7 +20,7 @@ render:
     - { type: heading, title: { text: { $param: name } }, icon: { $param: icon } }
     - $each: lights
       as: light
-      render: { type: tangram, tangram: light, params: { light: { $item: light } }, grid_options: { columns: 12 } }
+      render: { type: tangram, tangram: swipe_light, params: { light: { $item: light } }, grid_options: { columns: 12 } }
     - { $if: climate, render: { type: tangram, tangram: radiator, params: { climate: { $param: climate } }, grid_options: { columns: 12 } } }
     - { $slot: more }
 

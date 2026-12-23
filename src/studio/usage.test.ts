@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Tangrams } from "../tangram/resolve";
-import { breaks, firstUse, instancesOf, rootsOf, usagesOf, viewThemeOf, type Root } from "./usage";
+import {
+  breaks,
+  firstUse,
+  instancesOf,
+  rootsOf,
+  usagesOf,
+  viewThemeOf,
+  type Root,
+  extendersOf,
+} from "./usage";
+import { complete, withChanged } from "../tangram/extend";
 import { toUse } from "./levels";
 
 const tangrams = {
@@ -167,10 +177,36 @@ describe("firstUse: the values a preview starts from", () => {
   });
 });
 
+describe("a tangram that extends another", () => {
+  const render = { type: "button", entity: "light.a" };
+  const made = complete({
+    lamp: { file: "", definition: { tangram: "lamp", level: "card", render } },
+    reading: {
+      file: "",
+      definition: { tangram: "reading", extends: "lamp", render: { icon: "mdi:book" } },
+    },
+  });
+
+  it("is a use of it, and is said to extend it", () => {
+    expect(usagesOf("lamp", [], made).map(({ where }) => where)).toEqual(["Tangram reading"]);
+    expect(extendersOf("lamp", made)).toEqual(["reading"]);
+    expect(extendersOf("reading", made)).toEqual([]);
+  });
+
+  it("breaks with it when it changes", () => {
+    const after = withChanged(made, "lamp", {
+      file: "",
+      definition: { tangram: "lamp", level: "card", render: { type: "button", nothing: 1 } },
+    });
+    const use = { type: "custom:tangram-card", tangram: "reading" };
+    const roots = [{ where: "Home", url: "/home", config: use }];
+    expect(breaks(roots, made, after, [], "lamp").map(({ where }) => where)).toEqual(["Home"]);
+  });
+});
+
 describe("toUse: where a tangram is added", () => {
   it("names the dashboard editor's entry for its level", () => {
     expect(toUse("dev_server", "card")).toContain('pick "Tangram: dev_server"');
-    expect(toUse("std_light", "card")).toContain('pick "Tangram" and choose std_light');
     expect(toUse("rooms", "section")).toContain('Automatic section, and pick "Tangram: rooms"');
     expect(toUse("chip", "part")).toBe("Add it to another tangram here.");
   });

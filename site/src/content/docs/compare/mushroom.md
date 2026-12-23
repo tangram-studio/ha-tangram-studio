@@ -29,9 +29,9 @@ building of your own, or the maturity of a widely used library.
 
 | Mushroom | Tangram Studio |
 |---|---|
-| `light`, `alarm-control-panel`, `climate`, `cover`, `fan`, `humidifier`, `lock`, `number`, `person`, `select`, `update`, `vacuum` | The standard tangram of the same kind: `std_light` (`std_color_light` for colour), `std_alarm`, `std_climate`, `std_cover` and the rest, each `custom:tangram-card` with the entity as a parameter |
-| `media-player` | `std_media`, or `std_media_artwork` |
-| `entity` | A [button](/ha-tangram-studio/components/button/), or `std_sensor` for a sensor |
+| `light`, `alarm-control-panel`, `climate`, `cover`, `fan`, `humidifier`, `lock`, `number`, `person`, `select`, `update`, `vacuum` | The standard tangram of the same kind: `light` (`color_light` for colour), `alarm`, `climate`, `cover` and the rest, each `custom:tangram-card` with the entity as a parameter |
+| `media-player` | The `media` tangram, or `media_artwork` |
+| `entity` | A [button](/ha-tangram-studio/components/button/), or the `sensor` tangram for a sensor |
 | `template` | A button whose values are [templates](/ha-tangram-studio/components/common/#templates) (below) |
 | `chips` | A [badges](/ha-tangram-studio/components/badges/) card (below) |
 | `title` | A [heading](/ha-tangram-studio/components/heading/): its `title`, and its `subtitle` as a second heading with `heading_style: subtitle` |
@@ -47,7 +47,7 @@ show_brightness_control: true
 ```yaml
 # After
 type: custom:tangram-card
-tangram: std_light
+tangram: light
 params: { entity: light.kitchen }
 ```
 

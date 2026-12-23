@@ -39,17 +39,17 @@ Studio's Themes page, for every card.
 
 | Bubble Card `card_type` | Tangram Studio |
 |---|---|
-| `button`, `button_type: switch` | [`custom:tangram-button`](/ha-tangram-studio/components/button/) with `tap_action: { action: toggle }` and `tint: true`, or `std_switch` / `std_light` |
-| `button`, `button_type: slider` | A button with a [`slider`](/ha-tangram-studio/components/common/#sliders-menus-steppers-and-commands), or `std_light`, `std_cover`, `std_fan`, `std_number` |
-| `button`, `button_type: state` | A button; its tap opens more-info unless set. `std_sensor` for sensors |
+| `button`, `button_type: switch` | [`custom:tangram-button`](/ha-tangram-studio/components/button/) with `tap_action: { action: toggle }` and `tint: true`, or the `switch` or `light` tangram |
+| `button`, `button_type: slider` | A button with a [`slider`](/ha-tangram-studio/components/common/#sliders-menus-steppers-and-commands), or the tangrams `light`, `cover`, `fan`, `number` |
+| `button`, `button_type: state` | A button; its tap opens more-info unless set. The `sensor` tangram for sensors |
 | `button`, `button_type: name` | A button without an entity, or a [heading](/ha-tangram-studio/components/heading/) |
 | `pop-up` | [`custom:tangram-popup`](/ha-tangram-studio/components/pop-up/) |
 | `horizontal-buttons-stack` | [`custom:tangram-nav-bar`](/ha-tangram-studio/components/nav-bar/) |
 | `separator` | A [heading](/ha-tangram-studio/components/heading/); inside a card, a [divider](/ha-tangram-studio/components/divider/) |
-| `cover` | `std_cover`, or a button with `commands: { buttons: [open, stop, close] }` |
-| `media-player` | `std_media` (with `artwork: true` for `cover_background`), or `std_media_artwork` |
-| `climate` | `std_climate`, or a button with a `stepper` and a `menu` of `hvac_modes` |
-| `select` | `std_select`, or a button with a `menu` |
+| `cover` | The `cover` tangram, or a button with `commands: { buttons: [open, stop, close] }` |
+| `media-player` | The `media` tangram (with `artwork: true` for `cover_background`), or `media_artwork` |
+| `climate` | The `climate` tangram, or a button with a `stepper` and a `menu` of `hvac_modes` |
+| `select` | The `select` tangram, or a button with a `menu` |
 | `sub-buttons` | A horizontal [stack](/ha-tangram-studio/components/stack/) of sub-buttons, or a [badges](/ha-tangram-studio/components/badges/) card |
 | `empty-column` | A [spacer](/ha-tangram-studio/components/spacer/) |
 | `calendar` | No counterpart: keep Bubble Card's in [`ha_card`](/ha-tangram-studio/components/other-cards/) |

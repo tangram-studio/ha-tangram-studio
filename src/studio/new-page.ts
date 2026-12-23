@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
 import type { Node } from "../schema/check";
+import { offeredIn, without } from "../tangram/extend";
 import type { Snapshot } from "../tangram/registry-client";
 import { messageOf, navigate, saveTangram } from "./backend";
 import { expose, levelOf, setParam, slug, starter } from "./draft";
@@ -254,9 +255,8 @@ class NewPage extends LitElement {
         "Copy a tangram",
         this.from.startsWith("tangram:") ? this.from : "",
         GROUPS.flatMap(({ group, title }) =>
-          Object.keys(this.snapshot.tangrams)
+          offeredIn(this.snapshot.tangrams)
             .filter((other) => groupOf(this.snapshot.tangrams[other]!.definition) === group)
-            .sort()
             .map((other) => ({ value: `tangram:${other}`, label: `${other} · ${title}` })),
         ),
         (value) => (this.from = value),
@@ -367,7 +367,7 @@ class NewPage extends LitElement {
     let definition: Node;
     if (from.startsWith("tangram:")) {
       const entry = this.snapshot.tangrams[from.slice("tangram:".length)];
-      definition = { ...(entry?.definition as Node), tangram: id };
+      definition = { ...without((entry?.definition ?? {}) as Node, "extends"), tangram: id };
     } else definition = this.definition(from, id);
 
     this.busy = true;

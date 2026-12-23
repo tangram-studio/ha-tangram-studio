@@ -70,7 +70,16 @@ import {
 } from "./editor-helpers";
 
 import { themeChoices, type ThemeChoice } from "../tangram/themes";
-import { instancesOf, namesIn, namesOf, type Instance, type Root, type Usage } from "./usage";
+import { wholeOf, written } from "../tangram/extend";
+import {
+  extendersOf,
+  instancesOf,
+  namesIn,
+  namesOf,
+  type Instance,
+  type Root,
+  type Usage,
+} from "./usage";
 import { toUse } from "./levels";
 
 /**
@@ -129,7 +138,8 @@ export abstract class EditorInspector extends LitElement {
   declare asking: { what: "save" | "delete"; places: (Usage & { error?: string })[] } | undefined;
   declare busy: boolean;
   /** Naming a copy, or a part made a tangram of its own. */
-  declare naming: { what: "copy" | "part"; path: Path; type: string; id: string } | undefined;
+  declare naming:
+    { what: "copy" | "part"; path: Path; type: string; id: string; follow?: boolean } | undefined;
 
   /** Titles of the groups of options that are open; they stay so from part to part. */
   declare unfolded: string[];
@@ -993,10 +1003,36 @@ export abstract class EditorInspector extends LitElement {
               </p>`
           : nothing
       }
+      ${this.lineage()}
       <h3>To use it</h3>
       <p class="dim">
         ${toUse(this.tangram, typeof draft?.level === "string" ? draft.level : undefined)}
       </p>`;
+  }
+
+  /** The tangram this one extends, and those that extend it. */
+  private lineage() {
+    const { tangrams } = this.snapshot;
+    const from = this.draft?.extends;
+    const by = extendersOf(this.tangram, tangrams);
+    const link = (id: string) => html`<a href="/tangram-studio/${id}">${id}</a>`;
+    return html`${
+      typeof from === "string"
+        ? html`<h3>Extends</h3>
+            <p class="dim">
+              ${link(from)}: only what differs is kept here, and what does not follows it.
+            </p>`
+        : nothing
+    }
+    ${
+      by.length
+        ? html`<h3>Extended by</h3>
+            <p class="dim">
+              ${by.map((id, index) => html`${index ? ", " : ""}${link(id)}`)}: a change here reaches
+              what they leave as it is.
+            </p>`
+        : nothing
+    }`;
   }
 
   /** Where it is used, by view: one row for each use, with what it sets itself. */
@@ -1080,10 +1116,20 @@ export abstract class EditorInspector extends LitElement {
     }
     return html`<div class="bar head"><h2 class="grow">YAML</h2></div>
       <p class="dim">The same format as a file in the tangram folder.</p>
-      ${this.form({ name: "yaml", title: " ", selector: { object: {} } }, this.draft, (value) => {
-        // The id is how dashboards find it.
-        if (isNode(value)) this.edit({ ...value, tangram: this.tangram }, "yaml");
-      })}`;
+      ${this.form(
+        { name: "yaml", title: " ", selector: { object: {} } },
+        this.draft && written(this.draft, this.snapshot.tangrams),
+        (value) => {
+          if (!isNode(value)) return;
+          // The id is how dashboards find it.
+          const { definition, problem } = wholeOf(
+            { ...value, tangram: this.tangram },
+            this.snapshot.tangrams,
+          );
+          if (problem) this.message = { error: true, text: `Not taken: ${problem}.` };
+          else this.edit(definition, "yaml");
+        },
+      )}`;
   }
 
   /** One field of Home Assistant's own form. */

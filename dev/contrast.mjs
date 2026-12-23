@@ -71,8 +71,12 @@ async function wall(tangrams) {
   box.style.cssText =
     "position:absolute;top:0;left:0;z-index:9999;width:1600px;columns:4;column-gap:8px;" +
     "padding:8px;background:var(--primary-background-color)";
+  // Under its plain name too, as the registry has it (src/tangram/extend.ts).
   const known = Object.fromEntries(
-    tangrams.map((definition) => [definition.tangram, { file: "", definition }]),
+    tangrams.flatMap((definition) => [
+      [definition.tangram.replace(/^std_/, ""), { file: "", definition }],
+      [definition.tangram, { file: "", definition }],
+    ]),
   );
   for (const { tangram, variants } of tangrams) {
     for (const [name, variant] of Object.entries(variants ?? {})) {

@@ -100,11 +100,11 @@ views:
             icon: mdi:open-in-new
             tap_action:
               action: fire-dom-event
-              tangram_popup: { tangram: light, params: { light: light.bed_light, name: Bed } }
+              tangram_popup: { tangram: swipe_light, params: { light: light.bed_light, name: Bed } }
           - type: custom:tangram-button
             name: Tangram action
             icon: mdi:gesture-tap
-            tap_action: { action: popup, tangram: light, params: { light: light.ceiling_lights } }
+            tap_action: { action: popup, tangram: swipe_light, params: { light: light.ceiling_lights } }
           - type: custom:tangram-popup
             hash: armed
             header:
@@ -178,7 +178,7 @@ views:
           - { type: custom:tangram-card, tangram: guarded_switch, params: { switch: switch.not_there } }
       - strategy:
           type: custom:tangram
-          tangram: room
+          tangram: whole_room
           params: { name: Living room, lights: [light.bed_light, light.ceiling_lights], climate: climate.hvac }
           slots:
             more:
@@ -194,7 +194,7 @@ views:
       - type: grid
         cards:
           - type: custom:tangram-card
-            tangram: room
+            tangram: whole_room
             params:
               name: Same room, as a card
               lights: [light.kitchen_lights]
@@ -235,9 +235,9 @@ views:
               - { type: tangram, tangram: socket, params: { name: Socket A2, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket A3, lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket A4, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.bed_light, name: Light A0 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.ceiling_lights, name: Light A1 }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light A2 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.bed_light, name: Light A0 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.ceiling_lights, name: Light A1 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.kitchen_lights, name: Light A2 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.hvac, name: Heat A0 }, grid_options: { columns: 12 } }
               - { type: heading, title: { text: Group A1 }, heading_style: subtitle }
               - { type: tangram, tangram: socket, params: { name: Socket A5, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
@@ -245,9 +245,9 @@ views:
               - { type: tangram, tangram: socket, params: { name: Socket A7, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket A8, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket A9, lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.office_rgbw_lights, name: Light A3 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.living_room_rgbww_lights, name: Light A4 }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.entrance_color_white_lights, name: Light A5 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.office_rgbw_lights, name: Light A3 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.living_room_rgbww_lights, name: Light A4 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.entrance_color_white_lights, name: Light A5 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.heatpump, name: Heat A1 }, grid_options: { columns: 12 } }
               - { type: heading, title: { text: Group A2 }, heading_style: subtitle }
               - { type: tangram, tangram: socket, params: { name: Socket A10, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
@@ -255,13 +255,13 @@ views:
               - { type: tangram, tangram: socket, params: { name: Socket A12, lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket A13, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket A14, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.bed_light, name: Light A6 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.ceiling_lights, name: Light A7 }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light A8 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.bed_light, name: Light A6 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.ceiling_lights, name: Light A7 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.kitchen_lights, name: Light A8 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.ecobee, name: Heat A2 }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window, disabled_by: input_boolean.armed }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
       - strategy:
           type: custom:tangram
           tangram: column
@@ -274,9 +274,9 @@ views:
               - { type: tangram, tangram: socket, params: { name: Socket B2, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket B3, lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket B4, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.bed_light, name: Light B0 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.ceiling_lights, name: Light B1 }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light B2 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.bed_light, name: Light B0 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.ceiling_lights, name: Light B1 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.kitchen_lights, name: Light B2 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.hvac, name: Heat B0 }, grid_options: { columns: 12 } }
               - { type: heading, title: { text: Group B1 }, heading_style: subtitle }
               - { type: tangram, tangram: socket, params: { name: Socket B5, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
@@ -284,9 +284,9 @@ views:
               - { type: tangram, tangram: socket, params: { name: Socket B7, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket B8, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket B9, lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.office_rgbw_lights, name: Light B3 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.living_room_rgbww_lights, name: Light B4 }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.entrance_color_white_lights, name: Light B5 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.office_rgbw_lights, name: Light B3 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.living_room_rgbww_lights, name: Light B4 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.entrance_color_white_lights, name: Light B5 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.heatpump, name: Heat B1 }, grid_options: { columns: 12 } }
               - { type: heading, title: { text: Group B2 }, heading_style: subtitle }
               - { type: tangram, tangram: socket, params: { name: Socket B10, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
@@ -294,13 +294,13 @@ views:
               - { type: tangram, tangram: socket, params: { name: Socket B12, lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket B13, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket B14, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.bed_light, name: Light B6 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.ceiling_lights, name: Light B7 }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light B8 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.bed_light, name: Light B6 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.ceiling_lights, name: Light B7 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.kitchen_lights, name: Light B8 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.ecobee, name: Heat B2 }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window, disabled_by: input_boolean.armed }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
       - strategy:
           type: custom:tangram
           tangram: column
@@ -313,9 +313,9 @@ views:
               - { type: tangram, tangram: socket, params: { name: Socket C2, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket C3, lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket C4, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.bed_light, name: Light C0 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.ceiling_lights, name: Light C1 }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light C2 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.bed_light, name: Light C0 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.ceiling_lights, name: Light C1 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.kitchen_lights, name: Light C2 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.hvac, name: Heat C0 }, grid_options: { columns: 12 } }
               - { type: heading, title: { text: Group C1 }, heading_style: subtitle }
               - { type: tangram, tangram: socket, params: { name: Socket C5, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
@@ -323,9 +323,9 @@ views:
               - { type: tangram, tangram: socket, params: { name: Socket C7, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket C8, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket C9, lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.office_rgbw_lights, name: Light C3 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.living_room_rgbww_lights, name: Light C4 }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.entrance_color_white_lights, name: Light C5 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.office_rgbw_lights, name: Light C3 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.living_room_rgbww_lights, name: Light C4 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.entrance_color_white_lights, name: Light C5 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.heatpump, name: Heat C1 }, grid_options: { columns: 12 } }
               - { type: heading, title: { text: Group C2 }, heading_style: subtitle }
               - { type: tangram, tangram: socket, params: { name: Socket C10, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
@@ -333,13 +333,13 @@ views:
               - { type: tangram, tangram: socket, params: { name: Socket C12, lock: input_boolean.lock_1, left: input_boolean.gang_1a, right: input_boolean.gang_1b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket C13, lock: input_boolean.lock_2, left: input_boolean.gang_2a, right: input_boolean.gang_2b }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: socket, params: { name: Socket C14, lock: input_boolean.lock_3, left: input_boolean.gang_3a, right: input_boolean.gang_3b }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.bed_light, name: Light C6 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.ceiling_lights, name: Light C7 }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: light, params: { light: light.kitchen_lights, name: Light C8 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.bed_light, name: Light C6 }, slots: { extra: [{ type: tangram, tangram: guarded_toggle, params: { switch: input_boolean.vent, lock: input_boolean.lock_1 } }] }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.ceiling_lights, name: Light C7 }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: swipe_light, params: { light: light.kitchen_lights, name: Light C8 }, grid_options: { columns: 6 } }
               - { type: tangram, tangram: radiator, params: { climate: climate.ecobee, name: Heat C2 }, grid_options: { columns: 12 } }
               - { type: tangram, tangram: curtain, params: { curtain: cover.kitchen_window, disabled_by: input_boolean.armed }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: media, params: { entity: media_player.living_room }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: fan, params: { entity: fan.living_room_fan }, grid_options: { columns: 12 } }
   # The same 102 cards as Home Assistant's own, what dev/speed.mjs compares the Speed view with.
   - title: Speed, Home Assistant
     path: speed-ha
@@ -463,25 +463,25 @@ views:
     sections:
       - strategy:
           type: custom:tangram
-          tangram: std_room
+          tangram: room
           params: { name: Living room, lights: [light.living_room_rgbww_lights, light.ceiling_lights], climate: climate.hvac }
           slots:
             more:
-              - { type: tangram, tangram: std_sensor, params: { entity: sensor.outside_humidity, name: Humidity }, grid_options: { columns: 6 } }
-              - { type: tangram, tangram: std_media, params: { entity: media_player.living_room, name: Speaker }, grid_options: { columns: 12 } }
-              - { type: tangram, tangram: std_cover, params: { entity: cover.living_room_window, name: Blinds }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: sensor, params: { entity: sensor.outside_humidity, name: Humidity }, grid_options: { columns: 6 } }
+              - { type: tangram, tangram: media, params: { entity: media_player.living_room, name: Speaker }, grid_options: { columns: 12 } }
+              - { type: tangram, tangram: cover, params: { entity: cover.living_room_window, name: Blinds }, grid_options: { columns: 12 } }
       - type: grid
         cards:
-          - { type: custom:tangram-card, tangram: std_heading, params: { name: Around the house, icon: mdi:home }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_lock, params: { entity: lock.front_door, name: Front door }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_light, params: { entity: light.kitchen_lights, name: Kitchen }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_fan, params: { entity: fan.living_room_fan, name: Fan }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_switch, params: { entity: switch.decorative_lights, name: Decorations }, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_vacuum, params: { entity: vacuum.demo_vacuum_0_ground_floor, name: Vacuum }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: heading, params: { name: Around the house, icon: mdi:home }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: lock, params: { entity: lock.front_door, name: Front door }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: light, params: { entity: light.kitchen_lights, name: Kitchen }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: fan, params: { entity: fan.living_room_fan, name: Fan }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: switch, params: { entity: switch.decorative_lights, name: Decorations }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: vacuum, params: { entity: vacuum.demo_vacuum_0_ground_floor, name: Vacuum }, grid_options: { columns: 12 } }
       - type: grid
         cards:
-          - { type: custom:tangram-card, tangram: std_heading, params: { name: With other cards, icon: mdi:puzzle }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: heading, params: { name: With other cards, icon: mdi:puzzle }, grid_options: { columns: 12 } }
           - { type: custom:tangram-card, tangram: tile_light, params: { light: light.entrance_color_white_lights, name: Entrance }, grid_options: { columns: 6 } }
           - { type: custom:tangram-card, tangram: tile_light, params: { light: light.office_rgbw_lights, name: Office }, grid_options: { columns: 6 } }
           - { type: weather-forecast, entity: weather.demo_weather_south, forecast_type: daily, grid_options: { columns: 12 } }
-          - { type: custom:tangram-card, tangram: std_sensor, params: { entity: sensor.outside_temperature, name: Outside }, grid_options: { columns: 12 } }
+          - { type: custom:tangram-card, tangram: sensor, params: { entity: sensor.outside_temperature, name: Outside }, grid_options: { columns: 12 } }

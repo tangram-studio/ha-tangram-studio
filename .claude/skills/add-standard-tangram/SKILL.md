@@ -6,13 +6,14 @@ description: Use when adding or changing a standard tangram (std_*), one of the 
 # Adding a standard tangram
 
 The standard tangrams are in `custom_components/tangram_studio/shipped/tangrams/`, one YAML file
-each. They are read-only for users and updated with the integration; the Studio duplicates one to
-make your own. Names starting with `std_` are refused for anything else.
+each. The files are read-only and updated with the integration. People use, and change, the name
+without `std_`: `light` extends `std_light` (`src/tangram/extend.ts`), and holds only what they
+changed. Names starting with `std_` are refused for anything else.
 
 ## The file
 
 1. `std_<kind>.yaml`, the kind named as Home Assistant names it (`std_valve`, `std_water_heater`).
-   A comment on the first line says what it is.
+   A comment on the first line says what it is. No test tangram may have the plain name.
 2. `level`: the smallest that fits (`card` for one entity, `section` for a room).
 3. `params`: the entity first, typed with its `domain`, `required: true`; then what a user would
    change (`name`, an icon). A parameter that picks a look is an `enum` with a default.
@@ -24,11 +25,15 @@ make your own. Names starting with `std_` are refused for anything else.
 
 ## Around it
 
+- The card picker offers it where the home has an entity its required parameters take. One whose
+  parameter names no `domain`, because others work too, is added to `MEANT` in `src/cards/kinds.ts`.
+- The documentation and the site use the plain name; so does `site/examples.mjs` (`GROUPS`).
 6. Pictures: reload the development instance, then `node dev/screens.mjs --update std_<kind>` and
    look at each (skill `dev-instance`). `src/consistency.test.ts` fails without them.
 7. Its Examples page is made from the file by `site/scripts/gather.mjs`; build the site and read it.
 8. Where standard tangrams are listed by kind, add it: `README.md`, the comparison pages in
    `site/src/content/docs/compare/` when it replaces another card's.
 9. A change to an existing one that changes how it looks, or which parameters it takes, can break
-   dashboards: say so for the release note (0.MAJOR if a working configuration stops working).
+   dashboards, and what people changed of it: say so for the release note (0.MAJOR if a working
+   configuration stops working). A parameter, slot or option renamed leaves their change behind.
 10. The checks in CLAUDE.md.

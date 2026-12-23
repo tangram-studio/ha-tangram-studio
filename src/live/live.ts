@@ -1,4 +1,4 @@
-// The documentation site's live examples: `<tangram-live tangram="std_light" variant="Dimmed">`
+// The documentation site's live examples: `<tangram-live tangram="light" variant="Dimmed">`
 // draws a variant of a dev tangram with the same code Home Assistant runs, on a page without Home
 // Assistant. What the cards need from Home Assistant comes from `snapshot.json`
 // (dev/live-snapshot.mjs): its theme, the states of the entities the examples use, icons and the
@@ -14,6 +14,7 @@ import { DARK } from "../studio/dark-palette";
 import { DARK_DEFAULTS, readTheme, themeVariables, type ThemeEntry } from "../tangram/themes";
 import { after, mockedStates, played, type MockAction } from "../studio/mock";
 import "../studio/preview";
+import { complete } from "../tangram/extend";
 import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
 import {
   comeAndGo,
@@ -151,7 +152,7 @@ let gathered: Promise<Tangrams> | undefined;
 const tangramsFrom = (url: string): Promise<Tangrams> =>
   (gathered ??= fetch(url)
     .then((response) => response.json() as Promise<Record<string, RegistryEntry>>)
-    .then((entries) => entries as Tangrams));
+    .then((entries) => complete(entries as Tangrams)));
 
 let shipped: Promise<Themes> | undefined;
 /** The shipped themes, beside them (themes.json): a page's reader picks one for its examples. */

@@ -36,15 +36,16 @@ Some components are only parts, with no card of their own: rows, sub-buttons, st
 texts, dividers. Each section below says its **level**: a part goes inside a card, a card stands on
 a dashboard, a section holds cards.
 
-The **standard tangrams**, `std_light`, `std_climate`, `std_cover` and the rest (one for each common
+The **standard tangrams**, `light`, `climate`, `cover` and the rest (one for each common
 kind of entity, plus a heading, a room, a device group, a media player's artwork and something to
-run: a scene, a script or a button), ship with Tangram Studio. Use them by name
-as they are, as below; they are read-only and updated with the integration, and the Studio
-duplicates one to make your own. Their pages are under Examples.
+run: a scene, a script or a button), ship with Tangram Studio. Use them by name, as below. Change
+one in the Studio and every card made from it follows; only the change is kept, and the rest is
+updated with the integration ([Extending a tangram](tangrams.md#extending-a-tangram)). Their pages
+are under Examples.
 
 ```yaml
 type: custom:tangram-card
-tangram: std_light
+tangram: light
 params: { entity: light.kitchen, name: Kitchen }
 slots:
   more:
@@ -76,7 +77,7 @@ sub_buttons:
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture` | Its entity, a name in place of the entity's, its icon and colour (`picture: true` shows the entity's picture) |
-| `area` | An area's id, such as `kitchen`: its name and icon where none are given, and Home Assistant's area controls among the `features` (`type: area-controls`), as `std_area` has them |
+| `area` | An area's id, such as `kitchen`: its name and icon where none are given, and Home Assistant's area controls among the `features` (`type: area-controls`), as the `area` tangram has them |
 | `state_color`, `light_color` | `false`: without a `color`, the icon is `--state-icon-color`, not its state's colour; a light is not drawn in its own colour ([Colours](common.md#colours)) |
 | `show_icon`, `icon_animation`, `icon_badge` | Hide the icon; `spin`, `pulse`, `blink` or `shake` it; a small mark on its corner (`{ icon, text, color }`) |
 | `title`, `subtitle` | [Text lines](common.md#text-lines); `subtitle: false` leaves none. Left out, it is the state, unless a number's slider (`show_value: always`) or stepper already shows it |
@@ -474,7 +475,7 @@ gradient; several stand one above another.
 quality: `info_entity: camera.front_door_hd`. It applies to every more-info action that names no
 `entity` of its own.
 
-`std_media_artwork` is a media player made of it: its artwork, what it plays, previous, next and
+The `media_artwork` tangram is a media player made of it: its artwork, what it plays, previous, next and
 play or pause, and its progress.
 
 ## Group
@@ -488,7 +489,7 @@ Its title is a [heading](#heading) among its cards. Level: card.
 type: custom:tangram-group
 cards:
   - { type: heading, heading_style: card, title: { text: Living room }, icon: mdi:sofa }
-  - { type: tangram, tangram: std_light, params: { entity: light.living_room }, grid_options: { columns: 6 } }
+  - { type: tangram, tangram: light, params: { entity: light.living_room }, grid_options: { columns: 6 } }
   - { type: button, entity: binary_sensor.living_room_window, grid_options: { columns: 6 } }
 ```
 
@@ -644,7 +645,7 @@ parts:
 ## Forecast
 
 The coming days or hours of a weather entity, side by side: when, the conditions, the temperature and
-the low. Put it in a [stack](#stack) under a button, as `std_weather` does. Level: part.
+the low. Put it in a [stack](#stack) under a button, as the `weather` tangram does. Level: part.
 
 <!-- live: { weather.home: { state: partlycloudy, attributes: { friendly_name: Home, temperature: 18, temperature_unit: °C, forecast: [{ datetime: "2026-06-01T12:00:00", condition: partlycloudy, temperature: 21, templow: 12 }, { datetime: "2026-06-02T12:00:00", condition: sunny, temperature: 24, templow: 13 }, { datetime: "2026-06-03T12:00:00", condition: rainy, temperature: 17, templow: 11 }, { datetime: "2026-06-04T12:00:00", condition: cloudy, temperature: 18, templow: 10 }] } } } -->
 
@@ -683,7 +684,7 @@ header:                       # parts side by side, before the close button
     title: { text: Kitchen }
     tap_action: { action: toggle }
 cards:                        # what a section takes, except another pop-up
-  - { type: tangram, tangram: std_light, params: { entity: light.kitchen } }
+  - { type: tangram, tangram: light, params: { entity: light.kitchen } }
 trigger: [{ condition: state, entity: binary_sensor.door, state: "on" }]
 close_after: 30
 ```
@@ -714,11 +715,11 @@ back gesture) closes it:
 
 - Home Assistant's own `navigate` action to `"#kitchen"`, from any card.
 - `{ action: popup, popup: kitchen }` on one of our components.
-- `{ action: popup, tangram: std_room, params: {...}, slots: {...} }`: a tangram that is on no
+- `{ action: popup, tangram: room, params: {...}, slots: {...} }`: a tangram that is on no
   dashboard. A pop-up tangram opens as it is; a section's cards, or one card, open in a pop-up
   without a header.
 - From Home Assistant's own cards, the same through their `fire-dom-event` action:
-  `{ action: fire-dom-event, tangram_popup: { tangram: std_room, params: {...} } }` or
+  `{ action: fire-dom-event, tangram_popup: { tangram: room, params: {...} } }` or
   `tangram_popup: { popup: kitchen }`.
 
 **Closing it:** the close button, Escape, a click outside it (unless `close_outside: false`), its trigger stopping, `close_inside`, `close_after`, going back, or, on a narrow screen
@@ -775,7 +776,7 @@ A section-level tangram is put on a dashboard as a section whose strategy is `cu
 sections:
   - strategy:
       type: custom:tangram
-      tangram: std_room
+      tangram: room
       params: { name: Living room, lights: [light.living_room], climate: climate.living_room }
       slots:
         more:

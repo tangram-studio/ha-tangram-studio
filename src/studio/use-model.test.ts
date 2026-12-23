@@ -30,6 +30,6 @@ describe("use on a dashboard", () => {
   test("the steps name the tangram's entry in the card picker", () => {
     expect(useSteps("card", "lamp")[0]).toContain("Tangram: lamp");
     expect(useSteps("section", "hall")[0]).toContain("Tangram: hall");
-    expect(useSteps("card", "std_light")[0]).toContain("Tangram, then choose std_light");
+    expect(useSteps("card", "light")[0]).toContain("Tangram: light");
   });
 });

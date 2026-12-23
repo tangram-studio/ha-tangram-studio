@@ -239,6 +239,37 @@ async def test_rename_a_file_with_its_uses(hass: HomeAssistant, client, tmp_path
     assert _aliases(hass) == {"lamp": "bulb"}
 
 
+async def test_rename_reaches_what_extends_it(hass: HomeAssistant, client, tmp_path: Path) -> None:
+    """In a file, its comments kept, and in one made in the Studio."""
+    file = tmp_path / "tangram" / "reading.yaml"
+    file.write_text(
+        "# Mine\ntangram: reading\nextends: lamp # the other\nrender: { icon: mdi:book }\n"
+    )
+    await hass.services.async_call(DOMAIN, "reload", blocking=True)
+    made = {"tangram": "made", "extends": "lamp", "params": {"name": None}}
+    assert (await _call(client, "save", definition=made))["success"]
+    revision = _entry(hass, "lamp")["revision"]
+    result = await _call(
+        client, "rename", tangram="lamp", to="bulb", revision=revision, update=True
+    )
+    assert result["result"]["failed"] == []
+    assert file.read_text() == (
+        "# Mine\ntangram: reading\nextends: bulb # the other\nrender: { icon: mdi:book }\n"
+    )
+    assert _entry(hass, "made")["definition"] == {**made, "extends": "bulb"}
+
+
+async def test_old_name_lives_while_extended(hass: HomeAssistant, client, tmp_path: Path) -> None:
+    """A tangram that extends it by its old name is a use of it."""
+    (tmp_path / "tangram" / "pair.yaml").unlink()
+    (tmp_path / "tangram" / "reading.yaml").write_text("tangram: reading\nextends: lamp\n")
+    await hass.services.async_call(DOMAIN, "reload", blocking=True)
+    revision = _entry(hass, "lamp")["revision"]
+    assert (await _call(client, "rename", tangram="lamp", to="bulb", revision=revision))["success"]
+    await _later(hass)
+    assert _aliases(hass) == {"lamp": "bulb"}
+
+
 async def test_old_name_lives_while_used(
     hass: HomeAssistant, client, hass_storage, tmp_path: Path
 ) -> None:

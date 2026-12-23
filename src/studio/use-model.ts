@@ -21,10 +21,7 @@ const isEmpty = (value: unknown): boolean =>
 
 /** The steps that go with it, for each level. */
 export function useSteps(level: unknown, id: string): string[] {
-  // The standard tangrams share the plain entry; the others each have one of their own.
-  const entry = id.startsWith("std_")
-    ? `Tangram, then choose ${id} in its editor`
-    : `Tangram: ${id}`;
+  const entry = `Tangram: ${id}`;
   if (level === "section")
     return [
       `Edit the dashboard, then Create section, then Automatic section, and pick ${entry}.`,

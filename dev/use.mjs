@@ -11,7 +11,7 @@
 //            while it is off, nothing jumps, and it comes back to what it was; a list to pick from
 //            is whole when there is room
 //   saving   a variant, a theme and an import, saved and opened again, are what was made; what is
-//            wrong is said, not saved
+//            wrong is said, not saved; a standard tangram changed is changed wherever it is used
 //   loading  the cards wait for Home Assistant, and a picture fills the height beside a taller card;
 //            the Studio's previews are drawn once, not again when the dashboards are read
 //
@@ -183,7 +183,7 @@ const press = (page, name) => page.getByRole("button", { name }).first().click()
 const typing = [
   [
     "Entity states",
-    "/tangram-studio/std_light",
+    "/tangram-studio/light",
     editorReady,
     async (page) => {
       await page.getByText("Entity states", { exact: true }).first().click();
@@ -196,8 +196,13 @@ const typing = [
       });
     },
   ],
-  ["Try it with", "/tangram-studio/std_device_group", editorReady],
-  ["Duplicate", "/tangram-studio/std_light", editorReady, (page) => press(page, "Duplicate")],
+  ["Try it with", "/tangram-studio/device_group", editorReady],
+  [
+    "Duplicate",
+    "/tangram-studio/light",
+    editorReady,
+    (page) => choose(page, "More actions", "Duplicate"),
+  ],
   ["Themes", "/tangram-studio/_themes", undefined, (page) => press(page, "New theme")],
   ["New tangram", "/tangram-studio/_new"],
   ["Import", "/tangram-studio/_import"],
@@ -222,7 +227,7 @@ const typing = [
     (page) =>
       cardEditor(page, {
         type: "custom:tangram-card",
-        tangram: "std_light",
+        tangram: "light",
         params: { entity: "sun.sun", name: "a" },
       }),
   ],
@@ -299,7 +304,7 @@ const standard = async () => {
   );
   const ids = await page.evaluate(() =>
     Object.entries(window.useAll("tangram-studio-app")[0].snapshot.tangrams)
-      .filter(([, entry]) => entry.origin === "shipped" && entry.definition.level === "card")
+      .filter(([, entry]) => entry.origin === "standard" && entry.definition.level === "card")
       .map(([id, entry]) => [id, Object.keys(entry.definition.variants ?? {})]),
   );
   await page.close();
@@ -497,7 +502,7 @@ const variants = async () => {
     ["Duplicate", "Create"],
     ["Rename", "Rename"],
   ]) {
-    await choose(page, /More|menu/i, button).catch(() => press(page, button));
+    await choose(page, "More actions", button).catch(() => press(page, button));
     await page.keyboard.press("Control+A");
     await page.keyboard.type("zz_use_other", { delay: 20 });
     const typed = await page.evaluate(() => {
@@ -790,7 +795,7 @@ const everywhere = async () => {
 
 /** The Look menu is whole over the panes around it, and what is picked in it is shown. */
 const lookMenu = async () => {
-  const page = await open("/tangram-studio/std_fan", editorReady);
+  const page = await open("/tangram-studio/fan", editorReady);
   await page.setViewportSize({ width: 1440, height: 640 });
   await page.getByRole("button", { name: "Look", exact: true }).click();
   await settle(page);
@@ -1129,7 +1134,7 @@ const imports = async () => {
       return [...root.querySelectorAll("ha-alert")].map((one) => one.textContent.trim()).join(" ");
     });
   };
-  const card = await paste("type: custom:tangram-card\ntangram: std_light\n");
+  const card = await paste("type: custom:tangram-card\ntangram: light\n");
   say(/card that uses a tangram/.test(card), `saving: importing a card says it is one: "${card}"`);
   const broken = await paste(
     "tangram: zz_use_broken\nlevel: card\nrender: { type: button, icon_size: big, nmae: a }\n",
@@ -1149,6 +1154,96 @@ const imports = async () => {
     same(kept?.render, { type: "button", name: "a" }),
     `saving: an import is what was pasted: ${JSON.stringify(kept)}`,
   );
+  await page.close();
+};
+
+/**
+ * A standard tangram changed in the Studio: only the change is stored, what uses it follows (here
+ * `room`, which holds `heading`), a copy that extends it follows too, and putting the change back
+ * leaves nothing behind.
+ */
+const standards = async () => {
+  const page = await open("/tangram-studio/heading", editorReady);
+  await settle(page, 1200);
+  const entry = () => page.evaluate(() => window.useEditor().snapshot.tangrams.heading);
+  const reset = async () => {
+    const { origin, revision } = await entry();
+    if (origin === "studio")
+      await call(page, { type: "tangram_studio/delete", tangram: "heading", revision });
+  };
+  const origin = (is) =>
+    becomes(page, (is) => window.useEditor().snapshot.tangrams.heading.origin === is, is);
+  const save = async () => {
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await settle(page, 900);
+  };
+  const sizeOf = () =>
+    page.evaluate(() => {
+      const preview = window.useAll("tgs-studio-preview")[0];
+      const texts = window.useAll("*", preview.shadowRoot);
+      return texts.some((one) => !one.children.length && getComputedStyle(one).fontSize === "37px");
+    });
+  try {
+    await reset();
+    await origin("standard");
+    await page.evaluate(() => {
+      const editor = window.useEditor();
+      const { draft } = editor;
+      editor.edit({ ...draft, render: { ...draft.render, style: { title_size: 37 } } });
+    });
+    await settle(page);
+    const rows = await page.locator(".change").allInnerTexts();
+    say(rows.length === 1, `saving: a changed standard one lists its change: ${rows}`);
+    await save();
+    say(await origin("studio"), "saving: a changed standard one is stored");
+    const sent = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const { connection } = document.querySelector("home-assistant").hass;
+          connection.subscribeMessage((message) => resolve(message.tangrams?.heading), {
+            type: "tangram_studio/subscribe",
+          });
+        }),
+    );
+    say(
+      same(sent?.definition, {
+        tangram: "heading",
+        extends: "std_heading",
+        render: { style: { title_size: 37 } },
+      }),
+      `saving: only what differs from the standard one is stored: ${JSON.stringify(sent?.definition)}`,
+    );
+    // A copy that extends it.
+    await choose(page, "More actions", "Duplicate").catch(() => press(page, "Duplicate"));
+    await page.keyboard.press("Control+A");
+    await page.keyboard.type("zz_use_heading", { delay: 20 });
+    await page.keyboard.press("Enter");
+    const copied = await becomes(
+      page,
+      () =>
+        window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_heading?.definition
+          .extends === "heading" && window.useEditor()?.draft?.tangram === "zz_use_heading",
+    );
+    say(copied, "saving: a copy of a standard one extends it");
+    await settle(page, 1200);
+    say(await sizeOf(), "saving: a copy has the change of what it extends");
+
+    await page.goto(`${BASE}/tangram-studio/room`);
+    await page.waitForFunction(editorReady);
+    await settle(page, 2000);
+    say(await sizeOf(), "saving: a changed standard one is changed in the room that holds it");
+
+    await page.goto(`${BASE}/tangram-studio/heading`);
+    await page.waitForFunction(editorReady);
+    await settle(page, 1200);
+    await page.locator(".change ha-icon-button, .change button:not(.item)").first().click();
+    await settle(page);
+    await save();
+    say(await origin("standard"), "saving: with its change put back it is the standard one again");
+  } finally {
+    await reset();
+    await clear(page);
+  }
   await page.close();
 };
 
@@ -1286,7 +1381,7 @@ const lateApp = async () => {
 
 /** An entity cleared under "Try it with" stays so when something else changes: `room` is in use. */
 const clearing = async () => {
-  const page = await open("/tangram-studio/room", editorReady);
+  const page = await open("/tangram-studio/whole_room", editorReady);
   await settle(page, 1500);
   await page.evaluate(() => window.useEditor().showVariant(undefined));
   await settle(page);
@@ -1439,6 +1534,11 @@ const stops = async () => {
       window.useCalls.splice(0).map((one) => one.brightness_pct ?? one.hs_color ?? one),
     );
   };
+  /** As `calls`, where there is something to wait for: a busy computer may take longer. */
+  const set = async () => {
+    await becomes(page, () => window.useCalls.length > 0);
+    return calls(100);
+  };
   const expect = (what, got, wanted) =>
     say(
       JSON.stringify(got) === JSON.stringify(wanted),
@@ -1448,18 +1548,18 @@ const stops = async () => {
   let at = await go({ stops: four });
   await page.mouse.click(...at(0.7));
   expect("a tap waits for a second", await calls(100), []);
-  expect("then picks the stop under it", await calls(), [60]);
+  expect("then picks the stop under it", await set(), [60]);
   await drag(at(0.3), at(0.95));
-  expect("a drag ends on a stop", await calls(), [100]);
+  expect("a drag ends on a stop", await set(), [100]);
   await twice(at(0.7));
   expect("a double tap sets nothing", await calls(), []);
   await drag(at(0.1), at(0.43));
-  expect("and frees the slider", await calls(), [43]);
+  expect("and frees the slider", await set(), [43]);
   await settle(page, 5200);
   await page.mouse.click(...at(0.43));
   expect("for a moment only", await calls(), []);
   await page.mouse.click(...at(0.1));
-  expect("before its stops are back", await calls(), [1]);
+  expect("before its stops are back", await set(), [1]);
 
   at = await go({ stops: four, free: false });
   await page.mouse.click(...at(0.7));
@@ -1468,28 +1568,28 @@ const stops = async () => {
   await go({ stops: four });
   await page.evaluate(() => window.useTrack().shadowRoot.querySelector(".track").focus());
   await page.keyboard.press("ArrowRight");
-  expect("the keyboard goes to the next", await calls(), [60]);
+  expect("the keyboard goes to the next", await set(), [60]);
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowRight");
-  expect("and Enter frees it", await calls(), [26]);
+  expect("and Enter frees it", await set(), [26]);
 
   at = await go({ control: "color", stops: ["red", "white", "#3366ff"] });
   await page.mouse.click(...at(0.9));
-  expect("a colour is set", await calls(), [[225, 80]]);
+  expect("a colour is set", await set(), [[225, 80]]);
 
   const button = { slider: { stops: four }, tap_action: { action: "toggle" } };
   at = await go(button, "button");
   await page.mouse.click(...at(0.9));
-  expect("a tap on a button is still its own", await calls(), ["tap"]);
+  expect("a tap on a button is still its own", await set(), ["tap"]);
   await drag(at(0.3), at(0.65));
-  expect("where a swipe picks", await calls(), [60]);
+  expect("where a swipe picks", await set(), [60]);
   await twice(at(0.9));
   expect("and a double tap frees", await calls(), []);
   await drag(at(0.3), at(0.43));
-  expect("it too", await calls(), [43]);
+  expect("it too", await set(), [43]);
   at = await go({ ...button, double_tap_action: { action: "more-info" } }, "button");
   await twice(at(0.9));
-  expect("unless that has an action", await calls(), ["double_tap"]);
+  expect("unless that has an action", await set(), ["double_tap"]);
   await page.close();
 };
 
@@ -1735,7 +1835,7 @@ const pictures = async () => {
 const once = async () => {
   for (const [path, waiting, there] of [
     ["/tangram-studio", ".waiting", "tgs-list-page"],
-    ["/tangram-studio/room", ".loading", ".loading, tgs-editor-page"],
+    ["/tangram-studio/whole_room", ".loading", ".loading, tgs-editor-page"],
   ]) {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -1884,6 +1984,54 @@ const badgeBar = async () => {
   await page.close();
 };
 
+/** The dashboard's "Add to dashboard" suggests the standard card for an entity picked in it. */
+const picker = async () => {
+  const page = await open(
+    "/tangram-studio",
+    () => window.useAll("tangram-studio-app")[0]?.snapshot,
+  );
+  const { id } = await call(page, {
+    type: "lovelace/dashboards/create",
+    url_path: "zz-use",
+    title: "zz_use",
+    mode: "storage",
+  });
+  try {
+    await call(page, {
+      type: "lovelace/config/save",
+      url_path: "zz-use",
+      config: { views: [{ type: "sections", sections: [{ type: "grid", cards: [] }] }] },
+    });
+    await page.goto(`${BASE}/zz-use?edit=1`);
+    await page.waitForFunction(
+      () =>
+        window.useAll("button.add").length &&
+        window.customCards?.some(({ type }) => type === "tangram-pick-light"),
+    );
+    await settle(page, 1000);
+    await page.locator("hui-grid-section button.add").first().click();
+    await page.locator("hui-suggestion-picker").first().waitFor();
+    await settle(page, 800);
+    const light = await page.evaluate(() => {
+      const { states } = document.querySelector("home-assistant").hass;
+      return Object.values(states).find(({ entity_id }) => entity_id.startsWith("light."))
+        .attributes.friendly_name;
+    });
+    await page.keyboard.type(light, { delay: 20 });
+    const suggestions = page.locator("hui-suggestion-picker");
+    await suggestions.getByText(light, { exact: true }).first().click();
+    const named = suggestions.getByText("Tangram - light", { exact: true });
+    const there = await named.waitFor({ timeout: 6000, state: "attached" }).then(
+      () => true,
+      () => false,
+    );
+    say(there, "loading: a light picked in Add to dashboard is offered the card light");
+  } finally {
+    await call(page, { type: "lovelace/dashboards/delete", dashboard_id: id });
+  }
+  await page.close();
+};
+
 const jobs = [
   ["taps menus", menus],
   ["saving", saving],
@@ -1891,6 +2039,7 @@ const jobs = [
   ["loading pictures", pictures],
   ["loading once", once],
   ["loading badges", badgeBar],
+  ["loading picker", picker],
   ["stops", stops],
   ["typing", clearing],
   ["typing switches", switching],
@@ -1901,6 +2050,14 @@ const jobs = [
 ];
 
 const todo = jobs.filter(([name]) => !only || name.includes(only));
+// On its own and first: it changes a tangram that the others look at.
+if (!only || "saving standard".includes(only)) {
+  try {
+    await standards();
+  } catch (error) {
+    say(false, `saving standard: ${String(error.message).split("\n")[0]}`);
+  }
+}
 let next = 0;
 await Promise.all(
   Array.from({ length: 5 }, async () => {

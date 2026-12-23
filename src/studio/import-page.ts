@@ -4,7 +4,8 @@ import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 import { definitionSchema, type Definition } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
-import { idOf, resolveInstance, type Tangrams } from "../tangram/resolve";
+import { complete, isStandard } from "../tangram/extend";
+import { ALIASES, idOf, resolveInstance, type Tangrams } from "../tangram/resolve";
 import { messageOf, navigate, saveTangram } from "./backend";
 import { loadUsers, type User } from "../editor/conditions-editor";
 import { lacking, sampleInstance, slug, unique } from "./draft";
@@ -168,6 +169,10 @@ class ImportPage extends LitElement {
       const picked = this.choices[id];
       return picked && !picked.replace ? picked : { replace: false, id: this.newId(id) };
     }
+    // A standard tangram is on dashboards already: beside it, unless someone says to replace it.
+    const own = tangrams[id];
+    if (own && (own.origin === "standard" || isStandard(id, own.definition)))
+      return this.choices[id] ?? { replace: false, id: this.newId(id) };
     return this.choices[id] ?? { replace: true };
   }
 
@@ -196,14 +201,27 @@ class ImportPage extends LitElement {
     const { tangrams } = this.snapshot;
     const renames = this.renames(parsed);
     const ids = new Set(parsed.tangrams.map(({ id }) => renames[id] ?? id));
-    const rows = parsed.tangrams.map(({ id, definition }) => {
+    const finals = parsed.tangrams.map(({ definition }) =>
+      prepare(definition, this.values, renames),
+    );
+    const own = Object.fromEntries(
+      finals.map((final) => {
+        const id = String(final.tangram);
+        return [id, { file: id, definition: final }];
+      }),
+    );
+    // One that extends another, here or beside it, is checked and drawn whole.
+    const together = complete({ ...tangrams, ...own }, tangrams[ALIASES]);
+    const rows = parsed.tangrams.map(({ id, definition }, index) => {
       const status = this.statusOf(definition);
-      const final = prepare(definition, this.values, renames);
+      const final = finals[index]!;
+      const whole = together[String(final.tangram)]!;
       const problems: string[] = [];
       const left = unfilled(final);
       if (left.length) problems.push(`Pick yours for ${left.join(", ")} below.`);
-      const checked = definitionSchema.safeParse(final);
-      if (!checked.success && !left.length) {
+      const checked = definitionSchema.safeParse(whole.definition);
+      if (whole.problem) problems.push(`${id}: ${whole.problem}.`);
+      else if (!checked.success && !left.length) {
         problems.push(
           ...checked.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
         );
@@ -225,9 +243,6 @@ class ImportPage extends LitElement {
       const parts = checked.success && !problems.length ? checked.data : undefined;
       return { id, final, status, choice, problems, parts };
     });
-    const together = { ...tangrams } as Tangrams;
-    for (const { final } of rows)
-      together[String(final.tangram)] = { file: String(final.tangram), definition: final };
     const said = rows.map((row) => ({
       ...row,
       warnings: row.parts ? this.drawnWrong(String(row.final.tangram), row.parts, together) : [],

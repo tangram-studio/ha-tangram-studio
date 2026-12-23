@@ -1,5 +1,6 @@
 /** Constants and small helpers of the tangram editor (editor-page.ts and its inspector). */
 
+import { same as sameValue } from "../schema/same";
 import { BLOCK_FORM, isBlock, labelFor, paramSelector, type Field } from "../editor/forms";
 import type { Node } from "../schema/check";
 import { PARAM_TYPE_NAMES, paramSchema, slotKindSchema, type Param } from "../schema/tangram";
@@ -69,8 +70,8 @@ export const short = (value: unknown): string => {
 export const label = (field: Field): string => field.title ?? labelFor(field.name);
 
 export const same = (a: RegistryEntry, b: RegistryEntry): boolean =>
-  a.revision === b.revision &&
-  (a.revision !== undefined || JSON.stringify(a.definition) === JSON.stringify(b.definition));
+  // The definition too: it follows the tangram it extends, whose changes give it no new revision.
+  a.revision === b.revision && sameValue(a.definition, b.definition);
 
 export const MARK = { same: "  ", added: "+ ", removed: "- " };
 

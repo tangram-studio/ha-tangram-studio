@@ -33,11 +33,18 @@ import {
 export interface RegistryEntry {
   /** Where it is defined, for people: a file, or the Studio. */
   file: string;
-  origin?: "shipped" | "file" | "studio";
+  /**
+   * `shipped` is an original (`std_light`), `standard` its plain name (`light`) for as long as nobody
+   * has changed it.
+   */
+  origin?: "shipped" | "standard" | "file" | "studio";
   /** Changes with every change of it. */
   revision?: string;
   /** Whether the Studio can write the file it is in. */
   writable?: boolean;
+  /** Why it cannot be put together with the tangram it extends. */
+  problem?: string;
+  /** Whole: what it extends is already in it. */
   definition: unknown;
 }
 /** Old names of renamed tangrams. Not a key like the others: lists of tangrams don't show them. */
@@ -561,6 +568,7 @@ function applyTangram(
     throw new ResolveError([`${where}: cycle: ${[...caller.stack, id].join(" → ")}`]);
   }
   const entry = tangrams[id]!;
+  if (entry.problem) throw new ResolveError([`${entry.file}: ${entry.problem}`]);
 
   const parsed = parsedDefinition(entry.definition);
   if (!parsed.success) {

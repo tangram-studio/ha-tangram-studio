@@ -1,6 +1,6 @@
 import { ALIASES } from "../tangram/resolve";
 import { describe, expect, test } from "vitest";
-import { definitionSchema, ownOfLevel } from "../schema/tangram";
+import { definitionSchema } from "../schema/tangram";
 import { resolveInstance, type Tangrams } from "../tangram/resolve";
 import * as d from "./draft";
 import { breaks, mentions, rootsOf, usagesOf } from "./usage";
@@ -336,11 +336,11 @@ describe("$if in a draft", () => {
 describe("tangrams in Home Assistant's dashboard editor", () => {
   const section = (tangram: string, params: unknown) =>
     entry({ tangram, level: "section", params, render: { type: "section", cards: [] } });
-  const std = section("std_room", { name: { type: "string" } });
+  const std = section("room", { name: { type: "string" } });
   const hall = section("hall", { area: { type: "string", required: true } });
 
   test("a section tangram's own entry adds a section of it, with what it needs filled in", () => {
-    const tangrams = { std_room: std, lamp: entry(draft), hall } as Tangrams;
+    const tangrams = { room: std, lamp: entry(draft), hall } as Tangrams;
     expect(d.sectionStub(tangrams, ["light.a"], "hall")).toEqual({
       type: "custom:tangram",
       tangram: "hall",
@@ -349,9 +349,9 @@ describe("tangrams in Home Assistant's dashboard editor", () => {
   });
 
   test("the Tangram section entry starts from std_room; with none, an empty one", () => {
-    expect(d.sectionStub({ std_room: std, hall } as Tangrams, [])).toMatchObject({
+    expect(d.sectionStub({ room: std, hall } as Tangrams, [])).toMatchObject({
       type: "custom:tangram",
-      tangram: "std_room",
+      tangram: "room",
     });
     expect(d.sectionStub({ lamp: entry(draft) } as Tangrams, [])).toEqual({
       type: "custom:tangram",
@@ -406,24 +406,13 @@ describe("tangrams in Home Assistant's dashboard editor", () => {
     });
   });
 
-  test("the Tangram card entry starts from std_light; one that is gone gives an empty one", () => {
-    const tangrams = { std_light: entry({ ...draft, tangram: "std_light" }) } as Tangrams;
-    expect(d.cardStub(tangrams, [])).toMatchObject({ tangram: "std_light" });
+  test("the Tangram card entry starts from light; one that is gone gives an empty one", () => {
+    const tangrams = { light: entry({ ...draft, tangram: "light" }) } as Tangrams;
+    expect(d.cardStub(tangrams, [])).toMatchObject({ tangram: "light" });
     expect(d.cardStub({} as Tangrams, [], "lamp")).toEqual({
       type: "custom:tangram-card",
       tangram: "",
     });
-  });
-
-  test("only the user's own tangrams get entries of their own", () => {
-    const tangrams = {
-      std_room: std,
-      hall,
-      std_light: entry({ ...draft, tangram: "std_light" }),
-      lamp: entry(draft),
-    } as Tangrams;
-    expect(ownOfLevel(tangrams, "section").map(({ id }) => id)).toEqual(["hall"]);
-    expect(ownOfLevel(tangrams, "card").map(({ id }) => id)).toEqual(["lamp"]);
   });
 });
 

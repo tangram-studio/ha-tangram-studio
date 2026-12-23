@@ -8,6 +8,7 @@ import {
   type Resolved,
   type Tangrams,
 } from "../tangram/resolve";
+import { isOriginal } from "../tangram/extend";
 import { hasReference, sampleInstance } from "./draft";
 
 // Where tangrams are used, and whether a change would break any of those places.
@@ -106,11 +107,34 @@ const renderOf = (tangrams: Tangrams, id: string): unknown => {
   return isNode(definition) ? definition.render : undefined;
 };
 
+const usesName = (tangrams: Tangrams, other: string, name: string): boolean => {
+  const { definition } = tangrams[other]!;
+  return (
+    mentions(renderOf(tangrams, other)).has(name) ||
+    (isNode(definition) && definition.extends === name)
+  );
+};
+
 /** Every name that is in use, old ones included. */
 export const namesIn = (tangrams: Tangrams): string[] => [
   ...Object.keys(tangrams),
   ...Object.keys(tangrams[ALIASES] ?? {}),
 ];
+
+/** Every name to choose a tangram by: not `std_light` where `light` stands for it. */
+export const choicesIn = (tangrams: Tangrams): string[] =>
+  namesIn(tangrams).filter((id) => !isOriginal(id, tangrams));
+
+/** The tangrams that extend this one, by any of its names; a standard one nobody changed is none. */
+export function extendersOf(id: string, tangrams: Tangrams): string[] {
+  const names = namesOf(id, tangrams);
+  return Object.entries(tangrams)
+    .filter(
+      ([, { definition, origin }]) =>
+        origin !== "standard" && isNode(definition) && names.includes(String(definition.extends)),
+    )
+    .map(([other]) => other);
+}
 
 /** The names a tangram is known by: its id, and old ones that still work. */
 export const namesOf = (id: string, tangrams: Tangrams): string[] => [
@@ -120,7 +144,7 @@ export const namesOf = (id: string, tangrams: Tangrams): string[] => [
     .map(([old]) => old),
 ];
 
-/** The places that name this tangram, one for each time and name. */
+/** The places that name this tangram, one for each time and name; one that extends it is one. */
 export function usagesOf(id: string, roots: readonly Root[], tangrams: Tangrams): Usage[] {
   return namesOf(id, tangrams).flatMap((name) => {
     const as = name === id ? {} : { as: name };
@@ -129,7 +153,7 @@ export function usagesOf(id: string, roots: readonly Root[], tangrams: Tangrams)
         .filter(({ config }) => mentions(ownOf(config)).has(name))
         .map(({ where, url, fixed }) => ({ where, url, ...(fixed && { fixed }), ...as })),
       ...Object.keys(tangrams)
-        .filter((other) => other !== id && mentions(renderOf(tangrams, other)).has(name))
+        .filter((other) => other !== id && usesName(tangrams, other, name))
         .map((other) => ({
           where: `Tangram ${other}`,
           url: `/tangram-studio/${other}`,
@@ -242,12 +266,13 @@ function resolveRoot(config: Node, tangrams: Tangrams): Resolved {
     : resolveComponent(plain, tangrams);
 }
 
-/** The places that work with `before` and no longer do with `after`. */
+/** The places that work with `before` and no longer do with `after`, where `edited` changed. */
 export function breaks(
   roots: readonly Root[],
   before: Tangrams,
   after: Tangrams,
   entities: readonly string[],
+  edited?: string,
 ): (Usage & { error: string })[] {
   const broken: (Usage & { error: string })[] = [];
   const check = (place: Usage, resolve: (tangrams: Tangrams) => Resolved): void => {
@@ -259,7 +284,8 @@ export function breaks(
   }
   // Tangrams that stand on no dashboard yet, tried with sample values.
   for (const id of Object.keys(before)) {
-    if (before[id] === after[id]) {
+    // One that extends the edited tangram has changed with it, and is tried too.
+    if (edited === undefined ? before[id] === after[id] : id !== edited) {
       const parsed = definitionSchema.safeParse(before[id]!.definition);
       if (!parsed.success || mentions(parsed.data.render).size === 0) continue;
       const instance = sampleInstance(parsed.data, id, {}, entities);

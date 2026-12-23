@@ -62,7 +62,9 @@ Change `tile_light` once, and every dashboard that uses it follows. See
 - **Say it once.** A tangram is a card shape with a name, parameters and slots. Use it everywhere;
   change it in one place.
 - **Ready to use.** Over twenty standard tangrams ship with it, one for each common kind of device:
-  `std_light`, `std_climate`, `std_media`, `std_cover`, `std_vacuum`, a whole `std_room` and more.
+  `light`, `climate`, `media`, `cover`, `vacuum`, a whole `room` and more. Use them as they are, or
+  change one in the Studio: every card made from it follows, and what you did not change still gets
+  better with each release.
 - **Built from parts.** Buttons, sub-buttons, rows, lists, badges, headings, pictures, groups, tabs,
   stacks, sliders, steppers, a forecast, pop-ups and a nav bar, each a card or a part of one, each
   with an editor in Home Assistant's dashboard editor. Lists, badges and groups can show every
@@ -95,11 +97,11 @@ covers new versions, going back to an earlier one, and removing it.
 
 ## A first card
 
-A standard tangram, ready to use:
+A standard tangram, ready to use: add a card, pick a light, and choose **Tangram - light**. In YAML:
 
 ```yaml
 type: custom:tangram-card
-tangram: std_light
+tangram: light
 params: { entity: light.kitchen }
 ```
 

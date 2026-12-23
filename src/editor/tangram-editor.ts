@@ -10,6 +10,7 @@ import {
 } from "../schema/tangram";
 import { COMPONENT_LEVEL } from "../schema/components";
 import { optionGroups } from "./component-form";
+import { offeredIn } from "../tangram/extend";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { splitTheme, themeChoices, withAddOns, withLook } from "../tangram/themes";
@@ -120,11 +121,14 @@ class TangramCardEditor extends LitElement {
     // By its present name, also where an old one is used; an edit then writes that.
     const named = String(config.tangram ?? "");
     const id = idOf(named, snapshot.tangrams) ?? named;
+    // An original that this card names stays in the list, so that it shows.
+    const offered = offeredIn(snapshot.tangrams);
+    const options = named && !offered.includes(id) ? [...offered, id] : offered;
     const picker: Field[] = [
       {
         name: "tangram",
         required: true,
-        selector: { select: { mode: "dropdown", options: Object.keys(snapshot.tangrams).sort() } },
+        selector: { select: { mode: "dropdown", options } },
       },
     ];
     const entry = Object.hasOwn(snapshot.tangrams, id) ? snapshot.tangrams[id] : undefined;

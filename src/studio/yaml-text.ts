@@ -1,5 +1,8 @@
 import { Document, isCollection, isMap, isScalar, isSeq, parseDocument } from "yaml";
 import { isNode, type Node } from "../schema/check";
+import { same } from "../schema/same";
+
+export { same };
 
 // Changes the text of a tangram file so that it says something else, keeping what it can of the
 // rest. Read as Home Assistant reads it: YAML 1.1, where `on` and `yes` are true.
@@ -8,24 +11,6 @@ const OPTIONS = { version: "1.1", merge: true, uniqueKeys: true } as const;
 const PRINT = { lineWidth: 0 } as const;
 
 type Path = (string | number)[];
-
-export const same = (a: unknown, b: unknown): boolean => {
-  if (a === b) return true;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return (
-      Array.isArray(a) &&
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((item, i) => same(item, b[i]))
-    );
-  }
-  if (!isNode(a) || !isNode(b)) return false;
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => Object.hasOwn(b, key) && same(a[key], b[key]))
-  );
-};
 
 /** What the text says, or why it says nothing. */
 export function parseText(text: string): { value: Node } | { error: string } {
