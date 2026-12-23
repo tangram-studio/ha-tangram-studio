@@ -5,6 +5,8 @@ src/content/docs/theming.md
 public/screens/
 # Made by the repository's `npm run build:live` (live.js) and by scripts/gather.mjs (tangrams.json)
 public/live/
+# And its schemas, by dev/schema.mjs
+public/schema/
 # Astro
 dist/
 .astro/

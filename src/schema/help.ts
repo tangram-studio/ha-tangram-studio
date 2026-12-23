@@ -1,0 +1,682 @@
+import type { ComponentType } from "./components";
+
+// What every option does, once: the text under its field in the editors, its description in the
+// published schema, and its row in the documentation's tables. Its type comes from the schema.
+
+export interface Help {
+  /** One short sentence or two, plain but for `code`: what the editors show. */
+  text: string;
+  /** What it is when left out, for the documentation; none where that says nothing. */
+  default?: string;
+  /** What else the documentation says, in Markdown. */
+  more?: string;
+}
+type Options = Record<string, Help>;
+
+const o = (text: string, left?: string, more?: string): Help => ({
+  text,
+  ...(left !== undefined && { default: left }),
+  ...(more !== undefined && { more }),
+});
+
+/** What every component takes. */
+export const COMMON_HELP: Options = {
+  visibility: o(
+    "Shows it only while all of these conditions hold.",
+    "always shown",
+    "A list of [conditions](common.md#conditions). Not access control: hidden parts are still in the page",
+  ),
+  hidden: o("Hides it.", "`false`"),
+  when: o(
+    "Changes some of its options while conditions hold.",
+    undefined,
+    "`[{ if: <condition or list>, set: { option: value } }]`; later entries win",
+  ),
+  theme: o(
+    "The look of this part and everything in it, in place of the dashboard's.",
+    "the dashboard's",
+    "One of this library's [themes](theming.md#themes), or else one of Home Assistant's by name. Or a list, each over those before it: `theme: [pill, small_corners]` ([looks and add-ons](theming.md#looks-and-add-ons))",
+  ),
+  style: o(
+    "Sizes and colours for this part and everything in it, over its theme's.",
+    undefined,
+    '[Theme variables](theming.md), inline: the name less `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity\'s in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic`',
+  ),
+  grid_options: o(
+    "How many columns and rows it takes in its section.",
+    "the section's whole width",
+    "Cards only. `columns` (1 to 12, or `full`) and `rows` (a number or `auto`), for Home Assistant's grid",
+  ),
+};
+
+const DISABLED = o("Greyed out, and a press does nothing.", "`false`");
+const ASK_CODE = o(
+  "A press that locks, unlocks or opens a lock asks for its code first, if it takes one.",
+  "`false`",
+  "See [Actions](common.md#actions)",
+);
+const ENTITY = o("The entity it shows and acts on.");
+const NAME = o("A name in place of the entity's own.", "the entity's name");
+const HAPTIC = o("Haptic feedback in the app.", "`true`");
+
+/** An icon and what gives it its colour. */
+const ICON: Options = {
+  entity: ENTITY,
+  icon: o("An icon in place of the entity's own.", "the entity's icon"),
+  color: o(
+    "The icon's colour while the entity is on.",
+    "its state's colour",
+    "A name such as `amber`, or any CSS colour ([Colours](common.md#colours))",
+  ),
+  picture: o("Shows the entity's picture in place of the icon.", "`false`"),
+  state_color: o(
+    "Colours the icon by its entity's state.",
+    "`true`",
+    "`false`: without a `color`, it is `--state-icon-color`",
+  ),
+  light_color: o(
+    "Draws a light that is on in the light's own colour.",
+    "`true`",
+    "`false`: Home Assistant's amber, or the theme's colour",
+  ),
+};
+const SHOW_ICON = o("Shows the icon.", "`true`");
+const ICON_ANIMATION = o(
+  "Spins, pulses, blinks or shakes the icon.",
+  "`none`",
+  "All the time; set it in a [`when`](common.md#values-that-change-with-the-state) to move it only while something is on",
+);
+const ICON_BADGE = o(
+  "A small mark on the icon's corner.",
+  undefined,
+  "`{ icon, text, color }`, each optional",
+);
+
+/** `tap` is what a tap and a long press do unless set; a double tap does nothing. */
+const press = (of: string, tap: string): Options => ({
+  tap_action: o(`What a tap ${of} does.`, tap, "An [action](common.md#actions)"),
+  hold_action: o(`What a long press ${of} does.`, tap, "An [action](common.md#actions)"),
+  double_tap_action: o(
+    `What a double tap ${of} does.`,
+    "nothing",
+    "An [action](common.md#actions)",
+  ),
+});
+const MORE_INFO = "opens more-info, with an entity";
+
+const LINE = "A [text line](common.md#text-lines); `false` for none";
+const TITLE = o("The main line of text.", "the name", LINE);
+
+/** Of a `slider:` block, and of the slider on its own. */
+const SLIDER: Options = {
+  control: o(
+    "What it sets.",
+    "the first the entity has",
+    "By the entity's kind ([the list](common.md#sliders-menus-steppers-and-commands))",
+  ),
+  stops: o(
+    "The only values it can be set to, evenly spaced.",
+    "any value",
+    "`[1, 25, 60, 100]`, or with names: `{ value: 2700, name: Warm }` ([Slider stops](common.md#slider-stops))",
+  ),
+  free: o("With stops, a double tap frees it from them for a moment.", "`true`"),
+  min: o(
+    "The lowest value a drag can set.",
+    "the entity's own",
+    "A light's brightness still spans 0 to 100 % and fills to the brightness exactly",
+  ),
+  max: o("The highest value a drag can set.", "the entity's own"),
+  step: o("How far apart its values are.", "the entity's own"),
+  activation: o(
+    "What starts it: a sideways swipe, holding first, or any tap.",
+    "`swipe` on a button, else `tap`",
+    "With `tap`, the part cannot also have a tap, hold or double-tap action, or a menu; with `hold`, no hold action",
+  ),
+  hold_time: o("With `hold`, how long to wait, in milliseconds.", "`200`", "50 to 2000"),
+  direction: o(
+    "Which way it fills.",
+    "the way the text reads",
+    "So `right`, and `left` in a right-to-left language",
+  ),
+  invert: o("Fills from the other end.", "`false`"),
+  relative: o("Drags from the current value instead of jumping to the finger.", "`false`"),
+  live: o("Sends values while dragging, not only on release.", "`false`"),
+  show_value: o("When its value is written out.", "`dragging`"),
+  value_position: o(
+    "Where the value stands.",
+    "`end`",
+    "`start` or `end` of the text; in a button also `center`, over the middle",
+  ),
+  saturation: o(
+    "With `control: hue`, the saturation set with every hue, in percent.",
+    "the light's own",
+    "Set it so that a white light takes the colour",
+  ),
+  transition: o("How long a light takes to get there, in seconds.", "the light's own"),
+  haptic: HAPTIC,
+  read_only: o("Shows the value; a drag sets nothing.", "`false`"),
+};
+
+/** Of a `stepper:` block, and of the stepper on its own. */
+const STEPPER: Options = {
+  control: o(
+    "What it steps.",
+    "the first the entity has",
+    "As a slider's ([the list](common.md#sliders-menus-steppers-and-commands))",
+  ),
+  min: o("The lowest value it goes to.", "the entity's own"),
+  max: o("The highest value it goes to.", "the entity's own"),
+  step: o("How much one press changes it.", "the entity's own"),
+  show_value: o("Whether the value stands between the buttons.", "`always`"),
+  delay: o(
+    "How long after the last press the value is sent, in milliseconds.",
+    "`600`",
+    "0 to 5000, so that five presses send one value",
+  ),
+  icon_minus: o("The icon of the minus button.", "`mdi:minus`"),
+  icon_plus: o("The icon of the plus button.", "`mdi:plus`"),
+  haptic: HAPTIC,
+};
+
+const enabled = (what: string) =>
+  o(`Whether the ${what} is there.`, "`true`", "`false` switches off one that a tangram turned on");
+
+/** The blocks of options that several components take. */
+export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Options> = {
+  slider: { enabled: enabled("slider"), ...SLIDER },
+  menu: {
+    enabled: enabled("menu"),
+    list: o("Which of the entity's lists to pick from.", "the first the entity has"),
+    options: o("Offers only these values, in this order.", "all of the list"),
+    labels: o("Other names for some values.", undefined, "`{ heat: Warm }`"),
+    icons: o("Icons for some values.", undefined, "`{ heat: mdi:fire }`"),
+    items: o(
+      "Entries of your own instead of a list.",
+      undefined,
+      "Each `{ name, icon, action }`; the menu then needs no entity",
+    ),
+    show_arrow: o(
+      "Shows a small ▾ beside it.",
+      "`true` where there is text",
+      "On a badge, only when `true`",
+    ),
+  },
+  stepper: {
+    enabled: enabled("stepper"),
+    position: o(
+      "Beside the text, after the sub-buttons, or on a line of its own.",
+      "`side`",
+      "`side` is before the sub-buttons, `end` after them, `bottom` a line below",
+    ),
+    ...STEPPER,
+  },
+  commands: {
+    enabled: o(
+      "Whether the command buttons are there.",
+      "`true`",
+      "`false` switches off those that a tangram turned on",
+    ),
+    buttons: o(
+      "Which buttons, in this order.",
+      "every one the entity supports",
+      "The names, by entity, are below",
+    ),
+    icons: o("Other icons for some buttons.", undefined, "`{ open: mdi:arrow-up }`"),
+    position: o("Beside the text, or in a row below it.", "`side`"),
+  },
+};
+
+const SLIDER_BLOCK = o(
+  "A slider: drag on it to set a value.",
+  "none",
+  `A block of [slider options](common.md#sliders-menus-steppers-and-commands); \`{}\` for the defaults`,
+);
+const MENU_BLOCK = o(
+  "A list to pick from, opened by a press.",
+  "none",
+  `A block of [menu options](common.md#sliders-menus-steppers-and-commands); \`{}\` for the defaults`,
+);
+
+const HIGHLIGHT = (left: string) =>
+  o(
+    "Marks the badge whose view or pop-up is open.",
+    left,
+    "`current` goes by the page's address, view or `#hash`; `none` marks nothing",
+  );
+const SORT = o(
+  "Puts the badges whose entity changed last first.",
+  "as written",
+  "`last_changed`, as with a motion sensor per room. Spacers keep their places",
+);
+
+/** What makes parts of a filter's entities: `rows_from`, `badges_from` and `cards_from`. */
+const from = (parts: string) =>
+  o(
+    `More ${parts} after them, one for each entity that fits a filter.`,
+    "none",
+    "See [Filters](filters.md)",
+  );
+const BULLET = '`true` for a disc, another character such as `"–"`, or an icon such as `mdi:check`';
+
+/** The options of each component that are not every component's. */
+export const COMPONENT_HELP: Record<ComponentType, Options> = {
+  icon: {
+    ...ICON,
+    animation: ICON_ANIMATION,
+    badge: ICON_BADGE,
+    ...press("on it", MORE_INFO),
+  },
+  text: {
+    entity: o("The entity its lines read."),
+    name: NAME,
+    title: TITLE,
+    subtitle: o("A smaller line under it.", "none", LINE),
+  },
+  slider: {
+    entity: o("The entity it sets. Required."),
+    name: NAME,
+    color: o("The colour of its fill.", "its state's colour", "[Colours](common.md#colours)"),
+    disabled: DISABLED,
+    ...SLIDER,
+    activation: o("What starts it: a sideways swipe, holding first, or any tap.", "`tap`"),
+    value_position: o("Where the value stands.", "`end`", "`start` or `end`"),
+  },
+  stepper: {
+    entity: o("The entity it steps. Required."),
+    name: NAME,
+    disabled: DISABLED,
+    ...STEPPER,
+  },
+  sub_button: {
+    ...ICON,
+    name: NAME,
+    title: o("Text beside the icon.", "none", `${LINE}. A select's menu shows its state`),
+    show_icon: SHOW_ICON,
+    icon_animation: ICON_ANIMATION,
+    icon_position: o("Where the icon goes beside the text.", "`left`"),
+    slider: SLIDER_BLOCK,
+    menu: MENU_BLOCK,
+    tint: o("Colours its background while the entity is on.", "`false`"),
+    background: o("Its background colour.", "the theme's", "[Colours](common.md#colours)"),
+    show_background: o("Whether it has a background.", "`true`"),
+    fill_width: o("Takes the room left in its row, shared with others that do.", "`false`"),
+    width: o("A fixed width, in pixels.", "as wide as it needs"),
+    height: o("A fixed height, in pixels.", "the theme's"),
+    with_parent: o("Hides it while its button's entity is unavailable or missing.", "`false`"),
+    disabled: DISABLED,
+    ask_code: ASK_CODE,
+    ...press("on it", MORE_INFO),
+  },
+  button: {
+    entity: ENTITY,
+    area: o(
+      "An area: its name and icon where none are given, and what the card features are about.",
+      undefined,
+      "An area's id, such as `kitchen`. It brings Home Assistant's area controls to the `features` (`type: area-controls`), as the `area` tangram has them",
+    ),
+    ...Object.fromEntries(
+      Object.entries({ name: NAME, ...ICON }).filter(([key]) => key !== "entity"),
+    ),
+    show_icon: SHOW_ICON,
+    icon_animation: ICON_ANIMATION,
+    icon_badge: ICON_BADGE,
+    title: TITLE,
+    subtitle: o(
+      "The smaller line under the title.",
+      "the state",
+      "A [text line](common.md#text-lines); `false` for none. Left out, it is not there where a number's slider (`show_value: always`) or stepper already shows the state",
+    ),
+    subtitle_animation: o("Makes the subtitle pulse or blink.", "`none`"),
+    scroll_text: o("Slides text that does not fit back and forth.", "`false`"),
+    heading_level: o(
+      "Makes the title a heading of this level for screen readers.",
+      "no heading",
+      "1 to 6, while the button has no tap action: screen readers can move from one to the next. Drawn at `--tangram-heading-title-size` and `-weight`",
+    ),
+    layout: o(
+      "The icon beside the text, above it, or alone.",
+      "`horizontal`",
+      "`vertical` is above, `icon` the icon alone",
+    ),
+    tint: o(
+      "Colours the whole card while the entity is on.",
+      "`false`",
+      "As strongly as the [theme](theming.md) says: not at all in the default look",
+    ),
+    contrast: o("Turns the text dark or light over the tint, whichever reads better.", "`false`"),
+    artwork: o(
+      "The entity's picture, such as an album cover, blurred behind the card.",
+      "`false`",
+      "`--tangram-artwork-blur` and `--tangram-artwork-opacity` set how much",
+    ),
+    slider: SLIDER_BLOCK,
+    menu: MENU_BLOCK,
+    stepper: o(
+      "Minus and plus buttons with the value between.",
+      "none",
+      `A block of [stepper options](common.md#sliders-menus-steppers-and-commands); \`{}\` for the defaults`,
+    ),
+    commands: o(
+      "A button for each thing the entity can be told to do, such as open, stop and close.",
+      "none",
+      `A block of [command options](common.md#sliders-menus-steppers-and-commands); \`{}\` for the defaults`,
+    ),
+    features: o(
+      "Home Assistant's own card features, as on a tile card.",
+      "none",
+      "Written as a tile card takes them, and edited in its features editor",
+    ),
+    features_position: o(
+      "The features below the text, or the first of them beside it.",
+      "`bottom`",
+      "`inline` puts the first beside the text and the rest below",
+    ),
+    sub_buttons: o(
+      "Small buttons beside the text.",
+      "none",
+      "[Sub-buttons](#sub-button), with [dividers](#divider) between them if wanted",
+    ),
+    sub_rows: o("How many rows the sub-buttons beside the text take.", "`1`", "1 to 3"),
+    sub_position: o(
+      "Keeps the sub-buttons beside the text, or puts them in the row below.",
+      "beside it while there is room",
+      "Left out, they move below when the text would get under `--tangram-text-min-width`; `side` never does, `bottom` always",
+    ),
+    bottom: o("Small buttons in a row below the text.", "none", "As `sub_buttons`"),
+    line: o("A line from the text to the sub-buttons.", "`false`"),
+    disabled: DISABLED,
+    ask_code: ASK_CODE,
+    ...press("on it", MORE_INFO),
+    icon_tap_action: o(
+      "What a tap on the icon does, as a button of its own.",
+      "nothing of its own",
+      "With any of the three, the icon is a button of its own, with the [defaults](common.md#actions) of any other for the ones left out",
+    ),
+    icon_hold_action: o("What a long press on the icon does.", "nothing of its own"),
+    icon_double_tap_action: o("What a double tap on the icon does.", "nothing of its own"),
+  },
+  row: {
+    ...ICON,
+    state_color: o("Colours the icon by its entity's state.", "`false`"),
+    show_icon: SHOW_ICON,
+    icon_animation: ICON_ANIMATION,
+    name: NAME,
+    title: TITLE,
+    subtitle: o("A smaller line under it.", "none", LINE),
+    value: o("The value at the row's end.", "the state", LINE),
+    value_color: o("The value's colour.", "the text's", "[Colours](common.md#colours)"),
+    bullet: o("A bullet before the row, as in a list.", "none", BULLET),
+    bullet_color: o("The bullet's colour.", "the text's", "[Colours](common.md#colours)"),
+    input: o(
+      "A box to type in, or a Press button, for an entity that takes one.",
+      "`true`",
+      "`false` shows the value of a text, number or button instead ([below](#rows-to-type-in-or-press))",
+    ),
+    confirmation: o(
+      "Asks before the Press button presses.",
+      "`false`",
+      '`true`, or `{ text: "Restart the router?" }`',
+    ),
+    wrap: o("Wraps long text instead of cutting it.", "`false`"),
+    sub_buttons: o(
+      "Small buttons at the row's end.",
+      "none",
+      "[Sub-buttons](#sub-button), with [dividers](#divider) between them if wanted",
+    ),
+    disabled: DISABLED,
+    ...press("on it", MORE_INFO),
+  },
+  list: {
+    rows: o(
+      "Its rows.",
+      "none",
+      "[Rows](#row); `type: row` can be left out. Not needed with `rows_from`",
+    ),
+    rows_from: o(
+      "More rows after them, one for each entity that fits a filter, or each item of an attribute's list.",
+      "none",
+      "Made while the card is drawn ([below](#rows-made-while-drawn))",
+    ),
+    visible_rows: o(
+      "How many rows show before the rest scroll.",
+      "all of them",
+      "`5`: the list is as tall as its first five",
+    ),
+    bullet: o("A bullet before every row.", "none", `${BULLET}. A row's own wins`),
+    bullet_color: o("The bullets' colour.", "the text's", "A row's own wins"),
+    disabled: DISABLED,
+  },
+  badge: {
+    ...ICON,
+    show_icon: SHOW_ICON,
+    icon_animation: ICON_ANIMATION,
+    name: NAME,
+    title: o(
+      "The main line.",
+      "the state",
+      `${LINE}. With neither line it is only its icon, round`,
+    ),
+    subtitle: o("A smaller line above the title.", "none", LINE),
+    menu: MENU_BLOCK,
+    background: o("Its background colour.", "the theme's", "[Colours](common.md#colours)"),
+    tint: o("Colours its background while the entity is on.", "`false`"),
+    disabled: DISABLED,
+    ...press("on it", MORE_INFO),
+  },
+  badges: {
+    badges: o(
+      "The badges in it.",
+      "none",
+      "[Badges](#badge) (`type: badge` can be left out) and [spacers](#spacer)",
+    ),
+    badges_from: from("badges"),
+    align: o("How the badges share the row.", "`start`"),
+    bar: o(
+      "Draws them on a rounded bar, as the nav bar's.",
+      "`false`",
+      "The bar is one line, which scrolls sideways when the badges do not fit",
+    ),
+    highlight: HIGHLIGHT("`none`"),
+    sort: SORT,
+  },
+  heading: {
+    title: o("The heading's text.", "the name", LINE),
+    icon: o("An icon before it.", "none"),
+    entity: o("The entity its title reads."),
+    name: NAME,
+    heading_style: o(
+      "How large it is: a title, a smaller subtitle, or a card's own header.",
+      "`title`",
+      "`title` is 16px and `subtitle` 14px, as Home Assistant's heading card. `card`, first in a [stack](#stack) or [group](#group), is as Home Assistant's cards draw their `title`: 24px, 20px down, 16px in (a stack's or group's `style` sets `header_size`, `header_weight` and `header_padding`)",
+    ),
+    line: o("A line after it, to its right edge.", "`false`"),
+    ...press("on it", "nothing"),
+  },
+  ha_card: {
+    card: o("The card, as on a dashboard. Required.", undefined, "With its own `type`"),
+  },
+  picture: {
+    entity: o(
+      "The entity whose picture it shows: a camera's image, or a media player's artwork.",
+      undefined,
+      "Drawn by Home Assistant's own picture-entity card, which keeps it fresh",
+    ),
+    image: o("An address, in place of the entity's picture."),
+    camera_view: o(
+      "A camera's still image, or its live stream.",
+      "`auto`",
+      "`auto` is the still image",
+    ),
+    aspect_ratio: o(
+      "Its shape, such as 16:9.",
+      "the picture's own",
+      "`16:9`, `16x9`, `1.78` or `50%`. Beside a taller card it grows to that card's height",
+    ),
+    fit_mode: o(
+      "How the picture fills a space of another shape.",
+      "`cover`",
+      "As CSS `object-fit`: `cover` cuts the edges, `contain` shows the whole picture with the card's background around it, `fill` stretches it",
+    ),
+    state_filter: o(
+      "A CSS filter for each of the entity's states.",
+      "none",
+      '`{ "off": "grayscale(100%)" }`, as on Home Assistant\'s picture cards. It needs an `entity`',
+    ),
+    filter_entity: o(
+      "The entity whose state picks the filter.",
+      "the picture's own",
+      "A camera's sleep sensor, say",
+    ),
+    info_entity: o("The entity a press opens in more-info.", "the picture's own", "See below"),
+    progress: o(
+      "A media player's progress through what it plays, along the bottom edge.",
+      "`false`",
+    ),
+    elements: o(
+      "Parts over the picture.",
+      "none",
+      "Icons, texts, badges, sub-buttons and [buttons](#button), each with a `position` (below)",
+    ),
+    ...press("on the picture", MORE_INFO),
+  },
+  group: {
+    cards: o("The cards in it.", "none", "What a section takes, except pop-ups and nav bars"),
+    cards_from: from("cards"),
+  },
+  stack: {
+    parts: o(
+      "The parts in it, in order. Required.",
+      undefined,
+      "Buttons, lists, rows, texts, icons, sliders, steppers, sub-buttons, badges, headings, pictures, graphs, forecasts, [dividers](#divider), other stacks, and instances of tangrams that make one of these",
+    ),
+    direction: o(
+      "One under another, or side by side.",
+      "`vertical`",
+      "Side by side, in equal widths",
+    ),
+    gap: o("The space between the parts, in pixels.", "`0`"),
+    align: o("Where the parts stand across the stack.", "`stretch`"),
+  },
+  divider: {},
+  spacer: {},
+  graph: {
+    entity: o("The entity whose history it draws. Required."),
+    hours_to_show: o("How many hours back it goes.", "`24`"),
+    detail: o("How fine the line is: 1 is a point an hour, 2 more.", "`1`"),
+    color: o("The line's colour.", "the accent colour", "[Colours](common.md#colours)"),
+    limits: o("The ends of its scale.", "the values' own", "`{ min, max }`, each optional"),
+  },
+  forecast: {
+    entity: o("The weather entity it shows. Required."),
+    forecast_type: o(
+      "Which forecast: by the day, the hour or the half day.",
+      "the first the entity has",
+    ),
+    forecast_slots: o(
+      "How many days or hours fit in its width.",
+      "`5`",
+      "Up to what the entity forecasts; scroll for more",
+    ),
+    ...press("on it", MORE_INFO),
+  },
+  popup: {
+    hash: o(
+      "The name that opens it: a link or action to #name.",
+      undefined,
+      "Letters, digits, `-` and `_`. The pop-up is open while the address ends in `#hash`",
+    ),
+    header: o(
+      "Parts in its header, before the close button.",
+      "only the close button",
+      "Side by side, as in a horizontal [stack](#stack): such as a [button](#button) with sub-buttons. Its first title or entity names the pop-up for screen readers",
+    ),
+    show_header: o("Whether it has a header.", "`true`"),
+    show_close: o("Whether the header has a close button.", "`true`"),
+    cards: o(
+      "The cards in it. Required.",
+      undefined,
+      "What a section takes, except another pop-up",
+    ),
+    trigger: o(
+      "Opens it when these conditions come to hold.",
+      "none",
+      "[Conditions](common.md#conditions)",
+    ),
+    trigger_close: o("Closes it again when the trigger stops holding.", "`true`"),
+    close_when: o(
+      "Closes it when these conditions come to hold.",
+      "none",
+      "[Conditions](common.md#conditions)",
+    ),
+    close_after: o("Closes it after this many seconds without a touch or a key.", "never"),
+    close_inside: o("Closes it after any press on its cards.", "`false`"),
+    close_outside: o("Closes it on a press outside it.", "`true`"),
+    open_action: o("What else happens as it opens.", "nothing", "An [action](common.md#actions)"),
+    close_action: o("What else happens as it closes.", "nothing", "An [action](common.md#actions)"),
+  },
+  nav_bar: {
+    badges: o(
+      "The badges in it, each with its own actions. Required.",
+      undefined,
+      "[Badges](#badge)",
+    ),
+    highlight: HIGHLIGHT("`current`"),
+    sort: SORT,
+  },
+  tabs: {
+    tabs: o(
+      "The tabs, in order. Required.",
+      undefined,
+      "Each with the options below; its `type` can be left out",
+    ),
+    default: o("The name of the tab shown first.", "the first that shows"),
+    remember: o(
+      "Where the tab last picked is kept: in each browser, or in the page's address.",
+      "not kept",
+      "`browser`: each browser keeps it, on that view. `url`: it is in the address, `#climate` for Climate, so a link, a bookmark or a [`navigate` action](common.md#actions) to `#climate` opens it",
+    ),
+    swipe: o(
+      "On a touch screen, swiping sideways goes to the next tab.",
+      "`false`",
+      "Off unless set, so that it never takes a drag meant for a slider or a map",
+    ),
+    position: o("The bar above the cards, or under them.", "`top`"),
+    bar: o(
+      "A row of buttons, or tabs with a line under the one picked.",
+      "`segmented`",
+      "`segmented` is Home Assistant's segmented control, as under a tile card; `underline` its tab bar, as in its dialogs",
+    ),
+  },
+  tab: {
+    name: o(
+      "What its button says. Required.",
+      undefined,
+      "Also how `default` and the address name it",
+    ),
+    icon: o("An icon before the name.", "none"),
+    color: o("Its colour while it is picked.", "the accent colour", "[Colours](common.md#colours)"),
+    icon_badge: ICON_BADGE,
+    cards: o("The cards it shows.", "none", "What a section takes, except pop-ups and nav bars"),
+    cards_from: from("cards"),
+  },
+  section: {
+    cards: o(
+      "The cards in it. Required.",
+      undefined,
+      "Buttons, sliders, lists, badges, groups, tabs, stacks, pop-ups, nav bars, other cards and instances of card-level tangrams, each placed with its `grid_options`",
+    ),
+  },
+};
+
+/** What an option of a component does, or one of a block in it. */
+export function helpFor(type: string, option: string, block?: string): Help | undefined {
+  const own: Record<string, Options | undefined> = COMPONENT_HELP;
+  const blocks: Record<string, Options | undefined> = BLOCK_HELP;
+  const from = block ? blocks[block] : own[type];
+  if (from && Object.hasOwn(from, option)) return from[option];
+  return !block && Object.hasOwn(COMMON_HELP, option) ? COMMON_HELP[option] : undefined;
+}
+
+/** The same as the text alone, without the marks of Markdown, as a form shows it. */
+export const helpText = (type: string, option: string, block?: string): string | undefined =>
+  helpFor(type, option, block)?.text.replaceAll("`", "");

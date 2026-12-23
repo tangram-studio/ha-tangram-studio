@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { isNode, type Node } from "../schema/check";
 import { isMaker } from "../schema/found";
 import { COMPONENT_LEVEL } from "../schema/components";
+import { helpText } from "../schema/help";
 import { CHILDREN, nounOf, partLabel, typeOfPart, type Children } from "./parts-model";
 import { starter } from "../studio/draft";
 import {
@@ -231,8 +232,11 @@ export class PartEditor extends FormElement {
     const special = asYaml(field, raw);
     const shown: Field = special ? plain : field;
     return html`<div class="option">
-      ${this.form(shown, special ? raw : fieldValue(node, field, block), (value) =>
-        this.emit(withField(node, shown, value, block)),
+      ${this.form(
+        shown,
+        special ? raw : fieldValue(node, field, block),
+        (value) => this.emit(withField(node, shown, value, block)),
+        helpText(type, field.name, block),
       )}
       ${isPseudo(field, block) ? nothing : mapSwitch(field, raw, set)}
     </div>`;

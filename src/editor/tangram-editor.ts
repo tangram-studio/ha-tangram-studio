@@ -9,6 +9,7 @@ import {
   type ListParam,
 } from "../schema/tangram";
 import { COMPONENT_LEVEL } from "../schema/components";
+import { helpText } from "../schema/help";
 import { optionGroups } from "./component-form";
 import { offeredIn } from "../tangram/extend";
 import { idOf } from "../tangram/resolve";
@@ -281,7 +282,14 @@ class TangramCardEditor extends LitElement {
         .data=${templateTexts(form, shown)}
         .schema=${withTemplates(form, shown)}
         .computeLabel=${label}
-        .computeHelper=${(field: Field) => definition.params?.[field.name]?.description}
+        .computeHelper=${(field: Field, options?: { path?: string[] }) => {
+          // An option of a block is in its parameter: `slider`, then `step`.
+          const block = options?.path?.[0];
+          const type = block && definition.params?.[block]?.type;
+          return type
+            ? helpText("", field.name, type)
+            : definition.params?.[field.name]?.description;
+        }}
         @value-changed=${(event: Change) => {
           event.stopPropagation();
           const value = fromTemplateTexts(

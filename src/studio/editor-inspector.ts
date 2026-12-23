@@ -38,6 +38,7 @@ import type { Hass } from "../ha/types";
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMaker } from "../schema/found";
 import { COMPONENT_LEVEL } from "../schema/components";
+import { helpText } from "../schema/help";
 import { definitionSchema } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
 import { idOf, type RegistryEntry } from "../tangram/resolve";
@@ -617,13 +618,17 @@ export abstract class EditorInspector extends LitElement {
     return html`<div class=${toggle ? "option toggle" : "option"}>
       ${
         bound === undefined
-          ? this.form(shown, special ? raw : fieldValue(node, field, block), (value) =>
-              this.setOption(
-                path,
-                withField(node, shown, value, block),
-                block ?? optionOf(field),
-                key,
-              ),
+          ? this.form(
+              shown,
+              special ? raw : fieldValue(node, field, block),
+              (value) =>
+                this.setOption(
+                  path,
+                  withField(node, shown, value, block),
+                  block ?? optionOf(field),
+                  key,
+                ),
+              helpText(String(node.type), field.name, block),
             )
           : this.bound(bound, label(field))
       }

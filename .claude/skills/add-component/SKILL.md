@@ -28,6 +28,8 @@ product decision.
 3. A list of parts inside it: its key in `CHILDREN` in `src/schema/check.ts` (with the type an item
    may leave out). An option that makes parts from a filter: `MAKERS`, and `MADE_INTO` in
    `src/schema/found.ts`.
+   What each option does, in one short sentence: `src/schema/help.ts`, for the editors and the
+   published schema.
 
 ## Drawing: `src/components/`
 

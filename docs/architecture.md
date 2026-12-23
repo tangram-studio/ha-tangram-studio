@@ -485,7 +485,7 @@ opened first. HA has no public way to ask for them, so the Studio uses its panel
 | Components | Lit 3.3 | What HA itself and all three reference cards use; small, standard web components |
 | Bundler | Vite 8 (library mode, ES modules, a separate Studio chunk) | Mushroom's choice; fast watch builds; current release 8.3.8 |
 | Tests | Vitest for logic (resolver, schema), Playwright for rendering in a real HA | Vitest matches HA and Ultra Card. `playwright-core` (no browser download) drives `dev/screens.mjs`, a picture of every variant of every dev tangram compared with `dev/screens/` |
-| Schema | Zod 4 (current 4.6.7) defines every component and blueprint config; `z.toJSONSchema` generates the published JSON Schema | One definition drives validation, error messages, TypeScript types and the R8 schema. *To verify bundle size and JSON Schema output quality before committing* |
+| Schema | Zod 4 (current 4.6.7) defines every component and blueprint config; `z.toJSONSchema` generates the published JSON Schemas (`src/schema/publish.ts`, on the site at `schema/tangram.json` and `schema/card.json`) | One definition drives validation, error messages, TypeScript types and the R8 schema; `src/schema/help.ts` says what each option does, for the editors and the schemas |
 | Lint, format | ESLint, Prettier | Standard |
 | Package manager | npm | Already installed with Node 26; nothing to gain from a second tool now |
 

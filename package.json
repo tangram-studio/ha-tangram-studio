@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "vite build",
-    "build:live": "vite build -c vite.live.config.ts",
+    "build:live": "vite build -c vite.live.config.ts && node dev/schema.mjs",
     "watch": "vite build --watch --mode development",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
@@ -26,6 +26,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.6",
+    "ajv": "^6.15.0",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.14.0",

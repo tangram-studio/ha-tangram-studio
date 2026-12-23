@@ -274,3 +274,32 @@ Section: 275 to 565 px; Wide: wider than 565 px). The Conditions tab shows the e
 
 "Arrange" in the Studio builds a tangram by dragging its parts: see
 [Arranging in the preview](https://tangram-studio.github.io/ha-tangram-studio/studio/#arranging-in-the-preview).
+
+### In a code editor
+
+A code editor can complete the YAML, say what each option does and underline mistakes. It needs a
+schema, which is published with this documentation for the latest release. In Visual Studio Code, with
+the YAML extension from Red Hat, a comment on the first line of a tangram's file is enough:
+
+```yaml
+# yaml-language-server: $schema=https://tangram-studio.github.io/ha-tangram-studio/schema/tangram.json
+tangram: hall_lamp
+level: card
+params:
+  entity: { type: entity, domain: light, required: true }
+render:
+  type: button
+  entity: { $param: entity }
+```
+
+Or, for every tangram at once, in the editor's settings:
+
+```json
+"yaml.schemas": {
+  "https://tangram-studio.github.io/ha-tangram-studio/schema/tangram.json": "tangram/*.yaml"
+}
+```
+
+`schema/card.json` is the same for a file that holds one of the cards of a dashboard. Both are JSON
+Schemas (draft 7), so other editors and tools read them too. They do not know your entities, nor the
+parameters of your tangrams: Home Assistant checks those, and the Studio shows what it finds.

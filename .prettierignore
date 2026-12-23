@@ -11,5 +11,6 @@ site/dist/
 site/.astro/
 site/public/screens/
 site/public/live/
+site/public/schema/
 src/live/snapshot.json
 src/live/frozen/

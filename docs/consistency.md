@@ -23,7 +23,8 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | The Studio's theme groups hold exactly the variables `docs/theming.md` lists, under its headings; every shipped theme reads | `src/tangram/themes.test.ts` |
 | The style form offers every style option; the button form every button option | `src/editor/forms.test.ts` |
 | Each component type has options in the editor, each once, and each can be made a parameter | `src/editor/component-form.test.ts` |
-| The component and tangram schemas export as JSON Schema, for editors | `src/schema/json-schema.test.ts` |
+| Each option says what it does (`src/schema/help.ts`), in one short sentence: the text the editors show and the published schema has | `src/schema/help.test.ts` |
+| The published JSON Schemas take every standard and test tangram and every example in the docs, and refuse mistakes | `src/schema/json-schema.test.ts` |
 | From 1.0, a renamed option has an entry in `RENAMED` (`src/schema/deprecated.ts`) until the next major version, from a name the component no longer takes to one it does | `src/schema/deprecated.test.ts` |
 
 ## Checked by the Python tests (`.venv/bin/pytest`)
