@@ -717,6 +717,11 @@ export const pictureSchema = z.strictObject({
   /** Its shape, as Home Assistant's cards take it: `16:9`, `1`, `50%`. */
   aspect_ratio: z.string().optional(),
   /**
+   * How it fills a space of another shape, as CSS `object-fit` and Home Assistant's cards:
+   * `cover` (the default) cuts its edges, `contain` shows it whole, `fill` stretches it.
+   */
+  fit_mode: z.enum(["cover", "contain", "fill"]).optional(),
+  /**
    * A CSS filter for each state, as Home Assistant's picture cards take it:
    * `{ off: "grayscale(100%)" }`.
    */

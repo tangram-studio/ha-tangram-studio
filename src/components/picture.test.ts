@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { PictureConfig } from "../schema/components";
-import { aspectOf, entityPicture, pictureActions, pictureCard, pictureFilter } from "./picture";
+import {
+  aspectOf,
+  entityPicture,
+  pictureActions,
+  pictureCard,
+  pictureFilter,
+  stretchedShape,
+} from "./picture";
 import type { Hass } from "../ha/types";
 
 const picture = (extra: Partial<PictureConfig>): PictureConfig => ({ type: "picture", ...extra });
@@ -32,10 +39,15 @@ describe("the card that draws a picture", () => {
         picture({
           entity: "camera.door",
           aspect_ratio: "4:3",
+          fit_mode: "contain",
           state_filter: { off: "grayscale(100%)" },
         }),
       ),
-    ).toMatchObject({ aspect_ratio: "4:3", state_filter: { off: "grayscale(100%)" } });
+    ).toMatchObject({
+      aspect_ratio: "4:3",
+      fit_mode: "contain",
+      state_filter: { off: "grayscale(100%)" },
+    });
   });
   it("filters by another entity's state itself", () => {
     const config = picture({
@@ -56,6 +68,14 @@ describe("the card that draws a picture", () => {
 });
 
 describe("a picture's shape", () => {
+  it("is its space's where that is taller, give or take a pixel", () => {
+    expect(stretchedShape("16 / 9", 160, 90)).toBeUndefined();
+    expect(stretchedShape("16 / 9", 160, 91)).toBeUndefined();
+    expect(stretchedShape("16 / 9", 160, 200)).toBe("160:200");
+    expect(stretchedShape("1.5", 150, 200)).toBe("150:200");
+    expect(stretchedShape(undefined, 160, 200)).toBeUndefined();
+    expect(stretchedShape("16 / 9", 0, 200)).toBeUndefined();
+  });
   it.each([
     ["16:9", "16 / 9"],
     ["16x9", "16 / 9"],

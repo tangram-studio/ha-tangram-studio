@@ -58,8 +58,9 @@ export class TangramStackPart extends Part<StackPartConfig> {
       .padded {
         padding: 8px;
       }
-      tgs-picture {
-        display: block;
+      /* Beside a taller part, a picture fills the height. */
+      :host([across]) .inner:has(> tgs-picture) {
+        height: 100%;
       }
     `,
   ];

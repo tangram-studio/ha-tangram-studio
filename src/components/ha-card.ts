@@ -11,6 +11,7 @@ export class TangramHaCard extends LitElement {
     element: { state: true },
     failed: { state: true },
     fallback: { attribute: false },
+    over: { attribute: false },
   };
   declare hass: Hass;
   declare config: { card: Record<string, unknown> };
@@ -18,8 +19,11 @@ export class TangramHaCard extends LitElement {
   declare failed: string | undefined;
   /** Drawn in its place where Home Assistant's cards cannot be made at all, such as on a page of the site. */
   declare fallback: unknown;
+  /** Options laid over the card's own. A change to them is given to the card without making it again. */
+  declare over: Record<string, unknown> | undefined;
   private unmade = false;
   private made = "";
+  private laid = "{}";
   // Answers the card's own requests for states and the API, so its newer parts, such as a tile's
   // features, show the made-up states in the Studio as the rest of the card does (see context.ts).
   private readonly contexts = new HassContexts(this, () => this.hass);
@@ -31,8 +35,23 @@ export class TangramHaCard extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("config") && this.config) void this.make();
+    if (this.element && this.config) this.lay(this.element);
     if (this.element && this.hass) this.element.hass = this.hass;
     this.contexts.update();
+  }
+
+  private lay(element: CardElement): void {
+    const wanted = JSON.stringify(this.over ?? {});
+    if (wanted === this.laid) return;
+    if (!element.setConfig) {
+      // Still loading: Home Assistant gives it its configuration first, once it is defined.
+      void customElements.whenDefined(element.localName).then(() => {
+        if (element === this.element && element.setConfig) this.lay(element);
+      });
+      return;
+    }
+    this.laid = wanted;
+    element.setConfig({ ...this.config.card, ...this.over });
   }
 
   private async make(): Promise<void> {
@@ -59,6 +78,7 @@ export class TangramHaCard extends LitElement {
         { once: true },
       );
       element.hass = this.hass;
+      this.laid = "{}";
       this.unmade = false;
       this.failed = undefined;
       this.element = element;

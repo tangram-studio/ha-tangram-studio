@@ -2,7 +2,8 @@
 // motion on and with states changing all the time, as in a house. Pictures cannot see any of it.
 //
 //   node dev/use.mjs             all of it; exit 1 if anything is wrong
-//   node dev/use.mjs typing      only the parts whose name has this in it (typing, taps, saving)
+//   node dev/use.mjs typing      only the parts whose name has this in it (typing, taps, saving,
+//                                loading)
 //
 //   typing   every text field of the Studio and the card editors keeps what is typed in it, and an
 //            entity cleared in the Studio stays cleared
@@ -11,6 +12,7 @@
 //            is whole when there is room
 //   saving   a variant, a theme and an import, saved and opened again, are what was made; what is
 //            wrong is said, not saved
+//   loading  the cards wait for Home Assistant, and a picture fills the height beside a taller card
 //
 // It needs what dev/screens.mjs needs. What it saves is named zz_use_* and deleted at the end.
 import { chromium } from "playwright-core";
@@ -944,7 +946,6 @@ const arrangingSpread = async () => {
   await page.mouse.down();
   await page.mouse.move(view.x, view.y, { steps: 8 });
   await settle(page, 1500);
-  //SHOT
   await page.mouse.up();
   await settle(page);
   say(
@@ -1376,10 +1377,187 @@ const menus = async () => {
   await page.close();
 };
 
+/**
+ * A picture beside a taller card is as tall as that card, its parts along the bottom too, and fills
+ * it as `fit_mode` says; on its own it keeps its shape. Drawn here and by Home Assistant's card.
+ */
+const pictures = async () => {
+  const page = await open("/tangram-studio");
+  await page.setViewportSize({ width: 1440, height: 1600 });
+  const got = await page.evaluate(async () => {
+    const app = document.querySelector("home-assistant");
+    const { hass } = app;
+    const svg =
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' width='160' height='90' preserveAspectRatio='none'><rect width='160' height='90' fill='#36c'/><circle cx='80' cy='45' r='40' fill='#fc3'/></svg>";
+    const image = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    const player = "media_player.zz_use";
+    const camera = "camera.demo_camera";
+    const states = {
+      ...hass.states,
+      [player]: {
+        entity_id: player,
+        state: "playing",
+        attributes: { friendly_name: "TV", entity_picture: image },
+        context: { id: "" },
+        last_changed: new Date().toISOString(),
+        last_updated: new Date().toISOString(),
+      },
+    };
+    const box = document.createElement("div");
+    box.style.cssText =
+      "position:fixed;inset:0;z-index:9999;background:#ddd;display:grid;align-content:start;gap:8px;grid-template-columns:repeat(3,1fr)";
+    // Inside the app, where a camera finds its connection.
+    app.shadowRoot.append(box);
+    const made = [];
+    const sources = {
+      image: { image },
+      entity: { entity: player },
+      camera: { entity: camera },
+      live: { entity: camera, camera_view: "live" },
+    };
+    for (const [source, what] of Object.entries(sources))
+      for (const [fit, beside, aspect] of [
+        [undefined, true, "16:9"],
+        ["contain", true, "16:9"],
+        ["fill", true, "16:9"],
+        [undefined, true, undefined],
+        [undefined, false, "16:9"],
+      ]) {
+        // A camera is drawn by the same card as the entity's picture: how it fits is tried there.
+        if (what.entity === camera && (fit || !beside)) continue;
+        const picture = {
+          type: "picture",
+          ...what,
+          ...(aspect && { aspect_ratio: aspect }),
+          ...(fit && { fit_mode: fit }),
+          grid_options: { columns: 4 },
+          elements: [{ type: "button", title: { text: "Low" }, position: "bottom" }],
+        };
+        const rows = Array.from({ length: 4 }, (_, i) => ({ name: `Row ${i}`, icon: "mdi:sofa" }));
+        const tall = { type: "list", rows, grid_options: { columns: 8 } };
+        const group = document.createElement("tangram-group");
+        group.setConfig({
+          type: "custom:tangram-group",
+          cards: beside ? [picture, tall] : [picture],
+        });
+        group.hass = { ...hass, states };
+        box.append(group);
+        made.push({
+          name: `${source}, ${fit ?? "no fit_mode"}, ${aspect ?? "no shape"}`,
+          beside,
+          group,
+        });
+      }
+    // Beside a taller part of the same card.
+    const stack = document.createElement("tangram-stack");
+    stack.setConfig({
+      type: "custom:tangram-stack",
+      direction: "horizontal",
+      parts: [
+        { type: "picture", entity: player, aspect_ratio: "16:9" },
+        { type: "list", rows: Array.from({ length: 8 }, (_, i) => ({ name: `Row ${i}` })) },
+      ],
+    });
+    stack.hass = { ...hass, states };
+    box.append(stack);
+    // A neighbour that is taller for a while only.
+    const rows = (length) => ({
+      type: "custom:tangram-group",
+      cards: [
+        { type: "picture", entity: player, aspect_ratio: "16:9", grid_options: { columns: 4 } },
+        {
+          type: "list",
+          rows: Array.from({ length }, (_, i) => ({ name: `Row ${i}` })),
+          grid_options: { columns: 8 },
+        },
+      ],
+    });
+    const passing = document.createElement("tangram-group");
+    passing.setConfig(rows(6));
+    passing.hass = { ...hass, states };
+    box.append(passing);
+    const heights = (root) =>
+      ["tgs-picture", "hui-image"].map((selector) =>
+        Math.round(
+          window
+            .useAll(selector === "hui-image" ? ".container" : selector, root.shadowRoot)[0]
+            .getBoundingClientRect().height,
+        ),
+      );
+    // Until every picture is drawn, and two looks a second apart are the same.
+    const groups = [...made.map(({ group }) => group), stack, passing];
+    const look = () =>
+      groups
+        .map((group) => window.useAll(".container, img:not(#image)", group.shadowRoot)[0])
+        .map((drawn) => drawn?.getBoundingClientRect().height ?? "none")
+        .join(" ");
+    for (let tries = 0, last = ""; tries < 25; tries++) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const now = look();
+      const loading = window.useAll(".progress-container", box).length > 0;
+      if (now === last && !loading && !now.includes("none")) break;
+      last = now;
+    }
+    const list = window.useAll("tgs-list", stack.shadowRoot)[0].getBoundingClientRect().height;
+    const before = heights(passing);
+    passing.setConfig(rows(1));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const others = {
+      stack: [...heights(stack), Math.round(list)],
+      before,
+      after: heights(passing),
+      own: Math.round(
+        (window.useAll("tgs-picture", passing.shadowRoot)[0].getBoundingClientRect().width * 9) /
+          16,
+      ),
+    };
+    const cards = made.map(({ name, beside, group }) => {
+      const one = (selector, root) => window.useAll(selector, root)[0];
+      const picture = one("tgs-picture", group.shadowRoot);
+      const frame = one("ha-card.picture", group.shadowRoot).getBoundingClientRect();
+      const other = one("ha-card:not(.picture)", group.shadowRoot)?.getBoundingClientRect();
+      const theirs = one("hui-image", picture.shadowRoot);
+      const drawn = theirs ? one(".container", theirs.shadowRoot) : one("img", picture.shadowRoot);
+      const seen = drawn.getBoundingClientRect();
+      const band = one(".bottom", picture.shadowRoot).getBoundingClientRect();
+      return {
+        name,
+        beside,
+        width: frame.width,
+        card: frame.height,
+        other: other?.height,
+        drawn: seen.height,
+        band: frame.bottom - band.bottom,
+        fit: theirs
+          ? (["contain", "fill"].find((mode) => drawn.classList.contains(mode)) ?? "cover")
+          : getComputedStyle(drawn).objectFit,
+      };
+    });
+    return { cards, others };
+  });
+  for (const { name, beside, width, card, other, drawn, band, fit } of got.cards) {
+    const near = (a, b) => Math.abs(a - b) <= 1.5;
+    const height = beside ? other : (width * 9) / 16;
+    const wanted = /contain|fill/.exec(name)?.[0] ?? "cover";
+    say(
+      near(card, height) && near(drawn, card) && near(band, 0) && fit === wanted,
+      `loading: a picture (${name}) ${beside ? "beside a taller card" : "on its own"}: ` +
+        JSON.stringify({ width, card, other, drawn, band, fit }),
+    );
+  }
+  const { stack, before, after, own } = got.others;
+  const close = (heights, to) => heights.every((height) => Math.abs(height - to) <= 1.5);
+  say(close(stack, stack[2]), `loading: a picture beside a taller part of its card: ${stack}`);
+  say(before[0] > own * 1.5 && close(before, before[0]), `loading: a picture grows: ${before}`);
+  say(close(after, own), `loading: a picture goes back to its shape: ${after}, own ${own}`);
+  await page.close();
+};
+
 const jobs = [
   ["taps menus", menus],
   ["saving", saving],
   ["loading", lateApp],
+  ["loading pictures", pictures],
   ["typing", clearing],
   ...typing,
   ...(!only || "taps".includes(only)

@@ -26,6 +26,21 @@ export function aspectOf(text: string | undefined): string | undefined {
   return ratio > 0 ? String(ratio) : undefined;
 }
 
+/**
+ * The shape to draw a picture in when its card is taller than `aspect` makes it, as beside a taller
+ * card; none when it already fits.
+ */
+export function stretchedShape(
+  aspect: string | undefined,
+  width: number,
+  height: number,
+): string | undefined {
+  if (!aspect || !(width > 0)) return undefined;
+  const [across = 1, down = 1] = aspect.split("/").map(Number);
+  // A pixel of rounding is not a stretch.
+  return height > (width * down) / across + 1 ? `${width}:${height}` : undefined;
+}
+
 /** What Home Assistant's own card is given to draw the picture, and nothing more. */
 export function pictureCard(config: PictureConfig): Record<string, unknown> | undefined {
   if (!config.entity) return undefined;
@@ -39,6 +54,7 @@ export function pictureCard(config: PictureConfig): Record<string, unknown> | un
       : !config.entity.startsWith("camera.") && { show_entity_picture: true }),
     ...(config.camera_view && { camera_view: config.camera_view }),
     ...(config.aspect_ratio && { aspect_ratio: config.aspect_ratio }),
+    ...(config.fit_mode && { fit_mode: config.fit_mode }),
     // By another entity's state, the filter is ours (`pictureFilter`); Home Assistant's card
     // filters by its own entity only.
     ...(config.state_filter && !config.filter_entity && { state_filter: config.state_filter }),
@@ -135,15 +151,26 @@ class TangramProgress extends LitElement {
 customElements.define("tgs-progress", TangramProgress);
 
 export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
+  static override properties = { ...Part.properties, stretched: { state: true } };
+  /** The shape its space gives it, when that is taller than its own. */
+  declare stretched: string | undefined;
+  private readonly sizes = new ResizeObserver(() => this.measure());
+  private watched: Element | undefined;
   private readonly gestures = new Gestures(this, () => pictureActions(this.now));
 
   static override styles = [
     shared,
     css`
       :host {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
       }
+      /* As tall as its shape, or as its card where that is taller. */
       .picture {
+        flex: 1 0 auto;
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
         position: relative;
         overflow: hidden;
         /* Home Assistant's card draws the picture only; the frame around it is ours. */
@@ -151,11 +178,14 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         --ha-card-border-width: 0;
         --ha-card-box-shadow: none;
       }
+      tgs-ha-card > * {
+        display: block;
+        height: 100%;
+      }
       img {
         display: block;
         width: 100%;
         height: 100%;
-        object-fit: cover;
       }
       .surface {
         position: absolute;
@@ -188,6 +218,35 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
     `,
   ];
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Moved to another place, it is measured again there.
+    if (this.hasUpdated) this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.sizes.disconnect();
+    this.watched = undefined;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    const box = this.renderRoot.querySelector(".picture") ?? undefined;
+    if (box !== this.watched) {
+      this.sizes.disconnect();
+      if (box) this.sizes.observe(box);
+      this.watched = box;
+    } else if (changed.has("config")) this.measure();
+  }
+
+  /** Home Assistant's card draws a shape, not a height, so it is told the shape of its space. */
+  private measure(): void {
+    if (!this.watched) return;
+    const { offsetWidth, offsetHeight } = this.watched as HTMLElement;
+    this.stretched = stretchedShape(aspectOf(this.now?.aspect_ratio), offsetWidth, offsetHeight);
+  }
+
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
@@ -207,7 +266,7 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
       ? html`<img
           src=${address}
           alt=""
-          style=${styleMap({ aspectRatio: aspect ?? "16 / 9", filter })}
+          style=${styleMap({ aspectRatio: aspect ?? "16 / 9", objectFit: now.fit_mode ?? "cover", filter })}
         />`
       : nothing;
     const picture = card
@@ -215,10 +274,16 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
           style=${styleMap({ filter })}
           .hass=${hass}
           .config=${{ card }}
+          .over=${this.stretched ? { aspect_ratio: this.stretched } : undefined}
           .fallback=${image}
         ></tgs-ha-card>`
       : image;
-    return html`<div class="picture">
+    // Without its entity, Home Assistant's card is a line that says so, and takes no more room.
+    const missing = now.entity !== undefined && !hass.states[now.entity];
+    return html`<div
+        class="picture"
+        style=${styleMap({ aspectRatio: missing ? undefined : aspect })}
+      >
         ${picture}
         ${
           usable

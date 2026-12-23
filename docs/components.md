@@ -438,7 +438,8 @@ elements:
 | `entity` | Its picture, drawn by Home Assistant's own picture-entity card: a camera's image, refreshed, or another entity's `entity_picture`, such as a media player's artwork |
 | `image` | An address, in place of the entity's picture or without an entity |
 | `camera_view` | `auto`, the still image, or `live`, the stream |
-| `aspect_ratio` | Its shape: `16:9`, `16x9`, `1.78` or `50%` |
+| `aspect_ratio` | Its shape: `16:9`, `16x9`, `1.78` or `50%`. Beside a taller card it grows to that card's height |
+| `fit_mode` | How the picture fills a space of another shape, as CSS `object-fit`: `cover` (the default) fills it and cuts the edges, `contain` shows the whole picture with the card's background around it, `fill` stretches it |
 | `state_filter` | A CSS filter for each of the entity's states, as on Home Assistant's picture cards: `{ "off": "grayscale(100%)" }`. It needs an `entity` |
 | `filter_entity` | Whose state picks the filter, if not the picture's own: a camera's sleep sensor, say |
 | `progress` | `true`: a media player's progress through what it plays, along the bottom edge |

@@ -8,6 +8,7 @@ export const NAME = "Card helpers";
 
 export interface Made extends HTMLElement {
   hass?: Hass;
+  setConfig?(config: Record<string, unknown>): void;
 }
 interface CardHelpers {
   createCardElement?(config: Record<string, unknown>): Made;
