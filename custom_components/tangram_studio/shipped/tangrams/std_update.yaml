@@ -1,6 +1,6 @@
-# An update: which version is installed and which is out; a button to install it.
 tangram: std_update
 level: card
+description: "An update, with the version you have, the one that is out, and a button to install it."
 params:
   entity: { type: entity, domain: update, required: true, description: "The update" }
   name: { type: string, description: "Left out, the entity's own name" }

@@ -1,6 +1,6 @@
-# A vacuum: buttons for what it can do, a menu of suction levels.
 tangram: std_vacuum
 level: card
+description: "A robot vacuum, with buttons for what it can do and a menu of suction levels."
 params:
   entity: { type: entity, domain: vacuum, required: true, description: "The vacuum" }
   name: { type: string, description: "Left out, the entity's own name" }

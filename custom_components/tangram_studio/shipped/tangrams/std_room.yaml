@@ -1,6 +1,6 @@
-# A room: its heading, its lights (at least one), its thermostat if it has one, and whatever else it needs.
 tangram: std_room
 level: section
+description: "A room, with a heading, its lights, its thermostat if it has one, and room for more cards."
 params:
   name: { type: string, required: true, description: "The heading" }
   icon: { type: icon, default: mdi:sofa, description: "The heading's icon" }

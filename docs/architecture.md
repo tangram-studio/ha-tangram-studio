@@ -85,8 +85,8 @@ Blueprints are YAML files in the Home Assistant config folder, one per file:
   sections/living_room.yaml
 ```
 
-The integration loads them with HA's own YAML loader, so `!include` works. `!secret` is an
-error on purpose: the registry goes to every logged-in browser, so a secret would leak. It serves
+The integration loads them with HA's own YAML loader, but refuses tags such as
+`!include` and `!secret` on purpose: the registry goes to every logged-in browser, so a secret would leak. It serves
 the registry over websocket. This satisfies R7 (versionable, inspectable), R8 (AI-editable files)
 and the decision to start with YAML.
 
@@ -370,7 +370,7 @@ for it. **Admin-only** (decided), since it can run real actions.
   definition versus the instance. Each instance lists the values it gives itself, and can be previewed with
   them. Verified 2026-11-25: YAML-mode
   dashboards can be read this way; generated ones (strategies) have no configuration to read.
-- **Deprecations (R17):** warnings appear here only.
+- **Deprecations (R17):** warnings appear here, in the card editor and in the browser's console.
 
 Built so far (*first version, for the maintainer's review*): the list of tangrams with previews and use counts;
 making one from a component or a copy, or by import (S14); and the editor:
@@ -514,11 +514,11 @@ reports YAML syntax errors with file and line, and the frontend reports schema e
   `http:` YAML block is deprecated and an admin on this instance can run code as the user it runs as. The run
   script also restarts HA when it exits with code 100 (its restart request).
 - This is a separate throwaway instance, never a real home's Home Assistant.
-- **Checks against a real Home Assistant:** `dev/screens.mjs` (pictures, dev machine only: they depend
-  on its fonts), `dev/parity.mjs` (Bubble Card's measured values), `dev/speed.mjs` (a view of 102
+- **Checks against a real Home Assistant:** `dev/screens.mjs` (pictures, drawn with the
+  fonts in `dev/fonts.conf`), `dev/parity.mjs` (Bubble Card's measured values), `dev/speed.mjs` (a view of 102
   cards at 4x slower CPU, against the same cards as Home Assistant's own), `dev/theme-gallery.mjs`
-  (the Themes page's preview shows every theme variable) and `dev/adapters.mjs` (the Compatibility
-  page). CI's job `ha` runs the last four in Home Assistant's container,
+  (the Themes page's preview shows every theme variable), `dev/adapters.mjs` (the Compatibility
+  page), `dev/contrast.mjs` and `dev/use.mjs`. CI's job `ha` runs them all, the pictures on the latest release only, in Home Assistant's container,
   onboarded by `dev/ci-setup.mjs`, on the oldest supported release (`hacs.json`'s `homeassistant`),
   the latest and the one before, for pull requests, pushes to `main` and tags.
 
@@ -533,8 +533,8 @@ CI runs lint, type check, tests, build, hassfest and the HACS action on every pu
 while pre-release.
 
 - **Before 1.0.0: `0.MAJOR.MINOR`.** A breaking change (an option renamed or removed, a config that
-  worked and no longer does, a look that changes on its own) raises the middle number: 0.1.8 to
-  0.2.0. Anything else, a new feature or a fix, raises the last: 0.1.7 to 0.1.8. Breaking changes are
+  worked and no longer does) raises the middle number: 0.1.8 to
+  0.2.0. Anything else, a new feature, a fix or a changed look, raises the last: 0.1.7 to 0.1.8. Breaking changes are
   expected and get no compatibility shims; the release notes say what to change.
 - **From 1.0.0: `MAJOR.MINOR.PATCH`.** Breaking changes raise MAJOR, new features MINOR, fixes
   PATCH.

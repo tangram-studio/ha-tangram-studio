@@ -1,6 +1,6 @@
-# A light: tap to switch, swipe to dim, the icon opens its details. Coloured by the light itself.
 tangram: std_light
 level: card
+description: "A light. Tap to switch, swipe to dim. It has the light's own colour, and its icon opens the details."
 params:
   entity: { type: entity, domain: light, required: true, description: "The light" }
   name: { type: string, description: "Left out, the entity's own name" }

@@ -10,7 +10,8 @@ Tangram Studio is for reuse. A dashboard built with it says each thing once:
 - **a look** that several cards share goes in a [theme](/ha-tangram-studio/theming/#themes);
 - **a structure or a behaviour** used twice goes in a [tangram](/ha-tangram-studio/components/tangrams/);
 - **whatever differs** from one use to the next is a **parameter** of that tangram;
-- **a variant** is a parameter too, never a second tangram that is nearly the same;
+- **a version that differs by a value or two** is a parameter too, never a second tangram that is
+  nearly the same;
 - **sections and groups** are tangrams as well: a title and an icon as parameters, their content as
   slots;
 - so a card on a dashboard is a tangram and its parameters, and almost nothing else.
@@ -56,24 +57,27 @@ values:
 and make the icon a parameter with a default:
 
 ```yaml
-tangram: switch
+tangram: my_switch
 level: card
 params:
-  switch: { type: entity, required: true }
+  entity: { type: entity, required: true }
   icon: { type: icon, default: mdi:toggle-switch }
 render:
   type: button
-  entity: { $param: switch }
+  entity: { $param: entity }
   icon: { $param: icon }
   tint: true
   tap_action: { action: toggle }
 ```
 
+A name of your own, such as `my_switch`, leaves the standard `switch` as it is. To change the
+standard one everywhere, [change it in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram).
+
 **Sections put together by hand**, each with the same heading and layout. Make the section a tangram,
 with its title and icon as parameters and its cards as a slot that takes any card:
 
 ```yaml
-tangram: area
+tangram: my_section
 level: section
 params:
   title: { type: string, required: true }
@@ -96,12 +100,12 @@ and on the dashboard:
 sections:
   - strategy:
       type: custom:tangram
-      tangram: area
+      tangram: my_section
       params: { title: Network, icon: mdi:lan }
       slots:
         cards:
-          - { type: tangram, tangram: switch, params: { switch: switch.router } }
-          - { type: tangram, tangram: switch, params: { switch: switch.nas, icon: mdi:nas } }
+          - { type: tangram, tangram: my_switch, params: { entity: switch.router } }
+          - { type: tangram, tangram: my_switch, params: { entity: switch.nas, icon: mdi:nas } }
 ```
 
 ## The Studio says what repeats

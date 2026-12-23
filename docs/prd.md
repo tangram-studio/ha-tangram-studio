@@ -182,7 +182,7 @@ seen on demand.
 - Inspect a blueprint: its instances, and which settings come from the definition versus each
   instance.
 - Show deprecation warnings for components and parameters scheduled for removal (see section 8).
-  The Studio is the only place these warnings appear.
+  They appear in the card editor and the browser's console too (section 13).
 
 ### 6.3 Why it matters
 
@@ -266,7 +266,7 @@ dashboard projects already use it.
 | R14 | Nesting references only the same or lower levels; cycles are errors; parameters pass explicitly. | Must |
 | R15 | An instance made invalid by a blueprint change shows a clear error and keeps its last valid render. | Must |
 | R16 | A Studio inside Home Assistant renders every component and blueprint across variants, real and mocked entity states, sizes and themes. | Must |
-| R17 | Breaking changes ship only in major versions; deprecation warnings appear only in the Studio. | Must |
+| R17 | Breaking changes ship only in major versions; what is on its way out is deprecated first, with a warning (section 13). | Must |
 | R18 | Any option can be made a parameter and overridden at every level; nothing is exposed by default. | Must |
 | R19 | Several library versions can run side by side. | Explore |
 

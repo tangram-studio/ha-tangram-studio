@@ -1,6 +1,6 @@
-# A light with its white and colour as sliders of their own, in a row below.
 tangram: std_color_light
 level: card
+description: "A light, with sliders for its white and its colour in a row below."
 params:
   entity: { type: entity, domain: light, required: true, description: "The light" }
   name: { type: string, description: "Left out, the entity's own name" }

@@ -1,6 +1,6 @@
-# A select (select or input_select): the card opens a menu of the options.
 tangram: std_select
 level: card
+description: "A choice from a list. Tap to open the options."
 params:
   entity: { type: entity, required: true, description: "The select, or dropdown helper" }
   name: { type: string, description: "Left out, the entity's own name" }

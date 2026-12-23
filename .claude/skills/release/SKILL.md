@@ -40,7 +40,9 @@ From 1.0.0: MAJOR.MINOR.PATCH, and what is on its way out is deprecated first.
 
 ## Publishing
 
-1. `main` is green in CI, the `ha` job included.
+1. `node dev/showcase.mjs` retakes the README's picture; look at both and commit them. It is done now,
+   not before, because the README on `main` is public and shows what the release looks like. `main`
+   is green in CI after it, the `ha` job included.
 2. `gh release create 0.2.4 --target main --title 0.2.4 --notes-file NOTE.md`. The tag has no
    leading `v`.
 3. `.github/workflows/release.yaml` builds the integration with its frontend, writes the version

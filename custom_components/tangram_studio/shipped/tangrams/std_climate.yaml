@@ -1,7 +1,6 @@
-# A thermostat: plus and minus for the target (two pairs for a range), a menu of modes, coloured
-# by what it is doing right now.
 tangram: std_climate
 level: card
+description: "A thermostat, with plus and minus for the target and a menu of modes. Its colour says what it is doing."
 params:
   entity: { type: entity, domain: climate, required: true, description: "The thermostat" }
   name: { type: string, description: "Left out, the entity's own name" }

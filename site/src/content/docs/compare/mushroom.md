@@ -14,7 +14,7 @@ documentation, read on 2026-12-09.
 |  | Mushroom | Tangram Studio |
 |---|---|---|
 | What it is | About twenty cards (`custom:mushroom-*`), one per kind of entity, plus a template card and chips | [Components](/ha-tangram-studio/components/) that fit inside one another, and [standard tangrams](/ha-tangram-studio/examples/), one per kind of entity, made of them |
-| Changing a card | Its options. Its README says deep customisation is not its aim | Any card, standard ones included, can be duplicated in the Studio and changed part by part |
+| Changing a card | Its options. Its README says deep customisation is not its aim | Any card can be changed part by part in the Studio, standard ones included, for every place that uses it or as a copy |
 | Reuse | None of its own | [Tangrams](/ha-tangram-studio/components/tangrams/) with typed parameters and slots, used on any dashboard |
 | Logic | The template card, with Home Assistant's templates | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
 | Look | Home Assistant's, with Mushroom themes, which its newer template card does not take | Home Assistant's by default, with `--tangram-*` [variables](/ha-tangram-studio/theming/) and themes for every card or for one |
@@ -35,7 +35,7 @@ building of your own, or the maturity of a widely used library.
 | `template` | A button whose values are [templates](/ha-tangram-studio/components/common/#templates) (below) |
 | `chips` | A [badges](/ha-tangram-studio/components/badges/) card (below) |
 | `title` | A [heading](/ha-tangram-studio/components/heading/): its `title`, and its `subtitle` as a second heading with `heading_style: subtitle` |
-| `empty` | A [spacer](/ha-tangram-studio/components/spacer/) |
+| `empty` | No counterpart: keep Mushroom's in [`ha_card`](/ha-tangram-studio/components/other-cards/). Between the parts of a [stack](/ha-tangram-studio/components/stack/), a [spacer](/ha-tangram-studio/components/spacer/) |
 
 ```yaml
 # Before
@@ -57,7 +57,7 @@ params: { entity: light.kitchen }
 |---|---|
 | `entity`, `name`, `icon` | The same names |
 | `icon_color` | `color` |
-| `primary_info`, `secondary_info` (`name`, `state`, `last-changed`, `last-updated`, `none`) | `title`, `subtitle`, [text lines](/ha-tangram-studio/components/common/#text-lines): `name`, `state`, `last_changed`, `last_updated`, or `false` |
+| `primary_info`, `secondary_info` (`name`, `state`, `last-changed`, `last-updated`, `none`) | `title`, `subtitle`, [text lines](/ha-tangram-studio/components/common/#text-lines): `name`, `state`, `last_changed`, `last_updated`; `subtitle: false` for none |
 | `icon_type: entity-picture`, `none` | `picture: true`, `show_icon: false` |
 | `layout: vertical` | `layout: vertical` |
 | `fill_container` | `grid_options` |

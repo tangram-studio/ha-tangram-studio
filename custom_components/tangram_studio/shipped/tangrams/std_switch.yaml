@@ -1,6 +1,6 @@
-# A switch (switch or input_boolean): tap to switch, coloured while on.
 tangram: std_switch
 level: card
+description: "A switch. Tap to turn it on or off."
 params:
   entity: { type: entity, required: true, description: "The switch, or toggle helper" }
   name: { type: string, description: "Left out, the entity's own name" }

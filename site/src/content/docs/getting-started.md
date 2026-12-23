@@ -33,7 +33,7 @@ The integration adds:
 - the cards (`custom:tangram-button`, `custom:tangram-list`, `custom:tangram-card` and
   [the others](/ha-tangram-studio/components/)) to every dashboard;
 - **Tangram Studio** in the sidebar, for administrators;
-- the action **Tangram Studio: Reload** (`tangram_studio.reload`), which reads the tangrams again
+- the action **Tangram Studio: Reload tangrams** (`tangram_studio.reload`), which reads the tangrams again
   after their files are changed by hand;
 - the [standard tangrams](/ha-tangram-studio/examples/), `light` and the rest,
   ready to use, and five [themes](/ha-tangram-studio/theming/#themes).

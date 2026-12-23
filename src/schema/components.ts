@@ -44,7 +44,7 @@ export const textItemSchema = z.union([
     ...affixes,
   }),
   z.strictObject({ text: z.string(), italic: z.boolean().optional() }),
-  z.strictObject({ template: z.string() }),
+  z.strictObject({ template: z.string(), italic: z.boolean().optional() }),
   z.strictObject({ state: whose, format: timeFormat, ...affixes }),
   z.strictObject({ name: whose, ...affixes }),
   z.strictObject({ last_changed: whose, format: timeFormat, ...affixes }),

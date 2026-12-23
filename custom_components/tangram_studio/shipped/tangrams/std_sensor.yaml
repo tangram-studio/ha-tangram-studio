@@ -1,6 +1,6 @@
-# A sensor or binary sensor: its value, how long since it changed; tap for its history.
 tangram: std_sensor
 level: card
+description: "A sensor, with its value and how long ago it changed. Tap for its history."
 params:
   entity: { type: entity, required: true, description: "The sensor or binary sensor" }
   name: { type: string, description: "Left out, the entity's own name" }

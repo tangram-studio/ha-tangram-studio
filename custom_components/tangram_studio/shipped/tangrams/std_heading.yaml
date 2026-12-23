@@ -1,6 +1,6 @@
-# A section heading, made from a button: larger title, no background, optional link.
 tangram: std_heading
 level: card
+description: "A heading for a section, with an icon and a link if you like."
 params:
   name: { type: string, required: true, description: "The heading's text" }
   icon: { type: icon, description: "Left out, no icon" }

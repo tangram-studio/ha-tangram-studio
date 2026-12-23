@@ -1,7 +1,6 @@
-# A fan: tap to switch, swipe for the speed, buttons to oscillate and reverse, a menu of presets. On a
-# narrow card, such as half a section, the buttons are under the name.
 tangram: std_fan
 level: card
+description: "A fan. Tap to switch, swipe for the speed. Buttons to oscillate and reverse, and a menu of presets."
 params:
   entity: { type: entity, domain: fan, required: true, description: "The fan" }
   name: { type: string, description: "Left out, the entity's own name" }

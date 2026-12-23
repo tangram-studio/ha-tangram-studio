@@ -51,7 +51,7 @@ Studio's Themes page, for every card.
 | `climate` | The `climate` tangram, or a button with a `stepper` and a `menu` of `hvac_modes` |
 | `select` | The `select` tangram, or a button with a `menu` |
 | `sub-buttons` | A horizontal [stack](/ha-tangram-studio/components/stack/) of sub-buttons, or a [badges](/ha-tangram-studio/components/badges/) card |
-| `empty-column` | A [spacer](/ha-tangram-studio/components/spacer/) |
+| `empty-column` | No counterpart: give the card beside it `grid_options: { columns: 6 }`, or keep Bubble Card's in [`ha_card`](/ha-tangram-studio/components/other-cards/). Between the parts of a [stack](/ha-tangram-studio/components/stack/), a [spacer](/ha-tangram-studio/components/spacer/) |
 | `calendar` | No counterpart: keep Bubble Card's in [`ha_card`](/ha-tangram-studio/components/other-cards/) |
 
 ### A button's options

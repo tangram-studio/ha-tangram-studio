@@ -1,6 +1,6 @@
-# The weather: the conditions and temperature now, and the coming days or hours under them.
 tangram: std_weather
 level: card
+description: "The weather now, and the coming days or hours under it."
 params:
   entity: { type: entity, domain: weather, required: true, description: "The weather entity" }
   name: { type: string, description: "Left out, the entity's own name" }

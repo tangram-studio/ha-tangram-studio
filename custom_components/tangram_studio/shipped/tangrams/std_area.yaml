@@ -1,6 +1,6 @@
-# An area: its name and icon, and Home Assistant's buttons for what is in it, such as its lights and fans.
 tangram: std_area
 level: card
+description: "An area, with Home Assistant's buttons for what is in it, such as its lights and fans."
 params:
   area: { type: area, required: true, description: "The area" }
   name: { type: string, description: "Left out, the area's own name" }

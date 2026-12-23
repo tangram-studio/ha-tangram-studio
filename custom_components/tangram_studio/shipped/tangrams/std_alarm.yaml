@@ -1,6 +1,6 @@
-# An alarm panel: buttons to arm it while it is disarmed and to disarm it otherwise, which ask for its code when it wants one; the card opens its details.
 tangram: std_alarm
 level: card
+description: "An alarm panel, with buttons to arm and disarm it. It asks for the code when the panel wants one."
 params:
   entity: { type: entity, domain: alarm_control_panel, required: true, description: "The alarm panel" }
   name: { type: string, description: "Left out, the entity's own name" }

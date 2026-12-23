@@ -101,6 +101,14 @@ describe("the documentation's YAML", () => {
   });
 });
 
+it("no example takes the name of a standard tangram without extending it", () => {
+  const taken = found.filter(({ definition }) => {
+    const { tangram, extends: base } = (definition ?? {}) as Record<string, unknown>;
+    return definition !== undefined && `std_${String(tangram)}` in definitions && !base;
+  });
+  expect(taken.map(({ at }) => at)).toEqual([]);
+});
+
 describe("the site's live examples", () => {
   const variations = Object.entries(
     VARIATIONS as Record<string, { title: string; yaml: string }[]>,

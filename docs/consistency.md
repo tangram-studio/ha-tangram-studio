@@ -14,6 +14,7 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | Each command (`src/schema/commands.ts`) is named in the `commands` paragraph | `src/consistency.test.ts` |
 | The button's `style` row lists every style option, and only those | `src/consistency.test.ts` |
 | Each component type can be started in the Studio, and what it starts with is valid | `src/consistency.test.ts` |
+| Each standard tangram (`shipped/tangrams/`) has a `description`, which the card picker and the Studio's list show | `src/consistency.test.ts` |
 | Each standard tangram (`shipped/tangrams/`) has pictures in `dev/screens/` | `src/consistency.test.ts` |
 | Each standard tangram is a valid tangram named after its file, and each of its variants resolves | `src/tangram/shipped.test.ts` |
 | Each shipped theme (`shipped/themes/`) is in the Themes table of `docs/theming.md` | `src/consistency.test.ts` |
@@ -32,7 +33,7 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | Every websocket command but `subscribe` refuses a user who is not an admin | `tests/test_guards.py` |
 | A rename and the Studio's usage list look for the same tangram types | `tests/test_guards.py` |
 
-## Checked against Home Assistant (dev Home Assistant; all but the pictures also in CI's `ha` job)
+## Checked against Home Assistant (dev Home Assistant; all also in CI's `ha` job, the pictures only on the latest release)
 
 | Rule | Where |
 |---|---|

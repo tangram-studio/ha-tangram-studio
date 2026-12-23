@@ -1,6 +1,6 @@
-# A humidifier: tap to switch, plus and minus for the target humidity, a menu of modes.
 tangram: std_humidifier
 level: card
+description: "A humidifier. Tap to switch, plus and minus for the target humidity, and a menu of modes."
 params:
   entity: { type: entity, domain: humidifier, required: true, description: "The humidifier" }
   name: { type: string, description: "Left out, the entity's own name" }

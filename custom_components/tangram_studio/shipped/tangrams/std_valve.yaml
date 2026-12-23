@@ -1,6 +1,6 @@
-# A valve: as a cover, swipe for the position where it has one, buttons for the rest.
 tangram: std_valve
 level: card
+description: "A valve. Swipe to set the position where it has one, or use the buttons."
 params:
   entity: { type: entity, domain: valve, required: true, description: "The valve" }
   name: { type: string, description: "Left out, the entity's own name" }

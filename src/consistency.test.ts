@@ -4,6 +4,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import type { z } from "zod";
 import { COMMANDS } from "./schema/commands";
 import {
@@ -144,6 +145,17 @@ it("documents every command", () => {
       .map((name) => `${domain}.${name}`),
   );
   expect(missing).toEqual([]);
+});
+
+it("describes every standard tangram, for the card picker and the Studio's list", () => {
+  const dir = join(shipped, "tangrams");
+  const undescribed = names(dir).filter((name) => {
+    const { description } = parse(readFileSync(join(dir, `${name}.yaml`), "utf8"), {
+      merge: true,
+    }) as { description?: string };
+    return !description;
+  });
+  expect(undescribed).toEqual([]);
 });
 
 it("draws every standard tangram in dev/screens", () => {

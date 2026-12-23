@@ -1,6 +1,6 @@
-# Something to run once (scene, script or button): tap to run it; it says when it last ran.
 tangram: std_run
 level: card
+description: "A scene, script or button. Tap to run it. It says when it last ran."
 params:
   entity: { type: entity, required: true, description: "The scene, script or button" }
   name: { type: string, description: "Left out, the entity's own name" }
@@ -10,25 +10,27 @@ render:
   entity: { $param: entity }
   name: { $param: name }
   icon: { $param: icon }
-  subtitle: { last_changed: true, format: relative }
+  # Of a scene or a button, the state is when it was last used; when that state last changed is not:
+  # that is when Home Assistant started, if it was restarted since.
+  subtitle: { state: true, format: relative }
   tint: true
   tap_action: { action: toggle }
   icon_tap_action: { action: more-info }
   when:
-    - if: { condition: not, conditions: [{ condition: available }] }
-      set: { subtitle: state }
-    # Never used yet: its last change is only when Home Assistant started.
-    - if: { condition: state, entity: { $param: entity }, state: unknown }
-      set: { subtitle: state }
+    # A script says so in an attribute, once it has run.
+    - if:
+        - { condition: state, entity: { $param: entity }, state: "off" }
+        - { condition: state, entity: { $param: entity }, attribute: last_triggered, state_not: "" }
+      set: { subtitle: { attribute: last_triggered, format: relative } }
 variants:
   Scene:
     params: { entity: scene.demo_movie, name: Movie night, icon: mdi:movie-open }
     states:
-      scene.demo_movie: { state: "2026-11-27T20:00:00+00:00" }
+      scene.demo_movie: { state: "2026-06-01T08:00:00+00:00" }
   Script:
     params: { entity: script.demo_goodnight, name: Good night }
     states:
-      script.demo_goodnight: { state: "off", attributes: { icon: mdi:weather-night } }
+      script.demo_goodnight: { state: "off", attributes: { icon: mdi:weather-night, last_triggered: "2026-06-01T08:00:00+00:00" } }
   Script running:
     params: { entity: script.demo_goodnight, name: Good night }
     states:

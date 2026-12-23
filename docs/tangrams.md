@@ -1,7 +1,7 @@
 # Tangrams
 
 A tangram is a component made of others, with a name. Here is a light card, in steps; the Studio
-makes the same from its forms ([Make your first tangram](/ha-tangram-studio/first-tangram/)).
+makes the same from its forms ([Make your first tangram](https://tangram-studio.github.io/ha-tangram-studio/first-tangram/)).
 
 **A component and a parameter.** `render` is the component drawn. `params` are what each card made
 from it fills in, and `{ $param: entity }` is where the value goes:
@@ -73,7 +73,7 @@ it](#extending-a-tangram).
 
 **Files.** The Studio keeps what it makes in Home Assistant's own storage. A tangram can also be a
 YAML file in `config/tangram/`, one per file. After changing one by hand, run the action **Tangram
-Studio: Reload**. A file holds plain YAML: tags such as `!include` are refused, and a file larger
+Studio: Reload tangrams**. A file holds plain YAML: tags such as `!include` are refused, and a file larger
 than 256 KB, its aliases (`&a`, `*a`) counted written out, is not read. Either way the error names
 the file.
 
@@ -248,4 +248,4 @@ and every option changed then applies only at that width (Half: narrower than 27
 Section: 275 to 565 px; Wide: wider than 565 px). The Conditions tab shows the entries as they are.
 
 "Arrange" in the Studio builds a tangram by dragging its parts: see
-[Arranging in the preview](/ha-tangram-studio/studio/#arranging-in-the-preview).
+[Arranging in the preview](https://tangram-studio.github.io/ha-tangram-studio/studio/#arranging-in-the-preview).

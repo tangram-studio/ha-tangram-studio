@@ -1,6 +1,6 @@
-# A media player over its artwork: what it plays, previous, next and play or pause, and how far through it is.
 tangram: std_media_artwork
 level: card
+description: "A media player over the artwork of what is playing, with previous, play and next."
 params:
   entity: { type: entity, domain: media_player, required: true, description: "The media player" }
   name: { type: string, description: "Left out, the entity's own name" }

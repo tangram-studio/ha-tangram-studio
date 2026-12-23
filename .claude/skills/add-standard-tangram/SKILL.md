@@ -13,7 +13,8 @@ changed. Names starting with `std_` are refused for anything else.
 ## The file
 
 1. `std_<kind>.yaml`, the kind named as Home Assistant names it (`std_valve`, `std_water_heater`).
-   A comment on the first line says what it is. No test tangram may have the plain name.
+   Its `description` says what it is and what a tap or a swipe does, in a sentence or two: the card
+   picker and the Studio show it. No test tangram may have the plain name.
 2. `level`: the smallest that fits (`card` for one entity, `section` for a room).
 3. `params`: the entity first, typed with its `domain`, `required: true`; then what a user would
    change (`name`, an icon). A parameter that picks a look is an `enum` with a default.

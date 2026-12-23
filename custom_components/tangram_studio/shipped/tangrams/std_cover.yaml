@@ -1,7 +1,6 @@
-# A cover: swipe to set the position, buttons for whatever else it can do (tilt too). A cover without
-# a position, such as a garage door, gets the buttons alone.
 tangram: std_cover
 level: card
+description: "A blind, curtain or garage door. Swipe to set the position, or use the buttons."
 params:
   entity: { type: entity, domain: cover, required: true, description: "The cover" }
   name: { type: string, description: "Left out, the entity's own name" }

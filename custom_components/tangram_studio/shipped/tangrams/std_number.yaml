@@ -1,6 +1,6 @@
-# A number (number or input_number): swipe to set it, or plus and minus instead.
 tangram: std_number
 level: card
+description: "A number you can set, by swiping or with plus and minus."
 params:
   entity: { type: entity, required: true, description: "The number, or number helper" }
   name: { type: string, description: "Left out, the entity's own name" }

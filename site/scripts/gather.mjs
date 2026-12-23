@@ -225,7 +225,11 @@ async function theming() {
     .replace(/^# Theming\n/, "")
     .replace(mark, () => live)
     .replace(/\]\(components\.md#([^)]+)\)/g, (_, id) => `](${BASE}/components/${id}/)`)
-    .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`);
+    .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`)
+    .replace(
+      /\]\((common|tangrams|swapping|filters|tabs)\.md(#[^)]*)?\)/g,
+      (_, name, hash = "") => `](${BASE}/components/${name}/${hash})`,
+    );
   await writeFile(
     join(DOCS, "theming.md"),
     front({ title: "Theming", editUrl: `${EDIT}/docs/theming.md` }) +

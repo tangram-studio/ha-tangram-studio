@@ -110,9 +110,10 @@ npm run lint && npm run typecheck && npm test   # ESLint and Prettier, TypeScrip
 ```
 
 These need the development instance running. CI runs `parity`, `theme-gallery`, `contrast`,
-`adapters`, `speed` and `use` against a real Home Assistant (the oldest supported release, the latest and the one before)
-on pull requests, on `main` and on tags. Run them before opening one, and `screens`, which only the
-development instance runs:
+`adapters`, `speed` and `use` against a real Home Assistant (the oldest supported release, the latest
+and the one before) on pull requests, on `main` and on tags, and `screens` against the latest. Run
+them before opening one. They log in with `dev/config/.dev-login`, a `username=` and a `password=`
+line, and use Playwright's Chromium, or the one in `CHROMIUM`:
 
 ```sh
 node dev/screens.mjs        # screenshots against dev/screens/ (--update rewrites them)

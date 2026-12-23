@@ -5,7 +5,7 @@
 | `visibility` | A list of [conditions](#conditions); the component shows only while all hold. Not access control: hidden parts are still in the page |
 | `hidden` | `true` hides it |
 | `when` | Options that change while conditions hold: `[{ if: <condition or list>, set: { option: value } }]`. Later entries win |
-| `disabled` | (most components) Shown greyed and does nothing when pressed |
+| `disabled` | (button, sub-button, row, badge, slider, stepper and list) Shown greyed and does nothing when pressed |
 | `theme` | A [theme](theming.md#themes) for this part and everything in it: one of this library's, or else one of Home Assistant's by name. Or a list, each over those before it: `theme: [pill, small_corners]` ([looks and add-ons](theming.md#looks-and-add-ons)) |
 | `style` | [Theme variables](theming.md) for this part and everything in it, inline, so they beat its `theme`: the name less `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity's in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic` |
 | `grid_options` | (cards) Where Home Assistant's grid puts it: `columns` (1 to 12, or `full`) and `rows` (a number or `auto`). Left out, a card takes the whole width of the section, as Home Assistant's own cards do |
@@ -24,8 +24,10 @@ when:
     set: { style: { background: amber } }
 ```
 
-Any option can be a [value that changes with the state](#values-that-change-with-the-state) or a
-[template](#templates).
+Most options can be a [value that changes with the state](#values-that-change-with-the-state) or a
+[template](#templates). `type`, `card`, `when`, `visibility`, `grid_options` and the lists of parts
+(`sub_buttons`, `bottom`, `rows`, `badges`, `cards`, `parts`, `header` and `tabs`) cannot. A
+[text line](#text-lines) takes a template as an item of its own: `{ template: "{{ ... }}" }`.
 
 ### Actions
 
@@ -60,7 +62,8 @@ of items shown joined by ` · `. An item is:
 | `{ template: "{{ ... }}" }` | a Home Assistant template, kept up to date |
 | `{ map: { "on": Open, "off": Shut }, default: "?" }` | a word picked by the state |
 
-Items that read a value also take `prefix` and `suffix`, and any item takes `italic: true`. A missing entity reads "Entity not found"
+Items that read a time take `format`, as `last_changed` does, also an `attribute` or a `state` that is
+one. Items that read a value also take `prefix` and `suffix`, and any item takes `italic: true`. A missing entity reads "Entity not found"
 once, however many items read from it. Each item keeps its own text direction, so a reading such as
 "21.5 °C" stays the right way round in a right-to-left language.
 

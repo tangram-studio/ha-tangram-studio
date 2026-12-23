@@ -1,6 +1,6 @@
-# A media player: what it plays, swipe for the volume, and buttons for power, previous, next, the volume, and play or pause.
 tangram: std_media
 level: card
+description: "A media player. Swipe for the volume. Buttons for power, previous, play, next and volume."
 params:
   entity: { type: entity, domain: media_player, required: true, description: "The media player" }
   name: { type: string, description: "Left out, the entity's own name" }
