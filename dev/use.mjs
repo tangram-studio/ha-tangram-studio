@@ -62,10 +62,20 @@ const say = (ok, text) => {
   if (!ok || process.env.VERBOSE) console.log(`  ${ok ? "ok   " : "WRONG"} ${text}`);
 };
 
+/** Where an error comes from: the nearest functions and files, since a message alone may not say. */
+const where = (error) =>
+  (error.stack ?? "")
+    .split("\n")
+    .filter((line) => /^\s+at /.test(line))
+    .slice(0, 8)
+    .map((line) => line.trim().replace(/https?:\/\/[^/]+/, ""))
+    .join(" < ");
 const open = async (path, ready) => {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
-  page.on("pageerror", (error) => say(false, `${path}: ${error.message.slice(0, 200)}`));
+  page.on("pageerror", (error) =>
+    say(false, `${path}: ${error.message.slice(0, 200)} ${where(error)}`),
+  );
   await page.goto(BASE + path);
   await page.waitForFunction(ready ?? (() => window.useAll("h1").length > 0), null, {
     timeout: 60000,
