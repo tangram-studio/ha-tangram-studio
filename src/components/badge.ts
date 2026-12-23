@@ -48,6 +48,13 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
       .off {
         opacity: var(--tgs-off-opacity);
       }
+      .round {
+        justify-content: center;
+        padding: 0;
+      }
+      .text[hidden] {
+        display: none;
+      }
       .text {
         min-width: 0;
         text-align: start;
@@ -97,13 +104,18 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
     const own = now.color ? cssColor(now.color) : stateColor(stateObj);
     const content = now.title ?? (now.entity ? "state" : "name");
     const menu = hasMenu(now.menu) ? now.menu : undefined;
+    // Without a word to say, it is only its icon: round, as Home Assistant's.
+    const wordless =
+      now.subtitle === undefined && (content === false || (content === "name" && !name));
     const line = (value: BadgeConfig["subtitle"]) => ({
       entity: now.entity,
       name: now.name,
       line: value,
     });
     return html`<button
-        class=${(state === "ok" || state === "none") && !now.disabled ? "" : "off"}
+        class="${(state === "ok" || state === "none") && !now.disabled ? "" : "off"} ${
+          wordless && !menu ? "round" : ""
+        }"
         style=${styleMap({
           background: tinted
             ? `color-mix(in srgb, var(--tangram-tint-color, ${own}) var(--tangram-badge-tint-opacity, 20%), var(--card-background-color))`
@@ -142,7 +154,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
                 ></tgs-icon>`
               : nothing
         }
-        <span class="text" id="text">
+        <span class="text" id="text" ?hidden=${wordless}>
           ${
             now.subtitle === undefined
               ? nothing

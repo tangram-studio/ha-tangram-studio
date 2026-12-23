@@ -1259,6 +1259,13 @@ ${lines.map((line) =>
           }
         : given;
     const picked = (name: string) => given[name] !== undefined && chosen[name] === undefined;
+    const helper = ({ name }: { name: string }) =>
+      [
+        parsed.success ? parsed.data.params?.[name]?.description?.replace(/\.$/, "") : undefined,
+        picked(name) ? "Picked for the preview" : undefined,
+      ]
+        .filter(Boolean)
+        .join(". ") || undefined;
     const resolved = resolveInstance(instance, tangrams);
     const entities = resolved.ok ? entitiesIn(resolved.config) : [];
     const mocked = Object.keys(this.mocks).length > 0;
@@ -1334,8 +1341,7 @@ ${lines.map((line) =>
                   .data=${templateTexts(fields, data)}
                   .schema=${withTemplates(fields, data)}
                   .computeLabel=${label}
-                  .computeHelper=${({ name }: { name: string }) =>
-                    picked(name) ? "Picked for the preview" : undefined}
+                  .computeHelper=${helper}
                   @value-changed=${(event: Change) => {
                     event.stopPropagation();
                     this.tryWith(
@@ -1838,16 +1844,23 @@ ${lines.map((line) =>
 
   private structure(tree: TreeNode) {
     const current = this.selection;
-    const entry = (selection: Selection, icon: string, text: string, note = "") =>
+    const entry = (selection: Selection, icon: string, text: string, note: string, need: string) =>
       html`<button
         class="item"
         aria-current=${JSON.stringify(selection) === JSON.stringify(current)}
-        aria-label=${note ? `${text}, ${note}` : nothing}
+        aria-label=${`${text}, ${note}, ${need}`}
+        title=${`${text}: ${note}, ${need}`}
         @click=${() => (this.selection = selection)}
       >
-        <ha-icon icon=${icon}></ha-icon><span>${text}</span><span class="dim">${note}</span>
+        <ha-icon icon=${icon}></ha-icon><span class="name">${text}</span
+        ><span class="dim kind">${note}</span><span class="dim need ${need}">· ${need}</span>
       </button>`;
-    const unused = (uses: Path[]) => (uses.length ? "" : "not used");
+    const used = (uses: Path[], kind: string) => (uses.length ? kind : "not used");
+    // Whether each use has to give it: a default stands in for what is left out.
+    const need = (what: unknown) =>
+      isNode(what) && what.required === true && what.default === undefined
+        ? "required"
+        : "optional";
     return html`<h2 class="small">Component</h2>
       ${this.branch(tree)}
       <h2 class="small bar">
@@ -1868,7 +1881,8 @@ ${lines.map((line) =>
           { kind: "param", name },
           "mdi:link-variant",
           name,
-          unused(d.usesOfParam(this.draft!, name)) || (isNode(param) ? String(param.type) : ""),
+          used(d.usesOfParam(this.draft!, name), isNode(param) ? String(param.type) : ""),
+          need(param),
         ),
       )}
       ${Object.keys(this.slots).length ? html`<h2 class="small">Slots</h2>` : nothing}
@@ -1877,8 +1891,8 @@ ${lines.map((line) =>
           { kind: "slot", name },
           ICONS.slot!,
           name,
-          unused(d.usesOfSlot(this.draft!, name)) ||
-            (isNode(slot) ? acceptsInWords(slot.accepts) : ""),
+          used(d.usesOfSlot(this.draft!, name), isNode(slot) ? acceptsInWords(slot.accepts) : ""),
+          need(slot),
         ),
       )}`;
   }
@@ -1936,7 +1950,11 @@ ${lines.map((line) =>
   protected override titleOf({ kind, type, node }: TreeNode): string {
     if (kind === "slot") return `Slot: ${type}`;
     if (kind === "each" && isNode(node)) {
-      if (typeof node.$if === "string") return `If ${node.$if} is given`;
+      if (typeof node.$if === "string") {
+        const param = this.params[node.$if];
+        const on = isNode(param) && param.type === "boolean";
+        return `If ${node.$if} is ${on ? "on" : "given"}`;
+      }
       const source = isNode(node.$each) ? `${String(node.$each.$item)}` : String(node.$each);
       return `For each ${String(node.as ?? source)} in ${source}`;
     }

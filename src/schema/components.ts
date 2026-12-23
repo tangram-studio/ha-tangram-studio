@@ -677,6 +677,12 @@ export const badgesSchema = z.strictObject({
   /** Badges, and spacers that push the badges after them to the far end. */
   badges: z.array(z.union([spacerSchema, nestedBadge])).default([]),
   badges_from: badgesFromSchema.optional(),
+  /** On a rounded bar, as the nav bar's: in one line, which scrolls sideways when it is too long. */
+  bar: z.boolean().optional(),
+  /** `current` marks the badge whose view or pop-up is open; `none` (the default) marks nothing. */
+  highlight: z.enum(["current", "none"]).optional(),
+  /** `last_changed`: the badges whose entity changed last come first; left out, as written. */
+  sort: z.enum(["last_changed"]).optional(),
 });
 
 /**

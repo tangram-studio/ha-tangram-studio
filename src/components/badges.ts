@@ -3,7 +3,9 @@ import { repeat } from "lit/directives/repeat.js";
 import type { BadgesConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./badge";
+import { barStyles } from "./bar";
 import { badgesOf, keyOf } from "./made";
+import { currentOf, orderedRow, PLACE_EVENTS } from "./nav-bar-model";
 
 const JUSTIFY = {
   start: "flex-start",
@@ -12,10 +14,15 @@ const JUSTIFY = {
   justify: "space-between",
 } as const;
 
-/** A row of badges on a card of their own, aligned as asked; a spacer pushes those after it away. */
+/**
+ * A row of badges on a card of their own, aligned as asked; a spacer pushes those after it away. It
+ * can be a bar as the nav bar's, mark the badge whose view the page is on, and be in the order of
+ * what changed last.
+ */
 export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
   static override styles = [
     shared,
+    barStyles,
     css`
       :host {
         display: block;
@@ -26,6 +33,17 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
         align-items: center;
         gap: 8px;
         min-width: 0;
+      }
+      .row:has(> .bar) {
+        flex-wrap: nowrap;
+      }
+      /* What is shared out is the bar's room, so it takes all of it. */
+      .bar.wide {
+        flex: 1 1 0;
+      }
+      /* With every badge hidden, so is the bar. */
+      .bar:not(:has(> .place > tgs-badge:not([hidden]))) {
+        display: none;
       }
       .spacer {
         flex: 1 1 0;
@@ -38,21 +56,60 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
     `,
   ];
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    for (const name of PLACE_EVENTS) window.addEventListener(name, this.moved);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    for (const name of PLACE_EVENTS) window.removeEventListener(name, this.moved);
+  }
+
+  /** The page went to another view: another badge may be the current one. */
+  private readonly moved = (): void => {
+    if (this.now?.highlight === "current") this.requestUpdate();
+  };
+
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const { alignment = "start" } = this.now;
-    return html`<div class="row" style="justify-content: ${JUSTIFY[alignment]}">
-        ${repeat(badgesOf(this.hass, this.now), keyOf, (badge) =>
-          badge.type === "spacer"
-            ? html`<span class="spacer"></span>`
-            : html`<tgs-badge .hass=${this.hass} .config=${badge}></tgs-badge>`,
-        )}
-      </div>
-      ${
-        this.problems.length
-          ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>`
-          : nothing
-      }`;
+    const { alignment = "start", bar, highlight = "none", sort } = this.now;
+    const row = orderedRow(badgesOf(this.hass, this.now), sort, this.hass);
+    const badges = repeat(row, keyOf, (badge) =>
+      badge.type === "spacer"
+        ? html`<span class="spacer"></span>`
+        : html`<div
+            class="place"
+            role=${highlight === "current" ? "listitem" : nothing}
+            aria-current=${
+              (highlight === "current" && currentOf(badge.tap_action, location)) || nothing
+            }
+          >
+            <tgs-badge .hass=${this.hass} .config=${badge}></tgs-badge>
+          </div>`,
+    );
+    const wide = alignment === "justify" || row.some(({ type }) => type === "spacer");
+    const justify = `justify-content: ${JUSTIFY[alignment]}`;
+    const drawn = bar
+      ? html`<div class="row" style=${justify}>
+          <div
+            class="bar ${wide ? "wide" : ""}"
+            role=${highlight === "current" ? "list" : nothing}
+            style=${alignment === "justify" ? justify : nothing}
+          >
+            ${badges}
+          </div>
+        </div>`
+      : html`<div class="row" role=${highlight === "current" ? "list" : nothing} style=${justify}>
+          ${badges}
+        </div>`;
+    // Badges that say where the page is are a way around, as the nav bar is.
+    return html`${highlight === "current" ? html`<nav aria-label="Navigation">${drawn}</nav>` : drawn}
+    ${
+      this.problems.length
+        ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>`
+        : nothing
+    }`;
   }
 }
 customElements.define("tgs-badges", TangramBadges);

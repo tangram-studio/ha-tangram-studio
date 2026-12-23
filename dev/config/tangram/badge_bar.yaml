@@ -1,0 +1,42 @@
+tangram: badge_bar
+level: card
+description: Badges on a bar, as the nav bar's, that goes anywhere a card does.
+params:
+  alignment: { type: enum, options: [start, center, end, justify], default: start, description: "Where the badges sit" }
+  show_bar: { type: boolean, default: true, description: "The rounded bar behind the badges" }
+  settings_apart: { type: boolean, description: "The settings badge at the far end, away from the others" }
+  more_rooms: { type: boolean, description: "Three more rooms, more than fit in one line" }
+render:
+  type: badges
+  bar: { $param: show_bar }
+  alignment: { $param: alignment }
+  badges:
+    - icon: mdi:sofa
+      title: { text: Living }
+    - icon: mdi:bed
+      title: { text: Bedroom }
+    - $if: more_rooms
+      render: { icon: mdi:silverware-fork-knife, title: { text: Kitchen } }
+    - $if: more_rooms
+      render: { icon: mdi:shower, title: { text: Bathroom } }
+    - $if: more_rooms
+      render: { icon: mdi:tree, title: { text: Garden } }
+    - $if: settings_apart
+      render: { type: spacer }
+    - icon: mdi:cog
+variants:
+  Start:
+    params: {}
+  Centre:
+    params: { alignment: center }
+  Shared out:
+    params: { alignment: justify }
+  Far end:
+    params: { settings_apart: true }
+  Too many:
+    params: { more_rooms: true }
+  Too many, centred:
+    description: It starts at its first badge, or that one could not be reached.
+    params: { more_rooms: true, settings_apart: true, alignment: center }
+  No bar:
+    params: { show_bar: false, more_rooms: true }

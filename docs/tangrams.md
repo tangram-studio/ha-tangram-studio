@@ -79,7 +79,8 @@ or `{ state, attributes, last_changed }`, where `last_changed` is a time or how 
 `2h`, `3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up
 states; the Studio says when a template reads one.
 
-**Parameter types.** Each takes `description`, `required` and a `default`. Inside `{ }`, a text with a
+**Parameter types.** Each takes `description`, `required` and a `default`. The description is shown
+under the field in the card editor and the Studio, so say there what the name does not. Inside `{ }`, a text with a
 comma needs quotes, `description: "Lights, fans and the rest"`: without them, YAML ends the value at
 the comma.
 
@@ -191,7 +192,7 @@ Studio's "Try it with", a list is edited as rows that are added, moved and remov
 `socket_gangs` and `std_device_group` are examples.
 
 `{ $if: name, render: part }` draws the part only while the parameter is given (a list: has
-items), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the
+items; a boolean: is on), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the
 same tangram is a single socket when `right` is left out.
 
 ### A different look at each width

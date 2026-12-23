@@ -60,6 +60,7 @@ export const GROUPS = {
 
 /** Test tangrams without a page: near copies of others, or made for one check. */
 export const UNLISTED = new Set([
+  "badge_bar",
   "column",
   "fancy_light",
   "flexible_light",

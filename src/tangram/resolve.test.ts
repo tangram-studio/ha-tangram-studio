@@ -631,6 +631,8 @@ describe("$if", () => {
       left: { type: "entity", required: true },
       right: { type: "entity" },
       extra: { type: "list", of: { type: "string" } },
+      more: { type: "boolean" },
+      count: { type: "number" },
     },
     render: {
       type: "button",
@@ -640,6 +642,8 @@ describe("$if", () => {
         { $if: "extra", render: { type: "sub_button", icon: "mdi:plus" } },
       ],
       icon: { $if: "right", render: "mdi:power-socket-uk" },
+      name: { $if: "more", render: "More" },
+      subtitle: { $if: "count", render: "state" },
     },
   });
   const run = (params: object) =>
@@ -653,6 +657,12 @@ describe("$if", () => {
     expect((both.sub_buttons as unknown[]).length).toBe(2);
     expect(both.icon).toBe("mdi:power-socket-uk");
     expect((run({ left: "switch.a", extra: ["x"] }).sub_buttons as unknown[]).length).toBe(2);
+  });
+
+  it("draws nothing for a boolean that is off, but takes a zero as given", () => {
+    expect(run({ left: "switch.a", more: true }).name).toBe("More");
+    expect("name" in run({ left: "switch.a", more: false })).toBe(false);
+    expect(run({ left: "switch.a", count: 0 }).subtitle).toBe("state");
   });
 
   it("names an undeclared parameter and anything beside render", () => {

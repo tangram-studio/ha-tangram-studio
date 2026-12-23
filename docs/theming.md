@@ -392,11 +392,12 @@ reach it, but variables set only on a card around it (by its `style` or by card-
 
 ## Nav bar
 
-The nav bar is drawn at the end of the page too, so the same holds for it.
+The nav bar is drawn at the end of the page too, so the same holds for it. A `badges` card with
+`bar` is drawn in its place, with the same two variables.
 
 | Variable | Changes | Default |
 |---|---|---|
-| `--tangram-nav-bar-background` | Behind the nav bar's badges | `--card-background-color` |
+| `--tangram-nav-bar-background` | Behind the nav bar's badges, and a `badges` card's `bar` | `--card-background-color` |
 | `--tangram-nav-bar-shadow` | The shadow under the bar | `0 2px 12px` at 20% black |
 
 ## Tabs

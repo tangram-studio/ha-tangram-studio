@@ -237,7 +237,7 @@ badges:
 | Option | What it does |
 |---|---|
 | `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button |
-| `title`, `subtitle` | The main line (the state if left out; `false` for none), and a smaller line above it |
+| `title`, `subtitle` | The main line (the state if left out; `false` for none), and a smaller line above it. With neither, it is only its icon, round |
 | `menu` | A [list to pick from](common.md#sliders-menus-steppers-and-commands), opened by a tap |
 | `background`, `tint` | Its background; colour it while on |
 | actions | `tap_action`, `hold_action`, `double_tap_action` ([defaults](common.md#actions)) |
@@ -263,6 +263,25 @@ badges:
 | `badges` | The [badges](#badge) (`type: badge` can be left out) and [spacers](#spacer) |
 | `badges_from` | More badges after them, one for each [entity that fits a filter](filters.md). `badges` can then be left out |
 | `alignment` | How `badges` share the row: `start`, `center`, `end`, `justify` |
+| `bar` | `true`: on a rounded bar, as the [nav bar](#nav-bar)'s. The bar is one line, which scrolls sideways when the badges do not fit |
+| `highlight` | `current` marks the badge whose view or `#hash` the page is on, or whose pop-up is open; `none` (the default) marks nothing |
+| `sort` | `last_changed`: the badges whose entity changed last come first (left out, as written). Spacers keep their places |
+
+With `bar` it is a nav bar that goes anywhere a card does, such as at the top of a view or in a
+section, a [group](#group) or a [stack](#stack):
+
+<!-- live: { light.kitchen: { state: "on", attributes: { friendly_name: Kitchen, brightness: 150, color_mode: color_temp, color_temp_kelvin: 3000, rgb_color: [255, 180, 107], min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [color_temp] } } } -->
+
+```yaml
+type: custom:tangram-badges
+bar: true
+highlight: current
+alignment: center
+badges:
+  - { icon: mdi:sofa, title: { text: Living }, tap_action: { action: navigate, navigation_path: /home/living } }
+  - { icon: mdi:bed, title: { text: Bedroom }, tap_action: { action: navigate, navigation_path: /home/bedroom } }
+  - { entity: light.kitchen, tint: true }
+```
 
 ## Slider
 
@@ -714,6 +733,7 @@ slide or grow. A more-info dialog opened from inside it opens above it.
 ## Nav bar
 
 A bar of [badges](#badge) fixed to the bottom of the view, to move between views and open pop-ups.
+For the same bar elsewhere, a [badges](#badges) card has `bar`.
 It takes no place in the grid; while the dashboard is being edited, and in the Studio, it is drawn
 in place. Level: card.
 

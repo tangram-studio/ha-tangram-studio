@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { componentSchema, navBarSchema } from "../schema/components";
-import { currentOf, ordered } from "./nav-bar-model";
+import { currentOf, ordered, orderedRow } from "./nav-bar-model";
 
 const at = (pathname: string, hash = "") => ({ pathname, hash });
 
@@ -27,6 +27,20 @@ describe("nav_bar", () => {
     expect(currentOf({ action: "popup", popup: "kitchen" }, at("/a", "#kitchen"))).toBe("true");
     expect(currentOf({ action: "toggle" }, at("/a"))).toBeUndefined();
     expect(currentOf(undefined, at("/a"))).toBeUndefined();
+  });
+
+  it("orders a row of badges, its spacers in their places", () => {
+    const hass = {
+      states: {
+        "sensor.a": { last_changed: "2026-11-29T10:00:00Z" },
+        "sensor.b": { last_changed: "2026-11-29T11:00:00Z" },
+      },
+    } as never;
+    const a = { type: "badge", entity: "sensor.a" } as const;
+    const b = { type: "badge", entity: "sensor.b" } as const;
+    const spacer = { type: "spacer" } as const;
+    expect(orderedRow([a, spacer, b], "last_changed", hass)).toEqual([b, spacer, a]);
+    expect(orderedRow([a, spacer, b], undefined, hass)).toEqual([a, spacer, b]);
   });
 
   it("puts the badges whose entity changed last first", () => {

@@ -1319,6 +1319,46 @@ const clearing = async () => {
   await page.close();
 };
 
+/** Every switch under "Try it with" changes the card when it goes on, and back when it goes off. */
+const switching = async () => {
+  const page = await open("/tangram-studio/badge_bar", editorReady);
+  await settle(page, 1500);
+  await page.evaluate(() => window.useEditor().showVariant(undefined));
+  await settle(page);
+  await page.evaluate(() => {
+    window.useSwitches = () =>
+      window.useAll("ha-switch", window.useAll(".samples ha-form")[0].shadowRoot);
+  });
+  const drawn = () =>
+    page.evaluate(() => {
+      const list = window.useAll("tgs-badges")[0]?.shadowRoot;
+      const bar = list?.querySelector(".bar");
+      const badges = list?.querySelectorAll("tgs-badge").length;
+      return `${bar?.className.trim() ?? "no bar"}, ${badges} badges`;
+    });
+  const count = await page.evaluate(() => window.useSwitches().length);
+  say(count === 3, `typing, switches: ${count} of 3 shown`);
+  for (let index = 0; index < count; index++) {
+    const seen = [await drawn()];
+    for (let press = 0; press < 2; press++) {
+      const at = await page.evaluate((index) => {
+        const button = window.useSwitches()[index];
+        button.scrollIntoView({ block: "center" });
+        const box = button.getBoundingClientRect();
+        return [box.x + box.width / 2, box.y + box.height / 2];
+      }, index);
+      await page.mouse.click(...at);
+      await settle(page);
+      seen.push(await drawn());
+    }
+    say(
+      seen[0] !== seen[1] && seen[0] === seen[2],
+      `typing, switch ${index + 1}: ${seen.join(" / ")}`,
+    );
+  }
+  await page.close();
+};
+
 /** A list to pick from is whole when it can be, and never covers what opened it. */
 const menus = async () => {
   const page = await open("/tangram-studio");
@@ -1623,13 +1663,102 @@ const once = async () => {
   }
 };
 
+/**
+ * A `badges` card as a bar: it marks the badge of the view the page is on and follows the page, puts
+ * the latest change first, scrolls rather than wraps, and is not there with every badge hidden.
+ */
+const badgeBar = async () => {
+  const page = await open("/tangram-studio");
+  const got = await page.evaluate(async () => {
+    const app = document.querySelector("home-assistant");
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;width:300px;z-index:9999";
+    app.shadowRoot.append(box);
+    const at = (minute) => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
+    const state = (entity_id, minute) => ({
+      entity_id,
+      state: "on",
+      attributes: {},
+      context: { id: "" },
+      last_changed: at(minute),
+      last_updated: at(minute),
+    });
+    const [a, b] = ["binary_sensor.zz_use_a", "binary_sensor.zz_use_b"];
+    const hass = {
+      ...app.hass,
+      states: { ...app.hass.states, [a]: state(a, 1), [b]: state(b, 2) },
+    };
+    const go = (text, navigation_path) => ({
+      title: { text },
+      tap_action: { action: "navigate", navigation_path },
+    });
+    const make = (config) => {
+      const card = document.createElement("tangram-badges");
+      card.setConfig({ type: "custom:tangram-badges", bar: true, ...config });
+      card.hass = hass;
+      box.append(card);
+      return card;
+    };
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const marked = make({
+      highlight: "current",
+      badges: [go("Here", "/tangram-studio"), go("There", "/tangram-studio#there")],
+    });
+    const sorted = make({
+      sort: "last_changed",
+      badges: [
+        { entity: a, title: { text: "A" } },
+        { entity: b, title: { text: "B" } },
+      ],
+    });
+    const long = make({ badges: Array.from({ length: 9 }, (_, i) => go(`Room ${i}`, "/x")) });
+    const gone = make({ badges: [{ ...go("Gone", "/x"), hidden: true }] });
+    await wait(1000);
+    const words = (card, selector) =>
+      window.useAll(selector, card.shadowRoot).map((badge) => badge.config.title.text);
+    const bar = (card) => window.useAll(".bar", card.shadowRoot)[0];
+    const before = words(marked, "[aria-current] tgs-badge");
+    history.replaceState(null, "", "/tangram-studio#there");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    await wait(300);
+    const after = words(marked, "[aria-current] tgs-badge");
+    const result = {
+      before,
+      after,
+      landmark: window.useAll("nav [role=list] > [role=listitem]", marked.shadowRoot).length,
+      sorted: words(sorted, "tgs-badge"),
+      wraps: bar(long).clientHeight > bar(sorted).clientHeight + 20,
+      scrolls: bar(long).scrollWidth > bar(long).clientWidth,
+      wide: bar(long).getBoundingClientRect().right <= 301,
+      gone: bar(gone).getBoundingClientRect().height,
+    };
+    box.remove();
+    return result;
+  });
+  const wanted = {
+    before: ["Here"],
+    after: ["Here", "There"],
+    landmark: 2,
+    sorted: ["B", "A"],
+    wraps: false,
+    scrolls: true,
+    wide: true,
+    gone: 0,
+  };
+  for (const [what, value] of Object.entries(wanted))
+    say(same(got[what], value), `loading: a bar of badges, ${what}: ${JSON.stringify(got[what])}`);
+  await page.close();
+};
+
 const jobs = [
   ["taps menus", menus],
   ["saving", saving],
   ["loading", lateApp],
   ["loading pictures", pictures],
   ["loading once", once],
+  ["loading badges", badgeBar],
   ["typing", clearing],
+  ["typing switches", switching],
   ...typing,
   ...(!only || "taps".includes(only)
     ? (await standard()).map(([id, variants]) => ["taps", () => tapped(id, variants)])

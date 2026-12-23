@@ -407,8 +407,8 @@ function makes(
 }
 
 /**
- * `{ $if: name, render: part }`: the part while the parameter is given (a list: has items), and
- * nothing otherwise, so a part of an optional parameter goes away with it.
+ * `{ $if: name, render: part }`: the part while the parameter is given (a list: has items; a
+ * boolean: is true), and nothing otherwise, so a part of an optional parameter goes away with it.
  */
 function given(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown {
   const where = `${scope.where}: ${at}`;
@@ -421,7 +421,8 @@ function given(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknow
     throw new ResolveError([`${where}: $if: parameter "${String(name)}" is not declared`]);
   }
   const value = scope.params[name];
-  if (value === undefined || (Array.isArray(value) && value.length === 0)) return undefined;
+  if (value === undefined || value === false) return undefined;
+  if (Array.isArray(value) && value.length === 0) return undefined;
   return expand(node.render, scope, tangrams, at);
 }
 

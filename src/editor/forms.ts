@@ -496,7 +496,12 @@ export function paramSelector(param: Exclude<Param, BlockParam>): Record<string,
     case "conditions":
       return { object: {} };
     case "enum":
-      return { select: { mode: "dropdown", options: param.options } };
+      return {
+        select: {
+          mode: "dropdown",
+          options: param.options.map((value) => ({ value, label: labelFor(value) })),
+        },
+      };
     case "list":
       // The instance editor shows a list as rows of its own (tgs-list-param-editor); elsewhere YAML.
       return { object: {} };

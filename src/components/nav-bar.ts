@@ -9,9 +9,8 @@ import type { Hass } from "../ha/types";
 import type { NavBarConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./badge";
-import { currentOf, ordered } from "./nav-bar-model";
-
-const PLACE_EVENTS = ["location-changed", "popstate", "hashchange"];
+import { barStyles } from "./bar";
+import { currentOf, ordered, PLACE_EVENTS } from "./nav-bar-model";
 
 /** The badges as a navigation landmark, the current one marked. */
 class NavBarBadges extends LitElement {
@@ -21,6 +20,7 @@ class NavBarBadges extends LitElement {
 
   static override styles = [
     shared,
+    barStyles,
     css`
       :host {
         display: block;
@@ -31,33 +31,8 @@ class NavBarBadges extends LitElement {
         justify-content: center;
         min-width: 0;
       }
-      /* Narrower than its badges, it scrolls sideways instead of widening what holds it. */
       ul {
-        min-width: 0;
-        display: flex;
-        gap: 8px;
-        margin: 0;
-        padding: 8px;
         list-style: none;
-        max-width: 100%;
-        box-sizing: border-box;
-        overflow-x: auto;
-        scrollbar-width: thin;
-        border-radius: calc(var(--tangram-badge-radius, var(--ha-badge-border-radius, 18px)) + 8px);
-        background: var(--tangram-nav-bar-background, var(--card-background-color, #fff));
-        box-shadow: var(--tangram-nav-bar-shadow, 0 2px 12px rgb(0 0 0 / 20%));
-      }
-      li {
-        flex: none;
-        display: flex;
-      }
-      li[aria-current] tgs-badge {
-        --tangram-badge-background: color-mix(
-          in srgb,
-          var(--primary-color) 20%,
-          var(--card-background-color, #fff)
-        );
-        --tangram-badge-border-color: var(--primary-color);
       }
     `,
   ];
@@ -78,11 +53,11 @@ class NavBarBadges extends LitElement {
     if (!this.hass || !this.config) return nothing;
     const { highlight = "current", sort, badges } = this.config;
     return html`<nav aria-label="Navigation">
-      <ul>
+      <ul class="bar">
         ${ordered(badges, sort, this.hass).map((badge) => {
           const current =
             highlight === "current" ? currentOf(badge.tap_action, location) : undefined;
-          return html`<li aria-current=${current ?? nothing}>
+          return html`<li class="place" aria-current=${current ?? nothing}>
             <tgs-badge .hass=${this.hass} .config=${badge}></tgs-badge>
           </li>`;
         })}

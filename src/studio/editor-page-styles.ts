@@ -247,6 +247,22 @@ export const editorStyles = css`
   .item .dim {
     font-size: 12px;
     margin-inline-start: auto;
+    white-space: nowrap;
+  }
+  /* In a narrow list the type is cut first, then the name; never what is required. */
+  .item .name {
+    white-space: nowrap;
+  }
+  .item .kind {
+    flex: 0 1000 auto;
+  }
+  .item .need {
+    flex: none;
+    margin-inline-start: -4px;
+  }
+  /* What a use has to give stands out from what it may. */
+  .item .required {
+    color: var(--primary-text-color);
   }
   .item[aria-current="true"] {
     background: color-mix(in srgb, var(--primary-color) 18%, transparent);

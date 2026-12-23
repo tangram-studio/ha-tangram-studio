@@ -1,8 +1,11 @@
 // What the nav bar (S10) needs to know, kept apart from the elements so it can be tested on its own.
 import type { Hass } from "../ha/types";
-import type { Action, BadgeConfig } from "../schema/components";
+import type { Action, BadgeConfig, BadgesConfig } from "../schema/components";
 
 type Badge = Omit<BadgeConfig, "type">;
+
+/** What says that the page went somewhere. */
+export const PLACE_EVENTS = ["location-changed", "popstate", "hashchange"];
 
 /** Where the page is: its path and its hash. */
 export interface Place {
@@ -33,7 +36,7 @@ export function currentOf(action: Action | undefined, at: Place): "page" | "true
 }
 
 /** The badges, those whose entity changed last first when asked; ties keep their order. */
-export function ordered(badges: Badge[], sort: string | undefined, hass: Hass): Badge[] {
+export function ordered<T extends Badge>(badges: T[], sort: string | undefined, hass: Hass): T[] {
   if (sort !== "last_changed") return badges;
   const when = (badge: Badge): number => {
     const entity = typeof badge.entity === "string" ? hass.states[badge.entity] : undefined;
@@ -44,4 +47,19 @@ export function ordered(badges: Badge[], sort: string | undefined, hass: Hass): 
     .map((badge, index) => ({ badge, index, time: when(badge) }))
     .sort((a, b) => b.time - a.time || a.index - b.index)
     .map(({ badge }) => badge);
+}
+
+/** The same in a row with spacers, which keep their places. */
+export function orderedRow(
+  row: BadgesConfig["badges"],
+  sort: string | undefined,
+  hass: Hass,
+): BadgesConfig["badges"] {
+  if (sort === undefined) return row;
+  const sorted = ordered(
+    row.filter((part) => part.type !== "spacer"),
+    sort,
+    hass,
+  );
+  return row.map((part) => (part.type === "spacer" ? part : sorted.shift()!));
 }
