@@ -21,27 +21,15 @@ tabs:
       - { type: button, entity: climate.home }
 ```
 
-| Option | What it does |
-|---|---|
-| `tabs` | The tabs, in order, each with the options below; its `type` can be left out |
-| `default` | The name of the tab shown first; the first that shows unless given |
-| `remember` | Left out, it opens on `default` each time. `browser`: each browser keeps the tab last picked, on that view. `url`: the tab picked is in the page's address, `#climate` for Climate, so a link, a bookmark or a [`navigate` action](common.md#actions) to `#climate` opens it |
-| `swipe` | `true`: on a touch screen, swiping sideways over the cards goes to the next tab or the last. Off unless set, so that it never takes a drag meant for a slider or a map |
-| `position` | `top` (the default) or `bottom`: where the bar stands |
-| `bar` | `segmented` (the default): Home Assistant's segmented control, as under a tile card, the tab picked filled with its colour. `underline`: Home Assistant's tab bar, as in its dialogs, the tab picked underlined |
-| `visibility`, `hidden`, `when`, `theme`, `style`, `grid_options` | As every card |
+<!-- options: tabs -->
 
 Each tab takes:
 
-| Option | What it does |
-|---|---|
-| `name` | What its button says, and how `default` and the address name it. Required |
-| `icon` | An icon before the name |
-| `color` | Its colour when picked: its fill, or its underline and name; the theme's accent colour unless given |
-| `icon_badge` | A mark on the icon's corner, as a [button's](components.md#button) |
-| `cards`, `cards_from` | Its cards, as a [group's](components.md#group): what a section takes, except pop-ups and nav bars, and more for the [entities that fit a filter](filters.md) |
-| `visibility`, `hidden` | While its conditions do not hold, or while it is `hidden`, the tab and its button are left out; if it was the tab shown, the next that shows is shown. With no tab to show, the card takes no place |
-| `theme`, `style` | For its button; its cards take the tabs card's |
+<!-- options: tab -->
+
+While a tab's `visibility` does not hold, or it is `hidden`, the tab and its button are left out; if
+it was the tab shown, the next that shows is shown. With no tab to show, the card takes no place. A
+tab's `theme` and `style` are for its button; its cards take the tabs card's.
 
 A tab's cards are drawn the first time it is shown, then kept while others are shown, so a view
 opens as fast as with its first tab alone. With `remember: url`, the address names the tab as its

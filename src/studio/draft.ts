@@ -561,7 +561,7 @@ export const starter = (type: string, entity?: string): Node => {
       return {
         type,
         hash: "popup",
-        header: [{ type: "button", icon: "mdi:card-outline", title: { text: "Pop-up" } }],
+        header: [{ type: "button", icon: "mdi:card-outline", name: "Pop-up" }],
         cards: [starter("button", entity)],
       };
     case "sub_button":

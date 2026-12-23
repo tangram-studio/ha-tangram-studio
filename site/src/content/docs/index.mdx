@@ -91,8 +91,25 @@ Say your home has ten lights. On an ordinary dashboard that is ten light cards, 
 full, and making them look different later means changing all ten.
 
 With Tangram Studio you make the light card once, as a **tangram** of your own, here named
-`my_light`, in the **Tangram Studio** page it adds to Home Assistant's sidebar. Saved, it is a few
-lines:
+`my_light`, in the **Tangram Studio** page it adds to Home Assistant's sidebar: start
+from a button, turn on its slider, and save. It draws this card. Press it to switch the light, or swipe it to dim:
+
+<div class="example">
+  <tangram-live
+    component='{"type":"button","entity":"light.kitchen","slider":{},"tap_action":{"action":"toggle"}}'
+    states='{"light.kitchen":{"state":"on","attributes":{"friendly_name":"Kitchen","brightness":150,"color_mode":"color_temp","color_temp_kelvin":3000,"rgb_color":[255,180,107],"min_color_temp_kelvin":2000,"max_color_temp_kelvin":6500,"supported_color_modes":["color_temp"]}}}'
+    tangrams="/ha-tangram-studio/live/tangrams.json"
+  ></tangram-live>
+</div>
+
+Then add it to the dashboard ten times, as **Tangram: my_light** in the card picker, and pick the
+light for each.
+
+Change `my_light` in the Studio, such as rounder corners or another icon, and every light card made
+from it changes with it. That is the whole idea: each card is designed once, and the dashboard only
+fills in the blanks.
+
+For those who write YAML, the tangram is a few lines:
 
 ```yaml
 tangram: my_light
@@ -106,27 +123,12 @@ render:
   tap_action: { action: toggle }
 ```
 
-It draws this card. Press it to switch the light, or swipe it to dim:
-
-<div class="example">
-  <tangram-live
-    component='{"type":"button","entity":"light.kitchen","slider":{},"tap_action":{"action":"toggle"}}'
-    states='{"light.kitchen":{"state":"on","attributes":{"friendly_name":"Kitchen","brightness":150,"color_mode":"color_temp","color_temp_kelvin":3000,"rgb_color":[255,180,107],"min_color_temp_kelvin":2000,"max_color_temp_kelvin":6500,"supported_color_modes":["color_temp"]}}}'
-    tangrams="/ha-tangram-studio/live/tangrams.json"
-  ></tangram-live>
-</div>
-
-Each light on the dashboard is then one short line, which only says which light it is:
+and each card only says which light it is:
 
 ```yaml
 - { type: custom:tangram-card, tangram: my_light, params: { entity: light.kitchen } }
 - { type: custom:tangram-card, tangram: my_light, params: { entity: light.hallway } }
-- { type: custom:tangram-card, tangram: my_light, params: { entity: light.bedroom } }
 ```
-
-Change `my_light` in the Studio, such as rounder corners or another icon, and every light card made
-from it changes with it. That is the whole idea: each card is designed once, and the dashboard only
-fills in the blanks.
 
 It installs from Home Assistant's Marketplace in one click, needs no restart and has nothing to fill
 in:

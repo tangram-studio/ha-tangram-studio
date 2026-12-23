@@ -208,8 +208,6 @@ written as YAML, with `{ $param: name }` where a parameter goes.
 
 What is different inside the card:
 
-- **A parameter fills a whole value**, `name: { $param: name }`, as everywhere in a tangram, not a
-  part of a text.
 - **No theme or `style` reaches inside.** The card draws itself, with Home Assistant's theme.
 - **The Studio checks the tangram, not the card.** Its options are the card's own, so a mistake in
   them shows when the card draws, as on a dashboard.
@@ -273,7 +271,7 @@ and every option changed then applies only at that width (Half: narrower than 27
 Section: 275 to 565 px; Wide: wider than 565 px). The Conditions tab shows the entries as they are.
 
 "Arrange" in the Studio builds a tangram by dragging its parts: see
-[Arranging in the preview](https://tangram-studio.github.io/ha-tangram-studio/studio/#arranging-in-the-preview).
+[Arranging in the preview](https://tangram-studio.github.io/ha-tangram-studio/studio/preview/#arranging-in-the-preview).
 
 ### In a code editor
 

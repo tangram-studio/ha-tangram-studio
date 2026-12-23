@@ -40,7 +40,7 @@ Studio's Themes page, for every card.
 | Bubble Card `card_type` | Tangram Studio |
 |---|---|
 | `button`, `button_type: switch` | [`custom:tangram-button`](/ha-tangram-studio/components/button/) with `tap_action: { action: toggle }` and `tint: true`, or the `switch` or `light` tangram |
-| `button`, `button_type: slider` | A button with a [`slider`](/ha-tangram-studio/components/common/#sliders-menus-steppers-and-commands), or the tangrams `light`, `cover`, `fan`, `number` |
+| `button`, `button_type: slider` | A button with a [`slider`](/ha-tangram-studio/components/common/#slider-options), or the tangrams `light`, `cover`, `fan`, `number` |
 | `button`, `button_type: state` | A button; its tap opens more-info unless set. The `sensor` tangram for sensors |
 | `button`, `button_type: name` | A button without an entity, or a [heading](/ha-tangram-studio/components/heading/) |
 | `pop-up` | [`custom:tangram-popup`](/ha-tangram-studio/components/pop-up/) |

@@ -8,11 +8,9 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 
 | Rule | Where |
 |---|---|
-| Each component type has a section in `docs/components.md` that names every option it takes | `src/consistency.test.ts` |
-| Each component that takes actions links, in its section, to what they do when left out | `src/consistency.test.ts` |
-| Each option of `slider`, `menu`, `stepper` and `commands` is named in "Sliders, menus, steppers and commands" | `src/consistency.test.ts` |
-| Each command (`src/schema/commands.ts`) is named in the `commands` paragraph | `src/consistency.test.ts` |
-| The button's `style` row lists every style option, and only those | `src/consistency.test.ts` |
+| Each component type and each block (`slider`, `menu`, `stepper`, `commands`) has its table of options in the docs: a mark, `<!-- options: button -->`, which the site fills in from the schema and `src/schema/help.ts` | `src/consistency.test.ts` |
+| Each table has one row for each option, with what it takes and what it is when left out | `src/schema/tables.test.ts` |
+| Each command (`src/schema/commands.ts`) is named under "Command options" | `src/consistency.test.ts` |
 | Each component type can be started in the Studio, and what it starts with is valid | `src/consistency.test.ts` |
 | Each standard tangram (`shipped/tangrams/`) has a `description`, which the card picker and the Studio's list show | `src/consistency.test.ts` |
 | Each standard tangram (`shipped/tangrams/`) has pictures in `dev/screens/` | `src/consistency.test.ts` |

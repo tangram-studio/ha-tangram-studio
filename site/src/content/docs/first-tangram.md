@@ -18,7 +18,7 @@ Open **Tangram Studio** in the sidebar and press **New tangram**.
 Name it `my_light`, pick **Button**, and press **Create**. The editor opens: the card's structure on
 the left, the preview in the middle, the options on the right.
 
-![The editor on a wide screen: the structure on the left, the preview in the middle, the selected part's options on the right](/ha-tangram-studio/studio/editor.png)
+![The editor with the new my_light: its structure on the left, the preview in the middle, the button's options on the right](/ha-tangram-studio/studio/my-light.png)
 
 ## 2. Give the preview a light
 
@@ -43,7 +43,7 @@ In the options on the right:
 
 ## 4. Let each card choose its name
 
-Beside **Name**, press the link and pick **Let each use set it (new parameter)**. Each card can now
+In the options, under **General**, point at **Name**. A link appears beside it: press it and pick **Let each use set it (new parameter)**. Each card can now
 be given a name, and one that is not keeps the light's own.
 
 ## 5. Leave room for extras
@@ -64,9 +64,12 @@ Press **Save**.
 ## 7. Put it on a dashboard
 
 Edit a dashboard, add a card and pick **Tangram: my_light**. Its editor asks for the light and the
-name. Add another for a second light: it starts as a copy of the first, so change both.
+name. Below them is the slot, **Extra**: press **Add sub-button** there, then give it an icon, such as a
+timer, and set its tap action. Only this card gets it.
 
-In YAML, the first is:
+Add another card for a second light: it starts as a copy of the first, so change what differs.
+
+Nothing more is needed. For those who keep their dashboards in YAML, the first card is:
 
 ```yaml
 type: custom:tangram-card

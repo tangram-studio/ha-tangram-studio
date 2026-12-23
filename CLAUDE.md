@@ -29,7 +29,8 @@ inside Home Assistant to build and try them.
 ## Map
 
 - `src/schema/components.ts`: every component's options, once. Validation, the editor's forms,
-  the JSON Schema and the docs tests are all made from it. `help.ts` says what each option does.
+  the JSON Schema and the docs' tables of options (`tables.ts`) are all made from it. `help.ts` says
+  what each option does.
 - `src/components/`: the parts (Lit). `frame.ts` draws a card around one, `render.ts` maps a type
   to its element; logic that needs no page is in `*-model.ts`, tested on its own.
 - `src/cards/cards.ts`: the `custom:tangram-*` cards. `src/editor/`: their editors.

@@ -28,8 +28,8 @@ product decision.
 3. A list of parts inside it: its key in `CHILDREN` in `src/schema/check.ts` (with the type an item
    may leave out). An option that makes parts from a filter: `MAKERS`, and `MADE_INTO` in
    `src/schema/found.ts`.
-   What each option does, in one short sentence: `src/schema/help.ts`, for the editors and the
-   published schema.
+   What each option does, in one short sentence: `src/schema/help.ts`, for the editors, the
+   published schema and the tables of options in the docs.
 
 ## Drawing: `src/components/`
 
@@ -62,8 +62,9 @@ product decision.
 
 ## Documentation
 
-14. A `##` section naming every option, with a live example (`<!-- live: {states} -->` above the
-    YAML), in `docs/components.md`. If that file would pass 50,000 characters, give it a file of its
+14. A `##` section with a live example (`<!-- live: {states} -->` above the YAML) and its table of
+    options, written as the mark `<!-- options: name -->` (made from the schema and `help.ts`), in
+    `docs/components.md`. If that file would pass 50,000 characters, give it a file of its
     own as `docs/tabs.md` is: `site/scripts/gather.mjs` (`PAGES`, `more()`, the link rewriting),
     `src/consistency.test.ts` (the text it reads, and `HEADING`), CONTRIBUTING's list and
     `docs/architecture.md`'s.

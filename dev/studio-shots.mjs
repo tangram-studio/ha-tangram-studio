@@ -1,9 +1,10 @@
-// Pictures of the Studio for the documentation site's Studio page (site/public/studio/), taken in
+// Pictures of the Studio for the documentation site's pages about it (site/public/studio/), taken in
 // the dev Home Assistant:
 //   node dev/studio-shots.mjs
 // Run it after the Studio changes how it looks: a picture that looks the same is left as it is, and
 // each that changed is listed, with its differing pixels in a folder outside the repository. It
-// opens things and saves nothing: no Save, no "Add a variant", and its browser keeps no draft.
+// opens things and saves nothing (no Save, no "Add a variant", and its browser keeps no draft), but for
+// the tutorial's `my_light`, which it creates and deletes; one that is there already is left alone.
 // Like dev/screens.mjs it needs the dev instance running with a fresh build, the login in
 // dev/config/.dev-login, and a Chromium for playwright-core (`CHROMIUM=/path/to/chrome` if it is
 // not where playwright-core looks).
@@ -17,7 +18,7 @@ import { BASE, login } from "./login.mjs";
 import { below, more, pick } from "./studio-menus.mjs";
 
 const OUT = join(dirname(dirname(fileURLToPath(import.meta.url))), "site/public/studio");
-/** The tangram the editor pictures show: a file one, since a standard one is read-only. */
+/** The tangram the editor pictures show. */
 const TANGRAM = "light";
 
 await mkdir(OUT, { recursive: true });
@@ -116,7 +117,41 @@ try {
   await page.getByRole("button", { name: "New tangram" }).click();
   await page.waitForTimeout(800);
   await shoot(panel(page), "new");
-  await page.keyboard.press("Escape");
+
+  // The tutorial's own, just created. `call` asks the integration, through the Studio's connection.
+  const FIRST = "my_light";
+  const inApp = (work, argument) =>
+    page.evaluate(
+      ([work, argument]) => {
+        const find = (root) => {
+          for (const node of root.querySelectorAll("*")) {
+            if (node.localName === "tangram-studio-app") return node;
+            const inner = node.shadowRoot && find(node.shadowRoot);
+            if (inner) return inner;
+          }
+          return undefined;
+        };
+        const app = find(document);
+        const entry = app.snapshot.tangrams[argument];
+        if (work === "there") return Boolean(entry);
+        return app.hass.connection.sendMessagePromise({
+          type: "tangram_studio/delete",
+          tangram: argument,
+          revision: entry.revision,
+        });
+      },
+      [work, argument],
+    );
+  if (await inApp("there", FIRST)) throw new Error(`${FIRST} is there already: delete it first`);
+  await page.locator("tgs-new-page ha-input input").first().fill(FIRST);
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
+  try {
+    await page.waitForTimeout(1500);
+    await shoot(panel(page), "my-light");
+  } finally {
+    await inApp("delete", FIRST);
+  }
 
   // The themes, one of them open.
   await page.goto(`${BASE}/tangram-studio/_themes`);

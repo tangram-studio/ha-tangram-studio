@@ -43,7 +43,7 @@ const ref = (name: string): Node => ({ $ref: `#/definitions/${name}` });
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 /** Every schema with a name of its own, which the others refer to. */
-function named(): Record<string, Node> {
+export function named(): Record<string, Node> {
   const names = z.registry<{ id: string }>();
   for (const [type, schema] of Object.entries(COMPONENT_SCHEMA)) names.add(schema, { id: type });
   names.add(actionSchema, { id: "action" });
@@ -94,7 +94,8 @@ function words(type: string, option: string, block?: string): string | undefined
   return `${help.text}${help.default ? ` Left out: ${help.default}.` : ""}`.replaceAll("`", "");
 }
 
-const BLOCK_NAMES = {
+/** The blocks of options, by their schemas' names. */
+export const BLOCK_NAMES = {
   slider_options: "slider",
   menu_options: "menu",
   stepper_options: "stepper",

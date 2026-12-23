@@ -278,7 +278,7 @@ export class Fitter {
 /** Where the documentation is published. */
 export const DOCS = "https://tangram-studio.github.io/ha-tangram-studio/";
 
-/** A link to a page of the documentation, `page` as `studio/#the-preview`, in a new tab. */
+/** A link to a page of the documentation, `page` as `studio/preview/#demo-and-live`, in a new tab. */
 export const docsLink = (page: string, text: string): TemplateResult =>
   html`<a href=${DOCS + page} target="_blank" rel="noreferrer">${text}</a>`;
 

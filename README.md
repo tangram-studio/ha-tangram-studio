@@ -25,37 +25,17 @@
   <img src="https://raw.githubusercontent.com/tangram-studio/ha-tangram-studio/main/docs/images/showcase-light.png" alt="A dashboard made with Tangram Studio: a living room with lights, climate, a speaker and blinds; a lock, a fan and a vacuum; and Home Assistant's own tile and weather cards beside them">
 </picture>
 
-## Works with the cards you already have
+## How it works
 
-Tangram Studio does not ask you to replace anything. **Any card, Home Assistant's own or a custom
-one from another library, can go inside a tangram** and gain what tangrams have: parameters with a
-picker in the card editor, one definition used on every dashboard, variants with made-up states,
-and the Studio's live preview. Keep your Bubble Card, Mushroom or tile cards, and make each one a
-blueprint:
+1. **Put a card on a dashboard.** Add a card, pick a light, and choose **Tangram - light**. Over twenty
+   such cards come ready-made.
+2. **Change it once, for all of them.** Open **Tangram Studio** in the sidebar, pick `light`, and give it
+   another icon, a slider, rounder corners. Every light card you have follows.
+3. **Make your own.** Start from a button, a list or a whole room, say what each use may choose, such as
+   which light, and it is in the card picker like any other card.
 
-```yaml
-# Once, as a tangram: Home Assistant's tile card, for any light
-tangram: tile_light
-level: card
-params:
-  light: { type: entity, domain: light, required: true }
-render:
-  type: ha_card
-  card:
-    type: tile
-    entity: { $param: light }
-    features: [{ type: light-brightness }]
-```
-
-```yaml
-# Then on any dashboard, as often as you like
-type: custom:tangram-card
-tangram: tile_light
-params: { light: light.kitchen }
-```
-
-Change `tile_light` once, and every dashboard that uses it follows. See
-[Any card in a tangram](https://tangram-studio.github.io/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
+All of it is done by clicking, with a live preview. A card made this way is called a **tangram**: a
+blueprint with a name.
 
 ## Why Tangram Studio
 
@@ -95,9 +75,41 @@ administrators. [Getting started](https://tangram-studio.github.io/ha-tangram-st
 has the details; [Updating and removing](https://tangram-studio.github.io/ha-tangram-studio/updating/)
 covers new versions, going back to an earlier one, and removing it.
 
-## A first card
+## Works with the cards you already have
 
-A standard tangram, ready to use: add a card, pick a light, and choose **Tangram - light**. In YAML:
+Tangram Studio does not ask you to replace anything. **Any card, Home Assistant's own or a custom
+one from another library, can go inside a tangram** and gain what tangrams have: parameters with a
+picker in the card editor, one definition used on every dashboard, variants with made-up states,
+and the Studio's live preview. Keep your Bubble Card, Mushroom or tile cards, and make each one a
+blueprint:
+
+```yaml
+# Once, as a tangram: Home Assistant's tile card, for any light
+tangram: tile_light
+level: card
+params:
+  light: { type: entity, domain: light, required: true }
+render:
+  type: ha_card
+  card:
+    type: tile
+    entity: { $param: light }
+    features: [{ type: light-brightness }]
+```
+
+```yaml
+# Then on any dashboard, as often as you like
+type: custom:tangram-card
+tangram: tile_light
+params: { light: light.kitchen }
+```
+
+Change `tile_light` once, and every dashboard that uses it follows. See
+[Any card in a tangram](https://tangram-studio.github.io/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
+
+## In YAML
+
+Everything can be written by hand too. A ready-made card:
 
 ```yaml
 type: custom:tangram-card
@@ -105,7 +117,7 @@ tangram: light
 params: { entity: light.kitchen }
 ```
 
-Or a card of your own, from parts:
+A card of your own, from parts:
 
 ```yaml
 type: custom:tangram-button
@@ -119,6 +131,7 @@ sub_buttons:
 
 Each has a page comparing it with Tangram Studio, with a guide to moving over:
 [Bubble Card](https://tangram-studio.github.io/ha-tangram-studio/compare/bubble-card/),
+[button-card](https://tangram-studio.github.io/ha-tangram-studio/compare/button-card/),
 [Mushroom](https://tangram-studio.github.io/ha-tangram-studio/compare/mushroom/),
 [streamline-card](https://tangram-studio.github.io/ha-tangram-studio/compare/streamline-card/) and
 [decluttering-card](https://tangram-studio.github.io/ha-tangram-studio/compare/decluttering-card/).

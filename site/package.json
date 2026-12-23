@@ -11,7 +11,7 @@
   "scripts": {
     "gather": "node scripts/gather.mjs",
     "dev": "npm run live && node scripts/gather.mjs && astro dev",
-    "build": "npm run live && node scripts/gather.mjs && astro build",
+    "build": "npm run live && node scripts/gather.mjs && astro build && node scripts/links.mjs",
     "preview": "astro preview",
     "live": "npm --prefix .. run build:live"
   },

@@ -1472,7 +1472,7 @@ ${lines.map((line) =>
             ? html`<div class="samples">
                 <p class="dim">
                   Only this preview sees these states.
-                  ${docsLink("studio/#the-preview", "How they work")}
+                  ${docsLink("studio/preview/#demo-and-live", "How they work")}
                 </p>
                 <tgs-states-panel
                   .hass=${this.hass}

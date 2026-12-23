@@ -86,23 +86,17 @@ presentations. Product areas to explore, not all committed for the first release
 - Information and status: presence, security, alarm, sensor status.
 - Camera and doorbell interfaces, including two-way audio or quick responses where the device and
   integration expose them.
-- Data visualisation: charts, sparklines, comparisons, thresholds, time ranges.
+- An entity's history as a graph.
 - Scenes and household modes: holiday, guest, away.
 
 Component capability must reflect what Home Assistant entities, services and integrations actually
 expose.
 
-### 5.2 Custom visualisation
+### 5.2 Charts
 
-The product ships its own visualisation components for common dashboard use cases. The aim is a
-focused set with strong visual quality, predictable behaviour and deep customisation, not a
-general-purpose charting library. They come after the first stable release, 1.0 (decided
-2026-12-14).
-
-- Common patterns without assembling several unrelated cards.
-- Configurable data sources, presentation, ranges, labels and visual states.
-- Legible and consistent across supported dashboard sizes and layouts.
-- No visual glitches or interaction inconsistencies that undermine trust.
+The [graph](components.md#graph) component draws an entity's history, and stays. Improving it, and chart components beyond it, are out
+until after 1.0 (decided 2026-12-23). Until then, a card from a charting library goes
+[inside a tangram](tangrams.md#any-card-in-a-tangram) and gains its parameters and variants.
 
 ### 5.3 Component blueprints
 
@@ -258,7 +252,7 @@ dashboard projects already use it.
 | R6 | Users compose components into cards and cards into reusable sections. | Must |
 | R7 | Configuration is explicit, inspectable and suitable for version control. | Must |
 | R8 | A published schema and documented examples cover every component and blueprint, sufficient for AI-assisted editing. | Must |
-| R9 | Focused, highly customisable visualisation components for common use cases, after 1.0. | Must |
+| R9 | Improvements to the graph, and chart components beyond it. | Out until after 1.0 |
 | R10 | Unavailable, unknown or unsupported entity capabilities are handled clearly. | Must |
 | R11 | Core functionality does not require an external hosted service. | Must |
 | R12 | The project suits public development and community contributions. | Must |
@@ -303,19 +297,17 @@ excellent components.
 - Component blueprints at part, card and section level, with parameters, slots and nesting
   rules.
 - The Studio, inside Home Assistant.
-- A focused set of custom visualisations that show the intended rendering quality and
-  configurability.
 - A published schema, documented configuration, examples and limitations.
 
 **Candidate follow-ons**, ordered later by feedback and feasibility: advanced control surfaces and media remotes, camera and doorbell interfaces, presence, security and
-alarm interfaces, richer charts and data exploration, scene and household-mode interfaces.
+alarm interfaces, scene and household-mode interfaces.
 
 ### 12.2 Non-goals
 
 - Replacing the Home Assistant dashboard system.
 - A general-purpose visual dashboard editor. The Studio previews and tests components; it does not
   lay out dashboards.
-- Reimplementing every feature of established charting libraries.
+- Until after 1.0, chart components of its own beyond the graph (5.2).
 - A generic monitoring or log-inspection interface for AI agents.
 - A cloud account or hosted backend for core functionality.
 - Jinja support in every configuration field.
@@ -340,7 +332,7 @@ Success is judged by real use and feedback, not download counts.
 - A user reuses a section across dashboards with a consistent result.
 - A user configures a component well beyond a fixed set of presets.
 - Every shipped component can be viewed in the Studio in all its entity states.
-- Users who have tried existing alternatives consider the visualisations reliable and customisable.
+- Users who have tried existing alternatives consider the components reliable and customisable.
 - The project attracts useful issues, feedback, contributions or adoption from the community.
 
 ## 13. Open questions

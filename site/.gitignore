@@ -7,6 +7,8 @@ public/screens/
 public/live/
 # And its schemas, by dev/schema.mjs
 public/schema/
+# And its tables of options, for scripts/gather.mjs
+options.json
 # Astro
 dist/
 .astro/

@@ -1,14 +1,9 @@
 # What every component takes
 
-| Option | What it does |
-|---|---|
-| `visibility` | A list of [conditions](#conditions); the component shows only while all hold. Not access control: hidden parts are still in the page |
-| `hidden` | `true` hides it |
-| `when` | Options that change while conditions hold: `[{ if: <condition or list>, set: { option: value } }]`. Later entries win |
-| `disabled` | (button, sub-button, row, badge, slider, stepper and list) Shown greyed and does nothing when pressed |
-| `theme` | A [theme](theming.md#themes) for this part and everything in it: one of this library's, or else one of Home Assistant's by name. Or a list, each over those before it: `theme: [pill, small_corners]` ([looks and add-ons](theming.md#looks-and-add-ons)) |
-| `style` | [Theme variables](theming.md) for this part and everything in it, inline, so they beat its `theme`: the name less `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity's in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic` |
-| `grid_options` | (cards) Where Home Assistant's grid puts it: `columns` (1 to 12, or `full`) and `rows` (a number or `auto`). Left out, a card takes the whole width of the section, as Home Assistant's own cards do |
+<!-- options: common -->
+
+A button, sub-button, row, badge, slider, stepper and list also take `disabled`: greyed out, and a
+press does nothing.
 
 A tangram's instance (`custom:tangram-card`, or `type: tangram` inside another) takes
 `visibility`, `theme` (over the tangram's own), `style` (laid over the tangram's own, key by key),
@@ -47,7 +42,7 @@ hold, and the code is kept nowhere. Without it, a lock that needs a code refuses
 
 **Defaults.** An action left out does what Home Assistant's own cards do: a tap and a hold open the
 entity's more-info, and a double tap does nothing. A part without an entity does nothing unless an
-action is set, a part with a [menu](#sliders-menus-steppers-and-commands) opens it on a tap, and a
+action is set, a part with a [menu](#menu-options) opens it on a tap, and a
 heading does nothing unless set. `{ action: none }` turns one off.
 
 ### Text lines
@@ -162,23 +157,14 @@ rows. What Home Assistant draws in its one amber, such as a switch, is blue here
 
 ### Sliders, menus, steppers and commands
 
-Several components can carry these. Each takes `enabled: false` to switch one off that a tangram
-turned on.
+Several components can carry these, each as a block of options. `{}` takes every default, and
+`enabled: false` switches one off that a tangram turned on.
 
-**`slider`**: drag on the component to set a value.
+#### Slider options
 
-| Option | What it does |
-|---|---|
-| `control` | What it sets, by the entity's kind (below) |
-| `activation` | What starts it: `swipe`, `hold` or `tap` (below) |
-| `hold_time` | How long `hold` waits, 50 to 2000 ms |
-| `direction` | Which way it grows: `right`, `left`, `up`, `down`. Left out, it grows the way the text reads (`left` in a right-to-left language) |
-| `stops`, `free` | The only values to choose from, and whether a double tap frees the slider from them ([below](#slider-stops)) |
-| `min`, `max`, `step` | The range; the entity's own when left out. On a light's brightness the track still spans 0 to 100 % and fills to the brightness exactly; `min` and `max` only limit what a drag can set |
-| `invert`, `relative`, `live` | Fill from the other end; drag from the current value instead of jumping to the finger; send while dragging, not only on release |
-| `show_value`, `value_position` | `dragging`, `always` or `never`; in a button, `start`, `end` or `center` |
-| `saturation` | With `control: hue`, the saturation every hue is set with, so a white light takes the colour |
-| `transition`, `haptic`, `read_only` | A light's transition in seconds; haptic feedback in the app while dragging; show only |
+In `slider`: drag on the component to set a value.
+
+<!-- options: slider block -->
 
 `activation` decides what else a press can do:
 
@@ -249,28 +235,34 @@ stops:
   - "#3366ff"
 ```
 
-**`menu`**: a press opens a list to pick from. `list` is one of the entity's lists (`options`,
-`hvac_modes`, `preset_modes`, `fan_modes`, `swing_modes`, `swing_horizontal_modes`, `source_list`,
-`sound_mode_list`, `effect_list`, `available_modes`, `operation_list`, `fan_speed_list`,
-`activity_list`, and an alarm panel's `arm_modes`); the first the entity has when left out. `options` offers only those values, in
-that order, `labels` and `icons` rename and mark them, `items` offers entries of your own
-(`{ name, icon, action }`) instead, and `show_arrow` adds a ▾.
+#### Menu options
 
-**`stepper`** (buttons): minus and plus buttons with the value between. The `control`, `min`, `max`
-and `step` of a slider, plus `show_value` (`always`, the default, or `never`), `delay` (how long after the last press the value is
-sent), `icon_minus`, `icon_plus`, `haptic` and `position`: `side` (the default) beside the text and before the sub-buttons, `end`
-after the sub-buttons, or `bottom`, a line of its own.
+In `menu`: a press opens a list to pick from.
 
-**`commands`** (buttons): a button for each thing the entity can be told to do. Only those the entity
-supports are shown, and those that would do nothing are greyed out. `buttons` picks which and in what
-order, `icons` changes theirs, and `position` is `side` or `bottom`. The names, by entity:
-cover and valve `open`, `stop`, `close`; cover also `open_tilt`, `stop_tilt`, `close_tilt`;
-lock `lock`, `unlock`, `open`;
-alarm panel `arm_home`, `arm_away`, `arm_night`, `arm_vacation`, `arm_custom_bypass` while it is
-disarmed, and otherwise only `disarm`;
-vacuum `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate`;
-fan `oscillate`, `direction`;
-media player `previous`, `play_pause`, `next`, `stop`, `mute`, `power`, `volume`.
+<!-- options: menu block -->
+
+#### Stepper options
+
+In a button's `stepper`: minus and plus buttons with the value between.
+
+<!-- options: stepper block -->
+
+#### Command options
+
+In a button's `commands`: a button for each thing the entity can be told to do. Only those the entity
+supports are shown, and those that would do nothing are greyed out.
+
+<!-- options: commands block -->
+
+| Entity | Its commands |
+|---|---|
+| cover | `open`, `stop`, `close`, `open_tilt`, `stop_tilt`, `close_tilt` |
+| valve | `open`, `stop`, `close` |
+| lock | `lock`, `unlock`, `open` |
+| alarm panel | `disarm` while armed; `arm_home`, `arm_away`, `arm_night`, `arm_vacation`, `arm_custom_bypass` while disarmed |
+| vacuum | `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate` |
+| fan | `oscillate`, `direction` |
+| media player | `previous`, `play_pause`, `next`, `stop`, `mute`, `power`, `volume` |
 
 A media player that is off shows only `power`, and an unavailable one shows none. Its `volume` opens a
 panel over the card with mute, a slider and close; the slider takes the `min`, `max` and `step` of

@@ -40,9 +40,28 @@ The integration adds:
 
 ## Your first card
 
-In a dashboard's editor, add a card and pick **Tangram button**, or write it in YAML. This one is a
-light with a second button inside it, a **sub-button**. It is live, with a made-up kitchen light:
-press it.
+1. In a dashboard's editor, press **Add card** and pick a light.
+2. Choose **Tangram - light** among the suggestions; under **By card** it is **Tangram: light**.
+3. **Save**.
+
+That is a **tangram**: a card with a name, to use in many places. Over twenty come ready-made, one for
+each common kind of device; [Examples](/ha-tangram-studio/examples/) shows them all, live. To have
+every light card another way, [change `light` in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram)
+once.
+
+In YAML, the same card is:
+
+```yaml
+type: custom:tangram-card
+tangram: light
+params: { entity: light.kitchen }
+```
+
+## A card from parts
+
+To put a card together yourself, add a card and pick **Tangram button**. Its editor has everything
+the button can hold. This one is a light with a second button inside it, a **sub-button**. It is live,
+with a made-up kitchen light: press it.
 
 <div><tangram-live component="{&quot;type&quot;:&quot;button&quot;,&quot;entity&quot;:&quot;light.kitchen&quot;,&quot;sub_buttons&quot;:[{&quot;icon&quot;:&quot;mdi:timer-outline&quot;,&quot;tap_action&quot;:{&quot;action&quot;:&quot;more-info&quot;}}]}" states="{&quot;light.kitchen&quot;:{&quot;state&quot;:&quot;on&quot;,&quot;attributes&quot;:{&quot;friendly_name&quot;:&quot;Kitchen&quot;,&quot;brightness&quot;:150,&quot;color_mode&quot;:&quot;color_temp&quot;,&quot;color_temp_kelvin&quot;:3000,&quot;rgb_color&quot;:[255,180,107],&quot;min_color_temp_kelvin&quot;:2000,&quot;max_color_temp_kelvin&quot;:6500,&quot;supported_color_modes&quot;:[&quot;color_temp&quot;]}}}" tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live></div>
 
@@ -56,21 +75,6 @@ sub_buttons:
 
 Every option of every component is in [Components](/ha-tangram-studio/components/).
 
-## Use a ready-made tangram
-
-A **tangram** is a card with a name, to use in many places. Some come ready-made, one for each
-common kind of device. In a dashboard's editor, press **Add card**, pick a light, and choose
-**Tangram - light** among the suggestions; under **By card** it is **Tangram: light**. Or write:
-
-```yaml
-type: custom:tangram-card
-tangram: light
-params: { entity: light.kitchen }
-```
-
-[Examples](/ha-tangram-studio/examples/) shows them all, live. To have every light card another
-way, [change `light` in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram) once.
-
 ## Your first tangram
 
 A tangram of your own is designed once, and every card made from it follows when you change it.
@@ -81,8 +85,8 @@ A tangram of your own is designed once, and every card made from it follows when
 4. Change what you like in the options on the right.
 5. Press **Save**.
 
-Its entity is already a **parameter**: each card made from the tangram picks its own. The link beside
-any other option makes that one a parameter too.
+Its entity is already a **parameter**: each card made from the tangram picks its own. Point at
+any other option and press the link that appears beside it to make that one a parameter too.
 
 To use it, press **Add card** in a dashboard's editor and search for **Tangram: my_light**. Its
 editor opens, with a light filled in to start from. Or write:
@@ -100,6 +104,9 @@ adds a slot and a variant.
 
 - **Build a dashboard:** [Designing a dashboard](/ha-tangram-studio/designing/) says what belongs in
   a theme, a tangram and a parameter.
+- **Change how everything looks:** [Change the look of every card](/ha-tangram-studio/change-the-look/),
+  by clicking.
+- **One card per room:** [A room with a pop-up](/ha-tangram-studio/room-popup/).
 - **A whole room at once:** a section-level tangram such as
   [`room`](/ha-tangram-studio/examples/room/) fills a section. In a dashboard's editor,
   press **Create section**, then **Automatic section**, and pick **Tangram: room** under **Community
@@ -109,24 +116,10 @@ adds a slot and a variant.
 - **Look something up:** [Components](/ha-tangram-studio/components/) has every option, and
   [The Studio](/ha-tangram-studio/studio/) every part of the editor.
 - **Moving over** from [Bubble Card](/ha-tangram-studio/compare/bubble-card/),
+  [button-card](/ha-tangram-studio/compare/button-card/),
   [Mushroom](/ha-tangram-studio/compare/mushroom/),
   [streamline-card](/ha-tangram-studio/compare/streamline-card/) or
   [decluttering-card](/ha-tangram-studio/compare/decluttering-card/).
+- **Something is not right:** [Troubleshooting](/ha-tangram-studio/troubleshooting/). A word you do not
+  know: the [Glossary](/ha-tangram-studio/glossary/).
 - **Later:** [Updating and removing](/ha-tangram-studio/updating/).
-
-## Words used here
-
-- **Component**: one of the building blocks, such as a [button](/ha-tangram-studio/components/button/),
-  a [list](/ha-tangram-studio/components/list/) or a [badge](/ha-tangram-studio/components/badge/).
-  The **parts** of a component are the components inside it: a button's sub-buttons, a list's rows.
-- **Card**: a component that stands on a dashboard on its own. Each card has an editor in Home
-  Assistant's dashboard editor.
-- **Tangram**: a blueprint made of components, with a name. Every place that uses it follows when it
-  changes. A place that uses one is an **instance**.
-- **Level**: how big a tangram is. A **part** is a piece of a card, such as a sub-button; a **card** is a
-  whole card; a **section** is a group of cards and their layout.
-- **Parameter**: a value each instance gives, such as which light. A **slot** is a place where an
-  instance puts parts of its own, such as an extra sub-button.
-- **Variant**: a named case kept with a tangram, such as "Off" or "Unavailable", with made-up
-  states. The Studio shows it, and the [examples](/ha-tangram-studio/examples/) on this site are
-  drawn from them.

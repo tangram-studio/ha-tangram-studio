@@ -13,7 +13,7 @@ export const STUBS = {
   badge: { entity: "sun.sun" },
   popup: {
     hash: "popup",
-    header: [{ type: "button", icon: "mdi:card-outline", title: { text: "Pop-up" } }],
+    header: [{ type: "button", icon: "mdi:card-outline", name: "Pop-up" }],
     cards: [{ type: "list", rows: [{ entity: "sun.sun" }] }],
   },
   picture: { image: SAMPLE_PICTURE, aspect_ratio: "16:9" },

@@ -1,0 +1,40 @@
+---
+title: The Themes page
+description: Choosing, making and changing the themes of every tangram card, in the Studio.
+sidebar:
+  order: 4
+---
+
+![The Themes page: the shipped themes, Pill shown, its values in Both, Light and Dark columns beside its preview](/ha-tangram-studio/studio/themes.png)
+
+The **Themes** tab opens the themes: named sets of colours, sizes and corners for
+every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Five ship with Tangram
+Studio: **Tile** (Home Assistant's tile look, and what you get without a theme), **Block** (grey
+cards with slightly rounded corners, filled with each entity's own colour), **Pill** (the same
+colours on pill cards), **Bubble** (modelled on Bubble Card's look, with its
+blue accent), and **High contrast**, an add-on that goes on top of any of them.
+
+- One theme is always shown: the page opens on the one in use for every card, or on **Tile**
+  when none is. Pressing another theme shows it, which changes nothing else.
+- **Use everywhere** on a look uses it for every tangram card, and that look says **In use**. A
+  card's own `theme:` replaces it on that card.
+- **On everywhere** on an add-on switches it on or off for every tangram card. It stays on when
+  another look is used, and is on top of a card's own look too.
+- **In use**, above the themes, names the look and the add-ons that are on. **Use none everywhere**
+  stops them all. Each change offers **Undo** for a few seconds.
+- A theme shown has its values for each [theme variable](/ha-tangram-studio/theming/), named with
+  what it is by default,
+  in **Both** modes or only **Light** or **Dark**, with a preview in it, in light or dark mode, as
+  you type. **Goes on top of another theme** makes it an
+  [add-on](/ha-tangram-studio/theming/#looks-and-add-ons), which changes only what it lists and
+  keeps the rest of the theme a card already has; its preview is drawn on top of the look shown before
+  it. Add-ons are listed under the looks, and those that are on show in every preview. The preview shows every variable: parts in made-up states that draw each one, a few
+  once a menu, the volume panel or the pop-up is opened, or the Press button pointed at, as their
+  captions say.
+- **New theme** starts an empty one and **Duplicate** copies one; the Studio keeps them in Home
+  Assistant's storage. **Save**, **Discard** and **Delete** work as for tangrams. A value that CSS
+  would not take, such as `16` without its unit, is marked, and **Save** goes to it. A shipped
+  theme, or one in a file in `config/tangram/themes/`, is changed only by duplicating it.
+
+In the editor, **Look** above the preview shows it in another theme of this library's, or in none.
+Each add-on is a button there, on or off on top of any of them; one that is on everywhere starts on.

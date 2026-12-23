@@ -80,11 +80,9 @@ render:
 A parameter that is not given and has no default is left out of the card, so the card's own
 default applies.
 
-**A variable inside a longer text**, such as `icon: "mdi:[[icon]]"` or `name: "[[room]] light"`:
-`$param` stands for a whole value, so make the parameter the whole value (`icon: mdi:sofa` at each
-use). In this library's own components, a text can also be built with a
-[template](/ha-tangram-studio/components/common/#templates):
-`{ template: "{{ params.room }} light" }`.
+**A variable inside a longer text**, such as `icon: "mdi:[[icon]]"` or `name: "[[room]] light"`, is
+written `${room}`: `name: "${room} light"`, inside `ha_card` too. See
+[Parameters inside a text](/ha-tangram-studio/components/tangrams/#parameters-inside-a-text).
 
 **Keys ending in `_javascript`** have no counterpart inside `ha_card`, which passes its card on
 untouched. Rebuild those templates with components (step 2), where `when`, values that change with

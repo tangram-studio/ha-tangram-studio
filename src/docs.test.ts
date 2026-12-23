@@ -32,6 +32,7 @@ const FILES = [
   // theming.md there is made from docs/theming.md.
   ...markdownIn("site/src/content/docs").filter((file) => basename(file) !== "theming.md"),
   ...markdownIn("site/src/content/docs/compare"),
+  ...markdownIn("site/src/content/docs/studio"),
 ];
 
 const definitions: Record<string, unknown> = {};

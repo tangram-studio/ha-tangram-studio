@@ -24,7 +24,7 @@ export const COMMON_HELP: Options = {
   visibility: o(
     "Shows it only while all of these conditions hold.",
     "always shown",
-    "A list of [conditions](common.md#conditions). Not access control: hidden parts are still in the page",
+    "Not access control: hidden parts are still in the page",
   ),
   hidden: o("Hides it.", "`false`"),
   when: o(
@@ -94,30 +94,25 @@ const ICON_BADGE = o(
 
 /** `tap` is what a tap and a long press do unless set; a double tap does nothing. */
 const press = (of: string, tap: string): Options => ({
-  tap_action: o(`What a tap ${of} does.`, tap, "An [action](common.md#actions)"),
-  hold_action: o(`What a long press ${of} does.`, tap, "An [action](common.md#actions)"),
-  double_tap_action: o(
-    `What a double tap ${of} does.`,
-    "nothing",
-    "An [action](common.md#actions)",
-  ),
+  tap_action: o(`What a tap ${of} does.`, tap),
+  hold_action: o(`What a long press ${of} does.`, tap),
+  double_tap_action: o(`What a double tap ${of} does.`, "nothing"),
 });
 const MORE_INFO = "opens more-info, with an entity";
 
-const LINE = "A [text line](common.md#text-lines); `false` for none";
-const TITLE = o("The main line of text.", "the name", LINE);
+const TITLE = o("The main line of text.", "the name");
 
 /** Of a `slider:` block, and of the slider on its own. */
 const SLIDER: Options = {
   control: o(
     "What it sets.",
     "the first the entity has",
-    "By the entity's kind ([the list](common.md#sliders-menus-steppers-and-commands))",
+    "By the entity's kind ([the list](common.md#slider-options))",
   ),
   stops: o(
     "The only values it can be set to, evenly spaced.",
     "any value",
-    "`[1, 25, 60, 100]`, or with names: `{ value: 2700, name: Warm }` ([Slider stops](common.md#slider-stops))",
+    "Such as `[1, 25, 60, 100]`, or with names: `{ value: 2700, name: Warm }` ([Slider stops](common.md#slider-stops))",
   ),
   free: o("With stops, a double tap frees it from them for a moment.", "`true`"),
   min: o(
@@ -132,7 +127,7 @@ const SLIDER: Options = {
     "`swipe` on a button, else `tap`",
     "With `tap`, the part cannot also have a tap, hold or double-tap action, or a menu; with `hold`, no hold action",
   ),
-  hold_time: o("With `hold`, how long to wait, in milliseconds.", "`200`", "50 to 2000"),
+  hold_time: o("With `hold`, how long to wait, in milliseconds.", "`200`"),
   direction: o(
     "Which way it fills.",
     "the way the text reads",
@@ -162,7 +157,7 @@ const STEPPER: Options = {
   control: o(
     "What it steps.",
     "the first the entity has",
-    "As a slider's ([the list](common.md#sliders-menus-steppers-and-commands))",
+    "As a slider's ([the list](common.md#slider-options))",
   ),
   min: o("The lowest value it goes to.", "the entity's own"),
   max: o("The highest value it goes to.", "the entity's own"),
@@ -171,7 +166,7 @@ const STEPPER: Options = {
   delay: o(
     "How long after the last press the value is sent, in milliseconds.",
     "`600`",
-    "0 to 5000, so that five presses send one value",
+    "So that five presses send one value",
   ),
   icon_minus: o("The icon of the minus button.", "`mdi:minus`"),
   icon_plus: o("The icon of the plus button.", "`mdi:plus`"),
@@ -188,8 +183,8 @@ export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Opti
     enabled: enabled("menu"),
     list: o("Which of the entity's lists to pick from.", "the first the entity has"),
     options: o("Offers only these values, in this order.", "all of the list"),
-    labels: o("Other names for some values.", undefined, "`{ heat: Warm }`"),
-    icons: o("Icons for some values.", undefined, "`{ heat: mdi:fire }`"),
+    labels: o("Other names for some values.", undefined, "Such as `{ heat: Warm }`"),
+    icons: o("Icons for some values.", undefined, "Such as `{ heat: mdi:fire }`"),
     items: o(
       "Entries of your own instead of a list.",
       undefined,
@@ -219,23 +214,15 @@ export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Opti
     buttons: o(
       "Which buttons, in this order.",
       "every one the entity supports",
-      "The names, by entity, are below",
+      "[The names, by entity](common.md#command-options)",
     ),
-    icons: o("Other icons for some buttons.", undefined, "`{ open: mdi:arrow-up }`"),
+    icons: o("Other icons for some buttons.", undefined, "Such as `{ open: mdi:arrow-up }`"),
     position: o("Beside the text, or in a row below it.", "`side`"),
   },
 };
 
-const SLIDER_BLOCK = o(
-  "A slider: drag on it to set a value.",
-  "none",
-  `A block of [slider options](common.md#sliders-menus-steppers-and-commands); \`{}\` for the defaults`,
-);
-const MENU_BLOCK = o(
-  "A list to pick from, opened by a press.",
-  "none",
-  `A block of [menu options](common.md#sliders-menus-steppers-and-commands); \`{}\` for the defaults`,
-);
+const SLIDER_BLOCK = o("A slider: drag on it to set a value.", "none", "`{}` for the defaults");
+const MENU_BLOCK = o("A list to pick from, opened by a press.", "none", "`{}` for the defaults");
 
 const HIGHLIGHT = (left: string) =>
   o(
@@ -246,7 +233,7 @@ const HIGHLIGHT = (left: string) =>
 const SORT = o(
   "Puts the badges whose entity changed last first.",
   "as written",
-  "`last_changed`, as with a motion sensor per room. Spacers keep their places",
+  "As with a motion sensor per room. Spacers keep their places",
 );
 
 /** What makes parts of a filter's entities: `rows_from`, `badges_from` and `cards_from`. */
@@ -270,16 +257,16 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     entity: o("The entity its lines read."),
     name: NAME,
     title: TITLE,
-    subtitle: o("A smaller line under it.", "none", LINE),
+    subtitle: o("A smaller line under it.", "none"),
   },
   slider: {
     entity: o("The entity it sets. Required."),
     name: NAME,
-    color: o("The colour of its fill.", "its state's colour", "[Colours](common.md#colours)"),
+    color: o("The colour of its fill.", "its state's colour"),
     disabled: DISABLED,
     ...SLIDER,
     activation: o("What starts it: a sideways swipe, holding first, or any tap.", "`tap`"),
-    value_position: o("Where the value stands.", "`end`", "`start` or `end`"),
+    value_position: o("Where the value stands.", "`end`", "`center` is for a button's only"),
   },
   stepper: {
     entity: o("The entity it steps. Required."),
@@ -290,14 +277,14 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
   sub_button: {
     ...ICON,
     name: NAME,
-    title: o("Text beside the icon.", "none", `${LINE}. A select's menu shows its state`),
+    title: o("Text beside the icon.", "none", "A select's menu shows its state"),
     show_icon: SHOW_ICON,
     icon_animation: ICON_ANIMATION,
     icon_position: o("Where the icon goes beside the text.", "`left`"),
     slider: SLIDER_BLOCK,
     menu: MENU_BLOCK,
     tint: o("Colours its background while the entity is on.", "`false`"),
-    background: o("Its background colour.", "the theme's", "[Colours](common.md#colours)"),
+    background: o("Its background colour.", "the theme's"),
     show_background: o("Whether it has a background.", "`true`"),
     fill_width: o("Takes the room left in its row, shared with others that do.", "`false`"),
     width: o("A fixed width, in pixels.", "as wide as it needs"),
@@ -324,14 +311,14 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     subtitle: o(
       "The smaller line under the title.",
       "the state",
-      "A [text line](common.md#text-lines); `false` for none. Left out, it is not there where a number's slider (`show_value: always`) or stepper already shows the state",
+      "Left out, it is not there where a number's slider (`show_value: always`) or stepper already shows the state",
     ),
     subtitle_animation: o("Makes the subtitle pulse or blink.", "`none`"),
     scroll_text: o("Slides text that does not fit back and forth.", "`false`"),
     heading_level: o(
       "Makes the title a heading of this level for screen readers.",
       "no heading",
-      "1 to 6, while the button has no tap action: screen readers can move from one to the next. Drawn at `--tangram-heading-title-size` and `-weight`",
+      "While the button has no tap action; screen readers can then move from one to the next. Drawn at `--tangram-heading-title-size` and `-weight`",
     ),
     layout: o(
       "The icon beside the text, above it, or alone.",
@@ -351,15 +338,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ),
     slider: SLIDER_BLOCK,
     menu: MENU_BLOCK,
-    stepper: o(
-      "Minus and plus buttons with the value between.",
-      "none",
-      `A block of [stepper options](common.md#sliders-menus-steppers-and-commands); \`{}\` for the defaults`,
-    ),
+    stepper: o("Minus and plus buttons with the value between.", "none", "`{}` for the defaults"),
     commands: o(
       "A button for each thing the entity can be told to do, such as open, stop and close.",
       "none",
-      `A block of [command options](common.md#sliders-menus-steppers-and-commands); \`{}\` for the defaults`,
+      "`{}` for the defaults",
     ),
     features: o(
       "Home Assistant's own card features, as on a tile card.",
@@ -376,7 +359,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "none",
       "[Sub-buttons](#sub-button), with [dividers](#divider) between them if wanted",
     ),
-    sub_rows: o("How many rows the sub-buttons beside the text take.", "`1`", "1 to 3"),
+    sub_rows: o("How many rows the sub-buttons beside the text take.", "`1`"),
     sub_position: o(
       "Keeps the sub-buttons beside the text, or puts them in the row below.",
       "beside it while there is room",
@@ -402,11 +385,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     icon_animation: ICON_ANIMATION,
     name: NAME,
     title: TITLE,
-    subtitle: o("A smaller line under it.", "none", LINE),
-    value: o("The value at the row's end.", "the state", LINE),
-    value_color: o("The value's colour.", "the text's", "[Colours](common.md#colours)"),
+    subtitle: o("A smaller line under it.", "none"),
+    value: o("The value at the row's end.", "the state"),
+    value_color: o("The value's colour.", "the text's"),
     bullet: o("A bullet before the row, as in a list.", "none", BULLET),
-    bullet_color: o("The bullet's colour.", "the text's", "[Colours](common.md#colours)"),
+    bullet_color: o("The bullet's colour.", "the text's"),
     input: o(
       "A box to type in, or a Press button, for an entity that takes one.",
       "`true`",
@@ -440,7 +423,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     visible_rows: o(
       "How many rows show before the rest scroll.",
       "all of them",
-      "`5`: the list is as tall as its first five",
+      "With `5`, the list is as tall as its first five",
     ),
     bullet: o("A bullet before every row.", "none", `${BULLET}. A row's own wins`),
     bullet_color: o("The bullets' colour.", "the text's", "A row's own wins"),
@@ -451,14 +434,10 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     show_icon: SHOW_ICON,
     icon_animation: ICON_ANIMATION,
     name: NAME,
-    title: o(
-      "The main line.",
-      "the state",
-      `${LINE}. With neither line it is only its icon, round`,
-    ),
-    subtitle: o("A smaller line above the title.", "none", LINE),
+    title: o("The main line.", "the state", "With neither line it is only its icon, round"),
+    subtitle: o("A smaller line above the title.", "none"),
     menu: MENU_BLOCK,
-    background: o("Its background colour.", "the theme's", "[Colours](common.md#colours)"),
+    background: o("Its background colour.", "the theme's"),
     tint: o("Colours its background while the entity is on.", "`false`"),
     disabled: DISABLED,
     ...press("on it", MORE_INFO),
@@ -480,7 +459,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     sort: SORT,
   },
   heading: {
-    title: o("The heading's text.", "the name", LINE),
+    title: o("The heading's text.", "the name"),
     icon: o("An icon before it.", "none"),
     entity: o("The entity its title reads."),
     name: NAME,
@@ -510,7 +489,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     aspect_ratio: o(
       "Its shape, such as 16:9.",
       "the picture's own",
-      "`16:9`, `16x9`, `1.78` or `50%`. Beside a taller card it grows to that card's height",
+      "Also `16x9`, `1.78` or `50%`. Beside a taller card it grows to that card's height",
     ),
     fit_mode: o(
       "How the picture fills a space of another shape.",
@@ -520,7 +499,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     state_filter: o(
       "A CSS filter for each of the entity's states.",
       "none",
-      '`{ "off": "grayscale(100%)" }`, as on Home Assistant\'s picture cards. It needs an `entity`',
+      'Such as `{ "off": "grayscale(100%)" }`, as on Home Assistant\'s picture cards. It needs an `entity`',
     ),
     filter_entity: o(
       "The entity whose state picks the filter.",
@@ -563,7 +542,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     entity: o("The entity whose history it draws. Required."),
     hours_to_show: o("How many hours back it goes.", "`24`"),
     detail: o("How fine the line is: 1 is a point an hour, 2 more.", "`1`"),
-    color: o("The line's colour.", "the accent colour", "[Colours](common.md#colours)"),
+    color: o("The line's colour.", "the accent colour"),
     limits: o("The ends of its scale.", "the values' own", "`{ min, max }`, each optional"),
   },
   forecast: {
@@ -597,22 +576,14 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       undefined,
       "What a section takes, except another pop-up",
     ),
-    trigger: o(
-      "Opens it when these conditions come to hold.",
-      "none",
-      "[Conditions](common.md#conditions)",
-    ),
+    trigger: o("Opens it when these conditions come to hold.", "none"),
     trigger_close: o("Closes it again when the trigger stops holding.", "`true`"),
-    close_when: o(
-      "Closes it when these conditions come to hold.",
-      "none",
-      "[Conditions](common.md#conditions)",
-    ),
+    close_when: o("Closes it when these conditions come to hold.", "none"),
     close_after: o("Closes it after this many seconds without a touch or a key.", "never"),
     close_inside: o("Closes it after any press on its cards.", "`false`"),
     close_outside: o("Closes it on a press outside it.", "`true`"),
-    open_action: o("What else happens as it opens.", "nothing", "An [action](common.md#actions)"),
-    close_action: o("What else happens as it closes.", "nothing", "An [action](common.md#actions)"),
+    open_action: o("What else happens as it opens.", "nothing"),
+    close_action: o("What else happens as it closes.", "nothing"),
   },
   nav_bar: {
     badges: o(
@@ -654,7 +625,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "Also how `default` and the address name it",
     ),
     icon: o("An icon before the name.", "none"),
-    color: o("Its colour while it is picked.", "the accent colour", "[Colours](common.md#colours)"),
+    color: o("Its colour while it is picked.", "the accent colour"),
     icon_badge: ICON_BADGE,
     cards: o("The cards it shows.", "none", "What a section takes, except pop-ups and nav bars"),
     cards_from: from("cards"),

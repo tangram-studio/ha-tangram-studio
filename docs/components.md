@@ -4,6 +4,14 @@ Every component: what it is for, an example and its options. Colours, sizes and 
 [Theming](theming.md) page; tangrams, their parameters, slots and loops on the
 [Tangrams](tangrams.md) page.
 
+<!-- repository -->
+
+In the repository, each table of options is a mark, `<!-- options: button -->`. The
+[site](https://tangram-studio.github.io/ha-tangram-studio/components/) shows the tables, made from
+`src/schema/help.ts` and the schema.
+
+<!-- /repository -->
+
 ## Using them
 
 | On a dashboard | Card `type` | Is |
@@ -74,25 +82,7 @@ sub_buttons:
   - { entity: light.kitchen, slider: { control: color_temp }, icon: mdi:thermometer }
 ```
 
-| Option | What it does |
-|---|---|
-| `entity`, `name`, `icon`, `color`, `picture` | Its entity, a name in place of the entity's, its icon and colour (`picture: true` shows the entity's picture) |
-| `area` | An area's id, such as `kitchen`: its name and icon where none are given, and Home Assistant's area controls among the `features` (`type: area-controls`), as the `area` tangram has them |
-| `state_color`, `light_color` | `false`: without a `color`, the icon is `--state-icon-color`, not its state's colour; a light is not drawn in its own colour ([Colours](common.md#colours)) |
-| `show_icon`, `icon_animation`, `icon_badge` | Hide the icon; `spin`, `pulse`, `blink` or `shake` it; a small mark on its corner (`{ icon, text, color }`) |
-| `title`, `subtitle` | [Text lines](common.md#text-lines); `subtitle: false` leaves none. Left out, it is the state, unless a number's slider (`show_value: always`) or stepper already shows it |
-| `subtitle_animation`, `scroll_text` | `pulse` or `blink` the subtitle; slide text that does not fit back and forth |
-| `heading_level` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-heading-title-size` and `-weight` |
-| `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
-| `tint`, `contrast` | Colour the body while the entity is on, as strongly as the [theme](theming.md) says (not at all in the default look); `contrast` turns the text dark or light |
-| `artwork` | `true`: the entity's picture, such as a media player's artwork, blurred behind the card (`--tangram-artwork-blur`, `--tangram-artwork-opacity`) |
-| `slider`, `menu`, `stepper`, `commands` | A slider, menu, stepper or command buttons, each a block of options: see [Sliders, menus, steppers and commands](common.md#sliders-menus-steppers-and-commands) |
-| `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |
-| `sub_buttons`, `bottom`, `sub_rows` | [Sub-buttons](#sub-button) beside the text (in up to 3 rows) and in a row below it, with [dividers](#divider) between them if wanted |
-| `sub_position` | Left out, the sub-buttons move below when the text would get under `--tangram-text-min-width`; `bottom` always, `side` never |
-| `line` | `true`: a line from the text to the sub-buttons |
-| actions | `tap_action`, `hold_action`, `double_tap_action` ([defaults](common.md#actions)). With any `icon_tap_action`, `icon_hold_action` or `icon_double_tap_action`, the icon becomes a button of its own, with the same defaults for the ones left out |
-| `ask_code` | `true`: a press that locks, unlocks or opens a lock asks for its [code](common.md#actions) first, if it takes one |
+<!-- options: button -->
 
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
 
@@ -110,17 +100,7 @@ sub_buttons:
   - { icon: mdi:power, tap_action: { action: perform-action, perform_action: script.all_off } }
 ```
 
-| Option | What it does |
-|---|---|
-| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button |
-| `title` | A [text line](common.md#text-lines) beside the icon; `false` for the icon alone |
-| `icon_position` | Where the icon goes beside the text: `left`, `right`, `top`, `bottom` |
-| `slider`, `menu` | A slider inside it, or a list to pick from |
-| `tint`, `background`, `show_background` | Colour it while on (off unless set); its own background; or none |
-| `fill_width`, `width`, `height` | Take the room left in its row; a fixed size in pixels |
-| `with_parent` | Hide while the button's entity is unavailable or missing |
-| actions | `tap_action`, `hold_action`, `double_tap_action` ([defaults](common.md#actions)) |
-| `ask_code` | `true`: a press that locks, unlocks or opens a lock asks for its [code](common.md#actions) first, if it takes one |
+<!-- options: sub_button -->
 
 Inside a button, `type: sub_button` can be left out. A sub-button with nothing to show or do is
 hidden.
@@ -144,17 +124,7 @@ rows:
           target: { entity_id: lock.back_door }
 ```
 
-| Option | What it does |
-|---|---|
-| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button, except that `state_color` is off unless set to `true` |
-| `title`, `subtitle` | [Text lines](common.md#text-lines): the main line, and a smaller one under it |
-| `input` | `false` shows the value of a text, number or button instead of a [box or a Press button](#rows-to-type-in-or-press) |
-| `confirmation` | Asks before the Press button presses: `true`, or `{ text: "Restart the router?" }` |
-| `value`, `value_color` | The value at the end (the state if left out; `false` for none) and its colour |
-| `wrap` | Wrap long text instead of cutting it |
-| `bullet`, `bullet_color` | A bullet before the title, and its colour: `true` for a disc, another character such as `"–"`, or an icon such as `mdi:check` |
-| `sub_buttons` | Sub-buttons at its end, and [dividers](#divider) between them |
-| actions | `tap_action`, `hold_action`, `double_tap_action` ([defaults](common.md#actions)) |
+<!-- options: row -->
 
 ### Rows to type in or press
 
@@ -182,12 +152,7 @@ parts:
       - { entity: sensor.disk_free, value: [state, { text: free }] }
 ```
 
-| Option | What it does |
-|---|---|
-| `rows` | The [rows](#row); `type: row` can be left out. Not needed with `rows_from` |
-| `rows_from` | More rows after them, made while the card is drawn: one per entity that fits a `filter`, or one per item of a list in an entity's attribute ([below](#rows-made-while-drawn)) |
-| `visible_rows` | Rows shown before the rest scroll, such as `5`: the list is as tall as its first five, and scrolls when there are more |
-| `bullet`, `bullet_color` | Every row's [bullet](#row) and its colour, unless the row gives its own |
+<!-- options: list -->
 
 ### Rows made while drawn
 
@@ -237,13 +202,7 @@ badges:
   - { entity: alarm_control_panel.home, tint: true, menu: {} }   # tap to arm or disarm
 ```
 
-| Option | What it does |
-|---|---|
-| `entity`, `name`, `icon`, `color`, `picture`, `state_color`, `light_color`, `show_icon`, `icon_animation` | As for a button |
-| `title`, `subtitle` | The main line (the state if left out; `false` for none), and a smaller line above it. With neither, it is only its icon, round |
-| `menu` | A [list to pick from](common.md#sliders-menus-steppers-and-commands), opened by a tap |
-| `background`, `tint` | Its background; colour it while on |
-| actions | `tap_action`, `hold_action`, `double_tap_action` ([defaults](common.md#actions)) |
+<!-- options: badge -->
 
 ## Badges
 
@@ -261,14 +220,7 @@ badges:
   - { icon: mdi:cog, tap_action: { action: navigate, navigation_path: /config } }
 ```
 
-| Option | What it does |
-|---|---|
-| `badges` | The [badges](#badge) (`type: badge` can be left out) and [spacers](#spacer) |
-| `badges_from` | More badges after them, one for each [entity that fits a filter](filters.md). `badges` can then be left out |
-| `align` | How `badges` share the row: `start`, `center`, `end`, `justify` |
-| `bar` | `true`: on a rounded bar, as the [nav bar](#nav-bar)'s. The bar is one line, which scrolls sideways when the badges do not fit |
-| `highlight` | `current` marks the badge whose view or `#hash` the page is on, or whose pop-up is open; `none` (the default) marks nothing |
-| `sort` | `last_changed`: the badges whose entity changed last come first (left out, as written). Spacers keep their places |
+<!-- options: badges -->
 
 With `bar` it is a nav bar that goes anywhere a card does, such as at the top of a view or in a
 section, a [group](#group) or a [stack](#stack):
@@ -299,11 +251,7 @@ name: Volume
 show_value: always
 ```
 
-| Option | What it does |
-|---|---|
-| `entity` | Required: what it sets |
-| `name`, `color` | As for a button |
-| [Slider options](common.md#sliders-menus-steppers-and-commands) | Given directly, not under `slider:` |
+<!-- options: slider -->
 
 ## Stepper
 
@@ -317,11 +265,7 @@ entity: climate.bedroom
 name: Bedroom
 ```
 
-| Option | What it does |
-|---|---|
-| `entity` | Required: what it steps |
-| `name` | As for a button |
-| [Stepper options](common.md#sliders-menus-steppers-and-commands) | Given directly, not under `stepper:` |
+<!-- options: stepper -->
 
 ## Icon
 
@@ -338,11 +282,7 @@ when:
     set: { animation: spin }
 ```
 
-| Option | What it does |
-|---|---|
-| `entity`, `icon`, `color`, `picture`, `state_color`, `light_color` | As for a button |
-| `animation`, `badge` | As a button's `icon_animation` and `icon_badge` |
-| actions | `tap_action`, `hold_action`, `double_tap_action` ([defaults](common.md#actions)) |
+<!-- options: icon -->
 
 ## Text
 
@@ -356,10 +296,7 @@ entity: sensor.washer
 subtitle: [state, { last_changed: true }]
 ```
 
-| Option | What it does |
-|---|---|
-| `entity`, `name` | What its [text lines](common.md#text-lines) read |
-| `title`, `subtitle` | Its lines, as a button's |
+<!-- options: text -->
 
 ## Heading
 
@@ -376,14 +313,7 @@ icon: mdi:sofa
 line: true
 ```
 
-| Option | What it does |
-|---|---|
-| `title`, `icon` | The heading, a [text line](common.md#text-lines), and an icon before it |
-| `entity`, `name` | What the title's items read |
-| `line` | `true`: a line after the heading, to its right edge |
-| `heading_style` | `title` (16px, the default) or `subtitle` (14px, secondary colour), as Home Assistant's heading card; or `card`, first in a [stack](#stack) or [group](#group), as Home Assistant's cards draw their `title`: 24px, 20px down, 16px in (a stack's or group's `style` sets `header_size`, `header_weight`, `header_padding`) |
-| actions | `tap_action`, `hold_action` and `double_tap_action`; by default none does anything ([defaults](common.md#actions)) |
-| `visibility`, `hidden`, `when`, `grid_options` | As every card; the whole width of a section unless `grid_options` says |
+<!-- options: heading -->
 
 ## Other cards
 
@@ -400,10 +330,7 @@ card:
   features: [{ type: light-brightness }]
 ```
 
-| Option | What it does |
-|---|---|
-| `card` | The card, as on a dashboard |
-| `visibility`, `hidden`, `when`, `grid_options` | As every card |
+<!-- options: ha_card -->
 
 It redraws on every change in the house, since what the card reads cannot be known. Where it stands
 is the `ha_card`'s: a `grid_options` or `visibility` given to the card inside, as on a dashboard, is
@@ -455,19 +382,7 @@ elements:
   - { type: badge, entity: binary_sensor.front_door, position: { top: 12, left: 85 } }
 ```
 
-| Option | What it does |
-|---|---|
-| `entity` | Its picture, drawn by Home Assistant's own picture-entity card: a camera's image, refreshed, or another entity's `entity_picture`, such as a media player's artwork |
-| `image` | An address, in place of the entity's picture or without an entity |
-| `camera_view` | `auto`, the still image, or `live`, the stream |
-| `aspect_ratio` | Its shape: `16:9`, `16x9`, `1.78` or `50%`. Beside a taller card it grows to that card's height |
-| `fit_mode` | How the picture fills a space of another shape, as CSS `object-fit`: `cover` (the default) fills it and cuts the edges, `contain` shows the whole picture with the card's background around it, `fill` stretches it |
-| `state_filter` | A CSS filter for each of the entity's states, as on Home Assistant's picture cards: `{ "off": "grayscale(100%)" }`. It needs an `entity` |
-| `filter_entity` | Whose state picks the filter, if not the picture's own: a camera's sleep sensor, say |
-| `progress` | `true`: a media player's progress through what it plays, along the bottom edge |
-| `elements` | Icons, texts, badges, sub-buttons and [buttons](#button) over it, each with a `position` (below) |
-| `info_entity` | The entity a press opens in more-info, if not the picture's own (below) |
-| `tap_action`, `hold_action`, `double_tap_action` | A press on the picture ([defaults](common.md#actions)) |
+<!-- options: picture -->
 
 **Where an element goes.** `position: { top, left }` is in percent, or any CSS length; left out, the
 element is in the middle. `position: bottom` puts it in a band along the bottom, in white over a
@@ -495,12 +410,7 @@ cards:
   - { type: button, entity: binary_sensor.living_room_window, grid_options: { columns: 6 } }
 ```
 
-| Option | What it does |
-|---|---|
-| `cards` | What a section takes, except pop-ups and nav bars |
-| `cards_from` | More cards after them, one for each [entity that fits a filter](filters.md). `cards` can then be left out |
-| `style` | As every part's; `header_size`, `header_weight` and `header_padding` style its headings |
-| `visibility`, `hidden`, `when`, `grid_options` | As every card |
+<!-- options: group -->
 
 While every card in it but its headings is hidden, a group is hidden too and takes no place.
 
@@ -525,13 +435,7 @@ parts:
   - { type: row, entity: input_button.washer_done, icon: mdi:basket-check }
 ```
 
-| Option | What it does |
-|---|---|
-| `parts` | Buttons, lists, rows, texts, icons, sliders, steppers, sub-buttons, badges, headings, pictures, [dividers](#divider), other stacks, and instances of tangrams that make one of these |
-| `direction` | `vertical`, one under another (the default), or `horizontal`, side by side in equal widths |
-| `gap` | Space between the parts, in px |
-| `align` | Where the parts stand across the stack: `stretch` (the default), `start`, `center` or `end` |
-| `visibility`, `hidden`, `when`, `grid_options` | As every card |
+<!-- options: stack -->
 
 A hidden part takes no place. While every part but its dividers, spacers and headings is hidden, a
 stack is hidden too, headings and all.
@@ -595,9 +499,7 @@ sub_buttons:
   - { icon: mdi:timer-outline }
 ```
 
-| Option | What it does |
-|---|---|
-| `visibility`, `hidden`, `when` | As every component |
+<!-- options: divider -->
 
 Its colour, thickness and spacing are the [theme variables](theming.md#stacks)
 `--tangram-divider-color`, `--tangram-divider-width` and `--tangram-divider-spacing`; among
@@ -620,6 +522,8 @@ badges:
   - { entity: sensor.outside_temperature }
 ```
 
+<!-- options: spacer -->
+
 ## Graph
 
 A history line edge to edge, Home Assistant's own graph as its entities card draws in its footer:
@@ -636,13 +540,7 @@ parts:
   - { type: graph, entity: sensor.outside_temperature, hours_to_show: 24 }
 ```
 
-| Option | What it does |
-|---|---|
-| `entity` | Required: whose history |
-| `hours_to_show` | How far back, 24 unless given |
-| `detail` | 1, a point an hour, or 2, more |
-| `color` | The line's colour, the accent unless given |
-| `limits` | `{ min, max }` of the scale |
+<!-- options: graph -->
 
 ## Forecast
 
@@ -658,12 +556,7 @@ parts:
   - { type: forecast, entity: weather.home, forecast_type: daily, forecast_slots: 4 }
 ```
 
-| Option | What it does |
-|---|---|
-| `entity` | A `weather` entity (required) |
-| `forecast_type` | `daily`, `hourly` or `twice_daily`, as on Home Assistant's weather card; the first the entity has if left out |
-| `forecast_slots` | How many days or hours (5), up to what the entity forecasts; scroll for more |
-| actions | `tap_action`, `hold_action`, `double_tap_action` ([defaults](common.md#actions)) |
+<!-- options: forecast -->
 
 It is hidden while the entity has no such forecast. For the Studio's made-up states and a tangram's
 variants, give the forecast as a `forecast` attribute: a list of `{ datetime, condition, temperature,
@@ -691,20 +584,7 @@ trigger: [{ condition: state, entity: binary_sensor.door, state: "on" }]
 close_after: 30
 ```
 
-| Option | What it does |
-|---|---|
-| `hash` | Letters, digits, `-` and `_`. The pop-up is open while the address ends in `#hash` |
-| `header` | Parts side by side before the close button, as in a horizontal [stack](#stack): such as a [button](#button) with sub-buttons. Without it, only the close button. Its first title or entity names the pop-up for screen readers |
-| `show_header`, `show_close` | `false` hides the whole header, or only its close button |
-| `cards` | What a section takes, except another pop-up |
-| `trigger` | [Conditions](common.md#conditions) that open it when they come to hold |
-| `trigger_close` | `false`: it stays open when the `trigger` conditions stop holding |
-| `close_when` | [Conditions](common.md#conditions) that close it when they come to hold |
-| `close_after` | Seconds without a touch or a key, then it closes |
-| `close_inside` | `true`: closes after any press on its cards |
-| `close_outside` | `false`: a press outside it does not close it |
-| `open_action`, `close_action` | [Actions](common.md#actions) run as it opens and as it closes |
-| `visibility` | While these do not hold, it does not open |
+<!-- options: popup -->
 
 **Opening by itself.** `trigger` opens the pop-up when its conditions come to hold, not when the
 page opens while they already do, and closes it when they stop. `close_when` closes it however it was
@@ -751,11 +631,7 @@ badges:
 sort: last_changed
 ```
 
-| Option | What it does |
-|---|---|
-| `badges` | The badges, each with its own actions |
-| `highlight` | `current` (the default) marks the badge whose view or `#hash` the page is on, or whose pop-up is open; `none` marks nothing |
-| `sort` | `last_changed`: the badges whose entity changed last come first (left out, as written), as with a motion sensor per room |
+<!-- options: nav_bar -->
 
 To share one nav bar between views, make it a tangram and put an instance of it on each view. One
 nav bar is drawn per page: a second shows in the editor with a note and draws nothing. On a wide
@@ -768,9 +644,7 @@ the badges do not fit. It is a navigation landmark, and the marked badge says so
 
 Cards on a section's twelve columns. Level: section.
 
-| Option | What it does |
-|---|---|
-| `cards` | Buttons, sliders, lists, badges, groups, tabs, stacks, pop-ups, nav bars, other cards and instances of card-level tangrams, each placed with its `grid_options` |
+<!-- options: section -->
 
 A section-level tangram is put on a dashboard as a section whose strategy is `custom:tangram`:
 

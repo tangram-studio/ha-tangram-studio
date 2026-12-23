@@ -2,6 +2,8 @@
 // `docs/theming.md`, the dev tangrams and their screenshots stay the one source:
 // - components.md becomes Components: one page per `##` section, its links pointed at the pages,
 //   and tangrams.md, swapping.md, filters.md and tabs.md its Tangrams, Swapping parts, Filters and Tabs pages;
+// - in all of these, `<!-- options: button -->` becomes the table of a button's options, made by
+//   dev/schema.mjs (`npm run build:live`), and what is between `<!-- repository -->` marks is left out;
 // - theming.md becomes Theming;
 // - every tangram in `dev/config/tangram/` becomes an Examples page, with its variants' pictures
 //   from `dev/screens/` and its YAML. Each picture is held by a live example
@@ -47,6 +49,17 @@ const liveExample = (config, states) =>
 
 const front = (fields) => `---\n${stringify(fields).trim()}\n---\n\n`;
 
+/** A file of docs/ as the site has it: with its tables of options, without what is for the repository. */
+async function docsFile(file) {
+  const tables = JSON.parse(await readFile(join(SITE, "options.json"), "utf8"));
+  return (await readFile(join(ROOT, "docs", file), "utf8"))
+    .replace(/<!-- repository -->[\s\S]*?<!-- \/repository -->\n+/g, "")
+    .replace(/<!-- options: (.+?) -->/g, (mark, name) => {
+      if (!tables[name]) throw new Error(`docs/${file}: no table for ${mark}`);
+      return tables[name];
+    });
+}
+
 /** A Markdown file in sections, by headings of one level, with the text before the first. */
 function sections(text, level) {
   const mark = `${"#".repeat(level)} `;
@@ -87,10 +100,9 @@ async function components() {
   // common.md, tangrams.md, swapping.md, filters.md and tabs.md are one more `##` section each, their links to
   // components.md and common.md made local.
   const local = (text) => text.replace(/\]\((?:components|common)\.md(#[^)]+)\)/g, "]($1)");
-  const more = async (file) =>
-    local((await readFile(join(ROOT, "docs", file), "utf8")).replace(/^# /, "## "));
+  const more = async (file) => local((await docsFile(file)).replace(/^# /, "## "));
   const text = [
-    local(await readFile(join(ROOT, "docs/components.md"), "utf8")),
+    local(await docsFile("components.md")),
     await more("common.md"),
     await more("tangrams.md"),
     await more("swapping.md"),

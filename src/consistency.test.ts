@@ -5,15 +5,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import type { z } from "zod";
 import { COMMANDS } from "./schema/commands";
-import {
-  COMPONENT_SCHEMA,
-  commandsOptionsSchema,
-  menuOptionsSchema,
-  sliderOptionsSchema,
-  stepperOptionsSchema,
-} from "./schema/components";
+import { COMPONENT_SCHEMA } from "./schema/components";
+import { optionTables } from "./schema/tables";
 import { starter } from "./studio/draft";
 
 const root = join(__dirname, "..");
@@ -47,18 +41,6 @@ function section(doc: string, heading: string): string {
 const named = (text: string): Set<string> =>
   new Set([...text.matchAll(/`\{?\s*([a-z_]+)[`:]/g)].map((m) => m[1]!));
 
-/** The keys of an object schema, through refinements and pipes. */
-function keysOf(schema: z.ZodType): string[] {
-  let inner: unknown = schema;
-  for (let depth = 0; depth < 6; depth++) {
-    const node = inner as { shape?: object; _zod?: { def?: Record<string, unknown> } };
-    if (node.shape) return Object.keys(node.shape);
-    const def = node._zod?.def;
-    inner = def?.in ?? def?.schema ?? def?.innerType;
-  }
-  throw new Error("Not an object schema");
-}
-
 const HEADING: Record<string, string> = {
   icon: "Icon",
   text: "Text",
@@ -85,40 +67,14 @@ const HEADING: Record<string, string> = {
   tab: "Tabs",
   section: "Section",
 };
-const ACTIONS = [
-  "tap_action",
-  "hold_action",
-  "double_tap_action",
-  "icon_tap_action",
-  "icon_hold_action",
-  "icon_double_tap_action",
-];
-const common = named(section(components, "## What every component takes"));
 const blocks = section(components, "### Sliders, menus, steppers and commands");
 
 describe.each(Object.keys(COMPONENT_SCHEMA))("%s", (type) => {
   const schema = COMPONENT_SCHEMA[type as keyof typeof COMPONENT_SCHEMA];
 
-  it("has a section in docs/components.md naming each of its options", () => {
+  it("has a section in docs/components.md with its table of options", () => {
     expect(HEADING[type], "a heading for it in this test").toBeDefined();
-    const text = section(components, `## ${HEADING[type]}`);
-    // A slider and a stepper take their block's options directly.
-    const known = new Set([
-      "type",
-      ...common,
-      ...named(text),
-      ...(type === "slider" || type === "stepper" ? named(blocks) : []),
-      ...(/actions/.test(text) ? ACTIONS : []),
-    ]);
-    expect(keysOf(schema).filter((key) => !known.has(key))).toEqual([]);
-  });
-
-  it("says what its actions do when they are left out", () => {
-    if (!keysOf(schema).includes("tap_action")) return;
-    const text = section(components, `## ${HEADING[type]}`);
-    expect(text, "its actions' defaults, linked to Actions").toContain(
-      "([defaults](common.md#actions))",
-    );
+    expect(section(components, `## ${HEADING[type]}`)).toContain(`<!-- options: ${type} -->`);
   });
 
   it("can be started in the Studio", () => {
@@ -126,19 +82,13 @@ describe.each(Object.keys(COMPONENT_SCHEMA))("%s", (type) => {
   });
 });
 
-it.each([
-  ["slider", sliderOptionsSchema],
-  ["menu", menuOptionsSchema],
-  ["stepper", stepperOptionsSchema],
-  ["commands", commandsOptionsSchema],
-] as const)("documents every %s option", (_, schema) => {
-  const known = new Set(["enabled", ...named(blocks)]);
-  expect(keysOf(schema).filter((key) => !known.has(key))).toEqual([]);
+it("has every table of options in the docs, and no mark without one", () => {
+  const marks = [...components.matchAll(/<!-- options: (.+?) -->/g)].map((mark) => mark[1]!);
+  expect([...new Set(marks)].sort()).toEqual(Object.keys(optionTables()).sort());
 });
 
 it("documents every command", () => {
-  const paragraph = /\*\*`commands`\*\*[\s\S]*?(?:\n\n|$)/.exec(blocks)?.[0] ?? "";
-  const documented = named(paragraph);
+  const documented = named(section(blocks, "#### Command options"));
   const missing = Object.entries(COMMANDS).flatMap(([domain, commands]) =>
     Object.keys(commands)
       .filter((name) => !documented.has(name))
