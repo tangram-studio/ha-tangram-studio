@@ -27,6 +27,8 @@ export class TangramStepper extends Part<StepperPartConfig> {
         border-radius: var(--tangram-sub-radius, 18px);
         background: var(--tangram-sub-background, var(--tgs-surface));
         color: var(--tangram-sub-color, inherit);
+        box-shadow: inset 0 0 0 var(--tangram-sub-border-width, 0px)
+          var(--tangram-border-color, var(--divider-color));
       }
       button {
         display: inline-flex;
@@ -41,7 +43,7 @@ export class TangramStepper extends Part<StepperPartConfig> {
         color: inherit;
         cursor: pointer;
         touch-action: manipulation;
-        --mdc-icon-size: var(--tangram-sub-icon-size, 18px);
+        --mdc-icon-size: var(--tangram-sub-icon-size, 20px);
       }
       button:disabled {
         opacity: 0.4;

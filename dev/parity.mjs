@@ -847,6 +847,7 @@ async function onOff(page) {
         type: "custom:tangram-button",
         entity: "light.parity_motion",
         tint: true,
+        style: { tint_opacity: 30 },
         slider: {},
         sub_buttons: [{ entity: "light.parity_motion", tint: true }],
       });

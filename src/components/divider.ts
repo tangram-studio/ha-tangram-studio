@@ -47,6 +47,8 @@ export function placeDividers(parts: Iterable<HTMLElement>): void {
       if (!part.hidden && before && !waiting) waiting = part;
       continue;
     }
+    // The element of what was a divider, drawing something else now.
+    part.toggleAttribute("idle", false);
     if (part.hidden || part.hasAttribute("spacer")) continue;
     waiting?.toggleAttribute("idle", false);
     waiting = undefined;

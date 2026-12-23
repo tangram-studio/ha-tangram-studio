@@ -1,10 +1,12 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
-import { shared } from "../components/base";
+import { adoptThemes, Look, shared } from "../components/base";
+import { Dynamics } from "../components/dynamic";
 import "../components/frame";
 import { clean as withoutEmpty } from "../editor/lines";
 import type { Hass } from "../ha/types";
 import { logProblems } from "../ha/log";
-import { isNode } from "../schema/check";
+import { inPicker } from "../ha/adapters/app-root";
+import { isNode, type Node } from "../schema/check";
 import { oursOnly } from "../schema/conditions";
 import { type ComponentConfig } from "../schema/components";
 import { registry, type Snapshot } from "../tangram/registry-client";
@@ -101,6 +103,12 @@ abstract class TangramCardBase extends LitElement {
   readonly connectedWhileHidden = true;
 
   private config?: CardConfig;
+  /** Whether it is a preview in the card picker. */
+  private picking = false;
+  /** Drawn even while something hides it: the picker would show an empty place. */
+  private get editing(): boolean {
+    return this.preview === true || this.picking;
+  }
   private snapshot?: Snapshot;
   /** A card visibility that Home Assistant cannot check: see `oursOnly`. */
   private visibilityErrors: string[] = [];
@@ -154,6 +162,31 @@ abstract class TangramCardBase extends LitElement {
 
   protected abstract resolve(config: CardConfig, snapshot: Snapshot): Resolved;
 
+  /** What the section around the card sets for every card in it: its look, and when it is hidden. */
+  protected around: Node | undefined;
+  private readonly dynamics = new Dynamics(this);
+  private readonly look = new Look();
+  /** What `around` was when it was last put on. */
+  private dressed: Node | undefined;
+  /** Whether the section hides it now. */
+  private away = false;
+
+  protected override createRenderRoot(): HTMLElement | DocumentFragment {
+    const root = super.createRenderRoot();
+    adoptThemes(root);
+    return root;
+  }
+
+  /** The section's look goes on the card's own element, so the card's `theme` and `style` win. */
+  private dress(): void {
+    if (!this.hass || !this.resolved || !(this.around ?? this.dressed)) return;
+    this.dressed = this.around;
+    const { config, hidden, problems } = this.dynamics.compute(this.hass, this.around ?? {});
+    const problem = this.look.apply(this, this.hass, config);
+    logProblems(problem ? [...problems, `theme: ${problem}`] : problems);
+    this.away = hidden;
+  }
+
   setConfig(config: CardConfig): void {
     const kinds = oursOnly(config.visibility);
     this.visibilityErrors = kinds.length
@@ -195,6 +228,7 @@ abstract class TangramCardBase extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.picking = inPicker(this);
     this.requestUpdate();
   }
 
@@ -238,7 +272,7 @@ abstract class TangramCardBase extends LitElement {
           ? html`<tgs-frame
               .hass=${this.hass}
               .config=${resolved}
-              .editing=${this.preview === true}
+              .editing=${this.editing}
               @tgs-hidden=${this.hiddenChanged}
             ></tgs-frame>`
           : errors.length
@@ -265,13 +299,13 @@ abstract class TangramCardBase extends LitElement {
   private readonly hiddenChanged = (event: Event): void => {
     const frame = event.target as HTMLElement;
     if (frame.localName !== "tgs-frame") return;
-    this.place(frame.hidden === true);
+    this.place(frame.hidden === true || (this.away && !this.editing));
   };
 
   /** A pop-up or a nav bar takes no place in the grid, except while the dashboard is edited. */
   private place(hidden: boolean): void {
     const apart = this.resolved?.type === "popup" || this.resolved?.type === "nav_bar";
-    const away = hidden || (apart && this.preview !== true);
+    const away = hidden || (apart && !this.editing);
     if (away === this.hidden) return;
     this.hidden = away;
     this.dispatchEvent(
@@ -285,9 +319,11 @@ abstract class TangramCardBase extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    if (changed.has("resolved") || changed.has("preview")) {
+    const { away } = this;
+    this.dress();
+    if (changed.has("resolved") || changed.has("preview") || away !== this.away) {
       const frame = this.renderRoot?.querySelector?.("tgs-frame") as HTMLElement | null;
-      this.place(frame?.hidden === true);
+      this.place(frame?.hidden === true || (this.away && !this.editing));
     }
   }
 }
@@ -541,12 +577,21 @@ class TangramSectionCard extends TangramCardBase {
     delete instance.type;
     const result = resolveInstance(instance, tangrams);
     if (!result.ok || result.config.type !== "section") return result;
-    const card = result.config.cards[Number(index)];
-    const visibility = [...(result.config.visibility ?? []), ...(card?.visibility ?? [])];
+    const { cards, ...section } = result.config;
+    const card = cards[Number(index)];
+    this.around = aroundOf(section);
+    const visibility = [...(section.visibility ?? []), ...(card?.visibility ?? [])];
     return card
       ? { ok: true, config: { ...card, ...(visibility.length && { visibility }) } }
       : { ok: false, errors: ["the section no longer has this card: reload the page"] };
   }
+}
+
+/** The options of a section that reach each of its cards, besides `visibility`. */
+const AROUND = ["theme", "style", "hidden", "when"];
+function aroundOf(section: object): Node | undefined {
+  const given = Object.entries(section).filter(([key]) => AROUND.includes(key));
+  return given.length ? { type: "section", ...Object.fromEntries(given) } : undefined;
 }
 
 const keyOf = ({ tangram, params, slots }: CardConfig): string =>
@@ -597,7 +642,11 @@ class TangramSectionStrategy extends HTMLElement {
     return {
       type: "grid",
       cards: section.cards.map((card, index) =>
-        card.type === "ha_card" && !card.visibility && !card.when && !section.visibility
+        card.type === "ha_card" &&
+        !card.visibility &&
+        !card.when &&
+        !section.visibility &&
+        !aroundOf(section)
           ? { ...card.card, ...(card.grid_options && { grid_options: card.grid_options }) }
           : {
               type: "custom:tangram-section-card",

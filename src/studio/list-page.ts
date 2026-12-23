@@ -5,7 +5,7 @@ import { definitionSchema } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
 import type { RegistryEntry } from "../tangram/resolve";
 import { deleteTangram, messageOf, navigate } from "./backend";
-import { lacking, sampleInstance } from "./draft";
+import { lacking, unusable, sampleInstance } from "./draft";
 import { mocksOf, type Mocks } from "./mock";
 import "./preview";
 import { ask } from "./dialog";
@@ -144,6 +144,14 @@ class ListPage extends LitElement {
         left: 50%;
         width: calc(100% - 24px);
         transform: translate(-50%, -50%) scale(var(--fit, 1));
+      }
+      .fit[cut] {
+        top: 12px;
+        transform: translate(-50%, 0) scale(var(--fit, 1));
+        transform-origin: top;
+      }
+      .stage:has(> .fit[cut]) {
+        mask-image: linear-gradient(#000 75%, transparent);
       }
       .about {
         display: -webkit-box;
@@ -390,7 +398,7 @@ class ListPage extends LitElement {
 
   /**
    * What the list draws a tangram with: what its first use gives it; with no use, or one that leaves
-   * out something it needs, its first variant, made-up states and all; else values picked from this house. `missing` names the required
+   * out something it needs or names an entity that is not here, its first variant, made-up states and all; else values picked from this house. `missing` names the required
    * parameters nothing could fill.
    */
   private sample(
@@ -411,7 +419,7 @@ class ListPage extends LitElement {
       const variant = Object.values(definition.variants ?? {}).find(isNode);
       const missing = lacking(definition, instance);
       sample =
-        variant && (!use || lacking(definition, use).length)
+        variant && (!use || unusable(definition, use, this.hass.states))
           ? {
               instance: {
                 ...instance,

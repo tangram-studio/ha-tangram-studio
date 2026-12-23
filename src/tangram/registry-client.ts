@@ -1,7 +1,7 @@
 import { notify } from "../ha/adapters/app-root";
 import type { Hass, HassConnection } from "../ha/types";
 import { ALIASES, type Tangrams } from "./resolve";
-import type { ThemeEntry } from "./themes";
+import type { ThemeEntry, ThemeNames } from "./themes";
 import { VERSION } from "../version";
 
 export interface Snapshot {
@@ -13,8 +13,8 @@ export interface Snapshot {
   aliases?: Record<string, string>;
   /** Shipped, file and Studio themes (S19). */
   themes?: Record<string, ThemeEntry>;
-  /** The global theme, if one is chosen. */
-  theme?: string | null;
+  /** The global theme, if one is chosen: a look, add-ons, or a look with add-ons on top. */
+  theme?: ThemeNames | null;
   /** The integration's version: another than this frontend's after an update. */
   version?: string;
 }

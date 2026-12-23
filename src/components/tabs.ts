@@ -177,7 +177,7 @@ export class TangramTabs extends Part<TabsConfig> {
         border-bottom: 1px solid var(--divider-color);
       }
       .underline [role="tab"] {
-        color: var(--secondary-text-color);
+        color: var(--tangram-subtitle-color, var(--secondary-text-color));
         transition: color 0.18s ease-in-out;
       }
       .underline [role="tab"]::after {

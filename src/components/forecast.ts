@@ -70,7 +70,7 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
         font-size: 12px;
         line-height: 16px;
         white-space: nowrap;
-        color: var(--secondary-text-color);
+        color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
       ha-icon {
         display: flex;
@@ -79,7 +79,7 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
         --mdc-icon-size: 24px;
       }
       .low {
-        color: var(--secondary-text-color);
+        color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
     `,
   ];

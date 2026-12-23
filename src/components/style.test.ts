@@ -151,6 +151,11 @@ describe("style and theme on any part, and on a tangram's use", () => {
     expect(resolveComponent(plain, {}).ok).toBe(true);
     expect(resolveComponent({ ...plain, theme: "sea" }, {}).ok).toBe(true);
   });
+  it("takes several themes", () => {
+    expect(resolveComponent({ ...plain, theme: ["sea", "small"] }, {}).ok).toBe(true);
+    expect(resolveComponent({ ...plain, theme: [] }, {}).ok).toBe(false);
+    expect(resolveComponent({ ...plain, theme: [3] }, {}).ok).toBe(false);
+  });
   it("refuses a variable there is not, or a value that would end its declaration", () => {
     const with_ = (style: unknown) => resolveComponent({ ...plain, style }, {});
     expect(with_({ icon_sizes: 3 }).ok).toBe(false);
@@ -168,8 +173,9 @@ describe("style and theme on any part, and on a tangram's use", () => {
       { tangram: "starred", style: { icon_size: 40, background: "red" }, theme: "blue" },
       tangrams,
     );
+    // Its theme goes over the tangram's own: an add-on keeps it, a look starts afresh.
     expect(result.ok && result.config).toMatchObject({
-      theme: "blue",
+      theme: ["sea", "blue"],
       style: { icon_size: 40, off_opacity: 25, background: "red" },
     });
   });

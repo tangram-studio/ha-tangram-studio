@@ -16,6 +16,7 @@ import {
 import { conditionsSchema } from "../schema/conditions";
 import { MAKERS, isMaker, mark, takesEntity } from "../schema/found";
 import { isMap } from "../ha/maps";
+import { asThemeNames, themeList } from "./themes";
 import { checkComponent, isTemplate, markChecked, normalize } from "../schema/check";
 import {
   acceptedTypes,
@@ -308,17 +309,25 @@ function bindSlots(
  */
 function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): unknown {
   if (Array.isArray(value)) {
+    // Only the lists of the tangram asked about itself, not of one inside it or of a loop's part.
+    const from = sources && scope.stack.length === 1 && !scope.items ? ([] as number[]) : undefined;
+    if (from) sources!.set(at, from);
     return value.flatMap((item, index) => {
-      const slot = isNode(item) ? reference(item, "$slot", `${scope.where}: ${at}`) : undefined;
-      if (slot !== undefined) return slotItems(slot, scope, at);
-      if (isNode(item) && own(item, "$each")) return each(item, scope, tangrams, `${at}.${index}`);
-      if (isNode(item) && own(item, "$if")) {
-        const part = given(item, scope, tangrams, `${at}.${index}`);
-        return part === undefined ? [] : [part];
-      }
-      const expanded = expand(item, scope, tangrams, `${at}.${index}`);
-      return expanded === undefined ? [] : [expanded];
+      const made = expandItem(item, index);
+      from?.push(...made.map(() => index));
+      return made;
     });
+  }
+  function expandItem(item: unknown, index: number): unknown[] {
+    const slot = isNode(item) ? reference(item, "$slot", `${scope.where}: ${at}`) : undefined;
+    if (slot !== undefined) return slotItems(slot, scope, at);
+    if (isNode(item) && own(item, "$each")) return each(item, scope, tangrams, `${at}.${index}`);
+    if (isNode(item) && own(item, "$if")) {
+      const part = given(item, scope, tangrams, `${at}.${index}`);
+      return part === undefined ? [] : [part];
+    }
+    const expanded = expand(item, scope, tangrams, `${at}.${index}`);
+    return expanded === undefined ? [] : [expanded];
   }
   if (!isNode(value)) return value;
 
@@ -526,7 +535,8 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
     ...result,
     ...(visibility && { visibility: [...((result.visibility as unknown[]) ?? []), ...visibility] }),
     ...(grid_options && { grid_options }),
-    ...(theme && { theme }),
+    // Over the tangram's own theme: a look starts afresh there, an add-on goes on top of it.
+    ...(theme && { theme: asThemeNames([...themeList(result.theme), ...themeList(theme)]) }),
     ...(style && { style: isNode(result.style) ? { ...result.style, ...style } : style }),
     ...(hidden !== undefined && { hidden }),
     ...(when && { when: [...((result.when as unknown[]) ?? []), ...when] }),
@@ -561,6 +571,8 @@ function applyTangram(
       `${where}: a ${caller.definition.level} tangram cannot contain the ${definition.level} tangram "${id}"`,
     ]);
   }
+
+  asked?.(id, params, slots);
 
   const scope: Scope = {
     where: entry.file,
@@ -640,6 +652,53 @@ export function resolveInstance(instance: unknown, tangrams: Tangrams): Resolved
       return validate(expand(node, rootScope(), tangrams, ""), "card");
     }),
   );
+}
+
+/** Told of every tangram used while one configuration resolves (`givenIn`). */
+let asked: ((id: string, params: Node, slots: Record<string, unknown[]>) => void) | undefined;
+
+/**
+ * What the first use of a tangram inside a configuration gives it, with the values of the
+ * parameters, slots and loops around that use filled in.
+ */
+export function givenIn(
+  id: string,
+  config: Node,
+  tangrams: Tangrams,
+): { params: Node; slots: Node } | undefined {
+  let found: { params: Node; slots: Node } | undefined;
+  asked = (used, params, slots) => {
+    if (used === id) found ??= { params, slots };
+  };
+  try {
+    const node = typeof config.tangram === "string" ? { ...config, type: "tangram" } : config;
+    attempt(() => validate(expand(node, rootScope(), tangrams, ""), "card"));
+  } finally {
+    asked = undefined;
+  }
+  return found;
+}
+
+/** Filled in with where the items of each list come from, while `sourcesIn` resolves. */
+let sources: Sources | undefined;
+/** For a list in a tangram's render (`render.cards`): the item each one drawn was made from. */
+export type Sources = Map<string, number[]>;
+
+/**
+ * Which item of each of its lists an instance's tangram made the ones drawn from: `$each` makes any
+ * number, `$if` and a slot may make none.
+ */
+export function sourcesIn(instance: Node, tangrams: Tangrams): Sources {
+  const found: Sources = new Map();
+  sources = found;
+  try {
+    attempt(() =>
+      validate(expand({ ...instance, type: "tangram" }, rootScope(), tangrams, ""), "card"),
+    );
+  } finally {
+    sources = undefined;
+  }
+  return found;
 }
 
 /** Resolve a component used directly, which may still contain tangrams inside it. */

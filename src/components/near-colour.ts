@@ -45,3 +45,14 @@ export function stepped(color: Rgb, lightText: boolean): string {
   );
   return `rgb(${r}, ${g}, ${b})`;
 }
+
+/**
+ * The CSS colour of text over another colour: near black where that is light and white where it is
+ * dark. `from` is how bright it must be for the dark one, 0 to 1; left out, it is near where the
+ * two have the same contrast. The second argument is how solid the text is, over light and over dark.
+ */
+export function legibleOn(under: string, [onLight, onDark] = [0.87, 1], from = "0.46"): string {
+  const light = `clamp(0, (r * 0.2126 + g * 0.7152 + b * 0.0722 - 255 * ${from}) * 1000, 1)`;
+  const channel = `calc(255 - 255 * ${light})`;
+  return `rgb(from ${under} ${channel} ${channel} ${channel} / calc(${onDark} - ${Math.round((onDark! - onLight!) * 100) / 100} * ${light}))`;
+}

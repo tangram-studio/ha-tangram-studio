@@ -429,7 +429,8 @@ making one from a component or a copy, or by import (S14); and the editor:
   entries, so the mark reaches the element that draws it). A press, found with `elementFromPoint`
   through the shadow roots, goes up to the nearest element whose `config` has `$at`; that path is
   the draft's own while nothing on the way expands (a nested tangram, a parameter, `$each`, `$if`, a
-  slot), else the part that expands. Pointer, click and Enter or Space are caught in the capture
+  slot), else the part that expands. `sourcesIn` in `resolve.ts` tells which item of a list each one
+  drawn was made from; all that one `$each`, `$if` or slot makes is one part, moved within its list. Pointer, click and Enter or Space are caught in the capture
   phase on the preview's frame, so parts do not act. A drag marks every list that takes the part
   (the same rule as the Add menus), and the list under the pointer is the part's own, then the one
   it is in, then upwards; the place in it is in reading order among the drawn items, mirrored right
@@ -571,10 +572,18 @@ takes from Home Assistant's frontend and Material Design Icons is Apache-2.0, Ro
 site carries their texts and a Credits page.
 
 Decided 2026-12-04, for themes (S19): a tangram theme is the
-library's own, a named set of `--tangram-*` values with light and dark modes, shipped (Default,
-Blue, Bubble Card, Slight rounding, Tile), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
+library's own, a named set of `--tangram-*` values with light and dark modes, shipped (Tile,
+Block, Pill, Bubble, and High contrast over any of them), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
 strongest: the defaults, the global tangram theme, a Home Assistant theme setting `--tangram-*`
 (the user's or the view's), the card's `theme:`, the part's `style`. The 20 `std_*` tangrams ship
 read-only and update with the integration.
+
+Decided 2026-12-23: a theme is a look or, with `extend: true`, an add-on. A look sets every
+`--tangram-*` variable, those it leaves out to `initial` (so a `var()` takes its fallback), so
+nothing of an outer theme shows through; an add-on sets only its own. A `theme:` is one name or a
+list, laid in order into one class, since the order of separate classes' rules would follow the
+style sheet instead of the list. A tangram's use adds its `theme` after the tangram's own.
+The global theme is a name or a list too: one look, and add-ons that stay over every look, a card's
+own included, since an add-on such as High contrast is for the person and not for one card.
 
 Open: the shape of that first version (4.1 and 7), until the maintainer has reviewed it.

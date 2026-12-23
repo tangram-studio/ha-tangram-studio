@@ -121,7 +121,7 @@ try {
 
   // The themes, one of them open.
   await page.goto(`${BASE}/tangram-studio/_themes`);
-  await page.locator("tgs-themes-page button.name", { hasText: "Blue" }).click({ timeout: 30000 });
+  await page.locator("tgs-themes-page button.name", { hasText: "Pill" }).click({ timeout: 30000 });
   await page.waitForTimeout(1500);
   await shoot(panel(page), "themes");
 

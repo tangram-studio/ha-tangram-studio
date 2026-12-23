@@ -11,10 +11,11 @@ export const NAME = "States context";
 const CONTEXT = "states";
 
 type States = Hass["states"];
+type Callback = (value: States, unsubscribe?: () => void) => void;
 interface ContextRequest extends Event {
   context?: unknown;
   subscribe?: boolean;
-  callback?: (value: States, unsubscribe?: () => void) => void;
+  callback?: Callback;
 }
 
 /**
@@ -25,21 +26,23 @@ export function provideStates(
   host: HTMLElement,
   read: () => States,
 ): { update(): void; dispose(): void } {
-  const subscribers = new Set<(value: States, unsubscribe?: () => void) => void>();
+  // Each with the unsubscribe it was first given: a consumer that is handed another one calls the
+  // old, and would be dropped after the first update.
+  const subscribers = new Map<Callback, () => void>();
   const listen = (event: Event) => {
     const request = event as ContextRequest;
     if (request.context !== CONTEXT || typeof request.callback !== "function") return;
     event.stopPropagation();
     const callback = request.callback;
-    const unsubscribe = () => subscribers.delete(callback);
-    if (request.subscribe) subscribers.add(callback);
+    const unsubscribe = subscribers.get(callback) ?? (() => void subscribers.delete(callback));
+    if (request.subscribe) subscribers.set(callback, unsubscribe);
     callback(read(), unsubscribe);
   };
   host.addEventListener("context-request", listen);
   return {
     update() {
       const value = read();
-      for (const callback of subscribers) callback(value, () => subscribers.delete(callback));
+      for (const [callback, unsubscribe] of [...subscribers]) callback(value, unsubscribe);
     },
     dispose() {
       host.removeEventListener("context-request", listen);

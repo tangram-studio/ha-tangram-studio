@@ -11,7 +11,7 @@ import type { TangramMenu } from "./menu";
 import "./menu";
 import { hasMenu } from "./menu-model";
 import { offersNothing } from "./offers";
-import { isLight, rgbOf, stepped, tooClose } from "./near-colour";
+import { isLight, legibleOn, rgbOf, stepped, tooClose } from "./near-colour";
 import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { entityName } from "./text";
@@ -56,6 +56,16 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         position: absolute;
         inset: 0;
       }
+      /* Its border, over a slider's fill too; drawn inside, so that it moves nothing. */
+      :host::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: var(--tangram-sub-radius, 18px);
+        box-shadow: inset 0 0 0 var(--tangram-sub-border-width, 0px)
+          var(--tangram-border-color, var(--divider-color));
+        pointer-events: none;
+      }
       button.slides {
         flex: 1;
         min-width: 110px;
@@ -76,10 +86,10 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         background: var(--tangram-sub-background, var(--tgs-surface));
         color: var(--tangram-sub-color, inherit);
         font: inherit;
-        font-size: var(--tangram-sub-text-size, 13px);
+        font-size: var(--tangram-sub-text-size, 12px);
         cursor: pointer;
         touch-action: manipulation;
-        --tgs-icon-size: var(--tangram-sub-icon-size, 18px);
+        --tgs-icon-size: var(--tangram-sub-icon-size, 20px);
         /* Tinted on and off, as Bubble Card's sub-buttons, in 0.5 s. */
         transition: background-color 0.5s ease-in-out;
       }
@@ -221,8 +231,17 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     const tinted = config.tint === true && (!config.entity || isActive(stateObj));
     const own = config.color ? cssColor(config.color) : stateColor(stateObj);
     const tint = `var(--tangram-tint-color, ${own})`;
+    const strength = "var(--tangram-sub-tint-opacity, 100%)";
+    const filled = `${this.apart ?? tint} ${strength}`;
+    // Dark on a bright fill and white on the rest, in light and dark mode alike. By the tint before
+    // any step, so that an entity's is the same on every card.
+    const onFill = `var(--tangram-sub-tinted-color, ${legibleOn(
+      `color-mix(in srgb, ${tint} ${strength}, var(--tangram-background, var(--ha-card-background, var(--card-background-color))))`,
+      undefined,
+      "var(--tangram-sub-brightness-factor, 0.55)",
+    )})`;
     const background = tinted
-      ? `color-mix(in srgb, ${this.apart ?? tint} var(--tangram-sub-tint-opacity, var(--tangram-tint-opacity, var(--tgs-default-tint, 30%))), transparent)`
+      ? `color-mix(in srgb, ${filled}, transparent)`
       : config.background
         ? cssColor(config.background)
         : config.show_background === false
@@ -233,6 +252,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.icon_position ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${tinted ? "tinted" : ""}"
         style=${styleMap({
           background,
+          color: tinted ? onFill : undefined,
           // Unseen: the tint before any step, for comparing with the card's fill.
           textDecorationColor: tinted ? tint : undefined,
         })}
@@ -256,7 +276,9 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
                   // Left unset, the icon keeps its own colour (an unset variable falls back).
                   // Off, not faded: Bubble Card fades only the card's own icon.
                   `--tangram-icon-off-opacity: var(--tangram-sub-icon-off-opacity, 1);--tgs-own-icon: var(--tangram-sub-icon-color);${
-                    tinted ? "--tgs-tinted-icon: var(--tangram-sub-tinted-icon-color)" : ""
+                    tinted
+                      ? `--tgs-tinted-icon: var(--tangram-sub-tinted-icon-color, ${onFill})`
+                      : ""
                   }`
                 }
                 .hass=${hass}

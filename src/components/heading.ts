@@ -86,7 +86,7 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
         flex: 0 1 auto;
       }
       /* As Bubble Card's separator: 6px with round ends, 30px after the text and 22px before
-         the end; in a divider's colour (the Bubble Card theme sets its card colour at 60%). */
+         the end; in a divider's colour (the Bubble theme sets its card colour at 60%). */
       .line {
         flex: 1 1 0;
         min-width: 0;

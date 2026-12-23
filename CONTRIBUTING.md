@@ -108,8 +108,8 @@ npm run lint && npm run typecheck && npm test   # ESLint and Prettier, TypeScrip
 (cd site && npm install && npm run build)       # the documentation site
 ```
 
-These need the development instance running. CI runs `parity`, `theme-gallery`, `adapters` and
-`speed` against a real Home Assistant (the oldest supported release, the latest and the one before)
+These need the development instance running. CI runs `parity`, `theme-gallery`, `contrast`,
+`adapters`, `speed` and `use` against a real Home Assistant (the oldest supported release, the latest and the one before)
 on pull requests, on `main` and on tags. Run them before opening one, and `screens`, which only the
 development instance runs:
 
@@ -118,6 +118,7 @@ node dev/screens.mjs        # screenshots against dev/screens/ (--update rewrite
 node dev/parity.mjs         # each part measured against Bubble Card's or Home Assistant's own
 node dev/theme-gallery.mjs  # every theme variable changes what it paints
 node dev/contrast.mjs       # text is legible in every theme
+node dev/use.mjs            # typing, tapping and saving as a person does, with states changing
 node dev/adapters.mjs       # every Home Assistant internal used goes through an adapter
 node dev/speed.mjs          # cards drawn in time against Home Assistant's own
 node dev/live-snapshot.mjs  # what the site's live examples need from Home Assistant

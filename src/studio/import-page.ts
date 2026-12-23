@@ -1,13 +1,13 @@
 import { LitElement, css, html, nothing } from "lit";
 import { Document } from "yaml";
 import type { Hass } from "../ha/types";
-import type { Node } from "../schema/check";
-import { definitionSchema } from "../schema/tangram";
+import { isNode, type Node } from "../schema/check";
+import { definitionSchema, type Definition } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
-import { idOf } from "../tangram/resolve";
+import { idOf, resolveInstance, type Tangrams } from "../tangram/resolve";
 import { messageOf, navigate, saveTangram } from "./backend";
 import { loadUsers, type User } from "../editor/conditions-editor";
-import { slug, unique } from "./draft";
+import { lacking, sampleInstance, slug, unique } from "./draft";
 import { parseBundle, prepare, saveOrder, statusOf, unfilled, type Parsed } from "./share";
 import { namesIn, mentions } from "./usage";
 import { diffLines } from "./yaml-text";
@@ -222,15 +222,24 @@ class ImportPage extends LitElement {
         if (!/^[a-z][a-z0-9_]*$/.test(wanted)) problems.push("The new id needs letters first.");
         else if (taken || twice) problems.push(`There already is a tangram called ${wanted}.`);
       }
-      return { id, final, status, choice, problems };
+      const parts = checked.success && !problems.length ? checked.data : undefined;
+      return { id, final, status, choice, problems, parts };
     });
+    const together = { ...tangrams } as Tangrams;
+    for (const { final } of rows)
+      together[String(final.tangram)] = { file: String(final.tangram), definition: final };
+    const said = rows.map((row) => ({
+      ...row,
+      warnings: row.parts ? this.drawnWrong(String(row.final.tangram), row.parts, together) : [],
+    }));
+    const doubtful = said.some((row) => row.status !== "same" && row.warnings.length);
     const fills = Object.entries(parsed.fills);
     const ready = !this.busy && rows.every((row) => row.status === "same" || !row.problems.length);
     const toSave = rows.filter((row) => row.status !== "same");
     return html`<h2 class="small">
         ${rows.length === 1 ? "The tangram" : `${rows.length} tangrams`}
       </h2>
-      ${rows.map((row) => this.row(row))}
+      ${said.map((row) => this.row(row))}
       ${
         fills.length
           ? html`<h2 class="small">Yours to fill in</h2>
@@ -267,9 +276,24 @@ class ImportPage extends LitElement {
               renames[rows[0]!.id] ?? rows[0]!.id,
             )}
         >
-          ${toSave.length === 0 ? "Nothing new to import" : `Import ${toSave.length === 1 ? "it" : toSave.length}`}
+          ${toSave.length === 0 ? "Nothing new to import" : `Import ${toSave.length === 1 ? "it" : toSave.length}${doubtful ? " anyway" : ""}`}
         </ha-button>
       </div>`;
+  }
+
+  /** The errors its cards would show, as the editor's preview does: with its first variant, or samples. */
+  private drawnWrong(id: string, definition: Definition, tangrams: Tangrams): string[] {
+    const variant = Object.values(definition.variants ?? {}).find(isNode) as Node | undefined;
+    const instance = sampleInstance(
+      definition,
+      id,
+      isNode(variant?.params) ? variant.params : {},
+      Object.keys(this.hass.states),
+      isNode(variant?.slots) ? variant.slots : {},
+    );
+    if (lacking(definition, instance).length) return [];
+    const result = resolveInstance(instance, tangrams);
+    return result.ok ? [] : result.errors;
   }
 
   private row({
@@ -278,12 +302,14 @@ class ImportPage extends LitElement {
     status,
     choice,
     problems,
+    warnings,
   }: {
     id: string;
     final: Node;
     status: string;
     choice: Choice | undefined;
     problems: string[];
+    warnings: string[];
   }) {
     const here = this.snapshot.tangrams[id];
     // A tangram from a file is changed in its file; an import only adds.
@@ -345,6 +371,17 @@ class ImportPage extends LitElement {
               html`<ul>
                 ${problems.map((text) => html`<li>${text}</li>`)}
               </ul>`,
+            )
+          : nothing
+      }
+      ${
+        status !== "same" && warnings.length
+          ? note(
+              "warning",
+              html`Cards that use it would show an error:
+                <ul>
+                  ${warnings.map((text) => html`<li>${text}</li>`)}
+                </ul>`,
             )
           : nothing
       }

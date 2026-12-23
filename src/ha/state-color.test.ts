@@ -16,8 +16,8 @@ describe("stateColor", () => {
       "--tangram-active-color",
       "--state-alarm_control_panel-armed_away-color",
       "--state-alarm_control_panel-active-color",
-      "--state-active-color",
-      "--primary-color",
+      "--tangram-plain-active-color",
+      "--tgs-plain-active-color",
     ]);
     expect(names(stateColor(entity("binary_sensor.d", "on", { device_class: "door" })))[1]).toBe(
       "--state-binary_sensor-door-on-color",
@@ -29,6 +29,29 @@ describe("stateColor", () => {
     expect(
       names(stateColor(entity("climate.c", "heat", { hvac_action: "heating" }))),
     ).not.toContain("--tangram-active-color");
+  });
+  it("leaves Home Assistant's amber to lights", () => {
+    const plain = "--tangram-plain-active-color";
+    const chain = (id: string, state = "on", more = {}) =>
+      names(stateColor(entity(id, state, more)));
+    // In place of the amber these have as a domain, after a state's or a device class's own colour.
+    expect(chain("switch.s").slice(1, 3)).toEqual(["--state-switch-on-color", plain]);
+    expect(chain("switch.s")).not.toContain("--state-switch-active-color");
+    const smoke = chain("binary_sensor.b", "on", { device_class: "smoke" });
+    expect(smoke.indexOf("--state-binary_sensor-smoke-on-color")).toBeLessThan(
+      smoke.indexOf(plain),
+    );
+    // A domain with a colour of its own keeps it.
+    const fan = chain("fan.f");
+    expect(fan.indexOf("--state-fan-active-color")).toBeLessThan(fan.indexOf(plain));
+    expect(chain("input_boolean.i")).toContain(plain);
+    for (const [id, state] of [
+      ["light.l", "on"],
+      ["climate.c", "heat"],
+      ["switch.s", "off"],
+      ["sensor.s", "21"],
+    ] as const)
+      expect(chain(id, state)).not.toContain(plain);
   });
   it("gives an inactive state its own colour before the inactive one", () => {
     expect(names(stateColor(entity("lock.l", "locked")))).toEqual([
@@ -75,7 +98,11 @@ describe("stateColor", () => {
     expect(names(stateColor(entity("sensor.s", "21")))).toEqual(own);
     expect(names(stateColor(entity("number.n", "21")))).toEqual(own);
     // Not in its icon, but a number's slider takes the theme's one colour, as a chosen option.
-    expect(names(stateColor(entity("number.n", "21"), "fill"))[0]).toBe("--tangram-active-color");
+    expect(names(stateColor(entity("number.n", "21"), "fill")).slice(0, 3)).toEqual([
+      "--tangram-number-slider-color",
+      "--tangram-active-color",
+      "--tangram-plain-active-color",
+    ]);
     expect(names(stateColor(entity("select.s", "Eco")))).toEqual([
       "--tangram-active-color",
       ...own,

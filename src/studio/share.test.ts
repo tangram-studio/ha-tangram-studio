@@ -231,6 +231,22 @@ describe("import", () => {
     expect(statusOf({ ...lamp, description: "x" }, tangrams)).toBe("different");
   });
 
+  it("takes a standard tangram with other examples as the same, but not one of the house's", () => {
+    const examples = { ...lamp, variants: { Demo: {} } };
+    const as = (origin: string) =>
+      ({ lamp: { file: "", origin, definition: lamp } }) as unknown as Tangrams;
+    expect(statusOf(examples, as("shipped"))).toBe("same");
+    expect(statusOf(examples, as("studio"))).toBe("different");
+    expect(statusOf({ ...examples, description: "x" }, as("shipped"))).toBe("different");
+  });
+
+  it("says that a card is not a tangram", () => {
+    const card = parseBundle("type: custom:tangram-card\ntangram: lamp\n");
+    expect(card).toMatchObject({ error: expect.stringContaining("a card that uses a tangram") });
+    const other = parseBundle("type: custom:tangram-button\nname: a\n");
+    expect(other).toMatchObject({ error: expect.stringContaining("this is a card") });
+  });
+
   it("knows a tangram of this house shared back, as its export reads", () => {
     const plain: Node = {
       tangram: "plain",

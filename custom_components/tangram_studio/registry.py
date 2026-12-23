@@ -45,6 +45,17 @@ MAX_DEFINITION = 256 * 1024
 TOO_LARGE = f"the file is larger than {MAX_DEFINITION // 1024} KB, the most that is read"
 
 
+def _theme_names(theme: str | list[str] | None) -> list[str]:
+    """Return a theme as its names, each once: a card's `theme:` is one name or several."""
+    names = [theme] if isinstance(theme, str) else theme or []
+    return list(dict.fromkeys(names))
+
+
+def _as_theme(names: list[str]) -> str | list[str] | None:
+    """Write names as a card's `theme:` is written: one on its own, and None for none."""
+    return names if len(names) > 1 else names[0] if names else None
+
+
 class TangramError(Exception):
     """A save or delete that was refused."""
 
@@ -610,25 +621,25 @@ class TangramRegistry:
             return made[theme_id]["revision"]
 
     async def async_delete_theme(self, theme_id: str, revision: str) -> None:
-        """Delete a theme made in the Studio; the global one goes back to none."""
+        """Delete a theme made in the Studio; it is no longer used everywhere either."""
         async with self._lock:
             state = self._themes or {"themes": {}, "global": None}
             made = dict(state.get("themes") or {})
             if theme_id not in made or made[theme_id]["revision"] != revision:
                 raise TangramError("conflict", f"'{theme_id}' was changed or deleted meanwhile")
             del made[theme_id]
-            chosen = state.get("global")
-            await self._write_themes(
-                {"themes": made, "global": None if chosen == theme_id else chosen}
-            )
+            chosen = [name for name in _theme_names(state.get("global")) if name != theme_id]
+            await self._write_themes({"themes": made, "global": _as_theme(chosen)})
 
-    async def async_set_global_theme(self, theme_id: str | None) -> None:
-        """Choose the theme of every tangram card, or none."""
+    async def async_set_global_theme(self, theme: str | list[str] | None) -> None:
+        """Choose the theme of every tangram card, or none: a name, or a list as a card's."""
+        names = _theme_names(theme)
         async with self._lock:
-            if theme_id is not None and theme_id not in self.snapshot["themes"]:
-                raise TangramError("invalid", f"there is no theme '{theme_id}'")
+            for name in names:
+                if name not in self.snapshot["themes"]:
+                    raise TangramError("invalid", f"there is no theme '{name}'")
             state = self._themes or {"themes": {}, "global": None}
-            await self._write_themes({**state, "global": theme_id})
+            await self._write_themes({**state, "global": _as_theme(names)})
 
     async def _write_themes(self, state: dict[str, Any]) -> None:
         await self._theme_store.async_save(state)
@@ -671,14 +682,14 @@ class TangramRegistry:
             if old not in tangrams and target in tangrams
         }
         themes, theme_errors = self._all_themes()
-        chosen = (self._themes or {}).get("global")
+        chosen = _theme_names((self._themes or {}).get("global"))
         self.snapshot = {
             "tangrams": tangrams,
             "errors": errors + theme_errors,
             "shadowed": shadowed,
             "aliases": aliases,
             "themes": themes,
-            "theme": chosen if chosen in themes else None,
+            "theme": _as_theme([name for name in chosen if name in themes]),
         }
         for listener in list(self._listeners):
             listener(self.snapshot)

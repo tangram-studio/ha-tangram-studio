@@ -413,6 +413,12 @@ export function parseBundle(text: string): Parsed | { error: string } {
     if (error) return { error: where + error.message };
     const value: unknown = document.toJS();
     if (value === null || value === undefined) continue;
+    if (isNode(value) && typeof value.type === "string" && value.type.startsWith("custom:")) {
+      const uses = typeof value.tangram === "string";
+      return {
+        error: `${where}${uses ? "this is a card that uses a tangram, not a tangram. Ask for what the Studio's Export gives" : "this is a card, not a tangram"}. A card is pasted in the dashboard's own editor.`,
+      };
+    }
     if (!isNode(value) || typeof value.tangram !== "string") {
       return { error: `${where}a tangram starts with tangram: and its id.` };
     }
@@ -486,6 +492,10 @@ export const unfilled = (definition: Node): string[] => {
   return [...names];
 };
 
+/** A definition without what only the Studio shows. */
+const drawn = (definition: unknown): unknown =>
+  isNode(definition) ? { ...definition, variants: undefined } : definition;
+
 export type Status = "new" | "same" | "different";
 
 /**
@@ -502,6 +512,8 @@ export function statusOf(
   const here = tangrams[id];
   if (here === undefined) return "new";
   if (same(here.definition, definition)) return "same";
+  // Of a standard tangram, only the examples may differ, as on the documentation's pages.
+  if (here.origin === "shipped" && same(drawn(here.definition), drawn(definition))) return "same";
   if (!shared) return "different";
   const back = sharedForms(id, tangrams, shared.real);
   return back.some((form) => same(form, shared.raw)) ? "same" : "different";

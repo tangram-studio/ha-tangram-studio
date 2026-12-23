@@ -436,6 +436,10 @@ describe("the parameters an instance lacks", () => {
     } as const;
     expect(d.lacking({ params }, { params: { name: "Door" } })).toEqual(["entity"]);
     expect(d.lacking({ params }, { params: { entity: "lock.front" } })).toEqual([]);
+    const here = { "lock.front": {} };
+    expect(d.unusable({ params }, { params: { entity: "lock.front" } }, here)).toBe(false);
+    expect(d.unusable({ params }, { params: { entity: "lock.gone" } }, here)).toBe(true);
+    expect(d.unusable({ params }, { params: {} }, here)).toBe(true);
   });
 });
 

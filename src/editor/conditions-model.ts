@@ -213,7 +213,8 @@ export interface Target {
   block: string | undefined;
 }
 
-const FIXED = new Set(["visibility", "when", "type", "grid_options"]);
+/** Not targets; the add-ons are shown with the theme, whose option they are part of. */
+const FIXED = new Set(["visibility", "when", "type", "grid_options", "add_ons"]);
 
 export const targetsOf = (groups: readonly OptionGroup[]): Target[] =>
   groups.flatMap(({ title, block, fields }) =>

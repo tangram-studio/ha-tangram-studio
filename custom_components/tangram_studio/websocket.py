@@ -192,14 +192,14 @@ async def ws_delete_theme(
 @websocket_api.websocket_command(
     {
         probatio.Required("type"): "tangram_studio/global_theme",
-        probatio.Required("theme"): probatio.Any(str, None),
+        probatio.Required("theme"): probatio.Any(str, [str], None),
     }
 )
 @websocket_api.async_response
 async def ws_global_theme(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Choose the theme of every tangram card, or none."""
+    """Choose the theme of every tangram card, or none: a name, or a list as a card's."""
     try:
         await hass.data[DATA_REGISTRY].async_set_global_theme(msg["theme"])
     except TangramError as err:

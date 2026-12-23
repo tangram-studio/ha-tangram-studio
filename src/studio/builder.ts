@@ -9,23 +9,37 @@ import {
   AT,
   columnsAt,
   draftPathOf,
+  edgeStep,
   findNode,
   indexAmong,
-  isPlain,
   listFor,
+  placeAmong,
   stacked,
 } from "./builder-model";
+import type { Sources } from "../tangram/resolve";
 import type { Group, Path, TreeNode } from "./draft";
 
 /** What is being dragged: a new part from the palette, or a part already there. */
 export type Dragged =
   | { kind: "new"; type: string; tangram?: string; label: string }
-  | { kind: "move"; from: Path; type: string; tangram?: string; label: string };
+  | {
+      kind: "move";
+      from: Path;
+      type: string;
+      tangram?: string;
+      label: string;
+      /** Repeats, conditions and slots stand for others, so they stay in the list they are in. */
+      stays?: boolean;
+    };
 
 /** What the builder asks of the page it is on. */
 export interface BuilderHost {
   tree(): TreeNode;
   render(): unknown;
+  /** Which item of the draft's lists each one drawn was made from. */
+  sources(): Sources;
+  /** A part in a few words. */
+  title(node: TreeNode): string;
   selected(): Path | undefined;
   select(path: Path): void;
   /** Whether a list takes what is dragged. */
@@ -60,7 +74,7 @@ function resolvedAt(element: Element | null, stop: Element): Path | undefined {
   return undefined;
 }
 
-/** Every component drawn inside, by path; the outermost element for each. */
+/** Every component drawn inside, by resolved path; the outermost element for each. */
 function drawn(root: Element): Map<string, HTMLElement> {
   const found = new Map<string, HTMLElement>();
   const visit = (node: ParentNode) => {
@@ -92,6 +106,16 @@ function box(style: Partial<CSSStyleDeclaration>): HTMLDivElement {
   return element;
 }
 
+/** One box around them all. */
+function around(boxes: DOMRect[]): DOMRect | undefined {
+  if (!boxes.length) return undefined;
+  const left = Math.min(...boxes.map((b) => b.left));
+  const top = Math.min(...boxes.map((b) => b.top));
+  const right = Math.max(...boxes.map((b) => b.right));
+  const bottom = Math.max(...boxes.map((b) => b.bottom));
+  return new DOMRect(left, top, right - left, bottom - top);
+}
+
 function place(element: HTMLElement, rect: DOMRect | undefined): void {
   if (!rect || (!rect.width && !rect.height)) {
     element.style.display = "none";
@@ -109,7 +133,8 @@ function place(element: HTMLElement, rect: DOMRect | undefined): void {
 export class Builder {
   private readonly host: BuilderHost;
   private frame: HTMLElement | undefined;
-  private map = new Map<string, HTMLElement>();
+  /** What is drawn of each part of the draft: one element, or one for each item of a `$each`. */
+  private map = new Map<string, HTMLElement[]>();
   private loop = 0;
   private count = 0;
   private hover: Path | undefined;
@@ -227,33 +252,77 @@ export class Builder {
     const frame = this.frame;
     if (!frame) return undefined;
     const resolved = resolvedAt(deepAt(x, y), frame);
-    return resolved === undefined ? undefined : draftPathOf(this.host.render(), resolved);
+    return resolved === undefined
+      ? undefined
+      : draftPathOf(this.host.render(), resolved, this.host.sources());
   }
 
-  private elementOf(path: Path): HTMLElement | undefined {
-    return this.map.get(JSON.stringify(path));
+  private read(): void {
+    this.map = new Map();
+    if (!this.frame) return;
+    const render = this.host.render();
+    const sources = this.host.sources();
+    for (const [at, element] of drawn(this.frame)) {
+      const resolved = JSON.parse(at) as Path;
+      const path = draftPathOf(render, resolved, sources);
+      // What is inside a part that stands for others is no part of the draft.
+      if (path.length !== resolved.length) continue;
+      const key = JSON.stringify(path);
+      this.map.set(key, [...(this.map.get(key) ?? []), element]);
+    }
+  }
+
+  private elementsOf(path: Path): HTMLElement[] {
+    return this.map.get(JSON.stringify(path)) ?? [];
+  }
+
+  /** The box around all that is drawn of a part. */
+  private rectOf(path: Path): DOMRect | undefined {
+    return around(this.elementsOf(path).map((element) => element.getBoundingClientRect()));
   }
 
   private readonly tick = (): void => {
     if (this.frame) {
-      if (this.count++ % 10 === 0 || !this.map.size) this.map = drawn(this.frame);
+      if (this.count++ % 10 === 0 || !this.map.size) this.read();
       if (!this.dragging) this.show();
       this.loop = requestAnimationFrame(this.tick);
     }
   };
 
+  /** What of a box is in view: the preview may be longer than the room it scrolls in. */
+  private inView(rect: DOMRect | undefined): DOMRect | undefined {
+    const view = this.scroller?.getBoundingClientRect();
+    if (!rect || !view) return rect;
+    const top = Math.max(rect.top, view.top);
+    const bottom = Math.min(rect.bottom, view.bottom);
+    return bottom > top ? new DOMRect(rect.left, top, rect.width, bottom - top) : undefined;
+  }
+
+  /** What the preview scrolls in. */
+  private get scroller(): HTMLElement | undefined {
+    for (let at: Node | null = this.frame ?? null; at;) {
+      if (
+        at instanceof HTMLElement &&
+        at.scrollHeight > at.clientHeight &&
+        /auto|scroll/.test(getComputedStyle(at).overflowY)
+      )
+        return at;
+      at = at.parentNode instanceof ShadowRoot ? at.parentNode.host : at.parentNode;
+    }
+    return undefined;
+  }
+
   /** The boxes around the part under the pointer and the selected one, and the width handle. */
   private show(): void {
-    place(
-      this.hoverBox,
-      this.hover ? this.elementOf(this.hover)?.getBoundingClientRect() : undefined,
-    );
+    place(this.hoverBox, this.hover ? this.inView(this.rectOf(this.hover)) : undefined);
     const selected = this.host.selected();
-    const element = selected ? this.elementOf(selected) : undefined;
-    const rect = element?.getBoundingClientRect();
-    place(this.selectBox, rect);
-    const card = selected && element && rect && this.inGrid(selected) ? rect : undefined;
-    if (!card) {
+    place(this.selectBox, selected && this.inView(this.rectOf(selected)));
+    const element = selected && this.elementsOf(selected)[0];
+    const card =
+      selected && element && this.inGrid(selected) ? element.getBoundingClientRect() : undefined;
+    const view = this.scroller?.getBoundingClientRect();
+    const middle = card && card.top + card.height / 2;
+    if (!card || (view && (middle! < view.top || middle! > view.bottom))) {
       this.handle.style.display = "none";
       return;
     }
@@ -268,7 +337,9 @@ export class Builder {
   /** Whether a part is a card in a section's twelve columns. */
   private inGrid(path: Path): boolean {
     if (typeof path.at(-1) !== "number" || path.at(-2) !== "cards") return false;
-    const parent = findNode(this.host.tree(), path.slice(0, -2));
+    const tree = this.host.tree();
+    if (findNode(tree, path)?.kind === "slot") return false;
+    const parent = findNode(tree, path.slice(0, -2));
     return parent?.type === "section" || parent?.type === "popup";
   }
 
@@ -293,7 +364,7 @@ export class Builder {
       if (Math.hypot(next.clientX - x0, next.clientY - y0) < START) return;
       removeEventListener("pointermove", move, true);
       removeEventListener("pointerup", up, true);
-      // Only a part in a list can be moved, and only where the list is drawn as it is written.
+      // Only a part in a list can be moved.
       if (!node || typeof path.at(-1) !== "number" || !this.movable(path)) return;
       const tangram =
         node.kind === "tangram" ? String((node.node as { tangram?: unknown }).tangram) : undefined;
@@ -302,7 +373,8 @@ export class Builder {
         from: path,
         type: node.type,
         ...(tangram !== undefined && { tangram }),
-        label: this.labelOf(node),
+        ...(node.kind !== "component" && node.kind !== "tangram" && { stays: true }),
+        label: this.host.title(node),
       });
     };
     addEventListener("pointermove", move, true);
@@ -314,17 +386,9 @@ export class Builder {
     const tree = this.host.tree();
     const visit = (node: TreeNode): boolean =>
       node.groups.some(
-        (group) =>
-          (JSON.stringify(group.key) === JSON.stringify(list) && isPlain(group)) ||
-          group.items.some(visit),
+        (group) => JSON.stringify(group.key) === JSON.stringify(list) || group.items.some(visit),
       );
     return visit(tree);
-  }
-
-  private labelOf(node: TreeNode): string {
-    return node.kind === "tangram"
-      ? `Tangram ${String((node.node as { tangram?: unknown }).tangram)}`
-      : node.type;
   }
 
   /** Every list that takes the part, drawn with a dashed line while it is dragged. */
@@ -332,14 +396,21 @@ export class Builder {
     const found: (Group & { items: TreeNode[] })[] = [];
     const visit = (node: TreeNode) => {
       for (const group of node.groups) {
-        if (isPlain(group) && this.host.takes(group, dragged) && !this.inside(group.key, dragged)) {
-          found.push(group);
-        }
+        if (this.takes(group, dragged) && !this.inside(group.key, dragged)) found.push(group);
         group.items.forEach(visit);
       }
     };
     visit(this.host.tree());
     return found;
+  }
+
+  /** A part may always go elsewhere in its own list. */
+  private takes(group: Group, dragged: Dragged): boolean {
+    if (dragged.kind === "move") {
+      if (JSON.stringify(group.key) === JSON.stringify(dragged.from.slice(0, -1))) return true;
+      if (dragged.stays) return false;
+    }
+    return this.host.takes(group, dragged);
   }
 
   /** Not into itself. */
@@ -352,27 +423,50 @@ export class Builder {
   /** Starts a drag of a new part or one already there; drops it where the pointer is let go. */
   drag(event: PointerEvent, dragged: Dragged): void {
     this.dragging = true;
-    this.map = this.frame ? drawn(this.frame) : this.map;
+    this.read();
     this.hoverBox.style.display = "none";
     this.handle.style.display = "none";
     this.ghost.textContent = dragged.label;
     const lists = this.candidates(dragged);
-    for (const group of lists) {
-      const mark = box({ border: "1px dashed var(--primary-color, #03a9f4)", borderRadius: "8px" });
-      this.marks.push(mark);
-      place(
-        mark,
-        this.elementOf(group.key.slice(0, -1))?.getBoundingClientRect() ?? this.listBox(group),
+    this.marks.push(
+      ...lists.map(() =>
+        box({ border: "1px dashed var(--primary-color, #03a9f4)", borderRadius: "8px" }),
+      ),
+    );
+    const mark = () =>
+      lists.forEach((group, i) =>
+        place(
+          this.marks[i]!,
+          this.inView(this.rectOf(group.key.slice(0, -1)) ?? this.listBox(group)),
+        ),
       );
-    }
+    mark();
     document.documentElement.style.cursor = "grabbing";
     let target: { list: Path; index: number } | undefined;
+    let at = { x: event.clientX, y: event.clientY };
     const follow = (x: number, y: number) => {
+      at = { x, y };
       Object.assign(this.ghost.style, { display: "block", left: `${x + 12}px`, top: `${y + 8}px` });
       target = this.targetAt(x, y, lists);
     };
     const move = (next: PointerEvent) => follow(next.clientX, next.clientY);
+    // Near the top or bottom of a preview longer than its room, it scrolls.
+    const { scroller } = this;
+    let scrolled = scroller?.scrollTop;
+    let frame = 0;
+    const scroll = () => {
+      frame = requestAnimationFrame(scroll);
+      if (!scroller) return;
+      const view = scroller.getBoundingClientRect();
+      scroller.scrollTop += edgeStep(view, at.x, at.y);
+      if (scroller.scrollTop === scrolled) return;
+      scrolled = scroller.scrollTop;
+      mark();
+      follow(at.x, at.y);
+    };
+    frame = requestAnimationFrame(scroll);
     const finish = (drop: boolean) => {
+      cancelAnimationFrame(frame);
       removeEventListener("pointermove", move, true);
       removeEventListener("pointerup", release, true);
       removeEventListener("pointercancel", cancel, true);
@@ -408,20 +502,23 @@ export class Builder {
 
   /** The drawn boxes of a list's items, for those that are drawn. */
   private itemBoxes(group: Group & { items: TreeNode[] }): { index: number; rect: DOMRect }[] {
-    return group.items.flatMap((_, index) => {
-      const rect = this.elementOf([...group.key, index])?.getBoundingClientRect();
-      return rect && (rect.width || rect.height) ? [{ index, rect }] : [];
-    });
+    return group.items.flatMap((_, index) =>
+      this.elementsOf([...group.key, index])
+        .map((element) => ({ index, rect: element.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width || rect.height),
+    );
   }
 
   private listBox(group: Group & { items: TreeNode[] }): DOMRect | undefined {
-    const boxes = this.itemBoxes(group).map(({ rect }) => rect);
-    if (!boxes.length) return undefined;
-    const left = Math.min(...boxes.map((b) => b.left));
-    const top = Math.min(...boxes.map((b) => b.top));
-    const right = Math.max(...boxes.map((b) => b.right));
-    const bottom = Math.max(...boxes.map((b) => b.bottom));
-    return new DOMRect(left, top, right - left, bottom - top);
+    return around(this.itemBoxes(group).map(({ rect }) => rect));
+  }
+
+  /** Beside or below what is drawn, but still in the preview's room: the outermost part. */
+  private besides(x: number, y: number): Path | undefined {
+    const frame = this.frame?.getBoundingClientRect();
+    const room = (this.scroller ?? this.frame?.parentElement)?.getBoundingClientRect();
+    if (!frame || !room || y < frame.top) return undefined;
+    return x >= room.left && x <= room.right && y <= room.bottom ? [] : undefined;
   }
 
   /** The list and place under the pointer, with the line that shows it. */
@@ -431,7 +528,7 @@ export class Builder {
     lists: (Group & { items: TreeNode[] })[],
   ): { list: Path; index: number } | undefined {
     this.line.style.display = "none";
-    const over = this.partAt(x, y);
+    const over = this.partAt(x, y) ?? this.besides(x, y);
     if (over === undefined) return undefined;
     const keys = new Set(lists.map((group) => JSON.stringify(group.key)));
     const group = listFor(this.host.tree(), over, (one) => keys.has(JSON.stringify(one.key)));
@@ -444,8 +541,8 @@ export class Builder {
       this.rtl,
     );
     // Back from the drawn items to the list's own places.
-    const index = passed < drawnItems.length ? drawnItems[passed]!.index : group.items.length;
-    this.drawLine(group, drawnItems, passed);
+    const { index, before } = placeAmong(drawnItems, passed, group.items.length);
+    this.drawLine(group, drawnItems, before);
     return { list: group.key, index };
   }
 
@@ -456,13 +553,13 @@ export class Builder {
   ): void {
     const rects = items.map(({ rect }) => rect);
     if (!rects.length) {
-      const around = this.elementOf(group.key.slice(0, -1))?.getBoundingClientRect();
-      if (!around) return;
+      const holder = this.rectOf(group.key.slice(0, -1));
+      if (!holder) return;
       Object.assign(this.line.style, {
         display: "block",
-        left: `${around.left + 8}px`,
-        top: `${around.bottom - 6}px`,
-        width: `${around.width - 16}px`,
+        left: `${holder.left + 8}px`,
+        top: `${holder.bottom - 6}px`,
+        width: `${holder.width - 16}px`,
         height: "3px",
       });
       return;
@@ -494,7 +591,7 @@ export class Builder {
   private readonly widen = (event: PointerEvent): void => {
     this.stop(event);
     const path = this.host.selected();
-    const element = path && this.elementOf(path);
+    const element = path && this.elementsOf(path)[0];
     const grid = element?.parentElement;
     if (!path || !element || !grid) return;
     this.handle.setPointerCapture(event.pointerId);

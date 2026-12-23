@@ -115,6 +115,56 @@ describe("firstUse: the values a preview starts from", () => {
     });
     expect(firstUse("plain", [], { plug, plain })).toBeUndefined();
   });
+
+  it("takes what a loop or a parameter gives it on a dashboard, before a use in a tangram alone", () => {
+    const plug = {
+      file: "",
+      definition: {
+        tangram: "plug",
+        level: "card",
+        params: { entity: { type: "entity", required: true }, name: { type: "string" } },
+        render: { type: "button", entity: { $param: "entity" } },
+      },
+    };
+    const group = {
+      file: "",
+      definition: {
+        tangram: "group",
+        level: "card",
+        params: { devices: { type: "list", of: { on: { type: "entity", required: true } } } },
+        render: {
+          type: "group",
+          cards: [
+            {
+              $each: "devices",
+              as: "device",
+              render: {
+                type: "tangram",
+                tangram: "plug",
+                params: { entity: { $item: "device.on" }, name: "Plug" },
+              },
+            },
+          ],
+        },
+      },
+    };
+    const used: Root[] = [
+      {
+        where: "Home",
+        url: "/home",
+        config: {
+          type: "custom:tangram-card",
+          tangram: "group",
+          params: { devices: [{ on: "switch.a" }, { on: "switch.b" }] },
+          visibility: [],
+        },
+      },
+    ];
+    expect(firstUse("plug", used, { plug, group } as unknown as Tangrams)).toEqual({
+      params: { entity: "switch.a", name: "Plug" },
+      slots: {},
+    });
+  });
 });
 
 describe("toUse: where a tangram is added", () => {

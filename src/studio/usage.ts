@@ -3,6 +3,7 @@ import { definitionSchema } from "../schema/tangram";
 import {
   ALIASES,
   resolveComponent,
+  givenIn,
   resolveInstance,
   type Resolved,
   type Tangrams,
@@ -139,15 +140,8 @@ export function usagesOf(id: string, roots: readonly Root[], tangrams: Tangrams)
   });
 }
 
-/**
- * The Home Assistant theme of the views a tangram is on, itself or inside other tangrams, when all
- * of them have the same one; otherwise none, and the Studio shows its own page's theme.
- */
-export function viewThemeOf(
-  id: string,
-  roots: readonly Root[],
-  tangrams: Tangrams,
-): string | undefined {
+/** The names of a tangram, and of every tangram that uses it, itself or through others. */
+function holdersOf(id: string, tangrams: Tangrams): Set<string> {
   const names = new Set<string>();
   const add = (tangram: string): void => {
     for (const name of namesOf(tangram, tangrams)) {
@@ -159,6 +153,19 @@ export function viewThemeOf(
     }
   };
   add(id);
+  return names;
+}
+
+/**
+ * The Home Assistant theme of the views a tangram is on, itself or inside other tangrams, when all
+ * of them have the same one; otherwise none, and the Studio shows its own page's theme.
+ */
+export function viewThemeOf(
+  id: string,
+  roots: readonly Root[],
+  tangrams: Tangrams,
+): string | undefined {
+  const names = holdersOf(id, tangrams);
   const themes = new Set(
     roots
       .filter(({ config }) => [...mentions(ownOf(config))].some((name) => names.has(name)))
@@ -220,11 +227,19 @@ export function instancesOf(id: string, roots: readonly Root[], tangrams: Tangra
 
 const HA_KEYS = ["grid_options", "layout_options", "view_layout", "visibility", "card_mod"];
 
-function resolveRoot(config: Node, tangrams: Tangrams): Resolved {
+/** A card or section of a dashboard as the resolver takes it. */
+function plainRoot(config: Node): Node {
   const plain = Object.fromEntries(Object.entries(config).filter(([k]) => !HA_KEYS.includes(k)));
-  if (typeof plain.tangram === "string") return resolveInstance(plain, tangrams);
+  if (typeof plain.tangram === "string") return plain;
   const type = String(plain.type).replace("custom:tangram-", "").replaceAll("-", "_");
-  return resolveComponent({ ...plain, type }, tangrams);
+  return { ...plain, type };
+}
+
+function resolveRoot(config: Node, tangrams: Tangrams): Resolved {
+  const plain = plainRoot(config);
+  return typeof plain.tangram === "string"
+    ? resolveInstance(plain, tangrams)
+    : resolveComponent(plain, tangrams);
 }
 
 /** The places that work with `before` and no longer do with `after`. */
@@ -260,9 +275,10 @@ const plainOnly = (values: Node): Node =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => !hasReference(value)));
 
 /**
- * What a tangram's first use gives it, on a dashboard before inside another tangram. A use inside
- * another tangram may take values from that tangram's parameters, slots or loops, which mean nothing
- * outside it: one without any comes first, and else those values are left out.
+ * What a tangram's first use gives it: on a dashboard itself, else inside another tangram that is
+ * on one, with what its parameters and loops hold there. A tangram on no dashboard at all may still
+ * be used in others, by values that mean nothing outside them: a use without any comes first, and
+ * else those values are left out.
  */
 export function firstUse(
   id: string,
@@ -271,8 +287,17 @@ export function firstUse(
 ): { params: Node; slots: Node } | undefined {
   if (!roots) return undefined;
   const instances = instancesOf(id, roots, tangrams);
+  const direct = instances.find(({ url }) => !url.startsWith("/tangram-studio/"));
+  if (!direct && instances.length) {
+    const holders = holdersOf(id, tangrams);
+    for (const { config } of roots) {
+      if (![...mentions(ownOf(config))].some((name) => holders.has(name))) continue;
+      const given = givenIn(id, plainRoot(config), tangrams);
+      if (given) return given;
+    }
+  }
   const place =
-    instances.find(({ url }) => !url.startsWith("/tangram-studio/")) ??
+    direct ??
     instances.find(({ params, slots }) => !hasReference(params) && !hasReference(slots)) ??
     instances[0];
   return place && { params: plainOnly(place.params), slots: plainOnly(place.slots) };

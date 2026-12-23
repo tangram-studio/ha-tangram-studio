@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALIASES, resolveComponent, resolveInstance, type Tangrams } from "./resolve";
+import { ALIASES, resolveComponent, resolveInstance, sourcesIn, type Tangrams } from "./resolve";
 
 const tangrams = (...definitions: Record<string, unknown>[]): Tangrams =>
   Object.fromEntries(
@@ -665,6 +665,48 @@ describe("$if", () => {
       /\$if: parameter "nope" is not declared/,
     );
     expect(bad({ $if: "nope", render: {}, as: "x" })).toMatch(/\$if takes only render, not as/);
+  });
+});
+
+describe("sourcesIn", () => {
+  const room = {
+    tangram: "room",
+    level: "section",
+    params: {
+      names: { type: "list", of: { type: "string" } },
+      extra: { type: "string", required: false },
+    },
+    slots: { more: { accepts: "card" } },
+    render: {
+      type: "section",
+      cards: [
+        { $each: "names", as: "one", render: { type: "button", name: { $item: "one" } } },
+        { $if: "extra", render: { type: "button", name: { $param: "extra" } } },
+        { type: "tangram", tangram: "inner" },
+        { $slot: "more" },
+        { type: "button", sub_buttons: [{ icon: "mdi:a" }] },
+      ],
+    },
+  };
+  const inner = {
+    tangram: "inner",
+    level: "card",
+    render: { type: "button", sub_buttons: [{ icon: "mdi:b" }, { icon: "mdi:c" }] },
+  };
+  const from = (instance: Record<string, unknown>) =>
+    Object.fromEntries(sourcesIn({ tangram: "room", ...instance }, tangrams(room, inner)));
+
+  it("says which item of a list each one drawn was made from", () => {
+    expect(from({ params: { names: ["a", "b"] } })).toEqual({
+      "render.cards": [0, 0, 2, 4],
+      "render.cards.4.sub_buttons": [0],
+    });
+    expect(
+      from({
+        params: { names: ["a"], extra: "x" },
+        slots: { more: [{ type: "button" }, { type: "button" }] },
+      })["render.cards"],
+    ).toEqual([0, 1, 2, 3, 3, 4]);
   });
 });
 

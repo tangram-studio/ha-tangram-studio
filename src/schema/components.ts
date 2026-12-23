@@ -105,12 +105,15 @@ export const whenSchema = z.array(
   }),
 );
 
+/** One theme's name, or several, each over those before it. */
+export const themeNames = z.union([z.string(), z.array(z.string().min(1)).min(1)]);
+
 const common = {
   /** Shown only while all of these hold. Not access control. */
   visibility: conditionsSchema.optional(),
   hidden: z.boolean().optional(),
-  /** A theme of this library's, or of Home Assistant, for this part and everything in it. */
-  theme: z.string().optional(),
+  /** Themes of this library's, or of Home Assistant, for this part and everything in it. */
+  theme: themeNames.optional(),
   /** Theme variables for this part and everything in it, set on it inline: they beat any theme. */
   style: styleSchema.optional(),
   when: whenSchema.optional(),
@@ -141,7 +144,7 @@ const iconFields = {
    * Assistant's `state_color`. On by default, except on a list's rows.
    */
   state_color: z.boolean().optional(),
-  /** `false`: a light that is on takes any entity's colour while on, not its own. */
+  /** `false`: a light that is on is Home Assistant's amber, or the theme's one colour, not its own. */
   light_color: z.boolean().optional(),
 };
 
@@ -828,7 +831,7 @@ const tabBase = z.strictObject({
   visibility: conditionsSchema.optional(),
   hidden: z.boolean().optional(),
   /** For its button: its cards take their tabs card's. */
-  theme: z.string().optional(),
+  theme: themeNames.optional(),
   style: styleSchema.optional(),
   /** What its button says; also what `default` and `#name` call it. */
   name: z.string().min(1),

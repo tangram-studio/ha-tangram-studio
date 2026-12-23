@@ -7,14 +7,16 @@
 //   from `dev/screens/` and its YAML. Each picture is held by a live example
 //   (`<tangram-live>`, from src/live/live.ts, built into `public/live/` by `npm run build:live`
 //   in the repository), which draws the variant instead when it can do without Home Assistant;
-//   the tangrams it draws from are written to `public/live/tangrams.json`.
+//   the tangrams it draws from are written to `public/live/tangrams.json`, and the shipped themes
+//   a reader can pick for the examples to `public/live/themes.json`.
 // What it writes is git-ignored: `src/content/docs/{components,theming.md,examples}`,
-// `public/screens/` and `public/live/tangrams.json`.
+// `public/screens/`, `public/live/tangrams.json` and `public/live/themes.json`.
 import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse, stringify } from "yaml";
 import { exampleConfig, fileOf, needsHomeAssistant } from "../../dev/frozen.mjs";
+import { THEME_ORDER } from "../../src/tangram/theme-order.ts";
 import { GROUPS, THEMED, UNLISTED, VARIATIONS } from "../examples.mjs";
 
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -160,14 +162,20 @@ async function components() {
 
 // --- theming.md -----------------------------------------------------------------------------------
 
-/** The same cards in each shipped theme, live. */
-async function themed() {
+/** The shipped themes: Tile first, the look without a theme, then the looks, then the add-ons. */
+async function shippedThemes() {
   const folder = join(ROOT, "custom_components/tangram_studio/shipped/themes");
   const themes = await Promise.all(
     (await readdir(folder)).map(async (file) => parse(await readFile(join(folder, file), "utf8"))),
   );
-  // Default first: what the others change.
-  themes.sort((a, b) => (b.theme === "default") - (a.theme === "default"));
+  // Every look is in THEME_ORDER; the add-ons are after them.
+  const place = ({ theme, extend }) => (extend ? THEME_ORDER.length : THEME_ORDER.indexOf(theme));
+  return themes.sort((a, b) => place(a) - place(b));
+}
+
+/** The same cards in each shipped theme, live. */
+async function themed() {
+  const themes = await shippedThemes();
   const states = {};
   const cards = [];
   for (const [tangram, variant] of THEMED) {
@@ -178,8 +186,8 @@ async function themed() {
   }
   const component = attr(JSON.stringify({ type: "section", cards }));
   const drawn = themes.map(
-    ({ name, values, modes }) =>
-      `<section>\n<h3>${name}</h3>\n<tangram-live component="${component}"` +
+    ({ name, extend, values, modes }) =>
+      `<section>\n<h3>${name}${extend ? ", on top of Tile" : ""}</h3>\n<tangram-live component="${component}"` +
       ` states="${attr(JSON.stringify(states))}" look="${attr(JSON.stringify({ values, modes }))}"` +
       ` bare tangrams="${BASE}/live/tangrams.json"></tangram-live>\n</section>\n`,
   );
@@ -187,6 +195,18 @@ async function themed() {
 }
 
 async function theming() {
+  await mkdir(join(SITE, "public/live"), { recursive: true });
+  await writeFile(
+    join(SITE, "public/live/themes.json"),
+    JSON.stringify(
+      Object.fromEntries(
+        (await shippedThemes()).map((definition) => [
+          definition.theme,
+          { file: "", origin: "shipped", definition },
+        ]),
+      ),
+    ),
+  );
   const text = await readFile(join(ROOT, "docs/theming.md"), "utf8");
   const mark = "<!-- live: every theme -->";
   if (!text.includes(mark)) throw new Error(`docs/theming.md has no ${mark}`);

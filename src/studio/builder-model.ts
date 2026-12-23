@@ -50,15 +50,25 @@ const spreads = (value: unknown): boolean =>
 /**
  * The part of the draft that a resolved path stands for: the same path while nothing on the way
  * expands (a nested tangram, `$each`, `$if`, a slot or a parameter), else the part that does.
+ * `sources` says which item of a list each one drawn was made from.
  */
-export function draftPathOf(render: unknown, resolved: Path): Path {
+export function draftPathOf(
+  render: unknown,
+  resolved: Path,
+  sources: ReadonlyMap<string, readonly number[]> = new Map(),
+): Path {
   let node: unknown = render;
   let found: Path = [];
   const at: Path = [];
-  for (const key of resolved) {
+  for (const drawn of resolved) {
     if (expands(node)) break;
-    // Items that may stand for any number of others move every item after them.
-    if (Array.isArray(node) && node.some(spreads)) break;
+    let key = drawn;
+    if (Array.isArray(node) && typeof drawn === "number") {
+      const from = sources.get(["render", ...at].join("."));
+      // Items that may stand for any number of others move every item after them.
+      if (!from && node.some(spreads)) break;
+      key = from?.[drawn] ?? drawn;
+    }
     const next: unknown =
       Array.isArray(node) && typeof key === "number"
         ? node[key]
@@ -73,10 +83,6 @@ export function draftPathOf(render: unknown, resolved: Path): Path {
   }
   return found;
 }
-
-/** Whether a list's items stand where they are drawn: none of them expands into others. */
-export const isPlain = (group: Group & { items: TreeNode[] }): boolean =>
-  group.items.every((item) => item.kind === "component" || item.kind === "tangram");
 
 export function findNode(tree: TreeNode, path: Path): TreeNode | undefined {
   if (JSON.stringify(tree.path) === JSON.stringify(path)) return tree;
@@ -108,7 +114,7 @@ export function listFor(
 ): (Group & { items: TreeNode[] }) | undefined {
   for (let at = over; ;) {
     const node = findNode(tree, at);
-    const own = node?.groups.find((group) => isPlain(group) && takes(group));
+    const own = node?.groups.find((group) => takes(group));
     if (own) return own;
     if (!at.length) return undefined;
     // The list this part is in, if it is in one.
@@ -117,7 +123,7 @@ export function listFor(
     const around = parent?.groups.find(
       (group) => JSON.stringify(group.key) === JSON.stringify(list),
     );
-    if (around && isPlain(around) && takes(around)) return around;
+    if (around && takes(around)) return around;
     at = parentOf(tree, at);
   }
 }
@@ -162,6 +168,38 @@ export function indexAmong(boxes: readonly Box[], x: number, y: number, rtl = fa
     if (passed) index = i + 1;
   });
   return index;
+}
+
+/** How far from an edge of the preview a drag scrolls it, and how fast at the edge itself. */
+const EDGE = 48;
+const FASTEST = 12;
+
+/** The pixels to scroll by in a frame for a drag at a point: more the nearer it is to an edge. */
+export function edgeStep(view: Box, x: number, y: number): number {
+  if (x < view.left || x > view.right || y < view.top || y > view.bottom) return 0;
+  const up = view.top + EDGE - y;
+  const down = y - (view.bottom - EDGE);
+  if (up > 0) return -Math.ceil((up / EDGE) * FASTEST);
+  return down > 0 ? Math.ceil((down / EDGE) * FASTEST) : 0;
+}
+
+/**
+ * The place in a list for a point between its drawn boxes, `passed` of them before it. An item drawn
+ * as several boxes (`$each`) is not split: what falls inside it goes to its nearer end. Gives the
+ * place in the list and the box it is before, for the line that shows it.
+ */
+export function placeAmong(
+  boxes: readonly { index: number }[],
+  passed: number,
+  length: number,
+): { index: number; before: number } {
+  const at = boxes[passed];
+  if (!at) return { index: length, before: boxes.length };
+  const first = boxes.findIndex(({ index }) => index === at.index);
+  const last = boxes.findLastIndex(({ index }) => index === at.index);
+  if (passed === first || passed - first <= last + 1 - passed)
+    return { index: at.index, before: first };
+  return { index: at.index + 1, before: last + 1 };
 }
 
 /** Whether items run down the page rather than across it. */

@@ -3,7 +3,7 @@ import { holds } from "../ha/conditions";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 import { hasReference, paramOf, type Path } from "../studio/draft";
-import { fieldValue, paramFor, type OptionGroup } from "./component-form";
+import { fieldValue, paramFor, withField, type OptionGroup } from "./component-form";
 import {
   CONDITION_KINDS,
   KIND_LABELS,
@@ -540,10 +540,14 @@ class WhenEditor extends FormElement {
     const own = isNode(holder) ? holder[field.name] : undefined;
     const given = field.selector === LINE_SELECTOR && !hasReference(own) ? toRows(own) : own;
     // A toggle such as "Show subtitle" has no value of its own.
+    const theme = field.addOns && !hasReference(own);
     const value =
-      "boolean" in (field.selector ?? {}) && own === undefined
+      theme || ("boolean" in (field.selector ?? {}) && own === undefined)
         ? fieldValue(set, field, block)
         : given;
+    const addOns =
+      field.addOns &&
+      this.groups.flatMap(({ fields }) => fields).find(({ name }) => name === "add_ons");
     const at: Path = [index, "set", ...(block ? [block] : []), field.name];
     const kind =
       own === undefined && field.name.startsWith("show_") ? undefined : paramFor(field, own);
@@ -554,10 +558,21 @@ class WhenEditor extends FormElement {
           kind,
           { ...field, title },
           value,
-          (next) => put({ ...item, set: setTarget(set, target, next) }),
+          (next) =>
+            put({
+              ...item,
+              set: theme ? withField(set, field, next) : setTarget(set, target, next),
+            }),
           undefined,
           own,
         )}
+        ${
+          addOns
+            ? this.form(addOns, fieldValue(set, addOns), (next) =>
+                put({ ...item, set: withField(set, addOns, next) }),
+              )
+            : nothing
+        }
       </div>
       ${iconButton("mdi:close", `Do not change: ${title}`, () => {
         this.pending.delete(pending);

@@ -18,12 +18,12 @@ import {
   color,
   menuForm,
   sliderForm,
-  themeField,
+  themeFields,
   stepperForm,
   type Field,
 } from "./forms";
 import { fromRows, toRows } from "./lines";
-import type { ThemeChoice } from "../tangram/themes";
+import { splitTheme, withAddOns, withLook, type ThemeChoice } from "../tangram/themes";
 
 // The options of every component, for the Studio, which shows its children separately.
 
@@ -161,7 +161,7 @@ export const lookGroups = (
   themes: readonly ThemeChoice[],
   appearance: Field[] = [],
 ): OptionGroup[] => [
-  { title: "Appearance", tab: "look", fields: [...appearance, themeField(themes)] },
+  { title: "Appearance", tab: "look", fields: [...appearance, ...themeFields(themes)] },
   ...STYLE_GROUPS.map(({ label, fields }, index): OptionGroup => ({
     title: `Style: ${label}`,
     tab: "look",
@@ -515,7 +515,8 @@ const COLORS = new Set(["color", "background", "border_color", "icon_background"
 /** The parameter that can stand for an option, or undefined if none can. */
 export function paramFor(field: Field, value?: unknown): Node | undefined {
   const { name, selector = {} } = field;
-  if (isTemplate(value) || isMap(value)) return undefined;
+  // A list, such as a theme and its add-ons, is not one value.
+  if (isTemplate(value) || isMap(value) || Array.isArray(value)) return undefined;
   if (name === "entity") return { type: "entity" };
   if (name === "visibility") return { type: "conditions" };
   if (COLORS.has(name) || "ui_color" in selector) return { type: "color" };
@@ -565,12 +566,21 @@ function onUnlessSet(field: Field): boolean {
 
 /** Not an option of its own but a way to set one; it cannot be handed to a parameter. */
 export const isPseudo = (field: Field, block?: string): boolean =>
-  field.name in PSEUDO || (field.name === "enabled" && BLOCKS.has(block ?? ""));
+  field.name in PSEUDO ||
+  field.name === "add_ons" ||
+  (field.name === "enabled" && BLOCKS.has(block ?? ""));
+
+/** The option a field writes: the add-ons are part of `theme`. */
+export const optionOf = ({ name }: Field): string => (name === "add_ons" ? "theme" : name);
 
 /** The value of an option as its form field shows it. */
 export function fieldValue(node: Node, field: Field, block?: string): unknown {
   const { name } = field;
   if (PSEUDO[name]) return node[PSEUDO[name]] !== false;
+  if (field.addOns) {
+    const { look, addOns } = splitTheme(node.theme, field.addOns);
+    return name === "theme" ? look : addOns;
+  }
   const holder = block ? node[block] : node;
   if (isPseudo(field, block)) return isNode(holder) && holder.enabled !== false;
   const value = isNode(holder) ? holder[name] : undefined;
@@ -586,6 +596,15 @@ export function withField(node: Node, field: Field, value: unknown, block?: stri
     // On: the line comes back as it was, or as the default when it was off.
     if (value !== false) return node[key] === false ? put(node, key, undefined) : node;
     return put(node, key, false);
+  }
+  if (field.addOns) {
+    // Written as YAML, it is the whole of it.
+    if (name === "theme" && isNode(value)) return put(node, name, value);
+    const next =
+      name === "theme"
+        ? withLook(node.theme, value, field.addOns)
+        : withAddOns(node.theme, (value ?? []) as string[], field.addOns);
+    return put(node, "theme", next);
   }
   if (block && isPseudo(field, block)) {
     const rest = without(isNode(node[block]) ? node[block] : {}, "enabled");

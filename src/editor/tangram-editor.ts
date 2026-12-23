@@ -12,7 +12,7 @@ import { COMPONENT_LEVEL } from "../schema/components";
 import { optionGroups } from "./component-form";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
-import { themeChoices } from "../tangram/themes";
+import { splitTheme, themeChoices, withAddOns, withLook } from "../tangram/themes";
 import "./conditions-editor";
 import { changed, withDefaults } from "./defaults";
 import {
@@ -173,17 +173,27 @@ class TangramCardEditor extends LitElement {
   /** Its theme and style, laid over the tangram's own. */
   private look(config: Config, snapshot: Snapshot) {
     const { theme, style } = config;
+    const choices = themeChoices(this.hass, snapshot);
+    const ids = choices.filter(({ addOn }) => addOn).map(({ value }) => value);
+    const { look, addOns } = splitTheme(theme, ids);
     return html`<details>
       <summary>Look</summary>
       <ha-form
         .hass=${this.hass}
-        .data=${{ theme, style: style ?? {} }}
-        .schema=${lookForm(themeChoices(this.hass, snapshot))}
+        .data=${{ theme: look, add_ons: addOns, style: style ?? {} }}
+        .schema=${lookForm(choices)}
         .computeLabel=${label}
         @value-changed=${(event: Change) => {
           event.stopPropagation();
-          const value = event.detail.value as { theme?: unknown; style?: Config };
-          const next: Config = { ...config, theme: value.theme || undefined };
+          const value = event.detail.value as {
+            theme?: unknown;
+            add_ons?: string[];
+            style?: Config;
+          };
+          const next: Config = {
+            ...config,
+            theme: withAddOns(withLook(theme, value.theme, ids), value.add_ons ?? [], ids),
+          };
           const kept = Object.entries(value.style ?? {}).filter(
             ([, given]) => given !== undefined && given !== "" && given !== null,
           );

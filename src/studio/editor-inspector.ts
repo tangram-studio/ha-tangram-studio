@@ -9,6 +9,7 @@ import {
   isPseudo,
   lookGroups,
   optionGroups,
+  optionOf,
   paramFor,
   withField,
   type OptionGroup,
@@ -556,7 +557,7 @@ export abstract class EditorInspector extends LitElement {
     const key = at.join(".");
     const plain: Field = { ...field, selector: { object: {} } };
     const set = (value: unknown) =>
-      this.setOption(path, withField(node, plain, value, block), block ?? field.name, key);
+      this.setOption(path, withField(node, plain, value, block), block ?? optionOf(field), key);
     if (!block && field.name === "features" && bound === undefined) {
       return html`<div class="option">
         <tgs-features-editor
@@ -604,7 +605,12 @@ export abstract class EditorInspector extends LitElement {
       ${
         bound === undefined
           ? this.form(shown, special ? raw : fieldValue(node, field, block), (value) =>
-              this.setOption(path, withField(node, shown, value, block), block ?? field.name, key),
+              this.setOption(
+                path,
+                withField(node, shown, value, block),
+                block ?? optionOf(field),
+                key,
+              ),
             )
           : this.bound(bound, label(field))
       }

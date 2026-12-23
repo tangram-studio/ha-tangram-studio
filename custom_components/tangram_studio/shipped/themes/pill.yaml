@@ -1,0 +1,24 @@
+# Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+theme: pill
+name: Pill
+description: Grey pill cards, filled with each entity's own colour while it is on.
+values:
+  background: var(--secondary-background-color)
+  border-width: 0px
+  border-radius: 28px
+  tint-opacity: 65%
+  surface-color: var(--card-background-color)
+  icon-background: var(--card-background-color)
+  icon-tint-opacity: 0%
+  sub-background: var(--card-background-color)
+  sub-icon-color: var(--primary-text-color)
+  badge-tint-opacity: 65%
+  badge-tinted-icon-color: var(--primary-text-color)
+  slider-opacity: 70%
+  slider-tint-opacity: 0%
+modes:
+  dark:
+    # Weaker, so that light text over yellow and cyan stays legible (dev/contrast.mjs).
+    tint-opacity: 33%
+    badge-tint-opacity: 33%
+    slider-opacity: 33%

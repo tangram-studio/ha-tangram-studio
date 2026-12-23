@@ -29,6 +29,12 @@ export function entityName(hass: Hass, entity?: string, name?: string): string {
   return name ?? (typeof friendly === "string" ? friendly : (entity ?? ""));
 }
 
+/** Whether the first letter of a text is of a script written left to right. */
+export const startsLeftToRight = (text: string): boolean => {
+  const [letter] = /\p{L}/u.exec(text) ?? [];
+  return letter !== undefined && !/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(letter);
+};
+
 const OFFLINE = new Set(["unavailable", "unknown"]);
 const NOT_FOUND = "Entity not found";
 
@@ -44,6 +50,10 @@ export class TangramLine extends Part<TextLineConfig> {
         text-overflow: ellipsis;
         white-space: var(--tgs-wrap, nowrap);
         color: inherit;
+      }
+      :host([dir]) {
+        text-align: -webkit-match-parent;
+        text-align: match-parent;
       }
       .track {
         display: inline-block;
@@ -123,7 +133,21 @@ export class TangramLine extends Part<TextLineConfig> {
       : html`<span title=${text}>${content}</span>`;
   }
 
+  /**
+   * In a right-to-left page, a line of one text in another direction is cut at its own end, not at
+   * its beginning. It stays aligned as the lines around it.
+   */
+  private direct(): void {
+    const text =
+      this.renderRoot.querySelectorAll("bdi").length === 1 ? this.renderRoot.textContent : "";
+    const around = this.parentElement ?? (this.getRootNode() as ShadowRoot).host;
+    const other = startsLeftToRight(text ?? "") && around?.matches(":dir(rtl)") === true;
+    if (other) this.dir = "ltr";
+    else if (this.dir) this.removeAttribute("dir");
+  }
+
   override updated(): void {
+    this.direct();
     if (this.now?.scroll === true) {
       this.resizes ??= new ResizeObserver(() => this.measure());
       this.resizes.observe(this);

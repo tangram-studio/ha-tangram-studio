@@ -1,14 +1,16 @@
 # Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
 # Measured against Bubble Card 3.4.3 on Home Assistant 2026.12 (dev/parity.mjs draws with it).
 theme: bubble
-name: Bubble Card
-description: Bubble Card's look. Grey pill cards, its blue accent for everything that is on, and solid state backgrounds.
+name: Bubble
+description: Modelled on Bubble Card's look. Grey pill cards, its blue accent for everything that is on, and solid state backgrounds.
 values:
   background: var(--secondary-background-color)
   border-width: 0px
   border-radius: 28px
   padding: 8px
   tint-opacity: 100%
+  sub-tint-opacity: 100%
+  badge-tint-opacity: 100%
   # A light in its own colour, as Bubble Card draws it.
   light-tint-opacity: 70%
   # Bubble Card's accent: its blue, 70% over the page's background, so it follows the mode.
@@ -16,6 +18,7 @@ values:
   active-color: var(--tangram-accent-color)
   surface-color: var(--card-background-color)
   icon-background: var(--card-background-color)
+  icon-tint-opacity: 0%
   title-size: 13px
   title-weight: "600"
   subtitle-size: 12px
@@ -27,7 +30,7 @@ values:
   sub-background: var(--card-background-color)
   sub-icon-size: 20px
   sub-text-size: 12px
-  sub-tinted-icon-color: var(--primary-text-color)
+  sub-tinted-color: var(--primary-text-color)
   # A badge tinted at full strength: its icon in the text colour, or it disappears into the fill.
   badge-tinted-icon-color: var(--primary-text-color)
   # Bubble Card's sub-button icons are in the text colour whatever the state.

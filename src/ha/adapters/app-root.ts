@@ -33,10 +33,17 @@ export function announceLocation(replace: boolean): void {
 }
 
 /**
- * Shows a notice with a button at the bottom of the page, kept until it is pressed or dismissed.
+ * Shows a notice with a button at the bottom of the page for `duration` ms, or until it is pressed
+ * or dismissed.
  * Where Home Assistant's page is missing, the notice goes to the console.
  */
-export function notify(id: string, message: string, button: string, action: () => void): void {
+export function notify(
+  id: string,
+  message: string,
+  button: string,
+  action: () => void,
+  duration = -1,
+): void {
   const found = app();
   if (!found) {
     fellBack(NAME, "no home-assistant element; notices go to the console");
@@ -45,7 +52,7 @@ export function notify(id: string, message: string, button: string, action: () =
   }
   found.dispatchEvent(
     new CustomEvent("hass-notification", {
-      detail: { id, message, duration: -1, dismissable: true, action: { text: button, action } },
+      detail: { id, message, duration, dismissable: true, action: { text: button, action } },
       bubbles: true,
       composed: true,
     }),
@@ -55,6 +62,10 @@ export function notify(id: string, message: string, button: string, action: () =
 /** Whether an element is a view of a dashboard. */
 export const isView = (element: Element): boolean => element.localName === "hui-view";
 
+/** Whether an element is a preview in the card picker, which does not say so to the card. */
+export const inPicker = (element: Element): boolean =>
+  (element.getRootNode() as Partial<ShadowRoot>).host?.localName === "hui-card-picker";
+
 export const adapter = {
   name: NAME,
   relies: [
@@ -62,8 +73,9 @@ export const adapter = {
     "location-changed",
     "hass-notification",
     "hui-view",
+    "hui-card-picker",
   ],
-  used: "pop-ups and the nav bar, navigation, the nav bar's width, the notice after an update",
+  used: "pop-ups and the nav bar, navigation, the nav bar's width, the notices after an update and a change of theme",
   fallback:
     "pop-ups in the page's body, where actions from their cards may not be heard; notices in the console",
   check(): string | undefined {

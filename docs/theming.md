@@ -26,15 +26,16 @@ picker's name (`primary`) as its colour.
 ## Themes
 
 A tangram theme is a named set of values for these variables, with light and dark ones if wanted,
-and nothing else. Five ship with Tangram Studio:
+and nothing else. Five ship with Tangram Studio, four looks and an
+[add-on](#looks-and-add-ons):
 
-| Theme | Id | What it changes |
+| Theme | Id | What it looks like |
 |---|---|---|
-| Default | `default` | Nothing: every value follows your Home Assistant theme |
-| Blue | `blue` | One blue for everything that is on, lights and sliders too. A thermostat keeps its heating and cooling colours, and a `color` given to a part still wins |
-| Bubble Card | `bubble` | Bubble Card's look: grey pill cards, its blue accent for everything that is on (`--tangram-active-color`), solid state backgrounds, and its sizes. Measured against Bubble Card 3.4.3. Its text over a colour is as faint as Bubble Card's, most of all in dark mode; a button's `contrast` changes that |
-| Slight rounding | `slight_rounding` | Smaller corners on everything: cards, icons, sub-buttons, menus, badges, pictures, tabs and input boxes |
-| Tile | `tile` | Home Assistant's tile look: plain cards, with the entity's colour in the circle behind its icon |
+| Tile | `tile` | Home Assistant's tile look: plain cards, with the entity's colour in the circle behind its icon. What has no colour of its own, as a switch, is blue rather than Home Assistant's amber, which is left to lights. It sets nothing: this is the look without a theme |
+| Block | `block` | Grey cards with slightly rounded corners, filled with each entity's own colour while it is on. Icons, sub-buttons, menus, badges, pictures, tabs and input boxes have the same corners |
+| Pill | `pill` | Block's colours on pill cards, with round icons and buttons |
+| Bubble | `bubble` | Modelled on Bubble Card's look: grey pill cards, its blue accent for everything that is on (`--tangram-active-color`), solid state backgrounds, and its sizes. Measured against Bubble Card 3.4.3. Its text over a colour is as faint as Bubble Card's, most of all in dark mode; a button's `contrast` changes that |
+| High contrast | `high_contrast` | An add-on, over any of the four: `theme: [pill, high_contrast]`, or switched on everywhere. Black or white text, a little larger, borders on every card and button, weaker fills and nothing faded. Text reaches 7:1 in light and dark, over Bubble too |
 
 <!-- live: every theme -->
 
@@ -52,40 +53,126 @@ modes:                      # only in light, or only in dark
     slider-color: "#3d8fe8"
 ```
 
-**Which wins**, from weakest to strongest:
+Two more to start from, a file each. Both are [add-ons](#looks-and-add-ons), for any look. Smaller
+corners on everything:
 
-1. each variable's default, from Home Assistant's own theme;
-2. the **global** tangram theme, chosen in the Studio's Themes page, for every tangram card;
-3. a **Home Assistant theme** that sets `--tangram-*` variables: the user's own, or a view's
-   `theme:`;
-4. a part's **`theme:`**, on a card, a part inside one, or a tangram used anywhere: a class on the
-   part, so it reaches everything inside it, and a `theme:` further in wins there;
-5. **`style`** on the part, set on it inline: it beats its own `theme:`, and a `style` or `theme:`
-   further in wins there. A tangram's use lays its `style` over the tangram's own, key by key.
+```yaml
+theme: small_corners
+extend: true                # an add-on: on top of the theme a card already has
+values:
+  border-radius: 8px
+  icon-radius: 10px
+  sub-radius: 8px
+  menu-radius: 8px
+  badge-radius: 8px
+  picture-radius: 8px
+  tabs-radius: 8px
+  input-radius: 8px
+  press-radius: 8px
+  volume-radius: 8px
+```
 
-A card's `theme:` names a tangram theme. If there is none of that name but Home Assistant has a
-theme of it, that one is applied to the card, as Home Assistant's own cards apply `theme:`.
+One colour for everything that is on, lights too. A thermostat keeps its heating and cooling
+colours, and a `color` given to a part still wins:
+
+```yaml
+theme: one_colour
+extend: true
+values:
+  active-color: "#2a7ad5"
+  light-color: var(--tangram-active-color)
+modes:
+  dark:
+    active-color: "#3d8fe8"
+```
+
+### Looks and add-ons
+
+A theme is one of two kinds:
+
+- **A look** is the whole look of a card. It starts afresh: whatever theme was there before is
+  cleared, and what the look leaves out goes back to its default. So `theme: tile` is Tile
+  everywhere, also when every other card is in Bubble. Tile, Block, Pill and Bubble are looks, and
+  so is every theme that does not say otherwise.
+- **An add-on** has `extend: true`. It changes only what it lists, on top of the theme the card
+  already has. `small_corners` above gives a Pill card small corners, and a Bubble one too;
+  `high_contrast`, which ships, makes either easier to read.
+
+A card takes one theme, or a list. The first is at the bottom, and each goes on top of those before
+it:
 
 ```yaml
 type: custom:tangram-card
 tangram: std_light
-theme: slight_rounding
+theme: [pill, small_corners]
 params: { entity: light.kitchen }
 ```
 
-**A theme or a `style`?** A theme is a look, kept once and named, for many cards to share. A
+What a card looks like while **Bubble** is the theme used everywhere:
+
+| The card says | It is drawn as |
+|---|---|
+| nothing | Bubble |
+| `theme: pill` | Pill, with nothing left of Bubble |
+| `theme: small_corners` | Bubble with small corners |
+| `theme: [pill, small_corners]` | Pill with small corners |
+| `theme: [small_corners, pill]` | Pill: a look clears what is before it, so put it first |
+
+The same holds at every step inwards. In a section with `theme: pill`, a card with
+`theme: small_corners` is Pill with small corners, and one with `theme: bubble` is Bubble. Where a
+tangram has a theme of its own, the `theme` given where it is used goes on top of that one: an
+add-on keeps the tangram's look, a look replaces it. A `when` rule's `set: { theme: ... }` replaces
+the part's `theme` instead, so it names the whole list.
+
+In the editors, **Theme** is the look and each add-on is a switch of its own beside it. In the Studio's
+**Themes** page, **Goes on top of another theme** makes a theme an add-on.
+
+An add-on can be switched on everywhere, beside the look that is used everywhere. It then stays on
+top of every look: the global one, whichever that is, and a card's own. With High contrast on
+everywhere, a card with `theme: pill` is Pill with High contrast. An add-on the card names itself
+goes on top of it.
+
+### Which wins
+
+From weakest to strongest:
+
+1. each variable's default, from Home Assistant's own theme;
+2. the **global** tangram theme, chosen in the Studio's Themes page, for every tangram card: a look,
+   and the add-ons switched on everywhere;
+3. a **Home Assistant theme** that sets `--tangram-*` variables: the user's own, or a view's
+   `theme:`;
+4. a part's **`theme:`**, on a section, a card, a part inside one, or a tangram used anywhere. It
+   reaches everything inside the part, and a `theme:` further in goes over it. A look here clears
+   steps 2 and 3, the `--tangram-*` variables of a Home Assistant theme included, but not the
+   add-ons switched on everywhere; an add-on keeps them;
+5. **`style`** on the part: it beats the part's own `theme:`. Further in, a `style`, an add-on that
+   sets the same variable, or any look wins over it. A tangram's use lays its `style` over the
+   tangram's own, key by key.
+
+A card's `theme:` names a tangram theme. If there is none of that name but Home Assistant has a
+theme of it, that one is applied to the card, as Home Assistant's own cards apply `theme:`. It sets
+only its own variables, as an add-on does, and can be in a list too.
+
+```yaml
+type: custom:tangram-card
+tangram: std_light
+theme: pill
+params: { entity: light.kitchen }
+```
+
+**A theme or a `style`?** A theme is kept once and named, for many cards to share. A
 `style` is one change on one part, written where it is used, with no theme to make: the variables
 without `--tangram-`, `_` for `-`. Both can be on the same part; the `style` wins.
 
 ```yaml
 type: custom:tangram-card
 tangram: std_light
-theme: slight_rounding
+theme: pill
 style: { title_color: amber, border_radius: 20 }   # this card only, over its theme
 params: { entity: light.kitchen }
 ```
 
-A `style` used on many cards is a theme waiting to be made: give it a name in the Themes page, so
+A `style` used on many cards is an add-on waiting to be made: give it a name in the Themes page, so
 the next change is made once.
 
 **One dashboard styled apart from the rest:** give its views a Home Assistant theme with `theme:`
@@ -119,13 +206,14 @@ The tables list each variable, what it changes and its default. A `style` block 
 | `--tangram-min-height` | Lowest height of a button | 56px |
 | `--tangram-gap` | Space between a button's lines (main line, sub-buttons below, card features) | 8px |
 | `--tangram-content-gap` | Space between the icon, text and controls on a button's main line | 10px |
-| `--tangram-tint-opacity` | Strength of the colour behind a tinted button, sub-button or badge | 30%, in dark mode 20% |
+| `--tangram-tint-opacity` | Strength of the colour behind a tinted button (`tint: true`). 0% draws none: the default look shows the colour in the icon's circle; `style: { tint_opacity: 30 }` colours one card | 0% |
 | `--tangram-light-tint-opacity` | The same behind a button tinted in its light's own colour | `--tangram-tint-opacity` |
 | `--tangram-tint-color` | The colour behind a tinted button, sub-button or badge, for every entity | the part's colour, else the entity's |
 | `--tangram-artwork-blur` | How far `artwork` blurs the picture, as Bubble Card's cover background | 50px |
 | `--tangram-artwork-opacity` | How strong that picture is | 50% |
 | `--tangram-accent-color` | The theme's accent, for the theme's other colours to refer to (`var(--tangram-accent-color)`), as the shipped `bubble` theme does; no part reads it itself | `--accent-color` |
 | `--tangram-active-color` | One colour for every entity that is on, as Bubble Card's accent, in place of Home Assistant's colour for its state. A number's slider takes it too. Not a light with a colour of its own, nor climate, which shows what it is doing, nor a forecast's weather | Home Assistant's colour for the state |
+| `--tangram-plain-active-color` | An entity that is on and has no colour of its own in Home Assistant, which draws it amber as a light: a switch, a helper, an automation, a script, a motion or a door sensor; and a number's slider. Not a light, and not what is coloured by its kind or state, such as a fan, a blind, a lock or a smoke alarm | `#2a7ad5`, in dark mode `#3d8fe8` |
 | `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) |
 | `--tangram-off-opacity` | How far an unavailable or disabled part fades. An unavailable button fades as a whole, its background too, as Bubble Card's | 50% |
 | `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% |
@@ -135,9 +223,9 @@ The tables list each variable, what it changes and its default. A `style` block 
 | Variable | Changes | Default |
 |---|---|---|
 | `--tangram-icon-size` | Icon size on a button; the circle behind it is 18px wider, 42px by default as Bubble Card's | 24px |
-| `--tangram-icon-radius` | Corners of the circle behind the icon | 50% |
+| `--tangram-icon-radius` | Corners of the circle behind the icon, and of the one behind a menu's arrow | 50% |
 | `--tangram-icon-background` | Circle behind the icon | `--tangram-surface-color` |
-| `--tangram-icon-tint-opacity` | How much of the icon's own colour is in that circle, unless the entity is off | 0% |
+| `--tangram-icon-tint-opacity` | How much of the icon's own colour is in that circle, unless the entity is off | 20% |
 | `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px |
 | `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour |
 | `--tangram-plain-icon-color` | A button's icon with `state_color: false`; a list's rows keep Home Assistant's, as its entities card | `--state-icon-color` |
@@ -145,7 +233,7 @@ The tables list each variable, what it changes and its default. A `style` block 
 | `--tangram-icon-off-color` | The icon of an entity that is off, unavailable or missing, unless a `color` is given, as Bubble Card's. Not on list rows, which keep Home Assistant's icon colour | the text colour; a locked lock's is Home Assistant's green |
 | `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; as `style.icon_off_opacity` in %, 100 for no fade | 0.6; a locked lock does not fade |
 | `--tangram-light-color` | Every light that is on, in place of its own colour: `var(--tangram-active-color)` draws lights as any entity | the light's own |
-| `--tangram-plain-light-color` | A light that is on and reports no colour, such as one that only dims, as icon and tint | as any entity that is on: Home Assistant's amber |
+| `--tangram-plain-light-color` | A light that is on and reports no colour, such as one that only dims, as icon and tint | Home Assistant's amber; `--tangram-active-color` where a theme sets it |
 | `--tangram-plain-light-fill-color` | The same light's slider and a button's tint | `--tangram-plain-light-color` |
 | `--tangram-sub-light-color` | The same for sub-buttons only | `--tangram-light-color` |
 | `--tangram-light-icon-factor` | A light's colour, as icon: its `rgb_color` times this | 0.8, in dark mode 1 |
@@ -154,8 +242,8 @@ A light that is on is drawn in its own colour, shaded as Bubble Card shades it: 
 `rgb_color` times `--tangram-light-icon-factor`, rounded, for the icon and the
 sub-buttons; that times `--tangram-light-fill-factor`, rounded, for a slider's fill and a button's tint. A light within
 40 of white on every channel uses `rgb(225, 225, 210)` instead. Set both factors to 1 to draw the
-colour as the light reports it. A light that reports no colour is drawn as any entity that is on
-(`--tangram-plain-light-color` changes it). A part's `light_color: false` draws its light as any entity that is on, over these variables; `true` keeps the light's own colour.
+colour as the light reports it. A light that reports no colour is drawn in Home Assistant's amber, or in the
+theme's `--tangram-active-color` (`--tangram-plain-light-color` changes it). A part's `light_color: false` draws its light so too, over these variables; `true` keeps the light's own colour.
 
 ## Text
 
@@ -170,7 +258,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-title-weight` | Title weight, a number from 100 to 900 | 500 on buttons, 400 on rows |
 | `--tangram-subtitle-size` | Subtitle (state) size, on buttons and rows | 12px |
 | `--tangram-subtitle-weight` | Subtitle weight, on buttons and rows | 400 |
-| `--tangram-subtitle-color` | Subtitle colour | `--secondary-text-color`; over a button's tint or its slider's fill, the text colour at 92% |
+| `--tangram-subtitle-color` | Subtitle colour, also of a forecast's days and lows, a badge's second line and the tabs not picked | `--secondary-text-color`; over a button's tint or its slider's fill, the text colour at 92% |
 | `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal |
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
 | `--tangram-value-size` | A slider's or stepper's value beside the text | 13px |
@@ -195,11 +283,14 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-sub-height` | Height of a sub-button, and size of the plus and minus buttons. A stacked sub-button is 16px taller | 36px |
 | `--tangram-sub-radius` | Their corners | 18px |
 | `--tangram-sub-background` | Their fill | `--tangram-surface-color` |
-| `--tangram-sub-tint-opacity` | Strength of the colour behind a tinted sub-button | `--tangram-tint-opacity` |
+| `--tangram-sub-border-width` | A border around them, in `--tangram-border-color` | 0 |
+| `--tangram-sub-tint-opacity` | Strength of the colour behind a tinted sub-button; below 100% what is behind it shows through | 100% |
 | `--tangram-sub-color` | Their text and icon colour | the text colour |
-| `--tangram-sub-icon-size` | Their icon size | 18px |
-| `--tangram-sub-text-size` | Their text size | 13px |
-| `--tangram-sub-tinted-icon-color` | A tinted sub-button's icon colour, apart from the button's (`--tangram-tinted-icon-color`) | the icon's own colour |
+| `--tangram-sub-icon-size` | Their icon size, without text beside it | 20px |
+| `--tangram-sub-text-size` | Their text size | 12px |
+| `--tangram-sub-brightness-factor` | How bright a tinted sub-button's fill is, from 0 (black) to 1 (white), where its text and icon turn from white to near black. Amber, cyan and green are over the default; blue, red and teal are under it. At 0.46, whichever reads better | 0.55 |
+| `--tangram-sub-tinted-color` | A tinted sub-button's text and icon colour, whatever its fill | white; near black on a bright fill (`--tangram-sub-brightness-factor`) |
+| `--tangram-sub-tinted-icon-color` | Its icon's, apart from its text's and from the button's (`--tangram-tinted-icon-color`) | `--tangram-sub-tinted-color` |
 | `--tangram-sub-icon-color` | Their icons' colour, in place of the state's colour, unless the entity is off or unavailable (sensors and menus too), as Bubble Card draws them in the text colour. A sub-button's own `color` still wins | the state's colour |
 | `--tangram-sub-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px |
 | `--tangram-sub-divider-height` | Height of a [divider](components.md#divider) between sub-buttons; its colour and thickness are the [stack's](#stacks) | 24px |
@@ -227,9 +318,10 @@ stands apart from the card, as on Bubble Card.
 | Variable | Changes | Default |
 |---|---|---|
 | `--tangram-slider-color` | Fill colour | the entity's colour |
-| `--tangram-slider-opacity` | Fill strength. The colours of a `hue`, `saturation` or `color_temp` slider never go under 35% | 35%, in dark mode 22% |
+| `--tangram-slider-opacity` | Fill strength. The colours of a `hue`, `saturation` or `color_temp` slider never go under 35% | 20% |
 | `--tangram-light-slider-opacity` | A light's fill strength | `--tangram-slider-opacity` |
 | `--tangram-slider-tint-opacity` | A tinted button's tint under its slider, whose fill already shows the state | `--tangram-tint-opacity` |
+| `--tangram-number-slider-color` | The fill of a number's slider, which has no colour of its own | `--tangram-active-color`; without it, `--tangram-plain-active-color` |
 | `--tangram-slider-handle-color` | The handle | `--primary-text-color` |
 | `--tangram-value-background` | Behind the value shown over the slider | `--card-background-color` |
 | `--tangram-light-fill-factor` | A light's fill and tint: its icon colour times this, see [Icon](#icon) | 1.16, in dark mode 0.84 |
@@ -266,6 +358,7 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-badge-radius` | Its corners | `--ha-badge-border-radius`, then 18px |
 | `--tangram-badge-background` | Its fill | `--ha-card-background`, then `--card-background-color` |
 | `--tangram-badge-border-color` | Its border | `--divider-color` |
+| `--tangram-badge-tint-opacity` | Strength of the colour behind a tinted badge | 20% |
 | `--tangram-badge-tinted-icon-color` | A tinted badge's icon colour, so it stays visible on a strong tint | the icon's own colour |
 
 ## Stacks

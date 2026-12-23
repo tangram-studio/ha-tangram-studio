@@ -21,6 +21,7 @@ import { placeSubDividers } from "./divider";
 import "./icon";
 import type { TangramMenu } from "./menu";
 import "./menu";
+import { legibleOn } from "./near-colour";
 import { hasMenu } from "./menu-model";
 import "./stepper";
 import { cssColor } from "./style";
@@ -114,21 +115,15 @@ export class TangramButton extends Part<ButtonConfig> {
         border-radius: inherit;
       }
       .card {
-        --tgs-tint-opacity: var(--tangram-tint-opacity, var(--tgs-default-tint, 30%));
+        --tgs-tint-opacity: var(--tangram-tint-opacity, 0%);
       }
       /* A light in its own colour, as Bubble Card's: its own strength (70% in Bubble Card). */
       .card.light-tint {
-        --tgs-tint-opacity: var(
-          --tangram-light-tint-opacity,
-          var(--tangram-tint-opacity, var(--tgs-default-tint, 30%))
-        );
+        --tgs-tint-opacity: var(--tangram-light-tint-opacity, var(--tangram-tint-opacity, 0%));
       }
       /* Under a slider, whose fill already shows the state; Bubble Card draws none there. */
       .card.sliding {
-        --tgs-tint-opacity: var(
-          --tangram-slider-tint-opacity,
-          var(--tangram-tint-opacity, var(--tgs-default-tint, 30%))
-        );
+        --tgs-tint-opacity: var(--tangram-slider-tint-opacity, var(--tangram-tint-opacity, 0%));
       }
       /* Over a colour, Home Assistant's grey second line is too faint: the text colour, a little lighter. */
       .card.tinted,
@@ -223,7 +218,7 @@ export class TangramButton extends Part<ButtonConfig> {
       .icon.colored {
         background: color-mix(
           in srgb,
-          var(--tgs-icon-tint) var(--tangram-icon-tint-opacity, 0%),
+          var(--tgs-icon-tint) var(--tangram-icon-tint-opacity, 20%),
           var(--tangram-icon-background, var(--tgs-surface))
         );
       }
@@ -254,7 +249,7 @@ export class TangramButton extends Part<ButtonConfig> {
         justify-content: center;
         width: 36px;
         height: 36px;
-        border-radius: 20px;
+        border-radius: var(--tangram-icon-radius, 20px);
         background: var(
           --tangram-arrow-background,
           var(--tangram-icon-background, var(--tgs-surface))
@@ -304,7 +299,7 @@ export class TangramButton extends Part<ButtonConfig> {
         flex: 0 1 auto;
       }
       /* As Bubble Card's separator: 6px with round ends, 30px after the text and 22px before
-         what follows; in a divider's colour (the Bubble Card theme sets its card colour at 60%). */
+         what follows; in a divider's colour (the Bubble theme sets its card colour at 60%). */
       .line {
         flex: 1 1 0;
         min-width: 0;
@@ -1117,16 +1112,11 @@ customElements.define("tgs-button", TangramButton);
 const isNumber = (entity: string | undefined): boolean =>
   !!entity && ["number", "input_number"].includes(domainOf(entity));
 
-/**
- * The text's colours over a tint: near black where the tint, mixed with the card at its strength,
- * is light, and white where it is dark, whichever has more contrast (a relative luminance of about
- * 0.18 is where they cross).
- */
+/** The text's colours over a tint, mixed with the card at its strength. */
 function contrasting(tint: string): Record<string, string> {
   const under = `color-mix(in srgb, ${tint} var(--tgs-tint-opacity), var(--tangram-background, var(--ha-card-background, var(--card-background-color))))`;
-  const light = "clamp(0, (r * 0.2126 + g * 0.7152 + b * 0.0722 - 118) * 1000, 1)";
-  const channel = `calc(255 - 255 * ${light})`;
-  const text = `rgb(from ${under} ${channel} ${channel} ${channel} / calc(1 - 0.13 * ${light}))`;
-  const secondary = `rgb(from ${under} ${channel} ${channel} ${channel} / calc(0.7 - 0.1 * ${light}))`;
-  return { "--primary-text-color": text, "--secondary-text-color": secondary };
+  return {
+    "--primary-text-color": legibleOn(under),
+    "--secondary-text-color": legibleOn(under, [0.6, 0.7]),
+  };
 }

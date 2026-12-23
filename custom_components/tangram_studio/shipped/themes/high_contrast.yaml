@@ -1,0 +1,55 @@
+# Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+# An add-on: over any of the looks. dev/contrast.mjs checks it over each of them, at 7:1.
+theme: high_contrast
+name: High contrast
+description: Black or white text, a little larger, borders on every card and button, and nothing faded.
+extend: true
+values:
+  title-weight: "600"
+  title-size: 15px
+  subtitle-size: 14px
+  subtitle-weight: "500"
+  value-size: 14px
+  sub-text-size: 14px
+  # Text and lines share one colour, black or white, set below for each mode.
+  subtitle-color: var(--tangram-title-color)
+  heading-title-color: var(--tangram-title-color)
+  heading-title-weight: "600"
+  heading-subtitle-color: var(--tangram-title-color)
+  sub-color: var(--tangram-title-color)
+  # A state's colour stays behind an icon or as a card's fill, too weak to hide what is over it.
+  tint-opacity: 20%
+  light-tint-opacity: 20%
+  slider-opacity: 20%
+  slider-tint-opacity: 0%
+  light-slider-opacity: 20%
+  badge-tint-opacity: 20%
+  icon-color: var(--tangram-title-color)
+  icon-off-color: var(--tangram-title-color)
+  icon-off-opacity: 100%
+  plain-icon-color: var(--tangram-title-color)
+  tinted-icon-color: var(--tangram-title-color)
+  # Black or white, whichever reads better on the fill, whatever the look says.
+  sub-brightness-factor: "0.46"
+  sub-tinted-color: initial
+  sub-tinted-icon-color: initial
+  sub-icon-color: var(--tangram-title-color)
+  badge-tinted-icon-color: var(--tangram-title-color)
+  line-color: var(--tangram-title-color)
+  line-opacity: 100%
+  press-color: var(--tangram-title-color)
+  slider-handle-color: var(--tangram-title-color)
+  border-width: 2px
+  border-color: var(--tangram-title-color)
+  sub-border-width: 2px
+  badge-border-color: var(--tangram-title-color)
+  menu-border-color: var(--tangram-title-color)
+  input-border-color: var(--tangram-title-color)
+  divider-color: var(--tangram-title-color)
+modes:
+  light:
+    title-color: "#000"
+    error-text-color: "#8c0009"
+  dark:
+    title-color: "#fff"
+    error-text-color: "#ffb4ab"

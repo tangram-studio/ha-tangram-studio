@@ -83,7 +83,7 @@ sub_buttons:
 | `subtitle_animation`, `scroll_text` | `pulse` or `blink` the subtitle; slide text that does not fit back and forth |
 | `heading_level` | 1 to 6: with no tap action, its title is a heading of that level, so screen readers can move from one to the next, drawn at `--tangram-heading-title-size` and `-weight` |
 | `layout` | `horizontal` (default), `vertical` (icon above the text) or `icon` (the icon alone) |
-| `tint`, `contrast` | Colour the body while the entity is on; `contrast` turns the text dark or light |
+| `tint`, `contrast` | Colour the body while the entity is on, as strongly as the [theme](theming.md) says (not at all in the default look); `contrast` turns the text dark or light |
 | `artwork` | `true`: the entity's picture, such as a media player's artwork, blurred behind the card (`--tangram-artwork-blur`, `--tangram-artwork-opacity`) |
 | `slider`, `menu`, `stepper`, `commands` | A slider, menu, stepper or command buttons, each a block of options: see [Sliders, menus, steppers and commands](common.md#sliders-menus-steppers-and-commands) |
 | `features`, `features_position` | Home Assistant's own card features, as a tile card takes them, `bottom` or `inline`; edited in its own features editor, as in a tile card's |

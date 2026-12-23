@@ -20,7 +20,14 @@ import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, SECTION_CARDS, issues, type ComponentType } from "../schema/components";
 import { acceptedTypes, acceptsInWords, definitionSchema, type Param } from "../schema/tangram";
-import { ALIASES, resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
+import {
+  ALIASES,
+  resolveInstance,
+  sourcesIn,
+  type RegistryEntry,
+  type Sources,
+  type Tangrams,
+} from "../tangram/resolve";
 import {
   deleteTangram,
   loadDashboards,
@@ -84,10 +91,13 @@ import {
 
 import {
   DARK_DEFAULTS,
+  globalThemes,
   globalThemeShown,
-  readTheme,
-  themeVariables,
+  isAddOn,
+  themeIds,
+  themeLabel,
   THEME_VARIABLES,
+  variablesOf,
 } from "../tangram/themes";
 import { typed } from "./typed";
 import { breaks, firstUse, namesIn, rootsOf, usagesOf, viewThemeOf, type Usage } from "./usage";
@@ -158,6 +168,8 @@ class EditorPage extends EditorInspector {
     window.addEventListener("pointerdown", this.outside, true);
     window.addEventListener("beforeunload", this.leaving);
     window.addEventListener("keydown", this.keyed);
+    window.addEventListener("resize", this.placeLook);
+    window.addEventListener("scroll", this.placeLook, true);
     this.sized.observe(this);
     if (this.haLayout === undefined) {
       void loadHaEditor(this.hass, "hui-card-layout-editor").then((ok) => (this.haLayout = ok));
@@ -173,7 +185,23 @@ class EditorPage extends EditorInspector {
     this.samplesStates = undefined;
     window.removeEventListener("beforeunload", this.leaving);
     window.removeEventListener("keydown", this.keyed);
+    window.removeEventListener("resize", this.placeLook);
+    window.removeEventListener("scroll", this.placeLook, true);
   }
+
+  /** Shows the Look popover under its button, inside the window. */
+  private readonly placeLook = (): void => {
+    const popover = this.renderRoot.querySelector<HTMLElement>(".look > .popover");
+    if (!popover) return;
+    if (!popover.matches(":popover-open")) popover.showPopover();
+    const button = popover.parentElement!.getBoundingClientRect();
+    const { offsetWidth: width } = popover;
+    const start = getComputedStyle(this).direction === "rtl" ? button.right - width : button.left;
+    const top = button.bottom + 4;
+    popover.style.left = `${Math.max(8, Math.min(start, window.innerWidth - width - 8))}px`;
+    popover.style.top = `${top}px`;
+    popover.style.maxHeight = `${window.innerHeight - top - 8}px`;
+  };
 
   /** A press outside the Look popover closes it. */
   private readonly outside = (event: PointerEvent): void => {
@@ -202,6 +230,7 @@ class EditorPage extends EditorInspector {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    this.placeLook();
     // A part selected in a tab shows that tab in the preview.
     if (changed.has("selection") && this.selection.kind === "node") {
       const names = tabsOnPath(this.draft?.render, this.selection.path);
@@ -225,9 +254,21 @@ class EditorPage extends EditorInspector {
 
   // --- the visual builder (S11) ----------------------------------------------------------------
 
+  private sourcesMemo?: { on: Node; of: Tangrams; found: Sources };
   private readonly builderHost = {
     tree: () => d.outline(this.draft?.render, this.snapshot.tangrams),
     render: () => this.draft?.render,
+    sources: () => {
+      const { shown } = this;
+      if (this.sourcesMemo?.on !== shown.instance || this.sourcesMemo.of !== shown.tangrams)
+        this.sourcesMemo = {
+          on: shown.instance,
+          of: shown.tangrams,
+          found: sourcesIn(shown.instance, shown.tangrams),
+        };
+      return this.sourcesMemo.found;
+    },
+    title: (node: TreeNode) => this.titleOf(node),
     selected: () => (this.selection.kind === "node" ? this.selection.path : undefined),
     select: (path: Path) => {
       this.selection = { kind: "node", path };
@@ -287,7 +328,10 @@ class EditorPage extends EditorInspector {
   private resize(path: Path, columns: number): void {
     const { draft } = this;
     if (!draft) return;
-    const options = d.getAt(draft.render, [...path, "grid_options"]);
+    const node = d.getAt(draft.render, path);
+    // Each card a repeat or a condition makes has the width of the one in it.
+    const card = isNode(node) && ("$each" in node || "$if" in node) ? [...path, "render"] : path;
+    const options = d.getAt(draft.render, [...card, "grid_options"]);
     if (d.hasReference(options)) {
       this.message = {
         text: "This card's width is set by a parameter; change it there.",
@@ -297,7 +341,7 @@ class EditorPage extends EditorInspector {
     }
     this.edit({
       ...draft,
-      render: d.setAt(draft.render, [...path, "grid_options", "columns"], columns),
+      render: d.setAt(draft.render, [...card, "grid_options", "columns"], columns),
     });
   }
 
@@ -383,15 +427,19 @@ class EditorPage extends EditorInspector {
 
   /** What the tangram's first use gives it, if it is used. */
   private get first(): ReturnType<typeof firstUse> {
-    return firstUse(this.tangram, this.roots, this.snapshot.tangrams);
+    const on = [this.tangram, this.roots, this.snapshot.tangrams];
+    if (!this.firstMemo?.on.every((value, i) => value === on[i]))
+      this.firstMemo = { on, use: firstUse(this.tangram, this.roots, this.snapshot.tangrams) };
+    return this.firstMemo.use;
   }
+  private firstMemo?: { on: unknown[]; use: ReturnType<typeof firstUse> };
 
   /** The tangram whose first view is settled: a use's values, a variant or the samples. */
   private opened: unknown;
   /**
-   * A tangram that is used nowhere, or only with something it needs left out, opens on its first
-   * variant, rather than on values the Studio picks from the house; only before anything is
-   * changed, and once the uses are known.
+   * A tangram that is used nowhere, or only with something it needs left out or not in this house,
+   * opens on its first variant, rather than on values the Studio picks from the house; only before
+   * anything is changed, and once the uses are known.
    */
   private openVariant(): void {
     if (!this.draft || !this.roots || this.opened === this.base) return;
@@ -403,7 +451,7 @@ class EditorPage extends EditorInspector {
       !Object.keys(this.mocks).length;
     const use = this.first;
     const parsed = definitionSchema.safeParse(this.draft);
-    const enough = use && !(parsed.success && d.lacking(parsed.data, use).length);
+    const enough = use && !(parsed.success && d.unusable(parsed.data, use, this.hass.states));
     if (variant !== undefined && untouched && !enough) this.showVariant(variant);
   }
 
@@ -992,10 +1040,11 @@ class EditorPage extends EditorInspector {
           }
         </p>
         <ul>
-          ${(asking?.places ?? []).map(
-            ({ where, url, error }) =>
+          ${counted(asking?.places ?? []).map(
+            ({ where, url, error, count }) =>
               html`<li>
-                <a href=${url} target="_blank">${where}</a>${error ? `: ${error}` : ""}
+                <a href=${url} target="_blank">${where}</a
+                >${count > 1 ? `, ${count} uses` : ""}${error ? `: ${error}` : ""}
               </li>`,
           )}
         </ul>`,
@@ -1022,6 +1071,7 @@ class EditorPage extends EditorInspector {
           }
         </p>
         <ha-input
+          autofocus
           label="Id"
           .value=${typed(naming?.id ?? "")}
           @input=${(event: Event) => {
@@ -1065,28 +1115,20 @@ ${lines.map((line) =>
     const dashboards = uses.filter((use) => !inTangram(use));
     const open = uses.filter((use) => inTangram(use) && !use.fixed);
     const fixed = uses.filter((use) => inTangram(use) && use.fixed);
-    // One line a place, with how many uses it has: three cards on one view are one line.
-    const list = (places: Usage[]) => {
-      const counted = new Map<string, { where: string; url: string; count: number }>();
-      for (const { where, url } of places) {
-        const key = `${where}\n${url}`;
-        const seen = counted.get(key);
-        if (seen) seen.count++;
-        else counted.set(key, { where, url, count: 1 });
-      }
-      return html`<ul>
-        ${[...counted.values()].map(
+    const list = (places: Usage[]) =>
+      html`<ul>
+        ${counted(places).map(
           ({ where, url, count }) =>
             html`<li>
               <a href=${url} target="_blank">${where}</a>${count > 1 ? `, ${count} uses` : ""}
             </li>`,
         )}
       </ul>`;
-    };
     return this.dialog(
       renaming !== undefined,
       `Rename ${this.tangram}`,
       html`<ha-input
+          autofocus
           label="New id"
           .value=${live(renaming?.id ?? "")}
           @input=${(event: Event) => {
@@ -1224,7 +1266,11 @@ ${lines.map((line) =>
                   "Arrange",
                   "mdi:cursor-move",
                   this.arranging,
-                  () => (this.arranging = !this.arranging),
+                  () => {
+                    // One preview is arranged: every variant at once gives way to the one last shown.
+                    this.sideBySide = false;
+                    this.arranging = !this.arranging;
+                  },
                   "Arrange: a press in the preview selects a part, a drag moves it, the handle on a selected card's edge sets its width",
                 )
               : nothing
@@ -1461,7 +1507,7 @@ ${lines.map((line) =>
       </ha-button>
       ${
         this.lookOpen
-          ? html`<div class="popover" role="dialog" aria-label="Look">
+          ? html`<div class="popover" popover="manual" role="dialog" aria-label="Look">
               ${choose(
                 "Home Assistant theme",
                 this.look.theme ?? "",
@@ -1477,20 +1523,23 @@ ${lines.map((line) =>
                 (value) => (this.look = { ...this.look, theme: value === "" ? undefined : value }),
               )}
               ${this.tangramThemes()}
-              <div class="bar" role="group" aria-label="Mode">
-                ${(["light", "dark"] as const).map(
-                  (mode) =>
-                    html`<span
-                      title=${modes.includes(mode) ? "" : "This theme has no " + mode + " mode"}
-                      >${toggle(
-                        mode === "dark" ? "Dark" : "Light",
-                        dark === (mode === "dark"),
-                        () => (this.look = { ...this.look, dark: mode === "dark" }),
-                        undefined,
-                        !modes.includes(mode),
-                      )}</span
-                    >`,
-                )}
+              <div class="modes">
+                <div class="bar" role="group" aria-label="Mode">
+                  ${(["light", "dark"] as const).map(
+                    (mode) =>
+                      html`<span
+                        title=${modes.includes(mode) ? "" : "This theme has no " + mode + " mode"}
+                        >${toggle(
+                          mode === "dark" ? "Dark" : "Light",
+                          dark === (mode === "dark"),
+                          () => (this.look = { ...this.look, dark: mode === "dark" }),
+                          undefined,
+                          !modes.includes(mode),
+                        )}</span
+                      >`,
+                  )}
+                </div>
+                ${this.lookAddOns()}
               </div>
             </div>`
           : nothing
@@ -1498,26 +1547,44 @@ ${lines.map((line) =>
     </span>`;
   }
 
-  /** Which of this library's themes the previews show, the global one unless another is chosen. */
+  /** Which look the previews show: the one used everywhere unless another is chosen. */
   private tangramThemes() {
     const themes = this.snapshot.themes ?? {};
-    const global = this.snapshot.theme;
-    const label = (id: string) => {
-      const name = (themes[id]?.definition as { name?: unknown } | undefined)?.name;
-      return typeof name === "string" && name ? name : id;
-    };
+    const global = globalThemes(this.snapshot);
+    const label = (id: string) => themeLabel(themes, id);
     return choose(
       "Tangram theme",
       this.look.tangram ?? "_global",
       [
-        { value: "_global", label: global ? `Global: ${label(global)}` : "No tangram theme" },
-        ...(global ? [{ value: "", label: "No tangram theme" }] : []),
-        ...Object.keys(themes)
-          .sort()
+        {
+          value: "_global",
+          label: global.look ? `Global: ${label(global.look)}` : "No tangram theme",
+        },
+        ...(global.look ? [{ value: "", label: "No tangram theme" }] : []),
+        ...themeIds(themes)
+          .filter((id) => !isAddOn(themes[id]))
           .map((id) => ({ value: id, label: label(id) })),
       ],
       (value) => (this.look = { ...this.look, tangram: value === "_global" ? undefined : value }),
     );
+  }
+
+  /** Which add-ons go on top, beside light and dark: those on everywhere unless others are chosen. */
+  private lookAddOns() {
+    const themes = this.snapshot.themes ?? {};
+    const addOns = themeIds(themes).filter((id) => isAddOn(themes[id]));
+    if (!addOns.length) return nothing;
+    const on = this.look.addOns ?? globalThemes(this.snapshot).addOns;
+    return html`<div class="bar add-ons" role="group" aria-label="Add-ons">
+      ${addOns.map((id) =>
+        toggle(themeLabel(themes, id), on.includes(id), () => {
+          this.look = {
+            ...this.look,
+            addOns: on.includes(id) ? on.filter((one) => one !== id) : [...on, id],
+          };
+        }),
+      )}
+    </div>`;
   }
 
   /**
@@ -1545,25 +1612,25 @@ ${lines.map((line) =>
     const themes = themesOf(this.hass);
     const { theme, dark } = this.shownLook();
     const vars = lookVariables({ theme, dark }, themes, baseVariables(), pageVariables());
-    // A chosen tangram theme over the global one; "" takes every variable back to its default.
+    // A chosen look in place of the global one, "" for none, and the add-ons over either.
     const chosen = this.look.tangram;
-    if (chosen === undefined && Object.keys(vars).length) {
+    const global = globalThemes(globalThemeShown() ? this.snapshot : undefined);
+    const addOns = this.look.addOns ?? global.addOns;
+    const set = (names: string | string[] | undefined) => variablesOf(this.snapshot, names, dark);
+    const apart = Object.keys(vars).length > 0;
+    if (apart)
+      for (const [name, value] of Object.entries(DARK_DEFAULTS))
+        vars[name] = dark ? value : "initial";
+    if (chosen !== undefined) {
+      for (const name of THEME_VARIABLES) vars[`--tangram-${name}`] = "initial";
+      Object.assign(vars, set(chosen), set(addOns));
+    } else if (apart || this.look.addOns) {
       // The global tangram theme is declared on the page's root, where a value such as
       // `var(--secondary-background-color)` is worked out in the page's mode; declared again
       // here, it follows the theme and mode shown.
-      const global =
-        this.snapshot.theme && globalThemeShown()
-          ? readTheme(this.snapshot, this.snapshot.theme)
-          : {};
-      if (global.theme) Object.assign(vars, themeVariables(global.theme, dark));
-      for (const [name, value] of Object.entries(DARK_DEFAULTS))
-        vars[name] = dark ? value : "initial";
-    }
-    if (chosen !== undefined) {
-      const { theme: own } = chosen ? readTheme(this.snapshot, chosen) : {};
-      const set = own ? themeVariables(own, dark) : {};
-      for (const name of THEME_VARIABLES)
-        vars[`--tangram-${name}`] = set[`--tangram-${name}`] ?? "initial";
+      // An add-on switched off here leaves nothing of what it sets there.
+      const off = Object.keys(set(global.addOns)).map((name) => [name, "initial"]);
+      Object.assign(vars, Object.fromEntries(off), set(global.look), set(addOns));
     }
     return Object.keys(vars).length
       ? {
@@ -1591,17 +1658,22 @@ ${lines.map((line) =>
     this.played = [];
   }
 
-  /** The samples and mocks as a variant: parameters only where they differ from the defaults. */
+  /**
+   * What the preview shows, as a variant: parameters only where they differ from the defaults. With
+   * no variant shown, that is the first use's values and states a demo's presses changed, too.
+   */
   private asVariant(description: unknown): Node {
+    const { instance } = this.shown;
+    const fresh = this.variant === undefined;
     const declared = isNode(this.draft?.params) ? (this.draft.params as Record<string, Param>) : {};
     const defaults = withDefaults(declared, {});
     const params = Object.fromEntries(
-      Object.entries(this.usable(this.samples)).filter(
+      Object.entries(this.usable(fresh ? (instance.params as Node) : this.samples)).filter(
         ([name, value]) => JSON.stringify(value) !== JSON.stringify(defaults[name]),
       ),
     );
-    const states = statesOf(this.mocks, this.hass.states);
-    const slots = this.variantOf(this.variant)?.slots;
+    const states = statesOf(this.shownMocks, this.hass.states);
+    const slots = fresh ? instance.slots : this.variantOf(this.variant)?.slots;
     return Object.fromEntries(
       Object.entries({ description, params, slots, states }).filter(
         ([, value]) => value !== undefined && (!isNode(value) || Object.keys(value).length > 0),
@@ -1614,7 +1686,7 @@ ${lines.map((line) =>
     const before = this.variantOf(name);
     const variants = { ...this.variants, [name]: this.asVariant(before?.description) };
     this.edit({ ...this.draft, variants }, `variant:${name}`);
-    this.variant = name;
+    this.showVariant(name);
     this.namingVariant = undefined;
   }
 
@@ -1635,8 +1707,6 @@ ${lines.map((line) =>
     const changed =
       current !== undefined &&
       JSON.stringify(this.asVariant(current.description)) !== JSON.stringify(current);
-    const anything =
-      Object.keys(this.mocks).length > 0 || Object.keys(this.usable(this.samples)).length > 0;
     const naming = this.namingVariant;
     const editing = this.editable && !this.sideBySide;
     const entries: MenuEntry[] = [
@@ -1659,7 +1729,6 @@ ${lines.map((line) =>
               value: "_keep",
               label: "Add a variant…",
               icon: "mdi:plus",
-              disabled: !anything,
               apart: true,
             },
             ...(changed
@@ -1683,8 +1752,10 @@ ${lines.map((line) =>
       if (value === "_as" || value.startsWith("_v:")) this.sideBySide = false;
       if (value === "_as") this.showVariant(undefined);
       else if (value.startsWith("_v:")) this.showVariant(value.slice(3));
-      else if (value === "_all") this.sideBySide = !this.sideBySide;
-      else if (value === "_keep") this.namingVariant = "";
+      else if (value === "_all") {
+        this.sideBySide = !this.sideBySide;
+        this.arranging = false;
+      } else if (value === "_keep") this.namingVariant = "";
       else if (value === "_update") this.keepVariant(this.variant!);
       else if (value === "_drop") this.dropVariant(this.variant!);
     })}
@@ -1692,6 +1763,7 @@ ${lines.map((line) =>
       naming !== undefined,
       "Add a variant",
       html`<ha-input
+        autofocus
         label="Name"
         .value=${live(naming ?? "")}
         @input=${(event: Event) => (this.namingVariant = (event.target as HTMLInputElement).value)}
@@ -1870,7 +1942,11 @@ ${lines.map((line) =>
       (isNode(node.title) ? stringOf(node.title.text) : "") ||
       (typeof entity === "string"
         ? stringOf(this.hass.states[entity]?.attributes.friendly_name) || entity
-        : "");
+        : "") ||
+      // An icon alone, as a sub-button often is: by its picture, "Sub button: fan speed 1".
+      stringOf(this.sample(d.paramOf(node.icon)) ?? node.icon)
+        .replace(/^[a-z]+:/, "")
+        .replaceAll("-", " ");
     return text ? `${labelFor(type)}: ${text}` : labelFor(type);
   }
 
@@ -2071,3 +2147,15 @@ ${lines.map((line) =>
   }
 }
 customElements.define("tgs-editor-page", EditorPage);
+
+/** One line a place, with how many uses it has: three cards on one view are one line. */
+function counted<T extends Usage & { error?: string }>(places: T[]): (T & { count: number })[] {
+  const lines = new Map<string, T & { count: number }>();
+  for (const place of places) {
+    const key = [place.where, place.url, place.error].join("\n");
+    const seen = lines.get(key);
+    if (seen) seen.count++;
+    else lines.set(key, { ...place, count: 1 });
+  }
+  return [...lines.values()];
+}

@@ -122,6 +122,14 @@ const COLORED = new Set([
 ]);
 
 /**
+ * What has no colour of its own while it is on, in place of Home Assistant's amber, which is left
+ * to lights; dark mode's blue comes from the page's root (`applyGlobalTheme`).
+ */
+const PLAIN_COLOR = "var(--tangram-plain-active-color, var(--tgs-plain-active-color, #2a7ad5))";
+/** The domains to which Home Assistant gives that amber by name (2026.12), lights apart. */
+const PLAIN = new Set(["binary_sensor", "switch"]);
+
+/**
  * Off, unavailable or missing: what Bubble Card fades. Entities without an on and off (sensors,
  * buttons, scenes, numbers) are never off while they have a state.
  */
@@ -248,6 +256,8 @@ export function stateColor(
   if (!COLORED.has(domain)) {
     const own = "var(--state-icon-color, var(--primary-color))";
     // A number's slider is filled in the theme's one colour, as Bubble Card's; its icon is not.
+    if (part === "fill" && (domain === "number" || domain === "input_number"))
+      return `var(--tangram-number-slider-color, var(--tangram-active-color, ${PLAIN_COLOR}))`;
     return active || part === "fill" ? `var(--tangram-active-color, ${own})` : own;
   }
   let state = slug(entity.state);
@@ -258,19 +268,18 @@ export function stateColor(
   }
   const deviceClass = entity.attributes.device_class;
   const kind = active ? "active" : "inactive";
+  // One colour for everything that is on, as a theme may give; climate keeps the colour of what it
+  // is doing.
+  const themed = active && domain !== "climate" && part !== "own";
   const chain = [
+    ...(themed ? ["var(--tangram-active-color"] : []),
     ...(typeof deviceClass === "string"
-      ? [`--state-${domain}-${slug(deviceClass)}-${state}-color`]
+      ? [`var(--state-${domain}-${slug(deviceClass)}-${state}-color`]
       : []),
-    `--state-${domain}-${state}-color`,
-    `--state-${domain}-${kind}-color`,
-    `--state-${kind}-color`,
+    `var(--state-${domain}-${state}-color`,
+    ...(themed && PLAIN.has(domain) ? [] : [`var(--state-${domain}-${kind}-color`]),
+    ...(themed ? [] : [`var(--state-${kind}-color`]),
   ];
-  const last = active ? "var(--primary-color)" : "var(--disabled-color)";
-  const own = chain.reduceRight((inner, name) => `var(${name}, ${inner})`, last);
-  // A theme may give every entity that is on one colour, as Bubble Card's accent; climate keeps
-  // the colour of what it is doing.
-  return active && domain !== "climate" && part !== "own"
-    ? `var(--tangram-active-color, ${own})`
-    : own;
+  const last = themed ? PLAIN_COLOR : active ? "var(--primary-color)" : "var(--disabled-color)";
+  return chain.reduceRight((inner, opening) => `${opening}, ${inner})`, last);
 }

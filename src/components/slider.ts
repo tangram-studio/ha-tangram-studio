@@ -147,14 +147,11 @@ export class TangramSlider extends Part<SliderPartConfig> {
       .fill {
         position: absolute;
         inset: 0;
-        opacity: var(--tangram-slider-opacity, var(--tgs-default-fill, 35%));
+        opacity: var(--tangram-slider-opacity, 20%);
       }
       /* Bubble Card fills a light more lightly than the rest (0.7 to 1). */
       .fill.light {
-        opacity: var(
-          --tangram-light-slider-opacity,
-          var(--tangram-slider-opacity, var(--tgs-default-fill, 35%))
-        );
+        opacity: var(--tangram-light-slider-opacity, var(--tangram-slider-opacity, 20%));
       }
       /* As Bubble Card's fill: to a new value, and its colour on and off, in 0.5 s. */
       .fill {

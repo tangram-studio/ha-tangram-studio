@@ -1,4 +1,4 @@
-import type { Theme } from "../tangram/themes";
+import { variableKind, type Theme, type VariableKind } from "../tangram/themes";
 
 /** Where a value is set: for both modes, or for light or dark only. */
 export type Column = "values" | "light" | "dark";
@@ -34,6 +34,77 @@ export function withValue(theme: Theme, column: Column, name: string, text: stri
   return { ...rest, ...(values && { values }), ...(nextModes && { modes: nextModes }) };
 }
 
+/** The theme as an add-on, over another theme, or as a look. */
+export function withExtend(theme: Theme, on: boolean): Theme {
+  const { theme: id, name, description, values, modes } = theme;
+  return {
+    theme: id,
+    ...(name !== undefined && { name }),
+    ...(description !== undefined && { description }),
+    ...(on && { extend: true }),
+    ...(values && { values }),
+    ...(modes && { modes }),
+  };
+}
+
 /** `#rrggbb` for a colour picker, when the text is one already; the picker cannot show others. */
 export const asHex = (text: string): string | undefined =>
   /^#[0-9a-f]{6}$/i.test(text.trim()) ? text.trim().toLowerCase() : undefined;
+
+/** For each kind of value: a CSS property that takes the same, and what to say when it does not. */
+const TAKES: Record<VariableKind, [property: string, say: string]> = {
+  color: ["color", "a colour, such as #ff9800 or var(--primary-color)"],
+  length: ["margin-left", "a length with its unit, such as 16px"],
+  padding: ["padding", "one to four lengths with their units, such as 8px 16px"],
+  percent: ["opacity", "a percentage, such as 30%"],
+  weight: ["font-weight", "a weight from 100 to 900, such as 500"],
+  factor: ["flex-grow", "a number, such as 0.8"],
+  font_style: ["font-style", "normal or italic"],
+  text: ["background", "a CSS value"],
+};
+// Variables whose property takes more than their kind says.
+const PROPERTY: Record<string, string> = {
+  "picture-overlay": "background",
+  "nav-bar-shadow": "box-shadow",
+  "row-line-height": "line-height",
+};
+
+/**
+ * Why a value cannot be a variable's, or undefined when the browser takes it; it would be ignored
+ * wherever the variable is read. A `var()` in it can be anything, so it is always taken.
+ */
+export function valueProblem(
+  name: string,
+  text: string,
+  supports: (property: string, value: string) => boolean = (property, value) =>
+    CSS.supports(property, value),
+): string | undefined {
+  const value = text.trim();
+  if (!value) return undefined;
+  const kind = variableKind(name);
+  const [usual, say] = TAKES[kind];
+  const property =
+    PROPERTY[name] ??
+    (name.endsWith("background")
+      ? "background"
+      : name.endsWith("radius")
+        ? "border-radius"
+        : usual);
+  // These are mixed into a colour or compared with a percentage, where a bare number is an error.
+  const mixed = /(tint|slider)-opacity$/.test(name) && /^[\d.]+$/.test(value);
+  return !mixed && supports(property, value) ? undefined : `Not ${say}`;
+}
+
+/** The values of a theme that cannot be used, in the order of its columns. */
+export function valueProblems(
+  theme: Theme,
+  supports?: (property: string, value: string) => boolean,
+): { column: Column; name: string; problem: string }[] {
+  return COLUMNS.flatMap(({ column }) => {
+    const values = column === "values" ? theme.values : theme.modes?.[column];
+    return Object.entries(values ?? {}).flatMap(([name, text]) => {
+      const problem = valueProblem(name, String(text), supports);
+      return problem ? [{ column, name, problem }] : [];
+    });
+  });
+}

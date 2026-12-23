@@ -26,6 +26,8 @@ export interface Field {
   conditions?: boolean;
   /** A toggle that is on while it is not set, in the Studio. */
   on?: boolean;
+  /** Of a `theme:`, the add-ons there are: `theme` shows its look, and `add_ons` these. */
+  addOns?: readonly string[];
   schema?: Field[];
 }
 
@@ -33,12 +35,15 @@ export interface Field {
 /** Labels where a short option name would read too short in a form. */
 const LABELS: Record<string, string | undefined> = {
   show_value_line: "show_value",
+  add_ons: "add-ons on top",
   sub_rows: "sub-button rows",
   sub_position: "sub-buttons at",
   line: "line after the text",
   sub_radius: "sub-button radius",
   sub_background: "sub-button background",
   sub_text_size: "sub-button text size",
+  sub_tinted_color: "sub-button tinted color",
+  sub_border_width: "sub-button border width",
   sub_tinted_icon_color: "sub-button tinted icon color",
   with_parent: "hide with parent",
   close_inside: "close on a press inside",
@@ -106,21 +111,38 @@ export const STYLE_FORM: Field[] = STYLE_GROUPS.map(({ label, fields }) => secti
 
 /** A part's or a tangram use's theme and style, as one form: `{ theme, style: { ... } }`. */
 export const lookForm = (themes: readonly ThemeChoice[]): Field[] => [
-  themeField(themes),
+  ...themeFields(themes),
   { name: "style", type: "expandable", title: "Style", schema: STYLE_FORM },
 ];
 
-/** A part's `theme:`: a theme of this library's or of Home Assistant's, or any name typed in. */
-export const themeField = (themes: readonly ThemeChoice[]): Field => ({
-  name: "theme",
-  selector: {
-    select: {
-      mode: "dropdown",
-      custom_value: true,
-      options: themes.map((theme) => ({ ...theme })),
+/**
+ * A part's `theme:` as two fields: its look, of this library's or of Home Assistant's, or any name
+ * typed in; and the add-ons on top of it, each on or off.
+ */
+export function themeFields(themes: readonly ThemeChoice[]): Field[] {
+  const options = (wanted: boolean) =>
+    themes
+      .filter(({ addOn = false }) => addOn === wanted)
+      .map(({ value, label }) => ({ value, label }));
+  const over = options(true);
+  const addOns = over.map(({ value }) => value);
+  return [
+    {
+      name: "theme",
+      addOns,
+      selector: { select: { mode: "dropdown", custom_value: true, options: options(false) } },
     },
-  },
-});
+    ...(over.length
+      ? [
+          {
+            name: "add_ons",
+            addOns,
+            selector: { select: { mode: "list", multiple: true, options: over } },
+          },
+        ]
+      : []),
+  ];
+}
 
 const sliderSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => {
   const controls = domain === undefined ? ALL_CONTROLS : controlsOf(domain);

@@ -242,6 +242,9 @@ export const tabs = <T extends string>(
     )}
   </ha-tab-group>`;
 
+/** Smaller than this nothing can be read: a taller tangram shows its top (`cut`) instead. */
+const SMALLEST = 0.6;
+
 /**
  * Makes each `.fit` in a root small enough for its parent, the stage it is centred in: `--fit` is
  * the scale, which the stage's CSS applies. `watch` after each render, `stop` when disconnected.
@@ -252,7 +255,8 @@ export class Fitter {
       const fit = target as HTMLElement;
       const room = (fit.parentElement?.clientHeight ?? 0) - 24;
       const scale = room > 0 && fit.offsetHeight > room ? room / fit.offsetHeight : 1;
-      fit.style.setProperty("--fit", String(Math.round(scale * 1000) / 1000));
+      fit.style.setProperty("--fit", String(Math.round(Math.max(SMALLEST, scale) * 1000) / 1000));
+      fit.toggleAttribute("cut", scale < SMALLEST);
     }
   });
   private watched = new WeakSet<Element>();

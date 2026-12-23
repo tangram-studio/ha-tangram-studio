@@ -699,6 +699,25 @@ export function lacking(
     .map(([name]) => name);
 }
 
+/** Whether a use cannot show a tangram: it leaves out what is needed, or names an entity not here. */
+export function unusable(
+  definition: { params?: Record<string, Param> | undefined },
+  use: Node,
+  states: Record<string, unknown>,
+): boolean {
+  if (lacking(definition, use).length) return true;
+  const params = isNode(use.params) ? use.params : {};
+  return Object.entries(definition.params ?? {}).some(([name, param]) => {
+    const id = params[name];
+    return (
+      param.type === "entity" &&
+      param.required === true &&
+      typeof id === "string" &&
+      !Object.hasOwn(states, id)
+    );
+  });
+}
+
 /** What a use of a tangram gives it, as `firstUse` finds it. */
 interface Given {
   params: Node;

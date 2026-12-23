@@ -1,6 +1,7 @@
 import { announceLocation } from "../ha/adapters/app-root";
 import type { Hass } from "../ha/types";
 import type { Node } from "../schema/check";
+import type { ThemeNames } from "../tangram/themes";
 import type { Dashboard } from "./usage";
 
 /** Stores a tangram; without a revision it must be a new one. Returns the new revision. */
@@ -110,5 +111,5 @@ export const deleteTheme = (hass: Hass, theme: string, revision: string): Promis
   hass.connection.sendMessagePromise({ type: "tangram_studio/delete_theme", theme, revision });
 
 /** The theme of every tangram card, or none. */
-export const setGlobalTheme = (hass: Hass, theme: string | null): Promise<unknown> =>
+export const setGlobalTheme = (hass: Hass, theme: ThemeNames | null): Promise<unknown> =>
   hass.connection.sendMessagePromise({ type: "tangram_studio/global_theme", theme });

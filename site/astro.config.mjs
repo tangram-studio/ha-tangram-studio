@@ -23,6 +23,8 @@ export default defineConfig({
       ],
       editLink: { baseUrl: "https://github.com/tangram-studio/ha-tangram-studio/edit/main/site/" },
       lastUpdated: false,
+      // Beside light and dark: the theme the live examples are drawn in.
+      components: { ThemeSelect: "./src/components/ThemeSelect.astro" },
       // Roboto, which Home Assistant draws its cards in, for the live examples (OFL-1.1). Only
       // declared: a page that draws no example downloads none of it.
       customCss: [

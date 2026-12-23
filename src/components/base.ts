@@ -2,7 +2,13 @@ import { LitElement, css, type PropertyValues } from "lit";
 import { lightVariables, type Hass } from "../ha/types";
 import { logProblems } from "../ha/log";
 import { registry } from "../tangram/registry-client";
-import { applyGlobalTheme, setVariables, themeClass, themeSheet } from "../tangram/themes";
+import {
+  applyGlobalTheme,
+  setVariables,
+  themeClass,
+  themeList,
+  themeSheet,
+} from "../tangram/themes";
 import { styleVariables } from "./style";
 import { concerns, filtersIn, watchedBy } from "../ha/watch";
 import type { Node } from "../schema/check";
@@ -25,8 +31,7 @@ export class Look {
       light_color?: unknown;
       style?: StyleConfig;
     };
-    const applied =
-      typeof theme === "string" && theme ? themeClass(hass, registry.current, theme) : {};
+    const applied = themeClass(hass, registry.current, themeList(theme));
     if (applied.className !== this.className) {
       if (this.className) element.classList.remove(this.className);
       if (applied.className) element.classList.add(applied.className);

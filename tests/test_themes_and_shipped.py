@@ -40,7 +40,7 @@ async def test_shipped_tangrams_and_themes_load(hass: HomeAssistant, client) -> 
     assert sorted(snapshot["tangrams"]) == names
     assert {e["origin"] for e in snapshot["tangrams"].values()} == {"shipped"}
     assert not any(e["writable"] for e in snapshot["tangrams"].values())
-    assert sorted(snapshot["themes"]) == ["blue", "bubble", "default", "slight_rounding", "tile"]
+    assert sorted(snapshot["themes"]) == ["block", "bubble", "high_contrast", "pill", "tile"]
     assert snapshot["errors"] == []
 
 
@@ -127,6 +127,29 @@ async def test_studio_theme_and_global(hass: HomeAssistant, client, hass_storage
     assert stale["error"]["code"] == "conflict"
     assert (await _call(client, "delete_theme", theme="mine", revision=revision))["success"]
     assert _snapshot(hass)["themes"] == {}
+    assert _snapshot(hass)["theme"] is None
+
+
+async def test_global_look_and_add_ons(hass: HomeAssistant, client) -> None:
+    """A look and add-ons are used everywhere together; one that is deleted leaves the rest."""
+    saved = await _call(client, "save_theme", definition=BLUE)
+    for name in ("round", "strong"):
+        assert (await _call(client, "save_theme", definition={"theme": name}))["success"]
+    together = ["round", "strong", "mine"]
+    assert (await _call(client, "global_theme", theme=[*together, "mine"]))["success"]
+    assert _snapshot(hass)["theme"] == together
+
+    bad = await _call(client, "global_theme", theme=["round", "none_such"])
+    assert bad["error"]["code"] == "invalid"
+    assert _snapshot(hass)["theme"] == together
+
+    revision = saved["result"]["revision"]
+    assert (await _call(client, "delete_theme", theme="mine", revision=revision))["success"]
+    assert _snapshot(hass)["theme"] == ["round", "strong"]
+    # As a card's `theme:`: one name on its own, and none for an empty list.
+    assert (await _call(client, "global_theme", theme=["strong"]))["success"]
+    assert _snapshot(hass)["theme"] == "strong"
+    assert (await _call(client, "global_theme", theme=[]))["success"]
     assert _snapshot(hass)["theme"] is None
 
 

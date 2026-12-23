@@ -4,11 +4,12 @@ import {
   annotate,
   columnsAt,
   draftPathOf,
+  edgeStep,
   findNode,
   trail,
   indexAmong,
-  isPlain,
   listFor,
+  placeAmong,
   stacked,
 } from "./builder-model";
 import { outline } from "./draft";
@@ -70,6 +71,32 @@ describe("draftPathOf", () => {
     expect(draftPathOf(each, ["cards", 1])).toEqual([]);
   });
 
+  it("with where each item is from, goes on past a repeat, a condition or a slot", () => {
+    const render = {
+      type: "section",
+      cards: [
+        { $each: "lights", as: "light", render: { type: "button" } },
+        { $if: "climate", render: { type: "climate" } },
+        { $slot: "extra" },
+        { type: "button", sub_buttons: [{ icon: "mdi:a" }] },
+      ],
+    };
+    // Two lights, no climate, nothing in the slot.
+    const from = new Map([
+      ["render.cards", [0, 0, 3]],
+      ["render.cards.3.sub_buttons", [0]],
+    ]);
+    expect(draftPathOf(render, ["cards", 1], from)).toEqual(["cards", 0]);
+    expect(draftPathOf(render, ["cards", 1, "sub_buttons", 0], from)).toEqual(["cards", 0]);
+    expect(draftPathOf(render, ["cards", 2], from)).toEqual(["cards", 3]);
+    expect(draftPathOf(render, ["cards", 2, "sub_buttons", 0], from)).toEqual([
+      "cards",
+      3,
+      "sub_buttons",
+      0,
+    ]);
+  });
+
   it("goes back to the nearest component from a path past it", () => {
     expect(draftPathOf(section, ["cards", 9])).toEqual([]);
   });
@@ -94,10 +121,10 @@ describe("listFor", () => {
     expect(listFor(tree, ["cards", 2, "rows", 0], (g) => g.accepts === "badge")).toBeUndefined();
   });
 
-  it("skips a list whose items expand", () => {
+  it("takes a list whose items expand, from the list or an item of it", () => {
     const each = outline({ type: "section", cards: [{ $each: "x", card: {} }] }, {});
-    expect(isPlain(each.groups[0]!)).toBe(false);
-    expect(listFor(each, [], cards)).toBeUndefined();
+    expect(listFor(each, [], cards)?.key).toEqual(["cards"]);
+    expect(listFor(each, ["cards", 0], cards)?.key).toEqual(["cards"]);
     expect(findNode(each, ["cards", 0])?.kind).toBe("each");
   });
 });
@@ -141,6 +168,37 @@ describe("indexAmong", () => {
     expect(indexAmong(rtl, 160, 10, true)).toBe(0);
     expect(indexAmong(rtl, 110, 10, true)).toBe(1);
     expect(indexAmong(rtl, 10, 10, true)).toBe(2);
+  });
+});
+
+describe("edgeStep", () => {
+  const view = { left: 0, right: 300, top: 100, bottom: 500 };
+
+  it("scrolls near the top and bottom, faster at the edge, and nowhere else", () => {
+    expect(edgeStep(view, 50, 300)).toBe(0);
+    expect(edgeStep(view, 50, 100)).toBe(-12);
+    expect(edgeStep(view, 50, 140)).toBe(-2);
+    expect(edgeStep(view, 50, 500)).toBe(12);
+    expect(edgeStep(view, 50, 460)).toBe(2);
+    expect(edgeStep(view, 50, 501)).toBe(0);
+    expect(edgeStep(view, 400, 500)).toBe(0);
+  });
+});
+
+describe("placeAmong", () => {
+  // The first item draws one box, the second three, the third none, the fourth one.
+  const boxes = [0, 1, 1, 1, 3].map((index) => ({ index }));
+
+  it("gives the item the point is before", () => {
+    expect(placeAmong(boxes, 0, 4)).toEqual({ index: 0, before: 0 });
+    expect(placeAmong(boxes, 1, 4)).toEqual({ index: 1, before: 1 });
+    expect(placeAmong(boxes, 4, 4)).toEqual({ index: 3, before: 4 });
+    expect(placeAmong(boxes, 5, 4)).toEqual({ index: 4, before: 5 });
+  });
+
+  it("does not split an item drawn as several", () => {
+    expect(placeAmong(boxes, 2, 4)).toEqual({ index: 1, before: 1 });
+    expect(placeAmong(boxes, 3, 4)).toEqual({ index: 2, before: 4 });
   });
 });
 

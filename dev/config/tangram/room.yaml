@@ -1,4 +1,4 @@
-# A whole room: a heading, a light card for each light, a radiator, and whatever else the room needs.
+# A whole room: a heading, a light card for each light, a radiator if it has one, and whatever else it needs.
 tangram: room
 level: section
 params:
@@ -9,7 +9,7 @@ params:
     min: 1
     of: { type: entity, domain: light }
     description: Each controllable light gets a card.
-  climate: { type: entity, domain: climate, required: true }
+  climate: { type: entity, domain: climate, description: "Its thermostat, if it has one." }
   shown_while: { type: conditions, default: [] }
 slots:
   more: { accepts: card }
@@ -21,7 +21,7 @@ render:
     - $each: lights
       as: light
       render: { type: tangram, tangram: light, params: { light: { $item: light } }, grid_options: { columns: 12 } }
-    - { type: tangram, tangram: radiator, params: { climate: { $param: climate } }, grid_options: { columns: 12 } }
+    - { $if: climate, render: { type: tangram, tangram: radiator, params: { climate: { $param: climate } }, grid_options: { columns: 12 } } }
     - { $slot: more }
 
 variants:

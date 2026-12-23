@@ -337,14 +337,28 @@ export const editorStyles = css`
     text-align: center;
   }
   .palette .tangrams summary {
+    width: fit-content;
+    margin-inline: auto;
     cursor: pointer;
     color: var(--secondary-text-color);
     font-size: 14px;
     margin-bottom: 8px;
   }
   .palette .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px 4px 8px;
+    border: 1px solid var(--divider-color);
+    border-radius: 999px;
+    background: var(--card-background-color);
+    font-size: 14px;
+    --mdc-icon-size: 18px;
     cursor: grab;
     touch-action: none;
+  }
+  .palette .chip:hover {
+    border-color: var(--primary-color);
   }
   .samples {
     max-width: 760px;
@@ -395,14 +409,17 @@ export const editorStyles = css`
   .look {
     position: relative;
   }
+  /* In the browser's top layer, so that the preview's pane does not cut it (placeLook). */
   .look .popover {
-    position: absolute;
-    inset-inline-start: 0;
-    top: calc(100% + 4px);
-    z-index: 5;
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
     display: grid;
     gap: 12px;
-    width: 288px;
+    width: min(364px, calc(100vw - 16px));
+    overflow: auto;
+    color: var(--primary-text-color);
     padding: 16px;
     border: 1px solid var(--divider-color);
     border-radius: 12px;
@@ -410,6 +427,16 @@ export const editorStyles = css`
     box-shadow: var(--ha-card-box-shadow, 0 4px 16px rgb(0 0 0 / 0.16));
   }
   .variants input,
+  /* Light or dark, a line, then the add-ons. */
+  .modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .modes .add-ons {
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid var(--divider-color);
+  }
   .bar select {
     font: inherit;
     color: inherit;

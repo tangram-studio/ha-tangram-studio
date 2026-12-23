@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Text contrast: every line of text of every standard tangram's variants, in each shipped theme, in
-// light and dark, against what is painted behind it. Each must reach 4.5:1 (WCAG AA). Not the Bubble
+// light and dark, against what is painted behind it. Each must reach 4.5:1 (WCAG AA), and 7:1 (AAA)
+// with high_contrast, which is checked over every look. Not the Bubble
 // Card theme, which is measured against Bubble Card itself (dev/parity.mjs), nor a card that is
 // unavailable or disabled, which is meant to fade.
 //
 //   node dev/contrast.mjs            check, and list what is too faint (exit 1 if anything is)
-//   node dev/contrast.mjs bubble     only this theme, the Bubble Card one too
+//   node dev/contrast.mjs bubble     only what has this theme in it, the Bubble Card one too
 //
 // The tangrams and themes are read from the repository, not from the instance. It needs what
 // dev/screens.mjs needs: the dev Home Assistant running with a fresh build, the login in
@@ -27,11 +28,33 @@ const read = async (folder) =>
   Promise.all(
     (await readdir(join(SHIPPED, folder)))
       .filter((file) => file.endsWith(".yaml"))
-      .map(async (file) => parse(await readFile(join(SHIPPED, folder, file), "utf8"))),
+      .map(async (file) =>
+        parse(await readFile(join(SHIPPED, folder, file), "utf8"), { merge: true }),
+      ),
   );
 const tangrams = await read("tangrams");
-const themes = (await read("themes")).filter(({ theme }) =>
-  only.length ? only.includes(theme) : theme !== "bubble",
+/** The looks, and each add-on over each look, the Bubble Card one too: an add-on decides its text. */
+const shipped = await read("themes");
+const looks = shipped.filter(({ extend }) => !extend);
+const over = (look, addOn) => ({
+  theme: `${look.theme} + ${addOn.theme}`,
+  least: addOn.theme === "high_contrast" ? 7 : LEAST,
+  values: { ...look.values, ...addOn.values },
+  modes: Object.fromEntries(
+    ["light", "dark"].map((mode) => [
+      mode,
+      // As in the page: what the add-on sets for both modes is over the look's for one.
+      { ...look.modes?.[mode], ...addOn.values, ...addOn.modes?.[mode] },
+    ]),
+  ),
+});
+const themes = [
+  ...looks,
+  ...shipped
+    .filter(({ extend }) => extend)
+    .flatMap((addOn) => looks.map((look) => over(look, addOn))),
+].filter(({ theme }) =>
+  only.length ? only.some((name) => theme.split(" + ").includes(name)) : theme !== "bubble",
 );
 if (!themes.length) throw new Error(`no theme named ${only.join(", ")}`);
 
@@ -206,7 +229,7 @@ async function check(scheme) {
       shot: `data:image/png;base64,${shot.toString("base64")}`,
       found,
     });
-    out.push({ scheme, theme: theme.theme, cards, rows });
+    out.push({ scheme, theme: theme.theme, least: theme.least ?? LEAST, cards, rows });
   }
   await context.close();
   return out;
@@ -214,12 +237,12 @@ async function check(scheme) {
 
 let failed = 0;
 try {
-  for (const { scheme, theme, cards, rows } of (
+  for (const { scheme, theme, least, cards, rows } of (
     await Promise.all(["light", "dark"].map(check))
   ).flat()) {
-    const faint = rows.filter(({ ratio }) => ratio < LEAST).sort((a, b) => a.ratio - b.ratio);
+    const faint = rows.filter(({ ratio }) => ratio < least).sort((a, b) => a.ratio - b.ratio);
     console.log(
-      `${faint.length ? "FAIL" : "ok  "} ${theme}, ${scheme}: ${rows.length} texts on ${cards} cards, ${faint.length} under ${LEAST}:1`,
+      `${faint.length ? "FAIL" : "ok  "} ${theme}, ${scheme}: ${rows.length} texts on ${cards} cards, ${faint.length} under ${least}:1`,
     );
     for (const { card, text, ratio } of faint)
       console.log(`       ${ratio.toFixed(2)}  ${card}: ${text}`);

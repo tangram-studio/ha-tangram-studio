@@ -1,6 +1,11 @@
 import type { Node } from "../schema/check";
 import type { Tangrams } from "../tangram/resolve";
 import type { Mocks } from "./mock";
+import { example } from "../ha/log";
+
+/** What the example of a problem names; there is none, on purpose. */
+const NO_THEME = "no_such_theme";
+example(NO_THEME);
 
 /**
  * What the Themes page draws a theme on: parts in the states that show every theme variable, made
@@ -169,7 +174,7 @@ export const GALLERY: GallerySample[] = [
       direction: "horizontal",
       parts: [
         { type: "button", entity: "switch.preview_router" },
-        { type: "button", name: "Problem", icon: "mdi:alert", theme: "no_such_theme" },
+        { type: "button", name: "Problem", icon: "mdi:alert", theme: NO_THEME },
       ],
     },
   },
@@ -181,6 +186,7 @@ export const GALLERY: GallerySample[] = [
       parts: [
         { type: "button", entity: "input_select.preview_mode", menu: {} },
         { type: "button", entity: "input_number.preview_target", stepper: {} },
+        { type: "button", entity: "input_number.preview_target", slider: {} },
       ],
     },
   },

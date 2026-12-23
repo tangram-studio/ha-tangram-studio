@@ -256,7 +256,9 @@ describe("theme and style on every part", () => {
       const theme = groups
         .flatMap((g) => g.fields)
         .find((f) => !("block" in f) && f.name === "theme");
-      expect(theme?.selector).toMatchObject({ select: { custom_value: true, options: themes } });
+      expect(theme?.selector).toMatchObject({
+        select: { custom_value: true, options: themes },
+      });
       const styled = groups
         .filter((g) => g.block === "style")
         .flatMap((g) => g.fields.map((f) => f.name));
@@ -264,4 +266,50 @@ describe("theme and style on every part", () => {
       expect(groups.filter((g) => g.block === "style" && !g.more)).toHaveLength(1);
     },
   );
+});
+
+describe("a theme's look and its add-ons, apart", () => {
+  const themes = [
+    { value: "sea", label: "Sea" },
+    { value: "small", label: "Small", addOn: true },
+    { value: "strong", label: "Strong", addOn: true },
+  ];
+  const fields = optionGroups("button", undefined, themes).flatMap((group) => group.fields);
+  const theme = fields.find(({ name }) => name === "theme")!;
+  const addOns = fields.find(({ name }) => name === "add_ons")!;
+
+  it("offers each in a field of its own", () => {
+    const values = (field: typeof theme) =>
+      (field.selector!.select as { options: { value: string }[] }).options.map((o) => o.value);
+    expect(values(theme)).toEqual(["sea"]);
+    expect(values(addOns)).toEqual(["small", "strong"]);
+  });
+
+  it("shows them", () => {
+    expect(fieldValue({ theme: "sea" }, theme)).toBe("sea");
+    expect(fieldValue({ theme: "small" }, theme)).toBeUndefined();
+    expect(fieldValue({ theme: ["sea", "small"] }, theme)).toBe("sea");
+    expect(fieldValue({ theme: ["sea", "small"] }, addOns)).toEqual(["small"]);
+    expect(fieldValue({}, addOns)).toEqual([]);
+  });
+
+  it("changes one and keeps the other", () => {
+    expect(withField({}, theme, "sea")).toEqual({ theme: "sea" });
+    expect(withField({ theme: "small" }, theme, "sea")).toEqual({ theme: ["sea", "small"] });
+    expect(withField({ theme: ["sea", "small"] }, theme, "pill")).toEqual({
+      theme: ["pill", "small"],
+    });
+    expect(withField({ theme: ["sea", "small"] }, theme, "")).toEqual({ theme: "small" });
+    expect(withField({ theme: "sea" }, theme, undefined)).toEqual({});
+    expect(withField({ theme: "sea" }, addOns, ["small", "strong"])).toEqual({
+      theme: ["sea", "small", "strong"],
+    });
+    expect(withField({ theme: ["sea", "small"] }, addOns, [])).toEqual({ theme: "sea" });
+    expect(withField({ theme: "small" }, addOns, [])).toEqual({});
+  });
+
+  it("keeps a parameter for the look", () => {
+    const look = { $param: "look" };
+    expect(withField({ theme: look }, addOns, ["small"])).toEqual({ theme: [look, "small"] });
+  });
 });

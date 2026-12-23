@@ -1,0 +1,1159 @@
+// Use check: does with the Studio and the cards what a person does, on a running Home Assistant, with
+// motion on and with states changing all the time, as in a house. Pictures cannot see any of it.
+//
+//   node dev/use.mjs             all of it; exit 1 if anything is wrong
+//   node dev/use.mjs typing      only the parts whose name has this in it (typing, taps, saving)
+//
+//   typing   every text field of the Studio and the card editors keeps what is typed in it
+//   taps     every variant of every standard tangram is pressed on and off again: nothing moves
+//            while it is off, nothing jumps, and it comes back to what it was
+//   saving   a variant, a theme and an import, saved and opened again, are what was made; what is
+//            wrong is said, not saved
+//
+// It needs what dev/screens.mjs needs. What it saves is named zz_use_* and deleted at the end.
+import { chromium } from "playwright-core";
+import { BASE, login, withoutGlobalTheme } from "./login.mjs";
+
+const only = process.argv[2];
+const tokens = await login();
+const browser = await chromium.launch({
+  ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
+});
+const context = await browser.newContext({
+  viewport: { width: 1440, height: 1000 },
+  reducedMotion: "no-preference",
+});
+await context.addInitScript((tokens) => {
+  localStorage.hassTokens = JSON.stringify(tokens);
+}, tokens);
+await context.addInitScript(withoutGlobalTheme);
+await context.addInitScript(() => {
+  /** Every element that matches, through shadow roots. */
+  window.useAll = (selector, root = document) => {
+    const found = [];
+    const walk = (node) => {
+      for (const element of node.querySelectorAll("*")) {
+        if (element.matches(selector)) found.push(element);
+        if (element.shadowRoot) walk(element.shadowRoot);
+      }
+    };
+    walk(root);
+    return found;
+  };
+  /** The editor's page, whose variants and preview the check works with. */
+  window.useEditor = () =>
+    window.useAll("*").find((element) => typeof element.showVariant === "function");
+  /** States that keep coming, as from a house: every part is given a new hass each time. */
+  window.useHouse = (on) => {
+    clearInterval(window.useTimer);
+    if (!on) return;
+    window.useTimer = setInterval(() => {
+      for (const element of [...window.useAll("tangram-studio-app"), ...(window.useGiven ?? [])])
+        if (element.hass) element.hass = { ...element.hass, states: { ...element.hass.states } };
+    }, 60);
+  };
+});
+
+const wrong = [];
+let done = 0;
+const say = (ok, text) => {
+  done++;
+  if (!ok) wrong.push(text);
+  if (!ok || process.env.VERBOSE) console.log(`  ${ok ? "ok   " : "WRONG"} ${text}`);
+};
+
+const open = async (path, ready) => {
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.on("pageerror", (error) => say(false, `${path}: ${error.message.slice(0, 200)}`));
+  await page.goto(BASE + path);
+  await page.waitForFunction(ready ?? (() => window.useAll("h1").length > 0), null, {
+    timeout: 60000,
+  });
+  return page;
+};
+const settle = (page, ms = 500) => page.waitForTimeout(ms);
+const editorReady = () => Boolean(window.useEditor?.()?.draft);
+
+// --- typing ------------------------------------------------------------------------------------
+
+const FIELDS = "ha-input, ha-textarea, .cm-content";
+/** Types in up to `most` fields of a page and says which lose it. */
+async function typeIn(page, where, most = 8) {
+  const count = await page.evaluate((selector) => {
+    window.useFields = window.useAll(selector).filter((field) => {
+      const { width, height } = field.getBoundingClientRect();
+      const locked = field.readonly || field.disabled;
+      const code = field.matches(".cm-content");
+      return (
+        width > 5 &&
+        height > 5 &&
+        !locked &&
+        !(code && field.getAttribute("contenteditable") !== "true")
+      );
+    });
+    return window.useFields.length;
+  }, FIELDS);
+  let typedIn = 0;
+  for (let i = 0; i < Math.min(count, most); i++) {
+    const field = await page.evaluate(async (i) => {
+      const field = window.useFields[i];
+      if (!field.isConnected) return undefined;
+      field.scrollIntoView({ block: "center" });
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      const box = field.getBoundingClientRect();
+      const code = field.matches(".cm-content");
+      return {
+        code,
+        label: code ? "YAML" : field.label || field.accessibleLabel || field.placeholder || "field",
+        number: field.type === "number",
+        x: box.x + Math.min(60, box.width / 2),
+        y: box.y + Math.min(box.height - 10, box.height * 0.6),
+      };
+    }, i);
+    if (!field) continue;
+    await page.mouse.click(field.x, field.y);
+    const inIt = await page.evaluate((i) => {
+      let at = document.activeElement;
+      while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+      while (at) {
+        if (at === window.useFields[i]) return true;
+        at = at.parentElement ?? at.getRootNode().host;
+      }
+      return false;
+    }, i);
+    // Under something else, such as a field behind a dialog.
+    if (!inIt) continue;
+    await page.keyboard.press("Control+A");
+    await page.keyboard.press("Delete");
+    const text = field.code ? "zz: [1, 2" : field.number ? "15" : "15m x";
+    await page.evaluate(() => window.useHouse(true));
+    await page.keyboard.type(text, { delay: 65 });
+    await settle(page, 150);
+    const got = await page.evaluate((i) => {
+      window.useHouse(false);
+      const field = window.useFields[i];
+      return field.isConnected ? (field.value ?? field.innerText) : "(the field is gone)";
+    }, i);
+    typedIn++;
+    const kept = field.code ? got.replace(/\s/g, "").startsWith("zz:[1,2") : got === text;
+    say(
+      kept,
+      `typing, ${where}, ${field.label}: typed ${JSON.stringify(text)}, holds ${JSON.stringify(got.slice(0, 60))}`,
+    );
+  }
+  if (!typedIn) say(false, `typing, ${where}: no field to type in was found`);
+}
+
+/** A card's own editor, over the page, as the dashboard's dialog shows it. */
+const cardEditor = (page, config) =>
+  page.evaluate(async (config) => {
+    const home = document.querySelector("home-assistant");
+    const card = customElements.get(config.type.replace("custom:", ""));
+    const editor = await card.getConfigElement();
+    window.useGiven = [editor];
+    editor.hass = home.hass;
+    const box = document.createElement("div");
+    box.style.cssText =
+      "position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;padding:16px";
+    box.append(editor);
+    home.shadowRoot.append(box);
+    editor.setConfig(config);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    for (const panel of window.useAll("ha-expansion-panel", box)) panel.expanded = true;
+    for (const panel of window.useAll("details", box)) panel.open = true;
+  }, config);
+
+const press = (page, name) => page.getByRole("button", { name }).first().click();
+const typing = [
+  [
+    "Entity states",
+    "/tangram-studio/std_light",
+    editorReady,
+    async (page) => {
+      await page.getByText("Entity states", { exact: true }).first().click();
+      await settle(page);
+      await page.evaluate(() => {
+        const panel = window.useAll("tgs-states-panel")[0];
+        const [id] = panel.entities;
+        const made = { [id]: { state: "on", attributes: { a: 1 } } };
+        panel.dispatchEvent(new CustomEvent("mocks-changed", { detail: made }));
+      });
+    },
+  ],
+  ["Try it with", "/tangram-studio/std_device_group", editorReady],
+  ["Duplicate", "/tangram-studio/std_light", editorReady, (page) => press(page, "Duplicate")],
+  ["Themes", "/tangram-studio/_themes", undefined, (page) => press(page, "New theme")],
+  ["New tangram", "/tangram-studio/_new"],
+  ["Import", "/tangram-studio/_import"],
+  ["the list", "/tangram-studio"],
+  [
+    "the button card's editor",
+    "/tangram-studio",
+    undefined,
+    (page) =>
+      cardEditor(page, {
+        type: "custom:tangram-button",
+        entity: "sun.sun",
+        name: "a",
+        slider: {},
+        icon_badge: { text: "1" },
+      }),
+  ],
+  [
+    "the tangram card's editor",
+    "/tangram-studio",
+    undefined,
+    (page) =>
+      cardEditor(page, {
+        type: "custom:tangram-card",
+        tangram: "std_light",
+        params: { entity: "sun.sun", name: "a" },
+      }),
+  ],
+].map(([where, path, ready, prepare]) => [
+  "typing",
+  async () => {
+    const page = await open(path, ready);
+    await settle(page, 1500);
+    await prepare?.(page);
+    await settle(page, 900);
+    await typeIn(page, where);
+    await page.close();
+  },
+]);
+
+// --- taps --------------------------------------------------------------------------------------
+
+/** States in which nothing about the entity is happening. */
+const STILL = [
+  "off",
+  "unavailable",
+  "unknown",
+  "closed",
+  "locked",
+  "idle",
+  "standby",
+  "docked",
+  "paused",
+  "disarmed",
+];
+
+/** What the preview shows: whether something in it moves on and on, and where its card stands. */
+const look = (page) =>
+  page.evaluate(() => {
+    const editor = window.useEditor();
+    const preview = window.useAll("tgs-studio-preview")[0];
+    if (!preview?.shadowRoot) return undefined;
+    const card = window.useAll("ha-card", preview.shadowRoot)[0] ?? preview;
+    const moving = window
+      .useAll("*", preview.shadowRoot)
+      .filter((element) => {
+        const style = getComputedStyle(element);
+        // A long text that slides is not about the state.
+        return (
+          style.animationIterationCount === "infinite" &&
+          !["none", "tgs-scroll"].includes(style.animationName) &&
+          element.getClientRects().length
+        );
+      })
+      .map((element) => `${element.localName} ${getComputedStyle(element).animationName}`);
+    const box = card.getBoundingClientRect();
+    const { entity } = preview.instance.params ?? {};
+    const mock = editor.mocks[entity];
+    const title = window.useAll(".name, .title, bdi", card)[0]?.getBoundingClientRect();
+    return {
+      entity,
+      state: mock?.missing
+        ? "missing"
+        : (mock?.state ?? editor.copies?.[entity]?.state ?? preview.hass.states[entity]?.state),
+      moving,
+      height: Math.round(box.height),
+      title: title && [Math.round(title.x - box.x), Math.round(title.y - box.y)].join(),
+      at:
+        title && title.width
+          ? [title.x + Math.min(20, title.width / 2), title.y + title.height / 2]
+          : undefined,
+    };
+  });
+
+const standard = async () => {
+  const page = await open(
+    "/tangram-studio",
+    () => window.useAll("tangram-studio-app")[0]?.snapshot,
+  );
+  const ids = await page.evaluate(() =>
+    Object.entries(window.useAll("tangram-studio-app")[0].snapshot.tangrams)
+      .filter(([, entry]) => entry.origin === "shipped" && entry.definition.level === "card")
+      .map(([id, entry]) => [id, Object.keys(entry.definition.variants ?? {})]),
+  );
+  await page.close();
+  return ids;
+};
+
+const tapped = async (id, variants) => {
+  const page = await open(`/tangram-studio/${id}`, editorReady);
+  await settle(page, 1200);
+  for (const variant of variants) {
+    await page.evaluate((variant) => window.useEditor().showVariant(variant), variant);
+    await settle(page, 700);
+    const seen = [await look(page)];
+    if (!seen[0]) {
+      say(false, `taps, ${id}, ${variant}: nothing is drawn`);
+      continue;
+    }
+    // Twice, so it ends as it began. A press that only shows details changes nothing here.
+    for (let i = 0; i < 2 && seen.at(-1)?.at; i++) {
+      await page.mouse.click(...seen.at(-1).at);
+      await settle(page, 700);
+      seen.push(await look(page));
+    }
+    for (const now of seen)
+      if (STILL.includes(now.state))
+        say(
+          !now.moving.length,
+          `taps, ${id}, ${variant}: ${now.state}, and still moving: ${now.moving.join(", ")}`,
+        );
+    const [first, second, third] = seen;
+    if (second)
+      say(
+        second.height === first.height && second.title === first.title,
+        `taps, ${id}, ${variant}: ${first.state} to ${second.state} moves what is there (height ${first.height} to ${second.height}, title at ${first.title} to ${second.title})`,
+      );
+    if (third && third.state === first.state)
+      say(
+        JSON.stringify([third.moving, third.height, third.title]) ===
+          JSON.stringify([first.moving, first.height, first.title]),
+        `taps, ${id}, ${variant}: back to ${first.state}, it is not what it was`,
+      );
+  }
+  await page.close();
+};
+
+// --- saving ------------------------------------------------------------------------------------
+
+const call = (page, message) =>
+  page.evaluate(
+    (message) => document.querySelector("home-assistant").hass.callWS(message),
+    message,
+  );
+
+/** What is saved for this check, taken away again whatever happens. */
+const clear = async (page) => {
+  const left = await page.evaluate(async () => {
+    const { tangrams, themes } = window.useAll("tangram-studio-app")[0].snapshot;
+    const ours = (all) =>
+      Object.entries(all ?? {})
+        .filter(([id, entry]) => id.startsWith("zz_use_") && entry.origin === "studio")
+        .map(([id, { revision }]) => [id, revision]);
+    return { tangrams: ours(tangrams), themes: ours(themes) };
+  });
+  // What uses another goes first.
+  for (const [tangram, revision] of left.tangrams.reverse())
+    await call(page, { type: "tangram_studio/delete", tangram, revision });
+  for (const [theme, revision] of left.themes)
+    await call(page, { type: "tangram_studio/delete_theme", theme, revision });
+};
+const listed = () => window.useAll("tangram-studio-app")[0]?.snapshot;
+const snapshot = (page, kind) =>
+  page.evaluate((kind) => window.useAll("tangram-studio-app")[0].snapshot[kind], kind);
+/** Waits for something to become so; whether it did. */
+const becomes = (page, test, given) =>
+  page.waitForFunction(test, given, { timeout: 6000 }).then(
+    () => true,
+    () => false,
+  );
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+const LAMP = {
+  tangram: "zz_use_lamp",
+  level: "card",
+  params: { light: { type: "entity", required: true }, text: { type: "string", default: "Lamp" } },
+  render: { type: "button", entity: { $param: "light" }, name: { $param: "text" } },
+};
+const ARRANGED = {
+  tangram: "zz_use_arrange",
+  level: "card",
+  params: { text: { type: "string", default: "Card" } },
+  render: { type: "button", name: { $param: "text" }, sub_buttons: [{ icon: "mdi:star" }] },
+  variants: { One: { params: { text: "One" } }, Two: { params: { text: "Two" } } },
+};
+/** A list where a loop, a condition that is not met, one that is, and a slot stand for others. */
+const SPREAD = {
+  tangram: "zz_use_spread",
+  level: "section",
+  params: {
+    names: { type: "list", of: { type: "string" }, default: ["Ann", "Bob"] },
+    none: { type: "string", required: false },
+    some: { type: "string", default: "Some" },
+  },
+  slots: { extra: { accepts: "card" } },
+  render: {
+    type: "section",
+    cards: [
+      { type: "button", name: "First" },
+      { $each: "names", as: "one", render: { type: "button", name: { $item: "one" } } },
+      { $if: "none", render: { type: "button", name: "Never" } },
+      { $if: "some", render: { type: "button", name: { $param: "some" } } },
+      { $slot: "extra" },
+      { type: "button", name: "Last" },
+    ],
+  },
+  variants: { Filled: { slots: { extra: [{ type: "button", name: "Slotted" }] } } },
+};
+const ROOM = {
+  tangram: "zz_use_room",
+  level: "section",
+  render: {
+    type: "section",
+    theme: "bubble",
+    style: { title_size: 31 },
+    cards: [
+      { type: "tangram", tangram: "zz_use_lamp", params: { light: "sun.sun", text: "Zed" } },
+      { type: "button", name: "Own", style: { title_size: 17 } },
+      { type: "ha_card", card: { type: "markdown", content: "a" } },
+    ],
+  },
+};
+
+/** Types in the field of that name, in place of what is in it. */
+const into = async (page, label, text) => {
+  await page.evaluate((label) => {
+    const field = window
+      .useAll("ha-input")
+      .find((field) => field.label === label || field.accessibleLabel === label);
+    field.scrollIntoView({ block: "center" });
+    field.focus();
+  }, label);
+  await page.keyboard.press("Control+A");
+  await page.keyboard.press("Delete");
+  await page.keyboard.type(text);
+};
+
+const choose = async (page, menu, item) => {
+  await page.getByRole("button", { name: menu }).first().click();
+  await settle(page);
+  await page
+    .getByRole("menuitem", { name: item })
+    .or(page.locator("ha-dropdown-item", { hasText: item }))
+    .first()
+    .click();
+  await settle(page, 900);
+};
+
+/** A variant holds what was shown when it was made; the name is typed without a click. */
+const variants = async () => {
+  const page = await open("/tangram-studio/zz_use_lamp", editorReady);
+  await becomes(page, () => window.useEditor().first?.params.text === "Zed");
+  await settle(page);
+  const instance = () =>
+    page.evaluate(() => {
+      const { params, slots } = window.useAll("tgs-studio-preview")[0].instance;
+      return { params, slots };
+    });
+  const before = await instance();
+  say(
+    before.params.text === "Zed",
+    `saving: the preview starts with the first use's values, not ${JSON.stringify(before.params)}`,
+  );
+  await choose(page, /^Variant/, "Add a variant");
+  await page.keyboard.type("Evening", { delay: 20 });
+  await page.keyboard.press("Enter");
+  const made = await becomes(page, () => window.useEditor().draft.variants?.Evening);
+  say(made, "saving: Add a variant takes the name typed at once");
+  if (made) {
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await becomes(
+      page,
+      () =>
+        window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_lamp.definition.variants,
+    );
+    await page.reload();
+    await page.waitForFunction(editorReady);
+    await page.evaluate(() => window.useEditor().showVariant("Evening"));
+    await settle(page);
+    const after = await instance();
+    say(
+      same(before, after),
+      `saving: a variant opened again shows what it was made from: ${JSON.stringify(before)}, now ${JSON.stringify(after)}`,
+    );
+  }
+  for (const [button, says] of [
+    ["Duplicate", "Create"],
+    ["Rename", "Rename"],
+  ]) {
+    await choose(page, /More|menu/i, button).catch(() => press(page, button));
+    await page.keyboard.press("Control+A");
+    await page.keyboard.type("zz_use_other", { delay: 20 });
+    const typed = await page.evaluate(() => {
+      const editor = window.useEditor();
+      return (editor.naming ?? editor.renaming)?.id;
+    });
+    say(
+      typed === "zz_use_other",
+      `saving: ${says}'s dialog takes the name typed at once, not ${JSON.stringify(typed)}`,
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+  }
+  await page.close();
+};
+
+/** What a section sets reaches its cards, as the dashboard draws it, under what they set themselves. */
+const sections = async (bubble) => {
+  // On a dashboard: only there does Home Assistant give what makes its cards.
+  const page = await open(
+    "/tangram-dev/home-replica",
+    () => window.loadCardHelpers && customElements.get("ll-strategy-section-tangram"),
+  );
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const strategy = customElements.get("ll-strategy-section-tangram");
+    const { cards } = await strategy.generate(
+      { type: "custom:tangram", tangram: "zz_use_room" },
+      hass,
+    );
+    const helpers = await window.loadCardHelpers();
+    const box = document.createElement("div");
+    document.querySelector("home-assistant").shadowRoot.append(box);
+    const drawn = cards.map((config) => {
+      const card = helpers.createCardElement(config);
+      card.hass = hass;
+      box.append(card);
+      return card;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const read = (card) => {
+      const inside = window.useAll("ha-card", card.shadowRoot ?? card)[0] ?? card;
+      const style = getComputedStyle(inside);
+      return [
+        style.getPropertyValue("--tangram-title-size"),
+        style.getPropertyValue("--tangram-border-radius"),
+      ].map((v) => v.trim());
+    };
+    const out = drawn.map(read);
+    box.remove();
+    return out;
+  });
+  const [lamp, own, native] = got;
+  say(
+    same(lamp, ["31px", bubble]),
+    `saving: a section's theme and style reach its cards: ${JSON.stringify(lamp)}`,
+  );
+  say(
+    same(own, ["17px", bubble]),
+    `saving: a card's own style wins over its section's: ${JSON.stringify(own)}`,
+  );
+  say(
+    same(native, ["31px", bubble]),
+    `saving: they reach Home Assistant's cards in it too: ${JSON.stringify(native)}`,
+  );
+  await page.close();
+};
+
+/** A theme keeps what it is given, refuses what CSS would, and "Use everywhere" can be undone. */
+const themes = async () => {
+  const page = await open("/tangram-studio/_themes", listed);
+  await press(page, "New theme");
+  await into(page, "Id", "zz_use_theme");
+  const set = async (name, text) => {
+    await into(page, `--tangram-${name}, Both`, text);
+    await page.keyboard.press("Tab");
+    await settle(page, 200);
+  };
+  for (const [name, text] of [
+    ["title-size", "big"],
+    ["title-size", "16"],
+    ["title-color", "bluish"],
+    ["tint-opacity", "0.3"],
+    ["title-weight", "fat"],
+  ]) {
+    await set(name, text);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await settle(page, 700);
+    const kept = (await snapshot(page, "themes")).zz_use_theme;
+    say(!kept, `saving: a theme with ${name} at "${text}" is not saved`);
+    if (kept) break;
+    await set(name, "");
+  }
+  const good = {
+    "title-size": "16px",
+    "title-color": "var(--primary-color)",
+    background: "linear-gradient(red, blue)",
+    "tint-opacity": "30%",
+    padding: "8px 16px",
+    "icon-off-opacity": "0.6",
+  };
+  for (const [name, text] of Object.entries(good)) await set(name, text);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.themes.zz_use_theme);
+  const kept = (await snapshot(page, "themes")).zz_use_theme?.definition.values;
+  const sorted = (values) => Object.entries(values ?? {}).sort();
+  say(
+    same(sorted(kept), sorted(good)),
+    `saving: a theme is what was typed: ${JSON.stringify(kept)}`,
+  );
+
+  const before = await snapshot(page, "theme");
+  try {
+    await page
+      .locator('.theme[data-id="zz_use_theme"]')
+      .getByRole("button", { name: "Use everywhere" })
+      .click();
+    const on = await becomes(
+      page,
+      () => window.useAll("tangram-studio-app")[0].snapshot.theme === "zz_use_theme",
+    );
+    say(on, "saving: Use everywhere puts the theme on");
+    const undo = page.getByRole("button", { name: "Undo" });
+    const offered = await undo
+      .first()
+      .waitFor({ timeout: 4000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    say(offered, "saving: Use everywhere offers Undo");
+    if (offered) {
+      await undo.first().click();
+      say(
+        await becomes(
+          page,
+          (before) => (window.useAll("tangram-studio-app")[0].snapshot.theme ?? null) === before,
+          before ?? null,
+        ),
+        "saving: Undo brings back the theme there was",
+      );
+    }
+  } finally {
+    await call(page, { type: "tangram_studio/global_theme", theme: before ?? null });
+  }
+  await page.close();
+};
+
+/**
+ * An add-on, made with the Themes page's switch, goes on top of the theme a card already has; a look
+ * leaves nothing of it.
+ */
+const addOns = async () => {
+  const page = await open("/tangram-studio/_themes", listed);
+  await press(page, "New theme");
+  await into(page, "Id", "zz_use_small");
+  await into(page, "--tangram-border-radius, Both", "3px");
+  await page.keyboard.press("Tab");
+  await page.locator("label.over ha-switch").click();
+  await settle(page);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.themes.zz_use_small);
+  const kept = (await snapshot(page, "themes")).zz_use_small?.definition;
+  say(
+    kept?.extend === true && same(kept.values, { "border-radius": "3px" }),
+    `saving: the Themes page makes an add-on: ${JSON.stringify(kept)}`,
+  );
+  const under = await page.evaluate(() => {
+    const [heading] = window.useAll("h2.kind").filter((one) => one.textContent === "Add-ons");
+    const at = window.useAll(".theme").find((one) => one.dataset.id === "zz_use_small");
+    return Boolean(
+      heading && at && heading.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+  say(under, "saving: an add-on is listed under Add-ons");
+
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const box = document.createElement("div");
+    document.querySelector("home-assistant").shadowRoot.append(box);
+    // Each inside a Pill card, so that there is a theme around it.
+    const cards = [
+      undefined,
+      "zz_use_small",
+      "tile",
+      ["tile", "zz_use_small"],
+      ["zz_use_small", "tile"],
+    ];
+    const drawn = cards.map((theme) => {
+      const card = document.createElement("tangram-group");
+      card.setConfig({
+        theme: "pill",
+        cards: [{ type: "button", name: "A", ...(theme && { theme }) }],
+      });
+      card.hass = hass;
+      box.append(card);
+      return card;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const out = drawn.map((card) => {
+      const button = window.useAll("ha-card", card.shadowRoot).at(-1);
+      const style = getComputedStyle(button);
+      const tint = style.getPropertyValue("--tangram-tint-opacity") || "none";
+      return `${style.borderTopLeftRadius} ${tint}`;
+    });
+    box.remove();
+    return out;
+  });
+  const expected = ["28px 65%", "3px 65%", "12px none", "3px none", "12px none"];
+  say(
+    same(got, expected),
+    `saving: looks start afresh and add-ons stack: ${JSON.stringify(got)}, not ${JSON.stringify(expected)}`,
+  );
+  await page.close();
+};
+
+/**
+ * An add-on is switched on and off for every card, whichever look is used: on the Themes page's
+ * previews, and on a card with a look of its own.
+ */
+const everywhere = async () => {
+  const page = await open("/tangram-studio/_themes", listed);
+  const before = (await snapshot(page, "theme")) ?? null;
+  const tile = (id) => page.locator(`.theme[data-id="${id}"]`);
+  const used = (theme) =>
+    becomes(
+      page,
+      (wanted) =>
+        JSON.stringify(window.useAll("tangram-studio-app")[0].snapshot.theme ?? null) === wanted,
+      JSON.stringify(theme),
+    );
+  /** The preview's border width, and the title size of a Pill card on the page. */
+  const drawn = async () => {
+    await settle(page, 700);
+    return page.evaluate(async () => {
+      const value = (element, name) => getComputedStyle(element).getPropertyValue(name).trim();
+      const card = document.createElement("tangram-button");
+      card.setConfig({ name: "A", theme: "pill" });
+      card.hass = document.querySelector("home-assistant").hass;
+      document.querySelector("home-assistant").shadowRoot.append(card);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const own = window.useAll("ha-card", card.shadowRoot).at(-1);
+      const out = [
+        value(window.useAll(".previews")[0], "--tangram-title-size"),
+        value(own, "--tangram-title-size"),
+      ].map((size) => size === "15px");
+      card.remove();
+      return out;
+    });
+  };
+  const toggle = tile("high_contrast").locator("ha-switch");
+  try {
+    await call(page, { type: "tangram_studio/global_theme", theme: "bubble" });
+    await used("bubble");
+    say(same(await drawn(), [false, false]), "saving: High contrast is off to start with");
+    await toggle.click();
+    say(
+      await used(["bubble", "high_contrast"]),
+      "saving: an add-on goes on beside the look in use",
+    );
+    for (const look of ["pill", "block", "tile"]) {
+      await tile(look).locator("button.name").click();
+      say(same(await drawn(), [true, true]), `saving: an add-on that is on shows over ${look}`);
+    }
+    await tile("pill").getByRole("button", { name: "Use everywhere" }).click();
+    say(await used(["pill", "high_contrast"]), "saving: another look keeps the add-on on");
+    await toggle.click();
+    say(await used("pill"), "saving: an add-on goes off and leaves the look");
+    say(same(await drawn(), [false, false]), "saving: an add-on that is off shows nowhere");
+    // Open without being on: it is shown over the look last shown.
+    await tile("block").locator("button.name").click();
+    await tile("high_contrast").locator("button.name").click();
+    await settle(page);
+    const over = await page.evaluate(() => {
+      const style = getComputedStyle(window.useAll(".previews")[0]);
+      return ["title-size", "border-radius"].map((name) =>
+        style.getPropertyValue(`--tangram-${name}`).trim(),
+      );
+    });
+    const block = (await snapshot(page, "themes")).block.definition.values["border-radius"];
+    say(
+      same(over, ["15px", block]),
+      `saving: an add-on is previewed over the look shown before it: ${JSON.stringify(over)}`,
+    );
+  } finally {
+    await call(page, { type: "tangram_studio/global_theme", theme: before });
+  }
+  await page.close();
+};
+
+/** The Look menu is whole over the panes around it, and what is picked in it is shown. */
+const lookMenu = async () => {
+  const page = await open("/tangram-studio/std_fan", editorReady);
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.getByRole("button", { name: "Look", exact: true }).click();
+  await settle(page);
+  const cut = await page.evaluate(() => {
+    const popover = window.useAll(".look > .popover")[0];
+    const { left, right, top, bottom } = popover.getBoundingClientRect();
+    const seen = (x, y) => {
+      let at = document.elementFromPoint(x, y);
+      while (at?.shadowRoot?.elementFromPoint(x, y) && at.shadowRoot.elementFromPoint(x, y) !== at)
+        at = at.shadowRoot.elementFromPoint(x, y);
+      for (; at; at = at.assignedSlot ?? at.parentNode ?? at.host) if (at === popover) return true;
+      return false;
+    };
+    return [
+      [left + 20, top + 3],
+      [right - 20, top + 3],
+      [left + 20, bottom - 3],
+      [right - 20, bottom - 3],
+    ].filter(([x, y]) => !seen(x, y));
+  });
+  say(!cut.length, `saving: the Look menu is cut at ${JSON.stringify(cut)}`);
+  await page.locator(".look .popover ha-select").nth(1).click();
+  await page
+    .locator(".look .popover ha-dropdown-item", { hasText: /^\s*Block\s*$/ })
+    .click({ timeout: 4000 });
+  const shown = await becomes(page, () => window.useEditor().look.tangram === "block");
+  say(shown, "saving: a look picked in the Look menu is shown");
+  // An add-on is a button beside the looks, not one of them, and leaves the look as it was.
+  const listed = await page.evaluate(() => {
+    const { snapshot } = window.useAll("tangram-studio-app")[0];
+    const themes = window.useAll(".look .popover ha-select")[1];
+    return [...themes.querySelectorAll("ha-dropdown-item")].some(
+      (one) => one.textContent.trim() === snapshot.themes.high_contrast.definition.name,
+    );
+  });
+  say(!listed, "saving: the Look menu's themes have no add-on among them");
+  const button = page.locator(".look .popover").getByRole("button", { name: "High contrast" });
+  const at = (name) =>
+    page.locator(".look .popover").getByRole("button", { name, exact: true }).boundingBox();
+  const [light, night, high] = await Promise.all(["Light", "Dark", "High contrast"].map(at));
+  const inLine = light.y === night.y && night.y === high.y;
+  say(
+    inLine && light.x < night.x && night.x < high.x,
+    `saving: Light, Dark and the add-ons in one line: ${JSON.stringify([light, night, high])}`,
+  );
+  const style = () =>
+    page.evaluate(() => {
+      const vars = window.useEditor().lookStyle();
+      return [vars["--tangram-title-size"], vars["--tangram-border-radius"]];
+    });
+  await button.click();
+  await settle(page);
+  say(same(await style(), ["15px", "8px"]), `saving: an add-on over Block: ${await style()}`);
+  await button.click();
+  await settle(page);
+  say(same(await style(), ["initial", "8px"]), `saving: Block without it: ${await style()}`);
+  await page.close();
+};
+
+/** What a person does in the arranged preview: where a part is, a drag, what is selected. */
+const arranger = (page) => {
+  const middle = async (find) => {
+    const box = await page.evaluate((find) => {
+      const [frame] = window.useAll(".frame.arranging");
+      const part =
+        find === "Zed" || find === "Own"
+          ? window.useAll("*", frame).find((e) => e.config?.$at && e.textOf?.() === find)
+          : undefined;
+      const text = window
+        .useAll("*", frame)
+        .find((e) => !e.children.length && e.textContent.trim() === find);
+      const { x, y, width, height } = (part ?? text).getBoundingClientRect();
+      return { x, y, width, height };
+    }, find);
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  const drag = async ([x0, y0], [x1, y1]) => {
+    await page.mouse.move(x0, y0);
+    await page.mouse.down();
+    await page.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, { steps: 5 });
+    await page.mouse.move(x1, y1, { steps: 5 });
+    await page.mouse.up();
+    await settle(page);
+  };
+  const selected = () => page.evaluate(() => window.useEditor().selection.path);
+  return { middle, drag, selected };
+};
+
+/** In a list where some items stand for others, each is selected and moved, and parts dropped. */
+const arrangingSpread = async () => {
+  const page = await open("/tangram-studio/zz_use_spread", editorReady);
+  await page.setViewportSize({ width: 1440, height: 1600 });
+  await settle(page, 1000);
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
+  await settle(page);
+  const { middle, drag, selected } = arranger(page);
+  const cards = () =>
+    page.evaluate(() =>
+      window
+        .useEditor()
+        .draft.render.cards.map(
+          (card) => card.$each ?? card.$if ?? card.$slot ?? card.name ?? "new",
+        )
+        .join(" "),
+    );
+  for (const [name, at] of [
+    ["First", 0],
+    ["Ann", 1],
+    ["Bob", 1],
+    ["Some", 3],
+    ["Slotted", 4],
+    ["Last", 5],
+  ]) {
+    await page.mouse.click(...(await middle(name)));
+    await settle(page);
+    say(
+      same(await selected(), ["cards", at]),
+      `saving: Arrange among repeats, a press selects ${name}: ${await selected()}`,
+    );
+  }
+  const moves = [
+    ["Last", "First", "Last First names none some extra"],
+    ["Bob", "Last", "names Last First none some extra"],
+    ["Slotted", "Some", "names Last First none extra some"],
+    ["Some", "First", "names Last some First none extra"],
+  ];
+  for (const [name, to, expected] of moves) {
+    await drag(await middle(name), await middle(to));
+    say(
+      (await cards()) === expected,
+      `saving: Arrange among repeats, ${name} goes before ${to}: ${await cards()}`,
+    );
+  }
+  const chip = page.locator(".palette > .chip", { hasText: /^\s*Button\s*$/ }).first();
+  const from = await chip.boundingBox();
+  await drag([from.x + 20, from.y + from.height / 2], await middle("Last"));
+  say(
+    (await cards()) === "names new Last some First none extra",
+    `saving: Arrange among repeats, a part is dragged in: ${await cards()}`,
+  );
+
+  // In a window too low for all of it, a drag held at the lower edge scrolls to the rest.
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await settle(page);
+  const view = await page.evaluate(() => {
+    const box = window.useAll(".pinned")[0];
+    box.scrollTop = 80;
+    const { left, bottom, width } = box.getBoundingClientRect();
+    return { x: left + width / 2, y: bottom - 4, longer: box.scrollHeight > box.clientHeight };
+  });
+  await settle(page);
+  const [x, y] = await middle("Ann");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(view.x, view.y, { steps: 8 });
+  await settle(page, 1500);
+  //SHOT
+  await page.mouse.up();
+  await settle(page);
+  say(
+    view.longer && (await cards()) === "new Last some First none extra names",
+    `saving: Arrange, a drag to the edge scrolls: ${await cards()}`,
+  );
+  await page.close();
+};
+
+/**
+ * Arrange: a press in the preview selects a part, parts are dragged in from the palette and moved by
+ * a drag, the handle sets a card's width; from every variant at once it goes to the one being edited.
+ */
+const arranging = async () => {
+  const page = await open("/tangram-studio/zz_use_room", editorReady);
+  await settle(page, 1000);
+  const arrange = page.getByRole("button", { name: "Arrange", exact: true });
+  await arrange.click();
+  await settle(page);
+  const cards = () =>
+    page.evaluate(() =>
+      window.useEditor().draft.render.cards.map((card) => card.name ?? card.tangram ?? card.type),
+    );
+  const { middle, drag, selected } = arranger(page);
+
+  for (const [name, path] of [
+    ["Zed", ["cards", 0]],
+    ["Own", ["cards", 1]],
+  ]) {
+    await page.mouse.click(...(await middle(name)));
+    await settle(page);
+    say(
+      same(await selected(), path),
+      `saving: Arrange, a press selects ${name}: ${await selected()}`,
+    );
+  }
+  const boxed = await page.evaluate(() =>
+    [...document.body.children].some(
+      (e) => e.style.border.startsWith("2px solid") && e.style.display === "block",
+    ),
+  );
+  say(boxed, "saving: Arrange, the selected part has an outline");
+
+  await drag(
+    await middle("Own"),
+    (await middle("Zed")).map((v, i) => (i ? v : v - 60)),
+  );
+  say(
+    same((await cards()).slice(0, 2), ["Own", "zz_use_lamp"]),
+    `saving: Arrange, a drag moves a card: ${await cards()}`,
+  );
+  const chip = page.locator(".palette > .chip", { hasText: /^\s*Button\s*$/ }).first();
+  const from = await chip.boundingBox();
+  await drag([from.x + 20, from.y + from.height / 2], await middle("Zed"));
+  say((await cards()).length === 4, `saving: Arrange, a part is dragged in: ${await cards()}`);
+  await page.close();
+
+  // A card with variants, seen all at once.
+  const card = await open("/tangram-studio/zz_use_arrange", editorReady);
+  await settle(card, 1000);
+  await choose(card, "Variant", "All at once");
+  await card.getByRole("button", { name: "Arrange", exact: true }).click();
+  await settle(card);
+  const views = () =>
+    card.evaluate(() => [
+      window.useAll(".frame.arranging").length,
+      window.useAll("tgs-studio-preview").length,
+      window.useAll(".palette > .chip").length > 0,
+    ]);
+  say(same(await views(), [1, 1, true]), `saving: Arrange from all at once: ${await views()}`);
+  const subs = () => card.evaluate(() => window.useEditor().draft.render.sub_buttons?.length ?? 0);
+  const sub = card.locator(".palette > .chip", { hasText: /^\s*Sub.button\s*$/ });
+  await sub.click();
+  await settle(card);
+  say((await subs()) === 2, `saving: Arrange, a press in the palette adds a part: ${await subs()}`);
+  await choose(card, "Variant", "All at once");
+  say(same(await views(), [0, 2, false]), `saving: all at once ends Arrange: ${await views()}`);
+  await card.close();
+};
+
+/** An import says what is wrong before it is stored. */
+const imports = async () => {
+  const page = await open("/tangram-studio/_import", () => window.useAll("tgs-import-page")[0]);
+  const paste = async (text) => {
+    await page.evaluate((text) => window.useAll("tgs-import-page")[0].read(text), text);
+    await settle(page, 600);
+    return page.evaluate(() => {
+      const root = window.useAll("tgs-import-page")[0].shadowRoot;
+      return [...root.querySelectorAll("ha-alert")].map((one) => one.textContent.trim()).join(" ");
+    });
+  };
+  const card = await paste("type: custom:tangram-card\ntangram: std_light\n");
+  say(/card that uses a tangram/.test(card), `saving: importing a card says it is one: "${card}"`);
+  const broken = await paste(
+    "tangram: zz_use_broken\nlevel: card\nrender: { type: button, icon_size: big, nmae: a }\n",
+  );
+  say(/nmae/.test(broken), `saving: importing a broken tangram says what is wrong: "${broken}"`);
+  const fine = await paste(
+    "tangram: zz_use_import\nlevel: card\nrender: { type: button, name: a }\n",
+  );
+  say(!fine, `saving: importing a good one says nothing: "${fine}"`);
+  await page.getByRole("button", { name: "Import it", exact: true }).click();
+  await becomes(
+    page,
+    () => window.useAll("tangram-studio-app")[0]?.snapshot.tangrams.zz_use_import,
+  );
+  const kept = (await snapshot(page, "tangrams")).zz_use_import?.definition;
+  say(
+    same(kept?.render, { type: "button", name: "a" }),
+    `saving: an import is what was pasted: ${JSON.stringify(kept)}`,
+  );
+  await page.close();
+};
+
+/** Another card in the list's or a preview's place is drawn whole: nothing the last one hid stays. */
+const reused = async () => {
+  const page = await open("/tangram-studio/zz_use_lamp", editorReady);
+  const lines = await page.evaluate(async () => {
+    const preview = window.useAll("tgs-studio-preview")[0];
+    const frame = document.createElement("tgs-frame");
+    frame.hass = document.querySelector("home-assistant").hass;
+    preview.shadowRoot.append(frame);
+    const row = { type: "row", name: "a", value: false };
+    const stack = (...parts) => ({ type: "stack", parts });
+    const heights = [];
+    for (const config of [stack(row, { type: "divider" }), stack(row, row)]) {
+      frame.config = config;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      heights.push(
+        window.useAll("tgs-stack-part", frame.shadowRoot).map((part) => part.offsetHeight > 0),
+      );
+    }
+    return heights;
+  });
+  say(
+    same(lines[1], [true, true]),
+    `saving: a row in the place of a divider is shown: ${JSON.stringify(lines)}`,
+  );
+  const [shown] = await page.evaluate(async () => {
+    // The card picker does not tell a card that it is only looked at.
+    const picker = document.createElement("hui-card-picker");
+    const root = picker.shadowRoot ?? picker.attachShadow({ mode: "open" });
+    document.body.append(picker);
+    const card = document.createElement("tangram-button");
+    card.setConfig({
+      type: "custom:tangram-button",
+      name: "a",
+      visibility: [{ condition: "state", entity: "sun.sun", state: "none" }],
+    });
+    card.hass = document.querySelector("home-assistant").hass;
+    root.append(card);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const drawn = card.offsetHeight > 0;
+    picker.remove();
+    return [drawn];
+  });
+  say(shown, "saving: a card its visibility hides is still seen in the card picker");
+  await page.close();
+};
+
+const saving = async () => {
+  const page = await open("/tangram-studio", listed);
+  try {
+    await clear(page);
+    for (const definition of [LAMP, ARRANGED, SPREAD, ROOM])
+      await call(page, { type: "tangram_studio/save", definition });
+    await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_room);
+    const bubble = String(
+      (await snapshot(page, "themes")).bubble.definition.values["border-radius"],
+    );
+    // Both change the theme used everywhere, so one after the other.
+    const inUse = async (bubble) => {
+      await themes(bubble);
+      await everywhere();
+    };
+    const parts = {
+      variants,
+      sections,
+      inUse,
+      addOns,
+      lookMenu,
+      arranging,
+      arrangingSpread,
+      imports,
+      reused,
+    };
+    await Promise.all(
+      Object.entries(parts).map(([name, run]) =>
+        run(bubble).catch((error) =>
+          say(false, `saving, ${name}: ${String(error.message).split("\n")[0]}`),
+        ),
+      ),
+    );
+  } finally {
+    await clear(page);
+    await page.close();
+  }
+};
+
+const jobs = [
+  ["saving", saving],
+  ...typing,
+  ...(!only || "taps".includes(only)
+    ? (await standard()).map(([id, variants]) => ["taps", () => tapped(id, variants)])
+    : []),
+];
+
+const todo = jobs.filter(([name]) => !only || name.includes(only));
+let next = 0;
+await Promise.all(
+  Array.from({ length: 5 }, async () => {
+    while (next < todo.length) {
+      const [name, run] = todo[next++];
+      try {
+        await run();
+      } catch (error) {
+        say(false, `${name}: ${String(error.message).split("\n")[0]}`);
+      }
+    }
+  }),
+);
+await browser.close();
+console.log(`${done} things tried, ${wrong.length} wrong`);
+if (wrong.length || !done) process.exitCode = 1;

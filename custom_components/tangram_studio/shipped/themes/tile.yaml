@@ -1,9 +1,5 @@
 # Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+# The look without any theme: it sets nothing, so every value is its variable's default.
 theme: tile
 name: Tile
 description: Home Assistant's tile look. Plain cards, with the entity's colour in the circle behind its icon.
-values:
-  tint-opacity: 0%
-  icon-tint-opacity: 20%
-  sub-tint-opacity: 20%
-  slider-opacity: 20%

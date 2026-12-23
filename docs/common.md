@@ -6,13 +6,13 @@
 | `hidden` | `true` hides it |
 | `when` | Options that change while conditions hold: `[{ if: <condition or list>, set: { option: value } }]`. Later entries win |
 | `disabled` | (most components) Shown greyed and does nothing when pressed |
-| `theme` | A [theme](theming.md#themes) for this part and everything in it: one of this library's, or else one of Home Assistant's by name. A class on the part |
+| `theme` | A [theme](theming.md#themes) for this part and everything in it: one of this library's, or else one of Home Assistant's by name. Or a list, each over those before it: `theme: [pill, small_corners]` ([looks and add-ons](theming.md#looks-and-add-ons)) |
 | `style` | [Theme variables](theming.md) for this part and everything in it, inline, so they beat its `theme`: the name less `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity's in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic` |
 | `grid_options` | (cards) Where Home Assistant's grid puts it: `columns` (1 to 12, or `full`) and `rows` (a number or `auto`). Left out, a card takes the whole width of the section, as Home Assistant's own cards do |
 
 A tangram's instance (`custom:tangram-card`, or `type: tangram` inside another) takes
-`visibility`, `theme`, `style` (laid over the tangram's own, key by key), `grid_options`, `hidden`
-and `when`. `hidden` and `when` apply to the tangram's outer part, after its own `when`, so they
+`visibility`, `theme` (over the tangram's own), `style` (laid over the tangram's own, key by key),
+`grid_options`, `hidden` and `when`. `hidden` and `when` apply to the tangram's outer part, after its own `when`, so they
 win. For a part further in, give the tangram a parameter.
 
 ```yaml
@@ -147,10 +147,11 @@ leaves the option without one.
 `color`, `background`, `value_color` and the like take a colour name from Home Assistant's colour
 picker (`primary`, `amber`...), which follows the theme, or any CSS colour. Left out,
 or empty, an icon's colour follows `state_color`, as on Home Assistant's own cards. On, it is the
-colour Home Assistant gives the entity's state, as a tile card's: grey while off, a light's own
+colour Home Assistant gives the entity's state: grey while off, a light's own
 colour while on ([the light shade](theming.md#icon); `light_color: false` draws an on light, and its
-sub-buttons', as any entity that is on). Off, it is `--state-icon-color`, as on the entities card's
-rows. It is on for buttons, sub-buttons, badges and icons, and off for a list's rows.
+sub-buttons', in Home Assistant's amber, or the theme's one colour). Off, it is `--state-icon-color`, as on the entities card's
+rows. What Home Assistant draws in its one amber, such as a switch, is blue here
+([`--tangram-plain-active-color`](theming.md#card)). It is on for buttons, sub-buttons, badges and icons, and off for a list's rows.
 
 ### Sliders, menus, steppers and commands
 

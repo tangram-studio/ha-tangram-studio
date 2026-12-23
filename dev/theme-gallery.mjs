@@ -65,6 +65,9 @@ function opener(previews, what) {
   return popup?.shadowRoot.querySelector(".bar button") ?? null;
 }
 
+/** Tabs at once; each keeps a tall page in memory. */
+const TABS = 2;
+
 const tokens = await login();
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
@@ -77,83 +80,116 @@ try {
     colorScheme: "light",
   });
   await context.addInitScript((t) => (localStorage.hassTokens = JSON.stringify(t)), tokens);
-  const page = await context.newPage();
-  // A media player's progress follows the clock; a fixed clock keeps the pictures still.
-  await page.clock.setFixedTime(new Date("2026-12-01T12:00:00Z"));
+  /** A tab of its own: which of some variables change what is painted, with `what` open. */
+  const tab = async () => {
+    const page = await context.newPage();
+    // A media player's progress follows the clock; a fixed clock keeps the pictures still.
+    await page.clock.setFixedTime(new Date("2026-12-01T12:00:00Z"));
 
-  const fresh = async () => {
-    await page.goto(`${BASE}/tangram-studio/_themes`);
-    await page
-      .locator("tgs-themes-page ha-button", { hasText: "New theme" })
-      .click({ timeout: 30000 });
-    await page.locator("tgs-themes-page .previews tgs-frame").first().waitFor({ timeout: 30000 });
-    await page.waitForTimeout(3000);
-    const handle = await page.locator("tgs-themes-page .previews").elementHandle();
-    await handle.evaluate((e) => {
-      e.style.maxHeight = "none";
-      e.style.position = "static";
-    });
-    return handle;
-  };
-  const shot = async () => {
-    await page.waitForTimeout(150);
-    return page.screenshot({ animations: "disabled" });
-  };
-  const set = (handle, name, value) =>
-    handle.evaluate(
-      (e, [n, v]) => (v === null ? e.style.removeProperty(n) : e.style.setProperty(n, v)),
-      [`--tangram-${name}`, value],
-    );
+    const fresh = async () => {
+      await page.goto(`${BASE}/tangram-studio/_themes`);
+      await page
+        .locator("tgs-themes-page ha-button", { hasText: "New theme" })
+        .click({ timeout: 30000 });
+      await page.locator("tgs-themes-page .previews tgs-frame").first().waitFor({ timeout: 30000 });
+      await page.waitForTimeout(3000);
+      const handle = await page.locator("tgs-themes-page .previews").elementHandle();
+      await handle.evaluate((e) => {
+        e.style.maxHeight = "none";
+        e.style.position = "static";
+      });
+      return handle;
+    };
+    /** The preview alone, which is all a variable is set on; the whole page once something is open. */
+    let clip;
+    const shot = async () => {
+      await page.waitForTimeout(150);
+      return page.screenshot({ animations: "disabled", ...(clip && { clip }) });
+    };
+    /** Sets a variable on the preview; what it was, to put back (the page keeps each at its default). */
+    const set = (handle, name, value) =>
+      handle.evaluate(
+        (e, [n, v]) => {
+          const before = e.style.getPropertyValue(n);
+          e.style.setProperty(n, v);
+          return before;
+        },
+        [`--tangram-${name}`, value],
+      );
 
-  /** The page drawn afresh, with `what` opened if given; the preview's element. */
-  const drawn = async (what) => {
-    const handle = await fresh();
-    if (!what) return handle;
-    const button = await handle.evaluateHandle(opener, what);
-    if (!(await button.evaluate((e) => !!e))) return undefined;
-    // The Press button shows its corners only while pointed at.
-    if (what === "Press button") await button.asElement().hover();
-    else await button.asElement().click();
-    await page.waitForTimeout(800);
-    return handle;
-  };
+    /** The page drawn afresh, with `what` opened if given; the preview's element. */
+    const drawn = async (what) => {
+      const handle = await fresh();
+      if (!what) return handle;
+      const button = await handle.evaluateHandle(opener, what);
+      if (!(await button.evaluate((e) => !!e))) return undefined;
+      // The Press button shows its corners only while pointed at.
+      if (what === "Press button") await button.asElement().hover();
+      else await button.asElement().click();
+      await page.waitForTimeout(800);
+      return handle;
+    };
 
-  /**
-   * The variables that change what is painted, each against a picture taken just before it. A part
-   * that does not draw again when a variable goes (a sub-button's tint, stepped from its card's)
-   * can leave the picture changed: then the page is drawn afresh before the next.
-   */
-  const changing = async (what, names) => {
-    let handle = await drawn(what);
-    if (!handle) return undefined;
-    let base = await shot();
-    if (!base.equals(await shot())) throw new Error(`the preview does not keep still (${what})`);
-    const shown = [];
-    for (const name of names) {
-      for (const value of valuesOf(name)) {
-        await set(handle, name, value);
-        const differs = !base.equals(await shot());
-        await set(handle, name, null);
-        if (!base.equals(await shot())) {
-          handle = await drawn(what);
-          base = await shot();
-        }
-        if (differs) {
-          shown.push(name);
-          break;
+    /**
+     * The variables that change what is painted, each against a picture taken just before it. A part
+     * that does not draw again when a variable goes (a sub-button's tint, stepped from its card's)
+     * can leave the picture changed: then the page is drawn afresh before the next.
+     */
+    const changing = async (what, names) => {
+      clip = undefined;
+      let handle = await drawn(what);
+      if (!handle) return undefined;
+      if (!what) clip = await handle.boundingBox();
+      let base = await shot();
+      if (!base.equals(await shot())) throw new Error(`the preview does not keep still (${what})`);
+      const shown = [];
+      for (const name of names) {
+        for (const value of valuesOf(name)) {
+          const before = await set(handle, name, value);
+          const differs = !base.equals(await shot());
+          await set(handle, name, before);
+          if (!base.equals(await shot())) {
+            if (process.env.VERBOSE) console.log(`drawn afresh after ${name}`);
+            handle = await drawn(what);
+            base = await shot();
+          }
+          if (differs) {
+            shown.push(name);
+            break;
+          }
         }
       }
-    }
-    return shown;
+      return shown;
+    };
+    return changing;
   };
+  const tabs = await Promise.all(Array.from({ length: TABS }, tab));
 
   // A variable no part reads must change nothing, or the check could not say no.
-  if ((await changing(undefined, ["no-such-variable"])).length)
+  if ((await tabs[0](undefined, ["no-such-variable"])).length)
     throw new Error("a variable no part reads changed the picture");
   let left = [...variables];
-  for (const what of [undefined, ...OPENS]) {
-    if (!left.length) break;
-    const shown = await changing(what, left);
+  /** The answers of `ask` for each of some, as tabs come free, in order. */
+  const shared = async (some, ask) => {
+    const answers = [];
+    let next = 0;
+    await Promise.all(
+      tabs.map(async (changing) => {
+        while (next < some.length) {
+          const at = next++;
+          answers[at] = await ask(changing, some[at]);
+        }
+      }),
+    );
+    return answers;
+  };
+  const parts = tabs.map((_, at) => left.filter((_, index) => index % TABS === at));
+  const drawnShown = (await shared(parts, (changing, names) => changing(undefined, names))).flat();
+  console.log(`as drawn: ${drawnShown.length} of ${variables.length}`);
+  left = left.filter((name) => !drawnShown.includes(name));
+  const opened = await shared(OPENS, (changing, what) => changing(what, left));
+  for (const [index, shown] of opened.entries()) {
+    const what = OPENS[index];
     if (!shown) {
       console.log(`FAIL ${what}: nothing to press to open it`);
       failed++;
@@ -161,9 +197,7 @@ try {
     }
     left = left.filter((name) => !shown.includes(name));
     console.log(
-      what
-        ? `with the ${what} ${what === "Press button" ? "pointed at" : "open"}: ${shown.join(", ") || "nothing more"}`
-        : `as drawn: ${shown.length} of ${variables.length}`,
+      `with the ${what} ${what === "Press button" ? "pointed at" : "open"}: ${shown.join(", ") || "nothing more"}`,
     );
   }
   if (left.length) {

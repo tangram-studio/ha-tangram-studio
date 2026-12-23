@@ -11,6 +11,7 @@ import {
   styleSchema,
   whenSchema,
   textLineSchema,
+  themeNames,
   type ComponentType,
 } from "./components";
 import { conditionsSchema } from "./conditions";
@@ -242,7 +243,7 @@ export const instanceSchema = z.strictObject({
   visibility: conditionsSchema.optional(),
   grid_options: z.looseObject({}).optional(),
   // How it looks here: laid over the tangram's own, key by key for a style.
-  theme: z.string().optional(),
+  theme: themeNames.optional(),
   style: styleSchema.optional(),
   // How it changes here: after the tangram's own `when` on its outer part, so these win.
   hidden: z.boolean().optional(),

@@ -11,6 +11,8 @@ export interface MapRow {
 /** Fields whose value can be picked by state: one plain value, not a list or a block. */
 export function mappable(field: Field): boolean {
   const selector = field.selector ?? {};
+  // A theme is the same whatever the state; a `when` rule changes it.
+  if (field.addOns) return false;
   if ("icon" in selector || "ui_color" in selector) return true;
   if ("text" in selector) return !(selector.text as { multiline?: boolean }).multiline;
   if ("select" in selector) return !(selector.select as { multiple?: boolean }).multiple;

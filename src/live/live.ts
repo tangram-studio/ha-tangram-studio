@@ -10,7 +10,7 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import type { Hass, HassEntity } from "../ha/types";
 import { DARK } from "../studio/dark-palette";
-import { DARK_DEFAULTS } from "../tangram/themes";
+import { DARK_DEFAULTS, readTheme, themeVariables, type ThemeEntry } from "../tangram/themes";
 import { after, mockedStates, type MockAction } from "../studio/mock";
 import "../studio/preview";
 import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
@@ -119,7 +119,7 @@ const registry = Object.fromEntries(
   ),
 );
 
-function hassWith(tangrams: Tangrams): Hass {
+function hassWith(tangrams: Tangrams, themes: Themes): Hass {
   return {
     states,
     areas,
@@ -133,12 +133,14 @@ function hassWith(tangrams: Tangrams): Hass {
     connection: {
       subscribeMessage: <T>(callback: (message: T) => void, message: { type: string }) => {
         if (message.type === "tangram_studio/subscribe")
-          queueMicrotask(() => callback({ tangrams, errors: [] } as T));
+          queueMicrotask(() => callback({ tangrams, themes, errors: [] } as T));
         return Promise.resolve(() => Promise.resolve());
       },
     },
   } as unknown as Hass;
 }
+
+type Themes = Record<string, ThemeEntry>;
 
 // --- the tangrams --------------------------------------------------------------------------------
 
@@ -148,6 +150,11 @@ const tangramsFrom = (url: string): Promise<Tangrams> =>
   (gathered ??= fetch(url)
     .then((response) => response.json() as Promise<Record<string, RegistryEntry>>)
     .then((entries) => entries as Tangrams));
+
+let shipped: Promise<Themes> | undefined;
+/** The shipped themes, beside them (themes.json): a page's reader picks one for its examples. */
+const themesFrom = (url: string): Promise<Themes> =>
+  (shipped ??= fetch(url).then((response) => response.json() as Promise<Themes>));
 
 const declarations = (vars: Record<string, string>) =>
   Object.entries(vars)
@@ -198,6 +205,8 @@ export class TangramLive extends LitElement {
     component: {},
     states: {},
     look: { type: Object },
+    picked: { state: true },
+    themes: { state: true },
     dark: { type: Boolean, reflect: true },
     live: { type: Boolean, reflect: true },
     shown: { state: true },
@@ -216,8 +225,11 @@ export class TangramLive extends LitElement {
   declare component: string | null;
   /** Its entities' made-up states, as JSON: `{ "light.kitchen": { state, attributes } }`. */
   declare states: string | null;
-  /** A theme to draw it in: its values, and those of one mode. */
+  /** A theme to draw it in, whatever the reader picked: its values, and those of one mode. */
   declare look: Look | null;
+  /** The theme picked for the site's examples, in its top bar (ThemeSelect.astro). */
+  declare picked: string | undefined;
+  declare themes: Themes | undefined;
   declare dark: boolean;
   /** Drawn live; otherwise the picture inside is shown. */
   declare live: boolean;
@@ -304,7 +316,9 @@ export class TangramLive extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.readTheme();
-    this.watch.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    this.watch.observe(document.documentElement, {
+      attributeFilter: ["data-theme", "data-tangram-theme"],
+    });
     void this.load();
   }
 
@@ -314,12 +328,19 @@ export class TangramLive extends LitElement {
   }
 
   private readTheme(): void {
-    this.dark = document.documentElement.dataset.theme === "dark";
+    const { theme, tangramTheme } = document.documentElement.dataset;
+    this.dark = theme === "dark";
+    this.picked = tangramTheme;
   }
 
   private async load(): Promise<void> {
     try {
-      const all = withExample(await tangramsFrom(this.tangrams), this.component, this.states);
+      const [gathered, themes] = await Promise.all([
+        tangramsFrom(this.tangrams),
+        themesFrom(this.tangrams.replace(/[^/]*$/, "themes.json")),
+      ]);
+      const all = withExample(gathered, this.component, this.states);
+      this.themes = themes;
       const shown = this.component
         ? shownFor(all, EXAMPLE, "Example", states)
         : shownFor(all, this.tangram, this.variant, states);
@@ -334,7 +355,7 @@ export class TangramLive extends LitElement {
       }
       this.all = all;
       this.config = resolved.config;
-      this.hass = hassWith(all);
+      this.hass = hassWith(all, themes);
       this.shown = shown;
       this.live = true;
     } catch {
@@ -401,17 +422,17 @@ export class TangramLive extends LitElement {
 
   /** The theme's variables, set on what is drawn as the Studio sets them on its preview. */
   private lookStyle(): string {
-    const { values, modes } = this.look ?? {};
-    const all = { ...values, ...(this.dark ? modes?.dark : modes?.light) };
-    return declarations(
-      Object.fromEntries(Object.entries(all).map(([name, value]) => [`--tangram-${name}`, value])),
-    );
+    const picked = { themes: this.themes ?? {} } as unknown as Parameters<typeof readTheme>[0];
+    const theme = this.look ?? (this.picked ? readTheme(picked, this.picked).theme : undefined);
+    return theme ? declarations(themeVariables({ theme: "", ...theme }, this.dark)) : "";
   }
 
   override render() {
     const { shown } = this;
     if (!shown && this.drawn !== undefined)
-      return html`<div class="frame" inert><div class="frozen"></div></div>
+      return html`<div class="frame" style=${this.lookStyle()} inert>
+          <div class="frozen"></div>
+        </div>
         <p class="how">
           Drawn by Home Assistant: this one needs Home Assistant itself (a template, or one of its
           cards or card features), so it takes no presses here.

@@ -4,14 +4,18 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import type { Hass } from "../ha/types";
 import type { Snapshot } from "./registry-client";
+import { THEME_ORDER } from "./theme-order";
 import { THEME_DEFAULTS } from "./theme-defaults";
 import {
   THEME_GROUPS,
+  globalThemes,
   themeChoices,
   themeClass,
+  themeIds,
   themeOn,
   themeSchema,
   themeVariables,
+  variablesOf,
 } from "./themes";
 
 const root = join(__dirname, "..", "..");
@@ -46,14 +50,26 @@ it("knows each variable's default as docs/theming.md gives it, shortened", () =>
   expect(THEME_DEFAULTS).toEqual(listed);
 });
 
+it("has every shipped look in the order of the lists, Tile first", () => {
+  const folder = join(root, "custom_components/tangram_studio/shipped/themes");
+  const themes = Object.fromEntries(
+    readdirSync(folder).map((file) => {
+      const definition = parse(readFileSync(join(folder, file), "utf8")) as { theme: string };
+      return [definition.theme, { definition, file, origin: "shipped" as const }];
+    }),
+  );
+  const mine = { definition: { theme: "a", name: "A" }, file: "a", origin: "studio" as const };
+  expect(themeIds({ mine, ...themes })).toEqual([...THEME_ORDER, "mine", "high_contrast"]);
+});
+
 it("reads every shipped theme", () => {
   const folder = join(root, "custom_components", "tangram_studio", "shipped", "themes");
   const files = readdirSync(folder).filter((file) => file.endsWith(".yaml"));
   expect(files.sort()).toEqual([
-    "blue.yaml",
+    "block.yaml",
     "bubble.yaml",
-    "default.yaml",
-    "slight_rounding.yaml",
+    "high_contrast.yaml",
+    "pill.yaml",
     "tile.yaml",
   ]);
   for (const file of files) {
@@ -108,6 +124,11 @@ describe("themeOn", () => {
         origin: "file",
         definition: { theme: "broken", values: { nope: "1" } },
       },
+      small: {
+        file: "themes/s.yaml",
+        origin: "file",
+        definition: { theme: "small", extend: true, values: { "border-radius": "8px" } },
+      },
     },
   } as unknown as Snapshot;
   const hass = {
@@ -119,11 +140,34 @@ describe("themeOn", () => {
     },
   } as unknown as Hass;
 
-  it("a tangram theme first", () => {
-    expect(themeOn(hass, snapshot, "blue")).toEqual({
-      variables: { "--tangram-tint-color": "blue" },
-      problem: undefined,
+  it("a look first, every variable it leaves out back at its default", () => {
+    const { variables, problem } = themeOn(hass, snapshot, "blue");
+    expect(problem).toBeUndefined();
+    expect(variables["--tangram-tint-color"]).toBe("blue");
+    expect(Object.keys(variables)).toHaveLength(
+      THEME_GROUPS.flatMap((group) => group.variables).length,
+    );
+    expect(new Set(Object.values(variables))).toEqual(new Set(["blue", "initial"]));
+  });
+  it("an add-on sets only its own values", () => {
+    expect(themeOn(hass, snapshot, "small").variables).toEqual({
+      "--tangram-border-radius": "8px",
     });
+  });
+  it("several, each over those before it; a look starts afresh", () => {
+    expect(themeOn(hass, snapshot, ["blue", "small"]).variables).toMatchObject({
+      "--tangram-tint-color": "blue",
+      "--tangram-border-radius": "8px",
+    });
+    expect(themeOn(hass, snapshot, ["small", "blue"]).variables).toMatchObject({
+      "--tangram-tint-color": "blue",
+      "--tangram-border-radius": "initial",
+    });
+  });
+  it("one that cannot be used leaves the others", () => {
+    const { variables, problem } = themeOn(hass, snapshot, ["none", "small"]);
+    expect(variables).toEqual({ "--tangram-border-radius": "8px" });
+    expect(problem).toContain('no theme "none"');
   });
   it("otherwise a Home Assistant theme of that name, in the page's mode", () => {
     expect(themeOn(hass, snapshot, "sunset").variables).toEqual({ "--primary-color": "red" });
@@ -134,6 +178,50 @@ describe("themeOn", () => {
     );
     expect(themeOn(hass, snapshot, "none").problem).toContain('no theme "none"');
     expect(themeOn(hass, undefined, "none").problem).toBeUndefined();
+  });
+});
+
+describe("add-ons used everywhere", () => {
+  const entry = (definition: object) => ({ definition, file: "a.yaml", origin: "file" as const });
+  const snapshot = {
+    tangrams: {},
+    errors: [],
+    theme: ["round", "strong"],
+    themes: {
+      round: entry({ theme: "round", values: { "border-radius": "28px", "icon-radius": "9px" } }),
+      square: entry({ theme: "square", values: { "border-radius": "0" } }),
+      strong: entry({ theme: "strong", extend: true, values: { "border-width": "2px" } }),
+      thin: entry({ theme: "thin", extend: true, values: { "border-width": "1px" } }),
+    },
+  } as unknown as Snapshot;
+  const on = (theme: string | string[]) => {
+    const { variables } = themeOn({} as Hass, snapshot, theme);
+    return [variables["--tangram-border-radius"], variables["--tangram-border-width"]];
+  };
+
+  it("are told from the look", () => {
+    expect(globalThemes(snapshot)).toEqual({ look: "round", addOns: ["strong"] });
+    expect(globalThemes({ ...snapshot, theme: "strong" })).toEqual({ addOns: ["strong"] });
+    expect(globalThemes({ ...snapshot, theme: null })).toEqual({ addOns: [] });
+  });
+
+  it("are set together with it", () => {
+    expect(variablesOf(snapshot, snapshot.theme, false)).toEqual({
+      "--tangram-border-radius": "28px",
+      "--tangram-icon-radius": "9px",
+      "--tangram-border-width": "2px",
+    });
+    expect(variablesOf(snapshot, ["strong", "square"], false)).toEqual({
+      "--tangram-border-radius": "0",
+    });
+  });
+
+  it("stay on a card with a look of its own, under the card's own add-ons", () => {
+    expect(on("square")).toEqual(["0", "2px"]);
+    expect(on(["square", "thin"])).toEqual(["0", "1px"]);
+    expect(on(["thin", "square"])).toEqual(["0", "2px"]);
+    // No look here: they come from around the card.
+    expect(on("thin")).toEqual([undefined, "1px"]);
   });
 });
 
@@ -150,21 +238,34 @@ describe("themeClass", () => {
   it("names a class for each theme, a Home Assistant one's in lower case with -", () => {
     expect(themeClass(hass, snapshot, "blue")).toEqual({ className: "tgs-theme-blue" });
     expect(themeClass(hass, snapshot, "My Sunset")).toEqual({ className: "tgs-theme-my-sunset" });
-    expect(themeClass(hass, snapshot, "none").problem).toContain('no theme "none"');
+    expect(themeClass(hass, snapshot, "none")).toEqual({
+      problem: expect.stringContaining('no theme "none"') as string,
+    });
+  });
+  it("one class for several, kept when one of them is missing", () => {
+    expect(themeClass(hass, snapshot, ["blue", "My Sunset"])).toEqual({
+      className: "tgs-theme-blue-my-sunset",
+    });
+    const some = themeClass(hass, snapshot, ["blue", "none"]);
+    expect(some.className).toBe("tgs-theme-blue-none");
+    expect(some.problem).toContain('no theme "none"');
+    expect(themeClass(hass, snapshot, [])).toEqual({});
   });
 });
 
-it("offers this library's themes by name first, then Home Assistant's", () => {
+it("offers this library's looks by name, its add-ons, then Home Assistant's themes", () => {
   const snapshot = {
     themes: {
       sea: { file: "s", origin: "studio", definition: { theme: "sea", name: "Sea" } },
       blue: { file: "b", origin: "shipped", definition: { theme: "blue" } },
+      arc: { file: "a", origin: "file", definition: { theme: "arc", extend: true } },
     },
   } as unknown as Snapshot;
   const hass = { themes: { themes: { Nord: {}, sea: {} } } } as unknown as Hass;
   expect(themeChoices(hass, snapshot)).toEqual([
     { value: "blue", label: "blue" },
     { value: "sea", label: "Sea" },
+    { value: "arc", label: "arc", addOn: true },
     { value: "Nord", label: "Nord (Home Assistant)" },
   ]);
 });

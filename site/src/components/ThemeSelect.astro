@@ -1,0 +1,60 @@
+---
+// Starlight's light and dark choice, with the theme of the live examples beside it: picked once for
+// the whole site and kept, as light and dark are. src/live/live.ts reads `data-tangram-theme`.
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import Default from "@astrojs/starlight/components/ThemeSelect.astro";
+import Select from "@astrojs/starlight/components/Select.astro";
+
+// Written by scripts/gather.mjs, Tile first.
+const themes = JSON.parse(
+  await readFile(join(process.cwd(), "public/live/themes.json"), "utf8"),
+) as Record<string, { definition: { name: string } }>;
+const options = Object.entries(themes).map(([value, { definition }]) => ({
+  value,
+  label: definition.name,
+  selected: value === "tile",
+}));
+---
+
+<tangram-theme-select title="Theme of the live examples">
+  <Select label="Theme of the live examples" icon="puzzle" options={options} width="7em" />
+</tangram-theme-select>
+<Default />
+
+{/* Inlined, so that no example is drawn in another theme first. */}
+<script is:inline>
+  (() => {
+    const key = "tangram-theme";
+    const pick = (theme) => {
+      const selects = [...document.querySelectorAll("tangram-theme-select select")];
+      const known = selects.some((select) => [...select.options].some((o) => o.value === theme));
+      const shown = known ? theme : "tile";
+      for (const select of selects) select.value = shown;
+      document.documentElement.dataset.tangramTheme = shown;
+      return shown;
+    };
+    const stored = () => {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    };
+    pick(stored());
+    // In the top bar and in a phone's menu: this script runs once for each.
+    if (window.tangramThemeSelect) return;
+    window.tangramThemeSelect = true;
+    document.addEventListener("change", (event) => {
+      if (!event.target.closest?.("tangram-theme-select")) return;
+      const theme = pick(event.target.value);
+      try {
+        localStorage.setItem(key, theme);
+      } catch {
+        // Kept for this page only.
+      }
+    });
+    // Picked in another tab.
+    addEventListener("storage", (event) => event.key === key && pick(event.newValue));
+  })();
+</script>

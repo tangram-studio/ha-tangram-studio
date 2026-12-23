@@ -120,7 +120,8 @@ tabs, as Home Assistant's own card editors do:
   where a parameter or the part's own entity is involved (see
   [conditions](/ha-tangram-studio/components/common/#conditions)).
 - **Look**: how it looks: colours, layout, animation, sizes. Every part has its **theme** here,
-  chosen from this library's themes and Home Assistant's (or any name typed in), and its
+  chosen from this library's looks and Home Assistant's themes (or any name typed in), the
+  [add-ons](/ha-tangram-studio/theming/#looks-and-add-ons) on top of it, each on or off, and its
   **style**, every [theme variable](/ha-tangram-studio/theming/) in the Theming page's groups, for
   this part and everything in it. A tangram used inside another has its theme and style too, under
   its parameters. A card in a section also has its **size in the section** here, in Home
@@ -157,7 +158,8 @@ list of tangrams and on the Themes page. The switch is kept in the browser. Abov
   **Changes only at this width** makes the options changed from then on apply at that width only
   (see
   [a different look at each width](/ha-tangram-studio/components/tangrams/#a-different-look-at-each-width)).
-- **Look** opens the Home Assistant theme, the tangram theme, and **Light** and **Dark**, which
+- **Look** opens the Home Assistant theme, the tangram theme, the add-ons on top of it, and
+  **Light** and **Dark**, which
   change how the preview is drawn, not the dashboard's. Where every view the tangram is on has the
   same Home Assistant theme (`theme:` on the view), the preview starts in it, **Its views' theme**,
   as the dashboard draws it; **This page's theme** shows it in the Studio's own.
@@ -166,12 +168,13 @@ list of tangrams and on the Themes page. The switch is kept in the browser. Abov
   to the real states.
 - The **variant** menu shows the tangram with **No variant**, one of its
   [variants](#variants-the-cases-to-check), or **All at once**, side by side. **Add a variant**
-  saves what the preview shows now as a variant; **Update** and **Remove** change the one shown.
+  saves what the preview shows now as a variant, the values of the first use included; **Update** and **Remove** change the one shown.
 
 The preview stays in view; under it, in two tabs:
 
 - **Try it with** gives the parameters values to draw with: which light, which name. A tangram
-  opens with what its first use gives it; one used nowhere opens on its first variant. What nothing
+  opens with what its first use gives it, also where that use is inside another tangram; one used
+  nowhere, or for an entity that is not in this house, opens on its first variant. What nothing
   gives, the Studio picks, and marks **Picked for the preview**. Where nothing in this house fits a
   parameter, the preview asks you to pick one.
 - **Entity states** shows any entity the preview uses as unavailable, unknown, missing, with a
@@ -243,35 +246,46 @@ With **Arrange** on, the preview is a builder instead of a dashboard:
   twelve columns (`grid_options.columns`).
 
 Parts go into lists (a button's sub-buttons, a section's cards, a slot); there is no free
-positioning. Parts of a list made by `$each`, `$if` or a slot are moved in the structure instead,
-which also does all of this from the keyboard.
+positioning. What `$each`, `$if` or a slot makes is selected and moved as one, within its own list.
+The structure does all of this from the keyboard too.
 Press **Arrange** again to use the preview as a dashboard.
+It arranges one preview: with every variant shown at once, it goes to the one last shown.
 
 ## Themes
 
-![The Themes page: the five shipped themes, Blue shown, its values in Both, Light and Dark columns beside its preview](/ha-tangram-studio/studio/themes.png)
+![The Themes page: the shipped themes, Pill shown, its values in Both, Light and Dark columns beside its preview](/ha-tangram-studio/studio/themes.png)
 
 The **Themes** tab opens the themes: named sets of colours, sizes and corners for
 every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Five ship with Tangram
-Studio: **Default** (every value follows your Home Assistant theme), **Blue** (one blue for
-everything that is on), **Bubble Card** (Bubble Card's look and its blue accent), **Slight rounding**
-(smaller corners) and **Tile** (Home Assistant's tile look).
+Studio: **Tile** (Home Assistant's tile look, and what you get without a theme), **Block** (grey
+cards with slightly rounded corners, filled with each entity's own colour), **Pill** (the same
+colours on pill cards), **Bubble** (modelled on Bubble Card's look, with its
+blue accent), and **High contrast**, an add-on that goes on top of any of them.
 
-- One theme is always shown: the page opens on the one in use for every card, or on **Default**
+- One theme is always shown: the page opens on the one in use for every card, or on **Tile**
   when none is. Pressing another theme shows it, which changes nothing else.
-- **Use everywhere** on a theme uses it for every tangram card, and that theme says **In use**;
-  **Use none everywhere** stops. **In use**, above the themes, names it, or says none. A card's own `theme:` overrides it.
+- **Use everywhere** on a look uses it for every tangram card, and that look says **In use**. A
+  card's own `theme:` replaces it on that card.
+- **On everywhere** on an add-on switches it on or off for every tangram card. It stays on when
+  another look is used, and is on top of a card's own look too.
+- **In use**, above the themes, names the look and the add-ons that are on. **Use none everywhere**
+  stops them all. Each change offers **Undo** for a few seconds.
 - A theme shown has its values for each [theme variable](/ha-tangram-studio/theming/), named with
   what it is by default,
   in **Both** modes or only **Light** or **Dark**, with a preview in it, in light or dark mode, as
-  you type. The preview shows every variable: parts in made-up states that draw each one, a few
+  you type. **Goes on top of another theme** makes it an
+  [add-on](/ha-tangram-studio/theming/#looks-and-add-ons), which changes only what it lists and
+  keeps the rest of the theme a card already has; its preview is drawn on top of the look shown before
+  it. Add-ons are listed under the looks, and those that are on show in every preview. The preview shows every variable: parts in made-up states that draw each one, a few
   once a menu, the volume panel or the pop-up is opened, or the Press button pointed at, as their
   captions say.
 - **New theme** starts an empty one and **Duplicate** copies one; the Studio keeps them in Home
-  Assistant's storage. **Save**, **Discard** and **Delete** work as for tangrams. A shipped
+  Assistant's storage. **Save**, **Discard** and **Delete** work as for tangrams. A value that CSS
+  would not take, such as `16` without its unit, is marked, and **Save** goes to it. A shipped
   theme, or one in a file in `config/tangram/themes/`, is changed only by duplicating it.
 
 In the editor, **Look** above the preview shows it in another theme of this library's, or in none.
+Each add-on is a button there, on or off on top of any of them; one that is on everywhere starts on.
 
 ## Sharing
 
@@ -283,7 +297,8 @@ variants get made-up entities such as `light.example_1`.
 
 **Import**, on the list of tangrams, reads such YAML. Whoever imports it picks their own entities
 for the placeholders; tangrams they already have unchanged are skipped, and one that differs is
-replaced or renamed, as they choose.
+replaced or renamed, as they choose. A card's YAML is not a tangram, and Import says so; a tangram
+whose cards would show an error says which before it is imported.
 
 ## On a phone or a narrow window
 

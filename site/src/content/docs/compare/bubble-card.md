@@ -32,7 +32,7 @@ Start with the [standard tangrams](/ha-tangram-studio/examples/): each is a card
 entity, much like a Bubble Card type, and needs only the entity. Where a card needs more, write it
 with the components below, and once two cards share a shape, make the shape a tangram.
 
-For the look, put `theme: bubble` on a card, or choose **Bubble Card** as the global theme in the
+For the look, put `theme: bubble` on a card, or choose **Bubble** as the global theme in the
 Studio's Themes page, for every card.
 
 ### Card types

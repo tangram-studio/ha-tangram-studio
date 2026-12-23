@@ -55,7 +55,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
       }
       .subtitle {
         font-size: 10px;
-        color: var(--secondary-text-color);
+        color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
       .title {
         font-size: 12px;
@@ -106,7 +106,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         class=${(state === "ok" || state === "none") && !now.disabled ? "" : "off"}
         style=${styleMap({
           background: tinted
-            ? `color-mix(in srgb, var(--tangram-tint-color, ${own}) var(--tangram-tint-opacity, var(--tgs-default-tint, 30%)), var(--card-background-color))`
+            ? `color-mix(in srgb, var(--tangram-tint-color, ${own}) var(--tangram-badge-tint-opacity, 20%), var(--card-background-color))`
             : now.background
               ? cssColor(now.background)
               : undefined,
