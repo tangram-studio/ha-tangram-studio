@@ -46,9 +46,14 @@ From 1.0.0: MAJOR.MINOR.PATCH, and what is on its way out is deprecated first.
 3. `.github/workflows/release.yaml` builds the integration with its frontend, writes the version
    into the zip's `manifest.json`, and attaches `tangram_studio.zip` (`hacs.json`'s `filename`).
    The repository itself stays at 0.0.0.
-4. Check the release has the zip, then that the Marketplace offers the update.
+   It then starts `docs.yaml` on `main`, which publishes the documentation site.
+4. Check the release has the zip and the Docs run passed, then that the Marketplace offers the
+   update.
+
+Between releases a push to `main` builds the site without publishing it, so the site describes the
+last release. `gh workflow run docs.yaml --ref main` publishes it by hand, all of `main` with it:
+only when `main` documents nothing unreleased, and with the maintainer's yes.
 
 ## After 1.0
 
-Breaking documentation changes wait in a next-version pull request, merged once that release is
-published: the site follows `main`.
+Documentation changes with the code, in the same change: the site is published with the release.

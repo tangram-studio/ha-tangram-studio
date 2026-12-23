@@ -4,7 +4,8 @@
 //   node dev/use.mjs             all of it; exit 1 if anything is wrong
 //   node dev/use.mjs typing      only the parts whose name has this in it (typing, taps, saving)
 //
-//   typing   every text field of the Studio and the card editors keeps what is typed in it
+//   typing   every text field of the Studio and the card editors keeps what is typed in it, and an
+//            entity cleared in the Studio stays cleared
 //   taps     every variant of every standard tangram is pressed on and off again: nothing moves
 //            while it is off, nothing jumps, and it comes back to what it was
 //   saving   a variant, a theme and an import, saved and opened again, are what was made; what is
@@ -1188,9 +1189,45 @@ const lateApp = async () => {
   await late.close();
 };
 
+/** An entity cleared under "Try it with" stays so when something else changes: `room` is in use. */
+const clearing = async () => {
+  const page = await open("/tangram-studio/room", editorReady);
+  await settle(page, 1500);
+  await page.evaluate(() => window.useEditor().showVariant(undefined));
+  await settle(page);
+  const climate = () => page.evaluate(() => window.useEditor().shown.instance.params.climate);
+  const before = await climate();
+  const at = await page.evaluate(() => {
+    const picker = window.useAll("ha-entity-picker").find((p) => /^climate\./.test(p.value ?? ""));
+    const button = picker && window.useAll(".clear", picker.shadowRoot)[0];
+    button?.scrollIntoView({ block: "center" });
+    const box = button?.getBoundingClientRect();
+    return box && [box.x + box.width / 2, box.y + box.height / 2];
+  });
+  if (at) await page.mouse.click(...at);
+  await settle(page);
+  const cleared = await climate();
+  await page.evaluate(() => {
+    const form = window.useAll(".samples ha-form").find((one) => one.data && "name" in one.data);
+    const value = { ...form.data, name: "Other" };
+    form.dispatchEvent(new CustomEvent("value-changed", { detail: { value } }));
+  });
+  await settle(page);
+  const [after, name] = [
+    await climate(),
+    await page.evaluate(() => window.useEditor().shown.instance.params.name),
+  ];
+  say(
+    before && at && !cleared && !after && name === "Other",
+    `typing, Try it with: ${before} is cleared and stays so: ${cleared}, then ${after} (${name})`,
+  );
+  await page.close();
+};
+
 const jobs = [
   ["saving", saving],
   ["loading", lateApp],
+  ["typing", clearing],
   ...typing,
   ...(!only || "taps".includes(only)
     ? (await standard()).map(([id, variants]) => ["taps", () => tapped(id, variants)])

@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { compare, SHARE } from "./compare.mjs";
+import { compare } from "./compare.mjs";
 import { BASE, login } from "./login.mjs";
 import { below, more, pick } from "./studio-menus.mjs";
 
@@ -41,10 +41,9 @@ async function keep(page, name, shot) {
   const before = await readFile(file).catch(() => undefined);
   if (before) {
     const result = await compare(page, before, shot);
-    if (result.share <= SHARE) return;
-    if (result.diff)
-      await writeFile(join(DIFFS, `${name}.diff.png`), Buffer.from(result.diff, "base64"));
-    changed.push(`${name}: ${result.size ?? `${(result.share * 100).toFixed(2)}% of pixels`}`);
+    if (!result) return;
+    if (result.diff) await writeFile(join(DIFFS, `${name}.diff.png`), result.diff);
+    changed.push(`${name}: ${result.what}`);
   } else changed.push(`${name}: new`);
   await writeFile(file, shot);
 }

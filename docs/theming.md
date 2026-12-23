@@ -261,7 +261,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-subtitle-color` | Subtitle colour, also of a forecast's days and lows, a badge's second line and the tabs not picked | `--secondary-text-color`; over a button's tint or its slider's fill, the text colour at 92% |
 | `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal |
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
-| `--tangram-value-size` | A slider's or stepper's value beside the text | 13px |
+| `--tangram-value-size` | A slider's value beside the text | 13px |
 | `--tangram-text-min-width` | The least room a button's text keeps beside its sub-buttons; with less, they all move to the row below (unless `sub_position: side`) | 72px |
 | `--tangram-line-color` | The line after a button's or heading's text (`line: true`) | `--tangram-divider-color` |
 | `--tangram-line-width` | Its thickness | 6px |
@@ -287,7 +287,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-sub-tint-opacity` | Strength of the colour behind a tinted sub-button; below 100% what is behind it shows through | 100% |
 | `--tangram-sub-color` | Their text and icon colour | the text colour |
 | `--tangram-sub-icon-size` | Their icon size, without text beside it | 20px |
-| `--tangram-sub-text-size` | Their text size | 12px |
+| `--tangram-sub-text-size` | Their text size, and that of the number between plus and minus | 12px |
 | `--tangram-sub-brightness-factor` | How bright a tinted sub-button's fill is, from 0 (black) to 1 (white), where its text and icon turn from white to near black. Amber, cyan and green are over the default; blue, red and teal are under it. At 0.46, whichever reads better | 0.55 |
 | `--tangram-sub-tinted-color` | A tinted sub-button's text and icon colour, whatever its fill | white; near black on a bright fill (`--tangram-sub-brightness-factor`) |
 | `--tangram-sub-tinted-icon-color` | Its icon's, apart from its text's and from the button's (`--tangram-tinted-icon-color`) | `--tangram-sub-tinted-color` |

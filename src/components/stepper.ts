@@ -51,7 +51,7 @@ export class TangramStepper extends Part<StepperPartConfig> {
       }
       output {
         min-width: 44px;
-        font-size: var(--tangram-value-size, 13px);
+        font-size: var(--tangram-sub-text-size, 12px);
         font-weight: 500;
         text-align: center;
         white-space: nowrap;

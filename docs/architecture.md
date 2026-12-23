@@ -567,6 +567,9 @@ GitHub Pages once the repository is public (on GitHub's Free plan, which the org
 Pages publishes only from public repositories). The site's pages are made from `components.md`,
 `common.md`, `tangrams.md`, `filters.md`, `tabs.md`, `theming.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
 
+Decided 2026-12-23: the site describes the last release. A push to `main` only builds it;
+`release.yaml` publishes it with each release.
+
 Decided 2026-11-29, for the site's examples (S18): each variant is drawn live and can be
 pressed; one that needs Home Assistant itself (templates, its cards or card features) keeps its
 screenshot. Built with the library's own code (the Studio's preview and its made-up states) and a

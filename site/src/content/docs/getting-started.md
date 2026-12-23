@@ -83,7 +83,8 @@ A tangram of your own is designed once, and every card made from it follows when
 Its entity is already a **parameter**: each card made from the tangram picks its own. The link beside
 any other option makes that one a parameter too.
 
-To use it, add a card to a dashboard and pick **Tangram: my_light**; or write:
+To use it, press **Add card** in a dashboard's editor and search for **Tangram: my_light**. Its
+editor opens, with a light filled in to start from. Or write:
 
 ```yaml
 type: custom:tangram-card
@@ -99,7 +100,10 @@ adds a slot and a variant.
 - **Build a dashboard:** [Designing a dashboard](/ha-tangram-studio/designing/) says what belongs in
   a theme, a tangram and a parameter.
 - **A whole room at once:** a section-level tangram such as
-  [`std_room`](/ha-tangram-studio/examples/std_room/) fills a section.
+  [`std_room`](/ha-tangram-studio/examples/std_room/) fills a section. In a dashboard's editor,
+  press **Create section**, then **Automatic section**, and pick **Tangram** under **Community
+  sections**; its editor is where you choose the tangram. One of your own has its own entry there,
+  such as **Tangram: my_room**.
 - **A card from another library:** any card can be made a tangram; see
   [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
 - **Look something up:** [Components](/ha-tangram-studio/components/) has every option, and

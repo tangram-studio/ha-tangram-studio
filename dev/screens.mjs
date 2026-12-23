@@ -19,7 +19,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { fillKitchen } from "./kitchen.mjs";
-import { compare, SHARE } from "./compare.mjs";
+import { compare } from "./compare.mjs";
 import { login, withoutGlobalTheme } from "./login.mjs";
 import { below, look, pick } from "./studio-menus.mjs";
 
@@ -81,12 +81,10 @@ async function check(page, file, shot) {
     return;
   }
   const result = await compare(page, before, shot);
-  if (result.share > SHARE) {
-    changed.push(
-      `${relative(DEV, file)}: ${result.size ?? `${(result.share * 100).toFixed(2)}% of pixels`}`,
-    );
+  if (result) {
+    changed.push(`${relative(DEV, file)}: ${result.what}`);
     await writeFile(`${stem}.new.png`, shot);
-    if (result.diff) await writeFile(`${stem}.diff.png`, Buffer.from(result.diff, "base64"));
+    if (result.diff) await writeFile(`${stem}.diff.png`, result.diff);
   }
 }
 
@@ -139,6 +137,8 @@ async function newPage(scheme) {
     viewport: { width: 1700, height: 3000 },
     reducedMotion: "reduce",
     colorScheme: scheme,
+    // With the fixed clock below: a time reads the same on every computer.
+    timezoneId: "UTC",
   });
   await context.addInitScript((tokens) => {
     localStorage.hassTokens = JSON.stringify(tokens);

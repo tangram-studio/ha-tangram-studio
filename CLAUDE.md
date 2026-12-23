@@ -77,7 +77,7 @@ changed picture is looked at before `--update`. Take the pictures after the last
 - A docs file is read whole, so it stays under 50,000 characters: a large new topic gets a file of
   its own, joined in `gather.mjs` (as `common.md`, `filters.md` and `tabs.md`).
 - Before 1.0 nothing is kept for compatibility: a better design replaces an option, and the change
-  says what users must change. From 1.0, breaking documentation changes wait for their release.
+  says what users must change. The documentation site is published with a release, not by a push.
 - Prefer composable building blocks over per-card options. Names are short, and Home Assistant's
   where it has one; not another card's for its own sake.
 - The development Home Assistant (`npm run hass`) is throwaway and loopback-only; never point the

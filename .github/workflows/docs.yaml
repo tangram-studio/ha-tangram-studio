@@ -1,6 +1,10 @@
 # The documentation site (site/), published with GitHub Pages at
 # https://tangram-studio.github.io/ha-tangram-studio/ (Pages source: GitHub Actions). On GitHub's
 # Free plan Pages publishes only from a public repository, so the job is skipped if it is private.
+#
+# The site describes the last release, so a push to main only builds it, to show that it still builds.
+# release.yaml publishes it with each release; by hand: gh workflow run docs.yaml --ref main, which
+# publishes all of main, what is not released yet too.
 name: Docs
 
 on:
@@ -24,7 +28,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  # A push's build never cancels a publication.
+  group: pages-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -49,12 +54,15 @@ jobs:
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
       - uses: "actions/configure-pages@v6"
+        if: github.event_name == 'workflow_dispatch'
       - uses: "actions/upload-pages-artifact@v5"
+        if: github.event_name == 'workflow_dispatch'
         with:
           path: site/dist
 
   deploy:
     needs: build
+    if: github.event_name == 'workflow_dispatch'
     runs-on: "ubuntu-latest"
     permissions:
       pages: write

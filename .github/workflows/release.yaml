@@ -3,7 +3,7 @@ name: Release
 # Builds the integration, frontend included, and attaches it to the release as the zip the
 # Marketplace installs (`zip_release` and `filename` in hacs.json). The repository stays at version
 # 0.0.0, a development build; the release's tag, such as 0.1.0 (no leading v), is written into the
-# zip's manifest.json and the frontend's version.
+# zip's manifest.json and the frontend's version. Then it publishes the documentation site.
 
 on:
   release:
@@ -44,3 +44,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: gh release upload "$TAG" tangram_studio.zip --clobber
+
+  # The site is published from main, the only branch the github-pages environment takes.
+  docs:
+    needs: zip
+    runs-on: "ubuntu-latest"
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs.yaml --ref main --repo "$GITHUB_REPOSITORY"

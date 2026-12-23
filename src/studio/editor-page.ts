@@ -656,6 +656,14 @@ class EditorPage extends EditorInspector {
     if (isNode(slots)) instance.slots = { ...(instance.slots as Node), ...slots };
     return instance;
   }
+  /**
+   * The values "Try it with" now holds. One left empty is kept as empty, so that the first use's
+   * value does not come back in its place.
+   */
+  private tryWith(values: Node): void {
+    const empty = Object.keys(this.params).map((name) => [name, undefined]);
+    this.samples = { ...Object.fromEntries(empty), ...values };
+  }
   /** Without values of parameters that have gone meanwhile. */
   private usable(values: Node): Node {
     return Object.fromEntries(
@@ -1330,10 +1338,12 @@ ${lines.map((line) =>
                     picked(name) ? "Picked for the preview" : undefined}
                   @value-changed=${(event: Change) => {
                     event.stopPropagation();
-                    this.samples = fromTemplateTexts(fields, data, {
-                      ...data,
-                      ...(event.detail.value as Node),
-                    });
+                    this.tryWith(
+                      fromTemplateTexts(fields, data, {
+                        ...data,
+                        ...(event.detail.value as Node),
+                      }),
+                    );
                   }}
                 ></ha-form>
                 ${lists.map(
@@ -1347,7 +1357,7 @@ ${lines.map((line) =>
                         .path=${["params", name]}
                         @value-changed=${(event: Change) => {
                           event.stopPropagation();
-                          this.samples = { ...data, [name]: event.detail.value };
+                          this.tryWith({ ...data, [name]: event.detail.value });
                         }}
                       ></tgs-list-param-editor>`,
                 )}

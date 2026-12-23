@@ -7,7 +7,7 @@ params:
     min: 1
     of: { type: entity, domain: light }
     description: "The room's lights"
-  climate: { type: entity, domain: climate, required: true, description: "The room's thermostat" }
+  climate: { type: entity, domain: climate, description: "The room's thermostat, if it has one" }
   bar: { type: enum, options: [segmented, underline], default: segmented, description: "How the tabs look" }
   shown: { type: string, default: Lights, description: "The tab open at first" }
 render:
@@ -21,19 +21,23 @@ render:
         - $each: lights
           as: light
           render: { type: button, entity: { $item: light }, grid_options: { columns: 6 } }
-    - name: Climate
-      icon: mdi:thermostat
-      cards:
-        - { type: tangram, tangram: std_climate, params: { entity: { $param: climate } } }
-    - name: Heating
-      icon: mdi:fire
-      color: orange
-      icon_badge: { icon: mdi:arrow-up, color: red }
-      visibility:
-        - { condition: state, entity: { $param: climate }, attribute: hvac_action, state: heating }
-      cards:
-        - type: heading
-          title: { text: Heating now }
+    - $if: climate
+      render:
+        name: Climate
+        icon: mdi:thermostat
+        cards:
+          - { type: tangram, tangram: std_climate, params: { entity: { $param: climate } } }
+    - $if: climate
+      render:
+        name: Heating
+        icon: mdi:fire
+        color: orange
+        icon_badge: { icon: mdi:arrow-up, color: red }
+        visibility:
+          - { condition: state, entity: { $param: climate }, attribute: hvac_action, state: heating }
+        cards:
+          - type: heading
+            title: { text: Heating now }
 
 variants:
   Lights:
