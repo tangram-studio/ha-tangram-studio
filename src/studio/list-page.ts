@@ -100,6 +100,8 @@ class ListPage extends LitElement {
       }
       .standard {
         display: flex;
+        /* As tall as the button that comes beside it. */
+        min-height: 32px;
         align-items: center;
         gap: 8px;
         font-size: 14px;
@@ -137,6 +139,28 @@ class ListPage extends LitElement {
         margin: 0;
         padding: 12px;
       }
+      /* Until the dashboards are read, and with them what to draw it with: nothing for the moment that
+         usually takes, then a card's faint outline, which stays as it is. */
+      .waiting {
+        position: absolute;
+        inset: 50% 12px auto;
+        height: 56px;
+        transform: translateY(-50%);
+        border-radius: 12px;
+        background: var(--divider-color);
+        opacity: 0.4;
+        animation: appear 1s ease-out 1.2s backwards;
+      }
+      @keyframes appear {
+        from {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .waiting {
+          animation: none;
+        }
+      }
       /* The tangram at its own width, made smaller to fit the stage when it is taller, and centred. */
       .fit {
         position: absolute;
@@ -144,6 +168,11 @@ class ListPage extends LitElement {
         left: 50%;
         width: calc(100% - 24px);
         transform: translate(-50%, -50%) scale(var(--fit, 1));
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .fit {
+          animation: appear 0.5s ease-out;
+        }
       }
       .fit[cut] {
         top: 12px;
@@ -364,26 +393,28 @@ class ListPage extends LitElement {
         navigate(url);
       }}
     >
-      <div class="stage" inert>
+      <div class="stage" inert aria-busy=${this.roots ? "false" : "true"}>
         ${
           !parsed.success
             ? html`<p class="dim">This tangram has an error.</p>`
-            : this.sample(id, entry, parsed.data).missing.length
-              ? html`<p class="dim">
-                  Nothing in this house fits
-                  ${this.sample(id, entry, parsed.data).missing.join(", ")}: pick one in its editor
-                  to see it.
-                </p>`
-              : html`<div class="fit">
-                  <tgs-studio-preview
-                    quiet
-                    demo
-                    .hass=${this.hass}
-                    .tangrams=${this.snapshot.tangrams}
-                    .instance=${this.sample(id, entry, parsed.data).instance}
-                    .mocks=${this.sample(id, entry, parsed.data).mocks}
-                  ></tgs-studio-preview>
-                </div>`
+            : !this.roots
+              ? html`<div class="waiting"></div>`
+              : this.sample(id, entry, parsed.data).missing.length
+                ? html`<p class="dim">
+                    Nothing in this house fits
+                    ${this.sample(id, entry, parsed.data).missing.join(", ")}: pick one in its
+                    editor to see it.
+                  </p>`
+                : html`<div class="fit">
+                    <tgs-studio-preview
+                      quiet
+                      demo
+                      .hass=${this.hass}
+                      .tangrams=${this.snapshot.tangrams}
+                      .instance=${this.sample(id, entry, parsed.data).instance}
+                      .mocks=${this.sample(id, entry, parsed.data).mocks}
+                    ></tgs-studio-preview>
+                  </div>`
         }
       </div>
       <strong>${id}</strong>
@@ -397,7 +428,7 @@ class ListPage extends LitElement {
   }
 
   /**
-   * What the list draws a tangram with: what its first use gives it; with no use, or one that leaves
+   * What the list draws a tangram with, once the dashboards are read, so it is drawn once: what its first use gives it; with no use, or one that leaves
    * out something it needs or names an entity that is not here, its first variant, made-up states and all; else values picked from this house. `missing` names the required
    * parameters nothing could fill.
    */
@@ -430,7 +461,7 @@ class ListPage extends LitElement {
               missing: [],
             }
           : { instance, mocks: {}, missing };
-      if (this.roots) this.samples.set(entry, sample);
+      this.samples.set(entry, sample);
     }
     return sample;
   }

@@ -12,7 +12,8 @@
 //            is whole when there is room
 //   saving   a variant, a theme and an import, saved and opened again, are what was made; what is
 //            wrong is said, not saved
-//   loading  the cards wait for Home Assistant, and a picture fills the height beside a taller card
+//   loading  the cards wait for Home Assistant, and a picture fills the height beside a taller card;
+//            the Studio's previews are drawn once, not again when the dashboards are read
 //
 // It needs what dev/screens.mjs needs. What it saves is named zz_use_* and deleted at the end.
 import { chromium } from "playwright-core";
@@ -1553,11 +1554,81 @@ const pictures = async () => {
   await page.close();
 };
 
+/**
+ * The list and a tangram's page draw each preview once: while the dashboards are read, held back
+ * here, there is no preview, only something that says so; and what comes then does not change.
+ */
+const once = async () => {
+  for (const [path, waiting, there] of [
+    ["/tangram-studio", ".waiting", "tgs-list-page"],
+    ["/tangram-studio/room", ".loading", ".loading, tgs-editor-page"],
+  ]) {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    await page.routeWebSocket(/\/api\/websocket/, (socket) => {
+      const server = socket.connectToServer();
+      const asked = new Set();
+      socket.onMessage((message) => {
+        for (const one of [JSON.parse(message)].flat())
+          if (one.type === "lovelace/dashboards/list") asked.add(one.id);
+        server.send(message);
+      });
+      server.onMessage((message) => {
+        // The answer is held until the page has been there for a while without it.
+        const all = [JSON.parse(message)].flat();
+        const held = all.filter(({ id, type }) => type === "result" && asked.has(id));
+        const rest = all.filter((one) => !held.includes(one));
+        if (rest.length) socket.send(held.length ? JSON.stringify(rest) : message);
+        if (!held.length) return;
+        page
+          .waitForFunction((there) => window.useAll(there)[0], there)
+          .then(() => settle(page, 2500))
+          .then(() => socket.send(JSON.stringify(held)))
+          .catch(() => {});
+      });
+    });
+    await page.addInitScript(() => {
+      window.useSeen = new Map();
+      window.useWaited = {};
+      const look = () => {
+        for (const selector of [".waiting", ".loading"])
+          if (window.useAll(selector).length) window.useWaited[selector] = true;
+        for (const preview of window.useAll("tgs-studio-preview")) {
+          const at = preview.instance?.tangram;
+          // Those of the checks that run beside this one do change.
+          if (!at || at.startsWith("zz_use_")) continue;
+          const drawn = JSON.stringify(preview.instance);
+          const seen = window.useSeen.get(at) ?? window.useSeen.set(at, new Set()).get(at);
+          if (drawn) seen.add(drawn);
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto(BASE + path);
+    await page.waitForFunction(() => window.useSeen.size > 0, null, { timeout: 30000 });
+    // Longer than the dashboards are held back, so a second drawing would be seen.
+    await settle(page, 5000);
+    const { waited, twice, count } = await page.evaluate(() => ({
+      waited: window.useWaited,
+      count: window.useSeen.size,
+      twice: [...window.useSeen.values()].filter((seen) => seen.size > 1).map((seen) => [...seen]),
+    }));
+    say(waited[waiting], `loading: ${path} says it is loading: ${JSON.stringify(waited)}`);
+    say(
+      count > 0 && !twice.length,
+      `loading: ${path} draws its ${count} previews once: ${JSON.stringify(twice[0] ?? "").slice(0, 300)}`,
+    );
+    await page.close();
+  }
+};
+
 const jobs = [
   ["taps menus", menus],
   ["saving", saving],
   ["loading", lateApp],
   ["loading pictures", pictures],
+  ["loading once", once],
   ["typing", clearing],
   ...typing,
   ...(!only || "taps".includes(only)

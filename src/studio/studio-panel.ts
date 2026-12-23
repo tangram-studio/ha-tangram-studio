@@ -194,12 +194,15 @@ class TangramStudioApp extends LitElement {
   private async readDashboards(): Promise<void> {
     if (this.reading || !this.hass) return;
     this.reading = true;
+    // The pages wait for the uses, but not for ever.
+    const enough = setTimeout(() => (this.roots ??= []), 10000);
     try {
       this.dashboards = await loadDashboards(this.hass);
       this.roots = rootsOf(this.dashboards);
     } catch {
       this.roots ??= [];
     } finally {
+      clearTimeout(enough);
       this.reading = false;
     }
   }
@@ -229,7 +232,7 @@ class TangramStudioApp extends LitElement {
       </header>
       <main>
         ${
-          hass && snapshot && ready
+          hass && snapshot && ready && (this.roots || !this.waits(page))
             ? this.page(page, hass, snapshot)
             : html`<p class="loading">Loading…</p>`
         }
@@ -264,6 +267,14 @@ class TangramStudioApp extends LitElement {
           </a>`,
       )}
     </nav>`;
+  }
+
+  /**
+   * Whether a page can only be drawn once the dashboards are read: a tangram opens with what its
+   * first use gives it. The list says the names meanwhile.
+   */
+  private waits(page: string): boolean {
+    return !(page in TITLES) && !TABS.some(({ path }) => path === page);
   }
 
   private page(page: string, hass: Hass, snapshot: Snapshot) {
