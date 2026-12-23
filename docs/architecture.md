@@ -437,6 +437,11 @@ making one from a component or a copy, or by import (S14); and the editor:
   to left. Moves reuse S8's `landing` and `transfer`, as one undo step. The width handle rounds to the
   section's twelve columns. The boxes are fixed elements on `document.body`, placed each frame from
   the elements' rectangles; the structure tree stays the keyboard way.
+- **Loading after Home Assistant's app:** the module on every page (`src/index.ts`) defines nothing
+  itself: it waits for the `home-assistant` element (`pageReady`) and then loads `src/main.ts`. The
+  app replaces the page's element registry when it starts, and 2026.10 loads modules like ours beside
+  it, in no order. Elements defined before that could no longer be made once the Studio defined more,
+  and its previews stayed empty. Later releases load such modules after the app.
 - **The Studio at every width (S17):** the editor lays itself out by its own width, measured with
   `ResizeObserver` (Home Assistant's sidebar takes part of the window): three panes from 1150 px;
   from 720 px the preview and a side panel whose tabs switch between Structure and Options; below

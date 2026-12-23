@@ -5,12 +5,20 @@
 // `hass-notification` event shows a notice at the bottom (with a button, kept until dismissed when
 // `duration` is -1; measured in 2026.11's app.js), and a view of a dashboard is a `hui-view`.
 import type { Hass } from "../types";
-import { fellBack } from "./status";
+import { defined, fellBack } from "./status";
 
 export const NAME = "Home Assistant's page";
 
 type App = HTMLElement & { hass?: Hass };
 const app = (): App | null => document.querySelector<App>("home-assistant");
+
+/**
+ * Waits for Home Assistant's app, which first replaces the page's element registry with one of its
+ * own. An element defined before that cannot be made any more once another that shares its base class
+ * is defined after it. Home Assistant 2026.10 loads modules like ours beside its app, in no order;
+ * later releases load them after it.
+ */
+export const pageReady = (): Promise<boolean> => defined("home-assistant", 10000);
 
 /** Where something put up over the page goes: inside Home Assistant's page, or else the body. */
 export function appRoot(): ParentNode {
@@ -69,7 +77,7 @@ export const inPicker = (element: Element): boolean =>
 export const adapter = {
   name: NAME,
   relies: [
-    "the home-assistant element, its shadow root and hass",
+    "the home-assistant element, its shadow root and hass, and that it is defined after the page's element registry is replaced",
     "location-changed",
     "hass-notification",
     "hui-view",

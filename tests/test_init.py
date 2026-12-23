@@ -1,5 +1,6 @@
 """Set-up, panel and frontend serving."""
 
+import re
 from http import HTTPStatus
 from unittest.mock import patch
 
@@ -46,7 +47,12 @@ async def test_panel_module_and_static_file(hass: HomeAssistant, hass_client) ->
     client = await hass_client()
     response = await client.get(MODULE_URL)
     assert response.status == HTTPStatus.OK
-    assert "Tangram Studio" in await response.text()
+    # It waits for Home Assistant's page, then loads the rest from beside it.
+    main = re.search(r"chunks/main-[\w-]+\.js", await response.text())
+    assert main
+    loaded = await client.get(f"/{DOMAIN}/static/dev/{main[0]}")
+    assert loaded.status == HTTPStatus.OK
+    assert "Tangram Studio" in await loaded.text()
     # A development build changes under one address, so it must be checked on every load.
     assert response.headers["Cache-Control"] == "no-cache"
     again = await client.get(MODULE_URL, headers={"If-None-Match": response.headers["Etag"]})

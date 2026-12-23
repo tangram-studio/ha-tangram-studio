@@ -1142,8 +1142,55 @@ const saving = async () => {
   }
 };
 
+/**
+ * Home Assistant's app comes later than our module, as it may in 2026.10, which loads them side by
+ * side: nothing of ours is defined before it, so every preview is still drawn.
+ */
+const lateApp = async () => {
+  const late = await browser.newContext({ serviceWorkers: "block" });
+  await late.addInitScript((tokens) => {
+    localStorage.hassTokens = JSON.stringify(tokens);
+  }, tokens);
+  let held = 0;
+  await late.route(/\/frontend_latest\/app\.[^/]*\.js/, async (route) => {
+    held++;
+    await settle(page, 1500);
+    await route.continue();
+  });
+  const page = await late.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(`${error.message.slice(0, 200)} ${where(error)}`));
+  await page.goto(`${BASE}/tangram-studio/_new`);
+  const drawn = () => {
+    const all = (root, found = []) => {
+      for (const element of root.querySelectorAll("*")) {
+        if (element.localName === "tgs-studio-preview") found.push(element);
+        if (element.shadowRoot) all(element.shadowRoot, found);
+      }
+      return found;
+    };
+    const previews = all(document);
+    return (
+      previews.length > 0 &&
+      previews.every(
+        (one) => one.shadowRoot?.querySelector("tgs-frame")?.shadowRoot?.childElementCount,
+      )
+    );
+  };
+  const ok = await page
+    .waitForFunction(drawn, null, { timeout: 30000 })
+    .then(() => true)
+    .catch(() => false);
+  say(
+    held > 0 && ok && !errors.length,
+    `loading: Home Assistant's app comes last, and the previews are drawn (held ${held}): ${errors[0] ?? ""}`,
+  );
+  await late.close();
+};
+
 const jobs = [
   ["saving", saving],
+  ["loading", lateApp],
   ...typing,
   ...(!only || "taps".includes(only)
     ? (await standard()).map(([id, variants]) => ["taps", () => tapped(id, variants)])
