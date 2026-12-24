@@ -74,7 +74,6 @@ it("reads every shipped theme", () => {
     "bubble.yaml",
     "glass.yaml",
     "high_contrast.yaml",
-    "mono.yaml",
     "pill.yaml",
     "small_corners.yaml",
     "tile.yaml",

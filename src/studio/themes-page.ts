@@ -65,6 +65,7 @@ class ThemesPage extends LitElement {
     dark: { state: true },
     states: { state: true },
     over: { state: true },
+    onTop: { state: true },
     problem: { state: true },
     busy: { state: true },
   };
@@ -78,8 +79,10 @@ class ThemesPage extends LitElement {
   declare dark: boolean | undefined;
   /** The previews' made-up states, as presses have changed them. */
   declare states: Mocks;
-  /** The look last shown: an add-on is shown on top of it. */
+  /** The look selected: an add-on is shown on top of it. */
   declare over: string | undefined;
+  /** The add-ons selected, any number of them, apart from the look: the preview has them all. */
+  declare onTop: string[];
   declare problem: string | undefined;
   declare busy: boolean;
 
@@ -311,6 +314,7 @@ class ThemesPage extends LitElement {
   constructor() {
     super();
     this.busy = false;
+    this.onTop = [];
     this.states = GALLERY_STATES;
   }
 
@@ -388,12 +392,12 @@ class ThemesPage extends LitElement {
     const entry = this.themes[id]!;
     const { problem } = readTheme(this.snapshot, id);
     const about = (entry.definition as { description?: unknown } | undefined)?.description;
-    return html`<div
-      class="theme ${this.chosen === id ? "open" : ""}"
-      role="listitem"
-      data-id=${id}
-    >
-      <button class="name" aria-pressed=${this.chosen === id} @click=${() => this.open(id)}>
+    // A new look takes the selected one's place in the preview, so that one is not marked.
+    const selected = isAddOn(entry)
+      ? this.onTop.includes(id)
+      : id === this.over && !(this.isNew && !this.draft?.add_on);
+    return html`<div class="theme ${selected ? "open" : ""}" role="listitem" data-id=${id}>
+      <button class="name" aria-pressed=${selected} @click=${() => this.press(id)}>
         ${this.label(id)}
       </button>
       ${typeof about === "string" ? html`<span class="dim">${about}</span>` : nothing}
@@ -444,23 +448,47 @@ class ThemesPage extends LitElement {
   }
 
   /**
-   * A theme is always shown: the global look.
-   * Only a new theme's draft shows instead.
+   * A look is always selected: the global one until another is. Its values are shown when no other
+   * theme's are, a new theme's draft included.
    */
   protected override willUpdate(): void {
+    // Saving can make the open theme the other kind; it is selected as what it now is.
+    if (this.chosen && this.themes[this.chosen]) this.select(this.chosen);
+    if (this.onTop.some((id) => !isAddOn(this.themes[id])))
+      this.onTop = this.onTop.filter((id) => isAddOn(this.themes[id]));
+    if (!this.over || !this.themes[this.over] || isAddOn(this.themes[this.over])) {
+      const { look } = globalThemes(this.snapshot);
+      this.over = this.themes[look] ? look : Object.keys(this.themes)[0];
+    }
     if (this.draft !== undefined || (this.chosen && this.themes[this.chosen])) return;
-    const { look } = globalThemes(this.snapshot);
-    const first = this.themes[look] ? look : Object.keys(this.themes)[0];
-    if (first !== undefined) this.open(first);
+    if (this.over !== undefined) this.open(this.over);
+  }
+
+  /** Marks a theme as selected: a look in place of the last one, an add-on beside the others. */
+  private select(id: string): void {
+    if (!isAddOn(this.themes[id])) this.over = id;
+    else if (!this.onTop.includes(id)) this.onTop = [...this.onTop, id];
+  }
+
+  /** A press on a theme's tile selects it; on a selected add-on's, it takes it off again. */
+  private press(id: string): void {
+    if (!this.onTop.includes(id)) return this.open(id);
+    if (this.chosen === id) {
+      // Changes not saved yet are not lost to a second press.
+      const saved = readTheme(this.snapshot, id).theme;
+      if (this.draft && JSON.stringify(this.draft) !== JSON.stringify(saved)) return;
+      this.open(this.over!);
+    }
+    this.onTop = this.onTop.filter((one) => one !== id);
   }
 
   private open(id: string): void {
     this.problem = undefined;
     if (this.chosen === id) return;
     this.chosen = id;
-    const entry = this.themes[id]!;
-    if (!isAddOn(entry)) this.over = id;
-    this.draft = entry.origin === "studio" ? readTheme(this.snapshot, id).theme : undefined;
+    this.select(id);
+    this.draft =
+      this.themes[id]!.origin === "studio" ? readTheme(this.snapshot, id).theme : undefined;
   }
 
   /** The theme the editor shows: the draft, or the saved one read-only. */
@@ -669,9 +697,10 @@ class ThemesPage extends LitElement {
     // Home Assistant's own colours for that mode under the theme's, as the editor's preview does:
     // a theme that leaves a colour to Home Assistant changes with the mode too.
     // Every variable a look leaves out goes back to its default, not to the global theme's. As on a
-    // card, the add-ons in use are over any look; an add-on is shown over the look shown before it.
+    // card, the add-ons in use are over any look, and the selected ones with them.
     const { look, addOns } = globalThemes(this.snapshot);
-    const others = addOns.filter((id) => id !== this.chosen);
+    // The one whose values are shown goes last, as they are being edited.
+    const others = [...new Set([...addOns, ...this.onTop])].filter((id) => id !== this.chosen);
     const over = this.over && this.themes[this.over] ? this.over : look;
     const layers = {
       ...themeLayer({ theme: DEFAULT_LOOK }, dark),
@@ -781,6 +810,8 @@ class ThemesPage extends LitElement {
     this.busy = true;
     try {
       await deleteTheme(this.hass, id, entry.revision ?? "");
+      if (this.over === id) this.over = undefined;
+      this.onTop = this.onTop.filter((one) => one !== id);
       this.chosen = undefined;
       this.draft = undefined;
       this.problem = undefined;

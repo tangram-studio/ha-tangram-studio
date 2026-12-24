@@ -36,7 +36,7 @@ The integration adds:
 - the action **Tangram Studio: Reload tangrams** (`tangram_studio.reload`), which reads the tangrams again
   after their files are changed by hand;
 - the [standard tangrams](/ha-tangram-studio/examples/), `light` and the rest,
-  ready to use, and five [themes](/ha-tangram-studio/theming/#themes).
+  ready to use, and six [themes](/ha-tangram-studio/theming/#themes).
 
 ## Your first card
 

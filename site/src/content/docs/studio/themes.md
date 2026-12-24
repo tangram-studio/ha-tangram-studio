@@ -8,16 +8,18 @@ sidebar:
 ![The Themes page: the shipped themes, Pill shown, its values in Both, Light and Dark columns beside its preview](/ha-tangram-studio/studio/themes.png)
 
 The **Themes** tab opens the themes: named sets of colours, sizes and corners for
-every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Seven ship with Tangram
+every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Six ship with Tangram
 Studio: **Tile** (Home Assistant's tile look, and the default), **Pill** (grey
-pill cards, filled with each entity's own colour), **Mono** (black,
-white and grey, a solid icon for what is on), **Glass** (see-through cards, for a dashboard with a
-background picture) and **Bubble** (modelled on Bubble Card's look, with
+pill cards, filled with each entity's own colour), **Glass** (see-through
+cards, for a dashboard with a background picture) and **Bubble** (modelled on Bubble Card's look, with
 its blue accent), and two add-ons that go on top of any of them, **High contrast** and
 **Small corners**.
 
-- One theme is always shown: the page opens on the one in use for every card. Pressing
-  another theme shows it, which changes nothing else.
+- One look is always selected: the page opens on the one in use for every card. Pressing
+  another look selects that one, which changes nothing else.
+- Add-ons are selected apart from the look, as many as you like: press one to see it on top, and again
+  to take it off. The values below are those of the theme pressed last; the preview has the look and
+  the selected add-ons together.
 - **Use everywhere** on a look uses it for every tangram card, and that look says **In use**: **Tile**,
   until you choose another. A card's own `theme:` replaces it on that card.
 - **On everywhere** on an add-on switches it on or off for every tangram card. It stays on when
@@ -28,8 +30,7 @@ its blue accent), and two add-ons that go on top of any of them, **High contrast
   in **Both** modes or only **Light** or **Dark**, with a preview in it, in light or dark mode, as
   you type. **Goes on top of another theme** makes it an
   [add-on](/ha-tangram-studio/theming/#looks-and-add-ons), which changes only what it lists and
-  keeps the rest of the theme a card already has; its preview is drawn on top of the look shown before
-  it. Add-ons are listed under the looks, and those that are on show in every preview. The preview shows every variable: parts in made-up states that draw each one, a few
+  keeps the rest of the theme a card already has; its preview is drawn on top of the selected look. Add-ons are listed under the looks, and those that are on show in every preview. The preview shows every variable: parts in made-up states that draw each one, a few
   once a menu, the volume panel or the pop-up is opened, or the Press button pointed at, as their
   captions say.
 - Under the theme's name, **Duplicate** copies it and **New theme** starts an empty one; the Studio keeps them in Home

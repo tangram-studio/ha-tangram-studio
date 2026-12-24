@@ -62,5 +62,3 @@ modes:
     title-color: "#fff"
     error-text-color: "#ffb4ab"
     backdrop-filter: brightness(0)
-    # Over a card's fill in the same light grey, as Mono's, white text stays at 7:1.
-    sub-tint-opacity: 10%

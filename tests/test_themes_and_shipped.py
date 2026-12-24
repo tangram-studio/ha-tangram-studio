@@ -44,7 +44,6 @@ async def test_shipped_tangrams_and_themes_load(hass: HomeAssistant, client) -> 
         "bubble",
         "glass",
         "high_contrast",
-        "mono",
         "pill",
         "small_corners",
         "tile",

@@ -788,6 +788,28 @@ const everywhere = async () => {
       same(over, ["15px", look]),
       `saving: an add-on is previewed over the look shown before it: ${JSON.stringify(over)}`,
     );
+    // The look and the add-on are selected apart: neither takes the other's mark, or its preview.
+    const marked = () =>
+      page.evaluate(() =>
+        window
+          .useAll(".theme.open")
+          .map((one) => one.dataset.id)
+          .join(" "),
+      );
+    say((await marked()) === "bubble high_contrast", `saving: both stay marked: ${await marked()}`);
+    await tile("pill").locator("button.name").click();
+    say((await marked()) === "pill high_contrast", `saving: another look: ${await marked()}`);
+    say(same(await drawn(), [true, false]), "saving: the selected add-on shows over another look");
+    await tile("small_corners").locator("button.name").click();
+    say(
+      (await marked()) === "pill high_contrast small_corners",
+      `saving: two add-ons at once: ${await marked()}`,
+    );
+    say(same(await drawn(), [true, false]), "saving: a second add-on leaves the first one on");
+    await tile("small_corners").locator("button.name").click();
+    await tile("high_contrast").locator("button.name").click();
+    say((await marked()) === "pill", `saving: a second press takes it off: ${await marked()}`);
+    say(same(await drawn(), [false, false]), "saving: an add-on taken off leaves the preview");
   } finally {
     await call(page, { type: "tangram_studio/global_theme", theme: before });
   }

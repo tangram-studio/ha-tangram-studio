@@ -53,7 +53,7 @@ blueprint with a name.
   at three widths, try it with made-up states, and keep its cases as variants, without touching a
   real device.
 - **Themed by Home Assistant.** Colours, sizes and fonts follow your theme in light and dark, and
-  every one can be set with a `--tangram-*` variable. Five themes come with it.
+  every one can be set with a `--tangram-*` variable. Six themes come with it.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/tangram-studio/ha-tangram-studio/main/site/public/studio/editor.png" alt="The Studio: a tangram's structure on the left, a live preview with made-up states in the middle, and its options on the right" width="900">

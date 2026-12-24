@@ -26,14 +26,13 @@ picker's name (`primary`) as its colour.
 ## Themes
 
 A tangram theme is a named set of values for these variables, with light and dark ones if wanted,
-and nothing else. Seven ship with Tangram Studio, five looks and two
+and nothing else. Six ship with Tangram Studio, four looks and two
 [add-ons](#looks-and-add-ons):
 
 | Theme | Id | What it looks like |
 |---|---|---|
 | Tile | `tile` | Home Assistant's tile look: plain cards, with the entity's colour in the circle behind its icon. What has no colour of its own, as a switch, is blue rather than Home Assistant's amber, which is left to lights. The default: every card has it until another is chosen |
 | Pill | `pill` | Grey pill cards with round icons and buttons, filled with each entity's own colour while it is on |
-| Mono | `mono` | Black, white and grey, with thin outlines. What is on has a solid icon, black on a light card and white on a dark one, lights and an unlocked door too. Only what a thermostat is doing keeps its colour, and what is given a `color` |
 | Glass | `glass` | See-through cards that blur what is behind them, for a dashboard with a background picture; on a plain page they are only paler. Its text is as easy to read as the picture allows: with a busy one, look at it in light and dark, or add `high_contrast`, which puts plain white or black behind each card. A heading has no card: it stands on the picture itself. Many cards of it can be slow on a weak tablet |
 | Bubble | `bubble` | Modelled on Bubble Card's look: grey pill cards, its blue accent for everything that is on (`--tangram-active-color`), solid state backgrounds, and its sizes. Measured against Bubble Card 3.4.3. Its text over a colour is as faint as Bubble Card's, most of all in dark mode; a button's `contrast` changes that |
 | High contrast | `high_contrast` | An add-on, over any look: `theme: [pill, high_contrast]`, or switched on everywhere. Black or white text, a little larger, borders on every card and button, weaker fills and nothing faded. Text reaches 7:1 in light and dark, over Bubble and Glass too |
@@ -55,7 +54,7 @@ modes:                      # only in light, or only in dark
     slider-color: "#3d8fe8"
 ```
 
-One more to start from, an [add-on](#looks-and-add-ons) for any look: one colour for everything that
+Two more to start from. The first is an [add-on](#looks-and-add-ons) for any look: one colour for everything that
 is on, lights too. A thermostat keeps its heating and cooling colours, and a `color` given to a part
 still wins:
 
@@ -70,13 +69,40 @@ modes:
     active-color: "#3d8fe8"
 ```
 
+The second is a look in black, white and grey, for an e-ink screen or a dashboard without colour. What
+is on has a solid icon in place of a coloured one. Only what a thermostat is doing keeps its colour,
+and what is given a `color`:
+
+```yaml
+theme: mono
+values:
+  border-width: 1px
+  box-shadow: none
+  active-color: var(--primary-text-color)
+  light-color: var(--tangram-active-color)
+  accent-color: var(--primary-text-color)
+  icon-color: var(--primary-text-color)
+  icon-tint-opacity: 0%
+  icon-on-tint-opacity: 100%
+  icon-on-color: var(--card-background-color)
+  sub-background: transparent
+  sub-border-width: 1px
+  sub-icon-color: var(--primary-text-color)
+  slider-opacity: 12%
+  slider-tint-opacity: 0%
+  main-command-background: var(--primary-text-color)
+  main-command-color: var(--card-background-color)
+  menu-selected-color: color-mix(in srgb, var(--primary-text-color) 10%, transparent)
+  progress-color: var(--primary-text-color)
+```
+
 ### Looks and add-ons
 
 A theme is one of two kinds:
 
 - **A look** is the whole look of a card. It starts afresh: whatever theme was there before is
   cleared, and what the look leaves out goes back to its default. So `theme: tile` is Tile
-  everywhere, also when every other card is in Bubble. Tile, Pill, Mono, Glass and Bubble are looks, and
+  everywhere, also when every other card is in Bubble. Tile, Pill, Glass and Bubble are looks, and
   so is every theme that does not say otherwise.
 - **An add-on** has `add_on: true`. It changes only what it lists, on top of the theme the card
   already has. `small_corners` gives a Pill card small corners, and a Bubble one too;
