@@ -1938,23 +1938,23 @@ ${lines.map((line) =>
 
   private structure(tree: TreeNode) {
     const current = this.selection;
-    const entry = (selection: Selection, icon: string, text: string, note: string, need: string) =>
+    const entry = (selection: Selection, icon: string, text: string, note: string, need: boolean) =>
       html`<button
         class="item"
         aria-current=${JSON.stringify(selection) === JSON.stringify(current)}
-        aria-label=${`${text}, ${note}, ${need}`}
-        title=${`${text}: ${note}, ${need}`}
+        aria-label=${`${text}, ${note}${need ? ", required" : ""}`}
+        title=${`${text}: ${note}${need ? ", required" : ""}`}
         @click=${() => (this.selection = selection)}
       >
         <ha-icon icon=${icon}></ha-icon><span class="name">${text}</span
-        ><span class="dim kind">${note}</span><span class="dim need ${need}">· ${need}</span>
+        ><span class="dim kind">${note}</span
+        >${need ? html`<span class="need required">· required</span>` : nothing}
       </button>`;
     const used = (uses: Path[], kind: string) => (uses.length ? kind : "not used");
-    // Whether each use has to give it: a default stands in for what is left out.
+    // Whether each use has to give it: a default stands in for what is left out. Most are optional,
+    // so only the required ones say so.
     const need = (what: unknown) =>
-      isNode(what) && what.required === true && what.default === undefined
-        ? "required"
-        : "optional";
+      isNode(what) && what.required === true && what.default === undefined;
     return html`<h2 class="small">Component</h2>
       ${this.branch(tree)}
       <h2 class="small bar">

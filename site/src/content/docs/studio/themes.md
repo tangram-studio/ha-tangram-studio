@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-![The Themes page: the shipped themes, Pill shown, its values in Both, Light and Dark columns beside its preview](/ha-tangram-studio/studio/themes.png)
+![The Themes page: the looks, with Pill shown, and the add-ons under them](/ha-tangram-studio/studio/themes.png)
 
 The **Themes** tab opens the themes: named sets of colours, sizes and corners for
 every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Six ship with Tangram
@@ -18,25 +18,40 @@ its blue accent), and two add-ons that go on top of any of them, **High contrast
 - One look is always selected: the page opens on the one in use for every card. Pressing
   another look selects that one, which changes nothing else.
 - Add-ons are selected apart from the look, as many as you like: press one to see it on top, and again
-  to take it off. One that is on everywhere is always selected. The values below are those of the theme pressed last; the preview has the look and
-  the selected add-ons together.
+  to take it off. One that is on everywhere is always selected. The values below are those of
+  the theme pressed last; the preview has the look and the selected add-ons together.
 - **Use everywhere** on a look uses it for every tangram card, and that look says **In use**: **Tile**,
   until you choose another. A card's own `theme:` replaces it on that card.
 - **On everywhere** on an add-on switches it on or off for every tangram card. It stays on when
   another look is used, and is on top of a card's own look too.
 - Each change of what is used everywhere offers **Undo** for a few seconds.
-- A theme shown has its values for each [theme variable](/ha-tangram-studio/theming/), named with
-  what it is by default,
-  in **Both** modes or only **Light** or **Dark**, with a preview in it, in light or dark mode, as
-  you type. **Goes on top of another theme** makes it an
-  [add-on](/ha-tangram-studio/theming/#looks-and-add-ons), which changes only what it lists and
-  keeps the rest of the theme a card already has; its preview is drawn on top of the selected look. Add-ons are listed under the looks, and those that are on show in every preview. The preview shows every variable: parts in made-up states that draw each one, a few
-  once a menu, the volume panel or the pop-up is opened, or the Press button pointed at, as their
-  captions say.
-- Under the theme's name, **Duplicate** copies it (Pill becomes My Pill) and **New theme** starts an empty one; the Studio keeps them in Home
-  Assistant's storage. **Save**, **Discard** and **Delete** work as for tangrams. A value that CSS
-  would not take, such as `16` without its unit, is marked, and **Save** goes to it. A shipped
-  theme, or one in a file in `config/tangram/themes/`, is changed only by duplicating it.
+- A look that ships with Tangram Studio, or a theme in a file in `config/tangram/themes/`, is not
+  changed here. It shows the values it sets, and the rest folded away. **Change it with an add-on**
+  starts an empty add-on over it, and the pencil beside a value starts one with that value.
 
-In the editor, **Theme** above the preview shows it in another theme of this library's.
+## Making an add-on or a look
+
+**New add-on** starts an [add-on](/ha-tangram-studio/theming/#looks-and-add-ons): only your changes, on
+top of whichever look is used. **New theme** starts a look, and **Duplicate** copies what is shown (Pill
+becomes My Pill). The Studio keeps them in Home Assistant's storage.
+
+- The settings are in groups that open, each saying how many it has set. **Find a setting** finds one
+  by its name. Each is named with the [variable](/ha-tangram-studio/theming/) it sets and what it is
+  by default.
+- A colour has a picker, and most settings a list of values that suit it: Home Assistant's own
+  colours, which follow light and dark, sizes, weights and shadows. Any CSS value can be typed. One
+  that CSS would not take, such as `16` without its unit, is marked, and **Save** goes to it.
+- The button at the end of a line gives **Light** and **Dark** values of their own.
+- The preview follows as you type. An add-on's is on top of the selected look, and above it are small
+  cards with the add-on on every look; press one to see that look below.
+- **Goes on top of another theme** says which of the two kinds it is. For a look of yours, such as a
+  copy, **Turn it into an add-on** keeps only what differs from the look you choose.
+- **Save**, **Discard** and **Delete** work as for tangrams.
+
+The preview shows every variable: parts in made-up states that draw each one, a few once a menu, the
+volume panel or the pop-up is opened, or the Press button pointed at, as their captions say.
+
+## In the editor
+
+**Theme** above the preview shows it in another theme of this library's.
 Each add-on is a button there, on or off on top of any of them; one that is on everywhere starts on.

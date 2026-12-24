@@ -159,6 +159,29 @@ try {
   await page.waitForTimeout(1500);
   await shoot(panel(page), "themes");
 
+  // An add-on being made, on every look at once.
+  await page.locator("tgs-themes-page ha-button", { hasText: "Change it with" }).click();
+  await page.evaluate(() => {
+    const all = (root) =>
+      [...root.querySelectorAll("*")].flatMap((e) => [
+        e,
+        ...(e.shadowRoot ? all(e.shadowRoot) : []),
+      ]);
+    const themes = all(document).find((e) => e.localName === "tgs-themes-page");
+    themes.draft = {
+      ...themes.draft,
+      values: {
+        "border-radius": "8px",
+        "icon-radius": "6px",
+        "active-color": "var(--purple-color)",
+        "light-color": "var(--tangram-active-color)",
+        "title-weight": "700",
+      },
+    };
+  });
+  await page.waitForTimeout(1500);
+  await shoot(page.locator("tgs-themes-page .editor"), "add-on");
+
   // The editor: its three panes, then each closer.
   await editor(page);
   await shoot(panel(page), "editor");

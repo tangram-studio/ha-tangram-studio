@@ -47,6 +47,52 @@ export function withAddOn(theme: Theme, on: boolean): Theme {
   };
 }
 
+/** The variables a theme sets, in either mode. */
+export const namesSet = (theme: Theme): Set<string> =>
+  new Set(
+    [theme.values, theme.modes?.light, theme.modes?.dark].flatMap((v) => Object.keys(v ?? {})),
+  );
+
+/** Whether a variable has a value for light or dark only. */
+export const setApart = (theme: Theme, name: string): boolean =>
+  theme.modes?.light?.[name] !== undefined || theme.modes?.dark?.[name] !== undefined;
+
+/**
+ * A look as an add-on for another look: only what differs from it. On top of that look it draws the
+ * same. What the other sets and this one does not is taken back to its default, with `initial`.
+ */
+export function differing(theme: Theme, look: Theme): Theme {
+  const at = (from: Theme, mode: "light" | "dark", name: string) =>
+    from.modes?.[mode]?.[name] ?? from.values?.[name];
+  const values: Record<string, string> = {};
+  const light: Record<string, string> = {};
+  const dark: Record<string, string> = {};
+  for (const name of new Set([...namesSet(theme), ...namesSet(look)])) {
+    const mine = { light: at(theme, "light", name), dark: at(theme, "dark", name) };
+    const inLight = mine.light !== at(look, "light", name);
+    const inDark = mine.dark !== at(look, "dark", name);
+    if (inLight && inDark && mine.light === mine.dark) values[name] = mine.light ?? "initial";
+    else {
+      if (inLight) light[name] = mine.light ?? "initial";
+      if (inDark) dark[name] = mine.dark ?? "initial";
+    }
+  }
+  const some = (record: Record<string, string>) => Object.keys(record).length > 0;
+  return withAddOn(
+    {
+      theme: theme.theme,
+      // Not its description: a copy still has the one of the whole look it was made from.
+      name: theme.name,
+      values: some(values) ? values : undefined,
+      modes:
+        some(light) || some(dark)
+          ? { ...(some(light) && { light }), ...(some(dark) && { dark }) }
+          : undefined,
+    } as Theme,
+    true,
+  );
+}
+
 /** `#rrggbb` for a colour picker, when the text is one already; the picker cannot show others. */
 export const asHex = (text: string): string | undefined =>
   /^#[0-9a-f]{6}$/i.test(text.trim()) ? text.trim().toLowerCase() : undefined;

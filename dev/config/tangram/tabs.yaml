@@ -1,6 +1,6 @@
 tangram: tabs
 level: card
-description: A room's lights and climate in tabs; the Heating tab shows only while it heats.
+description: A room's lights and climate in tabs.
 params:
   lights:
     type: list
@@ -27,17 +27,6 @@ render:
         icon: mdi:thermostat
         cards:
           - { type: tangram, tangram: climate, params: { entity: { $param: climate } } }
-    - $if: climate
-      render:
-        name: Heating
-        icon: mdi:fire
-        color: orange
-        icon_badge: { icon: mdi:arrow-up, color: red }
-        visibility:
-          - { condition: state, entity: { $param: climate }, attribute: hvac_action, state: heating }
-        cards:
-          - type: heading
-            title: { text: Heating now }
 
 variants:
   Lights:

@@ -82,7 +82,10 @@ class CompatPage extends LitElement {
   override render() {
     const checked = this.checked;
     const ha = (this.hass as { config?: { version?: string } }).config?.version ?? "?";
-    return html`<p>Tangram Studio ${VERSION} on Home Assistant ${ha}</p>
+    return html`<p>
+        Tangram Studio ${VERSION === "0.0.0" ? "(development version)" : VERSION} on Home Assistant
+        ${ha}
+      </p>
       <p class="dim">
         What Tangram Studio uses of Home Assistant's frontend beyond what custom cards are promised.
         ${docsLink("updating/#when-home-assistant-updates", "When Home Assistant updates")}

@@ -439,6 +439,13 @@ const ROOM = {
 
 /** Types in the field of that name, in place of what is in it. */
 const into = async (page, label, text) => {
+  // A theme's settings are in groups that open; looking for one shows it.
+  if (label.startsWith("--tangram-")) {
+    await page.evaluate((name) => {
+      window.useAll("tgs-themes-page")[0].search = name;
+    }, label.split(",")[0]);
+    await settle(page);
+  }
   await page.evaluate((label) => {
     const field = window
       .useAll("ha-input")
@@ -703,16 +710,56 @@ const themes = async () => {
 };
 
 /**
- * An add-on, made with the Themes page's switch, goes on top of the theme a card already has; a look
- * leaves nothing of it.
+ * An add-on, made on the Themes page, goes on top of the theme a card already has; a look leaves
+ * nothing of it. A copy of a look can be cut down to one, and a look's value is changed in one.
  */
 const addOns = async () => {
   const page = await open("/tangram-studio/_themes", listed);
-  await press(page, "New theme");
+  const draft = () => page.evaluate(() => window.useAll("tgs-themes-page")[0].draft);
+  await page.locator('.theme[data-id="pill"] button.name').click();
+  await settle(page);
+  await press(page, "Duplicate");
+  await into(page, "--tangram-title-size, Both", "19px");
+  await page.keyboard.press("Tab");
+  await press(page, "Turn it into an add-on");
+  await settle(page);
+  await page.locator("ha-dropdown-item:visible", { hasText: "differs from Pill" }).click();
+  await settle(page);
+  const cut = await draft();
+  say(
+    cut?.add_on === true && same(cut.values, { "title-size": "19px" }) && !cut.modes,
+    `saving: a copy cut down to an add-on has only what differs: ${JSON.stringify(cut)}`,
+  );
+  await press(page, "Cancel");
+  await settle(page);
+
+  const [rows, rest] = await page.evaluate(() => {
+    return [
+      window.useAll(".row.fixed").length,
+      window.useAll("details summary").at(-1)?.textContent.trim(),
+    ];
+  });
+  say(
+    rows > 0 && rows < 40 && /^The other \d+ are/.test(rest),
+    `saving: a shipped look lists only what it sets: ${rows}, ${rest}`,
+  );
+  await press(page, "Change Border radius in an add-on");
+  await settle(page);
+  const from = await draft();
+  say(
+    from?.add_on === true && same(from.values, { "border-radius": "28px" }),
+    `saving: the pencil starts an add-on with that value: ${JSON.stringify(from)}`,
+  );
+  await press(page, "Values for Border radius, Both");
+  await settle(page);
+  await page.locator("ha-dropdown-item:visible", { hasText: "Slight" }).click();
+  await settle(page);
+  const picked = (await draft())?.values?.["border-radius"];
+  say(picked === "8px", `saving: a value is picked from its list: ${picked}`);
+
   await into(page, "Id", "zz_use_small");
   await into(page, "--tangram-border-radius, Both", "3px");
   await page.keyboard.press("Tab");
-  await page.locator("label.over ha-switch").click();
   await settle(page);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.themes.zz_use_small);
@@ -1558,8 +1605,12 @@ const reused = async () => {
 
 const saving = async () => {
   const page = await open("/tangram-studio", listed);
+  // Measured on the default look, whichever theme this instance is given; that one is put back.
+  const given = (await snapshot(page, "theme")) ?? null;
   try {
     await clear(page);
+    await call(page, { type: "tangram_studio/global_theme", theme: null });
+    await becomes(page, () => !window.useAll("tangram-studio-app")[0].snapshot.theme);
     for (const definition of [LAMP, ARRANGED, SPREAD, ROOM])
       await call(page, { type: "tangram_studio/save", definition });
     await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_room);
@@ -1593,6 +1644,7 @@ const saving = async () => {
     );
   } finally {
     await clear(page);
+    await call(page, { type: "tangram_studio/global_theme", theme: given });
     await page.close();
   }
 };

@@ -37,3 +37,37 @@ div.examples p {
   margin: 0 0 0.5rem;
   font-size: var(--sl-text-sm);
 }
+
+/* An add-on that stays while the look under it changes. */
+.keeps .looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.keeps .looks > * {
+  margin: 0;
+}
+.keeps button {
+  padding: 0.25rem 0.9rem;
+  font: inherit;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-white);
+  background: none;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.keeps button[aria-pressed="true"] {
+  color: var(--sl-color-text-invert);
+  background: var(--sl-color-text-accent);
+  border-color: transparent;
+}
+.keeps label {
+  margin-inline-start: auto;
+  font-size: var(--sl-text-sm);
+  cursor: pointer;
+}
+.keeps tangram-live.over-picture {
+  --behind: linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b);
+}

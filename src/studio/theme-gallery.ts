@@ -114,7 +114,6 @@ export const GALLERY_STATES: Mocks = {
 export const GALLERY: GallerySample[] = [
   {
     title: "A light, on, tinted, with a slider and sub-buttons",
-    note: "Press Evening to open its menu",
     part: {
       type: "button",
       entity: "light.preview_lamp",
@@ -123,12 +122,21 @@ export const GALLERY: GallerySample[] = [
       slider: { show_value: "always" },
       sub_buttons: [
         { entity: "light.preview_strip", tint: true },
+        { entity: "switch.preview_heater" },
+      ],
+    },
+  },
+  {
+    title: "Sub-buttons in a row of their own",
+    note: "Press Evening to open its menu",
+    part: {
+      type: "button",
+      entity: "switch.preview_kettle",
+      bottom: [
         { entity: "sensor.preview_temperature", title: "state" },
         { type: "divider" },
-        { entity: "switch.preview_heater" },
         { entity: "input_select.preview_mode", menu: {} },
       ],
-      bottom: [{ entity: "switch.preview_kettle", title: "name" }],
     },
   },
   {

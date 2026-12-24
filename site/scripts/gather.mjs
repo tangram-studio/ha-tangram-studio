@@ -213,7 +213,7 @@ async function themed() {
       `<section>\n<h3>${name}${add_on ? ", on top of Tile" : ""}</h3>\n<tangram-live component="${component}"` +
       ` states="${attr(JSON.stringify(states))}" look="${attr(JSON.stringify({ values, modes }))}"` +
       // A see-through look has something to show through.
-      `${values?.["backdrop-filter"] ? ` style="background: ${PICTURE}"` : ""}` +
+      `${values?.["backdrop-filter"] ? ` style="--behind: ${PICTURE}"` : ""}` +
       ` bare tangrams="${BASE}/live/tangrams.json"></tangram-live>\n</section>\n`,
   );
   return `<div class="examples">\n${drawn.join("")}</div>`;

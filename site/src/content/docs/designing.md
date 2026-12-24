@@ -7,7 +7,8 @@ sidebar:
 
 Tangram Studio is for reuse. A dashboard built with it says each thing once:
 
-- **a look** that several cards share goes in a [theme](/ha-tangram-studio/theming/#themes);
+- **a look** that several cards share goes in a theme, best in an
+  [add-on](/ha-tangram-studio/theming/#looks-and-add-ons), which stays when you change looks;
 - **a structure or a behaviour** used twice goes in a [tangram](/ha-tangram-studio/components/tangrams/);
 - **whatever differs** from one use to the next is a **parameter** of that tangram;
 - **a version that differs by a value or two** is a parameter too, never a second tangram that is
@@ -38,12 +39,14 @@ library is there to avoid.
 
 These come from porting a real dashboard card by card, which is the easy way to get it wrong.
 
-**The same `style` block on every list.** Put its values in a theme instead, and choose it once:
+**The same `style` block on every list.** Put its values in an add-on instead, and
+switch it on once:
 
 ```yaml
 # config/tangram/themes/house.yaml
 theme: house
 name: House
+add_on: true
 values:
   padding: 16px
   border-radius: 12px

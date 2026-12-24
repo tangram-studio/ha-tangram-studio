@@ -282,7 +282,8 @@ export class TangramLive extends LitElement {
         padding: 16px;
         border: 1px dashed var(--divider-color);
         border-radius: 12px;
-        background: var(--primary-background-color);
+        /* A page can put a picture behind a see-through look. */
+        background: var(--behind, var(--primary-background-color));
         color: var(--primary-text-color);
         font-family: var(--ha-font-family-body, Roboto, Noto, sans-serif);
         -webkit-font-smoothing: antialiased;

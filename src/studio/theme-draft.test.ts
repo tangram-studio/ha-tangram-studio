@@ -1,6 +1,14 @@
 import { expect, it } from "vitest";
-import type { Theme } from "../tangram/themes";
-import { asHex, valueAt, valueProblem, valueProblems, withAddOn, withValue } from "./theme-draft";
+import { themeVariables, type Theme } from "../tangram/themes";
+import {
+  asHex,
+  differing,
+  valueAt,
+  valueProblem,
+  valueProblems,
+  withAddOn,
+  withValue,
+} from "./theme-draft";
 
 const theme: Theme = { theme: "a", values: { "tint-color": "red" } };
 
@@ -69,4 +77,32 @@ it("makes a theme an add-on, and a look again", () => {
   expect(addOn).toEqual({ ...theme, add_on: true });
   expect(Object.keys(addOn)).toEqual(["theme", "add_on", "values"]);
   expect(withAddOn(addOn, false)).toEqual(theme);
+});
+
+it("keeps only what differs from a look, and draws the same on top of it", () => {
+  const look: Theme = {
+    theme: "pill",
+    values: { background: "grey", padding: "8px", "title-size": "14px" },
+    modes: { dark: { "slider-color": "navy" } },
+  };
+  const copy: Theme = {
+    theme: "my_pill",
+    name: "My Pill",
+    values: { background: "red", "title-size": "14px" },
+    modes: { dark: { "slider-color": "blue" }, light: { "title-size": "15px" } },
+  };
+  const addOn = differing(copy, look);
+  expect(addOn).toEqual({
+    theme: "my_pill",
+    name: "My Pill",
+    add_on: true,
+    values: { background: "red", padding: "initial" },
+    modes: { light: { "title-size": "15px" }, dark: { "slider-color": "blue" } },
+  });
+  for (const dark of [false, true]) {
+    const drawn = { ...themeVariables(look, dark), ...themeVariables(addOn, dark) };
+    const set = Object.entries(drawn).filter(([, value]) => value !== "initial");
+    expect(Object.fromEntries(set)).toEqual(themeVariables(copy, dark));
+  }
+  expect(differing(look, look)).toEqual({ theme: "pill", add_on: true });
 });

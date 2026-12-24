@@ -40,12 +40,66 @@ and nothing else. Six ship with Tangram Studio, four looks and two
 
 <!-- live: every theme -->
 
-Make your own in the Studio's **Themes** page, or as a file in `config/tangram/themes/`, read like a
-tangram file (no tags such as `!include`, at most 256 KB):
+### Looks and add-ons
+
+A theme is one of two kinds:
+
+- **A look** is the whole look of a card. It starts afresh: whatever theme was there before is
+  cleared, and what the look leaves out goes back to its default. So `theme: tile` is Tile
+  everywhere, also when every other card is in Bubble. Tile, Pill, Glass and Bubble are looks, and
+  so is every theme that does not say otherwise.
+- **An add-on** has `add_on: true`. It changes only what it lists, on top of the theme the card
+  already has. `small_corners` gives a Pill card small corners, and a Bubble one too;
+  `high_contrast` makes either easier to read.
+
+A card takes one theme, or a list. The first is at the bottom, and each goes on top of those before
+it:
+
+```yaml
+type: custom:tangram-card
+tangram: light
+theme: [pill, small_corners]
+params: { entity: light.kitchen }
+```
+
+What a card looks like while **Bubble** is the theme used everywhere:
+
+| The card says | It is drawn as |
+|---|---|
+| nothing | Bubble |
+| `theme: pill` | Pill, with nothing left of Bubble |
+| `theme: small_corners` | Bubble with small corners |
+| `theme: [pill, small_corners]` | Pill with small corners |
+| `theme: [small_corners, pill]` | Pill: a look clears what is before it, so put it first |
+
+The same holds at every step inwards. In a section with `theme: pill`, a card with
+`theme: small_corners` is Pill with small corners, and one with `theme: bubble` is Bubble. Where a
+tangram has a theme of its own, the `theme` given where it is used goes on top of that one: an
+add-on keeps the tangram's look, a look replaces it. A `when` rule's `set: { theme: ... }` replaces
+the part's `theme` instead, so it names the whole list.
+
+In the editors, **Theme** is the look and each add-on is a switch of its own beside it. In the Studio's
+**Themes** page, **New add-on** starts one, and **Turn it into an add-on** keeps only what a theme of
+yours has different from a look. In an add-on, the value `initial` takes a variable back to its
+default.
+
+An add-on can be switched on everywhere, beside the look that is used everywhere. It then stays on
+top of every look: the global one, whichever that is, and a card's own. With High contrast on
+everywhere, a card with `theme: pill` is Pill with High contrast. An add-on the card names itself
+goes on top of it.
+
+### Making your own
+
+**Start with an add-on.** It holds only what you want different, so it stays when you change looks, and
+the look under it still gets better with each release. A look of your own is for when you want to
+design all of it. Make either in the Studio's **Themes** page
+([step by step](https://tangram-studio.github.io/ha-tangram-studio/change-the-look/)), or as a file in `config/tangram/themes/`, read
+like a tangram file (no tags such as `!include`, at most 256 KB):
 
 ```yaml
 theme: sea                  # its id: lower-case letters, digits and _
 name: Sea
+add_on: true                # without this line it is a look
 values:                     # the variable without --tangram-, for both modes
   slider-color: "#2a7ad5"
   border-radius: 20px
@@ -54,7 +108,7 @@ modes:                      # only in light, or only in dark
     slider-color: "#3d8fe8"
 ```
 
-Two more to start from. The first is an [add-on](#looks-and-add-ons) for any look: one colour for everything that
+Two more to start from. The first is another add-on: one colour for everything that
 is on, lights too. A thermostat keeps its heating and cooling colours, and a `color` given to a part
 still wins:
 
@@ -95,52 +149,6 @@ values:
   menu-selected-color: color-mix(in srgb, var(--primary-text-color) 10%, transparent)
   progress-color: var(--primary-text-color)
 ```
-
-### Looks and add-ons
-
-A theme is one of two kinds:
-
-- **A look** is the whole look of a card. It starts afresh: whatever theme was there before is
-  cleared, and what the look leaves out goes back to its default. So `theme: tile` is Tile
-  everywhere, also when every other card is in Bubble. Tile, Pill, Glass and Bubble are looks, and
-  so is every theme that does not say otherwise.
-- **An add-on** has `add_on: true`. It changes only what it lists, on top of the theme the card
-  already has. `small_corners` gives a Pill card small corners, and a Bubble one too;
-  `high_contrast` makes either easier to read.
-
-A card takes one theme, or a list. The first is at the bottom, and each goes on top of those before
-it:
-
-```yaml
-type: custom:tangram-card
-tangram: light
-theme: [pill, small_corners]
-params: { entity: light.kitchen }
-```
-
-What a card looks like while **Bubble** is the theme used everywhere:
-
-| The card says | It is drawn as |
-|---|---|
-| nothing | Bubble |
-| `theme: pill` | Pill, with nothing left of Bubble |
-| `theme: small_corners` | Bubble with small corners |
-| `theme: [pill, small_corners]` | Pill with small corners |
-| `theme: [small_corners, pill]` | Pill: a look clears what is before it, so put it first |
-
-The same holds at every step inwards. In a section with `theme: pill`, a card with
-`theme: small_corners` is Pill with small corners, and one with `theme: bubble` is Bubble. Where a
-tangram has a theme of its own, the `theme` given where it is used goes on top of that one: an
-add-on keeps the tangram's look, a look replaces it. A `when` rule's `set: { theme: ... }` replaces
-the part's `theme` instead, so it names the whole list.
-
-In the editors, **Theme** is the look and each add-on is a switch of its own beside it. In the Studio's
-**Themes** page, **Goes on top of another theme** makes a theme an add-on.
-
-An add-on can be switched on everywhere, beside the look that is used everywhere. It then stays on
-top of every look: the global one, whichever that is, and a card's own. With High contrast on
-everywhere, a card with `theme: pill` is Pill with High contrast. An add-on the card names itself
-goes on top of it.
 
 ### Which wins
 
