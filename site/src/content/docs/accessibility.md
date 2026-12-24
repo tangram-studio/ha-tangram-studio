@@ -28,7 +28,9 @@ short.
 | Key | In a menu or the list of actions |
 |---|---|
 | Arrow keys, Home, End | Move through the choices |
+| A letter, or the start of a name | Go to the next choice that starts with it |
 | Enter or Space | Pick one |
+| Tab | Close it and go on |
 | Escape | Close it; focus goes back to what opened it |
 
 A pop-up is a dialog: focus moves into it, Tab stays inside it, and Escape closes it and goes back
@@ -37,14 +39,16 @@ to what opened it.
 ## What a screen reader hears
 
 - **A part** is a button named after its entity, or its `name`, followed by its state as the card
-  shows it. When a hold or double tap does something, that is read too: "Hold: Details. Shift+F10
-  lists the actions."
+  shows it. A part that is only an icon has its state in its name too ("Kitchen, On"). When a hold or double tap does something, that is read too: "Hold: Details. Shift+F10
+  lists the actions." On a touch screen, which has no such key, the last sentence is left out.
+- **A press sent by a screen reader or by voice control** is a tap.
+- **A disabled part** is read with its state, and said to be unavailable to press.
 - **An icon with its own action** is a button of its own, named after what it does ("Kitchen:
   Details"), so the two are not confused.
 - **A slider** is a slider with its value in words ("50%", "21 °C"); a stepper's buttons say what
-  they do and the value is read between them.
+  they do, and the new value is read out after a press.
 - **Headings**: a button with `heading_level: 2` (1 to 6) and no tap action is a heading of that level,
-  so a dashboard can be moved through by its headings. The standard heading tangram uses it.
+  so a dashboard can be moved through by its headings.
 - **The nav bar** is a navigation landmark, and the badge for the page you are on says so.
 - **Pictures and icons** that only decorate are hidden from screen readers.
 
@@ -59,9 +63,10 @@ that needs no drag (2.5.7); two are there without changing anything:
 A sub-button's slider and one on its own also need no drag: a single press sets the value where it
 lands.
 
-In the Studio, Arrange mode moves parts and sets a card's width by dragging. The same can be done
-without it: **Move up** and **Move down** in the options move a part, and the card's size options
-set its width.
+In the Studio, Arrange mode moves parts and sets a card's width by dragging. Within a list, the same
+is done without it: **Move up** and **Move down** in the options move a part, the focus goes with it,
+and its new place is read out. The card's size options set its width. Moving a part from one list to
+another takes dragging, or the YAML.
 
 ## The Studio
 
@@ -75,8 +80,9 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
   tangrams' text then has at least 7:1 contrast (WCAG AAA) in light and dark mode. For every card,
   switch on **On everywhere** on it in the Studio's **Themes** page: it stays on top of whichever
   look is used, a card's own too. For one section or card, name it there:
-  `theme: [pill, high_contrast]`. An icon that is on
-  keeps its state's colour, which can be faint; the state is in the text too. See
+  `theme: [pill, high_contrast]`. A
+  slider's fill ends in a line. An icon that is on keeps its state's colour behind it, which can be
+  faint; the state is in the text too. See
   [looks and add-ons](/ha-tangram-studio/theming/#looks-and-add-ons).
 - Text and controls use your theme's colours. With Home Assistant's default themes, light and dark,
   the names, states and values of the standard tangrams have at least 4.5:1 contrast in every
@@ -91,6 +97,11 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
   better there, as High contrast does. Error messages use
   `--tangram-error-text-color`, which can be set if a theme's error colour is too light (see
   [Theming](/ha-tangram-studio/theming/)).
+- **The ring around what has the focus** is Home Assistant's primary colour, or the text colour in the
+  Pill, Glass, Bubble and High contrast themes. `--tangram-focus-color` changes it.
+- With the system's own **forced colours** (Windows' contrast themes), cards, sub-buttons, badges and
+  steppers are outlined, a slider's fill and what is on are in the system's highlight, and a fill
+  ends in a line.
 - With the system set to reduce motion, icon animations, scrolling text, blinking subtitles and the
   fades of turning on and off (the tint, the icon's colour, the slider's fill) stop.
 - Whatever has focus is scrolled clear of the nav bar, not hidden behind it.
@@ -103,7 +114,11 @@ On a development Home Assistant, in Chromium:
   dashboards and the Studio pages;
 - every page walked with Tab, checking each stop can be seen, has a focus ring, and is in order;
 - the accessibility tree read for every component, for names, roles, values and descriptions;
-- the keys above tried on each kind of part.
+- the keys above tried on each kind of part, and a press sent without a pointer;
+- text contrast measured for every variant of the standard tangrams, in the shipped themes, light
+  and dark, over Home Assistant's default colours. Icons, borders and your own tangrams are not
+  measured;
+- the parts looked at with forced colours, as Chromium imitates them.
 
 It has **not** been tried with a screen reader (NVDA, JAWS, VoiceOver, TalkBack) by a person who
 uses one. If you do, please [open an issue](https://github.com/tangram-studio/ha-tangram-studio/issues)
@@ -118,3 +133,6 @@ with what you found.
 - **Nav bar badges** that go to another view are buttons, not links, so they cannot be opened in a
   new tab.
 - **Contrast in your theme** is up to the theme.
+- **Text sizes** are in pixels. They grow with the browser's zoom, not with its text size setting.
+- **Reduced transparency**, the system setting, is not read. High contrast over the Glass theme gives
+  plain backgrounds.

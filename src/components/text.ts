@@ -1,6 +1,6 @@
 import { css, html, nothing } from "lit";
 import { isMap, mapValue } from "../ha/maps";
-import { availability, type Hass, type HassEntity } from "../ha/types";
+import { availability, isStateless, type Hass, type HassEntity } from "../ha/types";
 import type { TextItem, TextLine } from "../schema/components";
 import { Part, shared } from "./base";
 import { TemplateSubscriptions } from "./templates";
@@ -28,6 +28,20 @@ export function entityName(hass: Hass, entity?: string, name?: string): string {
   const friendly = entity ? hass.states[entity]?.attributes.friendly_name : undefined;
   return name ?? (typeof friendly === "string" ? friendly : (entity ?? ""));
 }
+
+/** An entity's state in words, for a part that shows it by its colour alone; none if it has none. */
+export function stateWords(hass: Hass, entity?: string): string {
+  const stateObj = entity ? hass.states[entity] : undefined;
+  if (!stateObj) return entity ? NOT_FOUND : "";
+  if (isStateless(stateObj) && stateObj.state !== "unavailable") return "";
+  return hass.formatEntityState?.(stateObj) ?? stateObj.state;
+}
+
+/** A disabled part, for screen readers: what it is and how it stands, though nothing presses it. */
+export const spokenDisabled = (hass: Hass, entity?: string, name?: string) =>
+  html`<div class="spoken" role="button" aria-disabled="true">
+    ${[entityName(hass, entity, name), stateWords(hass, entity)].filter(Boolean).join(", ")}
+  </div>`;
 
 /** Whether the first letter of a text is of a script written left to right. */
 export const startsLeftToRight = (text: string): boolean => {

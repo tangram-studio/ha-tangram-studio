@@ -459,17 +459,22 @@ class ThemesPage extends LitElement {
                       addOns.includes(id) ? addOns.filter((one) => one !== id) : [...addOns, id],
                     )}
                 ></ha-switch>
-                On everywhere
+                <span>On everywhere<span class="spoken">: ${this.label(id)}</span></span>
               </label>`
             : look === id
-              ? html`<span class="in-use">In use</span>`
+              ? html`<span class="in-use" tabindex="-1">In use</span>`
               : html`<ha-button
                   appearance="plain"
                   ?disabled=${this.busy || Boolean(problem)}
                   title="Use it for every tangram card"
-                  @click=${() => this.setGlobal(id, addOns)}
+                  @click=${async () => {
+                    await this.setGlobal(id, addOns);
+                    await this.updateComplete;
+                    // The button is gone, with the focus: what took its place gets it.
+                    this.renderRoot.querySelector<HTMLElement>(".in-use")?.focus();
+                  }}
                 >
-                  Use everywhere
+                  Use everywhere<span class="spoken">: ${this.label(id)}</span>
                 </ha-button>`
         }
       </span>

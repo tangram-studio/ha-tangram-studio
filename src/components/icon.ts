@@ -3,10 +3,11 @@ import { styleMap } from "lit/directives/style-map.js";
 import { doesSomething, withDefaults } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
 import { isOff, isStateless, offIcon, stateColor } from "../ha/types";
-import type { IconConfig } from "../schema/components";
+import type { Action, IconConfig } from "../schema/components";
+import { actionWords } from "../ha/action-words";
 import { Part, shared } from "./base";
 import { cssColor } from "./style";
-import { entityName } from "./text";
+import { entityName, stateWords } from "./text";
 
 /**
  * An icon, an entity's own icon, or its picture. Inside another part it is decorative: the text
@@ -48,7 +49,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
         -webkit-tap-highlight-color: transparent;
       }
       .press:focus-visible {
-        outline: 2px solid var(--primary-color);
+        outline: 2px solid var(--tangram-focus-color, var(--primary-color));
         outline-offset: 2px;
       }
       .spin {
@@ -144,7 +145,16 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
       !!actions &&
       [actions.tap_action, actions.hold_action, actions.double_tap_action].some(doesSomething);
     if (!usable) return drawn;
-    const name = entityName(this.hass, this.now.entity) || (this.now.icon ?? "");
+    const { entity, icon } = this.now;
+    // Without an entity, by what it does, not by its picture's id.
+    const does = Object.values(actions).find(
+      (action) => typeof action === "object" && doesSomething(action),
+    ) as Action | undefined;
+    const name = entity
+      ? [entityName(this.hass, entity), stateWords(this.hass, entity)].filter(Boolean).join(", ")
+      : does
+        ? actionWords(does)
+        : (icon ?? "");
     return html`<span
       class="press"
       role="button"
@@ -157,6 +167,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
       @pointercancel=${this.gestures.cancel}
       @pointerleave=${this.gestures.cancel}
       @keydown=${this.gestures.key}
+      @click=${this.gestures.click}
       @contextmenu=${(event: Event) => event.preventDefault()}
       >${drawn}</span
     >`;

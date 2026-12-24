@@ -211,9 +211,56 @@ export abstract class FormElement extends LitElement {
   }
 
   protected arrows(index: number, length: number, move: (by: number) => void, remove: () => void) {
-    return html`${iconButton("mdi:arrow-up", "Move up", () => move(-1), index === 0)}
-    ${iconButton("mdi:arrow-down", "Move down", () => move(1), index === length - 1)}
+    const go = (by: number) => {
+      const item = this.focusedItem();
+      move(by);
+      void this.follow(item, by, index + by, length);
+    };
+    return html`${iconButton("mdi:arrow-up", "Move up", () => go(-1), index === 0)}
+    ${iconButton("mdi:arrow-down", "Move down", () => go(1), index === length - 1)}
     ${iconButton("mdi:delete-outline", "Remove", remove)}`;
+  }
+
+  /** The list item that has the pressed arrow. */
+  private focusedItem(): Element | undefined {
+    return (this.renderRoot as ShadowRoot).activeElement?.closest(".card") ?? undefined;
+  }
+
+  /**
+   * After a move the items are drawn again in place, so the focus would be left on the item that
+   * took the moved one's place: it goes along, and where it went is said to screen readers.
+   */
+  private async follow(
+    item: Element | undefined,
+    by: number,
+    index: number,
+    length: number,
+  ): Promise<void> {
+    if (!item) return;
+    // The new list comes back from whoever holds it, some renders later.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const to = by < 0 ? item.previousElementSibling : item.nextElementSibling;
+    // At an end the same arrow takes no press any more: the other one does.
+    const up = by < 0 ? index > 0 : index === length - 1;
+    to?.querySelector<HTMLElement>(
+      `:scope > .head ha-icon-button[title="Move ${up ? "up" : "down"}"]`,
+    )?.focus();
+    this.say(`Moved to ${index + 1} of ${length}`);
+  }
+
+  private told: HTMLElement | undefined;
+  /** Says it to screen readers. In here, not on the page: under a dialog, the page is not read. */
+  private say(words: string): void {
+    if (!this.told) {
+      this.told = document.createElement("div");
+      this.told.className = "spoken";
+      this.told.setAttribute("role", "status");
+      this.renderRoot.append(this.told);
+    }
+    const { told } = this;
+    // Heard only as a change, which the same words twice are not.
+    told.textContent = "";
+    window.setTimeout(() => (told.textContent = words), 50);
   }
 
   protected yamlSwitch() {

@@ -11,7 +11,7 @@ import type { TangramMenu } from "./menu";
 import "./menu";
 import { hasMenu } from "./menu-model";
 import { cssColor } from "./style";
-import { entityName } from "./text";
+import { entityName, stateWords } from "./text";
 
 /** A small pill for the top of a view. */
 export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
@@ -81,6 +81,10 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
     `,
   ];
 
+  static override properties = { ...Part.properties, current: { attribute: false } };
+  /** It goes where the page is now: "page", or "true" for a place on it. */
+  declare current: "page" | "true" | undefined;
+
   private readonly gestures = new Gestures(this, () => this.now);
 
   constructor() {
@@ -123,7 +127,8 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
               : undefined,
         })}
         ?disabled=${!usable}
-        aria-labelledby=${now.subtitle === "name" || content === "name" ? "text" : "name text"}
+        aria-labelledby=${wordless ? "name state" : now.subtitle === "name" || content === "name" ? "text" : "name text"}
+        aria-current=${this.current ?? nothing}
         aria-describedby="actions"
         aria-haspopup=${menu ? "menu" : nothing}
         title=${this.problems.join("\n") || name || nothing}
@@ -133,6 +138,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         @pointercancel=${this.gestures.cancel}
         @pointerleave=${this.gestures.cancel}
         @keydown=${this.gestures.key}
+        @click=${this.gestures.click}
         @contextmenu=${(event: Event) => event.preventDefault()}
       >
         ${
@@ -176,6 +182,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         }
       </button>
       <span id="name" hidden>${name || "Badge"}</span>
+      <span id="state" hidden>${stateWords(hass, now.entity)}</span>
       <span id="actions" hidden>${describeActions(now)}</span>
       ${
         menu

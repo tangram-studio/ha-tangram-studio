@@ -13,7 +13,7 @@ import { inputOf, inputProblem, pressCall, setValueCall, type InputSpec } from "
 import { cssColor } from "./style";
 import "./sub-button";
 import { emptyRow, rowsFrom } from "./rows-from";
-import { entityName } from "./text";
+import { entityName, spokenDisabled } from "./text";
 
 /** A readout: icon, name, a line under it, and a value. */
 export class TangramRow extends Part<Omit<RowConfig, "type">> {
@@ -167,7 +167,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       }
       .row > button.press:focus-visible,
       .row > input.box:focus-visible {
-        outline: 2px solid var(--primary-color);
+        outline: 2px solid var(--tangram-focus-color, var(--primary-color));
         outline-offset: 1px;
       }
       .row > input.box[aria-invalid="true"] {
@@ -203,6 +203,9 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
     const usable =
       state !== "missing" &&
       Object.values(withDefaults(now)).some((a) => typeof a === "object" && doesSomething(a));
+    const name = entityName(hass, now.entity, now.name);
+    // A text of its own is what people see, and what they say to a voice control.
+    const worded = now.title !== undefined && now.title !== "name" && now.title !== false;
     const line = (value: RowConfig["title"]) => ({
       entity: now.entity,
       name: now.name,
@@ -223,7 +226,8 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
                   class="surface"
                   role="button"
                   tabindex="0"
-                  aria-label=${entityName(hass, now.entity, now.name) || "Row"}
+                  aria-label=${worded ? nothing : name || "Row"}
+                  aria-labelledby=${worded ? (name ? "title name" : "title") : nothing}
                   aria-describedby="subtitle value actions"
                   @pointerdown=${this.gestures.down}
                   @pointermove=${this.gestures.move}
@@ -231,8 +235,10 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
                   @pointercancel=${this.gestures.cancel}
                   @pointerleave=${this.gestures.cancel}
                   @keydown=${this.gestures.key}
+                  @click=${this.gestures.click}
                   @contextmenu=${(event: Event) => event.preventDefault()}
                 ></div>
+                ${worded && name ? html`<span id="name" hidden>${name}</span>` : nothing}
                 <span id="actions" hidden>${describeActions(now)}</span>`
             : nothing
         }
@@ -275,6 +281,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
             now.title === false
               ? nothing
               : html`<tgs-line
+                  id="title"
                   class="title"
                   .hass=${hass}
                   .config=${line(now.title ?? "name")}
@@ -324,6 +331,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
             : nothing
         }
       </div>
+      ${disabled ? spokenDisabled(hass, now.entity, now.name) : nothing}
       ${
         this.problems.length || this.typed
           ? html`<div class="problems" id="typed" role="alert">
@@ -442,12 +450,17 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
       ...(now.bullet_color !== undefined && { bullet_color: now.bullet_color }),
     };
     const made = now.rows_from ? rowsFrom(hass, now.rows_from) : [];
-    const rows = [...now.rows, ...made].map((row) => ({ ...bullets, ...row }));
+    const rows = [...now.rows, ...made].map((row) => ({
+      ...bullets,
+      ...row,
+      // Each says so itself, and can still be read.
+      ...(now.disabled === true && { disabled: true }),
+    }));
     const empty =
       now.rows_from && !made.length ? emptyRow(now.rows_from, now.rows.length) : undefined;
     if (empty) rows.push(empty);
     const scrolls = now.visible_rows !== undefined && rows.length > now.visible_rows;
-    return html`<div class="list" ?inert=${now.disabled === true}>
+    return html`<div class="list">
       <div class="rows ${scrolls ? "scrolls" : ""}">
         ${repeat(
           rows,

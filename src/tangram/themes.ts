@@ -36,6 +36,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "error-text-color",
       "off-opacity",
       "surface-color",
+      "focus-color",
     ],
   },
   {
@@ -127,6 +128,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "slider-tint-opacity",
       "number-slider-color",
       "slider-handle-color",
+      "slider-edge-width",
       "value-background",
       "light-fill-factor",
     ],

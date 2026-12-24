@@ -118,6 +118,12 @@ export class TangramFrame extends Part<ComponentConfig> {
         --tgs-border-width: var(--tangram-picture-border-width, var(--ha-card-border-width, 1px));
         border-radius: var(--tangram-picture-radius, var(--ha-card-border-radius, 12px));
       }
+      /* The system's own few colours draw no shadow, which is what the border is. */
+      @media (forced-colors: active) {
+        ha-card::after {
+          border: 1px solid CanvasText;
+        }
+      }
       .plain {
         padding: 8px;
       }

@@ -190,6 +190,7 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
         @pointercancel=${this.gestures.cancel}
         @pointerleave=${this.gestures.cancel}
         @keydown=${this.gestures.key}
+        @click=${this.gestures.click}
         @contextmenu=${(event: Event) => event.preventDefault()}
       >
         ${shown.map(

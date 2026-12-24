@@ -57,8 +57,8 @@ class NavBarBadges extends LitElement {
         ${ordered(badges, sort, this.hass).map((badge) => {
           const current =
             highlight === "current" ? currentOf(badge.tap_action, location) : undefined;
-          return html`<li class="place" aria-current=${current ?? nothing}>
-            <tgs-badge .hass=${this.hass} .config=${badge}></tgs-badge>
+          return html`<li class="place ${current ? "current" : ""}">
+            <tgs-badge .hass=${this.hass} .config=${badge} .current=${current}></tgs-badge>
           </li>`;
         })}
       </ul>

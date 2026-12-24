@@ -14,7 +14,7 @@ import { offersNothing } from "./offers";
 import { CARD_COLOR, UNDER, isLight, legibleOn, rgbOf, stepped, tooClose } from "./near-colour";
 import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
-import { entityName } from "./text";
+import { entityName, stateWords } from "./text";
 
 /** Sub-buttons waiting to compare their tint with the card's, all read in one frame. */
 const waiting = new Set<{ compare(): void }>();
@@ -141,6 +141,20 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       .off {
         opacity: var(--tgs-off-opacity);
       }
+      /* Fills are taken away: an outline stands for them, and the highlight for what is on. */
+      @media (forced-colors: active) {
+        :host::after {
+          border: 1px solid ButtonBorder;
+        }
+        button.tinted {
+          forced-color-adjust: none;
+          background: Highlight !important;
+          color: HighlightText !important;
+        }
+        button.tinted tgs-icon {
+          --tgs-tinted-icon: HighlightText !important;
+        }
+      }
     `,
   ];
 
@@ -260,7 +274,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
           textDecorationColor: tinted ? tint : undefined,
         })}
         ?disabled=${!usable}
-        aria-labelledby=${content === undefined ? "name" : content === "name" ? "line" : "name line"}
+        aria-labelledby=${content === undefined ? "name state" : content === "name" ? "line state" : "name line"}
         aria-describedby="actions"
         title=${this.problems.join("\n") || name || nothing}
         aria-haspopup=${menu ? "menu" : nothing}
@@ -270,6 +284,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         @pointercancel=${this.gestures.cancel}
         @pointerleave=${this.gestures.cancel}
         @keydown=${this.gestures.key}
+        @click=${this.gestures.click}
         @contextmenu=${(event: Event) => event.preventDefault()}
       >
         ${
@@ -314,6 +329,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         }
       </button>
       <span id="name" hidden>${name || "Button"}</span>
+      <span id="state" hidden>${stateWords(hass, config.entity)}</span>
       <span id="actions" hidden>${describeActions(config)}</span>
       ${
         sliding

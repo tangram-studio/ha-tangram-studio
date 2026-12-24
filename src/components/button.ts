@@ -31,7 +31,7 @@ import { COMMAND_LOOKS, commandButtons } from "./command-buttons";
 import { splitFeatures, type FeatureConfig } from "./features-model";
 import "./features";
 import "./sub-button";
-import { entityName } from "./text";
+import { entityName, spokenDisabled } from "./text";
 
 export class TangramButton extends Part<ButtonConfig> {
   static override styles = [
@@ -645,107 +645,108 @@ export class TangramButton extends Part<ButtonConfig> {
     });
 
     return html`<div
-      class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""} ${filled ? "filled" : ""} ${lightTint ? "light-tint" : ""}"
-      style=${styleMap(tinted && config.contrast === true ? contrasting(this.tintOf(config, stateObj)) : {})}
-      ?inert=${disabled}
-      aria-disabled=${disabled ? "true" : nothing}
-    >
-      ${this.artwork(stateObj)}
-      ${
-        config.tint === true
-          ? html`<div
-              class="tint"
-              style=${styleMap({ background: this.tintOf(config, stateObj) })}
-            ></div>`
-          : nothing
-      }
-      ${this.surface(state !== "missing")}
-      ${
-        sliding || (disabled && slider && canSlide(hass, slider))
-          ? html`<tgs-slider
-              .hass=${hass}
-              .config=${disabled ? { ...slider, disabled } : slider}
-              .reports=${true}
-              @tgs-value=${(event: CustomEvent<string>) => (this.sliderValue = event.detail)}
-              @tgs-press=${(event: PressEvent) => this.gestures.press(event.detail)}
-            ></tgs-slider>`
-          : nothing
-      }
-      ${
-        sliding && centred && this.sliderValue
-          ? html`<span class="value centre" role="status"><bdi>${this.sliderValue}</bdi></span>`
-          : nothing
-      }
-      <div
-        class="row ${config.stepper && config.stepper.position !== "bottom" ? "steps" : ""} ${lined ? "lined" : ""}"
+        class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""} ${filled ? "filled" : ""} ${lightTint ? "light-tint" : ""}"
+        style=${styleMap(tinted && config.contrast === true ? contrasting(this.tintOf(config, stateObj)) : {})}
+        ?inert=${disabled}
       >
-        ${(config.show_icon ?? true) && (config.entity || config.icon) ? this.icon(state !== "missing") : nothing}
-        ${config.slider?.value_position === "start" ? value : nothing}
-        <div class="text">
-          ${
-            title === false
-              ? nothing
-              : this.lastLine(
-                  html`<tgs-line
-                    class="title"
-                    role=${heading ? "heading" : nothing}
-                    aria-level=${heading ?? nothing}
-                    .hass=${hass}
-                    .config=${line(title)}
-                  ></tgs-line>`,
-                  subtitle === false ? over : "",
-                )
-          }
-          ${
-            subtitle === false
-              ? nothing
-              : this.lastLine(
-                  html`<tgs-line
-                    id="subtitle"
-                    class="subtitle ${config.subtitle_animation ?? ""}"
-                    .hass=${hass}
-                    .config=${line(subtitle)}
-                  ></tgs-line>`,
-                  over,
-                )
-          }
-        </div>
-        ${lined ? html`<span class="line" aria-hidden="true"></span>` : nothing}
-        ${movable ? html`<span class="least" aria-hidden="true"></span>` : nothing}
-        ${config.slider?.value_position === "start" ? nothing : value}
-        ${config.stepper?.position === "bottom" || config.stepper?.position === "end" ? nothing : this.stepper()}
-        ${featureRow(features.inline, "inline")}
-        ${below ? nothing : this.subs(beside, "", config.sub_rows)}
-        ${config.stepper?.position === "end" ? this.stepper() : nothing}
+        ${this.artwork(stateObj)}
         ${
-          menu && (menu.show_arrow ?? true)
-            ? html`<ha-icon class="arrow" aria-hidden="true" icon="mdi:chevron-down"></ha-icon>`
+          config.tint === true
+            ? html`<div
+                class="tint"
+                style=${styleMap({ background: this.tintOf(config, stateObj) })}
+              ></div>`
             : nothing
         }
+        ${this.surface(state !== "missing")}
+        ${
+          sliding || (disabled && slider && canSlide(hass, slider))
+            ? html`<tgs-slider
+                .hass=${hass}
+                .config=${disabled ? { ...slider, disabled } : slider}
+                .reports=${true}
+                @tgs-value=${(event: CustomEvent<string>) => (this.sliderValue = event.detail)}
+                @tgs-press=${(event: PressEvent) => this.gestures.press(event.detail)}
+              ></tgs-slider>`
+            : nothing
+        }
+        ${
+          sliding && centred && this.sliderValue
+            ? html`<span class="value centre"><bdi>${this.sliderValue}</bdi></span>`
+            : nothing
+        }
+        <div
+          class="row ${config.stepper && config.stepper.position !== "bottom" ? "steps" : ""} ${lined ? "lined" : ""}"
+        >
+          ${(config.show_icon ?? true) && (config.entity || config.icon) ? this.icon(state !== "missing") : nothing}
+          ${config.slider?.value_position === "start" ? value : nothing}
+          <div class="text">
+            ${
+              title === false
+                ? nothing
+                : this.lastLine(
+                    html`<tgs-line
+                      id="title"
+                      class="title"
+                      role=${heading ? "heading" : nothing}
+                      aria-level=${heading ?? nothing}
+                      .hass=${hass}
+                      .config=${line(title)}
+                    ></tgs-line>`,
+                    subtitle === false ? over : "",
+                  )
+            }
+            ${
+              subtitle === false
+                ? nothing
+                : this.lastLine(
+                    html`<tgs-line
+                      id="subtitle"
+                      class="subtitle ${config.subtitle_animation ?? ""}"
+                      .hass=${hass}
+                      .config=${line(subtitle)}
+                    ></tgs-line>`,
+                    over,
+                  )
+            }
+          </div>
+          ${lined ? html`<span class="line" aria-hidden="true"></span>` : nothing}
+          ${movable ? html`<span class="least" aria-hidden="true"></span>` : nothing}
+          ${config.slider?.value_position === "start" ? nothing : value}
+          ${config.stepper?.position === "bottom" || config.stepper?.position === "end" ? nothing : this.stepper()}
+          ${featureRow(features.inline, "inline")}
+          ${below ? nothing : this.subs(beside, "", config.sub_rows)}
+          ${config.stepper?.position === "end" ? this.stepper() : nothing}
+          ${
+            menu && (menu.show_arrow ?? true)
+              ? html`<ha-icon class="arrow" aria-hidden="true" icon="mdi:chevron-down"></ha-icon>`
+              : nothing
+          }
+        </div>
+        ${config.stepper?.position === "bottom" ? html`<div class="center">${this.stepper()}</div>` : nothing}
+        ${featureRow(features.below, "bottom", features.columns)}
+        ${this.subs(
+          [
+            ...(commandsBelow || below ? commands : []),
+            ...(below ? (config.sub_buttons ?? []) : []),
+            ...(config.bottom ?? []),
+          ],
+          "bottom",
+          1,
+          moved ? beside.length : 0,
+        )}
+        ${
+          menu
+            ? html`<tgs-menu
+                .hass=${hass}
+                .config=${{ entity: config.entity, name: config.name, menu }}
+              ></tgs-menu>`
+            : nothing
+        }
+        ${this.problems.length ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>` : nothing}
+        ${this.panel === "volume" ? this.volumePanel() : nothing}
       </div>
-      ${config.stepper?.position === "bottom" ? html`<div class="center">${this.stepper()}</div>` : nothing}
-      ${featureRow(features.below, "bottom", features.columns)}
-      ${this.subs(
-        [
-          ...(commandsBelow || below ? commands : []),
-          ...(below ? (config.sub_buttons ?? []) : []),
-          ...(config.bottom ?? []),
-        ],
-        "bottom",
-        1,
-        moved ? beside.length : 0,
-      )}
-      ${
-        menu
-          ? html`<tgs-menu
-              .hass=${hass}
-              .config=${{ entity: config.entity, name: config.name, menu }}
-            ></tgs-menu>`
-          : nothing
-      }
-      ${this.problems.length ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>` : nothing}
-      ${this.panel === "volume" ? this.volumePanel() : nothing}
-    </div>`;
+      ${disabled ? spokenDisabled(hass, config.entity, config.name) : nothing}`;
   }
 
   /**
@@ -879,7 +880,7 @@ export class TangramButton extends Part<ButtonConfig> {
   private lastLine(content: unknown, value: string) {
     return html`<div class="stack">
       <div class=${value ? "hidden" : ""}>${content}</div>
-      ${value ? html`<div class="value" role="status"><bdi>${value}</bdi></div>` : nothing}
+      ${value ? html`<div class="value"><bdi>${value}</bdi></div>` : nothing}
     </div>`;
   }
 
@@ -890,11 +891,16 @@ export class TangramButton extends Part<ButtonConfig> {
       exists &&
       [actions.tap_action, actions.hold_action, actions.double_tap_action].some(doesSomething);
     if (!usable) return nothing;
+    const { title = "name" } = this.now;
+    const name = entityName(this.hass, this.now.entity, this.now.name);
+    // A text of its own is what people see, and what they say to a voice control.
+    const worded = title !== "name" && title !== false;
     return html`<div
         class="surface"
         role="button"
         tabindex="0"
-        aria-label=${entityName(this.hass, this.now.entity, this.now.name) || "Button"}
+        aria-label=${worded ? nothing : name || "Button"}
+        aria-labelledby=${worded ? (name ? "title name" : "title") : nothing}
         aria-describedby="subtitle actions"
         aria-haspopup=${hasMenu(this.now.menu) ? "menu" : nothing}
         @pointerdown=${this.gestures.down}
@@ -903,8 +909,10 @@ export class TangramButton extends Part<ButtonConfig> {
         @pointercancel=${this.gestures.cancel}
         @pointerleave=${this.gestures.cancel}
         @keydown=${this.gestures.key}
+        @click=${this.gestures.click}
         @contextmenu=${(event: Event) => event.preventDefault()}
       ></div>
+      ${worded && name ? html`<span id="name" hidden>${name}</span>` : nothing}
       <span id="actions" hidden>${describeActions(this.now)}</span>`;
   }
 
@@ -950,6 +958,7 @@ export class TangramButton extends Part<ButtonConfig> {
         @pointercancel=${gestures.cancel}
         @pointerleave=${gestures.cancel}
         @keydown=${gestures.key}
+        @click=${gestures.click}
         @contextmenu=${(event: Event) => event.preventDefault()}
       >
         ${inner}

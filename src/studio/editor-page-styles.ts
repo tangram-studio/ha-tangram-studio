@@ -216,11 +216,11 @@ export const editorStyles = css`
     font-size: 14px;
     gap: 8px;
   }
-  .switch button[aria-selected="true"] {
+  .switch button[aria-pressed="true"] {
     color: var(--primary-color);
     box-shadow: inset 0 -2px var(--primary-color);
   }
-  :host([layout="narrow"]) .switch button[aria-selected="true"] {
+  :host([layout="narrow"]) .switch button[aria-pressed="true"] {
     box-shadow: inset 0 2px var(--primary-color);
   }
   .item {

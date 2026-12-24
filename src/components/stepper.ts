@@ -45,7 +45,7 @@ export class TangramStepper extends Part<StepperPartConfig> {
         touch-action: manipulation;
         --mdc-icon-size: var(--tangram-sub-icon-size, 20px);
       }
-      button:disabled {
+      button[aria-disabled="true"] {
         opacity: 0.4;
         cursor: default;
       }
@@ -56,6 +56,13 @@ export class TangramStepper extends Part<StepperPartConfig> {
         text-align: center;
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
+      }
+      /* Its fill is taken away: an outline stands for it. */
+      @media (forced-colors: active) {
+        :host {
+          outline: 1px solid ButtonBorder;
+          outline-offset: -1px;
+        }
       }
     `,
   ];
@@ -99,15 +106,25 @@ export class TangramStepper extends Part<StepperPartConfig> {
     const can = model.write !== undefined && now.disabled !== true;
     return html`<button
         aria-label="Decrease ${name}"
-        ?disabled=${!can || value <= model.min}
+        ?disabled=${!can}
+        aria-disabled=${!can || value <= model.min ? "true" : "false"}
         @click=${() => this.change(-1)}
       >
         <ha-icon .icon=${now.icon_minus ?? "mdi:minus"}></ha-icon>
       </button>
-      ${now.show_value === "never" ? nothing : html`<output aria-label=${name}><bdi>${label}</bdi></output>`}
+      ${
+        now.show_value === "never"
+          ? nothing
+          : html`<output
+              aria-label=${name}
+              aria-live=${this.pending === undefined ? "off" : "polite"}
+              ><bdi>${label}</bdi></output
+            >`
+      }
       <button
         aria-label="Increase ${name}"
-        ?disabled=${!can || value >= model.max}
+        ?disabled=${!can}
+        aria-disabled=${!can || value >= model.max ? "true" : "false"}
         @click=${() => this.change(1)}
       >
         <ha-icon .icon=${now.icon_plus ?? "mdi:plus"}></ha-icon>
@@ -121,10 +138,10 @@ export class TangramStepper extends Part<StepperPartConfig> {
     // From a value between two steps, the first press goes to the next step, not past it.
     const steps = (value - model.min) / model.step;
     const next = direction > 0 ? Math.floor(steps + 1e-6) + 1 : Math.ceil(steps - 1e-6) - 1;
-    this.pending = snap(
-      model,
-      Math.min(model.max, Math.max(model.min, model.min + next * model.step)),
-    );
+    const to = snap(model, Math.min(model.max, Math.max(model.min, model.min + next * model.step)));
+    // At its limit a button keeps the focus, and does nothing.
+    if (to === value) return;
+    this.pending = to;
     if (this.now.haptic !== false) {
       haptic(this, "selection");
     }

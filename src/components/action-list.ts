@@ -2,7 +2,7 @@ import { LitElement, css, html } from "lit";
 import { actionChoices, type ActionChoice } from "../ha/action-words";
 import { runAction, withDefaults, type ActionHost } from "../ha/actions";
 import { shared } from "./base";
-import { focusLeftOn, menuStyles, placeNear } from "./menu";
+import { focusLeftOn, menuKey, menuStyles, placeNear } from "./menu";
 
 // The list of a part's actions (tap, hold, double tap), opened from the keyboard with Shift+F10 or
 // the Menu key, for whoever cannot hold or double-tap: a keyboard, or a screen reader that only
@@ -73,19 +73,8 @@ class ActionList extends LitElement {
     </div>`;
   }
 
-  private readonly key = (event: KeyboardEvent): void => {
-    const buttons = this.buttons();
-    const at = buttons.findIndex((button) => button.matches(":focus"));
-    const next = {
-      ArrowDown: (at + 1) % buttons.length,
-      ArrowUp: (at - 1 + buttons.length) % buttons.length,
-      Home: 0,
-      End: buttons.length - 1,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    buttons[next]?.focus();
-  };
+  private readonly key = (event: KeyboardEvent): void =>
+    menuKey(event, this.buttons(), () => this.popup?.hidePopover());
 
   private choose(choice: ActionChoice): void {
     this.popup?.hidePopover();

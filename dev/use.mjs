@@ -1887,6 +1887,103 @@ const menus = async () => {
   await page.close();
 };
 
+/**
+ * Without a pointer: a click with no press before it, as a screen reader sends, is one tap; a list
+ * takes letters and closes with Tab; and an item moved in an editor's list keeps the focus.
+ */
+const byKeys = async () => {
+  const page = await open("/tangram-studio");
+  await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const entity = "input_select.zz_use";
+    const attributes = {
+      options: ["Kitchen", "Bedroom", "Bathroom", "Study"],
+      friendly_name: "Rooms",
+    };
+    const made = {
+      entity_id: entity,
+      state: "Kitchen",
+      attributes,
+      context: { id: "" },
+      last_changed: new Date().toISOString(),
+      last_updated: new Date().toISOString(),
+    };
+    const box = (window.useMenuBox = document.createElement("div"));
+    box.style.cssText = "position:fixed;top:20px;left:100px;width:400px;z-index:9999";
+    const card = document.createElement("tangram-button");
+    card.setConfig({ type: "custom:tangram-button", entity, menu: {} });
+    card.hass = { ...hass, states: { ...hass.states, [entity]: made } };
+    box.append(card);
+    document.body.append(box);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    window.useAll(".surface", box)[0].click();
+  });
+  await settle(page);
+  const isOpen = () =>
+    page.evaluate(() => window.useAll("[popover]:popover-open", window.useMenuBox).length);
+  const focused = () =>
+    page.evaluate(() => {
+      let at = document.activeElement;
+      while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+      return at?.textContent.trim();
+    });
+  say((await isOpen()) === 1, "taps: a click with no press before it opens the menu");
+  for (const [key, wanted] of [
+    ["b", "Bedroom"],
+    ["b", "Bathroom"],
+    ["End", "Study"],
+  ]) {
+    await page.keyboard.press(key);
+    const got = await focused();
+    say(got === wanted, `taps: ${key} in a menu goes to ${wanted}: ${got}`);
+  }
+  await page.keyboard.press("Tab");
+  await settle(page, 200);
+  say((await isOpen()) === 0, "taps: Tab closes the menu");
+
+  const at = await page.evaluate(async () => {
+    window.useMenuBox.remove();
+    // Loads the editors.
+    await customElements.get("tangram-button").getConfigElement();
+    const list = document.createElement("tgs-parts-editor");
+    list.hass = document.querySelector("home-assistant").hass;
+    list.path = [];
+    list.accepts = ["button"];
+    list.value = ["One", "Two", "Three"].map((name) => ({ type: "button", name }));
+    list.addEventListener("value-changed", (event) => (list.value = event.detail.value));
+    document.body.append(list);
+    window.useList = list;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return window.useAll('ha-icon-button[title="Move down"]', list.shadowRoot).length;
+  });
+  say(at === 3, `taps: a list of three has its arrows: ${at}`);
+  const where = () =>
+    page.evaluate(() => {
+      const button = window.useList.shadowRoot.activeElement;
+      const card = button?.closest(".card");
+      return [
+        window.useList.value.map(({ name }) => name).join(" "),
+        card?.querySelector(".toggle").textContent.trim(),
+        button?.title,
+        window.useList.shadowRoot.querySelector('[role="status"]')?.textContent,
+      ].join(", ");
+    });
+  await page.evaluate(() =>
+    window.useAll('ha-icon-button[title="Move down"]', window.useList.shadowRoot)[0].focus(),
+  );
+  for (const wanted of [
+    "Two One Three, One, Move down, Moved to 2 of 3",
+    "Two Three One, One, Move up, Moved to 3 of 3",
+    "Two One Three, One, Move up, Moved to 2 of 3",
+  ]) {
+    await page.keyboard.press("Enter");
+    await settle(page, 300);
+    const got = await where();
+    say(got === wanted, `taps: an item moved keeps the focus: ${got}`);
+  }
+  await page.close();
+};
+
 /** With `ask_code`, a lock that takes a code is asked for it, and only then; the code goes along. */
 const lockCodes = async () => {
   const page = await open("/tangram-studio");
@@ -2268,11 +2365,11 @@ const badgeBar = async () => {
     const words = (card, selector) =>
       window.useAll(selector, card.shadowRoot).map((badge) => badge.config.title.text);
     const bar = (card) => window.useAll(".bar", card.shadowRoot)[0];
-    const before = words(marked, "[aria-current] tgs-badge");
+    const before = words(marked, ".current tgs-badge");
     history.replaceState(null, "", "/tangram-studio#there");
     window.dispatchEvent(new HashChangeEvent("hashchange"));
     await wait(300);
-    const after = words(marked, "[aria-current] tgs-badge");
+    const after = words(marked, ".current tgs-badge");
     const result = {
       before,
       after,
@@ -2351,6 +2448,7 @@ const picker = async () => {
 
 const jobs = [
   ["taps menus", menus],
+  ["taps menus by keys", byKeys],
   ["taps lock codes", lockCodes],
   ["saving", saving],
   ["loading", lateApp],

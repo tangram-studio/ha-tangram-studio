@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks that the Themes page's preview shows every theme variable: each one, set to a value of
 // its own on the preview, changes what is painted, with the parts as drawn or with a menu, the
-// volume panel or the pop-up opened, or the Press button pointed at (src/studio/theme-gallery.ts says which).
+// volume panel or the pop-up opened, the Press button pointed at, or the focus on a part (src/studio/theme-gallery.ts says which).
 //
 // It needs what dev/screens.mjs needs: the dev Home Assistant running with a fresh build, the login
 // in dev/config/.dev-login, and a Chromium for playwright-core (`CHROMIUM=/path/to/chrome`).
@@ -36,7 +36,7 @@ function valuesOf(name) {
 }
 
 // What opens the rest, each found in the preview's parts and pressed.
-const OPENS = ["menu", "volume panel", "pop-up", "Press button"];
+const OPENS = ["menu", "volume panel", "pop-up", "Press button", "focus"];
 
 /** In the page: the element to press to open `what`. */
 function opener(previews, what) {
@@ -59,6 +59,9 @@ function opener(previews, what) {
       (e) => e.localName === "tgs-sub-button" && /volume/.test(e.config?.icon ?? ""),
     );
     return sub?.shadowRoot.querySelector("button") ?? null;
+  }
+  if (what === "focus") {
+    return found.find((e) => e.matches?.(".surface[role=button]")) ?? null;
   }
   if (what === "Press button") {
     return found.find((e) => e.matches?.("button.press")) ?? null;
@@ -127,7 +130,11 @@ try {
       if (!(await button.evaluate((e) => !!e))) return undefined;
       // The Press button shows its corners only while pointed at.
       if (what === "Press button") await button.asElement().hover();
-      else await button.asElement().click();
+      else if (what === "focus") {
+        // The ring shows only for the keyboard: Tab moves on from a part focused by the script.
+        await button.asElement().focus();
+        await page.keyboard.press("Tab");
+      } else await button.asElement().click();
       await page.waitForTimeout(800);
       return handle;
     };
@@ -199,7 +206,7 @@ try {
     }
     left = left.filter((name) => !shown.includes(name));
     console.log(
-      `with the ${what} ${what === "Press button" ? "pointed at" : "open"}: ${shown.join(", ") || "nothing more"}`,
+      `with the ${what} ${{ "Press button": "pointed at", focus: "on a part" }[what] ?? "open"}: ${shown.join(", ") || "nothing more"}`,
     );
   }
   if (left.length) {

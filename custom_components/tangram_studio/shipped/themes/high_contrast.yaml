@@ -44,6 +44,9 @@ values:
   picture-overlay: rgb(0 0 0 / 75%)
   press-color: var(--tangram-title-color)
   slider-handle-color: var(--tangram-title-color)
+  # The fill is faint, so a line shows where it ends.
+  slider-edge-width: 3px
+  focus-color: var(--tangram-title-color)
   border-width: 2px
   border-color: var(--tangram-title-color)
   sub-border-width: 2px

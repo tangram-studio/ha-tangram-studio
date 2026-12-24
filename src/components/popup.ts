@@ -272,6 +272,7 @@ export class PopupDialog extends LitElement {
       @pointerdown=${this.touched}
       @keydown=${this.touched}
       @wheel=${this.touched}
+      @focusin=${this.touched}
     >
       <div
         class="grip"

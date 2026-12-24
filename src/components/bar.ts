@@ -30,7 +30,7 @@ export const barStyles = css`
   .place:has(> tgs-badge[hidden]) {
     display: none;
   }
-  .place[aria-current] tgs-badge {
+  .place.current tgs-badge {
     --tangram-badge-background: color-mix(
       in srgb,
       var(--primary-color) 20%,

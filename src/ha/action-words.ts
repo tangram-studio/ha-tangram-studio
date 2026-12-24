@@ -66,5 +66,7 @@ export function actionChoices(host: ActionHost): ActionChoice[] {
 export function describeActions(host: ActionHost): string {
   const more = actionChoices(host).filter(({ gesture }) => gesture !== "tap");
   if (!more.length) return "";
-  return `${more.map(({ label }) => label).join(". ")}. Shift+F10 lists the actions.`;
+  // On a phone or a tablet there is no such key: there a long press is a hold.
+  const keys = globalThis.matchMedia?.("(any-pointer: fine)").matches !== false;
+  return `${more.map(({ label }) => label).join(". ")}.${keys ? " Shift+F10 lists the actions." : ""}`;
 }

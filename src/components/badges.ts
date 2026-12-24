@@ -75,19 +75,16 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
     if (!this.hass || !this.now) return nothing;
     const { align = "start", bar, highlight = "none", sort } = this.now;
     const row = orderedRow(badgesOf(this.hass, this.now), sort, this.hass);
-    const badges = repeat(row, keyOf, (badge) =>
-      badge.type === "spacer"
-        ? html`<span class="spacer"></span>`
-        : html`<div
-            class="place"
-            role=${highlight === "current" ? "listitem" : nothing}
-            aria-current=${
-              (highlight === "current" && currentOf(badge.tap_action, location)) || nothing
-            }
-          >
-            <tgs-badge .hass=${this.hass} .config=${badge}></tgs-badge>
-          </div>`,
-    );
+    const badges = repeat(row, keyOf, (badge) => {
+      if (badge.type === "spacer") return html`<span class="spacer"></span>`;
+      const current = highlight === "current" ? currentOf(badge.tap_action, location) : undefined;
+      return html`<div
+        class="place ${current ? "current" : ""}"
+        role=${highlight === "current" ? "listitem" : nothing}
+      >
+        <tgs-badge .hass=${this.hass} .config=${badge} .current=${current}></tgs-badge>
+      </div>`;
+    });
     const wide = align === "justify" || row.some(({ type }) => type === "spacer");
     const justify = `justify-content: ${JUSTIFY[align]}`;
     const drawn = bar

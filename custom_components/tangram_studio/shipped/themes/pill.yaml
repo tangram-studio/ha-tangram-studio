@@ -16,6 +16,8 @@ values:
   badge-tinted-icon-color: var(--primary-text-color)
   slider-opacity: 70%
   slider-tint-opacity: 0%
+  # The ring of the keyboard: Home Assistant's blue is lost on a blue fill.
+  focus-color: var(--primary-text-color)
 modes:
   dark:
     # Weaker, so that light text over yellow and cyan stays legible (dev/contrast.mjs).

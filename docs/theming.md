@@ -229,6 +229,7 @@ The tables list each variable, what it changes and its default. A `style` block 
 | `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) |
 | `--tangram-off-opacity` | How far an unavailable or disabled part fades. An unavailable button fades as a whole, its background too, as Bubble Card's | 50% |
 | `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% |
+| `--tangram-focus-color` | The ring around what the keyboard is on. A selected tab and an open menu's choices have their own | `--primary-color` |
 
 ## Icon
 
@@ -336,7 +337,8 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-light-slider-opacity` | A light's fill strength | `--tangram-slider-opacity` |
 | `--tangram-slider-tint-opacity` | A tinted button's tint under its slider, whose fill already shows the state | `--tangram-tint-opacity` |
 | `--tangram-number-slider-color` | The fill of a number's slider, which has no colour of its own | `--tangram-active-color`; without it, `--tangram-plain-active-color` |
-| `--tangram-slider-handle-color` | The handle | `--primary-text-color` |
+| `--tangram-slider-handle-color` | The handle, and the line at the end of the fill | `--primary-text-color` |
+| `--tangram-slider-edge-width` | A line where the fill ends, for a fill too faint to show its end, as `high_contrast` has | 0px |
 | `--tangram-value-background` | Behind the value shown over the slider | `--card-background-color` |
 | `--tangram-light-fill-factor` | A light's fill and tint: its icon colour times this, see [Icon](#icon) | 1.16, in dark mode 0.84 |
 

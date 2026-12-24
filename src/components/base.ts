@@ -155,7 +155,16 @@ export const shared = css`
     display: none !important;
   }
   :focus-visible {
-    outline: 2px solid var(--primary-color);
+    outline: 2px solid var(--tangram-focus-color, var(--primary-color));
     outline-offset: 2px;
+  }
+  /* For screen readers alone. */
+  .spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 `;

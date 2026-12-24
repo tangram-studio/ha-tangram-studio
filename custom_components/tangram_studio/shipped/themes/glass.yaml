@@ -12,6 +12,8 @@ values:
   sub-icon-color: var(--primary-text-color)
   icon-tint-opacity: 25%
   slider-opacity: 45%
+  # The ring of the keyboard: Home Assistant's blue is lost on a blue fill.
+  focus-color: var(--primary-text-color)
 modes:
   light:
     background: rgb(255 255 255 / 55%)

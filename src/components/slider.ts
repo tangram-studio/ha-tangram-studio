@@ -186,6 +186,15 @@ export class TangramSlider extends Part<SliderPartConfig> {
           clip-path 0.5s ease-in-out,
           background-color 0.5s ease-in-out;
       }
+      /* A theme's line at the end of the fill: a full box moved with it, its far side drawn. */
+      .edge {
+        position: absolute;
+        inset: 0;
+        box-sizing: border-box;
+        border: 0 solid var(--tangram-slider-handle-color, var(--primary-text-color));
+        transition: transform 0.5s ease-in-out;
+        pointer-events: none;
+      }
       /* Where one stop ends and the next begins. */
       .mark {
         position: absolute;
@@ -205,7 +214,8 @@ export class TangramSlider extends Part<SliderPartConfig> {
         box-shadow: 0 0 0 1px var(--card-background-color);
         pointer-events: none;
       }
-      .dragging .fill {
+      .dragging .fill,
+      .dragging .edge {
         transition: none;
       }
       .value {
@@ -225,8 +235,29 @@ export class TangramSlider extends Part<SliderPartConfig> {
         pointer-events: none;
       }
       @media (prefers-reduced-motion: reduce) {
-        .fill {
+        .fill,
+        .edge {
           transition: none;
+        }
+      }
+      /* The system's own few colours: the fill in its highlight, faint under the text, with its end. */
+      @media (forced-colors: active) {
+        .gradient {
+          forced-color-adjust: none;
+        }
+        .fill,
+        .fill.light {
+          forced-color-adjust: none;
+          background: Highlight !important;
+          opacity: 0.35;
+        }
+        .edge {
+          --tangram-slider-edge-width: 3px;
+        }
+        .thumb,
+        .mark {
+          forced-color-adjust: none;
+          background: CanvasText;
         }
       }
     `,
@@ -425,14 +456,21 @@ export class TangramSlider extends Part<SliderPartConfig> {
     ];
     const inset = ["top", "right", "bottom", "left"].map((edge) => (edge === side ? rest : "0"));
     return html`<div
-      class="fill ${entity?.startsWith("light.") ? "light" : ""}"
-      style=${styleMap({
-        clipPath: `inset(${inset.join(" ")})`,
-        background: disabled
-          ? "var(--disabled-color, #bdbdbd)"
-          : `var(--tgs-fill-color, var(--tangram-slider-color, ${own}))`,
-      })}
-    ></div>`;
+        class="fill ${entity?.startsWith("light.") ? "light" : ""}"
+        style=${styleMap({
+          clipPath: `inset(${inset.join(" ")})`,
+          background: disabled
+            ? "var(--disabled-color, #bdbdbd)"
+            : `var(--tgs-fill-color, var(--tangram-slider-color, ${own}))`,
+        })}
+      ></div>
+      <div
+        class="edge"
+        style=${styleMap({
+          [`border-${side}-width`]: "var(--tangram-slider-edge-width, 0px)",
+          transform: `translate${side === "left" || side === "right" ? "X" : "Y"}(${side === "right" || side === "bottom" ? "-" : ""}${rest})`,
+        })}
+      ></div>`;
   }
 
   private gradient(

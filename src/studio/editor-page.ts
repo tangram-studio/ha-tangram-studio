@@ -828,7 +828,7 @@ class EditorPage extends EditorInspector {
     else this.pane = "options";
   };
 
-  /** Tabs between panes, named after what is selected where that helps. */
+  /** Buttons between panes, named after what is selected where that helps. */
   private switcher<T extends "structure" | "preview" | "options">(
     panes: T[],
     current: T | undefined,
@@ -840,10 +840,10 @@ class EditorPage extends EditorInspector {
       options: "mdi:tune-variant",
     };
     const names = { structure: "Structure", preview: "Preview", options: "Options" };
-    return html`<div class="switch" role="tablist" aria-label="Panes">
+    return html`<div class="switch" role="group" aria-label="Panes">
       ${panes.map(
         (pane) =>
-          html`<button role="tab" aria-selected=${pane === current} @click=${() => choose(pane)}>
+          html`<button aria-pressed=${pane === current} @click=${() => choose(pane)}>
             <ha-icon icon=${icons[pane]}></ha-icon><span>${names[pane]}</span>
           </button>`,
       )}

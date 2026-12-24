@@ -11,7 +11,7 @@ example(NO_THEME);
  * What the Themes page draws a theme on: parts in the states that show every theme variable, made
  * up here so that they look the same on every Home Assistant. dev/theme-gallery.mjs checks that each
  * variable changes what one of them paints; some only once a menu, the volume panel or the pop-up is
- * opened, or the Press button hovered, as each `note` says.
+ * opened, the Press button hovered, or the keyboard moved to a part, as each `note` says.
  */
 export interface GallerySample {
   title: string;
@@ -128,6 +128,7 @@ export const GALLERY: GallerySample[] = [
   },
   {
     title: "A blind, with a slider",
+    note: "Move to it with Tab to see the ring of the keyboard",
     part: { type: "button", entity: "cover.preview_blind", slider: { show_value: "always" } },
   },
   {

@@ -4,6 +4,8 @@ import { doesSomething, runAction, withDefaults, type ActionHost } from "./actio
 const HOLD_MS = 500;
 const DOUBLE_MS = 250;
 const MOVE_PX = 10;
+/** How long after a press or a key the browser may still send its click. */
+const CLICK_MS = 700;
 
 /** Pointer and keyboard gestures for one element; `host` is read afresh on every gesture. */
 export class Gestures {
@@ -13,13 +15,25 @@ export class Gestures {
   private held = false;
   /** The key being held down, Enter or Space. */
   private pressedKey: string | undefined;
+  /** When a pointer or a key last did something here: the click that follows it says nothing new. */
+  private handled = -Infinity;
 
   constructor(
     private readonly element: HTMLElement,
     private readonly host: () => ActionHost,
   ) {}
 
+  /**
+   * A click with no press before it, as a screen reader or voice control sends to what it found by
+   * its name: a tap. The browser's own click after a press or a key is left alone.
+   */
+  readonly click = (event: Event): void => {
+    if (event.timeStamp - this.handled < CLICK_MS) return;
+    this.tap();
+  };
+
   readonly down = (event: PointerEvent): void => {
+    this.handled = event.timeStamp;
     if (event.button !== 0) return;
     this.cancel();
     this.held = false;
@@ -37,7 +51,8 @@ export class Gestures {
     }
   };
 
-  readonly up = (): void => {
+  readonly up = (event: PointerEvent): void => {
+    this.handled = event.timeStamp;
     const tapped = this.start !== undefined && !this.held;
     this.cancel();
     if (tapped) this.tap();
@@ -49,6 +64,7 @@ export class Gestures {
    */
   readonly key = (event: KeyboardEvent): void => {
     if (event.target !== event.currentTarget) return;
+    this.handled = event.timeStamp;
     const control = event.currentTarget as HTMLElement;
     if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") {
       event.preventDefault();
@@ -57,6 +73,9 @@ export class Gestures {
     }
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
+    // Space clicks a button once it is let go.
+    const letGo = (up: Event) => (this.handled = up.timeStamp);
+    control.addEventListener("keyup", letGo, { once: true });
     if (event.repeat || this.pressedKey) return;
     if (!doesSomething(withDefaults(this.host()).hold_action)) return this.tap();
     this.pressedKey = event.key;

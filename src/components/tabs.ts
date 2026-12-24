@@ -124,8 +124,12 @@ export class TangramTabs extends Part<TabsConfig> {
         box-sizing: border-box;
         padding: 0 12px;
         cursor: pointer;
-        outline: none;
         z-index: 0;
+      }
+      /* In the text's colour, which reads on the tab's fill, and inside, where the bar cuts nothing. */
+      [role="tab"]:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -4px;
       }
       /* Home Assistant's segmented control, as its tile card's features draw it. */
       .segmented {
@@ -167,9 +171,6 @@ export class TangramTabs extends Part<TabsConfig> {
       .segmented [role="tab"][aria-selected="true"]::before {
         opacity: 1;
       }
-      .segmented [role="tab"]:focus-visible {
-        box-shadow: 0 0 0 2px var(--tgs-tab-color);
-      }
       /* Home Assistant's tab bar, as in its dialogs: the picked tab underlined. */
       .underline {
         box-sizing: border-box;
@@ -195,9 +196,6 @@ export class TangramTabs extends Part<TabsConfig> {
       .underline [role="tab"][aria-selected="true"]::after {
         transform: none;
       }
-      .underline [role="tab"]:focus-visible {
-        background: color-mix(in srgb, var(--tgs-tab-color) 12%, transparent);
-      }
       [role="tabpanel"][hidden] {
         display: none;
       }
@@ -217,6 +215,25 @@ export class TangramTabs extends Part<TabsConfig> {
         [role="tab"]::before,
         [role="tab"]::after {
           transition: none;
+        }
+      }
+      /* Fills are taken away: an outline stands for them, and the highlight for what is on. */
+      @media (forced-colors: active) {
+        .segmented::before {
+          border: 1px solid ButtonBorder;
+          opacity: 1;
+        }
+        [role="tab"]::before,
+        [role="tab"]::after {
+          forced-color-adjust: none;
+        }
+        .segmented [role="tab"]::before,
+        .underline [role="tab"]::after {
+          background: Highlight;
+        }
+        .segmented [role="tab"][aria-selected="true"] {
+          forced-color-adjust: none;
+          color: HighlightText;
         }
       }
       .problems {

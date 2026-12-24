@@ -10,6 +10,8 @@ import { entityName } from "./text";
 const GAP = 4;
 /** Kept free between a list and the screen's edge. */
 const EDGE = 8;
+/** A pause this long between letters starts another name. */
+const TYPING_MS = 700;
 
 /** A list shown above everything else next to what opened it: the menu, and a part's actions. */
 export const menuStyles = css`
@@ -88,6 +90,44 @@ export function placeNear(popup: HTMLElement, anchor: DOMRect): void {
   const top = under ? anchor.bottom + GAP : anchor.top - GAP - height;
   popup.style.left = `${left}px`;
   popup.style.top = `${Math.max(EDGE, Math.min(top, window.innerHeight - height - EDGE))}px`;
+}
+
+/** What has been typed towards a choice's name, until a pause. */
+let typed = "";
+let typedAt = -Infinity;
+
+/**
+ * The keys of a list to choose from, as the WAI-ARIA menu pattern has them: arrows, Home and End
+ * move, a letter goes to the next choice that starts with it, and Tab closes the list.
+ */
+export function menuKey(event: KeyboardEvent, buttons: HTMLElement[], close: () => void): void {
+  if (event.key === "Tab") return close();
+  const at = buttons.findIndex((button) => button.matches(":focus"));
+  let next = {
+    ArrowDown: (at + 1) % buttons.length,
+    ArrowUp: (at - 1 + buttons.length) % buttons.length,
+    Home: 0,
+    End: buttons.length - 1,
+  }[event.key];
+  const modified = event.ctrlKey || event.metaKey || event.altKey;
+  // Space picks, unless it is inside a name being typed.
+  if (event.key === " " && event.timeStamp - typedAt > TYPING_MS) return;
+  if (next === undefined && event.key.length === 1 && !modified) {
+    if (event.timeStamp - typedAt > TYPING_MS) typed = "";
+    typedAt = event.timeStamp;
+    typed += event.key.toLowerCase();
+    // The same letter again goes on to the next one with it.
+    const same = [...typed].every((letter) => letter === typed[0]);
+    const wanted = same ? typed[0]! : typed;
+    const from = same ? at + 1 : Math.max(0, at);
+    next = buttons
+      .map((_, i) => (from + i) % buttons.length)
+      .find((i) => (buttons[i]!.textContent ?? "").trim().toLowerCase().startsWith(wanted));
+    event.preventDefault();
+  }
+  if (next === undefined) return;
+  event.preventDefault();
+  buttons[next]?.focus();
 }
 
 /** Where focus was in a part when a list opened from it, to go back to when the list closes. */
@@ -187,19 +227,8 @@ export class TangramMenu extends Part<{
     });
   };
 
-  private readonly key = (event: KeyboardEvent): void => {
-    const buttons = this.buttons();
-    const at = buttons.findIndex((button) => button.matches(":focus"));
-    const next = {
-      ArrowDown: (at + 1) % buttons.length,
-      ArrowUp: (at - 1 + buttons.length) % buttons.length,
-      Home: 0,
-      End: buttons.length - 1,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    buttons[next]?.focus();
-  };
+  private readonly key = (event: KeyboardEvent): void =>
+    menuKey(event, this.buttons(), () => this.popup?.hidePopover());
 
   private async call({ domain, service, data }: ServiceCall): Promise<void> {
     const code = await withCode(this, this.hass, this.now.entity ?? "", service);

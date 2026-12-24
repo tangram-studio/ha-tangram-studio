@@ -123,6 +123,7 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
         @pointercancel=${actionable ? this.gestures.cancel : nothing}
         @pointerleave=${actionable ? this.gestures.cancel : nothing}
         @keydown=${actionable ? this.gestures.key : nothing}
+        @click=${actionable ? this.gestures.click : nothing}
       >
         ${
           now.icon

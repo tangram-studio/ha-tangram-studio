@@ -301,6 +301,7 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
                   @pointercancel=${this.gestures.cancel}
                   @pointerleave=${this.gestures.cancel}
                   @keydown=${this.gestures.key}
+                  @click=${this.gestures.click}
                   @contextmenu=${(event: Event) => event.preventDefault()}
                 ></div>
                 <span id="actions" hidden>${describeActions(now)}</span>`
