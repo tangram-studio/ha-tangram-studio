@@ -76,6 +76,11 @@ export const GALLERY_STATES: Mocks = {
   },
   "switch.preview_kettle": { state: "on", attributes: { friendly_name: "Kettle" } },
   "switch.preview_heater": { state: "off", attributes: { friendly_name: "Heater" } },
+  // In a colour of its own, where a light has its bulb's and a switch has none.
+  "alarm_control_panel.preview_alarm": {
+    state: "armed_home",
+    attributes: { friendly_name: "Alarm" },
+  },
   "fan.preview_fan": { state: "on", attributes: { friendly_name: "Fan", percentage: 60 } },
   "switch.preview_router": { state: "unavailable", attributes: { friendly_name: "Router" } },
   "cover.preview_blind": {
@@ -367,10 +372,18 @@ function asStandard(value: unknown): unknown {
     : part;
 }
 
-/** What each theme's tile is drawn on: a card that is on, and one that is off. */
+/**
+ * What each theme's tile is drawn on: a light, and an entity with a colour of its own, which some
+ * themes fill the card with and others replace; on it, a sub-button that is off.
+ */
 const SAMPLES: Node[] = [
   { type: "button", entity: "light.preview_lamp", tint: true, slider: {} },
-  { type: "button", entity: "switch.preview_heater", tint: true },
+  {
+    type: "button",
+    entity: "alarm_control_panel.preview_alarm",
+    tint: true,
+    sub_buttons: [{ entity: "switch.preview_heater" }],
+  },
 ];
 
 /** The gallery's parts as tangrams of their own, laid beside the registry's, and an instance of each. */

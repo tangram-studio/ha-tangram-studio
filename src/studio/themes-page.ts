@@ -842,11 +842,12 @@ class ThemesPage extends LitElement {
     };
   }
 
-  /** One card that is on and one that is off, in a theme; an add-on's over the look in use. */
+  /** Two small cards in a theme; an add-on's over the selected look, as the preview. */
   private sample(id: string) {
     const dark = this.dark ?? themesOf(this.hass).darkMode === true;
     const { look } = globalThemes(this.snapshot);
-    const under = isAddOn(this.themes[id]) ? look : id;
+    const over = this.over && this.themes[this.over] ? this.over : look;
+    const under = isAddOn(this.themes[id]) ? over : id;
     // A see-through look is for a dashboard with a picture, so it is shown on one.
     const picture =
       readTheme(this.snapshot, under).theme?.values?.["backdrop-filter"] !== undefined;

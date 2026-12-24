@@ -860,6 +860,25 @@ const everywhere = async () => {
     await tile("high_contrast").locator("button.name").click();
     say((await marked()) === "pill", `saving: a second press takes it off: ${await marked()}`);
     say(same(await drawn(), [false, false]), "saving: an add-on taken off leaves the preview");
+    // Pill is the one in use: an add-on's own picture follows the look that is selected instead.
+    for (const selected of ["bubble", "tile", "glass"]) {
+      await tile(selected).locator("button.name").click();
+      await settle(page);
+      const corners = await page.evaluate(
+        (ids) =>
+          ids.map((id) => {
+            const at = window.useAll(".theme").find((one) => one.dataset.id === id);
+            const sample = window.useAll(".sample", at)[0];
+            const radius = getComputedStyle(sample).getPropertyValue("--tangram-border-radius");
+            return `${radius.trim()} ${sample.classList.contains("picture")}`;
+          }),
+        [selected, "high_contrast"],
+      );
+      say(
+        corners[0] === corners[1],
+        `saving: an add-on's sample is over ${selected}, selected: ${JSON.stringify(corners)}`,
+      );
+    }
   } finally {
     await call(page, { type: "tangram_studio/global_theme", theme: before });
   }
