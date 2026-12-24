@@ -63,10 +63,21 @@ tangrams.push({
 });
 /** The looks, and each add-on over each look, the Bubble Card one too: an add-on decides its text. */
 const shipped = await read("themes");
-const looks = shipped.filter(({ extend }) => !extend);
+const looks = shipped.filter(({ add_on }) => !add_on);
+/** The add-ons that can change how text reads: not one of corners only. */
+const addOns = shipped.filter(
+  ({ add_on, values = {}, modes = {} }) =>
+    add_on &&
+    [values, ...Object.values(modes)].some((set) =>
+      Object.keys(set).some((name) => !name.endsWith("-radius")),
+    ),
+);
+if (!addOns.length) throw new Error("no add-on found: high_contrast is one");
 const over = (look, addOn) => ({
   theme: `${look.theme} + ${addOn.theme}`,
   least: addOn.theme === "high_contrast" ? 7 : LEAST,
+  // A see-through look: over the worst a page's picture can be.
+  picture: Boolean(look.values?.["backdrop-filter"]),
   values: { ...look.values, ...addOn.values },
   modes: Object.fromEntries(
     ["light", "dark"].map((mode) => [
@@ -78,9 +89,7 @@ const over = (look, addOn) => ({
 });
 const themes = [
   ...looks,
-  ...shipped
-    .filter(({ extend }) => extend)
-    .flatMap((addOn) => looks.map((look) => over(look, addOn))),
+  ...addOns.flatMap((addOn) => looks.map((look) => over(look, addOn))),
 ].filter(({ theme }) =>
   only.length ? only.some((name) => theme.split(" + ").includes(name)) : theme !== "bubble",
 );
@@ -129,7 +138,7 @@ async function wall(tangrams) {
 }
 
 /** In the page: where each line of text is, and its colour as drawn. */
-function texts() {
+function texts(onPicture) {
   const found = [];
   const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
   const rgba = (color) => {
@@ -174,6 +183,8 @@ function texts() {
           right: Math.min(r.right, clip?.right ?? Infinity),
         };
       }
+      // On a picture, a heading has no card to be read on: it stands on the page itself.
+      if (onPicture && node.localName === "tgs-heading") continue;
       const name = node.dataset?.name ?? card;
       if (node.shadowRoot) walk(node.shadowRoot, name, { clip });
       walk(node, name, { clip });
@@ -244,14 +255,21 @@ async function check(scheme) {
   const out = [];
   for (const theme of themes) {
     const values = { ...theme.values, ...theme.modes?.[scheme] };
-    await page.evaluate((values) => {
-      const { style } = document.getElementById("contrast-wall");
-      for (const name of [...style]) if (name.startsWith("--tangram-")) style.removeProperty(name);
-      for (const [name, value] of Object.entries(values))
-        style.setProperty(`--tangram-${name}`, value);
-    }, values);
+    await page.evaluate(
+      ([values, picture]) => {
+        const { style } = document.getElementById("contrast-wall");
+        style.background = picture
+          ? "repeating-linear-gradient(45deg, #000 0 60px, #fff 60px 120px, #f0f 120px 180px)"
+          : "var(--primary-background-color)";
+        for (const name of [...style])
+          if (name.startsWith("--tangram-")) style.removeProperty(name);
+        for (const [name, value] of Object.entries(values))
+          style.setProperty(`--tangram-${name}`, value);
+      },
+      [values, theme.picture],
+    );
     await page.waitForTimeout(700);
-    const found = await page.evaluate(texts);
+    const found = await page.evaluate(texts, theme.picture === true);
     const hide = await page.addStyleTag({
       content: "#contrast-wall{-webkit-text-fill-color:transparent}",
     });

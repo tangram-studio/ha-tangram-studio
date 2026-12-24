@@ -26,6 +26,8 @@ values:
   badge-tint-opacity: 20%
   sub-tint-opacity: 20%
   icon-color: var(--tangram-title-color)
+  icon-on-color: var(--tangram-title-color)
+  icon-on-tint-opacity: 20%
   icon-off-color: var(--tangram-title-color)
   icon-off-opacity: 100%
   plain-icon-color: var(--tangram-title-color)
@@ -49,10 +51,16 @@ values:
   menu-border-color: var(--tangram-title-color)
   input-border-color: var(--tangram-title-color)
   divider-color: var(--tangram-title-color)
+# backdrop-filter: behind a see-through card, plain white or black in place of the page's picture. It
+# cannot be seen on any other card.
 modes:
   light:
     title-color: "#000"
     error-text-color: "#8c0009"
+    backdrop-filter: contrast(0) brightness(2.1)
   dark:
     title-color: "#fff"
     error-text-color: "#ffb4ab"
+    backdrop-filter: brightness(0)
+    # Over a card's fill in the same light grey, as Mono's, white text stays at 7:1.
+    sub-tint-opacity: 10%

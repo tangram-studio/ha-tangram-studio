@@ -21,6 +21,7 @@ import {
   type ThemeEntry,
 } from "../tangram/themes";
 import { THEME_DEFAULTS } from "../tangram/theme-defaults";
+import { DEFAULT_LOOK } from "../tangram/theme-order";
 import { labelFor } from "../editor/forms";
 import { notify } from "../ha/adapters/app-root";
 import { deleteTheme, messageOf, saveTheme, setGlobalTheme } from "./backend";
@@ -270,6 +271,11 @@ class ThemesPage extends LitElement {
         overflow: auto;
         overscroll-behavior: contain;
       }
+      .previews.picture tgs-studio-preview {
+        padding: 12px;
+        border-radius: 12px;
+        background: linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b);
+      }
       .previews figure {
         display: flex;
         flex-direction: column;
@@ -318,32 +324,12 @@ class ThemesPage extends LitElement {
 
   override render() {
     const ids = themeIds(this.themes);
-    const { look, addOns } = globalThemes(this.snapshot);
-    const none = !look && !addOns.length;
     const errors = this.snapshot.errors.filter(({ file }) => file.startsWith("themes/"));
     return html`<p class="dim">
         A theme sets the look of every tangram card.
         ${docsLink("theming/#themes", "How themes combine")}
       </p>
-      <div class="bar">
-        <ha-button ?disabled=${this.busy} @click=${() => this.start()}>
-          <ha-icon slot="start" icon="mdi:plus"></ha-icon>New theme
-        </ha-button>
-        <span class="grow"></span>
-        <span class="dim"
-          >In use:
-          ${none ? `none (same as ${this.label("tile")})` : this.together(look, addOns)}</span
-        >
-        <ha-button
-          appearance="plain"
-          title=${none ? "No theme is used everywhere" : `Stop using ${[...(look ? [look] : []), ...addOns].map((id) => this.label(id)).join(" and ")} everywhere`}
-          ?disabled=${this.busy || none}
-          @click=${() => this.setGlobal(undefined, [])}
-        >
-          Use none everywhere
-        </ha-button>
-      </div>
-      ${this.gone(none)}
+      ${this.gone()}
       ${
         errors.length
           ? note(
@@ -358,8 +344,8 @@ class ThemesPage extends LitElement {
       ${this.chosen !== undefined || this.draft ? this.editor() : nothing}`;
   }
 
-  /** A theme used everywhere that is no longer there: its cards are drawn without it. */
-  private gone(none: boolean) {
+  /** A theme used everywhere that is no longer there: its cards have what is left, Tile without a look. */
+  private gone() {
     const { missing_themes: gone = [] } = this.snapshot;
     if (!gone.length) return nothing;
     const { look, addOns } = globalThemes(this.snapshot);
@@ -369,13 +355,13 @@ class ThemesPage extends LitElement {
       html`<p>
           ${gone.length > 1 ? `The themes ${names} were` : `The theme ${names} was`} used
           everywhere, but ${gone.length > 1 ? "they no longer exist" : "it no longer exists"}.
-          Choose another below, or go on without.
+          ${this.together(look, addOns)} is used now. Choose another below, or keep it.
         </p>
         <ha-button
           appearance="plain"
           ?disabled=${this.busy}
           @click=${() => this.setGlobal(look, addOns)}
-          >${none ? "Use no theme" : "Go on without"}</ha-button
+          >Keep ${this.together(look, addOns)}</ha-button
         >`,
     );
   }
@@ -458,14 +444,13 @@ class ThemesPage extends LitElement {
   }
 
   /**
-   * A theme is always shown: the global look, or with none Tile, which is then what applies.
+   * A theme is always shown: the global look.
    * Only a new theme's draft shows instead.
    */
   protected override willUpdate(): void {
     if (this.draft !== undefined || (this.chosen && this.themes[this.chosen])) return;
-    const ids = Object.keys(this.themes);
-    const first =
-      globalThemes(this.snapshot).look || (this.themes.tile ? "tile" : undefined) || ids[0];
+    const { look } = globalThemes(this.snapshot);
+    const first = this.themes[look] ? look : Object.keys(this.themes)[0];
     if (first !== undefined) this.open(first);
   }
 
@@ -487,10 +472,17 @@ class ThemesPage extends LitElement {
     return this.draft !== undefined && this.chosen === undefined;
   }
 
+  private newButton() {
+    return html`<ha-button appearance="plain" ?disabled=${this.busy} @click=${() => this.start()}>
+      <ha-icon slot="start" icon="mdi:plus"></ha-icon>New theme
+    </ha-button>`;
+  }
+
   private editor() {
     const theme = this.shown;
     const entry = this.chosen ? this.themes[this.chosen] : undefined;
-    if (!theme) return nothing;
+    // One that cannot be read says so in the list; a new one can still be made.
+    if (!theme) return html`<div class="bar" style="margin-top: 12px">${this.newButton()}</div>`;
     const editable = this.draft !== undefined;
     const saved = entry ? readTheme(this.snapshot, this.chosen!).theme : undefined;
     const dirty = this.isNew || JSON.stringify(this.draft) !== JSON.stringify(saved);
@@ -561,12 +553,13 @@ class ThemesPage extends LitElement {
             this.isNew
               ? nothing
               : html`<ha-button
-                  appearance="plain"
-                  ?disabled=${this.busy}
-                  @click=${() => this.start(this.chosen)}
-                >
-                  <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Duplicate
-                </ha-button>`
+                    appearance="plain"
+                    ?disabled=${this.busy}
+                    @click=${() => this.start(this.chosen)}
+                  >
+                    <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Duplicate
+                  </ha-button>
+                  ${this.newButton()}`
           }
           ${
             entry?.origin === "studio"
@@ -664,9 +657,9 @@ class ThemesPage extends LitElement {
     </span>`;
   }
 
-  /** Themes together, in words: the look, Tile without one, and what is on top of it. */
-  private together(look: string | undefined, addOns: string[]): string {
-    return [look ?? "tile", ...addOns].map((id) => this.label(id)).join(" + ");
+  /** Themes together, in words: the look and what is on top of it. */
+  private together(look: string, addOns: string[]): string {
+    return [look, ...addOns].map((id) => this.label(id)).join(" + ");
   }
 
   /** Parts that show every theme variable, drawn with the theme, as a card's `theme:` would. */
@@ -681,11 +674,14 @@ class ThemesPage extends LitElement {
     const others = addOns.filter((id) => id !== this.chosen);
     const over = this.over && this.themes[this.over] ? this.over : look;
     const layers = {
-      ...themeLayer({ theme: "tile" }, dark),
+      ...themeLayer({ theme: DEFAULT_LOOK }, dark),
       ...(theme.add_on ? variablesOf(this.snapshot, over, dark) : themeVariables(theme, dark)),
       ...variablesOf(this.snapshot, others, dark),
       ...(theme.add_on && themeVariables(theme, dark)),
     };
+    // A see-through look is for a dashboard with a picture, so it is shown on one.
+    const drawn = theme.add_on && over ? readTheme(this.snapshot, over).theme : theme;
+    const seeThrough = drawn?.values?.["backdrop-filter"] !== undefined;
     const beside = theme.add_on
       ? `, on top of ${this.together(over, others)}`
       : others.length
@@ -709,7 +705,7 @@ class ThemesPage extends LitElement {
       <p class="dim">
         In ${dark ? "dark" : "light"} mode${beside}. The Studio's own colours are not changed.
       </p>
-      <div class="previews" style=${styleMap(variables)}>
+      <div class="previews ${seeThrough ? "picture" : ""}" style=${styleMap(variables)}>
         ${this.gallery().instances.map(
           (instance, index) =>
             html`<figure>
@@ -796,29 +792,23 @@ class ThemesPage extends LitElement {
   }
 
   /** Uses a look and add-ons for every card; the one is changed without touching the other. */
-  private async setGlobal(
-    look: string | undefined,
-    addOns: string[],
-    undoing = false,
-  ): Promise<void> {
+  private async setGlobal(look: string, addOns: string[], undoing = false): Promise<void> {
     const before = globalThemes(this.snapshot);
-    const after = [...(look ? [look] : []), ...addOns];
+    const after = [look, ...addOns];
     this.busy = true;
     try {
       await setGlobalTheme(this.hass, asThemeNames(after) ?? null);
       // It changes every card in the house at once, for everyone.
-      if (!undoing && String(after) !== String([before.look ?? [], before.addOns].flat()))
+      if (!undoing && String(after) !== String([before.look, ...before.addOns]))
         notify(
           "tangram-studio-theme",
-          after.length
-            ? `${this.together(look, addOns)} is used everywhere now.`
-            : "No theme is used everywhere now.",
+          `${this.together(look, addOns)} is used everywhere now.`,
           "Undo",
           () => void this.setGlobal(before.look, before.addOns, true),
           10_000,
         );
       // A look now in use is the one shown, unless a new one is being made.
-      if (look && look !== before.look && !this.isNew) this.open(look);
+      if (look !== before.look && !this.isNew) this.open(look);
       this.problem = undefined;
     } catch (error) {
       this.problem = messageOf(error);

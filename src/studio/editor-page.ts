@@ -1669,11 +1669,7 @@ ${lines.map((line) =>
       "Tangram theme",
       this.look.tangram ?? "_global",
       [
-        {
-          value: "_global",
-          label: global.look ? `Global: ${label(global.look)}` : "No tangram theme",
-        },
-        ...(global.look ? [{ value: "", label: "No tangram theme" }] : []),
+        { value: "_global", label: `Global: ${label(global.look)}` },
         ...themeIds(themes)
           .filter((id) => !isAddOn(themes[id]))
           .map((id) => ({ value: id, label: label(id) })),
@@ -1725,7 +1721,7 @@ ${lines.map((line) =>
     const themes = themesOf(this.hass);
     const { theme, dark } = this.shownLook();
     const vars = lookVariables({ theme, dark }, themes, baseVariables(), pageVariables());
-    // A chosen look in place of the global one, "" for none, and the add-ons over either.
+    // A chosen look in place of the global one, and the add-ons over either.
     const chosen = this.look.tangram;
     const global = globalThemes(globalThemeShown() ? this.snapshot : undefined);
     const addOns = this.look.addOns ?? global.addOns;

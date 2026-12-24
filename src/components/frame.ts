@@ -88,6 +88,8 @@ export class TangramFrame extends Part<ComponentConfig> {
           --tangram-background,
           var(--ha-card-background, var(--card-background-color))
         );
+        box-shadow: var(--tangram-box-shadow, var(--ha-card-box-shadow, none));
+        backdrop-filter: var(--tangram-backdrop-filter, var(--ha-card-backdrop-filter, none));
         position: relative;
         box-sizing: border-box;
         display: grid;

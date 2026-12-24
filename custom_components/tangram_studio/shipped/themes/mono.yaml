@@ -1,0 +1,26 @@
+# Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+# Black, white and grey, and what is on inverted. Colour is left to what a
+# thermostat is doing, and to a `color` given to a part.
+theme: mono
+name: Mono
+description: Black, white and grey. Thin outlines, and a solid icon for what is on.
+values:
+  border-width: 1px
+  box-shadow: none
+  active-color: var(--primary-text-color)
+  light-color: var(--tangram-active-color)
+  accent-color: var(--primary-text-color)
+  icon-color: var(--primary-text-color)
+  icon-tint-opacity: 0%
+  icon-on-tint-opacity: 100%
+  icon-on-color: var(--card-background-color)
+  sub-background: transparent
+  sub-border-width: 1px
+  sub-icon-color: var(--primary-text-color)
+  slider-opacity: 12%
+  slider-tint-opacity: 0%
+  main-command-background: var(--primary-text-color)
+  main-command-color: var(--card-background-color)
+  menu-radius: 10px
+  menu-selected-color: color-mix(in srgb, var(--primary-text-color) 10%, transparent)
+  progress-color: var(--primary-text-color)

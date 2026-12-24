@@ -1,0 +1,35 @@
+# Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+# Its text is as easy to read as the picture allows; high_contrast makes that sure (its
+# backdrop-filter).
+theme: glass
+name: Glass
+description: See-through cards that blur what is behind them. For a dashboard with a background picture.
+values:
+  border-width: 1px
+  border-radius: 20px
+  backdrop-filter: blur(20px) saturate(160%)
+  box-shadow: 0 4px 20px rgb(0 0 0 / 12%)
+  sub-icon-color: var(--primary-text-color)
+  icon-tint-opacity: 25%
+  slider-opacity: 45%
+modes:
+  light:
+    background: rgb(255 255 255 / 55%)
+    border-color: rgb(255 255 255 / 60%)
+    subtitle-color: rgb(0 0 0 / 72%)
+    sub-background: rgb(255 255 255 / 50%)
+    icon-background: rgb(255 255 255 / 78%)
+    popup-background: rgb(245 245 248 / 80%)
+    menu-background: rgb(250 250 252 / 88%)
+    nav-bar-background: rgb(255 255 255 / 60%)
+  dark:
+    # Weaker, so that light text over amber stays legible (dev/contrast.mjs).
+    slider-opacity: 38%
+    background: rgb(22 24 30 / 55%)
+    border-color: rgb(255 255 255 / 14%)
+    subtitle-color: rgb(255 255 255 / 78%)
+    sub-background: rgb(255 255 255 / 12%)
+    icon-background: rgb(255 255 255 / 12%)
+    popup-background: rgb(24 26 32 / 80%)
+    menu-background: rgb(30 32 38 / 88%)
+    nav-bar-background: rgb(22 24 30 / 60%)

@@ -1,4 +1,4 @@
-import { THEME_ORDER } from "./theme-order";
+import { DEFAULT_LOOK, THEME_ORDER } from "./theme-order";
 import { z } from "zod";
 import type { Hass } from "../ha/types";
 import type { Snapshot } from "./registry-client";
@@ -18,6 +18,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "border-color",
       "border-width",
       "border-radius",
+      "box-shadow",
+      "backdrop-filter",
       "padding",
       "min-height",
       "gap",
@@ -46,6 +48,8 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "tinted-icon-color",
       "plain-icon-color",
       "icon-color",
+      "icon-on-color",
+      "icon-on-tint-opacity",
       "icon-off-color",
       "icon-off-opacity",
       "light-color",
@@ -326,12 +330,12 @@ export function readTheme(
 
 const isDark = (hass: Hass | undefined): boolean => hass?.themes?.darkMode === true;
 
-/** The global theme's two kinds: the look, if one is chosen, and the add-ons on top of it. */
-export function globalThemes(snapshot: Snapshot | undefined): { look?: string; addOns: string[] } {
+/** The global theme's two kinds: the look, Tile until another is chosen, and the add-ons on top. */
+export function globalThemes(snapshot: Snapshot | undefined): { look: string; addOns: string[] } {
   const names = themeList(snapshot?.theme);
   const look = names.findLast((name) => !isAddOn(snapshot?.themes?.[name]));
   return {
-    ...(look && { look }),
+    look: look ?? DEFAULT_LOOK,
     addOns: names.filter((name) => isAddOn(snapshot?.themes?.[name])),
   };
 }

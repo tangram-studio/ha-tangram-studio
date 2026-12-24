@@ -181,7 +181,7 @@ async function components() {
 
 // --- theming.md -----------------------------------------------------------------------------------
 
-/** The shipped themes: Tile first, the look without a theme, then the looks, then the add-ons. */
+/** The shipped themes: Tile first, the default, then the looks, then the add-ons. */
 async function shippedThemes() {
   const folder = join(ROOT, "custom_components/tangram_studio/shipped/themes");
   const themes = await Promise.all(
@@ -192,6 +192,7 @@ async function shippedThemes() {
   return themes.sort((a, b) => place(a) - place(b));
 }
 
+const PICTURE = "linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b)";
 /** The same cards in each shipped theme, live. */
 async function themed() {
   const themes = await shippedThemes();
@@ -211,6 +212,8 @@ async function themed() {
     ({ name, add_on, values, modes }) =>
       `<section>\n<h3>${name}${add_on ? ", on top of Tile" : ""}</h3>\n<tangram-live component="${component}"` +
       ` states="${attr(JSON.stringify(states))}" look="${attr(JSON.stringify({ values, modes }))}"` +
+      // A see-through look has something to show through.
+      `${values?.["backdrop-filter"] ? ` style="background: ${PICTURE}"` : ""}` +
       ` bare tangrams="${BASE}/live/tangrams.json"></tangram-live>\n</section>\n`,
   );
   return `<div class="examples">\n${drawn.join("")}</div>`;

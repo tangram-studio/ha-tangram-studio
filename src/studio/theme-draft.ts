@@ -68,6 +68,8 @@ const PROPERTY: Record<string, string> = {
   "icon-background": "color",
   "picture-overlay": "background",
   "nav-bar-shadow": "box-shadow",
+  "box-shadow": "box-shadow",
+  "backdrop-filter": "backdrop-filter",
   "row-line-height": "line-height",
 };
 

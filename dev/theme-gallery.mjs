@@ -26,6 +26,8 @@ function valuesOf(name) {
   if (name.endsWith("color") || name.endsWith("background") || name === "picture-overlay")
     return ["rgb(255, 0, 255)", "rgb(0, 255, 0)"];
   if (name === "nav-bar-shadow") return ["0 0 0 9px rgb(255, 0, 255)", "none"];
+  if (name === "box-shadow") return ["0 0 0 9px rgb(255, 0, 255)", "none"];
+  if (name === "backdrop-filter") return ["invert(1)", "none"];
   if (name.endsWith("-opacity")) return ["13%", "100%"];
   if (name.endsWith("-weight")) return ["100", "900"];
   if (name.endsWith("-factor")) return ["0.3", "1.5"];

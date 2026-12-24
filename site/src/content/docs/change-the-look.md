@@ -16,11 +16,11 @@ preview shows it, in light and in dark, and no dashboard changes.
 ## 2. Use it for every card
 
 Press **Use everywhere** beside it. Every tangram card on every dashboard has that look now, and the
-theme says **In use**. **Undo** is there for a few seconds; **Use none everywhere** goes back to the
-look of Home Assistant's tiles.
+theme says **In use**. **Undo** is there for a few seconds; to go back to the
+look of Home Assistant's tiles, press **Use everywhere** beside **Tile**.
 
-**High contrast** is an [add-on](/ha-tangram-studio/theming/#looks-and-add-ons): it goes on top of the
-theme you use. Turn on **On everywhere** beside it.
+**High contrast** and **Small corners** are [add-ons](/ha-tangram-studio/theming/#looks-and-add-ons):
+they go on top of the theme you use. Turn on **On everywhere** beside one.
 
 ## 3. Make it yours
 

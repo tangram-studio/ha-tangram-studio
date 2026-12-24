@@ -1,0 +1,16 @@
+# Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+theme: small_corners
+name: Small corners
+description: Slightly rounded corners on cards, icons and buttons, in place of round ones.
+add_on: true
+values:
+  border-radius: 8px
+  icon-radius: 6px
+  sub-radius: 8px
+  menu-radius: 8px
+  badge-radius: 8px
+  picture-radius: 8px
+  tabs-radius: 8px
+  input-radius: 8px
+  press-radius: 8px
+  volume-radius: 8px

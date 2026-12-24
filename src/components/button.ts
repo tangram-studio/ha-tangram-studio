@@ -171,9 +171,10 @@ export class TangramButton extends Part<ButtonConfig> {
           opacity: 0;
         }
       }
-      .tinted .icon {
+      .tinted .icon,
+      .tinted .icon.on {
         /* Left unset, the icon keeps its own colour (an unset variable falls back). */
-        --tgs-tinted-icon: var(--tangram-tinted-icon-color);
+        --tgs-tinted-icon: var(--tangram-tinted-icon-color, var(--tangram-icon-on-color));
       }
       .surface {
         touch-action: manipulation;
@@ -221,6 +222,16 @@ export class TangramButton extends Part<ButtonConfig> {
         background: color-mix(
           in srgb,
           var(--tgs-icon-tint) var(--tangram-icon-tint-opacity, 20%),
+          var(--tangram-icon-background, var(--tgs-surface))
+        );
+      }
+      /* While it is on, a theme may fill the circle and draw the icon in a colour that stands out. */
+      .icon.on {
+        --tgs-tinted-icon: var(--tangram-icon-on-color);
+        background: color-mix(
+          in srgb,
+          var(--tgs-icon-tint)
+            var(--tangram-icon-on-tint-opacity, var(--tangram-icon-tint-opacity, 20%)),
           var(--tangram-icon-background, var(--tgs-surface))
         );
       }
@@ -914,7 +925,8 @@ export class TangramButton extends Part<ButtonConfig> {
       config.picture === true &&
       typeof (config.entity && hass.states[config.entity]?.attributes.entity_picture) === "string";
     const tint = pictured ? undefined : this.iconTint();
-    const classes = `${pictured ? "picture" : ""} ${tint ? "colored" : ""}`;
+    const on = tint && isActive(config.entity ? hass.states[config.entity] : undefined);
+    const classes = `${pictured ? "picture" : ""} ${tint ? "colored" : ""} ${on ? "on" : ""}`;
     const style = styleMap({ "--tgs-icon-tint": tint });
     const { tap_action, hold_action, double_tap_action } = this.iconHost();
     const actions = [tap_action, hold_action, double_tap_action];

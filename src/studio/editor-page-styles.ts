@@ -433,7 +433,8 @@ export const editorStyles = css`
     box-sizing: border-box;
     display: grid;
     gap: 12px;
-    width: min(364px, calc(100vw - 16px));
+    /* Light, dark and the two shipped add-ons in one line. */
+    width: min(420px, calc(100vw - 16px));
     overflow: auto;
     color: var(--primary-text-color);
     padding: 16px;

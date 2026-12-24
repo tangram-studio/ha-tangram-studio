@@ -16,6 +16,7 @@ export const barStyles = css`
     border-radius: calc(var(--tangram-badge-radius, var(--ha-badge-border-radius, 18px)) + 8px);
     background: var(--tangram-nav-bar-background, var(--card-background-color, #fff));
     box-shadow: var(--tangram-nav-bar-shadow, 0 2px 12px rgb(0 0 0 / 20%));
+    backdrop-filter: var(--tangram-backdrop-filter, none);
   }
   .place {
     flex: none;

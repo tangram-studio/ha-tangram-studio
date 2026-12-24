@@ -586,7 +586,7 @@ site carries their texts and a Credits page.
 
 Decided 2026-12-04, for themes (S19): a tangram theme is the
 library's own, a named set of `--tangram-*` values with light and dark modes, shipped (Tile,
-Block, Pill, Bubble, and High contrast over any of them), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
+Pill, Mono, Glass and Bubble, and High contrast and Small corners over any of them), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
 strongest: the defaults, the global tangram theme, a Home Assistant theme setting `--tangram-*`
 (the user's or the view's), the card's `theme:`, the part's `style`. The `std_*` tangrams ship
 read-only and update with the integration.

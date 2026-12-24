@@ -80,7 +80,7 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
   [looks and add-ons](/ha-tangram-studio/theming/#looks-and-add-ons).
 - Text and controls use your theme's colours. With Home Assistant's default themes, light and dark,
   the names, states and values of the standard tangrams have at least 4.5:1 contrast in every
-  shipped theme but Bubble. These have less: text in or on Home Assistant's primary colour (a
+  shipped theme but Bubble, and Glass over a picture. These have less: text in or on Home Assistant's primary colour (a
   selected tab, an icon's badge, **Press**), which is 3.26:1 with its blue; white in a tinted
   sub-button, which is 3:1 or more on Home Assistant's blue, red and teal; what is unavailable or
   disabled, which fades; and the Bubble theme, which keeps Bubble Card's own colours: in dark

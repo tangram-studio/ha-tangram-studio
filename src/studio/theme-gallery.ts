@@ -131,6 +131,14 @@ export const GALLERY: GallerySample[] = [
     part: { type: "button", entity: "cover.preview_blind", slider: { show_value: "always" } },
   },
   {
+    title: "A see-through card",
+    part: {
+      type: "button",
+      entity: "switch.preview_kettle",
+      style: { background: "color-mix(in srgb, var(--card-background-color) 40%, transparent)" },
+    },
+  },
+  {
     title: "Sliders on their own: a light's colour, and a value",
     part: {
       type: "stack",

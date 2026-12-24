@@ -189,6 +189,7 @@ export class PopupDialog extends LitElement {
         background: var(--tangram-popup-background, var(--card-background-color, #fff));
         color: var(--primary-text-color);
         box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
+        backdrop-filter: var(--tangram-backdrop-filter, none);
         overflow: hidden;
       }
       dialog[open] {

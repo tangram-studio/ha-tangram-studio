@@ -59,17 +59,24 @@ it("has every shipped look in the order of the lists, Tile first", () => {
     }),
   );
   const mine = { definition: { theme: "a", name: "A" }, file: "a", origin: "studio" as const };
-  expect(themeIds({ mine, ...themes })).toEqual([...THEME_ORDER, "mine", "high_contrast"]);
+  expect(themeIds({ mine, ...themes })).toEqual([
+    ...THEME_ORDER,
+    "mine",
+    "high_contrast",
+    "small_corners",
+  ]);
 });
 
 it("reads every shipped theme", () => {
   const folder = join(root, "custom_components", "tangram_studio", "shipped", "themes");
   const files = readdirSync(folder).filter((file) => file.endsWith(".yaml"));
   expect(files.sort()).toEqual([
-    "block.yaml",
     "bubble.yaml",
+    "glass.yaml",
     "high_contrast.yaml",
+    "mono.yaml",
     "pill.yaml",
+    "small_corners.yaml",
     "tile.yaml",
   ]);
   for (const file of files) {
@@ -201,8 +208,11 @@ describe("add-ons used everywhere", () => {
 
   it("are told from the look", () => {
     expect(globalThemes(snapshot)).toEqual({ look: "round", addOns: ["strong"] });
-    expect(globalThemes({ ...snapshot, theme: "strong" })).toEqual({ addOns: ["strong"] });
-    expect(globalThemes({ ...snapshot, theme: null })).toEqual({ addOns: [] });
+    expect(globalThemes({ ...snapshot, theme: "strong" })).toEqual({
+      look: "tile",
+      addOns: ["strong"],
+    });
+    expect(globalThemes({ ...snapshot, theme: null })).toEqual({ look: "tile", addOns: [] });
   });
 
   it("are set together with it", () => {

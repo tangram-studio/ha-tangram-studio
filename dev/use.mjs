@@ -640,8 +640,8 @@ const themes = async () => {
       say(
         await becomes(
           page,
-          (before) => (window.useAll("tangram-studio-app")[0].snapshot.theme ?? null) === before,
-          before ?? null,
+          (before) => window.useAll("tangram-studio-app")[0].snapshot.theme === before,
+          before ?? "tile",
         ),
         "saving: Undo brings back the theme there was",
       );
@@ -764,7 +764,7 @@ const everywhere = async () => {
       await used(["bubble", "high_contrast"]),
       "saving: an add-on goes on beside the look in use",
     );
-    for (const look of ["pill", "block", "tile"]) {
+    for (const look of ["bubble", "pill", "tile"]) {
       await tile(look).locator("button.name").click();
       say(same(await drawn(), [true, true]), `saving: an add-on that is on shows over ${look}`);
     }
@@ -774,7 +774,7 @@ const everywhere = async () => {
     say(await used("pill"), "saving: an add-on goes off and leaves the look");
     say(same(await drawn(), [false, false]), "saving: an add-on that is off shows nowhere");
     // Open without being on: it is shown over the look last shown.
-    await tile("block").locator("button.name").click();
+    await tile("bubble").locator("button.name").click();
     await tile("high_contrast").locator("button.name").click();
     await settle(page);
     const over = await page.evaluate(() => {
@@ -783,9 +783,9 @@ const everywhere = async () => {
         style.getPropertyValue(`--tangram-${name}`).trim(),
       );
     });
-    const block = (await snapshot(page, "themes")).block.definition.values["border-radius"];
+    const look = (await snapshot(page, "themes")).bubble.definition.values["border-radius"];
     say(
-      same(over, ["15px", block]),
+      same(over, ["15px", look]),
       `saving: an add-on is previewed over the look shown before it: ${JSON.stringify(over)}`,
     );
   } finally {
@@ -820,9 +820,9 @@ const lookMenu = async () => {
   say(!cut.length, `saving: the Look menu is cut at ${JSON.stringify(cut)}`);
   await page.locator(".look .popover ha-select").nth(1).click();
   await page
-    .locator(".look .popover ha-dropdown-item", { hasText: /^\s*Block\s*$/ })
+    .locator(".look .popover ha-dropdown-item", { hasText: /^\s*Pill\s*$/ })
     .click({ timeout: 4000 });
-  const shown = await becomes(page, () => window.useEditor().look.tangram === "block");
+  const shown = await becomes(page, () => window.useEditor().look.tangram === "pill");
   say(shown, "saving: a look picked in the Look menu is shown");
   // An add-on is a button beside the looks, not one of them, and leaves the look as it was.
   const listed = await page.evaluate(() => {
@@ -849,10 +849,10 @@ const lookMenu = async () => {
     });
   await button.click();
   await settle(page);
-  say(same(await style(), ["15px", "8px"]), `saving: an add-on over Block: ${await style()}`);
+  say(same(await style(), ["15px", "28px"]), `saving: an add-on over Pill: ${await style()}`);
   await button.click();
   await settle(page);
-  say(same(await style(), ["initial", "8px"]), `saving: Block without it: ${await style()}`);
+  say(same(await style(), ["initial", "28px"]), `saving: Pill without it: ${await style()}`);
   await page.close();
 };
 
