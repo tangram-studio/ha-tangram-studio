@@ -20,6 +20,12 @@ from homeassistant.util.yaml import Secrets, load_yaml_dict
 USES = {"tangram", "custom:tangram-card", "custom:tangram-badge", "custom:tangram"}
 
 
+def _is_use(value: dict[str, Any]) -> bool:
+    """Whether this stands for a tangram. `type` can be anything: a parameter may have that name."""
+    kind = value.get("type")
+    return isinstance(kind, str) and kind in USES
+
+
 def _extends(value: dict[str, Any]) -> bool:
     """Whether this is a tangram's definition that builds on another tangram."""
     return (
@@ -36,7 +42,7 @@ def mentions(value: Any) -> set[str]:
     if not isinstance(value, dict):
         return set()
     found = set().union(*map(mentions, value.values()))
-    if value.get("type") in USES and isinstance(value.get("tangram"), str):
+    if _is_use(value) and isinstance(value.get("tangram"), str):
         found.add(value["tangram"])
     if _extends(value):
         found.add(value["extends"])
@@ -79,7 +85,7 @@ def with_name(value: Any, old: str, new: str) -> Any:
     if not isinstance(value, dict):
         return value
     result = {key: with_name(item, old, new) for key, item in value.items()}
-    if value.get("type") in USES and value.get("tangram") == old:
+    if _is_use(value) and value.get("tangram") == old:
         result["tangram"] = new
     if _extends(value) and value["extends"] == old:
         result["extends"] = new

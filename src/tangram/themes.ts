@@ -1,5 +1,6 @@
 import { DEFAULT_LOOK, THEME_ORDER } from "./theme-order";
 import { z } from "zod";
+import { cssValue } from "../schema/css-value";
 import type { Hass } from "../ha/types";
 import type { Snapshot } from "./registry-client";
 
@@ -212,13 +213,7 @@ export const isColorVariable = (name: string): boolean => variableKind(name) ===
 /** A variable's key in a `style` block: `title-size` is `title_size`. */
 export const styleKey = (name: string): string => name.replaceAll("-", "_");
 
-// A value stays inside its own declaration: nothing that could end it or start another rule.
-const value = z
-  .union([z.string(), z.number()])
-  .transform(String)
-  .refine((text) => text.trim() !== "" && !/[;{}<>\\]/.test(text) && text.length <= 200, {
-    message: "must be a CSS value, without ; { } < > or \\",
-  });
+const value = z.union([z.string(), z.number()]).transform(String).pipe(cssValue);
 
 const values = z.record(z.string(), value).superRefine((given, ctx) => {
   for (const name of Object.keys(given)) {

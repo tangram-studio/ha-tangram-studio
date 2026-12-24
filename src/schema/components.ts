@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cssValue } from "./css-value";
 import { THEME_VARIABLES, styleKey, variableKind, type VariableKind } from "../tangram/themes";
 import { isMark } from "./found";
 import { conditionSchema, conditionsSchema, stateText, type Condition } from "./conditions";
@@ -71,13 +72,6 @@ const sides = z.union([
   pixels,
   z.string().regex(/^\s*\d+(\.\d+)?(px)?(\s+\d+(\.\d+)?(px)?){0,3}\s*$/),
 ]);
-
-// A CSS value that stays inside its own declaration, as a theme's (themes.ts).
-const cssValue = z
-  .string()
-  .refine((text) => text.trim() !== "" && !/[;{}<>\\]/.test(text) && text.length <= 200, {
-    message: "must be a CSS value, without ; { } < > or \\",
-  });
 
 const fontWeight = z.number().int().min(100).max(900);
 

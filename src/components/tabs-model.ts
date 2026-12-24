@@ -1,6 +1,8 @@
 // What a tabs card decides without drawing: which tab shows, and how it is named in the address
 // and in the browser's storage.
 
+import { readHash } from "./address";
+
 /** A tab's name as it stands in the address: `Living room` is `#living-room`. */
 export const slugOf = (name: string): string =>
   name
@@ -29,7 +31,7 @@ export function shownTab(
 
 /** The tab the address names (`#living-room`), if it names one of them. */
 export function tabInHash(names: readonly string[], hash: string): string | undefined {
-  const slug = decodeURIComponent(hash.replace(/^#/, ""));
+  const slug = readHash(hash);
   if (!slug) return undefined;
   return names.find((name) => slugOf(name) === slug);
 }

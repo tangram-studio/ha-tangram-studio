@@ -1,6 +1,7 @@
 // Themes for the Studio preview: a theme and a light or dark mode applied to one element, without
 // touching the rest of the page. Home Assistant has no public way to do this, so it is done the way
 // its frontend does it: CSS variables set on the element.
+import { wellFormed } from "../schema/css-value";
 import type { Hass } from "../ha/types";
 import { DARK } from "./dark-palette";
 
@@ -31,27 +32,6 @@ export function baseVariables(root: Document = document): Record<string, string>
     }
   }
   return out;
-}
-
-/**
- * Whether a value can go into an inline style without taking what follows with it: brackets
- * closed, no blocks. Home Assistant 2026.12 sets one in dark mode whose value runs on into a CSS
- * rule (`var(--ha-space-3)@layer wa-utilities{@supports (scrollbar-gutter`): set alone it is taken,
- * but in a style attribute its open bracket swallows every declaration after it.
- */
-export function wellFormed(value: string): boolean {
-  const open: string[] = [];
-  const pairs: Record<string, string> = { ")": "(", "]": "[" };
-  let quote: string | undefined;
-  for (const c of value) {
-    if (quote) {
-      if (c === quote) quote = undefined;
-    } else if (c === '"' || c === "'") quote = c;
-    else if (c === "{" || c === "}" || c === ";") return false;
-    else if (c === "(" || c === "[") open.push(c);
-    else if (c in pairs && open.pop() !== pairs[c]) return false;
-  }
-  return !quote && open.length === 0;
 }
 
 /** The variables the page itself has now on <html>, as set by its theme. */

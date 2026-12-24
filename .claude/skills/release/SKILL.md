@@ -43,11 +43,11 @@ From 1.0.0: MAJOR.MINOR.PATCH, and what is on its way out is deprecated first.
 1. `node dev/showcase.mjs` retakes the README's picture; look at both and commit them. It is done now,
    not before, because the README on `main` is public and shows what the release looks like. `main`
    is green in CI after it, the `ha` job included.
-2. `gh release create 0.2.4 --target main --title 0.2.4 --notes-file NOTE.md`. The tag has no
-   leading `v`.
-3. `.github/workflows/release.yaml` builds the integration with its frontend, writes the version
-   into the zip's `manifest.json`, and attaches `tangram_studio.zip` (`hacs.json`'s `filename`).
-   The repository itself stays at 0.0.0.
+2. `gh release create 0.2.4 --draft --target main --title 0.2.4 --notes-file NOTE.md`. The tag has
+   no leading `v`. It stays a draft: a published release is offered at once, and has no zip yet.
+3. `gh workflow run release.yaml --ref main -f version=0.2.4`. It builds the integration with its
+   frontend, writes the version into the zip's `manifest.json`, attaches `tangram_studio.zip`
+   (`hacs.json`'s `filename`) and publishes the draft. The repository itself stays at 0.0.0.
    It then starts `docs.yaml` on `main`, which publishes the documentation site.
 4. Check the release has the zip and the Docs run passed, then that the Marketplace offers the
    update.

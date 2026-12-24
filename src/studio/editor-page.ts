@@ -18,6 +18,7 @@ import {
 } from "../editor/forms";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
+import { same as sameValue } from "../schema/same";
 import { COMPONENT_LEVEL, SECTION_CARDS, issues, type ComponentType } from "../schema/components";
 import { acceptedTypes, acceptsInWords, definitionSchema, type Param } from "../schema/tangram";
 import {
@@ -2315,7 +2316,15 @@ ${lines.map((line) =>
       }
       const parts = d.extract(draft, naming.path, id, naming.type, this.snapshot.tangrams);
       if (!parts) {
-        this.message = { error: true, text: "A part with a slot in it cannot be taken out." };
+        this.message = {
+          error: true,
+          text: "A part with a slot in it, or made for each item of a list, cannot be taken out.",
+        };
+        return;
+      }
+      const problem = this.takenOut(parts, id);
+      if (problem) {
+        this.message = { error: true, text: `It cannot be taken out: ${problem}` };
         return;
       }
       await saveTangram(this.hass, parts.definition);
@@ -2327,6 +2336,24 @@ ${lines.map((line) =>
     } finally {
       this.busy = false;
     }
+  }
+
+  /** What would be wrong or look different with a part made a tangram, before anything is saved. */
+  private takenOut(parts: { draft: Draft; definition: Draft }, id: string): string | undefined {
+    const { tangrams, instance } = this.shown;
+    const before = resolveInstance(instance, tangrams);
+    const both: Tangrams = {
+      ...tangrams,
+      [this.tangram]: { ...tangrams[this.tangram]!, definition: parts.draft },
+      [id]: { file: id, definition: parts.definition },
+    };
+    const after = resolveInstance(instance, both);
+    if (!before.ok) {
+      const parsed = definitionSchema.safeParse(parts.definition);
+      return parsed.success ? undefined : issues(parsed.error).join("; ");
+    }
+    if (!after.ok) return after.errors.join("; ");
+    return sameValue(before.config, after.config) ? undefined : "the tangram would look different";
   }
 
   private async askDelete(): Promise<void> {

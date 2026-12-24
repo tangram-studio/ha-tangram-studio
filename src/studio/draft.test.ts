@@ -134,8 +134,88 @@ describe("structure", () => {
     expect(parts.definition.level).toBe("part");
     const after = { lamp: entry(parts.draft), dot: entry(parts.definition) };
     expect(resolveInstance(given, after)).toEqual(before);
+    // Every way of using a parameter goes along: in a text, a loop, a condition and a template.
+    const users: Record<string, unknown> = {
+      room: { icon: "mdi:a", title: { text: "In ${room}" } },
+      unit: { icon: "mdi:a", title: { template: "{{ 1 }} {{ params['unit'] }}" } },
+      extra: { icon: "mdi:a", tap_action: { action: "none" }, title: { template: "{{ params }}" } },
+    };
+    for (const [name, part] of Object.entries(users)) {
+      const from = {
+        ...draft,
+        params: {
+          room: { type: "string", default: "Hall" },
+          unit: { type: "string", default: "W" },
+          extra: { type: "string" },
+        },
+        render: { ...draft.render, sub_buttons: [part] },
+      };
+      const made = d.extract(from, ["sub_buttons", 0], "dot", "sub_button", {})!;
+      const wanted = name === "extra" ? ["room", "unit", "extra"] : [name];
+      expect(Object.keys(made.definition.params as object)).toEqual(wanted);
+      expect(
+        resolveInstance(
+          { tangram: "lamp" },
+          { lamp: entry(made.draft), dot: entry(made.definition) },
+        ).ok,
+      ).toBe(true);
+    }
     const slotted = d.addSlot(draft, ["sub_buttons"], "sub_button");
     expect(d.extract(slotted, [], "x", "button", {})).toBeUndefined();
+  });
+
+  test("a part made for each item of a list cannot be taken out", () => {
+    const looped = {
+      tangram: "strip",
+      level: "card",
+      params: { plugs: { type: "list", of: { type: "entity" } } },
+      render: {
+        type: "button",
+        sub_buttons: [{ $each: "plugs", as: "plug", render: { entity: { $item: "plug" } } }],
+      },
+    };
+    const at = ["sub_buttons", 0, "render"];
+    expect(d.extract(looped, at, "x", "sub_button", {})).toBeUndefined();
+    const free = d.setAt(looped, ["render", ...at, "entity"], "switch.a");
+    expect(d.extract(free, at, "x", "sub_button", {})).toBeDefined();
+  });
+
+  test("a renamed parameter is renamed in templates, loops and variants", () => {
+    const from = {
+      tangram: "lamp",
+      level: "card",
+      params: { room: { type: "string" }, rooms: { type: "list", of: { type: "string" } } },
+      slots: { more: { accepts: "sub_button" } },
+      render: {
+        type: "button",
+        title: { template: "{{ params.room }} {{ params['room'] }} {{ params.rooms }} {{ room }}" },
+        sub_buttons: [
+          { $each: "rooms", as: "room", render: { title: { text: "${room}" } } },
+          { title: { text: "params.room ${room}" } },
+        ],
+      },
+      variants: { a: { params: { room: "Hall", rooms: [] }, slots: { more: [] } }, b: {} },
+    };
+    const to = d.renameSlot(d.renameParam(from, "room", "place"), "more", "extra");
+    expect(to.render).toEqual({
+      type: "button",
+      title: {
+        template: "{{ params.place }} {{ params['place'] }} {{ params.rooms }} {{ room }}",
+      },
+      sub_buttons: [
+        { $each: "rooms", as: "room", render: { title: { text: "${room}" } } },
+        { title: { text: "params.room ${place}" } },
+      ],
+    });
+    expect(to.variants).toEqual({
+      a: { params: { place: "Hall", rooms: [] }, slots: { extra: [] } },
+      b: {},
+    });
+    const gone = d.removeParam(from, "room", "Hall");
+    expect(gone.variants).toEqual({ a: { params: { rooms: [] }, slots: { more: [] } }, b: {} });
+    expect((gone.render as { title: unknown }).title).toEqual({
+      template: '{{ ("Hall") }} {{ ("Hall") }} {{ params.rooms }} {{ room }}',
+    });
   });
 
   test("a broken draft has an outline too", () => {

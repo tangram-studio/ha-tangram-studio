@@ -1,6 +1,7 @@
 // What the nav bar (S10) needs to know, kept apart from the elements so it can be tested on its own.
 import type { Hass } from "../ha/types";
 import type { Action, BadgeConfig, BadgesConfig } from "../schema/components";
+import { readHash } from "./address";
 
 type Badge = Omit<BadgeConfig, "type">;
 
@@ -21,7 +22,7 @@ const pathOf = (path: string): string => path.replace(/[?#].*$/, "").replace(/\/
  */
 export function currentOf(action: Action | undefined, at: Place): "page" | "true" | undefined {
   if (!action) return undefined;
-  const hash = decodeURIComponent(at.hash.replace(/^#/, ""));
+  const hash = readHash(at.hash);
   if (action.action === "popup" && typeof action.popup === "string") {
     return action.popup.replace(/^#/, "") === hash && hash !== "" ? "true" : undefined;
   }

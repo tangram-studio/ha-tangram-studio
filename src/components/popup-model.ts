@@ -3,6 +3,7 @@ import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
 import { COMPONENT_LEVEL, type ComponentConfig, type PopupConfig } from "../schema/components";
 import type { Resolved } from "../tangram/resolve";
+import { readHash } from "./address";
 
 /** What `{ action: popup }` and `fire-dom-event`'s `tangram_popup` give. */
 export interface PopupRequest {
@@ -50,7 +51,7 @@ export const withoutHash = (href: string): string => href.replace(/#.*$/, "");
 
 /** Whether the address shows the pop-up of this hash. */
 export const isShown = (hash: string | undefined, at: string): boolean =>
-  hash !== undefined && hash !== "" && decodeURIComponent(at.replace(/^#/, "")) === hash;
+  hash !== undefined && hash !== "" && readHash(at) === hash;
 
 /**
  * A name for the dialog, for screen readers: the title of the first part of its header that has

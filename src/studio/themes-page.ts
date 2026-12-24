@@ -1,7 +1,8 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { live } from "lit/directives/live.js";
 import type { Hass } from "../ha/types";
+import { same } from "../schema/same";
 import type { Snapshot } from "../tangram/registry-client";
 import {
   THEME_GROUPS,
@@ -55,6 +56,15 @@ const ORIGIN: Partial<Record<ThemeEntry["origin"], string>> = {
   studio: "Studio",
 };
 
+/** What is kept while the page is away: a reload, or a look at another page of the Studio. */
+const KEPT = "tangram-studio-theme-draft";
+interface Base {
+  /** The saved revision the draft was started from; none for a new theme. */
+  revision?: string | undefined;
+  /** The theme as it was then: a draft that differs from it holds changes not saved. */
+  theme: Theme;
+}
+
 /** The themes of this library's: listed, chosen for everything, and made or changed here (S19). */
 class ThemesPage extends LitElement {
   static override properties = {
@@ -85,6 +95,11 @@ class ThemesPage extends LitElement {
   declare onTop: string[];
   declare problem: string | undefined;
   declare busy: boolean;
+  /** What the draft was started from. A save goes against it, never against a newer one. */
+  private base: Base | undefined;
+  /** Whether what was kept has been looked for, and whether it was there. */
+  private looked = false;
+  private restored = false;
 
   static override styles = [
     ui,
@@ -318,6 +333,34 @@ class ThemesPage extends LitElement {
     this.states = GALLERY_STATES;
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener("beforeunload", this.leaving);
+  }
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener("beforeunload", this.leaving);
+  }
+  private readonly leaving = (event: BeforeUnloadEvent): void => {
+    if (this.touched) event.preventDefault();
+  };
+
+  /** Whether the draft holds changes that are not saved. */
+  private get touched(): boolean {
+    return this.draft !== undefined && !same(this.draft, this.base?.theme);
+  }
+
+  /** Whether to go on to something that closes the draft: asked only when it has changes. */
+  private async leave(): Promise<boolean> {
+    if (!this.touched) return true;
+    return ask({
+      title: "Leave without saving?",
+      text: `The changes to ${this.draft?.name ?? this.draft?.theme} are lost.`,
+      yes: "Leave",
+      danger: true,
+    });
+  }
+
   private get themes(): Record<string, ThemeEntry> {
     return this.snapshot.themes ?? {};
   }
@@ -434,7 +477,8 @@ class ThemesPage extends LitElement {
   }
 
   /** A new theme, or a copy of one. */
-  private start(from?: string): void {
+  private async start(from?: string): Promise<void> {
+    if (!(await this.leave())) return;
     const taken = Object.keys(this.themes);
     const base = from ? readTheme(this.snapshot, from).theme : undefined;
     const id = unique(from ? `my_${from.replace(/^my_/, "")}` : "my_theme", taken);
@@ -444,6 +488,8 @@ class ThemesPage extends LitElement {
       theme: id,
       name: base ? `${base.name ?? from} (copy)` : "My theme",
     } as Theme;
+    this.base = { theme: this.draft };
+    this.restored = false;
     this.problem = undefined;
   }
 
@@ -451,7 +497,10 @@ class ThemesPage extends LitElement {
    * A look is always selected: the global one until another is. Its values are shown when no other
    * theme's are, a new theme's draft included.
    */
-  protected override willUpdate(): void {
+  protected override willUpdate(changed: PropertyValues): void {
+    if (!this.looked) this.restore();
+    else if (changed.has("snapshot") && this.chosen && !this.busy && !this.touched)
+      this.follow(changed.get("snapshot") as Snapshot | undefined);
     // Saving can make the open theme the other kind; it is selected as what it now is.
     if (this.chosen && this.themes[this.chosen]) this.select(this.chosen);
     if (this.onTop.some((id) => !isAddOn(this.themes[id])))
@@ -464,6 +513,46 @@ class ThemesPage extends LitElement {
     if (this.over !== undefined) this.open(this.over);
   }
 
+  protected override updated(): void {
+    try {
+      if (this.touched) {
+        const { chosen, draft, base } = this;
+        sessionStorage.setItem(KEPT, JSON.stringify({ chosen, draft, base }));
+      } else sessionStorage.removeItem(KEPT);
+    } catch {
+      // Not being able to keep the draft does not stop the editing.
+    }
+  }
+
+  /** Puts back changes that were not saved when the page was left. */
+  private restore(): void {
+    this.looked = true;
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as {
+        chosen?: string;
+        draft: Theme;
+        base: Base;
+      } | null;
+      if (!kept) return;
+      this.chosen = kept.chosen;
+      this.draft = kept.draft;
+      this.base = kept.base;
+      this.restored = true;
+    } catch {
+      // Nothing that can be read was kept.
+    }
+  }
+
+  /** Shows the open theme as it was saved elsewhere, while nothing here is changed. */
+  private follow(before: Snapshot | undefined): void {
+    const entry = this.themes[this.chosen!];
+    if (entry && entry.revision !== this.base?.revision) this.load(this.chosen!);
+    else if (!entry && before?.themes?.[this.chosen!]) {
+      this.chosen = undefined;
+      this.draft = undefined;
+    }
+  }
+
   /** Marks a theme as selected: a look in place of the last one, an add-on beside the others. */
   private select(id: string): void {
     if (!isAddOn(this.themes[id])) this.over = id;
@@ -471,12 +560,13 @@ class ThemesPage extends LitElement {
   }
 
   /** A press on a theme's tile selects it; on a selected add-on's, it takes it off again. */
-  private press(id: string): void {
-    if (!this.onTop.includes(id)) return this.open(id);
+  private async press(id: string): Promise<void> {
+    if (!this.onTop.includes(id)) {
+      if (this.chosen === id || (await this.leave())) this.open(id);
+      return;
+    }
     if (this.chosen === id) {
-      // Changes not saved yet are not lost to a second press.
-      const saved = readTheme(this.snapshot, id).theme;
-      if (this.draft && JSON.stringify(this.draft) !== JSON.stringify(saved)) return;
+      if (!(await this.leave())) return;
       this.open(this.over!);
     }
     this.onTop = this.onTop.filter((one) => one !== id);
@@ -487,8 +577,36 @@ class ThemesPage extends LitElement {
     if (this.chosen === id) return;
     this.chosen = id;
     this.select(id);
-    this.draft =
-      this.themes[id]!.origin === "studio" ? readTheme(this.snapshot, id).theme : undefined;
+    this.load(id);
+  }
+
+  /** Starts the draft from the theme as it is saved now; only a Studio theme has one. */
+  private load(id: string): void {
+    const entry = this.themes[id];
+    const { theme } = readTheme(this.snapshot, id);
+    this.draft = entry?.origin === "studio" ? theme : undefined;
+    this.base = this.draft && { revision: entry?.revision, theme: this.draft };
+    this.restored = false;
+  }
+
+  /** Says that the open theme was changed or deleted elsewhere while it has changes here. */
+  private meanwhile() {
+    if (this.busy || this.isNew || !this.touched) return nothing;
+    const entry = this.themes[this.chosen!];
+    if (entry?.revision === this.base?.revision && entry)
+      return this.restored ? note("info", "Your unsaved changes are still here.") : nothing;
+    return note(
+      "warning",
+      entry
+        ? html`<p>It was changed somewhere else meanwhile, so yours cannot be saved over it.</p>
+            <ha-button appearance="plain" @click=${() => this.load(this.chosen!)}>
+              Drop mine and load theirs
+            </ha-button>`
+        : html`<p>It was deleted somewhere else meanwhile.</p>
+            <ha-button appearance="plain" @click=${() => (this.chosen = undefined)}>
+              Keep it as a new theme
+            </ha-button>`,
+    );
   }
 
   /** The theme the editor shows: the draft, or the saved one read-only. */
@@ -512,8 +630,7 @@ class ThemesPage extends LitElement {
     // One that cannot be read says so in the list; a new one can still be made.
     if (!theme) return html`<div class="bar" style="margin-top: 12px">${this.newButton()}</div>`;
     const editable = this.draft !== undefined;
-    const saved = entry ? readTheme(this.snapshot, this.chosen!).theme : undefined;
-    const dirty = this.isNew || JSON.stringify(this.draft) !== JSON.stringify(saved);
+    const dirty = this.isNew || this.touched;
     const checked = themeSchema.safeParse(this.draft ?? theme);
     const error = checked.success
       ? undefined
@@ -521,6 +638,7 @@ class ThemesPage extends LitElement {
     return html`<div class="editor">
       <div>
         <h2>${this.isNew ? "New theme" : this.label(this.chosen!)}</h2>
+        ${this.meanwhile()}
         ${this.isNew ? nothing : html`<p class="dim">In YAML: <code>theme: ${this.chosen}</code></p>`}
         ${
           editable
@@ -570,7 +688,7 @@ class ThemesPage extends LitElement {
                     ?disabled=${this.busy}
                     @click=${() => {
                       if (this.isNew) this.draft = undefined;
-                      else this.draft = saved;
+                      else this.load(this.chosen!);
                     }}
                   >
                     ${this.isNew ? "Cancel" : "Discard"}
@@ -783,10 +901,12 @@ class ThemesPage extends LitElement {
       field?.focus();
       return;
     }
-    const revision = this.isNew ? undefined : this.themes[this.chosen!]?.revision;
     this.busy = true;
     try {
-      await saveTheme(this.hass, draft as never, revision);
+      const from = this.isNew ? undefined : this.base?.revision;
+      const revision = await saveTheme(this.hass, draft as never, from);
+      this.base = { revision, theme: draft };
+      this.restored = false;
       this.chosen = draft.theme;
       this.problem = undefined;
     } catch (error) {
@@ -838,8 +958,8 @@ class ThemesPage extends LitElement {
           () => void this.setGlobal(before.look, before.addOns, true),
           10_000,
         );
-      // A look now in use is the one shown, unless a new one is being made.
-      if (look !== before.look && !this.isNew) this.open(look);
+      // A look now in use is the one shown, unless something else is being made or changed.
+      if (look !== before.look && !this.isNew && !this.touched) this.open(look);
       this.problem = undefined;
     } catch (error) {
       this.problem = messageOf(error);

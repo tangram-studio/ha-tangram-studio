@@ -10,6 +10,7 @@ import "./import-page";
 import "./new-page";
 import "./compat-page";
 import "./themes-page";
+import { decoded } from "../components/address";
 import { ui } from "./ui";
 import { originOf } from "./levels";
 import { reuseAdvice } from "./reuse";
@@ -209,7 +210,7 @@ class TangramStudioApp extends LitElement {
   }
 
   private get pageId(): string {
-    return decodeURIComponent((this.route?.path ?? "").replaceAll("/", ""));
+    return decoded((this.route?.path ?? "").replaceAll("/", ""));
   }
 
   override render() {

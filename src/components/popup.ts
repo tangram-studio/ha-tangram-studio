@@ -592,9 +592,12 @@ function closeOpened(): void {
   opened = undefined;
 }
 
-window.addEventListener("popstate", () => {
-  if (opened && (history.state as Node | null)?.tangramPopup !== opened.entry) closeOpened();
-});
+// It closes with its entry: going back, or on to another page from inside it.
+for (const name of ["location-changed", "hashchange", "popstate"]) {
+  window.addEventListener(name, () => {
+    if (opened && (history.state as Node | null)?.tangramPopup !== opened.entry) closeOpened();
+  });
+}
 
 /** The `hass` of what asked, or of Home Assistant itself. */
 function hassOf(from: Element | null): Hass | undefined {

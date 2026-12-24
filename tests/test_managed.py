@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 
 from custom_components.tangram_studio.const import DATA_REGISTRY, DOMAIN, STORAGE_KEY
 from custom_components.tangram_studio.registry import TangramRegistry
@@ -114,3 +115,44 @@ async def test_admin_only(hass: HomeAssistant, client, hass_ws_client, hass_read
     deleted = await _call(other, "delete", tangram="mine", revision=revision)
     assert deleted["error"]["code"] == "unauthorized"
     assert list(hass.data[DATA_REGISTRY].snapshot["tangrams"]) == ["mine"]
+
+
+async def test_a_write_that_fails_is_not_reported_as_saved(
+    hass: HomeAssistant, client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Home Assistant only logs a failed write; the change is refused, and what was there stays."""
+    first = (await _call(client, "save", definition=DEFINITION))["result"]["revision"]
+    changed = {**DEFINITION, "description": "x"}
+
+    async def full(self, data) -> None:
+        return None
+
+    monkeypatch.setattr(Store, "async_save", full)
+    answer = await _call(client, "save", definition=changed, revision=first)
+    assert answer["error"]["code"] == "failed"
+    theme = {"theme": "mine", "values": {}}
+    assert (await _call(client, "save_theme", definition=theme))["error"]["code"] == "failed"
+    gone = await _call(client, "delete", tangram="mine", revision=first)
+    assert gone["error"]["code"] == "failed"
+    entry = hass.data[DATA_REGISTRY].snapshot["tangrams"]["mine"]
+    assert (entry["revision"], entry["definition"]) == (first, DEFINITION)
+    monkeypatch.undo()
+    assert (await _call(client, "save", definition=changed, revision=first))["success"]
+
+
+async def test_nesting_too_deep_is_reported_alone(
+    hass: HomeAssistant, client, tmp_path: Path
+) -> None:
+    """A file no one could read is said, and the others are still there."""
+    folder = tmp_path / "tangram"
+
+    def write() -> None:
+        folder.mkdir()
+        (folder / "deep.yaml").write_text("tangram: deep\nrender: " + "[" * 5000 + "]" * 5000)
+        (folder / "good.yaml").write_text("tangram: good\nlevel: card\nrender: {type: button}\n")
+
+    await hass.async_add_executor_job(write)
+    await hass.data[DATA_REGISTRY].async_reload()
+    snapshot = hass.data[DATA_REGISTRY].snapshot
+    assert "good" in snapshot["tangrams"]
+    assert [error["file"] for error in snapshot["errors"]] == ["deep.yaml"]

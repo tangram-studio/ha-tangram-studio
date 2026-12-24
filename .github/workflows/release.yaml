@@ -1,13 +1,17 @@
 name: Release
 
-# Builds the integration, frontend included, and attaches it to the release as the zip the
-# Marketplace installs (`zip_release` and `filename` in hacs.json). The repository stays at version
-# 0.0.0, a development build; the release's tag, such as 0.1.0 (no leading v), is written into the
-# zip's manifest.json and the frontend's version. Then it publishes the documentation site.
+# Takes a draft release, builds the integration with its frontend, attaches it as the zip the
+# Marketplace installs (`zip_release` and `filename` in hacs.json), and only then publishes the
+# release: a published one is offered at once, so it is never without its zip. The repository stays
+# at version 0.0.0, a development build; the version, such as 0.1.0 (no leading v), is written into
+# the zip's manifest.json and the frontend's version. Then it publishes the documentation site.
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The draft release's tag, such as 0.1.0"
+        required: true
 
 permissions:
   contents: write
@@ -17,9 +21,18 @@ jobs:
     runs-on: "ubuntu-latest"
     steps:
       - uses: "actions/checkout@v7"
+      - name: Check that it is a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.version }}
+        run: |
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != true ]; then
+            echo "::error::There is no draft release $TAG"
+            exit 1
+          fi
       - name: Write the tag in as the version
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.version }}
         run: |
           if ! [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::The tag $TAG is not a version such as 0.1.0"
@@ -39,11 +52,14 @@ jobs:
         run: |
           cd custom_components/tangram_studio
           zip -r -X ../../tangram_studio.zip . -x '__pycache__/*' '*/__pycache__/*' '*.pyc'
-      - name: Attach it to the release
+      - name: Attach it to the draft, and publish that
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" tangram_studio.zip --clobber
+          TAG: ${{ inputs.version }}
+        run: |
+          gh release upload "$TAG" tangram_studio.zip --clobber
+          # The tag is made now, on the commit that was built.
+          gh release edit "$TAG" --draft=false --latest --target "$GITHUB_SHA"
 
   # The site is published from main, the only branch the github-pages environment takes.
   docs:

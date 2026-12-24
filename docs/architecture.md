@@ -524,8 +524,8 @@ reports YAML syntax errors with file and line, and the frontend reports schema e
 
 ### 8.4 Releases
 
-A GitHub Actions workflow builds the frontend and attaches the integration as a zip to each
-release (`zip_release` in `hacs.json`, supported for integrations), so built files never enter git.
+A GitHub Actions workflow builds the frontend, attaches the integration as a zip to a draft
+release, and publishes that, so that no release is ever without its zip (`zip_release` in `hacs.json`, supported for integrations), so built files never enter git.
 CI runs lint, type check, tests, build, hassfest and the HACS action on every push.
 *The HACS action can only pass once the repository is public.*
 

@@ -48,6 +48,8 @@ describe("pop-ups", () => {
     expect(isShown("kitchen", "#kitchen2")).toBe(false);
     expect(isShown(undefined, "")).toBe(false);
     expect(isShown("", "#")).toBe(false);
+    expect(isShown("kitchen", "#100%")).toBe(false);
+    expect(isShown("100%", "#100%")).toBe(true);
     expect(withoutHash("http://h/a/b?x=1#kitchen")).toBe("http://h/a/b?x=1");
   });
 

@@ -7,14 +7,15 @@ import hashlib
 import json
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
 from homeassistant.components.lovelace.const import EVENT_LOVELACE_UPDATED
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, CoreState, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
@@ -142,6 +143,13 @@ def _plain_definition(text: str) -> Any:
     The JSON round trip drops HA's annotated YAML types and rejects dates and the like.
     allow_nan: browsers cannot parse NaN or Infinity, so they are refused here.
     """
+    try:
+        return _read_definition(text)
+    except RecursionError:
+        raise ValueError("it is nested too deeply to be read") from None
+
+
+def _read_definition(text: str) -> Any:
     try:
         node = yaml.compose(text, Loader=yaml.SafeLoader)
     except yaml.YAMLError:
@@ -348,10 +356,10 @@ class TangramRegistry:
             if tangram_id not in managed or managed[tangram_id]["revision"] != revision:
                 raise TangramError("conflict", f"'{tangram_id}' was changed or deleted meanwhile")
             del managed[tangram_id]
+            await self._write(managed)
             if tangram_id not in self._files["tangrams"]:
                 aliases = {k: v for k, v in self._aliases.items() if v != tangram_id}
                 await self._write_aliases(aliases)
-            await self._write(managed)
 
     async def async_read_file(self, tangram_id: str) -> dict[str, str]:
         """Return the text of a tangram's file and the revision it belongs to."""
@@ -366,7 +374,7 @@ class TangramRegistry:
 
         With expected, it is refused unless the text says exactly that.
         """
-        if len(text) > MAX_DEFINITION:
+        if len(text.encode()) > MAX_DEFINITION:
             raise TangramError("invalid", "the file is too large")
         definition = _parse(text, tangram_id)
         if _has_tags(text.encode()):
@@ -452,8 +460,8 @@ class TangramRegistry:
                 expected = {**files[tangram_id]["definition"], "tangram": new_id}
                 if _parse(renamed, new_id) != expected:
                     raise TangramError("invalid", "this file can only be renamed by hand")
-                await self._write_aliases(aliases)
-                await self._write_text(path, renamed)
+                async with self._aliases_first(aliases):
+                    await self._write_text(path, renamed)
                 await self._load_files()
             else:
                 if tangram_id not in managed or managed[tangram_id]["revision"] != revision:
@@ -462,8 +470,8 @@ class TangramRegistry:
                 entry = managed.pop(tangram_id)
                 definition = {**entry["definition"], "tangram": new_id}
                 managed[new_id] = {"revision": ulid_now(), "definition": definition}
-                await self._write_aliases(aliases)
-                await self._store.async_save(managed)
+                async with self._aliases_first(aliases):
+                    await self._keep(self._store, managed)
                 self._managed = managed
             # Cards follow the alias from here on, whatever happens to the rest.
             self._publish()
@@ -503,8 +511,12 @@ class TangramRegistry:
                 managed[tangram_id] = {"revision": ulid_now(), "definition": definition}
                 changed += 1
         if managed != self._managed:
-            await self._store.async_save(managed)
-            self._managed = managed
+            try:
+                await self._keep(self._store, managed)
+                self._managed = managed
+            except TangramError as err:
+                changed = 0
+                failed.append(str(err))
         for tangram_id, entry in list(self._files["tangrams"].items()):
             if old not in mentions(entry["definition"]):
                 continue
@@ -579,8 +591,33 @@ class TangramRegistry:
 
     async def _write_aliases(self, aliases: dict[str, str]) -> None:
         if aliases != self._aliases:
-            await self._alias_store.async_save(aliases)
+            await self._keep(self._alias_store, aliases)
             self._aliases = aliases
+
+    @asynccontextmanager
+    async def _aliases_first(self, aliases: dict[str, str]) -> AsyncIterator[None]:
+        """Write the old names before a rename, and put them back when the rename fails."""
+        before = self._aliases
+        await self._write_aliases(aliases)
+        try:
+            yield
+        except TangramError:
+            self._aliases = before
+            await self._alias_store.async_save(before)
+            raise
+
+    async def _keep(self, store: Store[Any], data: dict[str, Any]) -> None:
+        """Write data to Home Assistant's storage, and make sure that it is there.
+
+        Its own save only logs a failed write, such as on a full disk: what was changed would seem
+        saved until the next restart. While Home Assistant stops, it writes at the very end.
+        """
+        await store.async_save(data)
+        if self._hass.state is CoreState.stopping:
+            return
+        if await Store(self._hass, 1, store.key).async_load() != data:
+            message = "Home Assistant could not write it to its storage; its log says why"
+            raise TangramError("failed", message)
 
     async def async_forget(self) -> None:
         """Delete everything made in the Studio. Files are never touched."""
@@ -594,7 +631,7 @@ class TangramRegistry:
             self._publish()
 
     async def _write(self, managed: dict[str, dict[str, Any]]) -> None:
-        await self._store.async_save(managed)
+        await self._keep(self._store, managed)
         self._managed = managed
         self._publish()
 
@@ -670,7 +707,7 @@ class TangramRegistry:
             await self._write_themes({**state, "global": _as_theme(names)})
 
     async def _write_themes(self, state: dict[str, Any]) -> None:
-        await self._theme_store.async_save(state)
+        await self._keep(self._theme_store, state)
         self._themes = state
         self._publish()
 

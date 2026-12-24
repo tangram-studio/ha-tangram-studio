@@ -18,7 +18,8 @@ from custom_components.tangram_studio.const import (
     DOMAIN,
     STORAGE_KEY,
 )
-from custom_components.tangram_studio.usage import given, mentions, text_with_name
+from custom_components.tangram_studio.registry import TangramError, TangramRegistry
+from custom_components.tangram_studio.usage import given, mentions, text_with_name, with_name
 
 from .test_init import _add_entry
 
@@ -439,3 +440,38 @@ def test_what_may_name_a_tangram() -> None:
     assert given({"params": {"x": {"type": "entity", "domain": ["light"]}}}) == set()
     chosen = {"$if": "x", "render": "lamp"}
     assert "lamp" in given({"type": "tangram", "tangram": chosen})
+
+
+async def test_a_rename_that_fails_leaves_nothing_behind(
+    hass: HomeAssistant, client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The old name stays the only one when the file cannot be written."""
+    revision = _entry(hass, "lamp")["revision"]
+
+    async def refuse(self, path, text) -> None:
+        raise TangramError("failed", "no room")
+
+    monkeypatch.setattr(TangramRegistry, "_write_text", refuse)
+    answer = await _call(client, "rename", tangram="lamp", to="light", revision=revision)
+    assert answer["error"]["code"] == "failed"
+    assert _aliases(hass) == {}
+    assert _entry(hass, "lamp")["revision"] == revision
+
+
+def test_type_can_be_anything() -> None:
+    """A parameter called `type` is no use of a tangram, and stops nothing."""
+    definition = {
+        "tangram": "a",
+        "params": {"type": {"type": "string"}},
+        "render": {"type": ["x"], "cards": [{"type": "tangram", "tangram": "old"}]},
+    }
+    assert mentions(definition) == {"old"}
+    assert mentions(with_name(definition, "old", "new")) == {"new"}
+
+
+async def test_size_is_counted_in_bytes(client, hass: HomeAssistant) -> None:
+    """What could not be read back is not written: the limit for reading is in bytes."""
+    text = TEXT + "# " + "é" * 200_000 + "\n"
+    revision = _entry(hass, "lamp")["revision"]
+    answer = await _call(client, "save_file", tangram="lamp", text=text, revision=revision)
+    assert answer["error"]["code"] == "invalid"

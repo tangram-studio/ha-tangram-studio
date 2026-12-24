@@ -15,6 +15,7 @@ import {
   type SlotAccepts,
 } from "../schema/tangram";
 import { idOf, type Tangrams } from "../tangram/resolve";
+import { isMaker } from "../schema/found";
 import { fillText, namesInText } from "../tangram/texts";
 
 // What the Studio does to a tangram while it is being edited. Every function returns a new draft,
@@ -88,12 +89,19 @@ export const hasReference = (value: unknown): boolean =>
         "$index" in value ||
         Object.values(value).some(hasReference));
 
+/** What becomes of a text; `template` for one that reads the parameters as `params` too. */
+type Rewrite = (text: string, template: boolean) => string;
+
+const isTemplateKey = (key: string | number | undefined): boolean =>
+  key === "template" || key === "value_template";
+
 function mapNodes(
   value: unknown,
   change: (node: Node) => unknown,
-  text: (text: string) => string = (same) => same,
+  text: Rewrite = (same) => same,
+  under?: string,
 ): unknown {
-  if (typeof value === "string") return text(value);
+  if (typeof value === "string") return text(value, isTemplateKey(under));
   if (Array.isArray(value)) {
     return value
       .map((item: unknown) => mapNodes(item, change, text))
@@ -104,27 +112,45 @@ function mapNodes(
   if (changed !== value) return changed;
   const result: Node = {};
   for (const [key, child] of Object.entries(value)) {
-    const next = mapNodes(child, change, text);
+    const next = mapNodes(child, change, text, key);
     if (next !== undefined) result[key] = next;
   }
   return result;
 }
 
-function find(value: unknown, is: (value: unknown) => boolean, path: Path = []): Path[] {
-  if (is(value)) return [path];
+function find(
+  value: unknown,
+  is: (value: unknown, key: string | number | undefined) => boolean,
+  path: Path = [],
+): Path[] {
+  if (is(value, path.at(-1))) return [path];
   if (Array.isArray(value)) return value.flatMap((item, i) => find(item, is, [...path, i]));
   if (!isNode(value)) return [];
   return Object.entries(value).flatMap(([key, child]) => find(child, is, [...path, key]));
 }
-export const usesOfParam = (draft: Draft, name: string): Path[] =>
-  find(
-    draft.render,
-    (value) =>
-      paramOf(value) === name ||
-      eachOf(value) === name ||
-      ifOf(value) === name ||
-      (typeof value === "string" && namesInText(value, name)),
+
+/** `params.name`, `params['name']` or `params.get('name')`, as a template reads a parameter. */
+const readIn = (name: string): RegExp =>
+  new RegExp(
+    String.raw`\bparams(?:\.${name}\b|\[\s*(["'])${name}\1\s*\]|\.get\(\s*(["'])${name}\2\s*\))`,
+    "g",
   );
+/** What is left of a template without the parameters it reads by name still names `params`. */
+const readsAll = (template: string): boolean =>
+  /\bparams\b(?!\.(?!get\b|items\b|keys\b|values\b)[a-z_]|\[\s*["']|\.get\(\s*["'])/.test(template);
+
+/** Whether a parameter is used anywhere inside. */
+const usesInside = (value: unknown, name: string): boolean =>
+  find(value, (one, key) => uses(one, key, name)).length > 0;
+
+/** Whether a value uses a parameter itself: names it, repeats over it, or depends on it. */
+const uses = (value: unknown, key: string | number | undefined, name: string): boolean =>
+  typeof value === "string"
+    ? namesInText(value, name) || (isTemplateKey(key) && readIn(name).test(value))
+    : paramOf(value) === name || eachOf(value) === name || ifOf(value) === name;
+
+export const usesOfParam = (draft: Draft, name: string): Path[] =>
+  find(draft.render, (value, key) => uses(value, key, name));
 export const usesOfSlot = (draft: Draft, name: string): Path[] =>
   find(draft.render, (value) => slotOf(value) === name);
 
@@ -213,10 +239,12 @@ export function removeParam(draft: Draft, name: string, instead?: unknown): Draf
   // A loop over it goes too: without the list there is nothing to repeat. A part shown only if it
   // is given stays, with the value put in its place, while there is one.
   const plain = typeof value === "object" ? undefined : value;
-  const text = (one: string) =>
-    fillText(one, (path) =>
+  const text: Rewrite = (one, template) => {
+    const filled = fillText(one, (path) =>
       path === name ? String((plain as string | number | boolean) ?? "") : undefined,
     );
+    return template ? filled.replace(readIn(name), () => inJinja(value)) : filled;
+  };
   const change = (node: Node): unknown =>
     paramOf(node) === name
       ? value
@@ -228,7 +256,23 @@ export function removeParam(draft: Draft, name: string, instead?: unknown): Draf
             : mapNodes(node.render, change, text)
           : node;
   const render = mapNodes(draft.render, change, text);
-  return withRecord({ ...draft, render }, "params", rest);
+  return withRecord({ ...inVariants(draft, "params", name), render }, "params", rest);
+}
+
+/** A value as a template writes it. */
+const inJinja = (value: unknown): string => (value == null ? "none" : `(${JSON.stringify(value)})`);
+
+/** The draft with a parameter or slot renamed, or taken away, in what its variants give. */
+function inVariants(draft: Draft, key: "params" | "slots", from: string, to?: string): Draft {
+  if (!isNode(draft.variants)) return draft;
+  const variants = Object.entries(draft.variants).map(([id, variant]) => {
+    if (!isNode(variant)) return [id, variant];
+    const given = variant[key];
+    if (!isNode(given) || !Object.hasOwn(given, from)) return [id, variant];
+    const rest = Object.fromEntries(Object.entries(given).filter(([name]) => name !== from));
+    return [id, { ...variant, [key]: to === undefined ? rest : renamed(given, from, to) }];
+  });
+  return { ...draft, variants: Object.fromEntries(variants) as Node };
 }
 
 const renamed = (record: Node, from: string, to: string): Node =>
@@ -237,23 +281,37 @@ const renamed = (record: Node, from: string, to: string): Node =>
 export function renameParam(draft: Draft, from: string, to: string): Draft {
   const params = paramsOf(draft);
   if (from === to || Object.hasOwn(params, to) || !Object.hasOwn(params, from)) return draft;
-  const text = (one: string) => fillText(one, (path) => (path === from ? `\${${to}}` : undefined));
-  const rename = (node: Node): unknown =>
-    paramOf(node) === from
-      ? { $param: to }
-      : eachOf(node) === from
-        ? // Items named after the list keep their name, so `{ $item: from }` still finds them.
-          {
-            ...node,
-            $each: to,
-            as: node.as ?? from,
-            render: mapNodes(node.render, rename, node.as === undefined ? undefined : text),
-          }
-        : ifOf(node) === from
-          ? { ...node, $if: to, render: mapNodes(node.render, rename, text) }
-          : node;
+  const text: Rewrite = (one, template) => {
+    const filled = fillText(one, (path) => (path === from ? `\${${to}}` : undefined));
+    return template
+      ? filled.replace(readIn(from), (read) => read.slice(0, 6) + read.slice(6).replace(from, to))
+      : filled;
+  };
+  // Inside a loop whose items have the parameter's name, a text that names it means the item.
+  const shadowed: Rewrite = (one, template) => {
+    if (!template) return one;
+    return one.replace(readIn(from), (read) => read.slice(0, 6) + read.slice(6).replace(from, to));
+  };
+  const rename = (node: Node): unknown => {
+    if (paramOf(node) === from) return { $param: to };
+    if (ifOf(node) === from)
+      return { ...node, $if: to, render: mapNodes(node.render, rename, text) };
+    if (!("$each" in node)) return node;
+    const over = eachOf(node) === from;
+    const inside = mapNodes(
+      node.render,
+      rename,
+      (node.as ?? node.$each) === from ? shadowed : text,
+    );
+    // Items named after the list keep their name, so `{ $item: from }` still finds them.
+    return { ...node, ...(over && { $each: to, as: node.as ?? from }), render: inside };
+  };
   const render = mapNodes(draft.render, rename, text);
-  return withRecord({ ...draft, render }, "params", renamed(params, from, to));
+  return withRecord(
+    { ...inVariants(draft, "params", from, to), render },
+    "params",
+    renamed(params, from, to),
+  );
 }
 
 export const setParam = (draft: Draft, name: string, param: Node): Draft =>
@@ -262,14 +320,18 @@ export const setParam = (draft: Draft, name: string, param: Node): Draft =>
 export function removeSlot(draft: Draft, name: string): Draft {
   const rest = Object.fromEntries(Object.entries(slotsOf(draft)).filter(([key]) => key !== name));
   const render = mapNodes(draft.render, (node) => (slotOf(node) === name ? undefined : node));
-  return withRecord({ ...draft, render }, "slots", rest);
+  return withRecord({ ...inVariants(draft, "slots", name), render }, "slots", rest);
 }
 
 export function renameSlot(draft: Draft, from: string, to: string): Draft {
   const slots = slotsOf(draft);
   if (from === to || Object.hasOwn(slots, to) || !Object.hasOwn(slots, from)) return draft;
   const render = mapNodes(draft.render, (node) => (slotOf(node) === from ? { $slot: to } : node));
-  return withRecord({ ...draft, render }, "slots", renamed(slots, from, to));
+  return withRecord(
+    { ...inVariants(draft, "slots", from, to), render },
+    "slots",
+    renamed(slots, from, to),
+  );
 }
 
 export const setSlot = (draft: Draft, name: string, slot: Node): Draft =>
@@ -443,9 +505,34 @@ export function levelOf(render: unknown, tangrams: Tangrams): Level {
   return COMPONENT_LEVEL[render.type as ComponentType] ?? "card";
 }
 
+/** The names of the loops' items that the part at `path` stands inside. */
+function itemsAround(render: unknown, path: Path): string[] {
+  const names: string[] = [];
+  path.forEach((key, depth) => {
+    const around = getAt(render, path.slice(0, depth));
+    // What a filter finds is called `entity`.
+    if (isNode(around) && typeof key === "string" && isMaker(key)) names.push("entity");
+    if (!isNode(around) || !("$each" in around)) return;
+    const { as, $each: source } = around;
+    const list = isNode(source) ? source.$item : source;
+    names.push(String(as ?? String(list).split(".").at(-1)));
+  });
+  return names;
+}
+
+/** Whether a value names one of these items, as `$item`, `$index` or in a text. */
+const namesItem = (value: unknown, items: string[]): boolean => {
+  if (typeof value === "string")
+    return items.some((item) => new RegExp(String.raw`\$\{${item}[.}]`).test(value));
+  if (!isNode(value)) return false;
+  const name = value.$item ?? value.$index;
+  return typeof name === "string" && items.includes(name.split(".")[0]!);
+};
+
 /**
  * Makes a part of a component a tangram of its own. The parameters it uses go with it, and this
- * draft passes them on, so nothing changes on screen.
+ * draft passes them on, so nothing changes on screen. Not one with a slot in it, or with the item of
+ * a loop it stands in: neither can go along.
  */
 export function extract(
   draft: Draft,
@@ -455,11 +542,16 @@ export function extract(
   tangrams: Tangrams,
 ): { draft: Draft; definition: Draft } | undefined {
   const node = getAt(draft.render, path);
-  if (!isNode(node) || find(node, (value) => slotOf(value) !== undefined).length) return undefined;
+  const items = itemsAround(draft.render, path);
+  const stays = (value: unknown) => slotOf(value) !== undefined || namesItem(value, items);
+  if (!isNode(node) || find(node, stays).length) return undefined;
+  // A template that goes through all of them needs all of them.
+  const all = find(
+    node,
+    (value, key) => typeof value === "string" && isTemplateKey(key) && readsAll(value),
+  ).length;
   const params = Object.fromEntries(
-    Object.entries(paramsOf(draft)).filter(
-      ([name]) => find(node, (value) => paramOf(value) === name).length,
-    ),
+    Object.entries(paramsOf(draft)).filter(([name]) => all || usesInside(node, name)),
   );
   // Where it stands stays with the place; what it is goes with the tangram.
   const { grid_options, ...rest } = node;

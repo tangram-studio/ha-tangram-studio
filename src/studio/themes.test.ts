@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { cssValue, wellFormed } from "../schema/css-value";
 import { DARK } from "./dark-palette";
-import { lookVariables, modesOf, rgbOf, themeVariables, wellFormed } from "./themes";
+import { lookVariables, modesOf, rgbOf, themeVariables } from "./themes";
 
 const base = {
   "--card-background-color": "#fff",
@@ -68,6 +69,9 @@ describe("wellFormed", () => {
     expect(wellFormed("calc(1px")).toBe(false);
     expect(wellFormed("a)")).toBe(false);
     expect(wellFormed('"open')).toBe(false);
+    for (const value of ["#fff /*", "rgb(0 0 0", "'a", "red; x: y"])
+      expect([value, cssValue.safeParse(value).success]).toEqual([value, false]);
+    expect(cssValue.safeParse("0 1px 2px rgb(0 0 0 / 20%)").success).toBe(true);
   });
 });
 
