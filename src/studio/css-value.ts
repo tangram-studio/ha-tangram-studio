@@ -77,7 +77,7 @@ class CssValue extends LitElement {
         max-width: 100%;
         height: 24px;
         /* The text stands where it does when it is only read. */
-        margin-inline: -4px -6px;
+        margin-inline: -4px;
         padding: 0 4px;
         border: none;
         border-radius: 8px;
@@ -434,7 +434,7 @@ class CssValue extends LitElement {
         class="text ${this.invalid ? "invalid" : ""} ${beside ? "" : "wide"} ${
           value || this.given || this.typing ? "" : "words"
         }"
-        style=${styleMap({ width: beside ? `calc(${Math.max(2, text.length)}ch + 10px)` : "0" })}
+        style=${styleMap({ width: beside ? `calc(${Math.max(2, text.length)}ch + 8px)` : "0" })}
         type="text"
         role="combobox"
         autocomplete="off"
