@@ -1,0 +1,17 @@
+tangram: notice
+level: card
+description: A longer message with a picture of its own. The card grows with the text.
+params:
+  message: { type: string, required: true, description: "What it says" }
+  wrap: { type: boolean, default: true, description: "Go on to the next line" }
+render:
+  type: button
+  picture: /static/icons/favicon-192x192.png
+  title: { text: Collection }
+  subtitle: { text: { $param: message } }
+  wrap: { $param: wrap }
+variants:
+  Wrapped:
+    params: { message: "Paper and glass on Monday morning, garden waste on the second Thursday of the month" }
+  One line:
+    params: { message: "Paper and glass on Monday morning, garden waste on the second Thursday of the month", wrap: false }

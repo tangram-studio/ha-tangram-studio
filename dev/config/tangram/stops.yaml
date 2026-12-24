@@ -23,7 +23,7 @@ render:
       slider: { control: color, stops: [2700K, orange, magenta, "#3366ff"] }
 variants:
   At a stop:
-    params: { entity: light.demo_lamp, slide: { stops: [1, 25, 60, 100], show_value: always } }
+    params: { entity: light.demo_lamp, slide: { stops: [1, 25, 60, 100], show_value: always, show_ticks: true } }
     states:
       light.demo_lamp:
         state: "on"

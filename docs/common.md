@@ -208,7 +208,8 @@ stops: [1, 25, 60, 100]
 ```
 
 - The stops are evenly spaced, so 1 % is as easy to reach as 100 %. An entity set elsewhere to a value
-  between two shows it, and stays there until the slider is touched.
+  between two shows it, and stays there until the slider is touched. `show_ticks: true` draws a small
+  line where each begins.
 - A stop can have a name, shown in place of its value: `{ value: 2700, name: Warm }`.
 - `control: color` mixes whites and colours in one list, in the order given: `2700K`, `"#ff8800"` (in
   quotes, or YAML reads a comment), or a name: `white`, `red`, `salmon`, `orange`, `gold`, `yellow`,
@@ -264,6 +265,7 @@ supports are shown, and those that would do nothing are greyed out.
 | fan | `oscillate`, `direction` |
 | media player | `previous`, `play_pause`, `next`, `stop`, `mute`, `power`, `volume` |
 
-A media player that is off shows only `power`, and an unavailable one shows none. Its `volume` opens a
-panel over the card with mute, a slider and close; the slider takes the `min`, `max` and `step` of
-the button's own `slider`. Their look is on the [Theming](theming.md) page.
+A command that can do nothing now is faded and takes no press: all but `power` while a media player is
+off. They stay, so nothing moves when it is turned on. A media player's `volume` opens a panel over the
+card with mute, a slider and close; the slider takes the `min`, `max` and `step` of the button's own
+`slider`. Their look is on the [Theming](theming.md) page.

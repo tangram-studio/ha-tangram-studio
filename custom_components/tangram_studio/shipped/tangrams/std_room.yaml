@@ -39,7 +39,7 @@ variants:
     params: { name: Living room, lights: [light.demo_lamp], climate: climate.demo_thermostat }
     states:
       light.demo_lamp: unavailable
-      climate.demo_thermostat: unavailable
+      climate.demo_thermostat: { state: unavailable, attributes: { hvac_modes: ["off", heat], min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387 } }
   Two lights:
     params: { name: Living room, lights: [light.demo_lamp, light.demo_ceiling], climate: climate.demo_thermostat }
     states:

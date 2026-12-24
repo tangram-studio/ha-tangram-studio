@@ -179,7 +179,10 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "progress-background",
     ],
   },
-  { label: "Pop-ups", variables: ["popup-background"] },
+  {
+    label: "Pop-ups",
+    variables: ["popup-background", "popup-width", "popup-radius", "popup-backdrop-color"],
+  },
   { label: "Nav bar", variables: ["nav-bar-background", "nav-bar-shadow"] },
   {
     label: "Tabs",

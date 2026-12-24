@@ -77,6 +77,7 @@ export const UNLISTED = new Set([
   "radiator",
   "whole_room",
   "room_light",
+  "notice",
   "square_light",
   "stops",
 ]);

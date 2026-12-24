@@ -135,7 +135,8 @@ const iconFields = {
   entity: entityId.optional(),
   icon: iconName.optional(),
   color: z.string().optional(),
-  picture: z.boolean().optional(),
+  /** The entity's own, or an address. */
+  picture: z.union([z.boolean(), z.string().min(1)]).optional(),
   /**
    * Without a `color`, the icon takes its entity's state colour; off, `--state-icon-color`, as Home
    * Assistant's `state_color`. On by default, except on a list's rows.
@@ -173,6 +174,7 @@ const sliderFields = {
   stops: z.array(stopSchema).min(2).optional(),
   /** With stops: a double tap frees it from them for a moment (the default). */
   free: z.boolean().optional(),
+  show_ticks: z.boolean().optional(),
   min: z.number().optional(),
   max: z.number().optional(),
   step: z.number().positive().optional(),
@@ -492,7 +494,8 @@ const buttonObject = z.strictObject({
   name: z.string().optional(),
   icon: iconName.optional(),
   color: z.string().optional(),
-  picture: z.boolean().optional(),
+  /** The entity's own, or an address. */
+  picture: z.union([z.boolean(), z.string().min(1)]).optional(),
   state_color: z.boolean().optional(),
   light_color: z.boolean().optional(),
   show_icon: z.boolean().optional(),
@@ -503,6 +506,8 @@ const buttonObject = z.strictObject({
   subtitle_animation: z.enum(["none", "pulse", "blink"]).optional(),
   /** Slide a title or subtitle that does not fit back and forth (never with reduced motion). */
   scroll_text: z.boolean().optional(),
+  /** Text that does not fit goes on to the next line, and the button grows with it. */
+  wrap: z.boolean().optional(),
   layout: z.enum(["horizontal", "vertical", "icon"]).optional(),
   /** A heading of this level for screen readers, while a tap does nothing. */
   heading_level: z.number().int().min(1).max(6).optional(),

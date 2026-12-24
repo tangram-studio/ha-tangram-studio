@@ -153,6 +153,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
         -webkit-touch-callout: none;
       }
       .track.vertical {
+        --tgs-edge-axis: to right;
         touch-action: pan-x;
       }
       .track[aria-disabled="true"] {
@@ -186,8 +187,15 @@ export class TangramSlider extends Part<SliderPartConfig> {
           clip-path 0.5s ease-in-out,
           background-color 0.5s ease-in-out;
       }
-      /* A theme's line at the end of the fill: a full box moved with it, its far side drawn. */
+      /* A theme's line at the end of the fill: a full box moved with it, its far side drawn. Only
+         its two ends show, clear of the text it would cross. */
       .edge {
+        mask-image: linear-gradient(
+          var(--tgs-edge-axis, to bottom),
+          #000 min(8px, 25%),
+          transparent 0 calc(100% - min(8px, 25%)),
+          #000 0
+        );
         position: absolute;
         inset: 0;
         box-sizing: border-box;
@@ -415,7 +423,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
             : this.gradient(model, at, vertical, unset)
           : this.fill(at)
       }
-      ${model.stops ? this.marks(model.stops.length, vertical, model.gradient !== undefined) : nothing}
+      ${model.stops && (model.gradient || config.show_ticks) ? this.marks(model.stops.length, vertical, model.gradient !== undefined) : nothing}
       ${!this.reports && this.shows ? html`<div class="value"><bdi>${label}</bdi></div>` : nothing}
     </div>`;
   }

@@ -78,6 +78,30 @@ describe("merge and difference", () => {
     });
   });
 
+  it("lays a block over option by option, but not over a parameter's value", () => {
+    const base = {
+      ...LIGHT,
+      render: { type: "button", slider: { step: 5, live: true }, menu: { $param: "menu" } },
+    };
+    const some = {
+      tangram: "light",
+      extends: "std_light",
+      render: { slider: { step: 10, live: null, min: 1 }, menu: { list: "effect_list" } },
+    };
+    const whole = merge(base, some);
+    expect(whole.render).toEqual({
+      type: "button",
+      slider: { step: 10, min: 1 },
+      menu: { list: "effect_list" },
+    });
+    expect(difference(whole, base)).toEqual(some);
+    expect(difference(whole, base, some)).toEqual(some);
+    expect(changesOf(whole, base).map(({ name, how }) => [name, how])).toEqual([
+      ["slider", "changed"],
+      ["menu", "changed"],
+    ]);
+  });
+
   it("replaces the component whole when it is another one", () => {
     const other = {
       tangram: "light",

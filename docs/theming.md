@@ -405,6 +405,9 @@ reach it, but variables set only on a card around it (by its `style` or by card-
 | Variable | Changes | Default |
 |---|---|---|
 | `--tangram-popup-background` | Behind the pop-up's cards | `--card-background-color` |
+| `--tangram-popup-width` | Its width, never more than the screen's. On a phone it is always as wide as the screen | 640px |
+| `--tangram-popup-radius` | Its corners | `--ha-dialog-border-radius`, then 24px |
+| `--tangram-popup-backdrop-color` | Over the page behind it | black at 45% |
 
 ## Nav bar
 

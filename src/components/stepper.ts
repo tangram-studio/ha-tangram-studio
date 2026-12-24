@@ -73,6 +73,25 @@ export class TangramStepper extends Part<StepperPartConfig> {
     return entity && sliderModel(entity, { ...this.now, temperatureUnit });
   }
 
+  /**
+   * It has no target now, but does at other times: unavailable, or a thermostat that is off. It
+   * stays, faded, so that the card keeps its height.
+   */
+  private get waits(): boolean {
+    const entity = this.hass.states[this.now.entity];
+    if (!entity) return false;
+    if (entity.state === "unavailable" || entity.state === "unknown") return true;
+    const domain = entity.entity_id.split(".")[0];
+    const features = Number(entity.attributes.supported_features) || 0;
+    // Home Assistant's target temperature, and its range.
+    if (domain === "climate") return (features & 3) !== 0;
+    return domain === "water_heater" && (features & 1) !== 0;
+  }
+
+  protected override offers(): boolean {
+    return !this.hass || !this.now || this.model() !== undefined || this.waits;
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     // A value that was already shown as set must not be lost by leaving the page.
@@ -96,9 +115,17 @@ export class TangramStepper extends Part<StepperPartConfig> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const model = this.model();
-    if (!model) return nothing;
     const { now } = this;
+    const found = this.model();
+    if (!found && !this.waits) return nothing;
+    const model: SliderModel = found ?? {
+      value: 0,
+      min: 0,
+      max: 0,
+      step: 1,
+      unit: "",
+      unset: true,
+    };
     const value = this.pending ?? model.value;
     const unset = model.unset === true && this.pending === undefined;
     const label = unset ? "–" : formatValue(model, value, this.hass.locale?.language);

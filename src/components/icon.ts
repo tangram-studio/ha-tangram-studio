@@ -188,7 +188,8 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
     const { entity, icon, color, picture, animation, state_color } = this.now;
     const moving = animation && animation !== "none" ? animation : "";
     const stateObj = entity ? this.hass.states[entity] : undefined;
-    const source = picture ? stateObj?.attributes.entity_picture : undefined;
+    const source =
+      typeof picture === "string" ? picture : picture && stateObj?.attributes.entity_picture;
     if (typeof source === "string") return html`<img src=${source} alt="" />`;
     // Off, unavailable or missing, as Bubble Card draws it: in the text colour, or the colour
     // given, faded; a locked lock stays green (offIcon). Without state colours (list rows), Home Assistant's icon colour, as its rows.

@@ -12,13 +12,17 @@ render:
   entity: { $param: entity }
   name: { $param: name }
   icon: { $param: icon }
+  tint: true
   subtitle: [state, { attribute: current_temperature }]
   stepper: {}
   tap_action: { action: more-info }
   sub_buttons:
     - type: sub_button
       entity: { $param: entity }
-      icon: mdi:water-boiler
+      # The mode it is in, as Home Assistant's own icons for them.
+      icon:
+        map: { "off": mdi:power, eco: mdi:leaf, electric: mdi:lightning-bolt, gas: mdi:fire-circle, heat_pump: mdi:heat-wave, high_demand: mdi:finance, performance: mdi:rocket-launch }
+        default: mdi:water-boiler
       tint: true
       menu: { list: operation_list, show_arrow: false }
     - { $slot: more }
@@ -33,4 +37,4 @@ variants:
       water_heater.demo_boiler: { state: "off", attributes: { temperature: 55, current_temperature: 30, min_temp: 40, max_temp: 70, operation_list: [eco, electric, performance, "off"], operation_mode: "off", supported_features: 3 } }
   Unavailable:
     params: { entity: water_heater.demo_boiler, name: Boiler }
-    states: { water_heater.demo_boiler: unavailable }
+    states: { water_heater.demo_boiler: { state: unavailable, attributes: { min_temp: 40, max_temp: 70, operation_list: [eco, electric, performance, "off"], supported_features: 3 } } }

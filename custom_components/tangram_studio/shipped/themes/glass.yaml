@@ -19,7 +19,7 @@ modes:
     background: rgb(255 255 255 / 55%)
     border-color: rgb(255 255 255 / 60%)
     subtitle-color: rgb(0 0 0 / 72%)
-    sub-background: rgb(255 255 255 / 50%)
+    sub-background: rgb(0 0 0 / 7%)
     icon-background: rgb(255 255 255 / 78%)
     popup-background: rgb(245 245 248 / 80%)
     menu-background: rgb(250 250 252 / 88%)

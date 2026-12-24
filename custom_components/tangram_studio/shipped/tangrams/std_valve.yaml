@@ -12,6 +12,7 @@ render:
   entity: { $param: entity }
   name: { $param: name }
   icon: { $param: icon }
+  tint: true
   slider: { step: 5, show_value: always }
   commands: {}
   icon_tap_action: { action: more-info }

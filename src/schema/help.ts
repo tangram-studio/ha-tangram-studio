@@ -64,11 +64,15 @@ const ICON: Options = {
   entity: ENTITY,
   icon: o("An icon in place of the entity's own.", "the entity's icon"),
   color: o(
-    "The icon's colour while the entity is on.",
+    "The icon's colour in every state, faded while the entity is off.",
     "its state's colour",
     "A name such as `amber`, or any CSS colour ([Colours](common.md#colours))",
   ),
-  picture: o("Shows the entity's picture in place of the icon.", "`false`"),
+  picture: o(
+    "Shows a picture in place of the icon: `true` for the entity's own, or an address.",
+    "`false`",
+    "Such as `/local/anna.jpg`",
+  ),
   state_color: o(
     "Colours the icon by its entity's state.",
     "`true`",
@@ -115,6 +119,10 @@ const SLIDER: Options = {
     "Such as `[1, 25, 60, 100]`, or with names: `{ value: 2700, name: Warm }` ([Slider stops](common.md#slider-stops))",
   ),
   free: o("With stops, a double tap frees it from them for a moment.", "`true`"),
+  show_ticks: o(
+    "With stops, small lines show where each begins. A colour slider's stops are blocks already.",
+    "`false`",
+  ),
   min: o(
     "The lowest value a drag can set.",
     "the entity's own",
@@ -315,6 +323,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ),
     subtitle_animation: o("Makes the subtitle pulse or blink.", "`none`"),
     scroll_text: o("Slides text that does not fit back and forth.", "`false`"),
+    wrap: o("Wraps long text instead of cutting it, and the button grows with it.", "`false`"),
     heading_level: o(
       "Makes the title a heading of this level for screen readers.",
       "no heading",

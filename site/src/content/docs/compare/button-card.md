@@ -24,7 +24,8 @@ button-card is from the documentation of its version 7.1.1, read on 2026-12-23.
 
 **Where button-card is the better fit:** a layout or an animation that only CSS of your own can make,
 logic that needs JavaScript, or what Tangram Studio has no counterpart for: a password or PIN of the
-card's own (`protect`), separate actions for press and release, several actions in a row, tooltips.
+card's own (`protect`), separate actions for press and release, several actions in a row,
+tooltips, a spinner while something runs.
 
 You need not choose for every card: a button-card can go [inside a tangram](#a-template-as-it-is), and
 gain parameters with pickers, variants and one definition for every dashboard.
@@ -43,7 +44,7 @@ write a [button](/ha-tangram-studio/components/button/).
 | `label`, `show_last_changed` | One more item in `subtitle`: `[state, { text: Upstairs }]`, `[state, last_changed]` |
 | `state_display` | `subtitle: { map: { "on": Open, "off": Shut } }` |
 | `show_entity_picture` | `picture: true` |
-| `color` | `color` |
+| `color` | `color`, in every state, faded while the entity is off. For one state only, `{ map: { "on": orange }, default: disabled }` |
 | `color_type: card` | `tint: true`, as strong as the theme says; `contrast: true` for text that stays readable on it |
 | `layout: vertical` and the others | `layout`: `vertical`, `horizontal` or `icon` |
 | `rotate`, a blinking style | `icon_animation`: `spin`, `blink`, `pulse` or `shake` |
@@ -83,7 +84,7 @@ type: custom:tangram-button
 entity: binary_sensor.washer
 name: Washer
 icon: { map: { "on": mdi:washing-machine }, default: mdi:washing-machine-off }
-color: orange
+color: { map: { "on": orange }, default: disabled }
 subtitle: [{ map: { "on": Running, "off": Ready } }, last_changed]
 ```
 

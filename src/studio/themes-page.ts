@@ -161,8 +161,12 @@ class ThemesPage extends LitElement {
       .theme > .bar {
         margin-top: auto;
       }
+      .theme > .sample ~ .bar {
+        margin-top: 0;
+      }
       .theme .in-use {
         display: inline-flex;
+        gap: 8px;
         align-items: center;
         height: 40px;
         padding: 0 12px;
@@ -288,6 +292,18 @@ class ThemesPage extends LitElement {
         color: var(--primary-text-color);
         overflow: auto;
         overscroll-behavior: contain;
+      }
+      /* At the foot of its tile, so that the looks' samples stand level. */
+      .sample {
+        margin-top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        border-radius: 8px;
+      }
+      .sample.picture {
+        background: linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b) !important;
       }
       .previews.picture tgs-studio-preview {
         padding: 12px;
@@ -444,6 +460,7 @@ class ThemesPage extends LitElement {
         ${this.label(id)}
       </button>
       ${typeof about === "string" ? html`<span class="dim">${about}</span>` : nothing}
+      ${problem ? nothing : this.sample(id)}
       ${problem ? html`<span class="dim" role="alert">${problem}</span>` : nothing}
       ${ORIGIN[entry.origin] ? html`<span class="tag">${ORIGIN[entry.origin]}</span>` : nothing}
       <span class="bar">
@@ -462,7 +479,9 @@ class ThemesPage extends LitElement {
                 <span>On everywhere<span class="spoken">: ${this.label(id)}</span></span>
               </label>`
             : look === id
-              ? html`<span class="in-use" tabindex="-1">In use</span>`
+              ? html`<span class="in-use" tabindex="-1"
+                  ><ha-icon icon="mdi:check-circle"></ha-icon>In use</span
+                >`
               : html`<ha-button
                   appearance="plain"
                   ?disabled=${this.busy || Boolean(problem)}
@@ -813,6 +832,50 @@ class ThemesPage extends LitElement {
     return [look, ...addOns].map((id) => this.label(id)).join(" + ");
   }
 
+  /** What stands around a preview: the page's own colours for the mode, under the theme's. */
+  private surroundings(layers: Record<string, string>, dark: boolean): Record<string, string> {
+    return {
+      ...lookVariables({ dark }, themesOf(this.hass), baseVariables(), pageVariables()),
+      ...layers,
+      background: "var(--primary-background-color)",
+      color: "var(--primary-text-color)",
+    };
+  }
+
+  /** One card that is on and one that is off, in a theme; an add-on's over the look in use. */
+  private sample(id: string) {
+    const dark = this.dark ?? themesOf(this.hass).darkMode === true;
+    const { look } = globalThemes(this.snapshot);
+    const under = isAddOn(this.themes[id]) ? look : id;
+    // A see-through look is for a dashboard with a picture, so it is shown on one.
+    const picture =
+      readTheme(this.snapshot, under).theme?.values?.["backdrop-filter"] !== undefined;
+    const layers = {
+      ...themeLayer({ theme: DEFAULT_LOOK }, dark),
+      ...variablesOf(this.snapshot, under, dark),
+      ...variablesOf(this.snapshot, id, dark),
+    };
+    const { tangrams, samples } = this.gallery();
+    return html`<div
+      class="sample ${picture ? "picture" : ""}"
+      inert
+      aria-hidden="true"
+      style=${styleMap(this.surroundings(layers, dark))}
+    >
+      ${samples.map(
+        (instance) =>
+          html`<tgs-studio-preview
+            quiet
+            demo
+            .hass=${this.hass}
+            .tangrams=${tangrams}
+            .instance=${instance}
+            .mocks=${GALLERY_STATES}
+          ></tgs-studio-preview>`,
+      )}
+    </div>`;
+  }
+
   /** Parts that show every theme variable, drawn with the theme, as a card's `theme:` would. */
   private previews(theme: Theme) {
     const themes = themesOf(this.hass);
@@ -839,12 +902,7 @@ class ThemesPage extends LitElement {
       : others.length
         ? `, with ${others.map((id) => this.label(id)).join(" and ")} on top`
         : "";
-    const variables = {
-      ...lookVariables({ dark }, themes, baseVariables(), pageVariables()),
-      ...layers,
-      background: "var(--primary-background-color)",
-      color: "var(--primary-text-color)",
-    };
+    const variables = this.surroundings(layers, dark);
     return html`<div class="look">
       <div class="bar">
         <h2 class="grow">Preview</h2>

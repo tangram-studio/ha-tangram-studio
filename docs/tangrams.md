@@ -157,9 +157,10 @@ render:
 
 - `params`, `slots` and `variants` are laid over the other's by name: a new name is added, and one
   it has already is replaced whole.
-- `render` is laid over by option, each replaced whole: a list of `sub_buttons` takes the place of the
-  other's list. Leave out `type`, or repeat it; another `type` replaces the whole `render`.
-- `null` takes a parameter, a slot, a variant or an option away.
+- `render` is laid over by option. The blocks `style`, `slider`, `menu`, `stepper` and `commands` are
+  laid over option by option too, so `slider: { step: 10 }` keeps the rest of the other's slider.
+  Everything else is replaced whole: a list of `sub_buttons` takes the place of the other's. Leave out `type`, or repeat it; another `type` replaces the whole `render`.
+- `null` takes a parameter, a slot, a variant or an option away, one in a block too.
 - A tangram that extends one that extends another gets both. One that ends up extending itself, or
   a tangram that is not there, is an error that names it.
 

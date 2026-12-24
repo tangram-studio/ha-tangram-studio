@@ -367,13 +367,20 @@ function asStandard(value: unknown): unknown {
     : part;
 }
 
+/** What each theme's tile is drawn on: a card that is on, and one that is off. */
+const SAMPLES: Node[] = [
+  { type: "button", entity: "light.preview_lamp", tint: true, slider: {} },
+  { type: "button", entity: "switch.preview_heater", tint: true },
+];
+
 /** The gallery's parts as tangrams of their own, laid beside the registry's, and an instance of each. */
 export function galleryTangrams(tangrams: Tangrams): {
   tangrams: Tangrams;
   instances: Node[];
+  samples: Node[];
 } {
   const own: Tangrams = Object.fromEntries(
-    GALLERY.map(({ part }, index) => [
+    [...GALLERY.map(({ part }) => part), ...SAMPLES].map((part, index) => [
       idOf(index),
       {
         file: "theme-gallery",
@@ -384,5 +391,6 @@ export function galleryTangrams(tangrams: Tangrams): {
   return {
     tangrams: { ...tangrams, ...own },
     instances: GALLERY.map((_, index) => ({ tangram: idOf(index) })),
+    samples: SAMPLES.map((_, index) => ({ tangram: idOf(GALLERY.length + index) })),
   };
 }

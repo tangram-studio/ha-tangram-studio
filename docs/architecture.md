@@ -216,9 +216,9 @@ about a fifth to the time "By card" takes to settle, and nothing to when it appe
 The resolver turns an instance into a fully resolved component configuration. If resolution or
 validation fails, the instance renders its **last valid resolved configuration** with a visible
 error badge, and the full message (file, path, reason) is shown on the card and in the Studio. The
-last valid configuration is kept in memory and, so that it survives a page reload, in the browser's
-local storage, keyed by dashboard, view and position. *Proposed; the key is fragile when cards move,
-to refine.*
+last valid configuration is kept in memory only, so after a page reload a broken instance shows its
+error alone. Keeping it in the browser's local storage, keyed by dashboard, view and position, was
+proposed and not built: the key breaks when cards move.
 
 ## 5. Components (first release)
 

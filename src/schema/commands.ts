@@ -284,15 +284,10 @@ export function shownCommands(entity: HassEntity, asked?: readonly string[]): Sh
     ? COMMANDS[domain as CommandDomain]
     : {};
   const offline = entity.state === "unavailable" || entity.state === "unknown";
-  // An unavailable media player shows none, as Bubble Card's media player.
-  if (domain === "media_player" && entity.state === "unavailable") return [];
   const names = asked ?? Object.keys(set);
-  // A media player that is off shows only its power button, as Bubble Card's.
-  const sleeping = domain === "media_player" && asleep(entity);
   return names.flatMap((name) => {
     const command = set[name];
     if (!command || !supports(entity, command.feature)) return [];
-    if (sleeping && name !== "power") return [];
     // Disarmed, an alarm panel shows the ways to arm it, and otherwise only how to disarm it, as
     // Home Assistant's alarm panel card.
     if (domain === "alarm_control_panel" && (name === "disarm") === (entity.state === "disarmed"))

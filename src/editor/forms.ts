@@ -54,6 +54,7 @@ const LABELS: Record<string, string | undefined> = {
   filter_entity: "state filter entity",
   artwork: "artwork background",
   free: "a double tap frees it from its stops",
+  show_ticks: "show where each stop begins",
 };
 
 export const color = (name: string): Field => ({ name, selector: { ui_color: {} } });
@@ -154,6 +155,7 @@ const sliderSelectors = (domain: string | undefined): Record<string, Record<stri
     ...(controls.length > 1 && { control: choice(controls) }),
     stops: STOPS_SELECTOR,
     free: { boolean: {} },
+    show_ticks: { boolean: {} },
     activation: choice(["hold", "swipe", "tap"]),
     direction: choice(["right", "left", "up", "down"]),
     show_value: choice(["dragging", "always", "never"]),
@@ -235,7 +237,10 @@ export const commandsForm = (domain?: string): Field[] =>
 
 /** A value its field's own control can't show: a template, or a map outside a text line. */
 export const asYaml = (field: Field, value: unknown): boolean =>
-  isTemplate(value) || (isMap(value) && field.selector !== LINE_SELECTOR);
+  isTemplate(value) ||
+  (isMap(value) && field.selector !== LINE_SELECTOR) ||
+  // An address, where a switch would show it as on and lose it.
+  (field.selector !== undefined && "boolean" in field.selector && typeof value === "string");
 
 /** What is said under a template, which is edited as its text alone. */
 export const TEMPLATE_HELP =
@@ -391,6 +396,7 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "subtitle", selector: LINE_SELECTOR },
     { name: "subtitle_animation", selector: choice(["none", "pulse", "blink"]) },
     { name: "scroll_text", selector: { boolean: {} } },
+    { name: "wrap", selector: { boolean: {} } },
     { name: "heading_level", selector: { number: { mode: "box", min: 1, max: 6 } } },
     { name: "line", selector: { boolean: {} } },
   ]),

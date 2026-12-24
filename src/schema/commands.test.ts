@@ -55,12 +55,16 @@ describe("shownCommands", () => {
     const off = shownCommands(
       entity("media_player.m", "off", { supported_features: 1 | 16 | 256 }),
     );
-    // Off, only its power button, not pressed, as Bubble Card's.
-    expect(off.map((c) => [c.name, c.idle, c.pressed])).toEqual([["power", false, false]]);
+    // Off, all of them, so that the card keeps its height; only power can be pressed.
+    expect(off.map((c) => [c.name, c.idle, c.pressed])).toEqual([
+      ["previous", true, false],
+      ["play_pause", true, false],
+      ["power", false, false],
+    ]);
     expect(shown.find((c) => c.name === "power")!.pressed).toBe(false);
     expect(shown.filter((c) => c.command.main).map((c) => c.name)).toEqual(["play_pause"]);
     const gone = entity("media_player.m", "unavailable", { supported_features: 1 | 16 | 256 });
-    expect(shownCommands(gone)).toEqual([]);
+    expect(shownCommands(gone).map((c) => c.idle)).toEqual([true, true, true]);
   });
   it("covers vacuum states", () => {
     const docked = entity("vacuum.v", "docked", { supported_features: 8192 | 4 | 16 });
@@ -132,7 +136,7 @@ describe("mostCommands", () => {
   });
   it("counts what a state could show, whatever the state now", () => {
     const asked = ["power", "previous", "next", "volume", "play_pause"];
-    expect(shownCommands(player("off"), asked)).toHaveLength(1);
+    expect(mostCommands(player("off"), asked)).toBe(shownCommands(player("off"), asked).length);
     expect(mostCommands(player("off"), asked)).toBe(shownCommands(player("playing"), asked).length);
   });
 });

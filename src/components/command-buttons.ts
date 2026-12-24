@@ -45,8 +45,11 @@ export function commandButtons(
               : "currentColor",
         }),
       ...(command.main && {
-        background:
-          "var(--tangram-main-command-background, var(--tangram-tint-color, var(--primary-color)))",
+        // Faded while it can do nothing, a strong colour would still draw the eye.
+        ...(!idle && {
+          background:
+            "var(--tangram-main-command-background, var(--tangram-tint-color, var(--primary-color)))",
+        }),
         color: "var(--tangram-main-command-color, var(--primary-text-color))",
         state_color: false,
         width: 42,

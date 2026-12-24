@@ -12,6 +12,7 @@ render:
   entity: { $param: entity }
   name: { $param: name }
   icon: { $param: icon }
+  tint: true
   commands: { position: bottom }
   tap_action: { action: more-info }
   sub_buttons:
@@ -39,4 +40,4 @@ variants:
       vacuum.demo_vacuum: { state: error, attributes: { fan_speed: medium, fan_speed_list: [min, medium, max], supported_features: 14204 } }
   Unavailable:
     params: { entity: vacuum.demo_vacuum, name: Vacuum }
-    states: { vacuum.demo_vacuum: unavailable }
+    states: { vacuum.demo_vacuum: { state: unavailable, attributes: { fan_speed_list: [min, medium, max], supported_features: 14204 } } }

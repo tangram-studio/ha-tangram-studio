@@ -1,10 +1,10 @@
-import { isNode, type Node } from "../schema/check";
+import { BLOCK_KEYS, isNode, isTemplate, type Node } from "../schema/check";
 import { same } from "../schema/same";
 import { ALIASES, idOf, type RegistryEntry, type Tangrams } from "./resolve";
 
 // `extends`: a tangram that builds on another and says only what differs. Parameters, slots and
 // variants are laid over the other's by name and the options of `render` by option, each replaced
-// whole; `null` takes one away. It is put together here, once, where the registry arrives, so
+// whole but for the blocks (`style`, `slider`...), laid over by option too; `null` takes one away. It is put together here, once, where the registry arrives, so
 // everything else sees whole tangrams. The Studio takes it apart again to save it.
 //
 // The standard tangrams work the same way: `light` is a tangram that extends `std_light` and changes
@@ -33,6 +33,22 @@ function laid(base: unknown, own: Node): Node {
 const alike = (base: unknown, own: unknown): base is Node =>
   isNode(base) && isNode(own) && (own.type === undefined || own.type === base.type);
 
+/** A block of options that another can be laid over: not a parameter's value, nor a template's. */
+const isBlock = (key: string, value: unknown): value is Node =>
+  BLOCK_KEYS.has(key) &&
+  isNode(value) &&
+  !isTemplate(value) &&
+  !Object.keys(value).some((each) => each.startsWith("$"));
+
+/** `own` options over `base`'s, and those of a block both have over each other's. */
+function laidOptions(base: Node, own: Node): Node {
+  const out = laid(base, own);
+  for (const [key, value] of Object.entries(own))
+    if (isBlock(key, value))
+      out[key] = laid(isBlock(key, base[key]) ? base[key] : undefined, value);
+  return out;
+}
+
 /** The whole tangram: what `own` says, over the whole one it extends. */
 export function merge(base: Node, own: Node): Node {
   const { tangram, extends: from, ...rest } = own;
@@ -43,7 +59,7 @@ export function merge(base: Node, own: Node): Node {
     if (Object.keys(named).length) out[key] = named;
     else delete out[key];
   }
-  if (alike(base.render, rest.render)) out.render = laid(base.render, rest.render as Node);
+  if (alike(base.render, rest.render)) out.render = laidOptions(base.render, rest.render as Node);
   return out;
 }
 
@@ -82,7 +98,11 @@ export function difference(whole: Node, base: Node, keep?: Node): Node {
   }
   if (!alike(base.render, rest.render)) out.render = rest.render;
   else {
-    const options = apart(rest.render, base.render, keep?.render);
+    const said = isNode(keep?.render) ? keep.render : {};
+    const options = apart(rest.render, base.render, said);
+    for (const [key, value] of Object.entries(options))
+      if (isBlock(key, value) && isBlock(key, base.render[key]))
+        options[key] = apart(value, base.render[key], said[key]);
     if (Object.keys(options).length) out.render = options;
   }
   return out;

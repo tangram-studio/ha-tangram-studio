@@ -586,6 +586,9 @@ close_after: 30
 
 <!-- options: popup -->
 
+**Its size and look** are the theme's: `--tangram-popup-width`, `--tangram-popup-radius`,
+`--tangram-popup-background` and `--tangram-popup-backdrop-color`.
+
 **Opening by itself.** `trigger` opens the pop-up when its conditions come to hold, not when the
 page opens while they already do, and closes it when they stop. `close_when` closes it however it was
 opened; conditions that hold already when it opens wait for the next change. So a pop-up can close on

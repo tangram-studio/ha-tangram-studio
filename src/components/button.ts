@@ -281,8 +281,14 @@ export class TangramButton extends Part<ButtonConfig> {
       .center {
         position: relative;
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
+        gap: var(--tangram-sub-gap, 8px);
         pointer-events: none;
+      }
+      /* A stepper with nothing to set takes no place. */
+      .center:not(:has(> :not([hidden]))) {
+        display: none;
       }
       .problems {
         position: relative;
@@ -307,6 +313,10 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       .vertical .text {
         flex: none;
+      }
+      .text.wrap {
+        --tgs-wrap: normal;
+        overflow-wrap: anywhere;
       }
       .lined .text {
         flex: 0 1 auto;
@@ -493,6 +503,9 @@ export class TangramButton extends Part<ButtonConfig> {
         justify-content: flex-start;
         pointer-events: none;
       }
+      .bottom.shared {
+        justify-content: center;
+      }
       tgs-features {
         position: relative;
       }
@@ -589,6 +602,8 @@ export class TangramButton extends Part<ButtonConfig> {
     const centred = config.slider?.value_position === "center";
     const commands = commandButtons(config, stateObj);
     const commandsBelow = config.commands?.position === "bottom";
+    const stepperBelow =
+      config.stepper?.position === "bottom" && config.stepper.enabled !== false && !!config.entity;
     const beside = [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])];
     // As many as there can be beside the text in any one state, so that where they go does not
     // change with the state. Two that never show together need room once.
@@ -641,7 +656,7 @@ export class TangramButton extends Part<ButtonConfig> {
       entity: config.entity,
       name: config.name,
       line: value!,
-      scroll: config.scroll_text,
+      scroll: config.scroll_text && !config.wrap,
     });
 
     return html`<div
@@ -678,9 +693,9 @@ export class TangramButton extends Part<ButtonConfig> {
         <div
           class="row ${config.stepper && config.stepper.position !== "bottom" ? "steps" : ""} ${lined ? "lined" : ""}"
         >
-          ${(config.show_icon ?? true) && (config.entity || config.icon) ? this.icon(state !== "missing") : nothing}
+          ${(config.show_icon ?? true) && (config.entity || config.icon || typeof config.picture === "string") ? this.icon(state !== "missing") : nothing}
           ${config.slider?.value_position === "start" ? value : nothing}
-          <div class="text">
+          <div class="text ${config.wrap ? "wrap" : ""}">
             ${
               title === false
                 ? nothing
@@ -723,7 +738,7 @@ export class TangramButton extends Part<ButtonConfig> {
               : nothing
           }
         </div>
-        ${config.stepper?.position === "bottom" ? html`<div class="center">${this.stepper()}</div>` : nothing}
+        ${stepperBelow && !moved ? html`<div class="center">${this.stepper()}</div>` : nothing}
         ${featureRow(features.below, "bottom", features.columns)}
         ${this.subs(
           [
@@ -734,6 +749,8 @@ export class TangramButton extends Part<ButtonConfig> {
           "bottom",
           1,
           moved ? beside.length : 0,
+          // Moved below, they share the stepper's line rather than make a third.
+          stepperBelow && moved ? this.stepper() : nothing,
         )}
         ${
           menu
@@ -930,8 +947,10 @@ export class TangramButton extends Part<ButtonConfig> {
     const { now: config, hass } = this;
     const inner = html`<tgs-icon .hass=${hass} .config=${iconOf(config)}></tgs-icon>`;
     const pictured =
-      config.picture === true &&
-      typeof (config.entity && hass.states[config.entity]?.attributes.entity_picture) === "string";
+      typeof config.picture === "string" ||
+      (config.picture === true &&
+        typeof (config.entity && hass.states[config.entity]?.attributes.entity_picture) ===
+          "string");
     const tint = pictured ? undefined : this.iconTint();
     const on = tint && isActive(config.entity ? hass.states[config.entity] : undefined);
     const classes = `${pictured ? "picture" : ""} ${tint ? "colored" : ""} ${on ? "on" : ""}`;
@@ -1053,7 +1072,9 @@ export class TangramButton extends Part<ButtonConfig> {
       return;
     }
     const gap = parseFloat(getComputedStyle(subs).columnGap) || 0;
-    const items = [...subs.children].slice(0, this.crowded ? this.movedCount : undefined);
+    const items = [...subs.children]
+      .filter((item) => item.localName !== "tgs-stepper")
+      .slice(0, this.crowded ? this.movedCount : undefined);
     const shown = items.filter((item) => (item as HTMLElement).offsetWidth > 0);
     // Those not there now count as wide as the shown ones on average: one that comes with a state
     // (a player's previous and next) then does not move the group, nor change the card's height.
@@ -1092,7 +1113,13 @@ export class TangramButton extends Part<ButtonConfig> {
   /** How many of the bottom row's sub-buttons moved there from beside the text. */
   private movedCount = 0;
 
-  private subs(list: (SubButtonConfig | DividerConfig)[], extra: string, rows = 1, moved = 0) {
+  private subs(
+    list: (SubButtonConfig | DividerConfig)[],
+    extra: string,
+    rows = 1,
+    moved = 0,
+    before: unknown = nothing,
+  ) {
     if (extra === "bottom") this.movedCount = moved;
     const parent = availability(this.hass, this.now.entity);
     const offline = parent === "unavailable" || parent === "missing";
@@ -1100,12 +1127,13 @@ export class TangramButton extends Part<ButtonConfig> {
     const slides = (item: SubButtonConfig | DividerConfig) =>
       item.type !== "divider" && sliderFor(item, "sub_button") !== undefined;
     // Dividers alone divide nothing.
-    if (shown.every((item) => item.type === "divider")) return nothing;
+    if (before === nothing && shown.every((item) => item.type === "divider")) return nothing;
     return html`<div
-      class="subs ${extra} ${rows > 1 ? "rows" : ""} ${shown.some(slides) ? "" : "fixed"}"
+      class="subs ${extra} ${rows > 1 ? "rows" : ""} ${shown.some(slides) ? "" : "fixed"} ${before === nothing ? "" : "shared"}"
       @tgs-hidden=${() => placeSubDividers(this.renderRoot)}
       style=${styleMap({ "--tgs-sub-rows": rows > 1 ? String(rows) : undefined })}
     >
+      ${before}
       ${shown.map((item) =>
         item.type === "divider"
           ? html`<tgs-divider divider .hass=${this.hass} .config=${item}></tgs-divider>`

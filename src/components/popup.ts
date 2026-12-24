@@ -180,12 +180,13 @@ export class PopupDialog extends LitElement {
     css`
       dialog {
         box-sizing: border-box;
-        width: min(640px, calc(100vw - 32px));
+        width: min(var(--tangram-popup-width, 640px), calc(100vw - 32px));
         max-width: none;
         max-height: calc(100vh - 64px);
         padding: 0;
         border: none;
-        border-radius: var(--ha-dialog-border-radius, 24px);
+        --tgs-popup-radius: var(--tangram-popup-radius, var(--ha-dialog-border-radius, 24px));
+        border-radius: var(--tgs-popup-radius);
         background: var(--tangram-popup-background, var(--card-background-color, #fff));
         color: var(--primary-text-color);
         box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
@@ -200,7 +201,7 @@ export class PopupDialog extends LitElement {
         outline: none;
       }
       dialog::backdrop {
-        background: rgb(0 0 0 / 45%);
+        background: var(--tangram-popup-backdrop-color, rgb(0 0 0 / 45%));
       }
       .grip {
         display: none;
@@ -210,8 +211,7 @@ export class PopupDialog extends LitElement {
           width: 100vw;
           max-height: 90vh;
           margin: auto 0 0;
-          border-radius: var(--ha-dialog-border-radius, 24px) var(--ha-dialog-border-radius, 24px) 0
-            0;
+          border-radius: var(--tgs-popup-radius) var(--tgs-popup-radius) 0 0;
           padding-bottom: env(safe-area-inset-bottom);
         }
         .grip {

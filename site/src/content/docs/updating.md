@@ -37,7 +37,7 @@ major version.
 Home Assistant promises custom cards only part of its frontend. Where Tangram Studio uses more,
 such as Home Assistant's own pickers in its editors or the way its dialogs open, it goes through an
 **adapter**: one place that checks the part is there and, where it is not, falls back in one stated
-way, such as a plain text field in place of a picker. A card never stops drawing because of one.
+way, such as a plain text field in place of a picker. A card keeps drawing without it.
 
 - The Studio's **Compatibility** page lists every adapter, what it relies on, what uses it, its
   fallback, and whether it holds on your Home Assistant now.

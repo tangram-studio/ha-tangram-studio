@@ -45,7 +45,7 @@ Studio's Themes page, for every card.
 | `button`, `button_type: name` | A button without an entity, or a [heading](/ha-tangram-studio/components/heading/) |
 | `pop-up` | [`custom:tangram-popup`](/ha-tangram-studio/components/pop-up/) |
 | `horizontal-buttons-stack` | [`custom:tangram-nav-bar`](/ha-tangram-studio/components/nav-bar/) |
-| `separator` | A [heading](/ha-tangram-studio/components/heading/); inside a card, a [divider](/ha-tangram-studio/components/divider/) |
+| `separator` | A [button](/ha-tangram-studio/components/button/) with `line: true`, a `name` and an `icon`, and sub-buttons if you like; or a [heading](/ha-tangram-studio/components/heading/), without the line |
 | `cover` | The `cover` tangram, or a button with `commands: { buttons: [open, stop, close] }` |
 | `media-player` | The `media` tangram (with `artwork: true` for `cover_background`), or `media_artwork` |
 | `climate` | The `climate` tangram, or a button with a `stepper` and a `menu` of `hvac_modes` |
@@ -53,6 +53,21 @@ Studio's Themes page, for every card.
 | `sub-buttons` | A horizontal [stack](/ha-tangram-studio/components/stack/) of sub-buttons, or a [badges](/ha-tangram-studio/components/badges/) card |
 | `empty-column` | No counterpart: give the card beside it `grid_options: { columns: 6 }`, or keep Bubble Card's in [`ha_card`](/ha-tangram-studio/components/other-cards/). Between the parts of a [stack](/ha-tangram-studio/components/stack/), a [spacer](/ha-tangram-studio/components/spacer/) |
 | `calendar` | No counterpart: keep Bubble Card's in [`ha_card`](/ha-tangram-studio/components/other-cards/) |
+
+### Different unless set
+
+What the same card does differently here when nothing is said:
+
+- **A tap** on a button opens more-info. Bubble Card's `switch` button, the default, toggles: here
+  that is `tap_action: { action: toggle }`, which the standard tangrams `switch` and `light` have.
+- **`tap_action`, `hold_action` and `double_tap_action` at the top of a Bubble Card button are its
+  icon's**, and `button_action` is the button's. Here they are the button's, and the icon's are
+  `icon_tap_action`, `icon_hold_action` and `icon_double_tap_action`. Copied over as they are, they
+  move from the icon to the whole card.
+- **Text that does not fit** ends in "...". Bubble Card slides it: `scroll_text: true`.
+- **`tint: true` colours the card as strongly as the theme says**, which in Tile, the default, is not
+  at all: Tile colours the circle behind the icon. In Bubble and Pill it fills the card, or for
+  one card set `style: { tint_opacity: 30 }`.
 
 ### A button's options
 
@@ -62,6 +77,9 @@ Studio's Themes page, for every card.
 | `state_content: [state, brightness, last-changed]` | `subtitle: [state, { attribute: brightness }, last_changed]`, a [text line](/ha-tangram-studio/components/common/#text-lines) |
 | `scrolling_effect` | `scroll_text` |
 | `button_action: { tap_action, double_tap_action, hold_action }` | `tap_action`, `double_tap_action`, `hold_action` on the button itself |
+| `tap_action`, `double_tap_action`, `hold_action` at the top | `icon_tap_action`, `icon_double_tap_action`, `icon_hold_action` |
+| `card_layout: large-2-rows` | `sub_rows: 2` |
+| `card_layout: normal`, `large` | No counterpart, and none needed: a button is as high as Bubble Card's `large`. Shorter, set `style: { min_height: 50 }` |
 | `use_accent_color` | `light_color: false` on one card, or `--tangram-active-color` in a theme for every card |
 | `sub_button` (or its `main` section) | `sub_buttons` |
 | `sub_button`'s `bottom` section | `bottom` |
@@ -98,6 +116,8 @@ On Tangram Studio they sit in the button's `slider` block.
 | `close_on_click`, `close_by_clicking_outside` | `close_inside`, `close_outside` |
 | `open_action`, `close_action`, `show_header`, `show_close_button` | `open_action`, `close_action`, `show_header`, `show_close` |
 | `bg_color` | `--tangram-popup-background` |
+| `width_desktop` | `--tangram-popup-width` |
+| `hide_backdrop` | `--tangram-popup-backdrop-color: transparent` |
 
 ### A nav bar's options
 

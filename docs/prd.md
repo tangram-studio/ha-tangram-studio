@@ -214,7 +214,7 @@ The library follows semantic versioning: breaking changes ship only in major ver
 versions stay backward compatible.
 
 - **Deprecations** are used only when a breaking change is known to be coming, to warn users ahead
-  of it. They are shown in the Studio only, never on dashboards.
+  of it. They are shown in the Studio, the card editor and the browser's console, never on a card.
 - **Broken instances** (for example after a user changes their own blueprint) show a clear error
   and keep their last valid render (section 5.3).
 - **Running several library versions side by side** is desirable, so users can migrate dashboards

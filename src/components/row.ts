@@ -243,7 +243,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
             : nothing
         }
         ${
-          (now.show_icon ?? true) && (now.entity || now.icon)
+          (now.show_icon ?? true) && (now.entity || now.icon || typeof now.picture === "string")
             ? html`<span class="icon"
                 ><tgs-icon
                   .hass=${hass}
