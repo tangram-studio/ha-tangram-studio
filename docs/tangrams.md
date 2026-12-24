@@ -257,6 +257,8 @@ too: see [Swapping parts](swapping.md).
 items; a boolean: is on), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the
 same tangram is a single socket when `right` is left out.
 
+In the Studio, both are under **Repeat, or show only if** in the options of a part.
+
 ### A different look at each width
 
 A `when` entry with a `width` condition changes options only on a card of that width:

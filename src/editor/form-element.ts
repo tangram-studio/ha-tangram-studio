@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import type { Hass } from "../ha/types";
 import { isTemplate, type Node } from "../schema/check";
-import { hasReference, paramOf, type Path } from "../studio/draft";
+import { hasReference, isGiven, type Path } from "../studio/draft";
 import { iconButton, linkStyles, ui } from "../studio/ui";
 import { startDrag } from "./drag";
 import {
@@ -15,10 +15,10 @@ import {
 
 /** Lets the Studio hand an option to a parameter. Dashboards have none. */
 export interface Links {
-  /** The control beside an option that chooses between its own value and a parameter. */
-  link(at: Path, kind: Node, param: string | undefined): TemplateResult;
-  /** In place of the field of an option that a parameter sets. */
-  bound(param: string, option: string): TemplateResult;
+  /** The control beside an option that chooses what gives it `value`: itself, a parameter, an item. */
+  link(at: Path, kind: Node, value: unknown): TemplateResult;
+  /** In place of the field of an option that a parameter or an item gives `value`. */
+  bound(value: unknown, option: string): TemplateResult;
   /** The value with sample values in place of parameters. */
   resolve(value: unknown): unknown;
 }
@@ -176,16 +176,12 @@ export abstract class FormElement extends LitElement {
     helper?: string,
     raw = value,
   ) {
-    const param = this.links ? paramOf(raw) : undefined;
+    const given = this.links !== undefined && isGiven(raw);
     return html`<div class="option">
+      ${given ? this.links!.bound(raw, label(field)) : this.form(field, value, set, helper)}
       ${
-        param === undefined
-          ? this.form(field, value, set, helper)
-          : this.links!.bound(param, label(field))
-      }
-      ${
-        this.links && (kind || param !== undefined)
-          ? this.links.link([...this.path, ...at], kind ?? { type: "string" }, param)
+        this.links && (kind || given)
+          ? this.links.link([...this.path, ...at], kind ?? { type: "string" }, raw)
           : nothing
       }
     </div>`;

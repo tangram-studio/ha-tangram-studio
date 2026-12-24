@@ -14,6 +14,7 @@ import { Fitter, moreMenu, note, toggle, ui } from "./ui";
 import { GROUPS, groupOf, originOf, type Group } from "./levels";
 import type { Advice } from "./reuse";
 import { firstUse, instancesOf, type Root } from "./usage";
+import { recall, remember } from "./remembered";
 
 /** Every tangram there is, drawn. */
 class ListPage extends LitElement {
@@ -496,18 +497,4 @@ const STANDARD = "tangram-studio:list-standard";
 function remembered(): Group | "" {
   const group = recall(SHOWN) as Group | null;
   return GROUPS.some((known) => known.group === group) ? group! : "";
-}
-function recall(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function remember(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Not remembered, then.
-  }
 }

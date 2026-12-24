@@ -4,6 +4,7 @@ import {
   annotate,
   columnsAt,
   draftPathOf,
+  partOf,
   edgeStep,
   findNode,
   trail,
@@ -82,13 +83,14 @@ describe("draftPathOf", () => {
         { type: "button", sub_buttons: [{ icon: "mdi:a" }] },
       ],
     };
-    // Two lights, no climate, nothing in the slot.
+    // Two lights, no climate, nothing in the slot. What a repeat draws is the part in it.
+    const part = ["cards", 0, "render"];
     const from = new Map([
       ["render.cards", [0, 0, 3]],
       ["render.cards.3.sub_buttons", [0]],
     ]);
-    expect(draftPathOf(render, ["cards", 1], from)).toEqual(["cards", 0]);
-    expect(draftPathOf(render, ["cards", 1, "sub_buttons", 0], from)).toEqual(["cards", 0]);
+    expect(draftPathOf(render, ["cards", 1], from)).toEqual(part);
+    expect(draftPathOf(render, ["cards", 1, "sub_buttons", 0], from)).toEqual(part);
     expect(draftPathOf(render, ["cards", 2], from)).toEqual(["cards", 3]);
     expect(draftPathOf(render, ["cards", 2, "sub_buttons", 0], from)).toEqual([
       "cards",
@@ -96,6 +98,28 @@ describe("draftPathOf", () => {
       "sub_buttons",
       0,
     ]);
+  });
+
+  it("goes into what is repeated or shown on a condition", () => {
+    const card = { type: "button", sub_buttons: [{ icon: "mdi:a" }, { icon: "mdi:b" }] };
+    const render = {
+      type: "section",
+      cards: [
+        { $if: "one", render: card },
+        { $each: "lights", render: card },
+        { $each: "lights", render: [card, card] },
+      ],
+    };
+    const from = new Map([
+      ["render.cards", [0, 1, 1, 2, 2]],
+      ["render.cards.0.sub_buttons", [0, 1]],
+    ]);
+    const inside = (n: number) => partOf(render, ["cards", n, "sub_buttons", 1], from);
+    expect(inside(0).path).toEqual(["cards", 0, "render", "sub_buttons", 1]);
+    expect(inside(2)).toEqual({ path: ["cards", 1, "render", "sub_buttons", 1], whole: true });
+    // Which of the two parts was drawn is not known.
+    expect(partOf(render, ["cards", 4], from)).toEqual({ path: ["cards", 2], whole: true });
+    expect(inside(4)).toEqual({ path: ["cards", 2], whole: false });
   });
 
   it("goes back to the nearest component from a path past it", () => {

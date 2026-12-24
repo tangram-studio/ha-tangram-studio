@@ -565,3 +565,148 @@ test.each([
 ])("a copy of the theme %s, %s, with %j there", (from, name, taken, id, called) => {
   expect(d.copyName(from, name, taken)).toEqual({ id, name: called });
 });
+
+describe("repeats and conditions as parts", () => {
+  const room = {
+    tangram: "room",
+    level: "section",
+    params: {
+      lights: { type: "list", of: { type: "entity", domain: "light" } },
+      strips: {
+        type: "list",
+        of: { name: { type: "string" }, outlets: { type: "list", of: { type: "entity" } } },
+      },
+      climate: { type: "entity" },
+      name: { type: "string", required: true },
+      on: { type: "boolean", default: true },
+    },
+    render: {
+      type: "section",
+      cards: [
+        {
+          $each: "lights",
+          as: "light",
+          render: { type: "button", entity: { $item: "light" }, name: "${light} in ${name}" },
+        },
+        { $if: "climate", render: { type: "button", sub_buttons: [{ icon: "mdi:a" }] } },
+        { type: "button", entity: "light.a" },
+      ],
+    },
+  };
+  const cards = (draft: d.Draft): unknown[] => d.getAt(draft.render, ["cards"]) as unknown[];
+
+  test("the outline has the part inside, with its own lists", () => {
+    const tree = d.outline(room.render, {});
+    const [each, given] = tree.groups[0]!.items;
+    expect([each!.kind, each!.inner!.type, each!.inner!.path]).toEqual([
+      "each",
+      "button",
+      ["cards", 0, "render"],
+    ]);
+    expect(given!.kind).toBe("if");
+    expect(given!.inner!.groups[0]!.items[0]!.path).toEqual([
+      "cards",
+      1,
+      "render",
+      "sub_buttons",
+      0,
+    ]);
+    // Several parts each time are a list of their own, of what the list around it takes.
+    const two = { type: "button", sub_buttons: [{ $each: "a", render: [{}, {}] }] };
+    const group = d.outline(two, {}).groups[0]!.items[0]!.groups[0]!;
+    expect(group.items.map((item) => item.type)).toEqual(["sub_button", "sub_button"]);
+    expect(group.key).toEqual(["sub_buttons", 0, "render"]);
+    expect(d.listOf([...group.key, 1])).toEqual(["sub_buttons"]);
+  });
+
+  test("an option can take the item, or a field of it", () => {
+    const at = ["cards", 0, "render", "entity"];
+    expect(d.itemsAt(room, at)).toEqual([
+      { item: "light", kind: { type: "entity", domain: "light" } },
+    ]);
+    expect(d.itemsAt(room, ["cards", 2, "entity"])).toEqual([]);
+    const strips = d.showIf(room, ["cards", 2], "on");
+    const over = d.repeat(strips, ["cards", 2], "strips", {});
+    expect(d.listsAt(over, ["cards", 2, "render"])).toEqual([
+      "lights",
+      "strips",
+      { $item: "strip.outlets" },
+    ]);
+    expect(d.conditionsOf(room)).toEqual(["lights", "strips", "climate", "on"]);
+  });
+
+  test("repeating a part gives it each item's entity", () => {
+    expect(cards(d.repeat(room, ["cards", 2], "lights", {}))[2]).toEqual({
+      $each: "lights",
+      as: "light",
+      render: { type: "button", entity: { $item: "light" } },
+    });
+    const light = entry({ params: { entity: { type: "entity" } }, render: { type: "button" } });
+    const nested = d.setAt(room, ["render", "cards", 2], {
+      type: "tangram",
+      tangram: "light",
+      params: { entity: "light.a" },
+    });
+    expect(cards(d.repeat(nested, ["cards", 2], "lights", { light }))[2]).toMatchObject({
+      render: { params: { entity: { $item: "light" } } },
+    });
+  });
+
+  test("the item can be renamed, in options and in texts", () => {
+    expect(cards(d.renameItem(room, ["cards", 0], "lamp"))[0]).toEqual({
+      $each: "lights",
+      as: "lamp",
+      render: { type: "button", entity: { $item: "lamp" }, name: "${lamp} in ${name}" },
+    });
+    // A loop inside whose items have the same name has its own.
+    const inner = { $each: "strips", as: "light", render: { name: { $item: "light.name" } } };
+    const shadowed = d.setAt(room, ["render", "cards", 0, "render"], {
+      type: "button",
+      name: { $index: "light" },
+      sub_buttons: [inner],
+    });
+    expect(cards(d.renameItem(shadowed, ["cards", 0], "lamp"))[0]).toMatchObject({
+      render: { name: { $index: "lamp" }, sub_buttons: [inner] },
+    });
+  });
+
+  test("taking the repeat or the condition away leaves the part", () => {
+    expect(cards(d.unwrap(room, ["cards", 0], "light.a"))[0]).toEqual({
+      type: "button",
+      entity: "light.a",
+      name: "light.a in ${name}",
+    });
+    expect(cards(d.unwrap(room, ["cards", 0]))[0]).toEqual({ type: "button", name: " in ${name}" });
+    expect(cards(d.unwrap(room, ["cards", 1]))[1]).toEqual({
+      type: "button",
+      sub_buttons: [{ icon: "mdi:a" }],
+    });
+    const several = d.setAt(room, ["render", "cards", 0, "render"], [{ type: "a" }, { type: "b" }]);
+    expect(cards(d.unwrap(several, ["cards", 0]))).toHaveLength(4);
+  });
+
+  test("a part that uses the item stays inside the repeat", () => {
+    const inside = d.setAt(room, ["render", "cards", 0, "render"], {
+      type: "button",
+      sub_buttons: [{ entity: { $item: "light" } }, { icon: "mdi:b" }],
+    });
+    const from = ["cards", 0, "render", "sub_buttons"];
+    const other = ["cards", 1, "render", "sub_buttons"];
+    expect(d.leavesLoop(inside, [...from, 0], other)).toBe(true);
+    expect(d.leavesLoop(inside, [...from, 1], other)).toBe(false);
+    expect(d.leavesLoop(inside, [...from, 0], from)).toBe(false);
+    expect(d.leavesLoop(inside, ["cards", 0], other)).toBe(false);
+  });
+
+  test("a repeat without a list declares one", () => {
+    const { draft: out, name } = d.addList({ render: {} }, "light");
+    expect([name, out.params]).toEqual([
+      "lights",
+      { lights: { type: "list", of: { type: "entity", domain: "light" } } },
+    ]);
+    const made = d.addSwitch(out, "sub_button");
+    expect(made.draft.params).toMatchObject({
+      show_sub_button: { type: "boolean", default: true },
+    });
+  });
+});

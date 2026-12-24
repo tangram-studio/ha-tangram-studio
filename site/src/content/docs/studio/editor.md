@@ -51,8 +51,11 @@ The **component** at the top is the tangram's card (or section, or part), with i
 as a tree: a button's sub-buttons, a list's rows, a section's cards. Pressing one selects it, and
 its options open on the right.
 
-- **Add** beside a list of parts adds one: a component, one of your tangrams, or **Slot, filled in
-  by each use** (see [slots](#slots-letting-each-use-add-its-own-parts)).
+- **Add** beside a list of parts adds one: a component, one of your tangrams, **Slot, filled in
+  by each use** (see [slots](#slots-letting-each-use-add-its-own-parts)), or a
+  [repeat or a condition](#repeats-and-conditions).
+- A part that is repeated, or shown only if a parameter is given, stands under a line that says so,
+  such as **For each light in lights**.
 - The handle beside a part drags it to another place in the tree.
 - **Parameters** lists what each use sets, with its type; **Add** makes a new one. Pressing one
   opens it on the right: its name, type, default and whether it is required, the options it sets,
@@ -63,8 +66,8 @@ its options open on the right.
 
 ![The options of the selected part, on its Actions tab: tap, hold and double-tap actions, and the same for the icon](/ha-tangram-studio/studio/inspector.png)
 
-The right pane is titled with where the part sits (**Button › Sub-button 2**), and edits it in four
-tabs, as Home Assistant's own card editors do:
+The right pane is titled with where the part sits (**Button › Sub-button 2**; press a step to go
+to it), and edits it in four tabs, as Home Assistant's own card editors do:
 
 - **General**: what it shows: its entity, name, icon, picture, and what it holds (a button's
   slider, its text).
@@ -104,6 +107,26 @@ type: custom:tangram-card
 tangram: my_light
 params: { entity: light.kitchen, name: Kitchen }
 ```
+
+## Repeats and conditions
+
+A part can be drawn once for each item of a list, such as a button for each light, or only if a
+parameter is given, such as a tab for the heating where there is some. Select the part and open
+**Repeat, or show only if**:
+
+- **Repeat for each** takes a list parameter, or **A new list**, which is then filled in under
+  **Try it with** and by each use. In the part, the link beside an option can set it by the item:
+  each button then has its own light.
+- **Show only if** takes a parameter, or **A new switch is on**. The part is left out where a use does
+  not give it, or has the switch off.
+
+The line above the part in the structure opens the repeat or the condition itself: another list,
+what each item is called, or **Do not repeat it** and **Always show it**, which keep the part.
+**Add** starts either one empty, with **Repeat, for each item of a list** and **Only if a parameter
+is given**.
+
+They are [`$each` and `$if`](/ha-tangram-studio/components/tangrams/#lists-and-loops) in YAML. Inside
+an action's targets or a list of conditions they are edited as YAML.
 
 ## Slots: letting each use add its own parts
 

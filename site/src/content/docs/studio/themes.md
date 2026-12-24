@@ -26,8 +26,14 @@ its blue accent), and two add-ons that go on top of any of them, **High contrast
   another look is used, and is on top of a card's own look too.
 - Each change of what is used everywhere offers **Undo** for a few seconds.
 - A look that ships with Tangram Studio, or a theme in a file in `config/tangram/themes/`, is not
-  changed here. It shows the values it sets, and the rest folded away. **Change it with an add-on**
-  starts an empty add-on over it, and the pencil beside a value starts one with that value.
+  changed here. **New add-on** starts an empty add-on over it, and a press on a value starts one
+  with that value, ready to change.
+- **Collapse all**, **Expand all** and **Only what is set** choose which settings are listed, for a
+  theme you look at and one you change. The choice is kept in your browser. Each group can differ:
+  its title opens and closes it, and **Show more** and **Only what is set**, at its end, change what
+  it lists. A setting you empty stays in sight until you choose again.
+- A setting the theme leaves alone shows its default, or what the look under your
+  add-on gives it, dimmed in its field until you change it.
 
 ## Making an add-on or a look
 
@@ -42,8 +48,8 @@ becomes My Pill). The Studio keeps them in Home Assistant's storage.
   colours, which follow light and dark, sizes, weights and shadows. Any CSS value can be typed. One
   that CSS would not take, such as `16` without its unit, is marked, and **Save** goes to it.
 - The button at the end of a line gives **Light** and **Dark** values of their own.
-- The preview follows as you type. An add-on's is on top of the selected look, and above it are small
-  cards with the add-on on every look; press one to see that look below.
+- The preview follows as you type. An add-on's is on top of the selected look; press another
+  look to see the add-on on that one.
 - **Goes on top of another theme** says which of the two kinds it is. For a look of yours, such as a
   copy, **Turn it into an add-on** keeps only what differs from the look you choose.
 - **Save**, **Discard** and **Delete** work as for tangrams.

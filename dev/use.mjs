@@ -25,40 +25,45 @@ const tokens = await login();
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
 });
-const context = await browser.newContext({
-  viewport: { width: 1440, height: 1000 },
-  reducedMotion: "no-preference",
-});
-await context.addInitScript((tokens) => {
-  localStorage.hassTokens = JSON.stringify(tokens);
-}, tokens);
-await context.addInitScript(withoutGlobalTheme);
-await context.addInitScript(() => {
-  /** Every element that matches, through shadow roots. */
-  window.useAll = (selector, root = document) => {
-    const found = [];
-    const walk = (node) => {
-      for (const element of node.querySelectorAll("*")) {
-        if (element.matches(selector)) found.push(element);
-        if (element.shadowRoot) walk(element.shadowRoot);
-      }
+/** A browser of its own, logged in, with what the checks look things up with. */
+const loggedIn = async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    reducedMotion: "no-preference",
+  });
+  await context.addInitScript((tokens) => {
+    localStorage.hassTokens = JSON.stringify(tokens);
+  }, tokens);
+  await context.addInitScript(withoutGlobalTheme);
+  await context.addInitScript(() => {
+    /** Every element that matches, through shadow roots. */
+    window.useAll = (selector, root = document) => {
+      const found = [];
+      const walk = (node) => {
+        for (const element of node.querySelectorAll("*")) {
+          if (element.matches(selector)) found.push(element);
+          if (element.shadowRoot) walk(element.shadowRoot);
+        }
+      };
+      walk(root);
+      return found;
     };
-    walk(root);
-    return found;
-  };
-  /** The editor's page, whose variants and preview the check works with. */
-  window.useEditor = () =>
-    window.useAll("*").find((element) => typeof element.showVariant === "function");
-  /** States that keep coming, as from a house: every part is given a new hass each time. */
-  window.useHouse = (on) => {
-    clearInterval(window.useTimer);
-    if (!on) return;
-    window.useTimer = setInterval(() => {
-      for (const element of [...window.useAll("tangram-studio-app"), ...(window.useGiven ?? [])])
-        if (element.hass) element.hass = { ...element.hass, states: { ...element.hass.states } };
-    }, 60);
-  };
-});
+    /** The editor's page, whose variants and preview the check works with. */
+    window.useEditor = () =>
+      window.useAll("*").find((element) => typeof element.showVariant === "function");
+    /** States that keep coming, as from a house: every part is given a new hass each time. */
+    window.useHouse = (on) => {
+      clearInterval(window.useTimer);
+      if (!on) return;
+      window.useTimer = setInterval(() => {
+        for (const element of [...window.useAll("tangram-studio-app"), ...(window.useGiven ?? [])])
+          if (element.hass) element.hass = { ...element.hass, states: { ...element.hass.states } };
+      }, 60);
+    };
+  });
+  return context;
+};
+const context = await loggedIn();
 
 const wrong = [];
 let done = 0;
@@ -464,6 +469,7 @@ const choose = async (page, menu, item) => {
   await page
     .getByRole("menuitem", { name: item })
     .or(page.locator("ha-dropdown-item", { hasText: item }))
+    .filter({ visible: true })
     .first()
     .click();
   await settle(page, 900);
@@ -733,18 +739,66 @@ const addOns = async () => {
   await press(page, "Cancel");
   await settle(page);
 
-  const [rows, rest] = await page.evaluate(() => {
-    return [
-      window.useAll(".row.fixed").length,
-      window.useAll("details summary").at(-1)?.textContent.trim(),
-    ];
-  });
+  const lines = () =>
+    page.evaluate(
+      () => window.useAll("tgs-themes-page")[0].shadowRoot.querySelectorAll(".row").length,
+    );
+  const linesWith = async (which) => {
+    await press(page, which);
+    await settle(page);
+    return lines();
+  };
+  const [all, none, some] = [
+    await linesWith("Expand all"),
+    await linesWith("Collapse all"),
+    await linesWith("Only what is set"),
+  ];
   say(
-    rows > 0 && rows < 40 && /^The other \d+ are/.test(rest),
-    `saving: a shipped look lists only what it sets: ${rows}, ${rest}`,
+    all > 100 && none === 0 && some > 0 && some < 40,
+    `saving: a look's settings are all listed, none, or those set: ${all}, ${none}, ${some}`,
   );
+  await press(page, /^Show \d+ more$/);
+  await settle(page);
+  const one = await lines();
+  await press(page, "Only what is set");
+  await settle(page);
+  say(
+    one > some && one < all && (await lines()) === some,
+    `saving: a group lists all of its settings by itself: ${one}`,
+  );
+  await press(page, "Duplicate");
+  await settle(page);
+  say((await lines()) === some, `saving: what is listed stays when editing: ${await lines()}`);
+  await into(page, "--tangram-border-radius, Both", "");
+  await page.keyboard.press("Tab");
+  await page.evaluate(() => (window.useAll("tgs-themes-page")[0].search = ""));
+  await settle(page);
+  say((await lines()) === some, `saving: a setting emptied stays listed: ${await lines()}`);
+  await press(page, "Cancel");
+  await settle(page);
+  const pencil = page.getByRole("button", { name: "Change Border radius in an add-on" }).first();
+  const seen = () =>
+    pencil.evaluate((one) => {
+      let least = 1;
+      for (let at = one; at; at = at.assignedSlot ?? at.parentElement ?? at.getRootNode().host)
+        least = Math.min(least, getComputedStyle(at).opacity);
+      return least;
+    });
+  await page.mouse.move(0, 0);
+  const away = await seen();
+  await pencil.hover();
+  say(away === 0 && (await seen()) === 1, `saving: the pencil shows on its line: ${away}`);
   await press(page, "Change Border radius in an add-on");
   await settle(page);
+  const shown = await page.evaluate(() =>
+    ["border-radius", "tint-opacity"].map((name) => {
+      const field = window
+        .useAll(".cell ha-input")
+        .find((one) => one.accessibleLabel === `--tangram-${name}, Both`);
+      return field?.value || `(${field?.placeholder})`;
+    }),
+  );
+  say(same(shown, ["28px", "(65%)"]), `saving: the rest shows what the look has: ${shown}`);
   const from = await draft();
   say(
     from?.add_on === true && same(from.values, { "border-radius": "28px" }),
@@ -1146,6 +1200,89 @@ const arrangingSpread = async () => {
   say(
     view.longer && (await cards()) === "new Last some First none extra names",
     `saving: Arrange, a drag to the edge scrolls: ${await cards()}`,
+  );
+  await page.close();
+};
+
+/** A repeat and a condition are filled in as forms, and the part in each has its own options. */
+const repeats = async () => {
+  const page = await open("/tangram-studio/zz_use_spread", editorReady);
+  await settle(page, 1000);
+  const card = (at) => page.evaluate((at) => window.useEditor().draft.render.cards[at], at);
+  const select = async (...path) => {
+    await page.evaluate((path) => {
+      window.useEditor().selection = { kind: "node", path };
+    }, path);
+    await settle(page);
+  };
+  const is = async (at, expected, what) => {
+    const now = await card(at);
+    say(same(now, expected), `saving: repeats, ${what}: ${JSON.stringify(now)}`);
+  };
+  const drawn = (text) =>
+    page.evaluate(
+      (text) =>
+        window
+          .useAll("*", window.useAll("tgs-studio-preview")[0].shadowRoot)
+          .filter((one) => !one.children.length && one.textContent.trim() === text).length,
+      text,
+    );
+  const options = page.locator('aside[aria-label="Options"]');
+  const button = async (name) => {
+    await options.getByRole("button", { name, exact: true }).first().click();
+    await settle(page);
+  };
+
+  await page.getByRole("button", { name: "For each one in names" }).click();
+  await settle(page);
+  await button("Options of the part");
+  say(
+    (await options.getByText("Name: set by each one").count()) > 0,
+    "saving: repeats, an option says that each item sets it",
+  );
+  await choose(page, "Parameter for Name", "The same in every use");
+  await is(1, { $each: "names", as: "one", render: { type: "button", name: "Ann" } }, "own value");
+  await choose(page, "Parameter for Name", "Set by each one");
+  const item = { type: "button", name: { $item: "one" } };
+  await is(1, { $each: "names", as: "one", render: item }, "the item's");
+
+  await options.getByRole("link", { name: "For each one in names" }).click();
+  await settle(page);
+  await into(page, "Call each one", "person");
+  await page.keyboard.press("Tab");
+  await settle(page);
+  const person = { type: "button", name: { $item: "person" } };
+  await is(1, { $each: "names", as: "person", render: person }, "the item has another name");
+  await button("Do not repeat it");
+  await is(1, { type: "button", name: "Ann" }, "the part is left when it is not repeated");
+
+  await select("cards", 5);
+  await options.getByText("Repeat, or show only if", { exact: true }).click();
+  await choose(page, "Repeat for each item of a list", "A new list");
+  const last = { type: "button", name: "Last" };
+  await is(5, { $each: "items", as: "item", render: last }, "over a new list");
+  say((await drawn("Last")) === 2, `saving: repeats, drawn for each: ${await drawn("Last")}`);
+  await select("cards", 0);
+  await choose(page, "Show only if a parameter is given", "none is given");
+  await is(0, { $if: "none", render: { type: "button", name: "First" } }, "shown only if");
+  say(
+    (await options.getByText("it is not drawn").count()) > 0 && (await drawn("First")) === 0,
+    "saving: repeats, one that is not shown in the preview says so",
+  );
+  await select("cards", 0, "render");
+  await choose(page, "Put another part here", "Heading");
+  say((await card(0)).render.type === "heading", "saving: repeats, another part takes its place");
+  await choose(page, "Add to Cards", "Only if a parameter is given");
+  say((await card(6))?.$if !== undefined, "saving: repeats, Add has a condition");
+
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
+  await settle(page);
+  const { middle, selected } = arranger(page);
+  await page.mouse.dblclick(...(await middle("Some")));
+  await settle(page);
+  say(
+    same(await selected(), ["cards", 3, "render"]),
+    `saving: repeats, Arrange goes into one with a double press: ${await selected()}`,
   );
   await page.close();
 };
@@ -1631,6 +1768,7 @@ const saving = async () => {
       popupLeaves,
       arranging,
       arrangingSpread,
+      repeats,
       arrangingCards,
       imports,
       reused,
@@ -2058,8 +2196,11 @@ const byKeys = async () => {
     "Two One Three, One, Move up, Moved to 2 of 3",
   ]) {
     await page.keyboard.press("Enter");
-    await settle(page, 300);
-    const got = await where();
+    let got;
+    for (let tries = 0; tries < 20 && got !== wanted; tries++) {
+      await settle(page, 200);
+      got = await where();
+    }
     say(got === wanted, `taps: an item moved keeps the focus: ${got}`);
   }
   await page.close();
@@ -2332,9 +2473,10 @@ const once = async () => {
     ["/tangram-studio", ".waiting", "tgs-list-page"],
     ["/tangram-studio/whole_room", ".loading", ".loading, tgs-editor-page"],
   ]) {
-    const page = await context.newPage();
-    page.setDefaultTimeout(15000);
-    await page.routeWebSocket(/\/api\/websocket/, (socket) => {
+    // Of its own, so that the socket is held back before there is a page.
+    const own = await loggedIn();
+    let page;
+    await own.routeWebSocket(/\/api\/websocket/, (socket) => {
       const server = socket.connectToServer();
       const asked = new Set();
       socket.onMessage((message) => {
@@ -2356,6 +2498,8 @@ const once = async () => {
           .catch(() => {});
       });
     });
+    page = await own.newPage();
+    page.setDefaultTimeout(15000);
     await page.addInitScript(() => {
       window.useSeen = new Map();
       window.useWaited = {};
@@ -2388,7 +2532,7 @@ const once = async () => {
       count > 0 && !twice.length,
       `loading: ${path} draws its ${count} previews once: ${JSON.stringify(twice[0] ?? "").slice(0, 300)}`,
     );
-    await page.close();
+    await own.close();
   }
 };
 

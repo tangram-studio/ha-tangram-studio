@@ -2,10 +2,10 @@
 
 import { same as sameValue } from "../schema/same";
 import { BLOCK_FORM, isBlock, labelFor, paramSelector, type Field } from "../editor/forms";
-import type { Node } from "../schema/check";
+import { isNode, type Node } from "../schema/check";
 import { PARAM_TYPE_NAMES, paramSchema, slotKindSchema, type Param } from "../schema/tangram";
 import type { RegistryEntry } from "../tangram/resolve";
-import type { Path, TreeNode } from "./draft";
+import type { Path } from "./draft";
 
 export type Change = CustomEvent<{ value: Node }>;
 export type Selection =
@@ -23,6 +23,7 @@ export const ICONS: Record<string, string | undefined> = {
   picture: "mdi:image-outline",
   group: "mdi:card-multiple-outline",
   tabs: "mdi:tab",
+  tab: "mdi:tab",
   popup: "mdi:dock-window",
   nav_bar: "mdi:dock-bottom",
   row: "mdi:table-row",
@@ -42,6 +43,7 @@ export const ICONS: Record<string, string | undefined> = {
   tangram: "mdi:puzzle-outline",
   slot: "mdi:tray-arrow-down",
   each: "mdi:repeat",
+  if: "mdi:eye-check-outline",
   other: "mdi:code-braces",
 };
 // As wide as Home Assistant's sections view makes them, measured in 2026.11 at desktop and phone
@@ -93,6 +95,18 @@ export const select = (options: readonly string[], multiple = false): Record<str
   },
 });
 
+/** An item a repeat goes through, or a field of one, in words: `each light`, `each strip's lock`. */
+export const eachText = (item: string): string => {
+  const [name, ...fields] = item.split(".");
+  return `each ${name}${fields.map((field) => `'s ${field.replaceAll("_", " ")}`).join("")}`;
+};
+
+/** When a part that depends on a parameter is shown: `climate is given`. */
+export const givenText = (name: string, param: unknown): string => {
+  const type = isNode(param) ? param.type : undefined;
+  return `${name} ${type === "boolean" ? "is on" : type === "list" ? "has items" : "is given"}`;
+};
+
 /** Whether a declared parameter can set an option that wants this kind. */
 export function alike(kind: Node, param: Node): boolean {
   if (kind.type === param.type) {
@@ -104,17 +118,6 @@ export function alike(kind: Node, param: Node): boolean {
     );
   }
   return kind.type === "string" && param.type === "template";
-}
-
-export function findNode(tree: TreeNode, path: Path): TreeNode | undefined {
-  if (JSON.stringify(tree.path) === JSON.stringify(path)) return tree;
-  for (const group of tree.groups) {
-    for (const item of group.items) {
-      const found = findNode(item, path);
-      if (found) return found;
-    }
-  }
-  return undefined;
 }
 
 export function fieldsOfParam(param: Node): Field[] {

@@ -76,6 +76,22 @@ export const eachOf = (value: unknown): string | undefined =>
 export const ifOf = (value: unknown): string | undefined =>
   isNode(value) && typeof value.$if === "string" ? value.$if : undefined;
 
+/** What `{ $item: name.field }` names, with a default or without, or undefined. */
+export const itemOf = (value: unknown): string | undefined =>
+  isNode(value) &&
+  typeof value.$item === "string" &&
+  Object.keys(value).every((key) => key === "$item" || key === "default")
+    ? value.$item
+    : undefined;
+
+/** Whether a parameter or an item gives the value, instead of it being written here. */
+export const isGiven = (value: unknown): boolean =>
+  paramOf(value) !== undefined || itemOf(value) !== undefined;
+
+/** Whether this is a part that is repeated (`$each`) or shown only if something is given (`$if`). */
+export const isAround = (value: unknown): value is Node =>
+  isNode(value) && ("$each" in value || "$if" in value);
+
 /** Whether a parameter, slot or loop is mentioned anywhere inside. */
 export const hasReference = (value: unknown): boolean =>
   Array.isArray(value)
@@ -319,7 +335,11 @@ export function renameParam(draft: Draft, from: string, to: string): Draft {
       (node.as ?? node.$each) === from ? shadowed : text,
     );
     // Items named after the list keep their name, so `{ $item: from }` still finds them.
-    return { ...node, ...(over && { $each: to, as: node.as ?? from }), render: inside };
+    return {
+      ...node,
+      ...(over && { $each: to, as: node.as ?? from }),
+      render: inside,
+    };
   };
   const render = mapNodes(draft.render, rename, text);
   return withRecord(
@@ -371,7 +391,7 @@ export function remove(draft: Draft, path: Path): Draft {
   const left = getAt(render, list);
   const key = list.at(-1);
   // Lists that a component cannot do without stay, empty.
-  const needed = key === "rows" || key === "cards" || key === "badges";
+  const needed = ["rows", "cards", "badges", "render"].includes(String(key));
   return {
     ...draft,
     render:
@@ -402,10 +422,33 @@ export interface Group {
 
 export interface TreeNode {
   path: Path;
-  kind: "component" | "tangram" | "slot" | "each" | "other";
+  /** `each` is a part that is repeated, `if` one that is shown only if a parameter is given. */
+  kind: "component" | "tangram" | "slot" | "each" | "if" | "other";
   type: string;
   node: unknown;
   groups: (Group & { items: TreeNode[] })[];
+  /** The part that is repeated, or shown on a condition. */
+  inner?: TreeNode;
+}
+
+/** Every part right inside this one. */
+export const childrenOf = (node: TreeNode): TreeNode[] => [
+  ...node.groups.flatMap((group) => group.items),
+  ...(node.inner ? [node.inner] : []),
+];
+
+/**
+ * The list a part is in, as its path; for one that is repeated or shown on a condition, the list
+ * that what is around it is in.
+ */
+export function listOf(path: Path): Path {
+  let at = path;
+  while (at.length) {
+    if (at.at(-1) === "render") at = at.slice(0, -1);
+    else if (at.at(-2) === "render") at = at.slice(0, -2);
+    else return at.slice(0, -1);
+  }
+  return at;
 }
 
 const definitionOf = (tangrams: Tangrams, id: unknown): Node | undefined => {
@@ -426,7 +469,14 @@ function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
     case "list":
       return [{ key: ["rows"], label: "Rows", accepts: "row" }];
     case "badges":
-      return [{ key: ["badges"], label: "Badges", accepts: ["badge", "spacer"], implied: "badge" }];
+      return [
+        {
+          key: ["badges"],
+          label: "Badges",
+          accepts: ["badge", "spacer"],
+          implied: "badge",
+        },
+      ];
     case "nav_bar":
       return [{ key: ["badges"], label: "Badges", accepts: "badge" }];
     case "section":
@@ -461,11 +511,35 @@ export function outline(
   tangrams: Tangrams,
   implied?: string,
   path: Path = [],
+  accepts: SlotAccepts = "card",
 ): TreeNode {
   const slot = slotOf(value);
   if (slot !== undefined) return { path, kind: "slot", type: slot, node: value, groups: [] };
-  if (isNode(value) && ("$each" in value || "$if" in value)) {
-    return { path, kind: "each", type: "each", node: value, groups: [] };
+  if (isAround(value)) {
+    const kind = "$if" in value ? "if" : "each";
+    const at = [...path, "render"];
+    const { render } = value;
+    const inside = (item: unknown, to: Path) => outline(item, tangrams, implied, to, accepts);
+    const groups = Array.isArray(render)
+      ? [
+          {
+            key: at,
+            label: "Each time",
+            accepts,
+            ...(implied !== undefined && { implied }),
+            items: render.map((item, i) => inside(item, [...at, i])),
+          },
+        ]
+      : [];
+    const one = render !== undefined && !Array.isArray(render);
+    return {
+      path,
+      kind,
+      type: kind,
+      node: value,
+      groups,
+      ...(one && { inner: inside(render, at) }),
+    };
   }
   const type = isNode(value) ? (value.type ?? implied) : undefined;
   if (!isNode(value) || typeof type !== "string" || paramOf(value) !== undefined) {
@@ -479,12 +553,12 @@ export function outline(
     groups: groupsOf(value, type, tangrams).map((group) => {
       const at = [...path, ...group.key];
       const items = getAt(value, group.key);
-      const accepts = group.implied ?? impliedType(group.accepts);
+      const type = group.implied ?? impliedType(group.accepts);
       return {
         ...group,
         key: at,
         items: (Array.isArray(items) ? items : []).map((item, i) =>
-          outline(item, tangrams, accepts, [...at, i]),
+          outline(item, tangrams, type, [...at, i], group.accepts),
         ),
       };
     }),
@@ -535,6 +609,261 @@ function itemsAround(render: unknown, path: Path): string[] {
   return names;
 }
 
+/** A `$each` around a part. */
+export interface Loop {
+  /** Where the `$each` is. */
+  path: Path;
+  /** What its item is called. */
+  name: string;
+  /** What each item is, as a list parameter's `of` says it. */
+  of: unknown;
+}
+
+/** What the item of a `$each` is called. */
+export const loopName = ({ as, $each: source }: Node): string =>
+  String(
+    as ??
+      String(isNode(source) ? source.$item : source)
+        .split(".")
+        .at(-1),
+  );
+
+/** What a name of an item, `light` or `strip.outlets`, is declared as. */
+function declared(item: string, loops: readonly Loop[]): unknown {
+  const [name, field] = item.split(".") as [string, string | undefined];
+  const of = loops.findLast((loop) => loop.name === name)?.of;
+  return field === undefined || !isNode(of) ? of : of[field];
+}
+
+/** The loops the part at `path` stands inside, the outermost first. */
+export function loopsAt(draft: Draft, path: Path): Loop[] {
+  const loops: Loop[] = [];
+  path.forEach((_, depth) => {
+    const at = path.slice(0, depth);
+    const around = getAt(draft.render, at);
+    if (!isNode(around) || !("$each" in around)) return;
+    const { $each: source } = around;
+    const item = itemOf(source);
+    const list = item === undefined ? paramsOf(draft)[String(source)] : declared(item, loops);
+    loops.push({
+      path: at,
+      name: loopName(around),
+      of: isNode(list) ? list.of : undefined,
+    });
+  });
+  return loops;
+}
+
+const isSingle = (of: unknown): of is Node => isNode(of) && typeof of.type === "string";
+
+/** What an option at `path` can be given by the loops around it: an item, or a field of one. */
+export function itemsAt(draft: Draft, path: Path): { item: string; kind: Node }[] {
+  const loops = loopsAt(draft, path);
+  return loops
+    .filter(({ name }, i) => loops.findLastIndex((loop) => loop.name === name) === i)
+    .flatMap(({ name, of }) => {
+      if (isSingle(of)) return [{ item: name, kind: of }];
+      if (!isNode(of)) return [];
+      return Object.entries(of).flatMap(([field, kind]) =>
+        isNode(kind) ? [{ item: `${name}.${field}`, kind }] : [],
+      );
+    });
+}
+
+/** What a `$each` at `path` can go through: list parameters, and lists in the items around it. */
+export const listsAt = (draft: Draft, path: Path): (string | { $item: string })[] => [
+  ...Object.entries(paramsOf(draft))
+    .filter(([, param]) => isNode(param) && param.type === "list")
+    .map(([name]) => name),
+  ...itemsAt(draft, path)
+    .filter(({ kind }) => kind.type === "list")
+    .map(({ item }) => ({ $item: item })),
+];
+
+/** The parameters that a use can leave out or turn off, so that a part can depend on them. */
+export const conditionsOf = (draft: Draft): string[] =>
+  Object.entries(paramsOf(draft))
+    .filter(
+      ([, param]) =>
+        isNode(param) &&
+        (param.type === "boolean" ||
+          param.type === "list" ||
+          (param.required !== true && param.default === undefined)),
+    )
+    .map(([name]) => name);
+
+/** The value of an item, or of one of its fields, from the value of each item by name. */
+export function valueOfItem(item: string, values: Readonly<Record<string, unknown>>): unknown {
+  const [name, ...fields] = item.split(".") as [string, ...string[]];
+  return getAt(Object.hasOwn(values, name) ? values[name] : undefined, fields);
+}
+
+/** What one item of a list is called: `light` of `lights`, else `item`. */
+function singular(list: string): string {
+  const last = list.split(".").at(-1)!;
+  if (/ies$/.test(last)) return last.replace(/ies$/, "y");
+  if (/(ch|sh|ss|x)es$/.test(last)) return last.slice(0, -2);
+  return /[^s]s$/.test(last) ? last.slice(0, -1) : "item";
+}
+
+const isLiteral = (value: unknown): boolean => value === undefined || typeof value === "string";
+
+/** A part with each item's entity in place of its own, where the items have one. */
+function ofEachItem(node: Node, name: string, of: unknown, tangrams: Tangrams): Node {
+  const field = isSingle(of)
+    ? of.type === "entity"
+      ? name
+      : undefined
+    : Object.entries(isNode(of) ? of : {})
+        .filter(([, kind]) => isNode(kind) && kind.type === "entity")
+        .map(([key]) => `${name}.${key}`)[0];
+  if (field === undefined) return node;
+  const item = { $item: field };
+  if (node.type !== "tangram") {
+    return typeof node.entity === "string" ? { ...node, entity: item } : node;
+  }
+  const params = Object.entries(paramsOf(definitionOf(tangrams, node.tangram) ?? {}));
+  const entity = params.find(([, param]) => isNode(param) && param.type === "entity")?.[0];
+  if (entity === undefined || !isLiteral(getAt(node, ["params", entity]))) return node;
+  return setAt(node, ["params", entity], item);
+}
+
+/** The part at `path`, right inside a `$each`, with each item's entity in place of its own. */
+export function ofItsLoop(draft: Draft, path: Path, tangrams: Tangrams): Draft {
+  const node = getAt(draft.render, path);
+  const loop = loopsAt(draft, path).at(-1);
+  if (!isNode(node) || !loop) return draft;
+  return {
+    ...draft,
+    render: setAt(draft.render, path, ofEachItem(node, loop.name, loop.of, tangrams)),
+  };
+}
+
+/** Repeats the part at `path` for each item of a list: `{ $each: list, as: item, render: part }`. */
+export function repeat(
+  draft: Draft,
+  path: Path,
+  list: string | { $item: string },
+  tangrams: Tangrams,
+): Draft {
+  const node = getAt(draft.render, path);
+  const text = typeof list === "string" ? list : list.$item;
+  const taken = [...Object.keys(paramsOf(draft)), ...itemsAround(draft.render, path)];
+  const as = unique(singular(text), taken);
+  const around = { $each: list, as, render: node };
+  const made = { ...draft, render: setAt(draft.render, path, around) };
+  return ofItsLoop(made, [...path, "render"], tangrams);
+}
+
+/** Shows the part at `path` only if a parameter is given: `{ $if: name, render: part }`. */
+export const showIf = (draft: Draft, path: Path, name: string): Draft => ({
+  ...draft,
+  render: setAt(draft.render, path, {
+    $if: name,
+    render: getAt(draft.render, path),
+  }),
+});
+
+/** Declares a list of entities, for something to repeat over. */
+export function addList(draft: Draft, domain?: string): { draft: Draft; name: string } {
+  const name = unique(domain ? `${domain}s` : "items", Object.keys(paramsOf(draft)));
+  const of = { type: "entity", ...(domain && { domain }) };
+  return { draft: setParam(draft, name, { type: "list", of }), name };
+}
+
+/** Declares a switch that is on, for a part to depend on. */
+export function addSwitch(draft: Draft, what: string): { draft: Draft; name: string } {
+  const name = unique(`show_${slug(what)}`, Object.keys(paramsOf(draft)));
+  return {
+    draft: setParam(draft, name, { type: "boolean", default: true }),
+    name,
+  };
+}
+
+/**
+ * What a `$each` repeats, with what `change` makes of each mention of its item in place of it: in
+ * options, in texts, and in the lists of loops inside, but not where a loop inside has an item of
+ * the same name.
+ */
+function overItems(
+  render: unknown,
+  name: string,
+  change: {
+    item: (node: Node) => unknown;
+    index: () => unknown;
+    text: (path: string) => string;
+  },
+): unknown {
+  const mine = (item: unknown) => typeof item === "string" && item.split(".")[0] === name;
+  const text: Rewrite = (one) =>
+    fillText(one, (path) => (mine(path) ? change.text(path) : undefined));
+  const visit = (node: Node): unknown => {
+    if (mine(node.$item)) return change.item(node);
+    if (mine(node.$index)) return change.index();
+    if (!("$each" in node) || loopName(node) !== name) return node;
+    // Its own items have the name from here on.
+    if (!isNode(node.$each) || !mine(node.$each.$item)) return { ...node };
+    const list = change.item(node.$each);
+    return itemOf(list) === undefined ? undefined : { ...node, $each: list, as: name };
+  };
+  return mapNodes(render, visit, text);
+}
+
+/** Gives the item of the `$each` at `path` another name, there and wherever it is used. */
+export function renameItem(draft: Draft, path: Path, to: string): Draft {
+  const node = getAt(draft.render, path);
+  if (!isNode(node) || !("$each" in node)) return draft;
+  const from = loopName(node);
+  const swap = (item: string) => to + item.slice(from.length);
+  const render = overItems(node.render, from, {
+    item: (one) => ({ ...one, $item: swap(String(one.$item)) }),
+    index: () => ({ $index: to }),
+    text: (item) => `\${${swap(item)}}`,
+  });
+  return {
+    ...draft,
+    render: setAt(draft.render, path, { ...node, as: to, render }),
+  };
+}
+
+/**
+ * Leaves the part in place of the `$each` or `$if` around it. What the item gave is then `value`'s:
+ * the item the preview shows first.
+ */
+export function unwrap(draft: Draft, path: Path, value?: unknown): Draft {
+  const node = getAt(draft.render, path);
+  if (!isAround(node)) return draft;
+  let { render } = node;
+  if ("$each" in node) {
+    const name = loopName(node);
+    const of = (item: unknown) => valueOfItem(String(item), { [name]: value });
+    render = overItems(render, name, {
+      item: (one) => of(one.$item) ?? one.default,
+      index: () => 1,
+      text: (item) => {
+        const found = of(item);
+        return found == null || typeof found === "object"
+          ? ""
+          : String(found as string | number | boolean);
+      },
+    });
+  }
+  const list = path.slice(0, -1);
+  if (!Array.isArray(render)) return { ...draft, render: setAt(draft.render, path, render) };
+  const items = (getAt(draft.render, list) as unknown[]).slice();
+  items.splice(Number(path.at(-1)), 1, ...(render as unknown[]));
+  return { ...draft, render: setAt(draft.render, list, items) };
+}
+
+/** Whether the part at `from` uses the item of a loop that `to`, a list, is not inside. */
+export function leavesLoop(draft: Draft, from: Path, to: Path): boolean {
+  const kept = new Set(loopsAt(draft, [...to, 0]).map((loop) => JSON.stringify(loop.path)));
+  const left = loopsAt(draft, from)
+    .filter((loop) => !kept.has(JSON.stringify(loop.path)))
+    .map((loop) => loop.name);
+  return left.length > 0 && find(getAt(draft.render, from), (v) => namesItem(v, left)).length > 0;
+}
+
 /** Whether a value names one of these items, as `$item`, `$index` or in a text. */
 const namesItem = (value: unknown, items: string[]): boolean => {
   if (typeof value === "string")
@@ -580,7 +909,10 @@ export function extract(
   const instance: Node = { type: "tangram", tangram: id };
   if (Object.keys(passed).length) instance.params = passed;
   if (grid_options !== undefined) instance.grid_options = grid_options;
-  return { draft: { ...draft, render: setAt(draft.render, path, instance) }, definition };
+  return {
+    draft: { ...draft, render: setAt(draft.render, path, instance) },
+    definition,
+  };
 }
 
 /** What a new component starts as: valid, and something to look at. */
@@ -625,12 +957,21 @@ export const starter = (type: string, entity?: string): Node => {
         cards: [{ type: "heading", title: { text: "Group" } }, starter("button", entity)],
       };
     case "tab":
-      return { type, name: "Tab", icon: "mdi:tab", cards: [starter("button", entity)] };
+      return {
+        type,
+        name: "Tab",
+        icon: "mdi:tab",
+        cards: [starter("button", entity)],
+      };
     case "tabs":
       return {
         type,
         tabs: [
-          { name: "First", icon: "mdi:numeric-1-box", cards: [starter("button", entity)] },
+          {
+            name: "First",
+            icon: "mdi:numeric-1-box",
+            cards: [starter("button", entity)],
+          },
           {
             name: "Second",
             icon: "mdi:numeric-2-box",
@@ -645,7 +986,12 @@ export const starter = (type: string, entity?: string): Node => {
           { type: "heading", heading_style: "card", title: { text: "Stack" } },
           { type: "list", rows: [{ entity: entity ?? "sun.sun" }] },
           { type: "divider" },
-          { type: "row", icon: "mdi:gesture-tap", title: { text: "Footer" }, value: false },
+          {
+            type: "row",
+            icon: "mdi:gesture-tap",
+            title: { text: "Footer" },
+            value: false,
+          },
         ],
       };
     case "divider":
@@ -661,7 +1007,12 @@ export const starter = (type: string, entity?: string): Node => {
         image: SAMPLE_PICTURE,
         aspect_ratio: "16:9",
         elements: [
-          { type: "button", position: "bottom", title: { text: "Picture" }, show_icon: false },
+          {
+            type: "button",
+            position: "bottom",
+            title: { text: "Picture" },
+            show_icon: false,
+          },
         ],
       };
     case "popup":
@@ -779,7 +1130,11 @@ function domainsIn(variants: unknown, name: string): string[] {
  * needs filled in, with `certain` only by entities of a kind it names.
  */
 export function sampleInstance(
-  definition: { params?: Record<string, Param> | undefined; slots?: unknown; variants?: unknown },
+  definition: {
+    params?: Record<string, Param> | undefined;
+    slots?: unknown;
+    variants?: unknown;
+  },
   tangram: string,
   given: Node,
   entities: readonly string[],
@@ -885,7 +1240,10 @@ export function sectionStub(
   const found = ofLevel(tangrams, "section").find((tangram) => tangram.id === id);
   if (!found) return { type: "custom:tangram", tangram: "" };
   const given = { params: use.params, slots: {} };
-  return { ...started(found.definition, id, given, entities), type: "custom:tangram" };
+  return {
+    ...started(found.definition, id, given, entities),
+    type: "custom:tangram",
+  };
 }
 
 /** What the dashboard keeps: no empty `params` or `slots`. */

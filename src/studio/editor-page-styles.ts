@@ -408,19 +408,40 @@ export const editorStyles = css`
     margin-bottom: 12px;
     flex-wrap: wrap;
   }
+  /* A long trail goes on to a second line, so the part's own name is always whole. */
   h2.where {
     display: flex;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 0 4px;
     min-width: 0;
   }
   h2.where > span {
     flex: none;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   h2.where > .dim {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  h2.where > a {
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  h2.where > a:hover {
+    text-decoration: underline;
+  }
+  /* The form of a repeat or a condition. */
+  .around {
+    display: grid;
+    gap: 12px;
+    margin-block: 8px 16px;
+  }
+  .around > * {
+    min-width: 0;
+    margin: 0;
   }
   .look {
     position: relative;

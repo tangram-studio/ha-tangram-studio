@@ -433,8 +433,9 @@ making one from a component or a copy, or by import (S14); and the editor:
   then marks every component in the result with `$at`, its JSON path there (the Dynamics copy
   entries, so the mark reaches the element that draws it). A press, found with `elementFromPoint`
   through the shadow roots, goes up to the nearest element whose `config` has `$at`; that path is
-  the draft's own while nothing on the way expands (a nested tangram, a parameter, `$each`, `$if`, a
-  slot), else the part that expands. `sourcesIn` in `resolve.ts` tells which item of a list each one
+  the draft's own while nothing on the way expands (a nested tangram, a parameter, a slot), else the
+  part that expands. What a `$each` or `$if` draws is the part in it, drawn once or several times; a
+  `$each` with a list of parts in its `render` stands for them all. `sourcesIn` in `resolve.ts` tells which item of a list each one
   drawn was made from; all that one `$each`, `$if` or slot makes is one part, moved within its list. Pointer, click and Enter or Space are caught in the capture
   phase on the preview's frame, so parts do not act. A drag marks every list that takes the part
   (the same rule as the Add menus), and the list under the pointer is the part's own, then the one

@@ -3,7 +3,15 @@
 // be tested on its own.
 import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL } from "../schema/components";
-import { eachOf, ifOf, paramOf, slotOf, type Group, type Path, type TreeNode } from "./draft";
+import {
+  childrenOf,
+  isAround,
+  paramOf,
+  slotOf,
+  type Group,
+  type Path,
+  type TreeNode,
+} from "./draft";
 
 /** The key the preview's components carry, in builder mode: their path in what was resolved. */
 export const AT = "$at";
@@ -39,32 +47,34 @@ export function annotate(value: unknown, path: Path = [], implied?: string): unk
 const expands = (value: unknown): boolean =>
   paramOf(value) !== undefined ||
   slotOf(value) !== undefined ||
-  eachOf(value) !== undefined ||
-  ifOf(value) !== undefined ||
   (isNode(value) && value.type === "tangram");
 
 /** An item of a list that may become any number of items. */
-const spreads = (value: unknown): boolean =>
-  slotOf(value) !== undefined || eachOf(value) !== undefined || ifOf(value) !== undefined;
+const spreads = (value: unknown): boolean => slotOf(value) !== undefined || isAround(value);
 
 /**
  * The part of the draft that a resolved path stands for: the same path while nothing on the way
- * expands (a nested tangram, `$each`, `$if`, a slot or a parameter), else the part that does.
- * `sources` says which item of a list each one drawn was made from.
+ * expands (a nested tangram, a slot or a parameter), else the part that does. What a `$each` or
+ * `$if` draws is the part in it. `sources` says which item of a list each one drawn was made from.
+ * `whole` when the path is that part's own, not one of something inside it.
  */
-export function draftPathOf(
+export function partOf(
   render: unknown,
   resolved: Path,
   sources: ReadonlyMap<string, readonly number[]> = new Map(),
-): Path {
+): { path: Path; whole: boolean } {
   let node: unknown = render;
   let found: Path = [];
   const at: Path = [];
+  // The same without `render`, as the sources name a list; none are kept inside a `$each`.
+  let named: Path | undefined = ["render"];
+  let taken = 0;
+  let several = false;
   for (const drawn of resolved) {
-    if (expands(node)) break;
+    if (several || expands(node)) break;
     let key = drawn;
     if (Array.isArray(node) && typeof drawn === "number") {
-      const from = sources.get(["render", ...at].join("."));
+      const from = named && sources.get(named.join("."));
       // Items that may stand for any number of others move every item after them.
       if (!from && node.some(spreads)) break;
       key = from?.[drawn] ?? drawn;
@@ -77,32 +87,45 @@ export function draftPathOf(
           : undefined;
     if (next === undefined) break;
     at.push(key);
+    named?.push(key);
+    taken++;
     node = next;
     // A parameter in place of a field is not a part of its own; the part it is in stands for it.
     if (isNode(node) && (typeof key === "number" || paramOf(node) === undefined)) found = [...at];
+    while (isAround(node)) {
+      if ("$each" in node) named = undefined;
+      // Which of several parts was drawn is not known: the repeat stands for them.
+      several = !isNode(node.render);
+      if (several) break;
+      at.push("render");
+      node = node.render;
+      found = [...at];
+    }
   }
-  return found;
+  return {
+    path: found,
+    whole: taken === resolved.length && found.length === at.length,
+  };
 }
 
+export const draftPathOf = (...of: Parameters<typeof partOf>): Path => partOf(...of).path;
+
 export function findNode(tree: TreeNode, path: Path): TreeNode | undefined {
-  if (JSON.stringify(tree.path) === JSON.stringify(path)) return tree;
-  for (const group of tree.groups) {
-    for (const item of group.items) {
-      const found = findNode(item, path);
-      if (found) return found;
-    }
+  if (same(tree.path, path)) return tree;
+  for (const item of childrenOf(tree)) {
+    const found = findNode(item, path);
+    if (found) return found;
   }
   return undefined;
 }
 
 /** The parts from `tree` down to the one at `path`, both included; empty when it is not there. */
 export function trail(tree: TreeNode, path: Path): TreeNode[] {
-  if (JSON.stringify(tree.path) === JSON.stringify(path)) return [tree];
-  for (const group of tree.groups)
-    for (const item of group.items) {
-      const below = trail(item, path);
-      if (below.length) return [tree, ...below];
-    }
+  if (same(tree.path, path)) return [tree];
+  for (const item of childrenOf(tree)) {
+    const below = trail(item, path);
+    if (below.length) return [tree, ...below];
+  }
   return [];
 }
 
@@ -155,13 +178,11 @@ export function listFor(
 }
 
 /** The node whose group has this key. */
-function findParent(tree: TreeNode, list: Path): TreeNode | undefined {
+export function findParent(tree: TreeNode, list: Path): TreeNode | undefined {
   if (tree.groups.some((group) => JSON.stringify(group.key) === JSON.stringify(list))) return tree;
-  for (const group of tree.groups) {
-    for (const item of group.items) {
-      const found = findParent(item, list);
-      if (found) return found;
-    }
+  for (const item of childrenOf(tree)) {
+    const found = findParent(item, list);
+    if (found) return found;
   }
   return undefined;
 }
@@ -259,7 +280,11 @@ export function lineAt(
   if (beside && (!alone(boxes, last) || x < last.left || x > last.right))
     return { box: before - 1, end: true, across: false };
   const box = Math.min(before, boxes.length - 1);
-  return { box, end: before >= boxes.length, across: alone(boxes, boxes[box]!) };
+  return {
+    box,
+    end: before >= boxes.length,
+    across: alone(boxes, boxes[box]!),
+  };
 }
 
 /** A card's width in the section's twelve columns, from where its far edge is dragged to. */

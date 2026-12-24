@@ -66,7 +66,7 @@ import {
 } from "./mock";
 import { LiveController, liveSwitch } from "./live";
 import { Builder, type Dragged } from "./builder";
-import { listFor } from "./builder-model";
+import { findParent, listFor } from "./builder-model";
 import "./export-dialog";
 import "./use-dialog";
 import "./preview";
@@ -99,6 +99,8 @@ import {
   OUTSIDE_POPUPS,
   draftKey,
   label,
+  eachText,
+  givenText,
   same,
   MARK,
   stringOf,
@@ -162,7 +164,7 @@ class EditorPage extends EditorInspector {
       // Lists in the options panel belong to the editors there.
       if (!(event.composedPath()[0] as Element | undefined)?.closest?.("nav")) return;
       event.stopPropagation();
-      if (!this.draft) return;
+      if (!this.draft || this.strays(from, to.slice(0, -1))) return;
       this.edit({ ...this.draft, render: transfer(this.draft.render, from, to) });
       this.selection = { kind: "node", path: to };
     });
@@ -318,11 +320,13 @@ class EditorPage extends EditorInspector {
 
   /** The types of component a list of the draft takes. */
   private kindsFor(group: Group): string[] {
-    const holder = d.getAt(this.draft?.render, group.key.slice(0, -1));
+    // The parts of a repeat are what the list around it takes.
+    const key = d.listOf([...group.key, 0]);
+    const holder = d.getAt(this.draft?.render, key.slice(0, -1));
     // A pop-up, a group or a tab holds cards, but not a pop-up or a nav bar.
     const inPopup =
       (isNode(holder) && (holder.type === "popup" || holder.type === "group")) ||
-      group.key.at(-3) === "tabs";
+      d.listOf(key.slice(0, -1)).at(-1) === "tabs";
     return acceptedTypes(group.accepts).filter(
       (type) => !(inPopup && OUTSIDE_POPUPS.includes(type)),
     );
@@ -332,6 +336,7 @@ class EditorPage extends EditorInspector {
     const { draft } = this;
     if (!draft) return;
     if (dragged.kind === "move") {
+      if (this.strays(dragged.from, list)) return;
       const to = landing(dragged.from, list, index);
       this.edit({ ...draft, render: transfer(draft.render, dragged.from, to) });
       this.selection = { kind: "node", path: to };
@@ -348,13 +353,24 @@ class EditorPage extends EditorInspector {
     this.selection = { kind: "node", path: [...list, index] };
   }
 
+  /** Whether a part cannot go to a list, as it uses the item of a repeat that is not around it. */
+  private strays(from: Path, list: Path): boolean {
+    const does = d.leavesLoop(this.draft!, from, list);
+    if (does)
+      this.message = {
+        text: "This part uses the item of the repeat it is in, so it stays there. Move the whole repeat, or give its options values of their own first.",
+        error: true,
+      };
+    return does;
+  }
+
   /** A card's width in its section's twelve columns, from the handle on its edge. */
   private resize(path: Path, columns: number): void {
     const { draft } = this;
     if (!draft) return;
     const node = d.getAt(draft.render, path);
     // Each card a repeat or a condition makes has the width of the one in it.
-    const card = isNode(node) && ("$each" in node || "$if" in node) ? [...path, "render"] : path;
+    const card = d.isAround(node) ? [...path, "render"] : path;
     const options = d.getAt(draft.render, [...card, "grid_options"]);
     if (d.hasReference(options)) {
       this.message = {
@@ -393,8 +409,8 @@ class EditorPage extends EditorInspector {
     const visit = (node: TreeNode) => {
       for (const group of node.groups) {
         for (const type of acceptedTypes(group.accepts)) accepted.add(type);
-        group.items.forEach(visit);
       }
+      d.childrenOf(node).forEach(visit);
     };
     visit(tree);
     const kinds = [...SECTION_CARDS, ...(Object.keys(COMPONENT_LEVEL) as ComponentType[])].filter(
@@ -733,10 +749,12 @@ class EditorPage extends EditorInspector {
       Object.entries(values).filter(([name]) => Object.hasOwn(this.params, name)),
     );
   }
-  /** What a parameter is worth in the preview. */
+  /** What a parameter is worth in the preview: what it is given there, else its default. */
   protected override sample(name: string | undefined): unknown {
     if (name === undefined) return undefined;
-    return (this.shown.instance.params as Node)[name];
+    const param = this.params[name];
+    const given = (this.shown.instance.params as Node)[name];
+    return given ?? (isNode(param) ? param.default : undefined);
   }
 
   // --- rendering -------------------------------------------------------------------------------
@@ -2087,7 +2105,8 @@ ${lines.map((line) =>
             )}
           </div>
         </div>`,
-    )}`;
+    )}
+    ${item.inner ? html`<div class="children">${this.branch(item.inner)}</div>` : nothing}`;
   }
 
   protected override stepOf(item: TreeNode): string {
@@ -2097,24 +2116,25 @@ ${lines.map((line) =>
     return typeof at === "number" ? `${labelFor(type)} ${at + 1}` : labelFor(type);
   }
 
-  protected override titleOf({ kind, type, node }: TreeNode): string {
+  protected override titleOf({ kind, type, node, path }: TreeNode): string {
     if (kind === "slot") return `Slot: ${type}`;
+    if (kind === "if" && isNode(node)) {
+      const name = String(node.$if);
+      return `If ${givenText(name, this.params[name])}`;
+    }
     if (kind === "each" && isNode(node)) {
-      if (typeof node.$if === "string") {
-        const param = this.params[node.$if];
-        const on = isNode(param) && param.type === "boolean";
-        return `If ${node.$if} is ${on ? "on" : "given"}`;
-      }
-      const source = isNode(node.$each) ? `${String(node.$each.$item)}` : String(node.$each);
-      return `For each ${String(node.as ?? source)} in ${source}`;
+      return `For each ${d.loopName(node)} in ${d.itemOf(node.$each) ?? String(node.$each)}`;
     }
     if (!isNode(node)) return "Something else";
     if (kind === "tangram") return String(node.tangram ?? "Tangram");
     if (type === "ha_card" && isNode(node.card)) {
-      const heading = stringOf(this.sample(d.paramOf(node.card.heading)) ?? node.card.heading);
+      const heading = stringOf(this.shownOf(node.card.heading, path));
       return `${String(node.card.type)}${heading ? `: ${heading}` : ""}`;
     }
-    const entity = this.sample(d.paramOf(node.entity)) ?? node.entity;
+    // One that each item gives is not any one of them.
+    const each = d.itemOf(node.entity);
+    if (each !== undefined && !stringOf(node.name)) return `${labelFor(type)}: ${eachText(each)}`;
+    const entity = this.shownOf(node.entity, path);
     const text =
       stringOf(node.name) ||
       (isNode(node.title) ? stringOf(node.title.text) : "") ||
@@ -2122,30 +2142,38 @@ ${lines.map((line) =>
         ? stringOf(this.hass.states[entity]?.attributes.friendly_name) || entity
         : "") ||
       // An icon alone, as a sub-button often is: by its picture, "Sub button: fan speed 1".
-      stringOf(this.sample(d.paramOf(node.icon)) ?? node.icon)
+      stringOf(this.shownOf(node.icon, path))
         .replace(/^[a-z]+:/, "")
         .replaceAll("-", " ");
     return text ? `${labelFor(type)}: ${text}` : labelFor(type);
   }
 
-  /** What can be put into a list of the component. */
-  private adder(group: Group) {
-    const kinds = this.kindsFor(group);
+  /** The kinds of part and the tangrams that a list takes, as a menu has them. */
+  private partsFor(group: Group) {
     const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
     const ids = choicesIn(this.snapshot.tangrams)
       .filter((id) => id !== this.tangram)
       .filter((id) => d.fits(id, group.accepts, level, this.snapshot.tangrams))
       .sort();
+    return [
+      ...this.kindsFor(group).map((kind) => ({
+        value: `new:${kind}`,
+        label: labelFor(kind),
+        icon: ICONS[kind],
+      })),
+      ...ids.map((id) => ({ value: `tangram:${id}`, label: id, icon: ICONS.tangram })),
+    ];
+  }
+
+  /** What can be put into a list of the component. */
+  private adder(group: Group) {
     return addMenu(
       `Add to ${labelFor(group.label)}`,
       [
-        ...kinds.map((kind) => ({
-          value: `new:${kind}`,
-          label: labelFor(kind),
-          icon: ICONS[kind],
-        })),
-        ...ids.map((id) => ({ value: `tangram:${id}`, label: id, icon: ICONS.tangram })),
+        ...this.partsFor(group),
         { value: "slot:", label: "Slot, filled in by each use", icon: ICONS.slot },
+        { value: "each:", label: "Repeat, for each item of a list", icon: ICONS.each },
+        { value: "if:", label: "Only if a parameter is given", icon: ICONS.if },
       ],
       (picked) => {
         const [what, value = ""] = picked.split(":");
@@ -2154,20 +2182,65 @@ ${lines.map((line) =>
     );
   }
 
+  protected override replacer(tree: TreeNode, item: TreeNode) {
+    const key = d.listOf(item.path);
+    const group = findParent(tree, key)?.groups.find((one) => sameValue(one.key, key));
+    if (!group) return nothing;
+    return moreMenu(
+      this.partsFor(group),
+      (picked) => {
+        const [what, value = ""] = picked.split(":");
+        const node = this.starting(what!, value);
+        const old = d.getAt(this.draft?.render, item.path);
+        // What stands for each item still does, and its place in a section stays.
+        if (isNode(old) && old.grid_options !== undefined) node.grid_options = old.grid_options;
+        const draft = {
+          ...this.draft,
+          render: d.setAt(this.draft?.render, item.path, node),
+        };
+        this.edit(d.ofItsLoop(draft, item.path, this.snapshot.tangrams));
+      },
+      "Put another part here",
+      "mdi:swap-horizontal",
+    );
+  }
+
+  /** A new part, or an instance of a tangram. */
+  private starting(what: string, value: string): Node {
+    return what === "tangram"
+      ? this.newInstance(value)
+      : d.starter(value, value === "sub_button" ? undefined : this.anEntity(value));
+  }
+
   private add(group: Group, what: string, value: string): void {
     const { draft } = this;
     if (!draft) return;
     const items = d.getAt(draft.render, group.key);
     const path = [...group.key, Array.isArray(items) ? items.length : 0];
     if (what === "slot") this.edit(d.addSlot(draft, group.key, group.accepts));
-    else {
-      const item: Node =
-        what === "tangram"
-          ? this.newInstance(value)
-          : d.starter(value, value === "sub_button" ? undefined : this.anEntity(value));
-      this.edit(d.insert(draft, group.key, item));
-    }
+    else if (what === "each" || what === "if") {
+      const kinds = this.kindsFor(group);
+      const kind = group.implied ?? (kinds.includes("button") ? "button" : kinds[0]!);
+      const added = d.insert(draft, group.key, this.starting("new", kind));
+      if (what === "if") {
+        const name = d.conditionsOf(added)[0];
+        const made = name === undefined ? d.addSwitch(added, kind) : { draft: added, name };
+        this.edit(d.showIf(made.draft, path, made.name));
+      } else {
+        const list = d.listsAt(added, path)[0];
+        if (list === undefined) this.repeatOverNew(path, undefined, added);
+        else this.edit(d.repeat(added, path, list, this.snapshot.tangrams));
+      }
+    } else this.edit(d.insert(draft, group.key, this.starting(what, value)));
     this.selection = { kind: "node", path };
+  }
+
+  protected override someEntities(like: string | undefined): string[] {
+    const first = like ?? this.anEntity("button");
+    if (first === undefined) return [];
+    const domain = `${first.split(".")[0]}.`;
+    const other = Object.keys(this.hass.states).find((id) => id.startsWith(domain) && id !== first);
+    return other === undefined ? [first] : [first, other];
   }
 
   protected override anEntity(type: string): string | undefined {

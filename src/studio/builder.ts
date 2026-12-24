@@ -15,11 +15,12 @@ import {
   indexAmong,
   lineAt,
   listFor,
+  partOf,
   placeAmong,
   pressed,
 } from "./builder-model";
 import type { Sources } from "../tangram/resolve";
-import type { Group, Path, TreeNode } from "./draft";
+import { childrenOf, type Group, type Path, type TreeNode } from "./draft";
 
 /** What is being dragged: a new part from the palette, or a part already there. */
 export type Dragged =
@@ -142,6 +143,8 @@ export class Builder {
   private loop = 0;
   private count = 0;
   private hover: Path | undefined;
+  /** Of a part drawn several times, by a repeat around it, the one under the pointer or pressed. */
+  private copy = { hover: 0, selected: 0 };
   private readonly hoverBox = box({
     border: "1px dashed var(--primary-color, #03a9f4)",
     borderRadius: "6px",
@@ -276,7 +279,9 @@ export class Builder {
     const twice =
       at - this.last.at < TWICE && Math.hypot(x - this.last.x, y - this.last.y) < 2 * START;
     this.last = { at: twice ? -Infinity : at, x, y };
-    this.host.select((twice && this.pressedAt(x, y, true)) || path);
+    const chosen = (twice && this.pressedAt(x, y, true)) || path;
+    this.copy.selected = this.copyAt(chosen, x, y);
+    this.host.select(chosen);
   }
 
   private read(): void {
@@ -286,11 +291,15 @@ export class Builder {
     const sources = this.host.sources();
     for (const [at, element] of drawn(this.frame)) {
       const resolved = JSON.parse(at) as Path;
-      const path = draftPathOf(render, resolved, sources);
+      const { path, whole } = partOf(render, resolved, sources);
       // What is inside a part that stands for others is no part of the draft.
-      if (path.length !== resolved.length) continue;
-      const key = JSON.stringify(path);
-      this.map.set(key, [...(this.map.get(key) ?? []), element]);
+      if (!whole) continue;
+      // What a repeat or a condition draws is the part in it.
+      for (let at = path; ; at = at.slice(0, -1)) {
+        const key = JSON.stringify(at);
+        this.map.set(key, [...(this.map.get(key) ?? []), element]);
+        if (at.at(-1) !== "render") break;
+      }
     }
   }
 
@@ -298,9 +307,22 @@ export class Builder {
     return this.map.get(JSON.stringify(path)) ?? [];
   }
 
-  /** The box around all that is drawn of a part. */
-  private rectOf(path: Path): DOMRect | undefined {
-    return around(this.elementsOf(path).map((element) => element.getBoundingClientRect()));
+  private rectsOf(path: Path): DOMRect[] {
+    return this.elementsOf(path).map((element) => element.getBoundingClientRect());
+  }
+
+  /** The box around all that is drawn of a part; inside a repeat, around one time of it. */
+  private rectOf(path: Path, copy?: number): DOMRect | undefined {
+    const rects = this.rectsOf(path);
+    const one = copy !== undefined && path.includes("render");
+    return one ? (rects[copy] ?? rects[0]) : around(rects);
+  }
+
+  /** Which time a part is drawn is at a point; the first when none is. */
+  private copyAt(path: Path | undefined, x: number, y: number): number {
+    const at = (rect: DOMRect) =>
+      x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    return path ? Math.max(0, this.rectsOf(path).findIndex(at)) : 0;
   }
 
   private readonly tick = (): void => {
@@ -339,9 +361,12 @@ export class Builder {
     const selected = this.host.selected();
     // One box on a part: none for the pointer where a press would change nothing.
     const other = this.hover && JSON.stringify(this.hover) !== JSON.stringify(selected);
-    place(this.hoverBox, other ? this.inView(this.rectOf(this.hover!)) : undefined);
-    place(this.selectBox, selected && this.inView(this.rectOf(selected)));
-    const element = selected && this.elementsOf(selected)[0];
+    place(
+      this.hoverBox,
+      other ? this.inView(this.rectOf(this.hover!, this.copy.hover)) : undefined,
+    );
+    place(this.selectBox, selected && this.inView(this.rectOf(selected, this.copy.selected)));
+    const element = selected && this.elementOf(selected);
     const card =
       selected && element && this.inGrid(selected) ? element.getBoundingClientRect() : undefined;
     const view = this.scroller?.getBoundingClientRect();
@@ -358,8 +383,15 @@ export class Builder {
     });
   }
 
+  /** What is drawn of a part, the time of it that was pressed. */
+  private elementOf(path: Path): HTMLElement | undefined {
+    const elements = this.elementsOf(path);
+    return elements[this.copy.selected] ?? elements[0];
+  }
+
   /** Whether a part is a card in a section's twelve columns. */
-  private inGrid(path: Path): boolean {
+  private inGrid(part: Path): boolean {
+    const path = part.at(-1) === "render" ? part.slice(0, -1) : part;
     if (typeof path.at(-1) !== "number" || path.at(-2) !== "cards") return false;
     const tree = this.host.tree();
     if (findNode(tree, path)?.kind === "slot") return false;
@@ -368,7 +400,9 @@ export class Builder {
   }
 
   private moved(event: PointerEvent): void {
-    if (!this.dragging) this.hover = this.pressedAt(event.clientX, event.clientY);
+    if (this.dragging) return;
+    this.hover = this.pressedAt(event.clientX, event.clientY);
+    this.copy.hover = this.copyAt(this.hover, event.clientX, event.clientY);
   }
 
   private down(event: PointerEvent): void {
@@ -409,9 +443,8 @@ export class Builder {
     const list = path.slice(0, -1);
     const tree = this.host.tree();
     const visit = (node: TreeNode): boolean =>
-      node.groups.some(
-        (group) => JSON.stringify(group.key) === JSON.stringify(list) || group.items.some(visit),
-      );
+      node.groups.some((group) => JSON.stringify(group.key) === JSON.stringify(list)) ||
+      childrenOf(node).some(visit);
     return visit(tree);
   }
 
@@ -421,8 +454,8 @@ export class Builder {
     const visit = (node: TreeNode) => {
       for (const group of node.groups) {
         if (this.takes(group, dragged) && !this.inside(group.key, dragged)) found.push(group);
-        group.items.forEach(visit);
       }
+      childrenOf(node).forEach(visit);
     };
     visit(this.host.tree());
     return found;
@@ -524,13 +557,33 @@ export class Builder {
     follow(event.clientX, event.clientY);
   }
 
-  /** The drawn boxes of a list's items, for those that are drawn. */
-  private itemBoxes(group: Group & { items: TreeNode[] }): { index: number; rect: DOMRect }[] {
+  /**
+   * The drawn boxes of a list's items, for those that are drawn. A list inside a repeat is drawn
+   * several times: `within` is the box of the one meant.
+   */
+  private itemBoxes(
+    group: Group & { items: TreeNode[] },
+    within?: DOMRect,
+  ): { index: number; rect: DOMRect }[] {
+    const inside = ({ left, right, top, bottom }: DOMRect): boolean => {
+      const x = (left + right) / 2;
+      const y = (top + bottom) / 2;
+      return (
+        !within || (x >= within.left && x <= within.right && y >= within.top && y <= within.bottom)
+      );
+    };
     return group.items.flatMap((_, index) =>
-      this.elementsOf([...group.key, index])
-        .map((element) => ({ index, rect: element.getBoundingClientRect() }))
-        .filter(({ rect }) => rect.width || rect.height),
+      this.rectsOf([...group.key, index])
+        .map((rect) => ({ index, rect }))
+        .filter(({ rect }) => (rect.width || rect.height) && inside(rect)),
     );
+  }
+
+  /** The box of what holds a list, the one at a point, where it is drawn several times. */
+  private holderAt(group: Group, x: number, y: number): DOMRect | undefined {
+    const holder = group.key.slice(0, -1);
+    const rects = this.rectsOf(holder);
+    return rects.length > 1 ? rects[this.copyAt(holder, x, y)] : undefined;
   }
 
   private listBox(group: Group & { items: TreeNode[] }): DOMRect | undefined {
@@ -557,7 +610,7 @@ export class Builder {
     const keys = new Set(lists.map((group) => JSON.stringify(group.key)));
     const group = listFor(this.host.tree(), over, (one) => keys.has(JSON.stringify(one.key)));
     if (!group) return undefined;
-    const drawnItems = this.itemBoxes(group);
+    const drawnItems = this.itemBoxes(group, this.holderAt(group, x, y));
     const passed = indexAmong(
       drawnItems.map(({ rect }) => rect),
       x,
@@ -616,7 +669,7 @@ export class Builder {
   private readonly widen = (event: PointerEvent): void => {
     this.stop(event);
     const path = this.host.selected();
-    const element = path && this.elementsOf(path)[0];
+    const element = path && this.elementOf(path);
     const grid = element?.parentElement;
     if (!path || !element || !grid) return;
     this.handle.setPointerCapture(event.pointerId);

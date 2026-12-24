@@ -93,7 +93,8 @@ With **Arrange** on, the preview is a builder instead of a dashboard:
   twelve columns (`grid_options.columns`).
 
 Parts go into lists (a button's sub-buttons, a section's cards, a slot); there is no free
-positioning. What `$each`, `$if` or a slot makes is selected and moved as one, within its own list.
+positioning. What a repeat draws is one part: a press on any of its copies selects it, and it moves
+as one, within its own list. So does what a slot makes.
 The structure does all of this from the keyboard too.
 Press **Arrange** again to use the preview as a dashboard.
 It arranges one preview: with every variant shown at once, it goes to the one last shown.

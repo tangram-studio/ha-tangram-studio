@@ -68,18 +68,18 @@ tiles, press **Use everywhere** beside **Tile**.
 
 ## 2. Make it yours, with an add-on
 
-1. With the look shown, press **Change it with an add-on**, or the pencil beside a value it sets.
+1. With the look shown, press **New add-on**. Or press a value, to start with that one.
 2. Give the add-on a name.
 3. Change what you want different. **Find a setting** finds one by its name: **Border radius** is the
    corners, **Background** the card, **Active color** what is on. Pick a colour or a value from the
    list beside each, or type your own.
-4. The preview follows, and shows your changes on every look at once. The button at the end of a line
-   sets a value for light and for dark apart.
+4. The preview follows, with your changes on the selected look; press another look to see them on it.
+   The button at the end of a line sets a value for light and for dark apart.
 5. Press **Save**, then turn on **On everywhere** beside your add-on.
 
-![A new add-on: its settings, and the preview with it on every look at once](/ha-tangram-studio/studio/add-on.png)
+![A new add-on: its settings, and the preview with it on top of the look](/ha-tangram-studio/studio/add-on.png)
 
-Leave everything else empty. An add-on holds only your choices, so the look under it still gets better
+Leave everything else as it is: what the look sets is dimmed in the fields. An add-on holds only your choices, so the look under it still gets better
 with each release.
 
 ## 3. Change looks, and keep your changes

@@ -49,9 +49,9 @@ import "./export-dialog";
 import "./preview";
 import "./states-panel";
 import { rangeOf, rangeText, setAt as setAtWidth, viewAt } from "./widths";
-import { trail } from "./builder-model";
+import { findNode, trail } from "./builder-model";
 import { type Look } from "./themes";
-import { choose, iconButton, moreMenu, note, tabs as tabBar } from "./ui";
+import { addMenu, choose, iconButton, moreMenu, note, tabs as tabBar } from "./ui";
 import {
   type Change,
   type Selection,
@@ -60,12 +60,14 @@ import {
   BLOCKS,
   type Layout,
   short,
+  stringOf,
   label,
   VISIBILITY,
   kindOf,
   select,
   alike,
-  findNode,
+  eachText,
+  givenText,
   fieldsOfParam,
   SECTION,
 } from "./editor-helpers";
@@ -182,6 +184,10 @@ export abstract class EditorInspector extends LitElement {
   protected base: RegistryEntry | undefined;
 
   protected abstract anEntity(type: string): string | undefined;
+  /** Two entities like this one, or of any kind, to repeat a part over. */
+  protected abstract someEntities(like: string | undefined): string[];
+  /** A menu of what can stand in place of a part that is repeated or shown on a condition. */
+  protected abstract replacer(tree: TreeNode, item: TreeNode): unknown;
   protected abstract edit(draft: Draft, key?: string): void;
   protected abstract get fileText(): string | undefined;
   protected abstract get inFile(): boolean;
@@ -203,7 +209,15 @@ export abstract class EditorInspector extends LitElement {
       ${shown.map((step, at) =>
         at === shown.length - 1
           ? html`<span class="here">${this.stepOf(step)}</span>`
-          : html`<span class="dim">${this.stepOf(step)}</span><span class="dim">›</span>`,
+          : html`<a
+                class="dim"
+                href="#"
+                @click=${(event: Event) => {
+                  event.preventDefault();
+                  this.selection = { kind: "node", path: step.path };
+                }}
+                >${this.stepOf(step)}</a
+              ><span class="dim">›</span>`,
       )}
     </h2>`;
   }
@@ -231,7 +245,7 @@ export abstract class EditorInspector extends LitElement {
 
   private nodeInspector(tree: TreeNode, item: TreeNode): TemplateResult {
     const { path, kind, type } = item;
-    const list = path.at(-2);
+    const list = d.listOf(path).at(-1);
     const inList = typeof path.at(-1) === "number";
     const head = html`<div class="bar head">
       ${this.where(trail(tree, item.path))}
@@ -254,7 +268,9 @@ export abstract class EditorInspector extends LitElement {
               this.edit(d.remove(this.draft!, path));
               this.selection = { kind: "node", path: path.slice(0, -2) };
             })}`
-          : nothing
+          : path.at(-1) === "render"
+            ? this.replacer(tree, item)
+            : nothing
       }
     </div>`;
     if (kind === "slot") {
@@ -267,16 +283,12 @@ export abstract class EditorInspector extends LitElement {
           Edit the slot
         </ha-button>`;
     }
-    if (kind === "each") {
-      return html`${head}
-        <p class="dim">
-          ${
-            isNode(item.node) && "$if" in item.node
-              ? "Shown only when each use gives the parameter."
-              : "Repeated once per item of the list. Read the item with { $item: name.field } in YAML."
-          }
-        </p>
-        ${this.rawNode(path, item.node)}`;
+    if (kind === "each" || kind === "if") {
+      const node = item.node as Node;
+      return html`${head} ${kind === "each" ? this.repeats(path, node) : this.depends(path, node)}
+      ${this.fold("YAML of this part", html`<summary>YAML of this part</summary>`, () =>
+        this.rawNode(path, node),
+      )}`;
     }
     if (kind === "other") return html`${head}${this.rawNode(path, item.node)}`;
     const node = item.node as Node;
@@ -284,7 +296,7 @@ export abstract class EditorInspector extends LitElement {
       kind === "tangram"
         ? this.instanceOptions(path, node)
         : this.tabbed(path, node, type, list === "cards");
-    return html`${head}${body}
+    return html`${head}${body} ${inList ? this.around(path, node, type) : nothing}
     ${
       kind === "component" && path.length > 0
         ? html`<details>
@@ -307,6 +319,236 @@ export abstract class EditorInspector extends LitElement {
     ${this.fold("YAML of this part", html`<summary>YAML of this part</summary>`, () =>
       this.rawNode(path, node),
     )}`;
+  }
+
+  /** The first item of each repeat around a part, as the preview has it, by name. */
+  private itemsAround(path: Path): Node {
+    const values: Node = {};
+    if (!this.draft) return values;
+    for (const loop of d.loopsAt(this.draft, path)) {
+      const node = d.getAt(this.draft.render, loop.path) as Node;
+      values[loop.name] = this.itemsOf(node, values)[0];
+    }
+    return values;
+  }
+
+  /** What a repeat goes through in the preview. */
+  private itemsOf(node: Node, around: Node): unknown[] {
+    const item = d.itemOf(node.$each);
+    const list =
+      item === undefined ? this.sample(stringOf(node.$each)) : d.valueOfItem(item, around);
+    return Array.isArray(list) ? list : [];
+  }
+
+  /** A value as the preview has it: the parameter's or the item's, where one of them gives it. */
+  protected shownOf(value: unknown, path: Path): unknown {
+    const item = d.itemOf(value);
+    if (item === undefined) return this.sample(d.paramOf(value)) ?? value;
+    return d.valueOfItem(item, this.itemsAround(path)) ?? (value as Node).default;
+  }
+
+  private get selectedPath(): Path {
+    return this.selection.kind === "node" ? this.selection.path : [];
+  }
+
+  /** The form of a part repeated for each item of a list. */
+  private repeats(path: Path, node: Node) {
+    const draft = this.draft!;
+    const name = d.loopName(node);
+    const keyOf = (list: unknown) => JSON.stringify(list);
+    const wordsOf = (list: unknown) => {
+      const item = d.itemOf(list);
+      return item === undefined ? String(list) : eachText(item);
+    };
+    const lists: unknown[] = d.listsAt(draft, path);
+    if (!lists.some((list) => keyOf(list) === keyOf(node.$each))) lists.push(node.$each);
+    const items = this.itemsOf(node, this.itemsAround(path));
+    const inside = [...path, "render"];
+    const given = d.itemsAt(draft, inside).filter(({ item }) => item.split(".")[0] === name);
+    return html`<div class="around">
+      ${choose(
+        "Repeat for each item of",
+        keyOf(node.$each),
+        [
+          ...lists.map((list) => ({ value: keyOf(list), label: wordsOf(list) })),
+          { value: "new", label: "A new list" },
+        ],
+        (value) => {
+          if (value === "new") return this.repeatOverNew(path, { ...node, as: name });
+          this.setNode(
+            path,
+            { ...node, $each: JSON.parse(value) as unknown, as: name },
+            `${path.join(".")}.$each`,
+          );
+        },
+      )}
+      <ha-input
+        label="Call each one"
+        .value=${name}
+        @change=${(event: Event) => {
+          const input = event.target as HTMLInputElement;
+          const to = d.slug(input.value);
+          const taken = d.loopsAt(draft, path).some((loop) => loop.name === to);
+          if (!to || to === name || taken || Object.hasOwn(this.params, to)) input.value = name;
+          else this.edit(d.renameItem(draft, path, to));
+        }}
+      ></ha-input>
+      ${items.length ? nothing : note("info", "The list is empty in the preview, so nothing of this is drawn. Give it items under Try it with.")}
+      ${
+        given.length
+          ? html`<p class="dim">
+              In the part, the link beside an option can set it by
+              ${given.map(({ item }) => eachText(item)).join(", ")}.
+            </p>`
+          : nothing
+      }
+      ${this.wrapButtons(path, "Do not repeat it", () => d.unwrap(draft, path, items[0]), node.$each)}
+    </div>`;
+  }
+
+  /** The form of a part shown only if a parameter is given. */
+  private depends(path: Path, node: Node) {
+    const draft = this.draft!;
+    const name = stringOf(node.$if);
+    const names = d.conditionsOf(draft);
+    const always = !names.includes(name);
+    if (always) names.push(name);
+    const value = this.sample(name);
+    const off =
+      value === undefined || value === false || (Array.isArray(value) && value.length === 0);
+    return html`<div class="around">
+      ${choose(
+        "Show only if",
+        name,
+        [
+          ...names.map((one) => ({ value: one, label: givenText(one, this.params[one]) })),
+          { value: "", label: "A new switch is on" },
+        ],
+        (to) => {
+          if (to) return this.setNode(path, { ...node, $if: to }, `${path.join(".")}.$if`);
+          const made = d.addSwitch(draft, "it");
+          this.edit({
+            ...made.draft,
+            render: d.setAt(made.draft.render, path, { ...node, $if: made.name }),
+          });
+        },
+      )}
+      ${
+        always && Object.hasOwn(this.params, name)
+          ? note("info", `${name} always has a value, so this is always shown.`)
+          : off
+            ? note(
+                "info",
+                `In the preview this is not so, and it is not drawn. Change ${name} under Try it with.`,
+              )
+            : nothing
+      }
+      ${this.wrapButtons(path, "Always show it", () => d.unwrap(draft, path), name)}
+    </div>`;
+  }
+
+  /** To the part inside, to the parameter, and out of the repeat or condition. */
+  private wrapButtons(path: Path, out: string, without: () => Draft, param: unknown) {
+    const inner = d.getAt(this.draft?.render, [...path, "render"]);
+    return html`<div class="bar wrap">
+      ${
+        isNode(inner)
+          ? html`<ha-button
+              size="s"
+              @click=${() => (this.selection = { kind: "node", path: [...path, "render"] })}
+            >
+              Options of the part
+            </ha-button>`
+          : nothing
+      }
+      ${
+        typeof param === "string" && Object.hasOwn(this.params, param)
+          ? html`<ha-button
+              size="s"
+              appearance="plain"
+              @click=${() => (this.selection = { kind: "param", name: param })}
+            >
+              Edit ${param}
+            </ha-button>`
+          : nothing
+      }
+      <ha-button size="s" appearance="plain" @click=${() => this.edit(without())}>${out}</ha-button>
+    </div>`;
+  }
+
+  /** Repeats what is at `path`, or has the repeat there go, over a list declared for it. */
+  protected repeatOverNew(path: Path, node?: Node, from = this.draft!): void {
+    const { tangrams } = this.snapshot;
+    const part = d.getAt(from.render, path);
+    const entity = isNode(part) ? (part.entity ?? this.entityIn(part)) : undefined;
+    const like = typeof entity === "string" ? entity : undefined;
+    const { draft, name } = d.addList(from, like?.split(".")[0]);
+    this.samples = { ...this.samples, [name]: this.someEntities(like) };
+    this.edit(
+      node
+        ? { ...draft, render: d.setAt(draft.render, path, { ...node, $each: name }) }
+        : d.repeat(draft, path, name, tangrams),
+    );
+  }
+
+  /** The first entity that a tangram inside this one is given. */
+  private entityIn(part: Node): unknown {
+    return Object.values(isNode(part.params) ? part.params : {}).find(
+      (value) => typeof value === "string" && Object.hasOwn(this.hass.states, value),
+    );
+  }
+
+  /** Repeats a part, or makes it depend on a parameter. */
+  private around(path: Path, node: Node, type: string) {
+    const draft = this.draft!;
+    const lists = d.listsAt(draft, path);
+    return this.fold(
+      "Repeat, or show only if",
+      html`<summary>Repeat, or show only if</summary>`,
+      () =>
+        html`<p class="dim">
+            Repeat it for each item of a list that each use gives, or show it only if a parameter is
+            given.
+          </p>
+          <div class="bar wrap">
+            ${addMenu(
+              "Repeat for each item of a list",
+              [
+                ...lists.map((list, i) => ({
+                  value: String(i),
+                  label: typeof list === "string" ? list : eachText(list.$item),
+                  icon: "mdi:format-list-bulleted",
+                })),
+                { value: "new", label: "A new list", icon: "mdi:plus" },
+              ],
+              (value) => {
+                if (value === "new") return this.repeatOverNew(path);
+                this.edit(d.repeat(draft, path, lists[Number(value)]!, this.snapshot.tangrams));
+              },
+              "Repeat for each",
+            )}
+            ${addMenu(
+              "Show only if a parameter is given",
+              [
+                ...d.conditionsOf(draft).map((name) => ({
+                  value: `=${name}`,
+                  label: givenText(name, this.params[name]),
+                  icon: "mdi:link-variant",
+                })),
+                { value: "new", label: "A new switch is on", icon: "mdi:plus" },
+              ],
+              (value) => {
+                if (value !== "new") return this.edit(d.showIf(draft, path, value.slice(1)));
+                const made = d.addSwitch(
+                  draft,
+                  type === "tangram" ? stringOf(node.tangram) || type : type,
+                );
+                this.edit(d.showIf(made.draft, path, made.name));
+              },
+              "Show only if",
+            )}
+          </div>`,
+    );
   }
 
   /** The themes a part's `theme` can name. */
@@ -347,7 +589,7 @@ export abstract class EditorInspector extends LitElement {
 
   /** Its entity, or its area: its own, or the sample of the parameter that gives it. */
   private entityOf(node: Node, key: "entity" | "area" = "entity"): string | undefined {
-    const value = this.sample(d.paramOf(node[key])) ?? node[key];
+    const value = this.shownOf(node[key], this.selectedPath);
     return typeof value === "string" && value ? value : undefined;
   }
 
@@ -394,7 +636,7 @@ export abstract class EditorInspector extends LitElement {
   private group(path: Path, node: Node, group: OptionGroup | typeof PLACE, open: boolean) {
     const block = group.title === PLACE.title ? "grid_options" : (group as OptionGroup).block;
     const holder = block ? node[block] : node;
-    const bound = block ? d.paramOf(holder) : undefined;
+    const bound = block !== undefined && d.isGiven(holder);
     // The link for the whole block is the first line inside: a control in a summary would be
     // a control inside a control.
     const summary = html`<summary>${group.title}</summary>`;
@@ -404,13 +646,13 @@ export abstract class EditorInspector extends LitElement {
             <span class="grow dim"
               >All of ${block === "style" ? "its style" : group.title.toLowerCase()}</span
             >
-            ${this.link([...path, block], { type: block }, bound)}
+            ${this.link([...path, block], { type: block }, holder)}
           </div>`
         : nothing;
-    if (bound !== undefined) {
+    if (bound) {
       return html`<details open>
         ${summary} ${whole}
-        <div class="option">${this.bound(bound, group.title)}</div>
+        <div class="option">${this.bound(holder, group.title)}</div>
       </details>`;
     }
     if (block === "grid_options" && this.haLayout && !d.hasReference(holder)) {
@@ -478,13 +720,14 @@ export abstract class EditorInspector extends LitElement {
 
   /** For the editors of conditions and menus, which are elements of their own. */
   private readonly links: Links = {
-    link: (at, kind, param) => this.link(at, kind, param),
-    bound: (param, option) => this.bound(param, option),
+    link: (at, kind, value) => this.link(at, kind, value),
+    bound: (value, option) => this.bound(value, option),
     resolve: (value) => this.resolve(value),
   };
   private resolve(value: unknown): unknown {
     const name = d.paramOf(value);
     if (name !== undefined) return this.sample(name);
+    if (d.itemOf(value) !== undefined) return this.shownOf(value, this.selectedPath);
     if (Array.isArray(value)) return value.map((item) => this.resolve(item));
     if (!isNode(value)) return value;
     return Object.fromEntries(
@@ -534,14 +777,15 @@ export abstract class EditorInspector extends LitElement {
           @value-changed=${set}
         ></tgs-when-editor>`;
     }
-    const param = d.paramOf(node.visibility);
+    const given = d.isGiven(node.visibility);
     return html`<div class="bar">
         <h3 class="grow">Show when</h3>
-        ${this.link(at, { type: "conditions" }, param)}
+        ${this.link(at, { type: "conditions" }, node.visibility)}
       </div>
       ${
-        param === undefined
-          ? html`<tgs-conditions-editor
+        given
+          ? this.bound(node.visibility, labelFor(name))
+          : html`<tgs-conditions-editor
               .hass=${this.hass}
               .value=${node.visibility}
               .entity=${this.entityOf(node)}
@@ -549,7 +793,6 @@ export abstract class EditorInspector extends LitElement {
               .path=${at}
               @value-changed=${set}
             ></tgs-conditions-editor>`
-          : this.bound(param, labelFor(name))
       }`;
   }
 
@@ -561,7 +804,7 @@ export abstract class EditorInspector extends LitElement {
     }
     const at: Path = block ? [...path, block, field.name] : [...path, field.name];
     const raw = isPseudo(field, block) ? undefined : d.getAt(node, at.slice(path.length));
-    const bound = d.paramOf(raw);
+    const bound = d.isGiven(raw);
     const kind =
       isPseudo(field, block) || block === "grid_options" ? undefined : paramFor(field, raw);
     // What a field cannot show is edited as YAML.
@@ -572,7 +815,7 @@ export abstract class EditorInspector extends LitElement {
     const plain: Field = { ...field, selector: { object: {} } };
     const set = (value: unknown) =>
       this.setOption(path, withField(node, plain, value, block), block ?? optionOf(field), key);
-    if (!block && field.name === "features" && bound === undefined) {
+    if (!block && field.name === "features" && !bound) {
       return html`<div class="option">
         <tgs-features-editor
           class="grow"
@@ -585,10 +828,10 @@ export abstract class EditorInspector extends LitElement {
             set(event.detail.value);
           }}
         ></tgs-features-editor>
-        ${kind ? this.link(at, kind, bound) : nothing}
+        ${kind ? this.link(at, kind, raw) : nothing}
       </div>`;
     }
-    if (!block && isMaker(field.name) && bound === undefined) {
+    if (!block && isMaker(field.name) && !bound) {
       return html`<tgs-rows-from-editor
         .hass=${this.hass}
         .maker=${field.name}
@@ -614,31 +857,32 @@ export abstract class EditorInspector extends LitElement {
         }}
       ></tgs-map-editor>`;
     }
-    const toggle = bound === undefined && isNode(shown.selector) && "boolean" in shown.selector;
+    const toggle = !bound && isNode(shown.selector) && "boolean" in shown.selector;
     return html`<div class=${toggle ? "option toggle" : "option"}>
-      ${
-        bound === undefined
-          ? this.form(
-              shown,
-              special ? raw : fieldValue(node, field, block),
-              (value) =>
-                this.setOption(
-                  path,
-                  withField(node, shown, value, block),
-                  block ?? optionOf(field),
-                  key,
-                ),
-              helpText(String(node.type), field.name, block),
-            )
-          : this.bound(bound, label(field))
-      }
-      ${
-        bound === undefined && !isPseudo(field, block) && block !== "grid_options"
-          ? mapSwitch(field, raw, set)
-          : nothing
-      }
-      ${kind || bound !== undefined ? this.link(at, kind ?? { type: "string" }, bound) : nothing}
-    </div>`;
+        ${
+          !bound
+            ? this.form(
+                shown,
+                special ? raw : fieldValue(node, field, block),
+                (value) =>
+                  this.setOption(
+                    path,
+                    withField(node, shown, value, block),
+                    block ?? optionOf(field),
+                    key,
+                  ),
+                helpText(String(node.type), field.name, block),
+              )
+            : this.bound(raw, label(field))
+        }
+        ${
+          !bound && !isPseudo(field, block) && block !== "grid_options"
+            ? mapSwitch(field, raw, set)
+            : nothing
+        }
+        ${kind || bound ? this.link(at, kind ?? { type: "string" }, raw) : nothing}
+      </div>
+      ${this.otherwise(at, field, raw)}`;
   }
 
   /** One option of a part changed: at every width, or only at the one shown. */
@@ -649,39 +893,76 @@ export abstract class EditorInspector extends LitElement {
     this.setNode(path, setAtWidth(base, rangeOf(this.width), name, next[name]), key);
   }
 
-  private bound(name: string, option: string) {
+  /** What gives an option its value, in place of its field: a parameter, or an item of a repeat. */
+  private bound(value: unknown, option: string) {
+    const name = d.paramOf(value);
+    const item = d.itemOf(value) ?? "";
+    const go = (event: Event) => {
+      event.preventDefault();
+      if (name !== undefined) this.selection = { kind: "param", name };
+      else {
+        const loops = d.loopsAt(this.draft!, this.selectedPath);
+        const loop = loops.findLast((one) => one.name === item.split(".")[0]);
+        if (loop) this.selection = { kind: "node", path: loop.path };
+      }
+    };
     return html`<div class="bound">
-      <ha-icon icon="mdi:link-variant"></ha-icon>
+      <ha-icon icon=${name === undefined ? "mdi:repeat" : "mdi:link-variant"}></ha-icon>
       <span class="grow"
-        >${option}: set by
-        <a
-          href="#"
-          @click=${(event: Event) => {
-            event.preventDefault();
-            this.selection = { kind: "param", name };
-          }}
-          >${name}</a
-        ></span
+        >${option}: set by <a href="#" @click=${go}>${name ?? eachText(item)}</a></span
       >
     </div>`;
   }
 
-  /** Chooses between a value of its own and a parameter, new or declared. */
-  private link(at: Path, kind: Node, bound: string | undefined) {
+  /** What an option is for an item that leaves out the field that sets it. */
+  private otherwise(at: Path, field: Field, value: unknown) {
+    const item = d.itemOf(value);
+    if (item === undefined || !isNode(value)) return nothing;
+    const kind = d.itemsAt(this.draft!, at).find((one) => one.item === item)?.kind;
+    const sure = !item.includes(".") || kind?.required === true || kind?.default !== undefined;
+    if (sure && value.default === undefined) return nothing;
+    const own = asYaml(field, value.default) || d.hasReference(value.default);
+    const title = `${label(field)} for one that has none`;
+    return html`<div class="option">
+      ${this.form(
+        { ...field, title, required: false, ...(own && { selector: { object: {} } }) },
+        value.default,
+        (next) => {
+          const empty = next === "" || next === null || next === undefined;
+          const path = [...at, "default"];
+          this.edit(
+            { ...this.draft, render: d.setAt(this.draft?.render, path, empty ? undefined : next) },
+            path.join("."),
+          );
+        },
+      )}
+    </div>`;
+  }
+
+  /** Chooses between a value of its own, a parameter, new or declared, and an item of a repeat. */
+  private link(at: Path, kind: Node, value: unknown) {
     const option = labelFor(String(at.at(-1)));
+    const bound = d.paramOf(value);
+    const item = d.itemOf(value);
+    const own = !d.isGiven(value);
     const suitable = Object.entries(this.params)
       .filter(([name, param]) => name === bound || (isNode(param) && alike(kind, param)))
       .map(([name]) => name);
     const items = [
-      { value: "own", label: "The same in every use", on: bound === undefined },
-      ...(bound === undefined
-        ? [{ value: "new", label: "Let each use set it (new parameter)", on: false }]
-        : []),
+      { value: "own", label: "The same in every use", on: own },
+      ...(own ? [{ value: "new", label: "Let each use set it (new parameter)", on: false }] : []),
       ...suitable.map((name) => ({
         value: `=${name}`,
         label: `Set by ${name}`,
         on: name === bound,
       })),
+      ...(this.draft ? d.itemsAt(this.draft, at) : [])
+        .filter((one) => one.item === item || alike(kind, one.kind))
+        .map((one) => ({
+          value: `@${one.item}`,
+          label: `Set by ${eachText(one.item)}`,
+          on: one.item === item,
+        })),
     ];
     return html`<ha-dropdown
       placement="bottom-end"
@@ -694,13 +975,11 @@ export abstract class EditorInspector extends LitElement {
     >
       <ha-icon-button
         slot="trigger"
-        class="link ${bound === undefined ? "" : "on"}"
+        class="link ${own ? "" : "on"}"
         .label=${`Parameter for ${option}`}
         title="Parameter"
       >
-        <ha-icon
-          icon=${bound === undefined ? "mdi:link-variant-plus" : "mdi:link-variant"}
-        ></ha-icon>
+        <ha-icon icon=${own ? "mdi:link-variant-plus" : "mdi:link-variant"}></ha-icon>
       </ha-icon-button>
       ${items.map(
         ({ value, label, on }) =>
@@ -713,7 +992,13 @@ export abstract class EditorInspector extends LitElement {
 
   private choose(at: Path, kind: Node, value: string): void {
     const draft = this.draft!;
-    if (value === "own") {
+    const now = d.getAt(draft.render, at);
+    if (value.startsWith("@")) {
+      if (d.itemOf(now) === value.slice(1)) return;
+      this.edit({ ...draft, render: d.setAt(draft.render, at, { $item: value.slice(1) }) });
+    } else if (value === "own" && d.itemOf(now) !== undefined) {
+      this.edit({ ...draft, render: d.setAt(draft.render, at, this.shownOf(now, at)) });
+    } else if (value === "own") {
       this.edit(d.unbind(draft, at, this.sample(d.paramOf(d.getAt(draft.render, at)))));
     } else if (value === "new") {
       const { draft: next, name, sample } = d.expose(draft, at, kind);
@@ -739,29 +1024,31 @@ export abstract class EditorInspector extends LitElement {
       ${fields.map((field) => {
         const param = declared[field.name]!;
         const at = [...path, "params", field.name];
-        const bound = d.paramOf(given[field.name]);
-        const special = d.hasReference(given[field.name]) || asYaml(field, given[field.name]);
+        const raw = given[field.name];
+        const bound = d.isGiven(raw);
+        const special = d.hasReference(raw) || asYaml(field, raw);
         const kind = kindOf(param);
-        const toggle = bound === undefined && !special && param.type === "boolean";
+        const toggle = !bound && !special && param.type === "boolean";
         return html`<div class=${toggle ? "option toggle" : "option"}>
-          ${
-            bound === undefined
-              ? this.form(
-                  special
-                    ? { name: field.name, selector: { object: {} } }
-                    : { ...field, conditions: param.type === "conditions" },
-                  shown[field.name],
-                  (value) => {
-                    const empty = value === "" || value === null || value === undefined;
-                    const next = d.setAt(node, ["params", field.name], empty ? undefined : value);
-                    this.setNode(path, next, at.join("."));
-                  },
-                  param.description,
-                )
-              : this.bound(bound, label(field))
-          }
-          ${this.link(at, kind, bound)}
-        </div>`;
+            ${
+              !bound
+                ? this.form(
+                    special
+                      ? { name: field.name, selector: { object: {} } }
+                      : { ...field, conditions: param.type === "conditions" },
+                    shown[field.name],
+                    (value) => {
+                      const empty = value === "" || value === null || value === undefined;
+                      const next = d.setAt(node, ["params", field.name], empty ? undefined : value);
+                      this.setNode(path, next, at.join("."));
+                    },
+                    param.description,
+                  )
+                : this.bound(raw, label(field))
+            }
+            ${this.link(at, kind, raw)}
+          </div>
+          ${this.otherwise(at, field, raw)}`;
       })}
       ${this.group(path, node, { title: "Conditions", fields: [VISIBILITY] }, false)}
       ${lookGroups(this.themeChoices).map((group) => this.group(path, node, group, false))}`;
@@ -908,8 +1195,8 @@ export abstract class EditorInspector extends LitElement {
         (value) => isNode(value) && setOf(value),
       )}
       <p class="dim">
-        Repeat a part once per item with { $each: name, render: ... } in YAML, and read the item
-        with { $item: name.field }.
+        To repeat a part for each item, select it and open Repeat, or show only if. The link beside
+        an option of the part then sets it by the item.
       </p>`;
   }
 
