@@ -305,7 +305,7 @@ class ListPage extends LitElement {
                 @click=${() => (this.tidying = !this.tidying)}
               >
                 <ha-icon slot="start" icon="mdi:content-duplicate"></ha-icon>
-                ${advice.length === 1 ? "1 thing repeats" : `${advice.length} things repeat`}
+                ${advice.length === 1 ? "1 repeated part" : `${advice.length} repeated parts`}
               </ha-button>`
             : nothing
         }

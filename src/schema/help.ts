@@ -84,7 +84,7 @@ const ICON: Options = {
     "`false`: Home Assistant's amber, or the theme's colour",
   ),
 };
-const SHOW_ICON = o("Shows the icon.", "`true`");
+const SHOW_ICON = o("Off, only the text is shown.", "`true`");
 const ICON_ANIMATION = o(
   "Spins, pulses, blinks or shakes the icon.",
   "`none`",

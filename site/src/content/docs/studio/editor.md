@@ -73,7 +73,7 @@ tabs, as Home Assistant's own card editors do:
   The conditions are edited in Home Assistant's own editor, as in a card's Visibility tab, except
   where a parameter or the part's own entity is involved (see
   [conditions](/ha-tangram-studio/components/common/#conditions)).
-- **Look**: how it looks: colours, layout, animation, sizes. Every part has its **theme** here,
+- **Appearance**: how it looks: colours, layout, animation, sizes. Every part has its **theme** here,
   chosen from this library's looks and Home Assistant's themes (or any name typed in), the
   [add-ons](/ha-tangram-studio/theming/#looks-and-add-ons) on top of it, each on or off, and its
   **style**, every [theme variable](/ha-tangram-studio/theming/) in the Theming page's groups, for

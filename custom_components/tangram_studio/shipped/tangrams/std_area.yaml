@@ -3,8 +3,8 @@ level: card
 description: "An area, with Home Assistant's buttons for what is in it, such as its lights and fans."
 params:
   area: { type: area, required: true, description: "The area" }
-  name: { type: string, description: "Left out, the area's own name" }
-  icon: { type: icon, description: "Left out, the area's own icon" }
+  name: { type: string, description: "The area's own name unless set" }
+  icon: { type: icon, description: "The area's own icon unless set" }
   subtitle: { type: line, default: false, description: "A line under the name, such as the area's temperature" }
   tap_action: { type: action, default: { action: none }, description: "Such as opening the area's page" }
 render:

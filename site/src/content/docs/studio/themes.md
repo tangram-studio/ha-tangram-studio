@@ -18,7 +18,7 @@ its blue accent), and two add-ons that go on top of any of them, **High contrast
 - One look is always selected: the page opens on the one in use for every card. Pressing
   another look selects that one, which changes nothing else.
 - Add-ons are selected apart from the look, as many as you like: press one to see it on top, and again
-  to take it off. The values below are those of the theme pressed last; the preview has the look and
+  to take it off. One that is on everywhere is always selected. The values below are those of the theme pressed last; the preview has the look and
   the selected add-ons together.
 - **Use everywhere** on a look uses it for every tangram card, and that look says **In use**: **Tile**,
   until you choose another. A card's own `theme:` replaces it on that card.
@@ -33,10 +33,10 @@ its blue accent), and two add-ons that go on top of any of them, **High contrast
   keeps the rest of the theme a card already has; its preview is drawn on top of the selected look. Add-ons are listed under the looks, and those that are on show in every preview. The preview shows every variable: parts in made-up states that draw each one, a few
   once a menu, the volume panel or the pop-up is opened, or the Press button pointed at, as their
   captions say.
-- Under the theme's name, **Duplicate** copies it and **New theme** starts an empty one; the Studio keeps them in Home
+- Under the theme's name, **Duplicate** copies it (Pill becomes My Pill) and **New theme** starts an empty one; the Studio keeps them in Home
   Assistant's storage. **Save**, **Discard** and **Delete** work as for tangrams. A value that CSS
   would not take, such as `16` without its unit, is marked, and **Save** goes to it. A shipped
   theme, or one in a file in `config/tangram/themes/`, is changed only by duplicating it.
 
-In the editor, **Look** above the preview shows it in another theme of this library's.
+In the editor, **Theme** above the preview shows it in another theme of this library's.
 Each add-on is a button there, on or off on top of any of them; one that is on everywhere starts on.

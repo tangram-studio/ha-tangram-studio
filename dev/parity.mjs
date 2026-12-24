@@ -187,7 +187,7 @@ const CARDS = {
   white: { entity: "light.parity_white", slider: {} },
   /** Bubble Card's climate cards on a real dashboard: no state colour, so the icon is in the text colour. */
   plainclimate: { entity: "climate.parity", state_color: false },
-  /** HA-13: a picture shaped as Home Assistant's camera card, whatever the theme gives cards. */
+  /** HA-13: Home Assistant's border, and the corners the theme gives pictures: Bubble's cards'. */
   picture: {
     _tag: "tangram-picture",
     type: "custom:tangram-picture",
@@ -376,7 +376,12 @@ const CHECKS = (dark) => [
     sameRgb,
   ],
   ["select sub-button of an icon and the arrow: 60px wide (HA-10)", 60, (m) => m.picker, near],
-  ["picture: Home Assistant's card shape, 12px and 1px (HA-13)", [12, 1], (m) => m.picture, same],
+  [
+    "picture: the theme's corners and Home Assistant's 1px border (HA-13)",
+    [28, 1],
+    (m) => m.picture,
+    same,
+  ],
   [
     "button icon without state colour: the text colour",
     dark ? [225, 225, 225] : [20, 20, 20],

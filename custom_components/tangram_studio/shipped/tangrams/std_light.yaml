@@ -3,8 +3,8 @@ level: card
 description: "A light. Tap to switch, swipe to dim. It has the light's own colour, and its icon opens the details."
 params:
   entity: { type: entity, domain: light, required: true, description: "The light" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
   slider: { type: slider, default: { show_value: always }, description: "How the brightness is set" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }

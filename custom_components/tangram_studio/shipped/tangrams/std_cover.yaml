@@ -3,8 +3,8 @@ level: card
 description: "A blind, curtain or garage door. Swipe to set the position, or use the buttons."
 params:
   entity: { type: entity, domain: cover, required: true, description: "The cover" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
   commands: { type: commands, default: { position: bottom }, description: "Its buttons, where they are and in what order" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }

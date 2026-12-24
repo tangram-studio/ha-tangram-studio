@@ -32,7 +32,7 @@ list of tangrams and on the Themes page. The switch is kept in the browser.
   **Changes only at this width** makes the options changed from then on apply at that width only
   (see
   [a different look at each width](/ha-tangram-studio/components/tangrams/#a-different-look-at-each-width)).
-- **Look** opens the Home Assistant theme, the tangram theme, the add-ons on top of it, and
+- **Theme** opens the Home Assistant theme, the tangram theme, the add-ons on top of it, and
   **Light** and **Dark**, which
   change how the preview is drawn, not the dashboard's. Where every view the tangram is on has the
   same Home Assistant theme (`theme:` on the view), the preview starts in it, **Its views' theme**,

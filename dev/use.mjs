@@ -804,6 +804,13 @@ const everywhere = async () => {
       return out;
     });
   };
+  const marked = () =>
+    page.evaluate(() =>
+      window
+        .useAll(".theme.open")
+        .map((one) => one.dataset.id)
+        .join(" "),
+    );
   const toggle = tile("high_contrast").locator("ha-switch");
   try {
     await call(page, { type: "tangram_studio/global_theme", theme: "bubble" });
@@ -820,6 +827,16 @@ const everywhere = async () => {
     }
     await tile("pill").getByRole("button", { name: "Use everywhere" }).click();
     say(await used(["pill", "high_contrast"]), "saving: another look keeps the add-on on");
+    // On every card, it cannot be shown as left out: a press shows its values and no more.
+    for (const press of ["one", "another"]) {
+      await tile("high_contrast").locator("button.name").click();
+      await settle(page);
+      say(
+        (await marked()) === "pill high_contrast",
+        `saving: an add-on that is on stays marked after ${press} press: ${await marked()}`,
+      );
+    }
+    await tile("pill").locator("button.name").click();
     await toggle.click();
     say(await used("pill"), "saving: an add-on goes off and leaves the look");
     say(same(await drawn(), [false, false]), "saving: an add-on that is off shows nowhere");
@@ -839,13 +856,6 @@ const everywhere = async () => {
       `saving: an add-on is previewed over the look shown before it: ${JSON.stringify(over)}`,
     );
     // The look and the add-on are selected apart: neither takes the other's mark, or its preview.
-    const marked = () =>
-      page.evaluate(() =>
-        window
-          .useAll(".theme.open")
-          .map((one) => one.dataset.id)
-          .join(" "),
-      );
     say((await marked()) === "bubble high_contrast", `saving: both stay marked: ${await marked()}`);
     await tile("pill").locator("button.name").click();
     say((await marked()) === "pill high_contrast", `saving: another look: ${await marked()}`);
@@ -925,11 +935,11 @@ const popupLeaves = async () => {
   await page.close();
 };
 
-/** The Look menu is whole over the panes around it, and what is picked in it is shown. */
+/** The Theme menu is whole over the panes around it, and what is picked in it is shown. */
 const lookMenu = async () => {
   const page = await open("/tangram-studio/fan", editorReady);
   await page.setViewportSize({ width: 1440, height: 640 });
-  await page.getByRole("button", { name: "Look", exact: true }).click();
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
   await settle(page);
   const cut = await page.evaluate(() => {
     const popover = window.useAll(".look > .popover")[0];
@@ -948,13 +958,13 @@ const lookMenu = async () => {
       [right - 20, bottom - 3],
     ].filter(([x, y]) => !seen(x, y));
   });
-  say(!cut.length, `saving: the Look menu is cut at ${JSON.stringify(cut)}`);
+  say(!cut.length, `saving: the Theme menu is cut at ${JSON.stringify(cut)}`);
   await page.locator(".look .popover ha-select").nth(1).click();
   await page
     .locator(".look .popover ha-dropdown-item", { hasText: /^\s*Pill\s*$/ })
     .click({ timeout: 4000 });
   const shown = await becomes(page, () => window.useEditor().look.tangram === "pill");
-  say(shown, "saving: a look picked in the Look menu is shown");
+  say(shown, "saving: a look picked in the Theme menu is shown");
   // An add-on is a button beside the looks, not one of them, and leaves the look as it was.
   const listed = await page.evaluate(() => {
     const { snapshot } = window.useAll("tangram-studio-app")[0];
@@ -963,7 +973,7 @@ const lookMenu = async () => {
       (one) => one.textContent.trim() === snapshot.themes.high_contrast.definition.name,
     );
   });
-  say(!listed, "saving: the Look menu's themes have no add-on among them");
+  say(!listed, "saving: the Theme menu's themes have no add-on among them");
   const button = page.locator(".look .popover").getByRole("button", { name: "High contrast" });
   const at = (name) =>
     page.locator(".look .popover").getByRole("button", { name, exact: true }).boundingBox();

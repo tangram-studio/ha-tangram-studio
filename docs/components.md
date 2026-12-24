@@ -60,7 +60,7 @@ slots:
     - { icon: mdi:timer-outline, tap_action: { action: more-info } }
 ```
 
-Each card has an editor in four tabs: General, Actions, Conditions and Look. Parts inside a card
+Each card has an editor in four tabs: General, Actions, Conditions and Appearance. Parts inside a card
 (sub-buttons, rows, badges, the cards of a section) are edited there as a list, each with the same
 tabs. Every option can also be written in YAML.
 

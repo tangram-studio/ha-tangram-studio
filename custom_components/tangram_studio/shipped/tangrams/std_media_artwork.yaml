@@ -3,7 +3,7 @@ level: card
 description: "A media player over the artwork of what is playing, with previous, play and next."
 params:
   entity: { type: entity, domain: media_player, required: true, description: "The media player" }
-  name: { type: string, description: "Left out, the entity's own name" }
+  name: { type: string, description: "The entity's own name unless set" }
   commands: { type: commands, default: { buttons: [previous, next, play_pause] }, description: "Its buttons, in order; leave one out to hide it" }
   aspect_ratio: { type: string, default: "16:9", description: "The picture's shape, such as 16:9 or 1:1" }
 slots:

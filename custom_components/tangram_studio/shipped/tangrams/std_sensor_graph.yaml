@@ -3,8 +3,8 @@ level: card
 description: "A sensor's value, with a line of its history under it. Tap for more of it."
 params:
   entity: { type: entity, domain: sensor, required: true, description: "A sensor whose value is a number" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
   color: { type: color, description: "The line's colour; left out, the accent colour" }
   hours_to_show: { type: number, min: 1, max: 168, default: 24, description: "How many hours back" }
 slots:

@@ -3,7 +3,7 @@ tangram: curtain
 level: card
 params:
   curtain: { type: entity, domain: cover, required: true, description: "The curtain" }
-  name: { type: string, description: "Left out, the entity's own name" }
+  name: { type: string, description: "The entity's own name unless set" }
   disabled_by: { type: entity, required: true, description: "While this is on, the card is disabled" }
 slots:
   extra: { accepts: sub_button, description: "Sub-buttons of your own, at its end" }

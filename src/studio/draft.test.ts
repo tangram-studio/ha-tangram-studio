@@ -555,3 +555,13 @@ test("a list that needs items gets them, each filled in", () => {
     d.sampleInstance(definition, "std_device_group", {}, ["light.lamp", "switch.kettle"]).params,
   ).toEqual({ devices: [{ switch: "switch.kettle" }] });
 });
+
+test.each([
+  ["pill", "Pill", [], "my_pill", "My Pill"],
+  ["pill", "Pill", ["my_pill"], "my_pill_2", "My Pill 2"],
+  ["my_pill", "My Pill", ["my_pill"], "my_pill_2", "My Pill 2"],
+  ["my_pill_2", "My Pill 2", ["my_pill", "my_pill_2"], "my_pill_3", "My Pill 3"],
+  ["my_theme", "Evening", ["my_theme"], "my_theme_2", "My Evening 2"],
+])("a copy of the theme %s, %s, with %j there", (from, name, taken, id, called) => {
+  expect(d.copyName(from, name, taken)).toEqual({ id, name: called });
+});

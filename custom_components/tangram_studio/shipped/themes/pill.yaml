@@ -6,6 +6,8 @@ values:
   background: var(--secondary-background-color)
   border-width: 0px
   border-radius: 28px
+  picture-radius: 28px
+  tabs-radius: 28px
   tint-opacity: 65%
   surface-color: var(--card-background-color)
   icon-background: var(--card-background-color)

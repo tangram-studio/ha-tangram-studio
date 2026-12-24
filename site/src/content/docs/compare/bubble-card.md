@@ -26,6 +26,90 @@ its README, read on 2026-12-09.
 calendar), its pop-up styles, the modules others have shared, support for older Home Assistant
 releases, and the maturity of a widely used card.
 
+## Using them together
+
+You need not choose. A Bubble Card goes inside a tangram whole, with every option it has, in
+[`ha_card`](/ha-tangram-studio/components/other-cards/). The tangram adds what Bubble Card has no
+option for: parameters with a picker each, a list that makes a sub-button for each of its items, and
+a place where each use adds cards of its own.
+
+This room is one Bubble Card. Its slider dims all the lights, the list makes the row of lamps under
+it, and the temperature is there only in a room that has a sensor.
+
+![A living room as one Bubble Card with a sub-button for each of three lamps and the temperature, and a media player under it](/ha-tangram-studio/together/bubble-card.png)
+
+<!-- together: { light.living_room: { state: "on", attributes: { friendly_name: Living room, brightness: 150, color_mode: brightness, supported_color_modes: [brightness] } }, light.sofa: { state: "on", attributes: { friendly_name: Sofa, brightness: 150, color_mode: brightness, supported_color_modes: [brightness] } }, light.shelf: { state: "off", attributes: { friendly_name: Shelf, supported_color_modes: [brightness] } }, light.window: { state: "on", attributes: { friendly_name: Window, brightness: 90, color_mode: brightness, supported_color_modes: [brightness] } }, sensor.living_room_temperature: { state: "21.5", attributes: { friendly_name: Temperature, unit_of_measurement: °C, device_class: temperature } }, media_player.living_room: { state: playing, attributes: { friendly_name: Speaker, volume_level: 0.4, media_title: Clair de lune, media_artist: Debussy, supported_features: 21437 } } } -->
+
+```yaml
+# config/tangram/bubble_room.yaml, or pasted into the Studio's Import
+tangram: bubble_room
+level: card
+description: A room as one Bubble Card, with a sub-button for each of its lamps.
+params:
+  name: { type: string, required: true }
+  icon: { type: icon, default: mdi:sofa }
+  lights: { type: entity, domain: light, required: true, description: "The light group its slider dims" }
+  temperature: { type: entity, domain: sensor }
+  lamps:
+    type: list
+    of:
+      light: { type: entity, domain: light, required: true }
+      icon: { type: icon, default: mdi:lightbulb }
+slots:
+  more: { accepts: card, description: "Cards under it" }
+render:
+  type: group
+  cards:
+    - type: ha_card
+      grid_options: { columns: full, rows: auto }
+      card:
+        type: custom:bubble-card
+        card_type: button
+        button_type: slider
+        card_layout: large
+        rows: 2
+        entity: { $param: lights }
+        name: { $param: name }
+        icon: { $param: icon }
+        sub_button:
+          main:
+            - $if: temperature
+              render: { entity: { $param: temperature }, show_state: true, show_icon: false }
+          bottom:
+            - $each: lamps
+              as: lamp
+              render:
+                entity: { $item: lamp.light }
+                icon: { $item: lamp.icon }
+                show_name: true
+                fill_width: true
+                tap_action: { action: toggle }
+    - { $slot: more }
+```
+
+```yaml
+# Each room is then a list of what is in it
+type: custom:tangram-card
+tangram: bubble_room
+params:
+  name: Living room
+  lights: light.living_room
+  temperature: sensor.living_room_temperature
+  lamps:
+    - { light: light.sofa, icon: mdi:floor-lamp }
+    - { light: light.shelf, icon: mdi:led-strip-variant }
+    - { light: light.window }
+slots:
+  more:
+    - { type: tangram, tangram: media, theme: bubble, params: { entity: media_player.living_room } }
+```
+
+- **The Bubble Card stays a Bubble Card**: its `styles` and modules work as before, and
+  its own look is set as it always was. `theme: bubble`, the [Bubble theme](/ha-tangram-studio/theming/#themes) makes
+  the player under it match.
+- **One change reaches every room.** Give the lamps a slider each (`sub_button_type: slider`) in the
+  tangram, and every room has them.
+
 ## Moving cards over
 
 Start with the [standard tangrams](/ha-tangram-studio/examples/): each is a card for one kind of

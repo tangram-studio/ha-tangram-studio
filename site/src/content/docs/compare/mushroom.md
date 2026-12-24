@@ -23,6 +23,79 @@ documentation, read on 2026-12-09.
 **Where Mushroom is the better fit:** you want polished cards for each kind of entity and no
 building of your own, or the maturity of a widely used library.
 
+## Using them together
+
+Mushroom's cards are finished ones, and a tangram can say which of them a room gets. Here a room is
+Mushroom from top to bottom: a light card for each light of a list, a thermostat only where there is
+one, and a red card for each door or window that is open, gone once it is closed.
+
+![A bedroom made of Mushroom cards: a title, two lights with sliders, a thermostat, and a red card for an open window](/ha-tangram-studio/together/mushroom.png)
+
+<!-- together: { light.bedroom_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 170, color_mode: brightness, supported_color_modes: [brightness] } }, light.bedside: { state: "off", attributes: { friendly_name: Bedside, supported_color_modes: [brightness] } }, climate.bedroom: { state: heat, attributes: { friendly_name: Thermostat, hvac_modes: ["off", heat], min_temp: 7, max_temp: 30, target_temp_step: 0.5, temperature: 20, hvac_action: heating, supported_features: 385 } }, binary_sensor.bedroom_window: { state: "on", attributes: { friendly_name: Window, device_class: window } }, binary_sensor.balcony_door: { state: "off", attributes: { friendly_name: Balcony door, device_class: door } } } -->
+
+```yaml
+# config/tangram/mushroom_room.yaml, or pasted into the Studio's Import
+tangram: mushroom_room
+level: card
+description: A room of Mushroom cards, with a warning for each door or window left open.
+params:
+  name: { type: string, required: true }
+  lights: { type: list, of: { type: entity, domain: light } }
+  climate: { type: entity, domain: climate }
+  openings: { type: list, of: { type: entity, domain: binary_sensor }, description: "Its doors and windows" }
+slots:
+  more: { accepts: card, description: "More cards, at its end" }
+render:
+  type: group
+  cards:
+    - type: ha_card
+      grid_options: { columns: full }
+      card: { type: custom:mushroom-title-card, title: { $param: name } }
+    - $each: lights
+      as: light
+      render:
+        type: ha_card
+        grid_options: { columns: 6 }
+        card:
+          type: custom:mushroom-light-card
+          entity: { $item: light }
+          show_brightness_control: true
+    - $if: climate
+      render:
+        type: ha_card
+        grid_options: { columns: full }
+        card:
+          type: custom:mushroom-climate-card
+          entity: { $param: climate }
+          show_temperature_control: true
+          layout: horizontal
+    - $each: openings
+      as: opening
+      render:
+        type: ha_card
+        grid_options: { columns: full }
+        visibility: [{ condition: state, entity: { $item: opening }, state: "on" }]
+        card:
+          type: custom:mushroom-entity-card
+          entity: { $item: opening }
+          icon_color: red
+          layout: horizontal
+    - { $slot: more }
+```
+
+```yaml
+type: custom:tangram-card
+tangram: mushroom_room
+params:
+  name: Bedroom
+  lights: [light.bedroom_ceiling, light.bedside]
+  climate: climate.bedroom
+  openings: [binary_sensor.bedroom_window, binary_sensor.balcony_door]
+```
+
+The slot `more` takes this library's cards beside Mushroom's. **Tile**, the default theme, is the
+look nearest to them.
+
 ## Moving cards over
 
 ### Cards

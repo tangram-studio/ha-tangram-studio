@@ -30,6 +30,84 @@ tooltips, a spinner while something runs.
 You need not choose for every card: a button-card can go [inside a tangram](#a-template-as-it-is), and
 gain parameters with pickers, variants and one definition for every dashboard.
 
+## Using them together
+
+What button-card draws with CSS and JavaScript of your own can be kept, and given what it lacks:
+typed parameters with a picker each, one definition for every dashboard, and
+[variants](/ha-tangram-studio/studio/preview/#variants-the-cases-to-check), so that you see it at every
+load without waiting for the washing machine.
+
+Here button-card draws a ring that fills with the power an appliance takes. `variables` hands the
+tangram's parameters to its JavaScript.
+
+![Three appliances, each with a ring round its icon that fills with the power it takes: one green, one red, one empty](/ha-tangram-studio/together/button-card.png)
+
+<!-- together: { sensor.washer_power: { state: "640", attributes: { friendly_name: Washer, unit_of_measurement: W, device_class: power } }, sensor.oven_power: { state: "2700", attributes: { friendly_name: Oven, unit_of_measurement: W, device_class: power } }, sensor.dryer_power: { state: "0", attributes: { friendly_name: Dryer, unit_of_measurement: W, device_class: power } } } -->
+
+```yaml
+# config/tangram/power_rings.yaml, or pasted into the Studio's Import
+tangram: power_rings
+level: card
+description: A ring for each appliance, filled with the power it takes.
+params:
+  appliances:
+    type: list
+    min: 1
+    of:
+      power: { type: entity, domain: sensor, required: true }
+      name: { type: string }
+      icon: { type: icon, default: mdi:power-plug }
+      most: { type: number, min: 1, default: 2000, description: "The power, in W, of a full ring" }
+render:
+  type: group
+  cards:
+    - $each: appliances
+      as: one
+      render:
+        type: ha_card
+        grid_options: { columns: 4, rows: auto }
+        card:
+          type: custom:button-card
+          entity: { $item: one.power }
+          name: { $item: one.name }
+          icon: { $item: one.icon }
+          show_state: true
+          variables: { most: { $item: one.most } }
+          styles:
+            card: [{ padding: 12px }]
+            img_cell:
+              - width: 64px
+              - height: 64px
+              - border-radius: 50%
+              - background: |
+                  [[[
+                    const part = Math.min(100, (100 * entity.state) / variables.most);
+                    const color = part > 80 ? 'var(--error-color)' : 'var(--success-color)';
+                    return `radial-gradient(closest-side, var(--card-background-color) 82%, transparent 84%),
+                      conic-gradient(${color} ${part}%, var(--divider-color) 0)`;
+                  ]]]
+variants:
+  Nothing on:
+    params: { appliances: [{ power: sensor.demo_washer, name: Washer, icon: mdi:washing-machine }] }
+    states: { sensor.demo_washer: { state: "0", attributes: { unit_of_measurement: W } } }
+  At its most:
+    params: { appliances: [{ power: sensor.demo_washer, name: Washer, icon: mdi:washing-machine }] }
+    states: { sensor.demo_washer: { state: "2300", attributes: { unit_of_measurement: W } } }
+```
+
+```yaml
+type: custom:tangram-card
+tangram: power_rings
+params:
+  appliances:
+    - { power: sensor.washer_power, name: Washer, icon: mdi:washing-machine }
+    - { power: sensor.oven_power, name: Oven, icon: mdi:stove, most: 3000 }
+    - { power: sensor.dryer_power, name: Dryer, icon: mdi:tumble-dryer }
+```
+
+Inside the card, `${ }` is JavaScript's own: only `{ $param: }`, `{ $item: }` and a `${name}` that
+names a parameter are the tangram's. So do not name a parameter as a variable of the JavaScript.
+
 ## Moving buttons over
 
 For a light, a switch or a sensor, start with its

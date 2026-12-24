@@ -36,7 +36,7 @@ export const TAB_LABELS: Record<Tab, string> = {
   general: "General",
   actions: "Actions",
   conditions: "Conditions",
-  look: "Look",
+  look: "Appearance",
 };
 
 export interface OptionGroup {
@@ -144,14 +144,14 @@ export function optionGroups(
       groups.push({ ...group, tab });
       continue;
     }
-    // A group of the component's own options: how it looks goes to Look.
+    // A group of the component's own options: how it looks goes to Appearance.
     const look = group.fields.filter(({ name }) => LOOK.has(name));
     const rest = group.fields.filter(({ name }) => !LOOK.has(name));
     if (rest.length) groups.push({ ...group, fields: rest, tab });
     appearance.fields.push(...look);
   }
   groups.push(...lookGroups(themes, appearance.fields));
-  // Appearance first in Look, then the rest.
+  // How it looks first in Appearance, then the rest.
   const order = (g: OptionGroup) =>
     TABS.indexOf(g.tab!) * 2 + (g.tab === "look" && g.title !== "Appearance" ? 1 : 0);
   return groups

@@ -24,7 +24,7 @@ const names = (fields: Field[]): string[] =>
 const OF_HOME_ASSISTANT = ["visibility", "grid_options"];
 // Parts of their own, edited as lists.
 const PARTS = ["sub_buttons", "bottom"];
-// Every part's, in the Look tab (lookGroups).
+// Every part's, in the Appearance tab (lookGroups).
 const LOOK = ["theme", "style"];
 
 it("offers every style option, and only options that exist", () => {

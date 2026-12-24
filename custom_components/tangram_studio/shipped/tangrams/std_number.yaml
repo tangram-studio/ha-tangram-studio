@@ -3,8 +3,8 @@ level: card
 description: "A number you can set, by swiping or with plus and minus."
 params:
   entity: { type: entity, required: true, description: "The number, or number helper" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
   slider: { type: slider, default: { show_value: always }, description: "How swiping sets it; enabled: false for none" }
   stepper: { type: stepper, default: { enabled: false }, description: "The plus and minus buttons; enabled: true shows them" }
 slots:

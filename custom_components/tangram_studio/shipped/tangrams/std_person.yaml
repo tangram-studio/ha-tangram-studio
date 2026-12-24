@@ -3,8 +3,8 @@ level: card
 description: "A person, with their picture and where they are."
 params:
   entity: { type: entity, domain: person, required: true, description: "The person" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon; shown while there is no picture" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set; shown while there is no picture" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:

@@ -3,8 +3,8 @@ level: card
 description: "A media player. Swipe for the volume. Buttons for power, previous, play, next and volume."
 params:
   entity: { type: entity, domain: media_player, required: true, description: "The media player" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon; shown while there is no artwork" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set; shown while there is no artwork" }
   commands: { type: commands, default: { position: bottom, buttons: [power, previous, next, volume, play_pause] }, description: "Its buttons, in order; leave one out to hide it" }
   artwork: { type: boolean, description: "The artwork, blurred behind the card" }
   min_volume: { type: number, min: 0, max: 100, description: "The volume slider's lowest, in %" }

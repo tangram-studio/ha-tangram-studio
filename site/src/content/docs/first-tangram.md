@@ -37,7 +37,7 @@ In the options on the right:
 
 - **General**: open **Slider** and turn on **Enabled**, so a swipe dims the light.
 - **Actions**: **Tap action** is already **Toggle**. Change it if you want something else.
-- **Look**: try other corners or colours.
+- **Appearance**: try other corners or colours.
 
 **Undo** takes back a step.
 

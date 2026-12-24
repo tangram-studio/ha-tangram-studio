@@ -26,7 +26,7 @@ import { DEFAULT_LOOK } from "../tangram/theme-order";
 import { labelFor } from "../editor/forms";
 import { notify } from "../ha/adapters/app-root";
 import { deleteTheme, messageOf, saveTheme, setGlobalTheme } from "./backend";
-import { unique } from "./draft";
+import { copyName, unique } from "./draft";
 import { GALLERY, GALLERY_STATES, galleryTangrams } from "./theme-gallery";
 import type { Tangrams } from "../tangram/resolve";
 import "./preview";
@@ -46,7 +46,7 @@ import { ask } from "./dialog";
 import { typed } from "./typed";
 import { docsLink, note, toggle, ui } from "./ui";
 
-/** A variable's name in words, as the Look tab's Style has it. */
+/** A variable's name in words, as the Appearance tab's Style has it. */
 const labelOf = (name: string): string =>
   labelFor(styleKey(name)).replace(/^Sub (?=[a-z])/, "Sub-button ");
 
@@ -453,7 +453,8 @@ class ThemesPage extends LitElement {
     const about = (entry.definition as { description?: unknown } | undefined)?.description;
     // A new look takes the selected one's place in the preview, so that one is not marked.
     const selected = isAddOn(entry)
-      ? this.onTop.includes(id)
+      ? // One that is on everywhere is on every card, so it is never shown as left out.
+        addOns.includes(id) || this.onTop.includes(id)
       : id === this.over && !(this.isNew && !this.draft?.add_on);
     return html`<div class="theme ${selected ? "open" : ""}" role="listitem" data-id=${id}>
       <button class="name" aria-pressed=${selected} @click=${() => this.press(id)}>
@@ -470,11 +471,14 @@ class ThemesPage extends LitElement {
                 <ha-switch
                   .checked=${live(addOns.includes(id))}
                   ?disabled=${this.busy || (Boolean(problem) && !addOns.includes(id))}
-                  @change=${() =>
-                    this.setGlobal(
+                  @change=${() => {
+                    const on = addOns.includes(id);
+                    if (on) this.onTop = this.onTop.filter((one) => one !== id);
+                    void this.setGlobal(
                       look,
-                      addOns.includes(id) ? addOns.filter((one) => one !== id) : [...addOns, id],
-                    )}
+                      on ? addOns.filter((one) => one !== id) : [...addOns, id],
+                    );
+                  }}
                 ></ha-switch>
                 <span>On everywhere<span class="spoken">: ${this.label(id)}</span></span>
               </label>`
@@ -505,12 +509,14 @@ class ThemesPage extends LitElement {
     if (!(await this.leave())) return;
     const taken = Object.keys(this.themes);
     const base = from ? readTheme(this.snapshot, from).theme : undefined;
-    const id = unique(from ? `my_${from.replace(/^my_/, "")}` : "my_theme", taken);
+    const { id, name } = from
+      ? copyName(from, base?.name ?? from, taken)
+      : { id: unique("my_theme", taken), name: "My theme" };
     this.chosen = undefined;
     this.draft = {
       ...base,
       theme: id,
-      name: base ? `${base.name ?? from} (copy)` : "My theme",
+      name,
     } as Theme;
     this.base = { theme: this.draft };
     this.restored = false;
@@ -583,9 +589,12 @@ class ThemesPage extends LitElement {
     else if (!this.onTop.includes(id)) this.onTop = [...this.onTop, id];
   }
 
-  /** A press on a theme's tile selects it; on a selected add-on's, it takes it off again. */
+  /**
+   * A press on a theme's tile selects it; on a selected add-on's, it takes it off again, but for one
+   * that is on everywhere: only its switch does.
+   */
   private async press(id: string): Promise<void> {
-    if (!this.onTop.includes(id)) {
+    if (!this.onTop.includes(id) || globalThemes(this.snapshot).addOns.includes(id)) {
       if (this.chosen === id || (await this.leave())) this.open(id);
       return;
     }

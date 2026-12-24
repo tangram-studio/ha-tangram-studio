@@ -177,7 +177,7 @@ every `--tangram-*` variable, set inline on it; a theme sets the same ones for e
 part's `theme:` is a class on it. What each variable takes (`variableKind` in
 `src/tangram/themes.ts`) makes both the block's schema and its fields in the editors. Every card has a visual editor, and so does a section made from a
 tangram (in the section's own dialog): a component's lists its options in four tabs (General,
-Actions, Conditions, Look) and the parts it holds (sub-buttons, rows, badges, cards) as lists, each
+Actions, Conditions, Appearance) and the parts it holds (sub-buttons, rows, badges, cards) as lists, each
 part with the same editor; an instance's is generated from the parameters its tangram declares, and
 lists what each slot holds the same way (`src/editor/part-editor.ts`). Any option can be
 made a parameter. A `style` or `slider` parameter passes a whole block: given options are laid over
@@ -386,7 +386,7 @@ making one from a component or a copy, or by import (S14); and the editor:
   editors. Each condition shows whether it holds now; templates are not evaluated for that. In the
   Studio most of their fields can be handed to a parameter. On a dashboard the same editors appear
   for each part: a sub-button's conditions and menu entries are edited as the button's are.
-- **Options in four tabs:** General, Actions, Conditions and Look, in the Studio and on dashboards.
+- **Options in four tabs:** General, Actions, Conditions and Appearance, in the Studio and on dashboards.
 - **Checks before saving:** every use on every dashboard, and every tangram that contains this one, is
   resolved against the draft. Places that work now and would not any more are listed first.
 - **From a dashboard:** the editor of a Tangram button offers *Make this a tangram* (the card becomes

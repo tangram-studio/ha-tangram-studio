@@ -3,8 +3,8 @@ level: card
 description: "A valve. Swipe to set the position where it has one, or use the buttons."
 params:
   entity: { type: entity, domain: valve, required: true, description: "The valve" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:

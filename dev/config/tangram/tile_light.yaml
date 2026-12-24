@@ -4,7 +4,7 @@ tangram: tile_light
 level: card
 params:
   light: { type: entity, domain: light, required: true, description: "The light" }
-  name: { type: string, description: "Left out, the entity's own name" }
+  name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, default: mdi:ceiling-light, description: "The icon" }
 render:
   type: ha_card

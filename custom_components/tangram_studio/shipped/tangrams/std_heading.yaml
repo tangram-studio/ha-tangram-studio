@@ -3,7 +3,7 @@ level: card
 description: "A heading for a section, with an icon and a link if you like."
 params:
   name: { type: string, required: true, description: "The heading's text" }
-  icon: { type: icon, description: "Left out, no icon" }
+  icon: { type: icon, description: "No icon unless set" }
   tap_action: { type: action, default: { action: none }, description: "Such as opening another view; an arrow then follows the text" }
 render:
   type: heading

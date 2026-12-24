@@ -1617,11 +1617,11 @@ ${lines.map((line) =>
           slot="start"
           icon=${dark ? "mdi:weather-night" : "mdi:white-balance-sunny"}
         ></ha-icon
-        >Look
+        >Theme
       </ha-button>
       ${
         this.lookOpen
-          ? html`<div class="popover" popover="manual" role="dialog" aria-label="Look">
+          ? html`<div class="popover" popover="manual" role="dialog" aria-label="Theme">
               ${choose(
                 "Home Assistant theme",
                 this.look.theme ?? "",

@@ -3,8 +3,8 @@ level: card
 description: "An update, with the version you have, the one that is out, and a button to install it."
 params:
   entity: { type: entity, domain: update, required: true, description: "The update" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:

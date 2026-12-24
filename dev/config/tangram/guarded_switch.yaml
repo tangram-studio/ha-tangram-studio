@@ -3,8 +3,8 @@ tangram: guarded_switch
 level: card
 params:
   switch: { type: entity, required: true, description: "The switch" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
   status: { type: line, default: state, description: "The line under the name" }
 slots:
   extra: { accepts: sub_button, description: "Sub-buttons of your own, at its end" }

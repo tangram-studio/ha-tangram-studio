@@ -37,7 +37,7 @@ A theme that ships with Tangram Studio is not changed itself, so copy it first:
 
 ## One card, or one kind of card
 
-- **One card**: edit it on the dashboard and pick a **Theme** under **Look**. It keeps that one,
+- **One card**: edit it on the dashboard and pick a **Theme** under **Appearance**. It keeps that one,
   whatever is used everywhere.
 - **Every light card**: open `light` in the Studio's list, change it (another icon, a line of text more,
   what a tap does) and press **Save**. Every card made from it follows, and

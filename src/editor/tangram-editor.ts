@@ -182,7 +182,7 @@ class TangramCardEditor extends LitElement {
     const ids = choices.filter(({ addOn }) => addOn).map(({ value }) => value);
     const { look, addOns } = splitTheme(theme, ids);
     return html`<details>
-      <summary>Look</summary>
+      <summary>Appearance</summary>
       <ha-form
         .hass=${this.hass}
         .data=${{ theme: look, add_ons: addOns, style: style ?? {} }}

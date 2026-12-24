@@ -7,6 +7,8 @@ values:
   background: var(--secondary-background-color)
   border-width: 0px
   border-radius: 28px
+  picture-radius: 28px
+  tabs-radius: 28px
   padding: 8px
   tint-opacity: 100%
   sub-tint-opacity: 100%

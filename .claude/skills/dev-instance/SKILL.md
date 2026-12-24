@@ -58,6 +58,7 @@ The scripts log in with `dev/login.mjs`, which reads that file. Playwright's Chr
 | `node dev/speed.mjs` | 102 cards at 4x slower CPU against Home Assistant's own cards | Exit 0; the limits are in `docs/consistency.md` |
 | `node dev/screens.mjs` | Every variant of every test and standard tangram, light and dark, and the states panel's made-up states, against `dev/screens/` | "unchanged", or each changed picture looked at |
 | `node dev/live-snapshot.mjs` | What the site's live examples need from Home Assistant | Exit 0; commit what it rewrites |
+| `node dev/together.mjs` | The comparison pages' "Using them together" examples, drawn with the other library's real card | Every line `ok`; look at what changed |
 | `node dev/studio-shots.mjs` | The Studio pictures in `site/public/studio/` | Exit 0; look at what changed |
 
 CI runs the first five against the oldest supported release, the latest and the one before, and

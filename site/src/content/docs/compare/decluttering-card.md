@@ -27,6 +27,79 @@ on 2026-12-09.
 Its templates live in one dashboard's configuration, so two dashboards that use the same template
 each keep a copy. A tangram is kept once, for all of them.
 
+## Using them together
+
+A template you already have can stay in decluttering-card, and a tangram can use it for each item of a list.
+Here the template draws one lamp, as it did. The tangram adds the heading, a button that turns off
+every lamp in the list, and one entry in the card editor where lamps are added with a picker.
+
+![Three lamps drawn by a decluttering-card template, with a heading over them and a button that turns them all off](/ha-tangram-studio/together/decluttering-card.png)
+
+<!-- together: { light.sofa: { state: "on", attributes: { friendly_name: Sofa, brightness: 150, color_mode: brightness, supported_color_modes: [brightness] } }, light.shelf: { state: "off", attributes: { friendly_name: Shelf, supported_color_modes: [brightness] } }, light.window: { state: "on", attributes: { friendly_name: Window, brightness: 90, color_mode: brightness, supported_color_modes: [brightness] } } } -->
+
+```yaml
+# Your template, unchanged, in the dashboard's configuration
+decluttering_templates:
+  lamp:
+    default:
+      - icon: mdi:lightbulb
+    card:
+      type: tile
+      entity: "[[entity]]"
+      icon: "[[icon]]"
+      features: [{ type: light-brightness }]
+```
+
+```yaml
+# config/tangram/lamps.yaml, or pasted into the Studio's Import
+tangram: lamps
+level: card
+params:
+  name: { type: string, default: Lamps }
+  lamps:
+    type: list
+    min: 1
+    of:
+      light: { type: entity, domain: light, required: true }
+      icon: { type: icon, default: mdi:lightbulb }
+render:
+  type: group
+  cards:
+    - type: heading
+      title: { text: { $param: name } }
+    - $each: lamps
+      as: lamp
+      render:
+        type: ha_card
+        card:
+          type: custom:decluttering-card
+          template: lamp
+          variables:
+            - entity: { $item: lamp.light }
+            - icon: { $item: lamp.icon }
+    - type: button
+      icon: mdi:lightbulb-off
+      name: All off
+      tap_action:
+        action: perform-action
+        perform_action: light.turn_off
+        target: { entity_id: [{ $each: lamps, as: lamp, render: { $item: lamp.light } }] }
+```
+
+```yaml
+type: custom:tangram-card
+tangram: lamps
+params:
+  lamps:
+    - { light: light.sofa, icon: mdi:floor-lamp }
+    - { light: light.shelf, icon: mdi:led-strip-variant }
+    - { light: light.window }
+```
+
+The template stays in the dashboard, so the tangram draws only on dashboards that have it. The Studio
+has none, and shows decluttering-card's error in the preview. To use the tangram everywhere,
+[move the template](#moving-templates-over) too.
+
 ## Moving templates over
 
 The steps are those of [moving from streamline-card](/ha-tangram-studio/compare/streamline-card/#moving-templates-over):

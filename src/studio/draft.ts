@@ -189,6 +189,21 @@ export function unique(wanted: string, taken: readonly string[]): string {
   return name;
 }
 
+/** What a copy of a theme is called: `my_pill`, "My Pill"; the next is `my_pill_2`, "My Pill 2". */
+export function copyName(
+  id: string,
+  name: string,
+  taken: readonly string[],
+): { id: string; name: string } {
+  // A copy of a copy counts on, instead of saying "my" or a number twice.
+  const copied = /^my_/.test(id);
+  const base = copied ? id.replace(/^my_|_\d+$/g, "") : id;
+  const plain = copied ? name.replace(/^My | \d+$/g, "") : name;
+  const made = unique(`my_${base}`, taken);
+  const number = made.slice(slug(`my_${base}`).length + 1);
+  return { id: made, name: `My ${plain}${number ? ` ${number}` : ""}` };
+}
+
 const CONTAINER = new Set(["style", "slider", "menu", "stepper", "commands"]);
 
 /**

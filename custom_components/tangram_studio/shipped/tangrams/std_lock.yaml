@@ -3,8 +3,8 @@ level: card
 description: "A lock, with buttons to lock, unlock and, where it can, open the door."
 params:
   entity: { type: entity, domain: lock, required: true, description: "The lock" }
-  name: { type: string, description: "Left out, the entity's own name" }
-  icon: { type: icon, description: "Left out, the entity's own icon" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
   ask_code: { type: boolean, description: "Ask for the lock's code before locking or unlocking, if it takes one" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
