@@ -90,6 +90,11 @@ for the placeholders; tangrams they already have unchanged are skipped, and one 
 replaced or renamed, as they choose. A card's YAML is not a tangram, and Import says so; a tangram
 whose cards would show an error says which before it is imported.
 
+A tangram from someone else can call actions, such as unlocking a door, load pictures from another
+address, and read your entities in its templates. Import lists the actions it calls, the addresses
+it names, its templates, and the cards in it that are not Tangram Studio's. Nothing of it is drawn
+or runs until you press **Import**, so read that list first.
+
 ## On a phone or a narrow window
 
 ![The editor on a phone: one pane at a time, with Structure, Preview and Options in a bar at the bottom](/ha-tangram-studio/studio/phone.png)

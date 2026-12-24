@@ -572,6 +572,54 @@ const sections = async (bubble) => {
   await page.close();
 };
 
+/** Changes to a theme are not lost by leaving it, and do not overwrite someone else's. */
+const unsaved = async (page) => {
+  const size = () =>
+    page.evaluate(() => window.useAll("tgs-themes-page")[0].draft?.values["title-size"]);
+  const tile = page.locator('.theme[data-id="pill"] button.name');
+  const dialog = page.getByRole("button", { name: "Leave", exact: true });
+  const asked = () =>
+    dialog.waitFor({ timeout: 4000 }).then(
+      () => true,
+      () => false,
+    );
+  await into(page, "--tangram-title-size, Both", "17px");
+  await page.keyboard.press("Tab");
+  await tile.click();
+  say(await asked(), "saving: another theme asks before it drops changes");
+  await page.getByRole("button", { name: "Cancel", exact: true }).last().click();
+  await settle(page);
+  say((await size()) === "17px", `saving: Cancel keeps the changes: ${await size()}`);
+  page.once("dialog", (leaving) => void leaving.accept());
+  await page.reload();
+  await page.waitForFunction(() => window.useAll("tgs-themes-page")[0]?.draft, null, {
+    timeout: 60000,
+  });
+  say((await size()) === "17px", `saving: a reload keeps the changes: ${await size()}`);
+  // Someone else saves the same theme.
+  const entry = (await snapshot(page, "themes")).zz_use_theme;
+  await call(page, {
+    type: "tangram_studio/save_theme",
+    definition: { ...entry.definition, description: "Theirs" },
+    revision: entry.revision,
+  });
+  const theirs = page.getByRole("button", { name: "Drop mine and load theirs" });
+  await theirs.waitFor();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await settle(page, 700);
+  const kept = (await snapshot(page, "themes")).zz_use_theme.definition;
+  say(kept.description === "Theirs", "saving: a theme changed elsewhere is not overwritten");
+  await theirs.click();
+  await settle(page);
+  say((await size()) === "16px", `saving: theirs is loaded: ${await size()}`);
+  await into(page, "--tangram-title-size, Both", "18px");
+  await page.keyboard.press("Tab");
+  await tile.click();
+  if (await asked()) await dialog.click();
+  await settle(page);
+  say((await size()) === undefined, "saving: Leave drops the changes");
+};
+
 /** A theme keeps what it is given, refuses what CSS would, and "Use everywhere" can be undone. */
 const themes = async () => {
   const page = await open("/tangram-studio/_themes", listed);
@@ -614,6 +662,8 @@ const themes = async () => {
     same(sorted(kept), sorted(good)),
     `saving: a theme is what was typed: ${JSON.stringify(kept)}`,
   );
+
+  await unsaved(page);
 
   const before = await snapshot(page, "theme");
   try {
@@ -813,6 +863,46 @@ const everywhere = async () => {
   } finally {
     await call(page, { type: "tangram_studio/global_theme", theme: before });
   }
+  await page.close();
+};
+
+/** A pop-up opened by an action closes when something in it goes to another page. */
+const popupLeaves = async () => {
+  const page = await open("/tangram-studio", listed);
+  await call(page, {
+    type: "tangram_studio/save",
+    definition: {
+      tangram: "zz_use_popup",
+      level: "card",
+      render: {
+        type: "button",
+        name: "Go on",
+        tap_action: { action: "navigate", navigation_path: "/tangram-studio/_themes" },
+      },
+    },
+  });
+  await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_popup);
+  await page.evaluate(() => {
+    const event = new CustomEvent("tgs-popup-open", {
+      detail: { tangram: "zz_use_popup" },
+      bubbles: true,
+      composed: true,
+    });
+    document.querySelector("home-assistant").dispatchEvent(event);
+  });
+  const shown = () => page.evaluate(() => window.useAll("tgs-popup-dialog").length > 0);
+  await settle(page, 1000);
+  const before = await shown();
+  await page.evaluate(() => {
+    history.pushState(null, "", "/tangram-studio/_themes");
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  });
+  await settle(page, 1000);
+  say(
+    before && !(await shown()),
+    `saving: a pop-up opened by an action closes when the page changes (it was open: ${before})`,
+  );
+  say(page.url().endsWith("/_themes"), "saving: and stays on the page it went to");
   await page.close();
 };
 
@@ -1163,6 +1253,25 @@ const imports = async () => {
     "tangram: zz_use_broken\nlevel: card\nrender: { type: button, icon_size: big, nmae: a }\n",
   );
   say(/nmae/.test(broken), `saving: importing a broken tangram says what is wrong: "${broken}"`);
+  await paste(
+    `tangram: zz_use_reach
+level: card
+render:
+  type: button
+  title: { template: "{{ now() }}" }
+  tap_action: { action: perform-action, perform_action: lock.unlock }
+  hold_action: { action: url, url_path: "https://elsewhere.example/x" }
+`,
+  );
+  const told = await page.evaluate(
+    () => window.useAll("tgs-import-page")[0].shadowRoot.querySelector(".reach")?.textContent ?? "",
+  );
+  say(
+    ["lock.unlock", "https://elsewhere.example/x", "{{ now() }}"].every((one) =>
+      told.includes(one),
+    ),
+    `saving: an import says first what it does: "${told.replace(/\s+/g, " ").trim()}"`,
+  );
   const fine = await paste(
     "tangram: zz_use_import\nlevel: card\nrender: { type: button, name: a }\n",
   );
@@ -1439,6 +1548,7 @@ const saving = async () => {
       inUse,
       addOns,
       lookMenu,
+      popupLeaves,
       arranging,
       arrangingSpread,
       arrangingCards,

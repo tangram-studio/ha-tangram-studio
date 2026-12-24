@@ -11,6 +11,7 @@ import { loadUsers, type User } from "../editor/conditions-editor";
 import { lacking, sampleInstance, slug, unique } from "./draft";
 import { parseBundle, prepare, saveOrder, statusOf, unfilled, type Parsed } from "./share";
 import { namesWithVariants } from "./named";
+import { reachOf } from "./reach";
 import { namesIn } from "./usage";
 import { diffLines } from "./yaml-text";
 import { note, toggle, ui } from "./ui";
@@ -81,6 +82,21 @@ class ImportPage extends LitElement {
       }
       .diff .removed {
         background: color-mix(in srgb, var(--error-color) 22%, transparent);
+      }
+      .reach {
+        overflow-wrap: anywhere;
+      }
+      .reach p {
+        margin: 8px 0 0;
+      }
+      .reach ul {
+        margin: 4px 0 8px;
+        padding-inline-start: 24px;
+      }
+      .reach pre {
+        margin: 4px 0;
+        white-space: pre-wrap;
+        font-size: 12px;
       }
       .actions {
         justify-content: flex-end;
@@ -381,6 +397,7 @@ class ImportPage extends LitElement {
               ${replacing && this.showing === id ? this.diff(here?.definition, final) : nothing}`
           : nothing
       }
+      ${status === "same" ? nothing : this.reach(final)}
       ${
         status !== "same" && problems.length
           ? note(
@@ -402,6 +419,42 @@ class ImportPage extends LitElement {
             )
           : nothing
       }
+    </div>`;
+  }
+
+  /** What it does besides showing entities. Nothing of it is drawn, or runs, before it is imported. */
+  private reach(definition: Node) {
+    const { actions, addresses, templates, cards } = reachOf(definition);
+    const list = (label: string, items: string[]) =>
+      items.length
+        ? html`<li>
+            ${label}: ${items.map((item, i) => html`${i ? ", " : ""}<code>${item}</code>`)}
+          </li>`
+        : nothing;
+    if (!actions.length && !addresses.length && !templates.length && !cards.length)
+      return html`<p class="dim">
+        It calls no action by name, has no address elsewhere, and no template or other card.
+      </p>`;
+    return html`<div class="reach">
+      <p class="dim">Look at this first, unless you trust whoever made it:</p>
+      <ul>
+        ${list("Actions it calls", actions)}
+        ${list("Addresses elsewhere that it loads or opens", addresses)}
+        ${list("Cards of others", cards)}
+        ${
+          templates.length
+            ? html`<li>
+                <details>
+                  <summary>
+                    ${templates.length === 1 ? "A template" : `${templates.length} templates`},
+                    which can read any of your entities
+                  </summary>
+                  ${templates.map((text) => html`<pre dir="ltr">${text}</pre>`)}
+                </details>
+              </li>`
+            : nothing
+        }
+      </ul>
     </div>`;
   }
 
