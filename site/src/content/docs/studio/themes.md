@@ -32,8 +32,9 @@ its blue accent), and two add-ons that go on top of any of them, **High contrast
   theme you look at and one you change. The choice is kept in your browser. Each group can differ:
   its title opens and closes it, and **Show more** and **Only what is set**, at its end, change what
   it lists. A setting you empty stays in sight until you choose again.
-- A setting the theme leaves alone shows its default, or what the look under your
-  add-on gives it, dimmed in its field until you change it.
+- A setting the theme leaves alone shows its default, or what the look under your add-on gives it,
+  dimmed. The button at the end of its line brings that value in, to change from there; the same
+  button clears a value of yours.
 
 ## Making an add-on or a look
 
@@ -42,12 +43,14 @@ top of whichever look is used. **New theme** starts a look, and **Duplicate** co
 becomes My Pill). The Studio keeps them in Home Assistant's storage.
 
 - The settings are in groups that open, each saying how many it has set. **Find a setting** finds one
-  by its name. Each is named with the [variable](/ha-tangram-studio/theming/) it sets and what it is
-  by default.
-- A colour has a picker, and most settings a list of values that suit it: Home Assistant's own
-  colours, which follow light and dark, sizes, weights and shadows. Any CSS value can be typed. One
-  that CSS would not take, such as `16` without its unit, is marked, and **Save** goes to it.
-- The button at the end of a line gives **Light** and **Dark** values of their own.
+  by its name. Each is named with the [variable](/ha-tangram-studio/theming/) it sets.
+- A press on a value opens a list of those that suit it: Home Assistant's own colours, which follow
+  light and dark, sizes, weights and shadows. As you type, the list finds the CSS variables of this
+  Home Assistant and its theme too: `--prim` finds `--primary-color`.
+- The dot beside a colour opens a picker, and a percentage has a slider.
+- Any CSS value can be typed. One that CSS would not take, such as `16` without its unit, is marked,
+  and **Save** goes to it.
+- The sun and moon at the end of a line give **Light** and **Dark** values of their own.
 - The preview follows as you type. An add-on's is on top of the selected look; press another
   look to see the add-on on that one.
 - **Goes on top of another theme** says which of the two kinds it is. For a look of yours, such as a

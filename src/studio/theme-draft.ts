@@ -58,6 +58,30 @@ export const setApart = (theme: Theme, name: string): boolean =>
   theme.modes?.light?.[name] !== undefined || theme.modes?.dark?.[name] !== undefined;
 
 /**
+ * An add-on with one value set over a look. One for both modes would take the place of those the
+ * look has for light or dark alone, so these are kept with it, and go when it is taken away again.
+ */
+export function withValueOver(
+  theme: Theme,
+  look: Theme | undefined,
+  column: Column,
+  name: string,
+  text: string,
+): Theme {
+  let next = withValue(theme, column, name, text);
+  if (!look || column !== "values") return next;
+  const had = valueAt(theme, "values", name) !== "";
+  const has = valueAt(next, "values", name) !== "";
+  for (const mode of ["light", "dark"] as const) {
+    const looks = valueAt(look, mode, name);
+    const own = valueAt(theme, mode, name);
+    if (looks && has && !had && !own) next = withValue(next, mode, name, looks);
+    if (looks && !has && own === looks) next = withValue(next, mode, name, "");
+  }
+  return next;
+}
+
+/**
  * A look as an add-on for another look: only what differs from it. On top of that look it draws the
  * same. What the other sets and this one does not is taken back to its default, with `initial`.
  */

@@ -98,7 +98,7 @@ const editorReady = () => Boolean(window.useEditor?.()?.draft);
 
 // --- typing ------------------------------------------------------------------------------------
 
-const FIELDS = "ha-input, ha-textarea, .cm-content";
+const FIELDS = "ha-input, ha-textarea, .cm-content, input.text";
 /** Types in up to `most` fields of a page and says which lose it. */
 async function typeIn(page, where, most = 8) {
   const count = await page.evaluate((selector) => {
@@ -126,7 +126,7 @@ async function typeIn(page, where, most = 8) {
       const code = field.matches(".cm-content");
       return {
         code,
-        label: code ? "YAML" : field.label || field.accessibleLabel || field.placeholder || "field",
+        label: code ? "YAML" : field.label || field.ariaLabel || field.placeholder || "field",
         number: field.type === "number",
         x: box.x + Math.min(60, box.width / 2),
         y: box.y + Math.min(box.height - 10, box.height * 0.6),
@@ -453,8 +453,8 @@ const into = async (page, label, text) => {
   }
   await page.evaluate((label) => {
     const field = window
-      .useAll("ha-input")
-      .find((field) => field.label === label || field.accessibleLabel === label);
+      .useAll("ha-input, input.text")
+      .find((field) => field.label === label || field.ariaLabel === label);
     field.scrollIntoView({ block: "center" });
     field.focus();
   }, label);
@@ -628,9 +628,12 @@ const unsaved = async (page) => {
   await into(page, "--tangram-title-size, Both", "18px");
   await page.keyboard.press("Tab");
   await tile.click();
-  if (await asked()) await dialog.click();
-  await settle(page);
-  say((await size()) === undefined, "saving: Leave drops the changes");
+  say(await asked(), "saving: another theme asks again");
+  await dialog.click();
+  say(
+    await becomes(page, () => !window.useAll("tgs-themes-page")[0].draft),
+    "saving: Leave drops the changes",
+  );
 };
 
 /** A theme keeps what it is given, refuses what CSS would, and "Use everywhere" can be undone. */
@@ -788,13 +791,52 @@ const addOns = async () => {
   const away = await seen();
   await pencil.hover();
   say(away === 0 && (await seen()) === 1, `saving: the pencil shows on its line: ${away}`);
+  // Where everything under the heading stands, on a wide page and a narrow one.
+  const places = () =>
+    page.evaluate(() => {
+      const root = window.useAll("tgs-themes-page")[0].shadowRoot;
+      return [...root.querySelectorAll(".editor h2, .names, .kind, .listing, .previews, .row")].map(
+        (one) => {
+          const { top, height } = one.getBoundingClientRect();
+          return `${one.querySelector("code")?.textContent ?? one.className} ${Math.round(top)} ${Math.round(height)}`;
+        },
+      );
+    });
+  for (const [id, width] of [
+    ["glass", 1100],
+    ["bubble", 390],
+  ]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.locator(`.theme[data-id="${id}"] button.name`).click();
+    await becomes(page, (id) => window.useAll("tgs-themes-page")[0].chosen === id, id);
+    await settle(page);
+    const line = page.locator(".row.fixed", { hasText: "Border width" }).first();
+    await line.scrollIntoViewIfNeeded();
+    const before = await places();
+    // A press on the value itself.
+    await line.locator("tgs-css-value").first().click();
+    await becomes(page, () => window.useAll("tgs-themes-page")[0].draft?.add_on);
+    await settle(page);
+    const after = await places();
+    const moved = before.filter((one, index) => one !== after[index]);
+    say(
+      before.length > 20 && moved.length === 0 && Boolean((await draft())?.add_on),
+      `saving: nothing moves when a value of ${id} is pressed: ${moved.length}, ${moved[0]}`,
+    );
+    await press(page, "Cancel");
+    await settle(page);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator('.theme[data-id="pill"] button.name').click();
+  await settle(page);
+
   await press(page, "Change Border radius in an add-on");
   await settle(page);
   const shown = await page.evaluate(() =>
     ["border-radius", "tint-opacity"].map((name) => {
       const field = window
-        .useAll(".cell ha-input")
-        .find((one) => one.accessibleLabel === `--tangram-${name}, Both`);
+        .useAll("input.text")
+        .find((one) => one.ariaLabel === `--tangram-${name}, Both`);
       return field?.value || `(${field?.placeholder})`;
     }),
   );
@@ -804,12 +846,50 @@ const addOns = async () => {
     from?.add_on === true && same(from.values, { "border-radius": "28px" }),
     `saving: the pencil starts an add-on with that value: ${JSON.stringify(from)}`,
   );
-  await press(page, "Values for Border radius, Both");
+  // By its name: the same field is drawn again as its line changes.
+  const field = (name) => page.getByRole("combobox", { name: `--tangram-${name}, Both` });
+  const valueOf = async (name) => (await draft())?.values?.[name];
+  await field("border-radius").click();
+  await page.getByRole("option", { name: "Slight" }).click();
   await settle(page);
-  await page.locator("ha-dropdown-item:visible", { hasText: "Slight" }).click();
+  say(
+    (await valueOf("border-radius")) === "8px",
+    `saving: a value is picked from its list: ${await valueOf("border-radius")}`,
+  );
+  await field("background").click();
+  await page.keyboard.type("--divid");
   await settle(page);
-  const picked = (await draft())?.values?.["border-radius"];
-  say(picked === "8px", `saving: a value is picked from its list: ${picked}`);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await settle(page);
+  say(
+    (await valueOf("background")) === "var(--divider-color)",
+    `saving: a variable is found as it is typed: ${await valueOf("background")}`,
+  );
+  await press(page, "Clear --tangram-background, Both");
+  await settle(page);
+  say((await valueOf("background")) === undefined, "saving: a value is cleared by its button");
+  await press(page, /^Bring in .* for --tangram-background, Both$/);
+  await settle(page);
+  say(
+    (await valueOf("background")) === "var(--secondary-background-color)",
+    `saving: what the look has is brought in: ${await valueOf("background")}`,
+  );
+  await press(page, "Clear --tangram-background, Both");
+  const slider = page.getByRole("slider", { name: "--tangram-tint-opacity, Both, slider" });
+  const start = await slider.inputValue();
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  await settle(page);
+  say(
+    start === "65" && (await valueOf("tint-opacity")) === "66%",
+    `saving: a slider starts at what the look has: ${start}, ${await valueOf("tint-opacity")}`,
+  );
+  const dark = page.getByRole("slider", { name: "--tangram-tint-opacity, Dark, slider" });
+  const kept33 = [(await draft())?.modes?.dark?.["tint-opacity"], await dark.inputValue()];
+  say(same(kept33, ["33%", "33"]), `saving: the look's dark value stays beside it: ${kept33}`);
+  await press(page, "Clear --tangram-tint-opacity, Both");
+  await settle(page);
 
   await into(page, "Id", "zz_use_small");
   await into(page, "--tangram-border-radius, Both", "3px");

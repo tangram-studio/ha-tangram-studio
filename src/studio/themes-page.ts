@@ -9,7 +9,6 @@ import {
   asThemeNames,
   globalThemes,
   isAddOn,
-  isColorVariable,
   readTheme,
   styleKey,
   themeIds,
@@ -31,8 +30,8 @@ import { GALLERY, GALLERY_STATES, galleryTangrams } from "./theme-gallery";
 import type { Tangrams } from "../tangram/resolve";
 import "./preview";
 import {
+  type Column,
   COLUMNS,
-  asHex,
   differing,
   namesSet,
   setApart,
@@ -40,14 +39,12 @@ import {
   valueProblem,
   valueProblems,
   withAddOn,
-  withValue,
-  type Column,
+  withValueOver,
 } from "./theme-draft";
 import { baseVariables, lookVariables, pageVariables, themesOf } from "./themes";
 import { after, type MockAction, type Mocks } from "./mock";
 import { ask } from "./dialog";
-import { choicesFor } from "./theme-choices";
-import { typed } from "./typed";
+import "./css-value";
 import { docsLink, iconButton, menuButton, note, toggle, ui } from "./ui";
 import { recall, remember } from "./remembered";
 
@@ -80,6 +77,12 @@ interface Base {
 }
 
 /** The themes of this library's: listed, chosen for everything, and made or changed here (S19). */
+/** One of two, in the room of the larger: what is under it stays put when the other is shown. */
+const instead = (first: boolean, one: unknown, other: unknown) =>
+  html`<span class="instead"
+    ><span ?inert=${!first}>${one}</span><span ?inert=${first}>${other}</span></span
+  >`;
+
 class ThemesPage extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -96,7 +99,6 @@ class ThemesPage extends LitElement {
     listed: { state: true },
     cards: { state: true },
     apart: { state: true },
-    choosing: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -121,9 +123,7 @@ class ThemesPage extends LitElement {
   /** The groups that list other ones than the rest. */
   declare cards: Readonly<Record<string, Listed>>;
   /** The variables shown with fields for light and dark of their own, beside those that have some. */
-  declare apart: readonly string[];
-  /** The field whose list of values is made: one for every field at once would be slow. */
-  declare choosing: string | undefined;
+  declare apart: Readonly<Record<string, readonly Column[]>>;
   /** What the draft was started from. A save goes against it, never against a newer one. */
   private base: Base | undefined;
   /** Whether what was kept has been looked for, and whether it was there. */
@@ -290,14 +290,17 @@ class ThemesPage extends LitElement {
       .find {
         flex: 1 1 220px;
       }
-      /* One pencil, on the line pointed at; every line's where nothing can point. */
+      /* A line's buttons are seen on the one pointed at; on every line where nothing can point. */
       @media (hover: hover) {
-        .row.fixed > ha-icon-button {
-          opacity: 0;
+        .row {
+          --tgs-line-buttons: 0;
         }
-        .row.fixed:hover > ha-icon-button,
-        .row.fixed > ha-icon-button:focus-within {
-          opacity: 1;
+        .row:hover,
+        .row:focus-within {
+          --tgs-line-buttons: 1;
+        }
+        .row > ha-icon-button {
+          opacity: var(--tgs-line-buttons);
         }
       }
       .row {
@@ -305,40 +308,25 @@ class ThemesPage extends LitElement {
         grid-template-columns: minmax(130px, 2fr) minmax(0, 3fr) 40px;
         gap: 8px;
         align-items: center;
-        margin-top: 8px;
-      }
-      .row.fixed {
-        margin-inline: -8px;
+        margin: 8px -8px 0;
         padding: 0 8px;
         border-radius: 8px;
+      }
+      .row.fixed {
         cursor: pointer;
       }
-      .row.fixed:hover {
+      .row:hover {
         background: var(--secondary-background-color);
       }
       .more {
         margin-top: 8px;
       }
-      .row.set .variable > span:first-child {
-        font-weight: 600;
-      }
-      .cells,
-      .given {
+      .cells {
         display: flex;
         flex-direction: column;
         gap: 4px;
         min-width: 0;
         overflow-wrap: anywhere;
-      }
-      .given > span {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      /* The width of the button there is not, so that every field is as wide. */
-      .no-choices {
-        flex: none;
-        width: 40px;
       }
       ha-alert .bar {
         margin-top: 8px;
@@ -347,19 +335,12 @@ class ThemesPage extends LitElement {
         .row {
           grid-template-columns: minmax(0, 1fr) 40px;
         }
-        .row > .cells,
-        .row > .given,
-        .row.fixed > .dim {
+        .row > .cells {
           grid-area: 2 / 1 / 3 / 3;
         }
         .row {
           margin-top: 16px;
         }
-      }
-      .mode {
-        flex: none;
-        width: 36px;
-        font-size: 12px;
       }
       .dot {
         flex: none;
@@ -370,6 +351,7 @@ class ThemesPage extends LitElement {
         border-radius: 50%;
       }
       .wrong {
+        font-size: 12px;
         color: color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color));
       }
       .variable {
@@ -381,57 +363,6 @@ class ThemesPage extends LitElement {
       }
       .variable .dim {
         font-size: 12px;
-      }
-      .cell {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        min-width: 0;
-      }
-      .cell ha-input {
-        flex: 1;
-        min-width: 0;
-      }
-      /* The colour as it is, a variable's too; the browser's own picker opens from it. */
-      .swatch {
-        position: relative;
-        flex: none;
-        width: 32px;
-        height: 32px;
-        border: 1px solid var(--divider-color);
-        border-radius: 8px;
-        overflow: hidden;
-      }
-      .swatch:focus-within {
-        outline: 2px solid var(--primary-color);
-        outline-offset: 2px;
-      }
-      .swatch > * {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-      }
-      .swatch input {
-        padding: 0;
-        opacity: 0;
-        cursor: pointer;
-      }
-      /* As the look under an add-on has it. */
-      .cell ha-input {
-        --wa-form-control-placeholder-color: var(--secondary-text-color);
-      }
-      .swatch.given {
-        border-style: dashed;
-      }
-      /* Nothing set: a line across, as a colour would read as a value. */
-      .swatch.unset {
-        background: linear-gradient(
-          to top right,
-          transparent calc(50% - 1px),
-          var(--secondary-text-color) calc(50% - 1px) calc(50% + 1px),
-          transparent calc(50% + 1px)
-        );
       }
       .theme.first {
         border-style: dashed;
@@ -483,8 +414,40 @@ class ThemesPage extends LitElement {
         display: flex;
         align-items: center;
         gap: 12px;
-        margin-top: 12px;
         cursor: pointer;
+      }
+      .kind {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 40px;
+        margin-top: 12px;
+      }
+      .names,
+      .instead {
+        margin-top: 12px;
+      }
+      .over .instead {
+        margin-top: 0;
+      }
+      /* Room for two lines, as it says more once there is something on top. */
+      .editor > .look > .dim {
+        min-height: 2lh;
+      }
+      .instead {
+        display: grid;
+      }
+      .instead > * {
+        grid-area: 1 / 1;
+        align-self: center;
+      }
+      .instead > [inert] {
+        visibility: hidden;
+      }
+      h2 > .dim {
+        font-weight: 400;
       }
       .over .dim {
         display: block;
@@ -504,7 +467,7 @@ class ThemesPage extends LitElement {
     const listed = recall(LISTED);
     this.listed = LISTINGS.find(({ value }) => value === listed)?.value ?? "set";
     this.cards = {};
-    this.apart = [];
+    this.apart = {};
     this.states = GALLERY_STATES;
   }
 
@@ -699,32 +662,43 @@ class ThemesPage extends LitElement {
     } as Theme);
     // The lines of the look stay, now to be filled in, until the listing is chosen again.
     if (look) this.kept = namesSet(look);
+    if (name) return;
     await this.updateComplete;
-    if (name) await this.goTo(name, "Both");
-    else this.renderRoot.querySelector(".editor")?.scrollIntoView({ block: "start" });
+    this.renderRoot.querySelector(".editor h2")?.scrollIntoView({ block: "nearest" });
   }
 
   /** Changes a setting of a theme that is not changed here: a look's in an add-on, an add-on's in a copy. */
-  private async change(theme: Theme, name: string): Promise<void> {
-    if (!theme.add_on) return this.startAddOn(name);
-    await this.start(this.chosen);
-    if (this.isNew) await this.goTo(name, "Both");
+  private async change(theme: Theme, name: string, column = "Both"): Promise<void> {
+    // What is searched for stays, so the line that was pressed stays where it is.
+    const { search } = this;
+    if (theme.add_on) await this.start(this.chosen);
+    else await this.startAddOn(name);
+    if (!this.isNew) return;
+    this.search = search;
+    await this.goTo(name, column);
   }
 
   /** Shows a variable's field, whatever hides it, and puts the focus in it. */
   private async goTo(name: string, column: string): Promise<void> {
     const group = THEME_GROUPS.find(({ variables }) => variables.includes(name));
-    this.search = "";
     this.kept.add(name);
     if (group && this.listedIn(group.label) === "none")
       this.cards = { ...this.cards, [group.label]: "set" };
-    await this.updateComplete;
-    const field = [...this.renderRoot.querySelectorAll<HTMLElement>(".cell ha-input")].find(
-      (one) =>
-        (one as HTMLElement & { accessibleLabel?: string }).accessibleLabel ===
-        `--tangram-${name}, ${column}`,
-    );
-    field?.scrollIntoView({ block: "center" });
+    const find = async () => {
+      this.requestUpdate();
+      await this.updateComplete;
+      const fields = [
+        ...this.renderRoot.querySelectorAll<HTMLElement & { label: string }>("tgs-css-value"),
+      ].filter((one) => one.label.startsWith(`--tangram-${name}, `));
+      return fields.find((one) => one.label.endsWith(`, ${column}`)) ?? fields[0];
+    };
+    let field = await find();
+    if (!field && this.search) {
+      this.search = "";
+      field = await find();
+    }
+    // A line that is in view stays where it is.
+    field?.scrollIntoView({ block: "nearest" });
     field?.focus();
   }
 
@@ -740,9 +714,8 @@ class ThemesPage extends LitElement {
   /** The settings as they are first shown for a theme. */
   private afresh(): void {
     this.search = "";
-    this.apart = [];
+    this.apart = {};
     this.kept = new Set();
-    this.choosing = undefined;
   }
 
   /** A new theme, or a copy of one. */
@@ -925,143 +898,130 @@ class ThemesPage extends LitElement {
       <div>
         <h2>
           ${this.isNew ? (theme.add_on ? "New add-on" : "New theme") : this.label(this.chosen!)}
+          ${
+            entry?.origin === "file"
+              ? html`<span class="dim">from the file <code>${entry.file}</code></span>`
+              : nothing
+          }
         </h2>
         ${this.meanwhile()}
-        ${
-          this.isNew
-            ? nothing
-            : html`<p class="dim">
-                In YAML: <code>theme: ${this.chosen}</code>${
-                  entry?.origin === "file"
-                    ? html`, from the file <code>${entry.file}</code>`
-                    : nothing
-                }
-              </p>`
-        }
-        ${
-          editable
-            ? html`<div class="bar" style="margin-top: 12px">
-                ${
-                  this.isNew
-                    ? html`<ha-input
-                        label="Id"
-                        .value=${live(theme.theme)}
-                        @input=${(event: Event) =>
-                          (this.draft = {
-                            ...theme,
-                            theme: (event.target as HTMLInputElement).value,
-                          })}
-                      ></ha-input>`
-                    : nothing
-                }
-                <ha-input
-                  class="grow"
-                  label="Name"
-                  .value=${live(theme.name ?? "")}
-                  @input=${(event: Event) =>
-                    (this.draft = { ...theme, name: (event.target as HTMLInputElement).value })}
-                ></ha-input>
-              </div>`
-            : nothing
-        }
-        <div class="bar" style="margin-top: 12px">
-          ${
-            editable
-              ? html`<ha-button
-                    ?disabled=${!dirty || this.busy || Boolean(error)}
-                    @click=${() => this.save()}
-                  >
-                    Save
-                  </ha-button>
-                  <ha-button
+        <div class="bar names">
+          <ha-input
+            label="Id"
+            ?readonly=${!this.isNew}
+            .value=${live(theme.theme)}
+            @input=${(event: Event) => {
+              if (this.isNew)
+                this.draft = { ...theme, theme: (event.target as HTMLInputElement).value };
+            }}
+          ></ha-input>
+          <ha-input
+            class="grow"
+            label="Name"
+            ?readonly=${!editable}
+            .value=${live(theme.name ?? "")}
+            @input=${(event: Event) => {
+              if (editable)
+                this.draft = { ...theme, name: (event.target as HTMLInputElement).value };
+            }}
+          ></ha-input>
+        </div>
+        ${instead(
+          this.isNew,
+          html`<div class="bar">${this.saveButtons(!dirty || Boolean(error))}</div>`,
+          html`<div class="bar">
+            ${editable ? this.saveButtons(!dirty || Boolean(error)) : nothing}
+            ${this.newAddOn(editable || theme.add_on ? "plain" : "accent")} ${this.newButton()}
+            <ha-button
+              appearance=${!editable && theme.add_on ? "accent" : "plain"}
+              ?disabled=${this.busy}
+              @click=${() => this.start(this.chosen)}
+            >
+              <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Duplicate
+            </ha-button>
+            ${
+              entry?.origin === "studio"
+                ? html`<ha-button
+                    variant="danger"
                     appearance="plain"
                     ?disabled=${this.busy}
-                    @click=${() => {
-                      if (this.isNew) this.draft = undefined;
-                      else this.load(this.chosen!);
-                    }}
+                    @click=${() => this.deleteChosen()}
                   >
-                    ${this.isNew ? "Cancel" : "Discard"}
+                    <ha-icon slot="start" icon="mdi:delete-outline"></ha-icon>Delete
                   </ha-button>`
-              : nothing
-          }
-          ${
-            this.isNew
-              ? nothing
-              : html`${this.newAddOn(editable || theme.add_on ? "plain" : "accent")}
-                  ${this.newButton()}
-                  <ha-button
-                    appearance=${!editable && theme.add_on ? "accent" : "plain"}
-                    ?disabled=${this.busy}
-                    @click=${() => this.start(this.chosen)}
-                  >
-                    <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Duplicate
-                  </ha-button>`
-          }
-          ${
-            entry?.origin === "studio"
-              ? html`<ha-button
-                  variant="danger"
-                  appearance="plain"
-                  ?disabled=${this.busy}
-                  @click=${() => this.deleteChosen()}
-                >
-                  <ha-icon slot="start" icon="mdi:delete-outline"></ha-icon>Delete
-                </ha-button>`
-              : nothing
-          }
-        </div>
-        ${editable ? this.kind(theme) : nothing}
-        ${error && editable ? note("error", error) : nothing} ${this.settings(theme, editable)}
+                : nothing
+            }
+          </div>`,
+        )}
+        ${this.kind(theme, editable)} ${error && editable ? note("error", error) : nothing}
+        ${this.settings(theme, editable)}
       </div>
       ${this.previews(theme)}
     </div>`;
   }
 
-  /** Which kind of theme it is; a whole look can be cut down to what makes it different. */
-  private kind(theme: Theme) {
+  private saveButtons(nothingToSave: boolean) {
+    return html`<ha-button ?disabled=${nothingToSave || this.busy} @click=${() => this.save()}>
+        Save
+      </ha-button>
+      <ha-button
+        appearance="plain"
+        ?disabled=${this.busy}
+        @click=${() => {
+          if (this.isNew) this.draft = undefined;
+          else this.load(this.chosen!);
+        }}
+      >
+        ${this.isNew ? "Cancel" : "Discard"}
+      </ha-button>`;
+  }
+
+  /**
+   * Which kind of theme it is; a whole look can be cut down to what makes it different. It is there
+   * for a theme that cannot be changed too, so nothing under it moves when a change is started.
+   */
+  private kind(theme: Theme, editable: boolean) {
     const looks = themeIds(this.themes).filter(
       (id) => id !== this.chosen && !isAddOn(this.themes[id]),
     );
-    return html`<label class="over">
+    return html`<div class="kind">
+      <label class="over">
         <ha-switch
           .checked=${live(theme.add_on === true)}
+          ?disabled=${!editable}
           @change=${(event: Event) =>
             (this.draft = withAddOn(theme, (event.target as HTMLInputElement).checked))}
         ></ha-switch>
         <span>
           Goes on top of another theme
-          <span class="dim"
-            >${
-              theme.add_on
-                ? "An add-on: what it leaves empty stays as the card's theme has it."
-                : "A look: what it leaves empty goes back to its default."
-            }</span
-          >
+          ${instead(
+            Boolean(theme.add_on),
+            html`<span class="dim">An add-on: what is empty here stays as the look has it.</span>`,
+            html`<span class="dim">A look: what is empty here goes back to its default.</span>`,
+          )}
         </span>
       </label>
       ${
-        theme.add_on || !namesSet(theme).size
+        !editable || theme.add_on || !namesSet(theme).size
           ? nothing
-          : html`<div class="bar">
-              ${menuButton(
-                "Turn it into an add-on",
-                "Turn it into an add-on",
-                230,
-                looks.map((id) => ({
-                  value: id,
-                  label: `Keep what differs from ${this.label(id)}`,
-                })),
-                (id) => {
-                  const look = readTheme(this.snapshot, id).theme;
-                  if (!look) return;
-                  this.draft = differing(theme, look);
-                  this.over = id;
-                },
-                "mdi:layers-plus",
-              )}
-            </div>`
-      }`;
+          : menuButton(
+              "Turn it into an add-on",
+              "Turn it into an add-on",
+              230,
+              looks.map((id) => ({
+                value: id,
+                label: `Keep what differs from ${this.label(id)}`,
+              })),
+              (id) => {
+                const look = readTheme(this.snapshot, id).theme;
+                if (!look) return;
+                this.draft = differing(theme, look);
+                this.over = id;
+              },
+              "mdi:layers-plus",
+            )
+      }
+    </div>`;
   }
 
   /** Which settings a group lists: as chosen for it, else for them all. */
@@ -1153,9 +1113,7 @@ class ThemesPage extends LitElement {
             <span class="grow">${label}</span>
             <span class="dim">${count ? `${count} set` : ""}</span>
           </summary>
-          ${names.map((name) =>
-            editable ? this.row(theme, name) : this.fixedRow(theme, name, set.has(name)),
-          )}
+          ${names.map((name) => this.row(theme, name, editable))}
           ${
             !open || wanted || (listed === "set" && !rest)
               ? nothing
@@ -1176,45 +1134,15 @@ class ThemesPage extends LitElement {
       })}`;
   }
 
-  /** A setting of a theme that cannot be changed here. */
-  private fixedRow(theme: Theme, name: string, set: boolean) {
-    const values = COLUMNS.map(({ column, label: mode }) => {
-      const value = valueAt(theme, column, name);
-      if (!value) return nothing;
-      const dot = isColorVariable(name)
-        ? html`<i class="dot" style=${styleMap({ background: value })}></i>`
-        : nothing;
-      return html`<span
-        >${dot}<code>${value}</code>${
-          column === "values" ? nothing : html`<span class="dim">${mode}</span>`
-        }</span
-      >`;
-    });
-    return html`<div class="row fixed" @click=${() => void this.change(theme, name)}>
-      ${this.named(name)}
-      ${
-        set
-          ? html`<span class="given">${values}</span>`
-          : html`<span class="dim"
-              >${theme.add_on ? "As the look has it" : THEME_DEFAULTS[name]}</span
-            >`
-      }
-      ${
-        // For the keyboard, and to say what a press on the line does.
-        iconButton(
-          "mdi:pencil-outline",
-          `Change ${labelOf(name)} in ${theme.add_on ? "a copy" : "an add-on"}`,
-          () => void this.change(theme, name),
-        )
-      }
-    </div>`;
-  }
-
-  private named(name: string, below: unknown = nothing) {
+  private named(name: string, problem?: string) {
     return html`<span class="variable">
       <span>${labelOf(name)}</span>
-      <code class="dim">--tangram-${name}</code>
-      ${below}
+      ${
+        // In the place of the variable, so nothing moves.
+        problem
+          ? html`<span class="wrong" role="alert">${problem}</span>`
+          : html`<code class="dim">--tangram-${name}</code>`
+      }
     </span>`;
   }
 
@@ -1223,140 +1151,94 @@ class ThemesPage extends LitElement {
     return theme.add_on && this.over ? readTheme(this.snapshot, this.over).theme : undefined;
   }
 
-  /** What a setting is when the theme leaves it alone, in words. */
-  private without(theme: Theme, name: string, apart: boolean): string {
+  /**
+   * A setting with its values: one for both modes, and those of a mode that has its own. The same
+   * lines whether they can be changed here or not, so nothing moves when a change is started.
+   */
+  private row(theme: Theme, name: string, editable: boolean) {
+    const problem = editable
+      ? COLUMNS.map(({ column }) => valueProblem(name, valueAt(theme, column, name))).find(Boolean)
+      : undefined;
     const look = this.under(theme);
-    if (!look || !namesSet(look).has(name)) return `Default: ${THEME_DEFAULTS[name]}`;
-    const own = valueAt(theme, "values", name) !== "";
-    // What the fields show already is not said again.
-    const values = COLUMNS.flatMap(({ column, label }) => {
-      const value = valueAt(look, column, name);
-      const seen = !own && !valueAt(theme, column, name) && (apart || column === "values");
-      return value && !seen ? [column === "values" ? value : `${value} (${label})`] : [];
+    // One value for both modes is in place of all that the look has.
+    const givenAt = (column: Column) =>
+      (look &&
+        (column === "values" || !valueAt(theme, "values", name)) &&
+        valueAt(look, column, name)) ||
+      "";
+    const has = (column: Column) =>
+      Boolean(valueAt(theme, column, name) || (look && valueAt(look, column, name)));
+    const kept = this.apart[name] ?? [];
+    const lines = COLUMNS.filter(
+      ({ column }) =>
+        has(column) ||
+        kept.includes(column) ||
+        // With a value for each mode, one for both would change nothing.
+        (column === "values" && !(has("light") && has("dark"))),
+    );
+    const cells = COLUMNS.map((line) => {
+      if (!lines.includes(line)) return nothing;
+      const { column, label } = line;
+      const both = column === "values";
+      const value = valueAt(theme, column, name);
+      return html`<tgs-css-value
+        ?fixed=${!editable}
+        .name=${name}
+        .label=${`--tangram-${name}, ${label}`}
+        .value=${value}
+        .given=${givenAt(column)}
+        .usual=${both ? THEME_DEFAULTS[name]! : "The same"}
+        .mode=${both ? "" : label}
+        .invalid=${editable && valueProblem(name, value) !== undefined}
+        @value-set=${(event: CustomEvent<string>) => {
+          // A line does not go while its values are changed.
+          this.apart = { ...this.apart, [name]: lines.map((one) => one.column) };
+          this.draft = withValueOver(this.draft!, look, column, name, event.detail);
+        }}
+      ></tgs-css-value>`;
     });
-    const said = values.length ? `: ${values.join(", ")}` : "";
-    return `${own ? "" : "From "}${this.label(this.over!)}${said}`;
-  }
-
-  private row(theme: Theme, name: string) {
-    const problem = COLUMNS.map(({ column }) =>
-      valueProblem(name, valueAt(theme, column, name)),
-    ).find(Boolean);
-    const has = setApart(theme, name);
-    const apart = has || this.apart.includes(name);
-    return html`<div class="row ${namesSet(theme).has(name) ? "set" : ""}">
-      ${this.named(
-        name,
-        // In the place of the default, so nothing below it moves.
-        problem
-          ? html`<span class="wrong" role="alert">${problem}</span>`
-          : html`<span class="dim">${this.without(theme, name, apart)}</span>`,
-      )}
-      <span class="cells">
-        ${COLUMNS.filter(({ column }) => apart || column === "values").map(({ column, label }) =>
-          this.cell(theme, column, label, name, apart),
-        )}
-      </span>
-      ${iconButton(
-        "mdi:theme-light-dark",
-        apart
-          ? `${labelOf(name)}: one for light and dark`
-          : `${labelOf(name)}: light and dark apart`,
-        () => {
-          this.apart = apart ? this.apart.filter((one) => one !== name) : [...this.apart, name];
-        },
-        // Its values for one mode are taken away in their fields, not by folding them.
-        has,
-      )}
+    const modes = lines.filter(({ column }) => column !== "values").length === 2;
+    return html`<div
+      class="row ${editable ? "" : "fixed"}"
+      @click=${
+        editable
+          ? this.intoLine
+          : (event: Event) => {
+              const { mode } = event.target as { mode?: string };
+              void this.change(theme, name, mode || "Both");
+            }
+      }
+    >
+      ${this.named(name, problem)}
+      <span class="cells">${cells}</span>
+      ${
+        editable
+          ? iconButton(
+              "mdi:theme-light-dark",
+              modes
+                ? `${labelOf(name)}: one for light and dark`
+                : `${labelOf(name)}: light and dark apart`,
+              () => {
+                this.apart = { ...this.apart, [name]: modes ? [] : ["light", "dark"] };
+              },
+              // Values for one mode are taken away in their fields, not by folding them.
+              modes && has("light") && has("dark"),
+            )
+          : // For the keyboard, and to say what a press on the line does.
+            iconButton(
+              "mdi:pencil-outline",
+              `Change ${labelOf(name)} in ${theme.add_on ? "a copy" : "an add-on"}`,
+              () => void this.change(theme, name),
+            )
+      }
     </div>`;
   }
 
-  private cell(theme: Theme, column: Column, label: string, name: string, apart: boolean) {
-    const value = valueAt(theme, column, name);
-    const look = this.under(theme);
-    // One value for both modes is in place of all that the look has.
-    const over = column !== "values" && valueAt(theme, "values", name);
-    const given = look && !over ? valueAt(look, column, name) : undefined;
-    const shown = value || given;
-    const set = (text: string) => {
-      this.draft = withValue(this.draft!, column, name, text);
-    };
-    const choices = choicesFor(name);
-    const id = `${name}, ${column}`;
-    const what = `${labelOf(name)}, ${label}`;
-    const ready = () => (this.choosing = id);
-    return html`<span class="cell">
-      ${apart ? html`<span class="mode dim">${label}</span>` : nothing}
-      ${
-        isColorVariable(name)
-          ? html`<span class="swatch ${value ? "" : given ? "given" : "unset"}">
-              <i style=${styleMap({ background: shown || "none" })}></i>
-              <input
-                type="color"
-                title=${shown || "Pick a colour"}
-                aria-label="Pick --tangram-${name}, ${label}"
-                .value=${live(asHex(shown ?? "") ?? "#000000")}
-                @input=${(event: Event) => set((event.target as HTMLInputElement).value)}
-              />
-            </span>`
-          : nothing
-      }
-      <ha-input
-        appearance="outlined"
-        .accessibleLabel=${`--tangram-${name}, ${label}`}
-        .invalid=${valueProblem(name, value) !== undefined}
-        .placeholder=${given ?? ""}
-        .value=${typed(value)}
-        @change=${(event: Event) => set((event.target as HTMLInputElement).value)}
-      ></ha-input>
-      ${
-        choices.length
-          ? html`<ha-dropdown
-              placement="bottom-end"
-              @pointerenter=${ready}
-              @focusin=${ready}
-              @wa-select=${(event: CustomEvent<{ item?: { value?: string } }>) => {
-                event.stopPropagation();
-                const text = event.detail.item?.value;
-                if (text !== undefined) set(text);
-              }}
-            >
-              <ha-icon-button slot="trigger" .label=${`Values for ${what}`} title="Choose a value">
-                <ha-icon icon="mdi:chevron-down"></ha-icon>
-              </ha-icon-button>
-              ${
-                this.choosing === id
-                  ? html`<ha-dropdown-item .value=${""}>
-                        <ha-icon slot="icon" icon=${value ? "mdi:blank" : "mdi:check"}></ha-icon>Not
-                        set
-                      </ha-dropdown-item>
-                      ${choices.map(
-                        (choice) =>
-                          html`<ha-dropdown-item .value=${choice.value}>
-                            ${
-                              choice.swatch
-                                ? html`<i
-                                    slot="icon"
-                                    class="dot"
-                                    style=${styleMap({ background: choice.value })}
-                                  ></i>`
-                                : html`<ha-icon
-                                    slot="icon"
-                                    icon=${choice.value === value ? "mdi:check" : "mdi:blank"}
-                                  ></ha-icon>`
-                            }${choice.label}${
-                              choice.label === choice.value || choice.swatch
-                                ? nothing
-                                : html` <span class="dim">${choice.value}</span>`
-                            }
-                          </ha-dropdown-item>`,
-                      )}`
-                  : nothing
-              }
-            </ha-dropdown>`
-          : html`<span class="no-choices"></span>`
-      }
-    </span>`;
+  /** A press on a line, beside its field, is one on the field. */
+  private intoLine(event: Event): void {
+    const line = event.currentTarget as HTMLElement;
+    if ((event.target as HTMLElement).localName !== "tgs-css-value")
+      line.querySelector<HTMLElement>("tgs-css-value")?.focus();
   }
 
   /** Themes together, in words: the look and what is on top of it. */

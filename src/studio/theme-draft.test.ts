@@ -8,6 +8,7 @@ import {
   valueProblems,
   withAddOn,
   withValue,
+  withValueOver,
 } from "./theme-draft";
 
 const theme: Theme = { theme: "a", values: { "tint-color": "red" } };
@@ -105,4 +106,26 @@ it("keeps only what differs from a look, and draws the same on top of it", () =>
     expect(Object.fromEntries(set)).toEqual(themeVariables(copy, dark));
   }
   expect(differing(look, look)).toEqual({ theme: "pill", add_on: true });
+});
+
+it("keeps what the look has for one mode when both are set over it", () => {
+  const look = {
+    theme: "a",
+    values: { "tint-opacity": "65%", gap: "8px" },
+    modes: { dark: { "tint-opacity": "33%" } },
+  };
+  const none = { theme: "b", add_on: true };
+  const set = withValueOver(none, look, "values", "tint-opacity", "70%");
+  expect(set.values).toEqual({ "tint-opacity": "70%" });
+  expect(set.modes).toEqual({ dark: { "tint-opacity": "33%" } });
+  // A dark value cleared stays so while the other changes.
+  const same = withValueOver(set, look, "dark", "tint-opacity", "");
+  expect(withValueOver(same, look, "values", "tint-opacity", "80%").modes).toBeUndefined();
+  // Taken away again, nothing is left; a dark value of one's own is.
+  expect(withValueOver(set, look, "values", "tint-opacity", "")).toEqual(none);
+  const mine = withValueOver(set, look, "dark", "tint-opacity", "10%");
+  expect(withValueOver(mine, look, "values", "tint-opacity", "").modes).toEqual({
+    dark: { "tint-opacity": "10%" },
+  });
+  expect(withValueOver(none, look, "values", "gap", "4px").modes).toBeUndefined();
 });
