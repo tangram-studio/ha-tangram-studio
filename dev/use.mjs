@@ -2282,7 +2282,7 @@ const rowWidths = async () => {
       box.style.width = `${width}px`;
       const card = document.createElement("tangram-card");
       const params = { lights: lights.slice(0, count).map((entity) => ({ entity })) };
-      card.setConfig({ type: "custom:tangram-card", tangram: "light_row", params });
+      card.setConfig({ type: "custom:tangram-card", tangram: "std_light_row", params });
       card.hass = hass;
       box.append(card);
       document.body.append(box);
@@ -2338,7 +2338,15 @@ const linksInLine = async () => {
 
 /** A part's rules, in a row under its name: each shows and changes the part as it is then. */
 const ruleRow = async () => {
-  const page = await open("/tangram-studio/light_row", editorReady);
+  const page = await open("/tangram-studio", listed);
+  // A copy of the one that ships: this Home Assistant may have a changed one of the plain name.
+  const { definition } = (await snapshot(page, "tangrams")).std_light_row;
+  await call(page, {
+    type: "tangram_studio/save",
+    definition: { ...definition, tangram: "zz_use_rules" },
+  });
+  await page.goto(`${BASE}/tangram-studio/zz_use_rules`);
+  await page.waitForFunction(editorReady);
   await page.evaluate(() => {
     const [editor] = window.useAll("tgs-editor-page");
     editor.selection = { kind: "node", path: ["parts", 0, "render"] };
@@ -2395,7 +2403,7 @@ const ruleRow = async () => {
   const added = await state();
   // Before the one for narrower cards still, which has to win over it.
   say(
-    added.when.length === 4 && added.when[2].if.below === 60 && added.shown.startsWith("Narrower"),
+    added.when.length === 3 && added.when[2].if.below === 60 && added.shown.startsWith("Narrower"),
     `saving: a rule for a narrower card is added in its place: ${added.when.map((one) => one.if.below)}, ${added.shown}`,
   );
   // Its only condition removed, the rule goes with it: without one it would always apply.
@@ -2427,6 +2435,31 @@ const pastes = async () => {
   const page = await open("/tangram-studio");
   // A whole dashboard and its editor are loaded beside all the other checks.
   page.setDefaultTimeout(45000);
+  // A dashboard of its own, chosen as the last one used: a new Home Assistant has none to change.
+  const url_path = "zz-use-paste";
+  const { id } = await call(page, {
+    type: "lovelace/dashboards/create",
+    url_path,
+    title: "zz_use_paste",
+    mode: "storage",
+  });
+  try {
+    await call(page, {
+      type: "lovelace/config/save",
+      url_path,
+      config: { views: [{ type: "sections", sections: [{ type: "grid", cards: [] }] }] },
+    });
+    await page.evaluate(
+      (url) => localStorage.setItem("tangram-studio:use-on", url),
+      `/${url_path}`,
+    );
+    await pasted(page);
+  } finally {
+    await call(page, { type: "lovelace/dashboards/delete", dashboard_id: id });
+  }
+  await page.close();
+};
+const pasted = async (page) => {
   await settle(page, 2000);
   await choose(page, "More for zz_use_lamp", "Use on a dashboard");
   const button = page.getByRole("button", { name: "Open the dashboard" });
@@ -2448,7 +2481,6 @@ const pastes = async () => {
     offered && kept?.type === "custom:tangram-card" && kept.tangram === "zz_use_lamp",
     `saving: a dashboard opens with the card to paste: ${offered}, ${JSON.stringify(kept)}`,
   );
-  await page.close();
 };
 const outlineScrolls = async () => {
   const page = await open("/tangram-studio/zz_use_spread", editorReady);
@@ -3839,15 +3871,19 @@ const once = async () => {
     await page.waitForFunction(() => window.useSeen.size > 0, null, { timeout: 30000 });
     // Longer than the dashboards are held back, so a second drawing would be seen.
     await settle(page, 5000);
-    const { waited, twice, count } = await page.evaluate(() => ({
+    const { waited, twice, count, used } = await page.evaluate(() => ({
       waited: window.useWaited,
+      used: [...(window.useSeen.get("appliance") ?? [])].join(),
       count: window.useSeen.size,
       twice: [...window.useSeen.values()].filter((seen) => seen.size > 1).map((seen) => [...seen]),
     }));
     say(waited[waiting], `loading: ${path} says it is loading: ${JSON.stringify(waited)}`);
+    // The development dashboard has one, whose entities are there, so its variant is not shown.
+    if (there === "tgs-list-page")
+      say(used.includes("washer_running"), `loading: ${path} shows one's own use of it: ${used}`);
     say(
       count > 0 && !twice.length,
-      `loading: ${path} draws its ${count} previews once: ${JSON.stringify(twice[0] ?? "").slice(0, 300)}`,
+      `loading: ${path} draws its ${count} previews once: ${JSON.stringify(twice[0] ?? "").slice(0, 1200)}`,
     );
     await own.close();
   }

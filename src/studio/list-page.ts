@@ -69,7 +69,7 @@ class ListPage extends LitElement {
     this.fitter.stop();
   }
 
-  /** The same instance for as long as the tangrams are the same. */
+  /** The same instance for as long as the tangrams and where they are used are the same. */
   private samples = new WeakMap<RegistryEntry, Sample>();
 
   static override styles = [
@@ -311,7 +311,7 @@ class ListPage extends LitElement {
     const { tangrams, errors, shadowed = {} } = this.snapshot;
     const wanted = this.search.trim();
     const ids = offeredIn(tangrams);
-    const found = ids.filter((id) => finds(wanted, this.text(id), KIND_WORDS));
+    const found = ids.filter((id) => !wanted || finds(wanted, this.text(id), KIND_WORDS));
     const levels = new Map(ids.map((id) => [id, groupOf(tangrams[id]!.definition, tangrams)]));
     const count = (group: Group) => found.filter((id) => levels.get(id) === group).length;
     const groups = GROUPS.filter(({ group }) => count(group) > 0);
@@ -604,7 +604,8 @@ class ListPage extends LitElement {
     definition: Parameters<typeof sampleInstance>[0] & { variants?: Record<string, unknown> },
   ): Sample {
     let sample = this.samples.get(entry);
-    if (!sample) {
+    // One picked before the dashboards were read could not be of a use on them.
+    if (!sample || sample.roots !== this.roots) {
       const use = firstUse(id, this.roots, this.snapshot.tangrams);
       const instance = sampleInstance(
         definition,
@@ -625,8 +626,9 @@ class ListPage extends LitElement {
               },
               mocks: isNode(variant.states) ? mocksOf(variant.states, this.hass.states) : {},
               missing: [],
+              roots: this.roots,
             }
-          : { instance, mocks: {}, missing };
+          : { instance, mocks: {}, missing, roots: this.roots };
       this.samples.set(entry, sample);
     }
     return sample;
@@ -654,6 +656,7 @@ interface Sample {
   instance: Record<string, unknown>;
   mocks: Mocks;
   missing: string[];
+  roots: Root[] | undefined;
 }
 
 const LEVEL_WORDS: Record<Group, string> = {
