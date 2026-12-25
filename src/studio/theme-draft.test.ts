@@ -48,11 +48,13 @@ it("says which values a browser would not take, asking it by what the variable i
   expect(valueProblem("title-size", " ", supports)).toBeUndefined();
 });
 
-it("takes no gradient where the icon's colour is mixed in", () => {
-  const supports = (property: string, value: string) =>
-    property === "background" || !value.includes("gradient");
+it("takes a colour or a gradient behind an icon, not both", () => {
   const gradient = "linear-gradient(red, blue)";
-  expect(valueProblem("icon-background", gradient, supports)).toContain("a colour");
+  const supports = (property: string, value: string) =>
+    (value === "red" && property !== "background-image") ||
+    (value === gradient && property !== "color");
+  expect(valueProblem("icon-background", gradient, supports)).toBeUndefined();
+  expect(valueProblem("icon-background", `${gradient}, red`, supports)).toContain("Not ");
   expect(valueProblem("icon-background", "red", supports)).toBeUndefined();
   expect(valueProblem("background", gradient, supports)).toBeUndefined();
 });

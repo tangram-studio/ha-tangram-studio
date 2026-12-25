@@ -217,23 +217,42 @@ export class TangramButton extends Part<ButtonConfig> {
         /* A badge sits on the circle's corner rather than the glyph's. */
         --tgs-badge-at: -12px;
       }
-      /* A theme may put the icon's own colour in its circle, as Home Assistant's tile. */
+      /* A theme may put the icon's own colour in its circle, as Home Assistant's tile. A gradient
+         cannot be mixed, so it gets the colour as a layer over it: of the two lines, a colour is
+         no image and a gradient no colour, and what a line cannot take leaves it empty. */
       .icon.colored {
-        background: color-mix(
+        background-color: color-mix(
           in srgb,
           var(--tgs-icon-tint) var(--tangram-icon-tint-opacity, 20%),
           var(--tangram-icon-background, var(--tgs-surface))
         );
+        --tgs-over: color-mix(
+          in srgb,
+          var(--tgs-icon-tint) var(--tangram-icon-tint-opacity, 20%),
+          transparent
+        );
+        background-image:
+          linear-gradient(var(--tgs-over), var(--tgs-over)),
+          var(--tangram-icon-background, var(--tgs-surface));
       }
       /* While it is on, a theme may fill the circle and draw the icon in a colour that stands out. */
       .icon.on {
         --tgs-tinted-icon: var(--tangram-icon-on-color);
-        background: color-mix(
+        background-color: color-mix(
           in srgb,
           var(--tgs-icon-tint)
             var(--tangram-icon-on-tint-opacity, var(--tangram-icon-tint-opacity, 20%)),
           var(--tangram-icon-background, var(--tgs-surface))
         );
+        --tgs-over: color-mix(
+          in srgb,
+          var(--tgs-icon-tint)
+            var(--tangram-icon-on-tint-opacity, var(--tangram-icon-tint-opacity, 20%)),
+          transparent
+        );
+        background-image:
+          linear-gradient(var(--tgs-over), var(--tgs-over)),
+          var(--tangram-icon-background, var(--tgs-surface));
       }
       /* An entity's picture fills the circle rather than sitting in it at icon size. */
       .icon.picture tgs-icon {

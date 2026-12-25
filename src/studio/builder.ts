@@ -356,6 +356,12 @@ export class Builder {
     return undefined;
   }
 
+  /** The box around the selected part, where it is now. */
+  private outline(): void {
+    const selected = this.host.selected();
+    place(this.selectBox, selected && this.inView(this.rectOf(selected, this.copy.selected)));
+  }
+
   /** The boxes around the part under the pointer and the selected one, and the width handle. */
   private show(): void {
     const selected = this.host.selected();
@@ -365,7 +371,7 @@ export class Builder {
       this.hoverBox,
       other ? this.inView(this.rectOf(this.hover!, this.copy.hover)) : undefined,
     );
-    place(this.selectBox, selected && this.inView(this.rectOf(selected, this.copy.selected)));
+    this.outline();
     const element = selected && this.elementOf(selected);
     const card =
       selected && element && this.inGrid(selected) ? element.getBoundingClientRect() : undefined;
@@ -424,14 +430,16 @@ export class Builder {
       removeEventListener("pointerup", up, true);
       // Only a part in a list can be moved.
       if (!node || typeof path.at(-1) !== "number" || !this.movable(path)) return;
-      const tangram =
-        node.kind === "tangram" ? String((node.node as { tangram?: unknown }).tangram) : undefined;
+      const named = (node.node as { tangram?: unknown }).tangram;
+      // One that a parameter sets can be any, so it stays in its own list.
+      const known = node.kind === "tangram" && typeof named === "string";
+      const tangram = known ? named : undefined;
       this.drag(next, {
         kind: "move",
         from: path,
         type: node.type,
         ...(tangram !== undefined && { tangram }),
-        ...(node.kind !== "component" && node.kind !== "tangram" && { stays: true }),
+        ...(node.kind !== "component" && !known && { stays: true }),
         label: this.host.title(node),
       });
     };
@@ -519,6 +527,7 @@ export class Builder {
       if (scroller.scrollTop === scrolled) return;
       scrolled = scroller.scrollTop;
       mark();
+      this.outline();
       follow(at.x, at.y);
     };
     frame = requestAnimationFrame(scroll);

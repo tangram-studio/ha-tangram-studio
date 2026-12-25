@@ -1493,6 +1493,24 @@ const arranging = async () => {
   const from = await chip.boundingBox();
   await drag([from.x + 20, from.y + from.height / 2], await middle("Zed"));
   say((await cards()).length === 4, `saving: Arrange, a part is dragged in: ${await cards()}`);
+  const counts = [];
+  for (const key of ["Control+z", "Control+Shift+Z", "Control+z", "Control+y"]) {
+    await page.keyboard.press(key);
+    await settle(page);
+    counts.push((await cards()).length);
+  }
+  say(same(counts, [3, 4, 3, 4]), `saving: Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo: ${counts}`);
+  const field = await page.evaluate(() => {
+    const one = window
+      .useAll("tgs-editor-page input, tgs-editor-page textarea")
+      .concat(window.useAll("input, textarea"))
+      .find((e) => e.checkVisibility() && (e.matches("textarea") || e.type === "text"));
+    one?.focus();
+    return one?.matches(":focus") ?? false;
+  });
+  await page.keyboard.press("Control+z");
+  await settle(page);
+  say(field && (await cards()).length === 4, "saving: Ctrl+Z in a field leaves the draft");
   await page.close();
 
   // A card with variants, seen all at once.
@@ -1516,6 +1534,137 @@ const arranging = async () => {
   await choose(card, "Variant", "All at once");
   say(same(await views(), [0, 2, false]), `saving: all at once ends Arrange: ${await views()}`);
   await card.close();
+};
+
+/** A part whose tangram a parameter chooses says so, wherever the Studio names it. */
+const chosenTangram = async () => {
+  const page = await open("/tangram-studio/socket_gangs", editorReady);
+  await settle(page, 1000);
+  const said = () =>
+    page.evaluate(() => {
+      const text = window
+        .useAll("*")
+        .filter((one) => !one.children.length && !one.matches("style, script"))
+        .map((one) => `${one.textContent} ${one.title ?? ""}`)
+        .join("\n");
+      return [text.includes("Tangram set by open"), text.includes("[object")];
+    });
+  say(same(await said(), [true, false]), `saving: a tangram set by a parameter: ${await said()}`);
+  await page.getByText("Tangram set by open").first().click();
+  await settle(page);
+  const options = await page.evaluate(
+    () =>
+      window
+        .useAll("aside p")
+        .find((one) => one.textContent.includes("sets which tangram this is"))
+        ?.textContent.replace(/\s+/g, " ") ?? "",
+  );
+  say(
+    options.includes("open sets which tangram") && !(await said())[1],
+    `saving: its options say which parameter: ${options}`,
+  );
+  await page.close();
+};
+
+/** The selected part's outline goes with it while a drag scrolls the preview. */
+const outlineScrolls = async () => {
+  const page = await open("/tangram-studio/zz_use_spread", editorReady);
+  await page.setViewportSize({ width: 1440, height: 760 });
+  await settle(page, 1000);
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
+  await settle(page);
+  const { middle } = arranger(page);
+  const [x, y] = await middle("First");
+  await page.mouse.click(x, y);
+  await settle(page);
+  const state = async () => {
+    const at = await middle("First");
+    const box = await page.evaluate(() => {
+      const [one] = [...document.body.children].filter(
+        (e) => e.style.border.startsWith("2px solid") && e.style.display === "block",
+      );
+      const { top, bottom } = one?.getBoundingClientRect() ?? {};
+      return [top, bottom];
+    });
+    return { at: at[1], box };
+  };
+  const before = await state();
+  const chip = await page.locator(".palette > .chip").first().boundingBox();
+  const view = await page.evaluate(() => {
+    for (let at = window.useAll(".frame.arranging")[0]; at;) {
+      if (at.scrollHeight > at.clientHeight && /auto|scroll/.test(getComputedStyle(at).overflowY))
+        return at.getBoundingClientRect().bottom;
+      at = at.parentElement ?? at.getRootNode().host;
+    }
+    return undefined;
+  });
+  await page.mouse.move(chip.x + 20, chip.y + chip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 5 });
+  await page.mouse.move(x, view - 6, { steps: 5 });
+  // Read as it scrolls, while some of the part is still in view.
+  let during = before;
+  for (let i = 0; i < 40 && before.at - during.at < 25; i++) {
+    await page.waitForTimeout(16);
+    during = await state();
+  }
+  await page.mouse.move(x, y);
+  await settle(page);
+  during = await state();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  const moved = before.at - during.at;
+  const off = [before, during].map(({ at, box }) => Math.round(at - box[0]));
+  say(
+    moved > 10 && off[0] > 0 && off[0] === off[1],
+    `saving: the outline goes with what is scrolled: ${JSON.stringify([before, during])}`,
+  );
+  await page.close();
+};
+
+/** A gradient behind an icon is drawn, on and off; a plain colour is mixed as it was. */
+const iconGradient = async () => {
+  const page = await open("/tangram-studio", listed);
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const at = new Date().toISOString();
+    const out = [];
+    for (const background of ["linear-gradient(red, blue)", "rgb(255, 0, 0)"])
+      for (const state of ["on", "off"]) {
+        const card = document.createElement("tangram-button");
+        const lamp = { entity_id: "switch.zz", state, attributes: {} };
+        card.setConfig({
+          entity: "switch.zz",
+          name: "Z",
+          theme: "tile",
+          style: { icon_background: background },
+        });
+        card.hass = {
+          ...hass,
+          states: { ...hass.states, "switch.zz": { ...lamp, last_changed: at, last_updated: at } },
+        };
+        document.body.append(card);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const { backgroundImage, backgroundColor } = getComputedStyle(
+          window.useAll(".icon", card.shadowRoot)[0],
+        );
+        out.push([
+          backgroundImage.includes("rgb(255, 0, 0)"),
+          backgroundColor !== "rgba(0, 0, 0, 0)",
+        ]);
+        card.remove();
+      }
+    return out;
+  });
+  const [gradient, colour] = [
+    [true, false],
+    [false, true],
+  ];
+  say(
+    same(got, [gradient, gradient, colour, colour]),
+    `saving: a gradient or a colour behind an icon: ${JSON.stringify(got)}`,
+  );
+  await page.close();
 };
 
 /**
@@ -1928,6 +2077,9 @@ const saving = async () => {
       popupLeaves,
       arranging,
       arrangingSpread,
+      chosenTangram,
+      outlineScrolls,
+      iconGradient,
       repeats,
       arrangingCards,
       imports,

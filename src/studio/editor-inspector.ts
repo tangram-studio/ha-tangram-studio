@@ -1010,15 +1010,25 @@ export abstract class EditorInspector extends LitElement {
   /** A tangram inside this one: which, and what it declares. */
   private instanceOptions(path: Path, node: Node) {
     const { tangrams } = this.snapshot;
-    const id = idOf(String(node.tangram), tangrams) ?? String(node.tangram);
+    // Set by a parameter, it is shown as the one the preview has.
+    const by = d.paramOf(node.tangram) ?? d.itemOf(node.tangram);
+    const named = stringOf(by === undefined ? node.tangram : this.sample(d.paramOf(node.tangram)));
+    if (!named)
+      return html`<p class="dim">
+          ${by ? html`<strong>${by}</strong> sets which tangram this is.` : "No tangram is chosen."}
+        </p>
+        ${this.group(path, node, { title: "Conditions", fields: [VISIBILITY] }, false)}
+        ${lookGroups(this.themeChoices).map((group) => this.group(path, node, group, false))}`;
+    const id = idOf(named, tangrams) ?? named;
     const parsed = definitionSchema.safeParse(tangrams[id]?.definition);
     const given = isNode(node.params) ? node.params : {};
     const declared = parsed.success ? (parsed.data.params ?? {}) : {};
     const shown = withDefaults(declared, given);
     const fields = parsed.success ? paramsForm(parsed.data) : [];
     return html`<p class="dim">
-        A use of <a href="/tangram-studio/${id}" target="_blank">${id}</a>. Changing that tangram
-        changes this too.
+        ${by ? html`<strong>${by}</strong> sets which tangram this is. In the preview it is` : "A use of"}
+        <a href="/tangram-studio/${id}" target="_blank">${id}</a>.
+        ${by ? nothing : "Changing that tangram changes this too."}
       </p>
       ${parsed.success ? nothing : note("error", `There is an error in ${id}.`)}
       ${fields.map((field) => {

@@ -107,6 +107,17 @@ export const givenText = (name: string, param: unknown): string => {
   return `${name} ${type === "boolean" ? "is on" : type === "list" ? "has items" : "is given"}`;
 };
 
+/** Whether Ctrl+Z belongs to where it is pressed: a field with text, or a dialog. */
+export const hasOwnUndo = (path: readonly EventTarget[]): boolean =>
+  path.some(
+    (at) =>
+      at instanceof HTMLElement &&
+      (at.isContentEditable ||
+        at.matches(
+          "textarea, ha-dialog, input:not([type=checkbox], [type=radio], [type=range], [type=color])",
+        )),
+  );
+
 /** Whether a declared parameter can set an option that wants this kind. */
 export function alike(kind: Node, param: Node): boolean {
   if (kind.type === param.type) {

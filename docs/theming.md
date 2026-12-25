@@ -245,7 +245,7 @@ The tables list each variable, what it changes and its default. A `style` block 
 |---|---|---|
 | `--tangram-icon-size` | Icon size on a button; the circle behind it is 18px wider, 42px by default as Bubble Card's | 24px |
 | `--tangram-icon-radius` | Corners of the circle behind the icon, and of the one behind a menu's arrow | 50% |
-| `--tangram-icon-background` | Circle behind the icon. A colour, not a gradient: the icon's own colour is mixed into it | `--tangram-surface-color` |
+| `--tangram-icon-background` | Circle behind the icon: a colour or a gradient. The icon's own colour goes over it, by `--tangram-icon-tint-opacity` | `--tangram-surface-color` |
 | `--tangram-icon-tint-opacity` | How much of the icon's own colour is in that circle, unless the entity is off | 20% |
 | `--tangram-icon-badge-size` | Height of the small badge on an icon's corner | 16px |
 | `--tangram-tinted-icon-color` | The icon's colour while its button is tinted | the icon's own colour |

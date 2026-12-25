@@ -18,8 +18,9 @@ The bar above the panes has:
 - **Save**, which writes the tangram. If the change would break a place that uses it, those places
   are listed first, and **Save anyway** goes ahead. A tangram the Studio cannot change, such as a
   link to a file elsewhere, is marked **Read-only** and has **Duplicate** in its place.
-- **Discard**, **Undo** and **Redo**, for the draft. The draft survives reloading the page, so
-  nothing is lost before **Save**.
+- **Discard**, **Undo** and **Redo**, for the draft. Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y) do the same,
+  but in a text field, where they are for what you type, and Ctrl+S saves. The draft survives reloading
+  the page, so nothing is lost before **Save**.
 - **Build**, **About and uses** and **YAML**, the page's views. **About and uses** has the
   tangram's description and level, and every dashboard view and tangram that uses it, with what
   each use sets; the eye button previews the tangram as that use does. **YAML** is the whole

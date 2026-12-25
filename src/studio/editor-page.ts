@@ -103,6 +103,7 @@ import {
   givenText,
   same,
   MARK,
+  hasOwnUndo,
   stringOf,
 } from "./editor-helpers";
 
@@ -249,9 +250,19 @@ class EditorPage extends EditorInspector {
       (this.renderRoot.querySelector(".look > ha-button") as HTMLElement | null)?.focus();
       return;
     }
-    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+    const key = event.key.toLowerCase();
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (key === "s") {
+      event.preventDefault();
+      if (this.editable && this.dirty && !this.textError) void this.save();
+      return;
+    }
+    const redo = key === "y" || (key === "z" && event.shiftKey);
+    // A field undoes its own typing, and a dialog is not the draft.
+    if ((!redo && key !== "z") || hasOwnUndo(event.composedPath())) return;
     event.preventDefault();
-    if (this.editable && this.dirty && !this.textError) void this.save();
+    if (redo) this.step(this.future, this.past);
+    else this.step(this.past, this.future);
   };
 
   protected override updated(changed: PropertyValues): void {
@@ -2126,7 +2137,10 @@ ${lines.map((line) =>
       return `For each ${d.loopName(node)} in ${d.itemOf(node.$each) ?? String(node.$each)}`;
     }
     if (!isNode(node)) return "Something else";
-    if (kind === "tangram") return String(node.tangram ?? "Tangram");
+    if (kind === "tangram") {
+      const by = d.paramOf(node.tangram) ?? d.itemOf(node.tangram);
+      return by ? `Tangram set by ${by}` : (stringOf(node.tangram) ?? "Tangram");
+    }
     if (type === "ha_card" && isNode(node.card)) {
       const heading = stringOf(this.shownOf(node.card.heading, path));
       return `${String(node.card.type)}${heading ? `: ${heading}` : ""}`;
