@@ -35,7 +35,9 @@ const loggedIn = async () => {
   });
   await context.addInitScript((tokens) => {
     localStorage.hassTokens = JSON.stringify(tokens);
-    addEventListener("unhandledrejection", ({ reason }) => {
+    addEventListener("unhandledrejection", (event) => {
+      const { reason } = event;
+      if (window.useNoEnergy && reason?.code === "unknown_command") return event.preventDefault();
       if (!(reason instanceof Error)) console.info("use.mjs, refused:", JSON.stringify(reason));
     });
   }, tokens);
@@ -2484,7 +2486,11 @@ const pasted = async (page) => {
   const old = await page.evaluate(() =>
     document.querySelector("home-assistant").hass.config.version.startsWith("2026.10."),
   );
-  if (old) await page.getByRole("tab", { name: "By card" }).click();
+  if (old) {
+    // Its own energy card asks there for what this Home Assistant is without, and lets that through.
+    await page.evaluate(() => (window.useNoEnergy = true));
+    await page.getByRole("tab", { name: "By card" }).click();
+  }
   const paste = old
     ? page.getByText("Paste from clipboard", { exact: true }).first()
     : page.getByRole("button", { name: "Paste card" }).first();
