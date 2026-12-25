@@ -73,7 +73,7 @@ import {
 } from "./editor-helpers";
 
 import { themeChoices, type ThemeChoice } from "../tangram/themes";
-import { wholeOf, written } from "../tangram/extend";
+import { wholeOf, without, written } from "../tangram/extend";
 import {
   extendersOf,
   instancesOf,
@@ -283,9 +283,9 @@ export abstract class EditorInspector extends LitElement {
           Edit the slot
         </ha-button>`;
     }
-    if (kind === "each" || kind === "if") {
+    if (kind === "each" || kind === "find" || kind === "if") {
       const node = item.node as Node;
-      return html`${head} ${kind === "each" ? this.repeats(path, node) : this.depends(path, node)}
+      return html`${head} ${kind === "if" ? this.depends(path, node) : this.repeats(path, node)}
       ${this.fold("YAML of this part", html`<summary>YAML of this part</summary>`, () =>
         this.rawNode(path, node),
       )}`;
@@ -296,7 +296,8 @@ export abstract class EditorInspector extends LitElement {
       kind === "tangram"
         ? this.instanceOptions(path, node)
         : this.tabbed(path, node, type, list === "cards");
-    return html`${head}${body} ${inList ? this.around(path, node, type) : nothing}
+    return html`${head}${body}
+    ${inList ? this.around(path, node, type) : path.length ? nothing : this.forOne(path)}
     ${
       kind === "component" && path.length > 0
         ? html`<details>
@@ -332,12 +333,26 @@ export abstract class EditorInspector extends LitElement {
     return values;
   }
 
-  /** What a repeat goes through in the preview. */
+  /** What a repeat goes through in the preview, or a `$find` looks in. */
   private itemsOf(node: Node, around: Node): unknown[] {
-    const item = d.itemOf(node.$each);
-    const list =
-      item === undefined ? this.sample(stringOf(node.$each)) : d.valueOfItem(item, around);
-    return Array.isArray(list) ? list : [];
+    const source = d.sourceOf(node);
+    const item = d.itemOf(source);
+    const list = item === undefined ? this.sample(stringOf(source)) : d.valueOfItem(item, around);
+    if (!Array.isArray(list)) return [];
+    return d.kept(list, node.where, (value) => {
+      const from = d.itemOf(value);
+      if (from !== undefined) return d.valueOfItem(from, around) ?? (value as Node).default;
+      const param = d.paramOf(value);
+      return param === undefined ? value : this.sample(param);
+    });
+  }
+
+  /** What a `$if` asks, in words. */
+  protected conditionText(asked: unknown, path: Path): string {
+    const item = d.itemOf(asked);
+    if (item === undefined) return givenText(String(asked), this.params[String(asked)]);
+    const kind = this.draft && d.itemsAt(this.draft, path).find((one) => one.item === item)?.kind;
+    return givenText(item.replace(".", "'s ").replaceAll("_", " "), kind);
   }
 
   /** A value as the preview has it: the parameter's or the item's, where one of them gives it. */
@@ -351,7 +366,110 @@ export abstract class EditorInspector extends LitElement {
     return this.selection.kind === "node" ? this.selection.path : [];
   }
 
-  /** The form of a part repeated for each item of a list. */
+  /** The fields an item must have, each with its value, for a repeat of only some, or to find one. */
+  private wheres(path: Path, node: Node) {
+    const draft = this.draft!;
+    const fields = d.fieldsOf(d.ofList(draft, path, d.sourceOf(node)));
+    const where = isNode(node.where) ? node.where : {};
+    const set = (next: Node) =>
+      this.setNode(path, d.withWhere(node, next), `${path.join(".")}.where`);
+    const left = fields.filter(([name]) => !Object.hasOwn(where, name));
+    const scalars = Object.entries(this.params).filter(
+      ([, param]) => d.fieldsOf({ param })[0] !== undefined,
+    );
+    const givers = [
+      ...scalars.map(([name]) => ({ value: JSON.stringify({ $param: name }), label: name })),
+      ...d
+        .itemsAt(draft, path)
+        .filter(({ kind }) => d.fieldsOf({ kind })[0] !== undefined)
+        .map(({ item }) => ({ value: JSON.stringify({ $item: item }), label: eachText(item) })),
+    ];
+    const rows = Object.entries(where).map(([field, value]) => {
+      const kind = fields.find(([name]) => name === field)?.[1];
+      const fixed = !isNode(value);
+      const plain = (text: string): unknown =>
+        kind?.type === "number"
+          ? Number(text)
+          : kind?.type === "boolean"
+            ? text.trim() === "true"
+            : text;
+      return html`<div class="bar">
+        ${choose(
+          "Only where",
+          field,
+          [[field] as const, ...left].map(([name]) => ({ value: name, label: name })),
+          (to) =>
+            set(
+              Object.fromEntries(
+                Object.entries(where).map(([name, one]) => [name === field ? to : name, one]),
+              ),
+            ),
+        )}
+        ${choose(
+          "is",
+          fixed ? "" : JSON.stringify(value),
+          [...givers, { value: "", label: "A value" }],
+          (to) => set({ ...where, [field]: to ? (JSON.parse(to) as unknown) : plain("") }),
+        )}
+        ${
+          fixed
+            ? html`<ha-input
+                label="Value"
+                .value=${String(value as string | number | boolean)}
+                @change=${(event: Event) =>
+                  set({ ...where, [field]: plain((event.target as HTMLInputElement).value) })}
+              ></ha-input>`
+            : nothing
+        }
+        ${
+          "$find" in node && Object.keys(where).length === 1
+            ? nothing
+            : iconButton("mdi:close", `Any ${field}`, () => {
+                set(without(where, field));
+              })
+        }
+      </div>`;
+    });
+    const first = left[0]?.[0];
+    const start = first !== undefined && (givers.find(({ label }) => label === first) ?? givers[0]);
+    return html`${rows}
+    ${
+      first === undefined
+        ? nothing
+        : html`<ha-button
+            size="s"
+            appearance="plain"
+            @click=${() =>
+              set({ ...where, [first]: start ? (JSON.parse(start.value) as unknown) : "" })}
+            >${rows.length ? "And another field" : "Only some of them"}</ha-button
+          >`
+    }`;
+  }
+
+  /** What a `$find` draws where no item fits. */
+  private ifNone(path: Path, node: Node) {
+    const now = !("default" in node) ? "error" : node.default === null ? "nothing" : "other";
+    return choose(
+      "If none is found",
+      now,
+      [
+        { value: "error", label: "Say so" },
+        { value: "nothing", label: "Show nothing" },
+        ...(now === "other" ? [{ value: "other", label: "What the YAML says" }] : []),
+      ],
+      (to) => {
+        if (to === now || to === "other") return;
+        const rest = without(node, "default");
+        this.setNode(
+          path,
+          to === "nothing" ? { ...rest, default: null } : rest,
+          `${path.join(".")}.default`,
+        );
+      },
+    );
+  }
+
+  /** The form of a part repeated for each item of a list, or drawn for the one found in it. */
   private repeats(path: Path, node: Node) {
     const draft = this.draft!;
     const name = d.loopName(node);
@@ -360,30 +478,40 @@ export abstract class EditorInspector extends LitElement {
       const item = d.itemOf(list);
       return item === undefined ? String(list) : eachText(item);
     };
-    const lists: unknown[] = d.listsAt(draft, path);
-    if (!lists.some((list) => keyOf(list) === keyOf(node.$each))) lists.push(node.$each);
+    const finds = "$find" in node;
+    const source = d.sourceOf(node);
+    const lists: unknown[] = finds ? d.tablesAt(draft, path) : d.listsAt(draft, path);
+    if (!lists.some((list) => keyOf(list) === keyOf(source))) lists.push(source);
     const items = this.itemsOf(node, this.itemsAround(path));
     const inside = [...path, "render"];
     const given = d.itemsAt(draft, inside).filter(({ item }) => item.split(".")[0] === name);
     return html`<div class="around">
       ${choose(
-        "Repeat for each item of",
-        keyOf(node.$each),
+        finds ? "Find an item of" : "Repeat for each item of",
+        keyOf(source),
         [
           ...lists.map((list) => ({ value: keyOf(list), label: wordsOf(list) })),
-          { value: "new", label: "A new list" },
+          ...(finds ? [] : [{ value: "new", label: "A new list" }]),
         ],
         (value) => {
-          if (value === "new") return this.repeatOverNew(path, { ...node, as: name });
+          if (value === "new")
+            return this.repeatOverNew(path, d.withWhere({ ...node, as: name }, {}));
+          const list = JSON.parse(value) as unknown;
+          // What it asks of an item stays while the items there have such a field.
+          const names = d.fieldsOf(d.ofList(draft, path, list)).map(([field]) => field);
+          const where = Object.entries(isNode(node.where) ? node.where : {});
+          const still = where.filter(([field]) => names.includes(field));
+          if (finds && !still.length && where[0]) still.push([names[0]!, where[0][1]]);
           this.setNode(
             path,
-            { ...node, $each: JSON.parse(value) as unknown, as: name },
+            d.withWhere({ ...d.throughList(node, list), as: name }, Object.fromEntries(still)),
             `${path.join(".")}.$each`,
           );
         },
       )}
+      ${this.wheres(path, node)} ${finds ? this.ifNone(path, node) : nothing}
       <ha-input
-        label="Call each one"
+        label=${finds ? "Call it" : "Call each one"}
         .value=${name}
         @change=${(event: Event) => {
           const input = event.target as HTMLInputElement;
@@ -393,7 +521,16 @@ export abstract class EditorInspector extends LitElement {
           else this.edit(d.renameItem(draft, path, to));
         }}
       ></ha-input>
-      ${items.length ? nothing : note("info", "The list is empty in the preview, so nothing of this is drawn. Give it items under Try it with.")}
+      ${
+        items.length
+          ? nothing
+          : note(
+              "info",
+              isNode(node.where)
+                ? "No item in the preview has that. Change the list, or what is asked of it, under Try it with."
+                : "The list is empty in the preview, so nothing of this is drawn. Give it items under Try it with.",
+            )
+      }
       ${
         given.length
           ? html`<p class="dim">
@@ -402,18 +539,21 @@ export abstract class EditorInspector extends LitElement {
             </p>`
           : nothing
       }
-      ${this.wrapButtons(path, "Do not repeat it", () => d.unwrap(draft, path, items[0]), node.$each)}
+      ${this.wrapButtons(path, finds ? "Do not look for it" : "Do not repeat it", () => d.unwrap(draft, path, items[0]), source)}
     </div>`;
   }
 
-  /** The form of a part shown only if a parameter is given. */
+  /** The form of a part shown only if a parameter, or a field of an item, is given. */
   private depends(path: Path, node: Node) {
     const draft = this.draft!;
-    const name = stringOf(node.$if);
-    const names = d.conditionsOf(draft);
-    const always = !names.includes(name);
-    if (always) names.push(name);
-    const value = this.sample(name);
+    const keyOf = (asked: unknown) => (typeof asked === "string" ? asked : JSON.stringify(asked));
+    const name = keyOf(node.$if);
+    const item = d.itemOf(node.$if);
+    const asks: unknown[] = [...d.conditionsOf(draft), ...d.itemConditionsAt(draft, path)];
+    const always = !asks.some((asked) => keyOf(asked) === name);
+    if (always) asks.push(node.$if);
+    const value =
+      item === undefined ? this.sample(name) : d.valueOfItem(item, this.itemsAround(path));
     const off =
       value === undefined || value === false || (Array.isArray(value) && value.length === 0);
     return html`<div class="around">
@@ -421,11 +561,12 @@ export abstract class EditorInspector extends LitElement {
         "Show only if",
         name,
         [
-          ...names.map((one) => ({ value: one, label: givenText(one, this.params[one]) })),
+          ...asks.map((one) => ({ value: keyOf(one), label: this.conditionText(one, path) })),
           { value: "", label: "A new switch is on" },
         ],
         (to) => {
-          if (to) return this.setNode(path, { ...node, $if: to }, `${path.join(".")}.$if`);
+          const asked = asks.find((one) => keyOf(one) === to);
+          if (asked) return this.setNode(path, { ...node, $if: asked }, `${path.join(".")}.$if`);
           const made = d.addSwitch(draft, "it");
           this.edit({
             ...made.draft,
@@ -439,7 +580,9 @@ export abstract class EditorInspector extends LitElement {
           : off
             ? note(
                 "info",
-                `In the preview this is not so, and it is not drawn. Change ${name} under Try it with.`,
+                item === undefined
+                  ? `In the preview this is not so, and it is not drawn. Change ${name} under Try it with.`
+                  : "In the preview this is not so for the first item, and it is not drawn there.",
               )
             : nothing
       }
@@ -491,6 +634,20 @@ export abstract class EditorInspector extends LitElement {
     );
   }
 
+  /** Draws a part for the item of a list that a parameter names; the preview has the first one. */
+  private findOneOf(path: Path, list: string | { $item: string }): void {
+    const { draft, param } = d.findIn(this.draft!, path, list);
+    const node = d.getAt(draft.render, path);
+    const first = isNode(node)
+      ? this.itemsOf(d.withWhere(node, {}), this.itemsAround(path))[0]
+      : undefined;
+    const field = isNode(node) && isNode(node.where) ? Object.keys(node.where)[0] : undefined;
+    const value = isNode(first) && field !== undefined ? first[field] : undefined;
+    if (param !== undefined && value !== undefined)
+      this.samples = { ...this.samples, [param]: value };
+    this.edit(draft);
+  }
+
   /** The first entity that a tangram inside this one is given. */
   private entityIn(part: Node): unknown {
     return Object.values(isNode(part.params) ? part.params : {}).find(
@@ -498,17 +655,45 @@ export abstract class EditorInspector extends LitElement {
     );
   }
 
+  private findMenu(path: Path, tables: readonly (string | { $item: string })[]) {
+    return addMenu(
+      "Find an item of a list",
+      tables.map((list, i) => ({
+        value: String(i),
+        label: typeof list === "string" ? list : eachText(list.$item),
+        icon: "mdi:format-list-bulleted",
+      })),
+      (value) => this.findOneOf(path, tables[Number(value)]!),
+      "Find an item",
+    );
+  }
+
+  /** The outermost part is drawn once, always: for one item of a list, if there is such a list. */
+  private forOne(path: Path) {
+    const tables = d.tablesAt(this.draft!, path);
+    if (!tables.length) return nothing;
+    return this.fold(
+      "For one item of a list",
+      html`<summary>For one item of a list</summary>`,
+      () =>
+        html`<p class="dim">Draw it for the item of a list that a parameter names.</p>
+          <div class="bar wrap">${this.findMenu(path, tables)}</div>`,
+    );
+  }
+
   /** Repeats a part, or makes it depend on a parameter. */
   private around(path: Path, node: Node, type: string) {
     const draft = this.draft!;
     const lists = d.listsAt(draft, path);
+    const tables = d.tablesAt(draft, path);
+    const asks = [...d.conditionsOf(draft), ...d.itemConditionsAt(draft, path)];
     return this.fold(
       "Repeat, or show only if",
       html`<summary>Repeat, or show only if</summary>`,
       () =>
         html`<p class="dim">
-            Repeat it for each item of a list that each use gives, or show it only if a parameter is
-            given.
+            Repeat it for each item of a list, draw it for the one item that a parameter names, or
+            show it only if something is given.
           </p>
           <div class="bar wrap">
             ${addMenu(
@@ -527,18 +712,20 @@ export abstract class EditorInspector extends LitElement {
               },
               "Repeat for each",
             )}
+            ${tables.length ? this.findMenu(path, tables) : nothing}
             ${addMenu(
-              "Show only if a parameter is given",
+              "Show only if something is given",
               [
-                ...d.conditionsOf(draft).map((name) => ({
-                  value: `=${name}`,
-                  label: givenText(name, this.params[name]),
+                ...asks.map((asked, i) => ({
+                  value: `=${i}`,
+                  label: this.conditionText(asked, path),
                   icon: "mdi:link-variant",
                 })),
                 { value: "new", label: "A new switch is on", icon: "mdi:plus" },
               ],
               (value) => {
-                if (value !== "new") return this.edit(d.showIf(draft, path, value.slice(1)));
+                if (value !== "new")
+                  return this.edit(d.showIf(draft, path, asks[Number(value.slice(1))]!));
                 const made = d.addSwitch(
                   draft,
                   type === "tangram" ? stringOf(node.tangram) || type : type,

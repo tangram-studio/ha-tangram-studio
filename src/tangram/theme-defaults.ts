@@ -1,8 +1,9 @@
 /**
  * What each theme variable is while nothing sets it, in a few words, for the Themes page. They are
  * the start of docs/theming.md's Default column; a test keeps them equal and says what to write.
+ * Two are the one in light mode and the one in dark mode.
  */
-export const THEME_DEFAULTS: Readonly<Record<string, string>> = {
+export const THEME_DEFAULTS: Readonly<Record<string, string | readonly [string, string]>> = {
   background: "--ha-card-background, then --card-background-color",
   "border-color": "--ha-card-border-color, then --divider-color",
   "border-width": "--ha-card-border-width, then 1px",
@@ -20,7 +21,7 @@ export const THEME_DEFAULTS: Readonly<Record<string, string>> = {
   "artwork-opacity": "50%",
   "accent-color": "--accent-color",
   "active-color": "Home Assistant's colour for the state",
-  "plain-active-color": "#2673cc, in dark mode #3d8fe8",
+  "plain-active-color": ["#2673cc", "#3d8fe8"],
   "error-text-color": "the theme's error colour",
   "off-opacity": "50%",
   "surface-color": "the text colour at 7%",
@@ -41,7 +42,7 @@ export const THEME_DEFAULTS: Readonly<Record<string, string>> = {
   "plain-light-color": "Home Assistant's amber",
   "plain-light-fill-color": "--tangram-plain-light-color",
   "sub-light-color": "--tangram-light-color",
-  "light-icon-factor": "0.8, in dark mode 1",
+  "light-icon-factor": ["0.8", "1"],
   "title-size": "14px",
   "title-color": "the text colour",
   "title-weight": "500 on buttons, 400 on rows",
@@ -98,7 +99,7 @@ export const THEME_DEFAULTS: Readonly<Record<string, string>> = {
   "slider-handle-color": "--primary-text-color",
   "slider-edge-width": "0px",
   "value-background": "--card-background-color",
-  "light-fill-factor": "1.16, in dark mode 0.84",
+  "light-fill-factor": ["1.16", "0.84"],
   "menu-background": "--card-background-color",
   "menu-border-color": "--divider-color",
   "menu-radius": "14px",

@@ -98,6 +98,10 @@ params:
     - { light: light.window }
 ```
 
+In the card editor, each lamp is a row, and **Add to lamps** makes the next one.
+
+![Home Assistant's card editor open on that card: a field for the name, a row for each of three lamps, and the finished card beside them](/ha-tangram-studio/together/streamline-card-editor.png)
+
 The template stays in the dashboard, so the tangram draws only on dashboards that have it. The Studio
 has none, and shows streamline-card's error in the preview. To use the tangram everywhere,
 [move the template](#moving-templates-over) too.

@@ -34,13 +34,16 @@ it("groups exactly the variables docs/theming.md lists, under its headings", () 
 
 it("knows each variable's default as docs/theming.md gives it, shortened", () => {
   const doc = readFileSync(join(root, "docs", "theming.md"), "utf8");
-  const short = (cell: string) =>
-    cell
+  const short = (cell: string) => {
+    const text = cell
       .replaceAll(/\[([^\]]+)\]\([^)]*\)/g, "$1")
       .replaceAll("`", "")
       .replaceAll(/ \([^)]*\)/g, "")
       .split(/[;:] |\. |, (?!then |else |in dark mode |\d+ on )/)[0]!
       .trim();
+    const modes = text.split(", in dark mode ");
+    return modes.length === 2 ? modes : text;
+  };
   const listed = Object.fromEntries(
     [...doc.matchAll(/^\| `--tangram-([a-z0-9-]+)` \|.*\| ([^|]+) \|$/gm)].map((row) => [
       row[1]!,

@@ -105,6 +105,11 @@ params:
     - { power: sensor.dryer_power, name: Dryer, icon: mdi:tumble-dryer }
 ```
 
+In the card editor, each appliance is a row, and **Add to appliances** makes the next one. Nobody who
+uses it sees the CSS or the JavaScript.
+
+![Home Assistant's card editor open on that card: a row for each of three appliances, a button that adds one, and the three rings beside them](/ha-tangram-studio/together/button-card-editor.png)
+
 Inside the card, `${ }` is JavaScript's own: only `{ $param: }`, `{ $item: }` and a `${name}` that
 names a parameter are the tangram's. So do not name a parameter as a variable of the JavaScript.
 

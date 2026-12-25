@@ -62,6 +62,7 @@ export const GROUPS = {
     device_group: "Group of devices",
     room_popup: "Room in a pop-up",
     tabs: "Room in tabs",
+    section_title: "Section titles from one list",
   },
 };
 

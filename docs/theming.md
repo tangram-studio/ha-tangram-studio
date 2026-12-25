@@ -79,8 +79,8 @@ add-on keeps the tangram's look, a look replaces it. A `when` rule's `set: { the
 the part's `theme` instead, so it names the whole list.
 
 In the editors, **Theme** is the look and each add-on is a switch of its own beside it. In the Studio's
-**Themes** page, changes to a look are saved as one, or as a look of its own; its **⋮** menu makes the one
-the other later. In an add-on, the value `initial` takes a variable back to its
+**Themes** page, changes to a look are saved as one, or as a look of its own; the **⋮** menu on its tile
+makes the one the other later. In an add-on, the value `initial` takes a variable back to its
 default.
 
 An add-on can be applied to every card, beside the current look. It then stays on

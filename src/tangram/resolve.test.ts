@@ -579,7 +579,7 @@ describe("list parameters and $each", () => {
       tangrams({ ...valid, render: { type: "button", sub_buttons: [render] } });
     const each = (extra: object) => ({ $each: "gangs", render: { type: "sub_button" }, ...extra });
     expect(errors(use([{ switch: "switch.a" }]), broken(each({ by: 1 })))).toContain(
-      "$each takes only as and render, not by",
+      "$each takes only as, where and render, not by",
     );
     expect(errors(use([{ switch: "switch.a" }]), broken({ $each: "name", render: {} }))).toContain(
       'parameter "name" is not a list',
@@ -1038,5 +1038,136 @@ describe("when and hidden on an instance", () => {
       entity: "light.b",
       when: [red],
     });
+  });
+});
+
+describe("where, $find and $if on an item", () => {
+  const titles = (render: unknown, params: object = {}) =>
+    tangrams({
+      tangram: "title",
+      level: "card",
+      params: {
+        id: { type: "string" },
+        titles: {
+          type: "list",
+          of: {
+            id: { type: "string", required: true },
+            title: { type: "string" },
+            kind: { type: "string", default: "room" },
+            lights: { type: "list", of: { type: "entity" } },
+            shown: { type: "boolean" },
+          },
+          default: [
+            { id: "lights", title: "Lights", lights: ["light.a"], shown: true },
+            { id: "climate", title: "Climate", lights: [], shown: false },
+            { id: "extra", title: "Extra", kind: "other" },
+          ],
+        },
+        ...params,
+      },
+      render,
+    });
+  const use = (params: object = {}) => ({ tangram: "title", params });
+  const find = (extra: object = {}) => ({
+    $find: "titles",
+    where: { id: { $param: "id" } },
+    as: "section",
+    render: { type: "button", name: { $item: "section.title" } },
+    ...extra,
+  });
+  const each = (extra: object) => ({
+    type: "button",
+    sub_buttons: [
+      {
+        $each: "titles",
+        as: "one",
+        render: { type: "sub_button", name: { $item: "one.title" }, width: { $index: "one" } },
+        ...extra,
+      },
+    ],
+  });
+
+  it("draws a whole tangram for the item a parameter names", () => {
+    expect(config(use({ id: "climate" }), titles(find()))).toMatchObject({
+      type: "button",
+      name: "Climate",
+    });
+  });
+
+  it("says which item there is none of, or draws the default", () => {
+    expect(errors(use({ id: "lihgts" }), titles(find()))).toContain(
+      'titles has no item with id "lihgts"',
+    );
+    expect(errors(use(), titles(find()))).toContain("titles has no item with no id");
+    const other = titles(find({ default: { type: "button", name: { $param: "id" } } }));
+    expect(config(use({ id: "x" }), other)).toMatchObject({ name: "x" });
+    const inside = (extra: object) =>
+      titles({
+        type: "button",
+        sub_buttons: [
+          find({ render: { type: "sub_button", name: { $item: "section.title" } }, ...extra }),
+          { type: "sub_button", name: "Last" },
+        ],
+      });
+    expect(config(use({ id: "x" }), inside({ default: null }))).toMatchObject({
+      sub_buttons: [{ name: "Last" }],
+    });
+    expect(config(use({ id: "extra" }), inside({}))).toMatchObject({
+      sub_buttons: [{ name: "Extra" }, { name: "Last" }],
+    });
+  });
+
+  it("fills in one option from the item", () => {
+    const icon = titles({ type: "button", name: find({ render: { $item: "section.title" } }) });
+    expect(config(use({ id: "lights" }), icon)).toMatchObject({ name: "Lights" });
+  });
+
+  it("repeats only the items that have every value, counted among themselves", () => {
+    const names = (where: object) =>
+      (config(use({ id: "extra" }), titles(each({ where }))) as { sub_buttons: object[] })
+        .sub_buttons;
+    expect(names({ kind: "other" })).toMatchObject([{ name: "Extra", width: 1 }]);
+    expect(names({ kind: "room" })).toHaveLength(2);
+    expect(names({ kind: "room", id: "climate" })).toMatchObject([{ name: "Climate", width: 1 }]);
+    expect(names({ id: { $param: "id" } })).toMatchObject([{ name: "Extra" }]);
+    expect(names({ kind: "none" })).toEqual([]);
+  });
+
+  it("shows a part only if the item has something in a field", () => {
+    const shown = (field: string) =>
+      (
+        config(
+          use(),
+          titles(
+            each({
+              render: {
+                $if: { $item: `one.${field}` },
+                render: { type: "sub_button", name: { $item: "one.title" } },
+              },
+            }),
+          ),
+        ) as { sub_buttons: { name: string }[] }
+      ).sub_buttons.map(({ name }) => name);
+    expect(shown("lights")).toEqual(["Lights"]);
+    expect(shown("shown")).toEqual(["Lights"]);
+    expect(shown("title")).toEqual(["Lights", "Climate", "Extra"]);
+  });
+
+  it("explains what is wrong in them", () => {
+    const wrong = (render: unknown) => errors(use({ id: "lights" }), titles(render));
+    const none = Object.fromEntries(Object.entries(find()).filter(([key]) => key !== "where"));
+    expect(wrong(none)).toContain("$find needs a where");
+    expect(wrong(find({ where: {} }))).toContain("where takes fields of the items");
+    expect(wrong(find({ where: { name: "x" } }))).toContain(
+      'the items of titles have no field "name"',
+    );
+    expect(wrong(find({ where: { id: ["a"] } }))).toContain("takes one plain value");
+    expect(wrong(find({ by: 1 }))).toContain(
+      "$find takes only as, where, render and default, not by",
+    );
+    expect(wrong(find({ $find: "id" }))).toContain('parameter "id" is not a list');
+    expect(
+      wrong(each({ render: { $if: "one.lights", render: { type: "sub_button" } } })),
+    ).toContain("a field of an item is { $item: one.lights }");
   });
 });

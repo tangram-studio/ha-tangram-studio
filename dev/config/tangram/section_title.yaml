@@ -1,0 +1,35 @@
+tangram: section_title
+level: card
+description: The title of a section, looked up in one list of them by its id.
+params:
+  id: { type: string, required: true, description: "Which of the sections" }
+  sections:
+    type: list
+    description: "Every section, in one place"
+    of:
+      id: { type: string, required: true }
+      title: { type: string, required: true }
+      icon: { type: icon }
+      lights: { type: list, of: { type: entity, domain: light } }
+    default:
+      - { id: lights, title: Lights, icon: mdi:lightbulb-group, lights: [light.demo_lamp] }
+      - { id: climate, title: Climate, icon: mdi:thermostat }
+render:
+  $find: sections
+  where: { id: { $param: id } }
+  as: section
+  render:
+    type: button
+    name: { $item: section.title }
+    icon: { $item: section.icon }
+    sub_buttons:
+      - $if: { $item: section.lights }
+        render: { type: sub_button, icon: mdi:lightbulb }
+
+variants:
+  With lights:
+    params: { id: lights }
+  Without:
+    params: { id: climate }
+  None has it:
+    params: { id: lihgts }

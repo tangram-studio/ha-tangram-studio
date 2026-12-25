@@ -118,15 +118,21 @@ parameter is given, such as a tab for the heating where there is some. Select th
 - **Repeat for each** takes a list parameter, or **A new list**, which is then filled in under
   **Try it with** and by each use. In the part, the link beside an option can set it by the item:
   each button then has its own light.
+  **Only some of them** keeps the items that have a value in a field, such as those of one room.
+- **Find an item** draws the part once, for the item of a list that a parameter names: the titles of all
+  your sections in one list, and each card says which it is. It is there once a list has fields, and
+  **If none is found** says so on the card or shows nothing. For the outermost part it is under **For one item
+  of a list**.
 - **Show only if** takes a parameter, or **A new switch is on**. The part is left out where a use does
-  not give it, or has the switch off.
+  not give it, or has the switch off. In a repeated part it can ask for a field of the item too, such as
+  a room's lights.
 
 The line above the part in the structure opens the repeat or the condition itself: another list,
 what each item is called, or **Do not repeat it** and **Always show it**, which keep the part.
 **Add** starts either one empty, with **Repeat, for each item of a list** and **Only if a parameter
 is given**.
 
-They are [`$each` and `$if`](/ha-tangram-studio/components/tangrams/#lists-and-loops) in YAML. Inside
+They are [`$each`, `$find` and `$if`](/ha-tangram-studio/components/tangrams/#lists-and-loops) in YAML. Inside
 an action's targets or a list of conditions they are edited as YAML.
 
 ## Slots: letting each use add its own parts

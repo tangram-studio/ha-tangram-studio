@@ -6,6 +6,7 @@ import { COMPONENT_LEVEL } from "../schema/components";
 import {
   childrenOf,
   isAround,
+  isLoop,
   paramOf,
   slotOf,
   type Group,
@@ -70,6 +71,12 @@ export function partOf(
   let named: Path | undefined = ["render"];
   let taken = 0;
   let several = false;
+  if (isLoop(node) && isNode(node.render)) {
+    named = undefined;
+    at.push("render");
+    node = node.render;
+    found = [...at];
+  }
   for (const drawn of resolved) {
     if (several || expands(node)) break;
     let key = drawn;
@@ -93,7 +100,7 @@ export function partOf(
     // A parameter in place of a field is not a part of its own; the part it is in stands for it.
     if (isNode(node) && (typeof key === "number" || paramOf(node) === undefined)) found = [...at];
     while (isAround(node)) {
-      if ("$each" in node) named = undefined;
+      if (isLoop(node)) named = undefined;
       // Which of several parts was drawn is not known: the repeat stands for them.
       several = !isNode(node.render);
       if (several) break;

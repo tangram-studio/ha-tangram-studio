@@ -32,7 +32,7 @@ const DOMAINS = new Set([
 /** Keys whose text names something other than an entity, such as an action (`light.turn_on`). */
 const NOT_ENTITIES = new Set([
   ...["action", "service", "perform_action", "tangram", "type", "icon", "condition"],
-  ...["$param", "$slot", "$each", "$if", "$item", "as"],
+  ...["$param", "$slot", "$each", "$find", "$if", "$item", "as"],
 ]);
 
 const WHOLE = /^([a-z][a-z0-9_]*)\.[a-z0-9_]+$/;

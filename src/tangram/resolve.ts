@@ -336,6 +336,10 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
       const part = given(item, scope, tangrams, `${at}.${index}`);
       return part === undefined ? [] : [part];
     }
+    if (isNode(item) && own(item, "$find")) {
+      const part = find(item, scope, tangrams, `${at}.${index}`);
+      return part === undefined ? [] : Array.isArray(part) ? part : [part];
+    }
     const expanded = expand(item, scope, tangrams, `${at}.${index}`);
     return expanded === undefined ? [] : [expanded];
   }
@@ -355,6 +359,7 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     ]);
   }
   if (own(value, "$if")) return given(value, scope, tangrams, at);
+  if (own(value, "$find")) return find(value, scope, tangrams, at);
   if (own(value, "$item")) return itemOrDefault(value, scope, tangrams, at);
   const index = reference(value, "$index", `${scope.where}: ${at}`);
   if (index !== undefined) {
@@ -420,7 +425,8 @@ function makes(
 }
 
 /**
- * `{ $if: name, render: part }`: the part while the parameter is given (a list: has items; a
+ * `{ $if: name, render: part }`: the part while the parameter, or a field of a loop's item
+ * (`$if: { $item: room.lights }`), is given (a list: has items; a
  * boolean: is true), and nothing otherwise, so a part of an optional parameter goes away with it.
  */
 function given(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown {
@@ -429,61 +435,147 @@ function given(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknow
   if (extra.length)
     throw new ResolveError([`${where}: $if takes only render, not ${extra.join(", ")}`]);
   if (!own(node, "render")) throw new ResolveError([`${where}: $if needs a render`]);
-  const name = node.$if;
-  if (typeof name !== "string" || !own(scope.definition?.params ?? {}, name)) {
-    throw new ResolveError([`${where}: $if: parameter "${String(name)}" is not declared`]);
+  const asked = node.$if;
+  let value: unknown;
+  if (isNode(asked) && own(asked, "$item")) {
+    value = itemValue(reference(asked, "$item", where)!, scope, at);
+  } else {
+    if (typeof asked !== "string" || !own(scope.definition?.params ?? {}, asked)) {
+      const [name, ...fields] = typeof asked === "string" ? asked.split(".") : [];
+      const meant =
+        fields.length && own(scope.items ?? {}, name!)
+          ? `; a field of an item is { $item: ${String(asked)} }`
+          : "";
+      const said = typeof asked === "string" ? asked : JSON.stringify(asked);
+      throw new ResolveError([`${where}: $if: parameter "${said}" is not declared${meant}`]);
+    }
+    value = scope.params[asked];
   }
-  const value = scope.params[name];
   if (value === undefined || value === false) return undefined;
   if (Array.isArray(value) && value.length === 0) return undefined;
   return expand(node.render, scope, tangrams, at);
 }
 
-const EACH_KEYS = new Set(["$each", "as", "render"]);
+interface Items {
+  /** What the list is called: a parameter, or the last word of `{ $item: room.lights }`. */
+  name: string;
+  /** What one of its items is called in the part. */
+  as: string;
+  /** Those that `where` keeps. */
+  items: unknown[];
+  /** `where`, with its values filled in. */
+  wanted: Node;
+}
 
-/**
- * `{ $each: list, as: name, render: part }`: the part once for each item of the list, where
- * `{ $item: name }` (or `name.field`) is the item and `{ $index: name }` its place, from 1. The list
- * is a list parameter's name, or `{ $item: ... }` for a list inside an outer loop's item.
- */
-function each(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown[] {
+/** What a `$each` or a `$find` goes through: `list`, `where` and `as`. */
+function itemsOf(
+  node: Node,
+  kind: "$each" | "$find",
+  scope: Scope,
+  tangrams: Tangrams,
+  at: string,
+): Items {
   const where = `${scope.where}: ${at}`;
-  const extra = Object.keys(node).filter((key) => !EACH_KEYS.has(key));
+  const keys = [kind, "as", "where", "render", ...(kind === "$find" ? ["default"] : [])];
+  const extra = Object.keys(node).filter((key) => !keys.includes(key));
   if (extra.length) {
-    throw new ResolveError([`${where}: $each takes only as and render, not ${extra.join(", ")}`]);
+    const known = `${keys.slice(1, -1).join(", ")} and ${keys.at(-1)}`;
+    throw new ResolveError([`${where}: ${kind} takes only ${known}, not ${extra.join(", ")}`]);
   }
-  if (!own(node, "render")) throw new ResolveError([`${where}: $each needs a render`]);
-  const source = node.$each;
+  if (!own(node, "render")) throw new ResolveError([`${where}: ${kind} needs a render`]);
+  const source = node[kind];
   let list: unknown;
   let name: string;
+  let of: ListParam["of"] | undefined;
   if (typeof source === "string") {
     const param = scope.definition?.params?.[source];
     if (!param || !own(scope.definition?.params ?? {}, source)) {
-      throw new ResolveError([`${where}: $each: parameter "${source}" is not declared`]);
+      throw new ResolveError([`${where}: ${kind}: parameter "${source}" is not declared`]);
     }
     if (param.type !== "list") {
-      throw new ResolveError([`${where}: $each: parameter "${source}" is not a list`]);
+      throw new ResolveError([`${where}: ${kind}: parameter "${source}" is not a list`]);
     }
     list = scope.params[source] ?? [];
     name = source;
+    ({ of } = param);
   } else if (isNode(source) && own(source, "$item")) {
     const path = reference(source, "$item", where)!;
     list = itemValue(path, scope, at) ?? [];
     name = path.split(".").at(-1)!;
   } else {
-    throw new ResolveError([`${where}: $each takes a list parameter's name, or { $item: ... }`]);
+    throw new ResolveError([`${where}: ${kind} takes a list parameter's name, or { $item: ... }`]);
   }
-  if (!Array.isArray(list)) throw new ResolveError([`${where}: $each: ${name} is not a list`]);
+  if (!Array.isArray(list)) throw new ResolveError([`${where}: ${kind}: ${name} is not a list`]);
   const as = node.as ?? name;
   if (typeof as !== "string" || !/^[a-z][a-z0-9_]*$/.test(as)) {
-    throw new ResolveError([`${where}: $each: as must be a lower-case name`]);
+    throw new ResolveError([`${where}: ${kind}: as must be a lower-case name`]);
   }
-  return list.flatMap((value, index) => {
-    const inner: Scope = { ...scope, items: { ...scope.items, [as]: { value, index } } };
+  if (node.where === undefined) return { name, as, items: list, wanted: {} };
+  if (!isNode(node.where) || !Object.keys(node.where).length) {
+    throw new ResolveError([`${where}: where takes fields of the items, each with a value`]);
+  }
+  const wanted: Node = {};
+  for (const [field, asked] of Object.entries(node.where)) {
+    if (of && !(hasFields(of) && own(of, field))) {
+      throw new ResolveError([`${where}: where: the items of ${name} have no field "${field}"`]);
+    }
+    const value = expand(asked, scope, tangrams, `${at}.where.${field}`);
+    if (typeof value === "object" && value !== null) {
+      throw new ResolveError([
+        `${where}: where: ${field} is compared as it is written, so it takes one plain value`,
+      ]);
+    }
+    wanted[field] = value;
+  }
+  const items = list.filter(
+    (item) =>
+      isNode(item) && Object.entries(wanted).every(([field, value]) => item[field] === value),
+  );
+  return { name, as, items, wanted };
+}
+
+/** A part with an item of a loop in it. */
+const withItem = (scope: Scope, as: string, value: unknown, index: number): Scope => ({
+  ...scope,
+  items: { ...scope.items, [as]: { value, index } },
+});
+
+/**
+ * `{ $each: list, as: name, render: part }`: the part once for each item of the list, where
+ * `{ $item: name }` (or `name.field`) is the item and `{ $index: name }` its place, from 1. The list
+ * is a list parameter's name, or `{ $item: ... }` for a list inside an outer loop's item. With
+ * `where: { field: value }`, only for the items that have those values.
+ */
+function each(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown[] {
+  const { as, items } = itemsOf(node, "$each", scope, tangrams, at);
+  return items.flatMap((value, index) => {
+    const inner = withItem(scope, as, value, index);
     const expanded = expand(node.render, inner, tangrams, `${at}.${index}`);
     if (expanded === undefined) return [];
     return Array.isArray(expanded) ? expanded : [expanded];
   });
+}
+
+/**
+ * `{ $find: list, where: { field: value }, as: name, render: part }`: the part once, for the first
+ * item that has those values. Where none has them, `default`, or else an error, as it is most
+ * likely a wrong name.
+ */
+function find(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown {
+  const { name, as, items, wanted } = itemsOf(node, "$find", scope, tangrams, at);
+  if (node.where === undefined)
+    throw new ResolveError([`${scope.where}: ${at}: $find needs a where`]);
+  if (items.length) return expand(node.render, withItem(scope, as, items[0], 0), tangrams, at);
+  if (own(node, "default"))
+    return node.default === null
+      ? undefined
+      : expand(node.default, scope, tangrams, `${at}.default`);
+  const asked = Object.entries(wanted).map(([field, value]) =>
+    value === undefined ? `no ${field}` : `${field} ${JSON.stringify(value)}`,
+  );
+  throw new ResolveError([
+    `${scope.where}: ${at ? `${at}: ` : ""}${name} has no item with ${asked.join(" and ")}`,
+  ]);
 }
 
 /** The loop called `name` that this part is inside. */

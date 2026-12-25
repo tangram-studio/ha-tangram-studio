@@ -147,6 +147,12 @@ export const PARAM_TYPE_NAMES: readonly Param["type"][] = [
   "list",
 ];
 
+/** The part a tangram's `render` draws: itself, or the one in its `$find`. */
+export const rootPart = (render: Record<string, unknown>): Record<string, unknown> =>
+  "$find" in render && typeof render.render === "object" && render.render !== null
+    ? (render.render as Record<string, unknown>)
+    : render;
+
 /** Whether a list's items are a few fields, rather than one value each. */
 export const hasFields = (of: ListParam["of"]): of is Record<string, Param> =>
   typeof (of as { type?: unknown }).type !== "string";
@@ -232,7 +238,15 @@ export const definitionSchema = z.strictObject({
   description: z.string().optional(),
   params: z.record(id, paramSchema).optional(),
   slots: z.record(id, slotSchema).optional(),
-  render: z.looseObject({ type: z.string() }),
+  render: z.looseObject({ type: z.string().optional() }).superRefine((render, context) => {
+    // A part, or one drawn for the item of a list that is found.
+    if (render.type === undefined && !("$find" in render))
+      context.addIssue({
+        code: "custom",
+        path: ["type"],
+        message: "Invalid input: expected string, received undefined",
+      });
+  }),
   variants: z.record(z.string().min(1), variantSchema).optional(),
 });
 

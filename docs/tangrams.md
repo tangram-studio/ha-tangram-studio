@@ -253,11 +253,61 @@ Studio's "Try it with", a list is edited as rows that are added, moved and remov
 `socket_gangs` and `device_group` are examples. Which tangram each item is drawn with can be chosen
 too: see [Swapping parts](swapping.md).
 
+`where` keeps only the items that have the values it names, all of them. It compares what is
+written in the items, not what an entity's state is; [filters](filters.md) are for that. `$index` counts
+the items that are kept:
+
+```yaml
+- $each: devices
+  where: { room: { $param: room } }   # or a value: { room: kitchen }
+  as: device
+  render: { type: button, entity: { $item: device.switch } }
+```
+
+`$find` draws its part once, for the first item that `where` fits. It stands anywhere a value does, as
+the whole `render` too. So what many cards share is written in one list, and each card says which of it
+it needs:
+
+```yaml
+tangram: section_title
+level: card
+params:
+  id: { type: string, required: true }
+  sections:
+    type: list
+    of:
+      id: { type: string, required: true }
+      title: { type: string, required: true }
+      icon: { type: icon }
+    default:
+      - { id: lights, title: Lights, icon: mdi:lightbulb-group }
+      - { id: climate, title: Climate, icon: mdi:thermostat }
+render:
+  $find: sections
+  where: { id: { $param: id } }
+  as: section                # the list's name if left out
+  render:
+    type: heading
+    title: { text: { $item: section.title } }
+    icon: { $item: section.icon }
+```
+
+```yaml
+type: custom:tangram-card
+tangram: section_title
+params: { id: lights }
+```
+
+Where no item fits, the card says so: `sections has no item with id "lihgts"`. With a `default` it
+draws that instead, and with `default: null` nothing.
+
 `{ $if: name, render: part }` draws the part only while the parameter is given (a list: has
 items; a boolean: is on), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the
-same tangram is a single socket when `right` is left out.
+same tangram is a single socket when `right` is left out. `$if: { $item: room.lights }` asks the same of a
+field of the item it is drawn for.
 
-In the Studio, both are under **Repeat, or show only if** in the options of a part.
+In the Studio, all of these are under **Repeat, or show only if** in the options of a part, and `$find` for the
+outermost part under **For one item of a list**.
 
 ### A different look at each width
 

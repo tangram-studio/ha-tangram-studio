@@ -5,6 +5,7 @@ import {
   acceptedTypes,
   definitionSchema,
   impliedType,
+  rootPart,
   type Definition,
   type ListParam,
 } from "../schema/tangram";
@@ -212,8 +213,9 @@ class TangramCardEditor extends LitElement {
 
   /** Options of the tangram's outer part that change here while conditions hold. */
   private when(config: Config, definition: Definition, snapshot: Snapshot) {
-    const { type } = definition.render;
-    if (!Object.hasOwn(COMPONENT_LEVEL, type)) return nothing;
+    const root = rootPart(definition.render);
+    const { type } = root;
+    if (typeof type !== "string" || !Object.hasOwn(COMPONENT_LEVEL, type)) return nothing;
     const entity = Object.values(config.params ?? {}).find(
       (value): value is string => typeof value === "string" && value.includes("."),
     );
@@ -224,7 +226,7 @@ class TangramCardEditor extends LitElement {
         .value=${config.when}
         .entity=${entity}
         .path=${["when"]}
-        .node=${definition.render}
+        .node=${root}
         .groups=${optionGroups(type, entity, themeChoices(this.hass, snapshot))}
         @value-changed=${(event: Change) => {
           event.stopPropagation();

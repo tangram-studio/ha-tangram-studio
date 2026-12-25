@@ -44,6 +44,7 @@ class CssValue extends LitElement {
     value: {},
     given: {},
     usual: {},
+    modes: { attribute: false },
     mode: {},
     invalid: { type: Boolean },
     fixed: { type: Boolean },
@@ -59,6 +60,8 @@ class CssValue extends LitElement {
   declare given: string;
   /** The same in words, where it is not CSS. */
   declare usual: string;
+  /** The same in light mode and in dark, where the field is for both and they differ. */
+  declare modes: readonly [string, string] | undefined;
   /** Said after the value: the one mode it is for, `Light` or `Dark`. */
   declare mode: string;
   declare invalid: boolean;
@@ -374,7 +377,7 @@ class CssValue extends LitElement {
 
   /** What it is while it has no value, where that is CSS. */
   private get without(): string {
-    return this.given || asCss(this.name, this.usual) || "";
+    return this.given || (this.modes ? "" : asCss(this.name, this.usual)) || "";
   }
 
   /** The field starts from what is shown; left as it was, that is not a value of its own. */
@@ -493,14 +496,18 @@ class CssValue extends LitElement {
     const color = isColorVariable(name);
     const scale = scaleOf(name);
     const at = scale?.at(shown);
-    const without = given || this.usual;
+    const without = given || (this.modes?.join(" / ") ?? this.usual);
+    // Of two colours, half of each.
+    const [light, dark] = this.modes ?? [];
+    const dot =
+      shown || (this.modes ? `linear-gradient(135deg, ${light} 50%, ${dark} 50%)` : undefined);
     const text = this.typing ?? (value || without);
     if (this.fixed)
       return html`${
           color
             ? html`<i
-                class="dot ${shown ? "" : "unset"}"
-                style=${styleMap(shown ? { background: shown } : {})}
+                class="dot ${dot ? "" : "unset"}"
+                style=${styleMap(dot ? { background: dot } : {})}
               ></i>`
             : nothing
         }
@@ -510,8 +517,8 @@ class CssValue extends LitElement {
     const beside = Boolean(mode || scale);
     return html`${
         color
-          ? html`<span class="dot ${shown ? "" : "unset"}">
-              <i style=${styleMap({ background: shown || "none" })}></i>
+          ? html`<span class="dot ${dot ? "" : "unset"}">
+              <i style=${styleMap({ background: dot ?? "none" })}></i>
               <input
                 type="color"
                 title=${shown || "Pick a colour"}
@@ -602,7 +609,7 @@ class CssValue extends LitElement {
               max=${scale.max}
               step=${scale.step}
               aria-label="${spoken}, slider"
-              aria-valuetext=${shown || this.usual}
+              aria-valuetext=${shown || without}
               .value=${String(at ?? 0)}
               @input=${(event: Event) =>
                 this.set(scale.text(Number((event.target as HTMLInputElement).value)))}

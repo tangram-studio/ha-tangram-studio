@@ -68,12 +68,13 @@ itself. The first **Save** asks for a name, and what your changes are to be:
 Changes to an add-on that ships, such as High contrast, are kept in a copy of it.
 
 Your own themes are kept in Home Assistant's storage. **Edit** changes them, and **Save** saves without
-asking. Their **⋮** menu has:
+asking. The **⋮** menu on the tile of each has:
 
 - **Rename**: the id, which cards name in YAML, stays as it is.
 - **Make it a look of its own**, or **Put it on top of any look** for a look: that keeps only what
   differs from the look it is closest to.
-- **Copy the id for YAML**, and **Delete**.
+- **Copy the id for YAML**.
+- **Delete**, which asks first, and says so if the theme is in use. Your cards then go without it.
 
 The preview shows every variable: parts in made-up states that draw each one, a few once a menu, the
 volume panel or the pop-up is opened, or the Press button pointed at, as their captions say.

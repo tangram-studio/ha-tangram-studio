@@ -157,6 +157,23 @@ try {
   await page.goto(`${BASE}/tangram-studio/_themes`);
   await page.locator("tgs-themes-page button.name", { hasText: "Pill" }).click({ timeout: 30000 });
   await page.waitForTimeout(1500);
+  // Themes made on this instance are nobody's business.
+  await page.evaluate(() => {
+    const find = (root) => {
+      for (const node of root.querySelectorAll("*")) {
+        if (node.localName === "tangram-studio-app") return node;
+        const inner = node.shadowRoot && find(node.shadowRoot);
+        if (inner) return inner;
+      }
+      return undefined;
+    };
+    const app = find(document);
+    const shipped = Object.entries(app.snapshot.themes).filter(
+      ([, one]) => one.origin !== "studio",
+    );
+    app.snapshot = { ...app.snapshot, themes: Object.fromEntries(shipped) };
+  });
+  await page.waitForTimeout(800);
   await shoot(panel(page), "themes");
 
   // An add-on being made.

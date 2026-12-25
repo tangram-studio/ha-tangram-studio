@@ -111,7 +111,7 @@ const isPart = (schema: Node, all: Record<string, Node>): boolean => {
 };
 
 interface Mode {
-  /** In a tangram's file, any value may be a parameter, a slot, or made by `$each` or `$if`. */
+  /** In a tangram's file, any value may be a parameter, a slot, or made by `$each`, `$find` or `$if`. */
   tangram: boolean;
   /** Every schema with a name, as it was. */
   all: Record<string, Node>;
@@ -202,6 +202,12 @@ const FOUND: Node = some(
 function filled(): Node {
   // Anything goes in a render, a part most of all: the first is there to be completed.
   const render = { anyOf: [ref("part"), {}] };
+  const as = { type: "string", description: "What the item is called in the part." };
+  const where = {
+    type: "object",
+    minProperties: 1,
+    description: "Fields of the items, each with the value it must have.",
+  };
   return {
     anyOf: [
       some({ $param: { type: "string", description: "A parameter's value." } }, ["$param"]),
@@ -221,14 +227,33 @@ function filled(): Node {
           $each: {
             description: "A list parameter's name: the part is made for each of its items.",
           },
-          as: { type: "string", description: "What the item is called in the part." },
+          where,
+          as,
           render,
         },
         ["$each", "render"],
       ),
       some(
         {
-          $if: { type: "string", description: "A parameter: the part is there while it is given." },
+          $find: {
+            description: "A list parameter's name: the part is made for its first item that fits.",
+          },
+          where,
+          as,
+          render,
+          default: { description: "Where no item fits. Left out: an error; null: nothing." },
+        },
+        ["$find", "where", "render"],
+      ),
+      some(
+        {
+          $if: {
+            anyOf: [
+              { type: "string" },
+              some({ $item: { type: "string", description: "A field: name.field." } }, ["$item"]),
+            ],
+            description: "A parameter, or a field of an item: the part is there while it is given.",
+          },
           render,
         },
         ["$if", "render"],

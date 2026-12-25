@@ -100,7 +100,6 @@ import {
   draftKey,
   label,
   eachText,
-  givenText,
   same,
   MARK,
   hasOwnUndo,
@@ -2130,11 +2129,11 @@ ${lines.map((line) =>
   protected override titleOf({ kind, type, node, path }: TreeNode): string {
     if (kind === "slot") return `Slot: ${type}`;
     if (kind === "if" && isNode(node)) {
-      const name = String(node.$if);
-      return `If ${givenText(name, this.params[name])}`;
+      return `If ${this.conditionText(node.$if, path)}`;
     }
-    if (kind === "each" && isNode(node)) {
-      return `For each ${d.loopName(node)} in ${d.itemOf(node.$each) ?? String(node.$each)}`;
+    if ((kind === "each" || kind === "find") && isNode(node)) {
+      const list = d.itemOf(d.sourceOf(node)) ?? String(d.sourceOf(node));
+      return `${kind === "find" ? "The" : "For each"} ${d.loopName(node)} in ${list}`;
     }
     if (!isNode(node)) return "Something else";
     if (kind === "tangram") {

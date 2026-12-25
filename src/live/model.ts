@@ -1,6 +1,7 @@
 // What the documentation site's live examples (live.ts) work out without a page: Home Assistant's
 // icons and texts from the snapshot, whether a variant can be drawn without Home Assistant, and what
 // to draw for a variant.
+import { rootPart } from "../schema/tangram";
 import { holds } from "../ha/conditions";
 import { entitiesThatFit } from "../ha/entity-filter";
 import type { Hass, HassEntity } from "../ha/types";
@@ -123,7 +124,8 @@ export function needsHomeAssistant(config: unknown): boolean {
 }
 
 /** Where a docs example is placed: a section, or an instance of a tangram that is one, else a card. */
-export function levelOf(render: Record<string, unknown>, tangrams: Tangrams): "section" | "card" {
+export function levelOf(whole: Record<string, unknown>, tangrams: Tangrams): "section" | "card" {
+  const render = rootPart(whole);
   const used = render.type === "tangram" ? tangrams[String(render.tangram)] : undefined;
   const level = isNode(used?.definition) && used.definition.level;
   return render.type === "section" || level === "section" ? "section" : "card";

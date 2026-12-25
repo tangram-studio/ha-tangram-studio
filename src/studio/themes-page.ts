@@ -174,6 +174,16 @@ class ThemesPage extends LitElement {
         outline: 2px solid var(--primary-color);
         outline-offset: 2px;
       }
+      /* Beside the name, over the press area; the name leaves it room. */
+      .theme > .menu {
+        position: absolute;
+        top: 0;
+        inset-inline-end: 4px;
+        z-index: 1;
+      }
+      .theme:has(> .menu) > button.name {
+        padding-inline-end: 32px;
+      }
       /* Above the press area, so its button works; the rest of the row passes presses through. */
       .theme .bar {
         position: relative;
@@ -630,6 +640,17 @@ class ThemesPage extends LitElement {
             : nothing
         }
       </button>
+      ${
+        entry.origin === "studio"
+          ? html`<span class="menu"
+              >${moreMenu(
+                this.actions(id),
+                (action) => void this.act(id, action),
+                `More for ${this.label(id)}`,
+              )}</span
+            >`
+          : nothing
+      }
       ${typeof about === "string" ? html`<span class="dim">${about}</span>` : nothing}
       ${problem ? nothing : this.sample(id)}
       ${problem ? html`<span class="dim" role="alert">${problem}</span>` : nothing}
@@ -900,13 +921,8 @@ class ThemesPage extends LitElement {
 
   private editor() {
     const theme = this.shown;
-    // One that cannot be read says why in the list; here it can be deleted.
-    if (!theme)
-      return this.themes[this.chosen!]?.origin === "studio"
-        ? html`<div class="editor" style="height: auto; min-height: 0">
-            ${this.top(this.label(this.chosen!), "It cannot be read")}
-          </div>`
-        : nothing;
+    // One that cannot be read says why in the list.
+    if (!theme) return nothing;
     const editable = this.draft !== undefined;
     const checked = themeSchema.safeParse(this.draft ?? theme);
     const error = checked.success
@@ -922,7 +938,7 @@ class ThemesPage extends LitElement {
         void this.cancel();
       }}
     >
-      ${this.top(this.heading(theme), this.about(theme), theme)}
+      ${this.top(this.heading(theme), this.about(theme))}
       <div class="notes">
         ${this.meanwhile()} ${editable && this.problem ? note("error", this.problem) : nothing}
         ${editable && error ? note("error", error) : nothing}
@@ -952,8 +968,7 @@ class ThemesPage extends LitElement {
   }
 
   /** The heading: what is open, and one way in and out of changing it, in the same places. */
-  private top(title: string, about: string, theme?: Theme) {
-    const own = this.chosen !== undefined && this.themes[this.chosen]?.origin === "studio";
+  private top(title: string, about: string) {
     return html`<div class="top ${this.draft ? "changing" : ""}">
       <div class="grow">
         <h2 title=${title}>${title}</h2>
@@ -971,42 +986,42 @@ class ThemesPage extends LitElement {
               <ha-button class="save" ?disabled=${this.busy} @click=${() => this.save()}
                 >Save</ha-button
               >`
-          : html`${own ? moreMenu(this.actions(theme), (action) => void this.act(action)) : nothing}
-            ${
-              theme
-                ? html`<ha-button
-                    class="edit"
-                    ?disabled=${this.busy}
-                    @click=${() => {
-                      this.edit();
-                      void this.focusOn(".cancel");
-                    }}
-                    >Edit</ha-button
-                  >`
-                : nothing
-            }`
+          : html`<ha-button
+              class="edit"
+              ?disabled=${this.busy}
+              @click=${() => {
+                this.edit();
+                void this.focusOn(".cancel");
+              }}
+              >Edit</ha-button
+            >`
       }
     </div>`;
   }
 
   /** What is seldom done with a theme of one's own. */
-  private actions(theme: Theme | undefined): MenuItem[] {
+  private actions(id: string): MenuItem[] {
+    const { theme } = readTheme(this.snapshot, id);
     const remove = { value: "delete", label: "Delete", icon: "mdi:delete-outline", danger: true };
-    if (!theme) return [remove];
-    return [
-      { value: "rename", label: "Rename", icon: "mdi:rename-outline" },
-      theme.add_on
-        ? { value: "turn", label: "Make it a look of its own", icon: "mdi:palette-outline" }
-        : { value: "turn", label: "Put it on top of any look", icon: "mdi:layers-outline" },
-      { value: "copy", label: `Copy the id for YAML: ${theme.theme}`, icon: "mdi:content-copy" },
-      remove,
-    ];
+    const items = !theme
+      ? [remove]
+      : [
+          { value: "rename", label: "Rename", icon: "mdi:rename-outline" },
+          theme.add_on
+            ? { value: "turn", label: "Make it a look of its own", icon: "mdi:palette-outline" }
+            : { value: "turn", label: "Put it on top of any look", icon: "mdi:layers-outline" },
+          { value: "copy", label: `Copy the id for YAML: ${id}`, icon: "mdi:content-copy" },
+          remove,
+        ];
+    // What is being changed is saved or left first.
+    const disabled = this.busy || this.draft !== undefined;
+    return items.map((item) => ({ ...item, disabled }));
   }
 
-  private async act(action: string): Promise<void> {
-    const { shown: theme, chosen: id } = this;
-    if (action === "delete") return this.deleteChosen();
-    if (!theme || !id) return;
+  private async act(id: string, action: string): Promise<void> {
+    if (action === "delete") return this.deleteTheme(id);
+    const { theme } = readTheme(this.snapshot, id);
+    if (!theme) return;
     if (action === "turn") return this.turn(theme);
     if (action === "copy") {
       try {
@@ -1210,13 +1225,12 @@ class ThemesPage extends LitElement {
     const has = (column: Column) =>
       Boolean(valueAt(theme, column, name) || (look && valueAt(look, column, name)));
     const kept = this.apart[name] ?? [];
-    const lines = COLUMNS.filter(
-      ({ column }) =>
-        has(column) ||
-        kept.includes(column) ||
-        // With a value for each mode, one for both would change nothing.
-        (column === "values" && !(has("light") && has("dark"))),
+    const own = (column: Column) => has(column) || kept.includes(column);
+    // With a line for each mode, one for both would say nothing.
+    const lines = COLUMNS.filter(({ column }) =>
+      column === "values" ? !(own("light") && own("dark")) : own(column),
     );
+    const usual = THEME_DEFAULTS[name]!;
     const cells = COLUMNS.map((line) => {
       if (!lines.includes(line)) return nothing;
       const { column, label } = line;
@@ -1228,7 +1242,8 @@ class ThemesPage extends LitElement {
         .label=${labelOf(name)}
         .value=${value}
         .given=${givenAt(column) || (both ? "" : valueAt(theme, "values", name) || givenAt("values"))}
-        .usual=${THEME_DEFAULTS[name]!}
+        .usual=${typeof usual === "string" ? usual : usual[column === "dark" ? 1 : 0]}
+        .modes=${both && typeof usual !== "string" ? usual : undefined}
         .mode=${both ? "" : label}
         .invalid=${editable && valueProblem(name, value) !== undefined}
         @value-set=${(event: CustomEvent<string>) => {
@@ -1492,13 +1507,18 @@ class ThemesPage extends LitElement {
     }
   }
 
-  private async deleteChosen(): Promise<void> {
-    const id = this.chosen;
-    const entry = id ? this.themes[id] : undefined;
-    if (!id || !entry) return;
+  private async deleteTheme(id: string): Promise<void> {
+    const entry = this.themes[id];
+    if (!entry) return;
+    const { look, addOns } = globalThemes(this.snapshot);
+    const used = look === id || addOns.includes(id);
     const sure = await ask({
       title: `Delete ${this.label(id)}?`,
-      text: "Cards that name this theme will say it is missing.",
+      text: `${
+        used
+          ? `It is in use: your cards go without it${look === id ? ", in the Tile look" : ""}. `
+          : ""
+      }Cards that name it themselves will say it is missing.`,
       yes: "Delete",
       danger: true,
     });
@@ -1508,13 +1528,20 @@ class ThemesPage extends LitElement {
       await deleteTheme(this.hass, id, entry.revision ?? "");
       if (this.over === id) this.over = undefined;
       this.onTop = this.onTop.filter((one) => one !== id);
-      this.chosen = undefined;
+      if (this.chosen === id) this.chosen = undefined;
       this.problem = undefined;
     } catch (error) {
       this.problem = messageOf(error);
+      return;
     } finally {
       this.busy = false;
     }
+    if (used)
+      await this.setGlobal(
+        look === id ? "tile" : look,
+        addOns.filter((one) => one !== id),
+        true,
+      );
   }
 
   /** Uses a look and add-ons for every card; the one is changed without touching the other. */

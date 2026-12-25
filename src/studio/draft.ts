@@ -11,9 +11,11 @@ import {
   acceptedTypes,
   impliedType,
   ofLevel,
+  rootPart,
   type Param,
   type SlotAccepts,
 } from "../schema/tangram";
+import { without } from "../tangram/extend";
 import { idOf, type Tangrams } from "../tangram/resolve";
 import { isMaker } from "../schema/found";
 import { fillText, namesInText } from "../tangram/texts";
@@ -68,9 +70,23 @@ export const slotOf = (value: unknown): string | undefined =>
     ? value.$slot
     : undefined;
 
-/** The list parameter in `{ $each: name, ... }`, or undefined. */
-export const eachOf = (value: unknown): string | undefined =>
-  isNode(value) && typeof value.$each === "string" ? value.$each : undefined;
+/** What a `$each` or a `$find` goes through, or undefined for anything else. */
+export const sourceOf = (value: unknown): unknown =>
+  isNode(value) ? (value.$each ?? value.$find) : undefined;
+/** Whether what is in it has an item of a list: a `$each`, or a `$find`. */
+export const isLoop = (value: unknown): value is Node =>
+  isNode(value) && ("$each" in value || "$find" in value);
+/** The same loop through another list. */
+export const throughList = (node: Node, list: unknown): Node => ({
+  ...node,
+  ["$find" in node ? "$find" : "$each"]: list,
+});
+
+/** The list parameter in `{ $each: name, ... }` or `{ $find: name, ... }`, or undefined. */
+export const eachOf = (value: unknown): string | undefined => {
+  const list = sourceOf(value);
+  return typeof list === "string" ? list : undefined;
+};
 
 /** The parameter in `{ $if: name, render }`, or undefined. */
 export const ifOf = (value: unknown): string | undefined =>
@@ -88,9 +104,9 @@ export const itemOf = (value: unknown): string | undefined =>
 export const isGiven = (value: unknown): boolean =>
   paramOf(value) !== undefined || itemOf(value) !== undefined;
 
-/** Whether this is a part that is repeated (`$each`) or shown only if something is given (`$if`). */
+/** Whether this is a part that is repeated (`$each`), of a found item (`$find`), or shown only if (`$if`). */
 export const isAround = (value: unknown): value is Node =>
-  isNode(value) && ("$each" in value || "$if" in value);
+  isLoop(value) || (isNode(value) && "$if" in value);
 
 /** Whether a parameter, slot or loop is mentioned anywhere inside. */
 export const hasReference = (value: unknown): boolean =>
@@ -99,8 +115,7 @@ export const hasReference = (value: unknown): boolean =>
     : isNode(value) &&
       (paramOf(value) !== undefined ||
         slotOf(value) !== undefined ||
-        "$each" in value ||
-        "$if" in value ||
+        isAround(value) ||
         "$item" in value ||
         "$index" in value ||
         Object.values(value).some(hasReference));
@@ -327,17 +342,18 @@ export function renameParam(draft: Draft, from: string, to: string): Draft {
     if (paramOf(node) === from) return { $param: to };
     if (ifOf(node) === from)
       return { ...node, $if: to, render: mapNodes(node.render, rename, text) };
-    if (!("$each" in node)) return node;
+    if (!isLoop(node)) return node;
     const over = eachOf(node) === from;
     const inside = mapNodes(
       node.render,
       rename,
-      (node.as ?? node.$each) === from ? shadowed : text,
+      (node.as ?? sourceOf(node)) === from ? shadowed : text,
     );
     // Items named after the list keep their name, so `{ $item: from }` still finds them.
     return {
       ...node,
-      ...(over && { $each: to, as: node.as ?? from }),
+      ...(over && { ...throughList(node, to), as: node.as ?? from }),
+      ...besides(node, (value) => mapNodes(value, rename, text)),
       render: inside,
     };
   };
@@ -423,7 +439,7 @@ export interface Group {
 export interface TreeNode {
   path: Path;
   /** `each` is a part that is repeated, `if` one that is shown only if a parameter is given. */
-  kind: "component" | "tangram" | "slot" | "each" | "if" | "other";
+  kind: "component" | "tangram" | "slot" | "each" | "find" | "if" | "other";
   type: string;
   node: unknown;
   groups: (Group & { items: TreeNode[] })[];
@@ -516,7 +532,7 @@ export function outline(
   const slot = slotOf(value);
   if (slot !== undefined) return { path, kind: "slot", type: slot, node: value, groups: [] };
   if (isAround(value)) {
-    const kind = "$if" in value ? "if" : "each";
+    const kind = "$if" in value ? "if" : "$find" in value ? "find" : "each";
     const at = [...path, "render"];
     const { render } = value;
     const inside = (item: unknown, to: Path) => outline(item, tangrams, implied, to, accepts);
@@ -574,8 +590,8 @@ export function fits(
   depth = 0,
 ): boolean {
   const definition = definitionOf(tangrams, id);
-  const render = definition?.render;
-  if (!definition || !isNode(render) || depth > 10) return false;
+  if (!definition || !isNode(definition.render) || depth > 10) return false;
+  const render = rootPart(definition.render);
   const own = LEVELS.indexOf(definition.level as Level);
   if (level && own > LEVELS.indexOf(level)) return false;
   if (render.type === "tangram") {
@@ -585,8 +601,9 @@ export function fits(
 }
 
 /** The smallest level a tangram that renders this may have. */
-export function levelOf(render: unknown, tangrams: Tangrams): Level {
-  if (!isNode(render)) return "card";
+export function levelOf(whole: unknown, tangrams: Tangrams): Level {
+  if (!isNode(whole)) return "card";
+  const render = rootPart(whole);
   if (render.type === "tangram") {
     const level = definitionOf(tangrams, render.tangram)?.level;
     return LEVELS.includes(level as Level) ? (level as Level) : "card";
@@ -601,10 +618,7 @@ function itemsAround(render: unknown, path: Path): string[] {
     const around = getAt(render, path.slice(0, depth));
     // What a filter finds is called `entity`.
     if (isNode(around) && typeof key === "string" && isMaker(key)) names.push("entity");
-    if (!isNode(around) || !("$each" in around)) return;
-    const { as, $each: source } = around;
-    const list = isNode(source) ? source.$item : source;
-    names.push(String(as ?? String(list).split(".").at(-1)));
+    if (isLoop(around) && inRender(path, depth)) names.push(loopName(around));
   });
   return names;
 }
@@ -620,12 +634,23 @@ export interface Loop {
 }
 
 /** What the item of a `$each` is called. */
-export const loopName = ({ as, $each: source }: Node): string =>
-  String(
-    as ??
+export const loopName = (node: Node): string => {
+  const source = sourceOf(node);
+  return String(
+    node.as ??
       String(isNode(source) ? source.$item : source)
         .split(".")
         .at(-1),
+  );
+};
+
+/** Whether `path` goes on into the part of what is at `depth` in it, where its item is known. */
+const inRender = (path: Path, depth: number): boolean => path[depth] === "render";
+
+/** The rest of a loop, where its own item is not known: `where`, and a `$find`'s `default`. */
+const besides = (node: Node, map: (value: unknown) => unknown): Node =>
+  Object.fromEntries(
+    ["where", "default"].filter((key) => key in node).map((key) => [key, map(node[key])]),
   );
 
 /** What a name of an item, `light` or `strip.outlets`, is declared as. */
@@ -641,8 +666,8 @@ export function loopsAt(draft: Draft, path: Path): Loop[] {
   path.forEach((_, depth) => {
     const at = path.slice(0, depth);
     const around = getAt(draft.render, at);
-    if (!isNode(around) || !("$each" in around)) return;
-    const { $each: source } = around;
+    if (!isLoop(around) || !inRender(path, depth)) return;
+    const source = sourceOf(around);
     const item = itemOf(source);
     const list = item === undefined ? paramsOf(draft)[String(source)] : declared(item, loops);
     loops.push({
@@ -755,14 +780,102 @@ export function repeat(
   return ofItsLoop(made, [...path, "render"], tangrams);
 }
 
-/** Shows the part at `path` only if a parameter is given: `{ $if: name, render: part }`. */
-export const showIf = (draft: Draft, path: Path, name: string): Draft => ({
+/** The fields of the items around a part that an item can leave out or turn off, for a `$if`. */
+export const itemConditionsAt = (draft: Draft, path: Path): { $item: string }[] =>
+  itemsAt(draft, path)
+    .filter(
+      ({ kind }) =>
+        kind.type === "boolean" ||
+        kind.type === "list" ||
+        (kind.required !== true && kind.default === undefined),
+    )
+    .filter(({ item }) => item.includes("."))
+    .map(({ item }) => ({ $item: item }));
+
+/** Shows the part at `path` only if a parameter, or a field of an item, is given. */
+export const showIf = (draft: Draft, path: Path, name: string | { $item: string }): Draft => ({
   ...draft,
   render: setAt(draft.render, path, {
     $if: name,
     render: getAt(draft.render, path),
   }),
 });
+
+/** The parameters that hold a list of a few fields each, so that one can be found by a field. */
+export const tablesAt = (draft: Draft, path: Path): (string | { $item: string })[] =>
+  listsAt(draft, path).filter((list) => {
+    const of = ofList(draft, path, list);
+    return isNode(of) && !isSingle(of);
+  });
+
+/** What the items of a list are declared as, at `path`. */
+export const ofList = (draft: Draft, path: Path, list: unknown): unknown => {
+  const item = itemOf(list);
+  const kind =
+    item === undefined
+      ? paramsOf(draft)[String(list)]
+      : itemsAt(draft, path).find((one) => one.item === item)?.kind;
+  return isNode(kind) ? kind.of : undefined;
+};
+
+/** The fields of a list's items that have one plain value, so that it can be compared. */
+export const fieldsOf = (of: unknown): [name: string, kind: Node][] =>
+  !isNode(of) || isSingle(of)
+    ? []
+    : Object.entries(of).filter((one): one is [string, Node] => {
+        const [, kind] = one;
+        return isNode(kind) && !["list", ...BLOCK_KINDS].includes(String(kind.type));
+      });
+const BLOCK_KINDS = ["style", "slider", "menu", "stepper", "commands", "action", "conditions"];
+
+/**
+ * Draws the part at `path` for the one item of a list that a parameter names:
+ * `{ $find: titles, where: { id: { $param: id } }, as: title, render: part }`. A parameter for its
+ * first field is declared if there is none.
+ */
+export function findIn(
+  draft: Draft,
+  path: Path,
+  list: string | { $item: string },
+): { draft: Draft; param?: string } {
+  const [field, kind] = fieldsOf(ofList(draft, path, list))[0] ?? [];
+  if (field === undefined) return { draft };
+  const text = typeof list === "string" ? list : list.$item;
+  const params = paramsOf(draft);
+  const had = params[field];
+  const fits = isNode(had) && had.type === kind!.type;
+  const param = fits ? field : unique(field, Object.keys(params));
+  const type = without(without(kind!, "default"), "description");
+  const made = fits ? draft : setParam(draft, param, { ...type, required: true });
+  const taken = [...Object.keys(paramsOf(made)), ...itemsAround(made.render, path)];
+  const render = setAt(made.render, path, {
+    $find: list,
+    where: { [field]: { $param: param } },
+    as: unique(singular(text), taken),
+    render: getAt(made.render, path),
+  });
+  return { draft: { ...made, render }, param };
+}
+
+/** A loop with another `where`, which stands before its part; none without a field. */
+export function withWhere(node: Node, where: Node): Node {
+  const { render, ...rest } = without(node, "where");
+  return { ...rest, ...(Object.keys(where).length > 0 && { where }), render };
+}
+
+/** The items a `where` keeps, with each value in it as `valueOf` gives it. */
+export const kept = (
+  items: readonly unknown[],
+  where: unknown,
+  valueOf: (value: unknown) => unknown,
+): unknown[] =>
+  isNode(where)
+    ? items.filter(
+        (item) =>
+          isNode(item) &&
+          Object.entries(where).every(([field, value]) => item[field] === valueOf(value)),
+      )
+    : [...items];
 
 /** Declares a list of entities, for something to repeat over. */
 export function addList(draft: Draft, domain?: string): { draft: Draft; name: string } {
@@ -781,7 +894,7 @@ export function addSwitch(draft: Draft, what: string): { draft: Draft; name: str
 }
 
 /**
- * What a `$each` repeats, with what `change` makes of each mention of its item in place of it: in
+ * What a `$each` repeats, or a `$find` draws, with what `change` makes of each mention of its item in place of it: in
  * options, in texts, and in the lists of loops inside, but not where a loop inside has an item of
  * the same name.
  */
@@ -800,19 +913,29 @@ function overItems(
   const visit = (node: Node): unknown => {
     if (mine(node.$item)) return change.item(node);
     if (mine(node.$index)) return change.index();
-    if (!("$each" in node) || loopName(node) !== name) return node;
+    if (isNode(node.$if) && mine(node.$if.$item)) {
+      const asked = change.item(node.$if);
+      const part = mapNodes(node.render, visit, text);
+      if (itemOf(asked) !== undefined) return { ...node, $if: asked, render: part };
+      // No longer a question: it is there, or it is not.
+      const off = asked == null || asked === false || (Array.isArray(asked) && !asked.length);
+      return off ? undefined : part;
+    }
+    if (!isLoop(node) || loopName(node) !== name) return node;
     // Its own items have the name from here on.
-    if (!isNode(node.$each) || !mine(node.$each.$item)) return { ...node };
-    const list = change.item(node.$each);
-    return itemOf(list) === undefined ? undefined : { ...node, $each: list, as: name };
+    const rest = { ...node, ...besides(node, (value) => mapNodes(value, visit, text)) };
+    const source = sourceOf(node);
+    if (!isNode(source) || !mine(source.$item)) return rest;
+    const list = change.item(source);
+    return itemOf(list) === undefined ? undefined : { ...throughList(rest, list), as: name };
   };
   return mapNodes(render, visit, text);
 }
 
-/** Gives the item of the `$each` at `path` another name, there and wherever it is used. */
+/** Gives the item of the `$each` or `$find` at `path` another name, there and wherever it is used. */
 export function renameItem(draft: Draft, path: Path, to: string): Draft {
   const node = getAt(draft.render, path);
-  if (!isNode(node) || !("$each" in node)) return draft;
+  if (!isLoop(node)) return draft;
   const from = loopName(node);
   const swap = (item: string) => to + item.slice(from.length);
   const render = overItems(node.render, from, {
@@ -827,14 +950,14 @@ export function renameItem(draft: Draft, path: Path, to: string): Draft {
 }
 
 /**
- * Leaves the part in place of the `$each` or `$if` around it. What the item gave is then `value`'s:
+ * Leaves the part in place of the `$each`, `$find` or `$if` around it. What the item gave is then `value`'s:
  * the item the preview shows first.
  */
 export function unwrap(draft: Draft, path: Path, value?: unknown): Draft {
   const node = getAt(draft.render, path);
   if (!isAround(node)) return draft;
   let { render } = node;
-  if ("$each" in node) {
+  if (isLoop(node)) {
     const name = loopName(node);
     const of = (item: unknown) => valueOfItem(String(item), { [name]: value });
     render = overItems(render, name, {

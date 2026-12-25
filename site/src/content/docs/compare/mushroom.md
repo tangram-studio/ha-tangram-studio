@@ -93,6 +93,11 @@ params:
   openings: [binary_sensor.bedroom_window, binary_sensor.balcony_door]
 ```
 
+In the card editor, a room is its name, its thermostat, and a row for each light, door and window. The
+editor's preview shows the closed door too, marked as hidden.
+
+![Home Assistant's card editor open on that card: a field for the name, a picker for the thermostat, rows for the lights, doors and windows, and the finished room beside them](/ha-tangram-studio/together/mushroom-editor.png)
+
 The slot `more` takes this library's cards beside Mushroom's. **Tile**, the default theme, is the
 look nearest to them.
 

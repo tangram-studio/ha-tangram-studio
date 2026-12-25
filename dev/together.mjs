@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The "Using them together" examples of the comparison pages, drawn from the pages themselves with
-// the other library's real card, into site/public/together/. Look at each picture that changed.
+// the other library's real card, into site/public/together/: the card (PAGE.png), and Home
+// Assistant's card editor open on it (PAGE-editor.png). Look at each picture that changed.
 //
 //   node dev/together.mjs             every page
 //   node dev/together.mjs mushroom    only this one
@@ -113,6 +114,95 @@ async function remove(tangram) {
     await connection.sendMessagePromise({ type: "tangram_studio/delete", tangram, revision });
 }
 
+/**
+ * Home Assistant's card editor, open on the example's card on a dashboard made for it. Its pickers
+ * read the instance's own states, so the made-up ones are on it for as long; an entity that is there
+ * already gets its own state back.
+ */
+async function edit(tab, page, { tangram, use, templates, states }) {
+  const send = (message) =>
+    tab.evaluate(
+      (message) =>
+        document.querySelector("home-assistant").hass.connection.sendMessagePromise(message),
+      message,
+    );
+  const state = (id, options) =>
+    fetch(`${BASE}/api/states/${id}`, {
+      ...options,
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    });
+  const set = (id, one) => state(id, { method: "POST", body: JSON.stringify(one) });
+  const ids = Object.keys(states);
+  const before = {};
+  for (const id of ids) {
+    const answer = await state(id);
+    if (answer.ok) before[id] = await answer.json();
+    else if (answer.status !== 404) throw new Error(`${id}: ${answer.status}`);
+  }
+  const url_path = "zz-together";
+  const old = (await send({ type: "lovelace/dashboards/list" })).find(
+    (one) => one.url_path === url_path,
+  );
+  if (old) await send({ type: "lovelace/dashboards/delete", dashboard_id: old.id });
+  let dashboard;
+  try {
+    for (const id of ids) await set(id, states[id]);
+    dashboard = await send({
+      type: "lovelace/dashboards/create",
+      url_path,
+      title: "Home",
+      mode: "storage",
+      show_in_sidebar: false,
+    });
+    await send({
+      type: "lovelace/config/save",
+      url_path,
+      config: {
+        ...templates,
+        views: [{ type: "sections", sections: [{ type: "grid", cards: [use] }] }],
+      },
+    });
+    await send({ type: "tangram_studio/save", definition: tangram });
+    // Tall enough for the whole form of most.
+    await tab.setViewportSize({ width: 1000, height: 1280 });
+    await tab.goto(`${BASE}/${url_path}/0?edit=1`);
+    // Some cards take Home Assistant's own helpers as they load, and never again.
+    await tab.waitForFunction(() => window.loadCardHelpers, null, { timeout: 30000 });
+    await tab.addScriptTag({ content: await source(page), type: "module" });
+    await tab.locator("hui-card-edit-mode").first().waitFor({ timeout: 30000 });
+    await tab.waitForTimeout(1500);
+    await tab.locator("hui-card-edit-mode").first().click();
+    await tab.mouse.move(0, 0);
+    const dialog = tab.locator("hui-dialog-edit-card");
+    await dialog.locator("tangram-card-editor").waitFor({ timeout: 15000 });
+    await tab.waitForTimeout(3500);
+    // Only the dialog: the largest box in it that is not the whole window.
+    const clip = await dialog.evaluate((host) => {
+      const deep = (root) =>
+        [...root.querySelectorAll("*")].flatMap((e) => [
+          e,
+          ...(e.shadowRoot ? deep(e.shadowRoot) : []),
+        ]);
+      const panel = deep(host.shadowRoot).find(
+        (e) => e.localName === "dialog" || e.getAttribute("part")?.split(" ").includes("dialog"),
+      );
+      const { x, y, width, height } = panel.getBoundingClientRect();
+      return { x, y, width, height };
+    });
+    await tab.screenshot({
+      path: join(OUT, `${page}-editor.png`),
+      animations: "disabled",
+      clip,
+    });
+  } finally {
+    if (dashboard) await send({ type: "lovelace/dashboards/delete", dashboard_id: dashboard.id });
+    for (const id of ids)
+      await (before[id]
+        ? set(id, { state: before[id].state, attributes: before[id].attributes })
+        : state(id, { method: "DELETE" }));
+  }
+}
+
 const only = process.argv.slice(2);
 const tokens = await login();
 await mkdir(OUT, { recursive: true });
@@ -147,7 +237,9 @@ try {
       await tab.locator("#together").screenshot({ path: join(OUT, `${page}.png`) });
       for (const one of wrong) console.log(`FAIL ${page}: ${one}`);
       if (wrong.length) process.exitCode = 1;
-      else console.log(`ok   ${page}`);
+      await tab.evaluate(remove, tangram.tangram);
+      await edit(tab, page, { tangram, ...rest });
+      if (!wrong.length) console.log(`ok   ${page}`);
     } finally {
       await tab.evaluate(remove, tangram.tangram);
       await context.close();

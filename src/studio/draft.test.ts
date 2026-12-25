@@ -710,3 +710,88 @@ describe("repeats and conditions as parts", () => {
     });
   });
 });
+
+describe("finding an item, and conditions on one", () => {
+  const titles: d.Draft = {
+    params: {
+      titles: {
+        type: "list",
+        of: {
+          id: { type: "string", required: true },
+          title: { type: "string" },
+          lights: { type: "list", of: { type: "entity" } },
+        },
+      },
+      plain: { type: "list", of: { type: "string" } },
+      word: { type: "string" },
+    },
+    render: { type: "button", name: "Lights" },
+  } as unknown as d.Draft;
+  const found = () => d.findIn(titles, [], "titles").draft;
+
+  test("a list with fields can be looked in, and a parameter names the item", () => {
+    expect(d.tablesAt(titles, [])).toEqual(["titles"]);
+    const { draft, param } = d.findIn(titles, [], "titles");
+    expect(param).toBe("id");
+    expect((draft.params as Record<string, unknown>).id).toEqual({
+      type: "string",
+      required: true,
+    });
+    expect(draft.render).toEqual({
+      $find: "titles",
+      where: { id: { $param: "id" } },
+      as: "title",
+      render: { type: "button", name: "Lights" },
+    });
+  });
+
+  test("the outline has the part inside, and its options can take the item", () => {
+    const tree = d.outline(found().render, {});
+    expect([tree.kind, tree.inner!.path]).toEqual(["find", ["render"]]);
+    expect(d.itemsAt(found(), ["render", "name"]).map(({ item }) => item)).toContain("title.title");
+    // Its own item is not known where it is still being looked for.
+    expect(d.itemsAt(found(), ["where", "id"])).toEqual([]);
+  });
+
+  test("a parameter has its new name in where and default too", () => {
+    const draft = d.setAt(found(), ["render", "default"], {
+      type: "button",
+      name: { $param: "id" },
+    });
+    const { render } = d.renameParam(draft, "id", "section");
+    expect(render).toMatchObject({
+      where: { id: { $param: "section" } },
+      default: { name: { $param: "section" } },
+    });
+    expect(d.renameParam(draft, "titles", "all").render).toMatchObject({
+      $find: "all",
+      as: "title",
+    });
+  });
+
+  test("a condition on a field of the item follows its name, and is settled without it", () => {
+    const at = ["render"];
+    const asks = d.itemConditionsAt(found(), at);
+    expect(asks).toEqual([{ $item: "title.title" }, { $item: "title.lights" }]);
+    const draft = d.showIf(found(), at, asks[1]!);
+    const inside = d.getAt(draft.render, ["render"]);
+    expect(inside).toMatchObject({ $if: { $item: "title.lights" }, render: { type: "button" } });
+    expect(d.renameItem(draft, [], "one").render).toMatchObject({
+      as: "one",
+      render: { $if: { $item: "one.lights" } },
+    });
+    expect(d.unwrap(draft, [], { id: "a", lights: ["light.a"] }).render).toEqual({
+      type: "button",
+      name: "Lights",
+    });
+  });
+
+  test("where can be set and taken away, and keeps the items that have it", () => {
+    const node = found().render as Record<string, unknown>;
+    expect(Object.keys(d.withWhere(node, { id: "a" }))).toEqual(["$find", "as", "where", "render"]);
+    expect(d.withWhere(node, {})).not.toHaveProperty("where");
+    const items = [{ id: "a", on: true }, { id: "b" }, "c"];
+    expect(d.kept(items, { id: "a", on: true }, (value) => value)).toEqual([items[0]]);
+    expect(d.kept(items, undefined, (value) => value)).toEqual(items);
+  });
+});

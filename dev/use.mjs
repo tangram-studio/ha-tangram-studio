@@ -764,19 +764,19 @@ const addOns = async () => {
     part?.add_on === true && same(part.values, { "title-size": "19px" }) && !part.modes,
     `saving: changes to a look are an add-on with only what was changed: ${JSON.stringify(part)}`,
   );
-  await choose(page, "More actions", "Make it a look of its own");
+  await choose(page, "More for Zz use part", "Make it a look of its own");
   const whole = await saved("zz_use_part");
   say(
     !whole?.add_on && whole?.values["title-size"] === "19px" && whole.values["border-radius"],
     `saving: an add-on made a look keeps what the look under it has: ${JSON.stringify(whole)}`,
   );
-  await choose(page, "More actions", "Put it on top of any look");
+  await choose(page, "More for Zz use part", "Put it on top of any look");
   const again = await saved("zz_use_part");
   say(
     again?.add_on === true && same(again.values, part.values) && !again.modes,
     `saving: made an add-on again, it is what it was: ${JSON.stringify(again)}`,
   );
-  await choose(page, "More actions", "Rename");
+  await choose(page, "More for Zz use part", "Rename");
   await page.keyboard.press("Control+A");
   await page.keyboard.type("Another name", { delay: 20 });
   await page.keyboard.press("Enter");
@@ -881,6 +881,34 @@ const addOns = async () => {
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator('.theme[data-id="pill"] button.name').click();
+  await settle(page);
+
+  // A default that differs in dark mode: both in one line, or each in its own.
+  const plain = page.locator(".row", { hasText: "Plain active color" }).first();
+  const fields = () =>
+    plain.evaluate((row) =>
+      [...row.querySelectorAll("tgs-css-value")].map((one) => {
+        const text = one.shadowRoot.querySelector("input.text");
+        const dot = one.shadowRoot.querySelector(".dot");
+        const { backgroundImage, backgroundColor } = getComputedStyle(dot.querySelector("i"));
+        const image = backgroundImage === "none" ? backgroundColor : "halves";
+        return `${one.mode}: ${text.value || text.placeholder} ${dot.className.trim()} ${image}`;
+      }),
+    );
+  await press(page, /^Edit$/);
+  await press(page, "Expand all");
+  await settle(page);
+  const together = await fields();
+  await plain.getByRole("button", { name: "light and dark apart" }).click();
+  await settle(page);
+  const apart = await fields();
+  say(
+    same(together, [": #2673cc / #3d8fe8 dot halves"]) &&
+      same(apart, ["Light: #2673cc dot rgb(38, 115, 204)", "Dark: #3d8fe8 dot rgb(61, 143, 232)"]),
+    `saving: a default for each mode is shown as such: ${together}; ${apart}`,
+  );
+  await press(page, "Only what is set");
+  await press(page, /^Cancel$/);
   await settle(page);
 
   await press(page, "Change Border radius");
@@ -1214,10 +1242,45 @@ const everywhere = async () => {
     await page.keyboard.press("Tab");
     await saveAs(page, "Zz use now", { use: true });
     say(await used(["pill", "zz_use_now"]), "saving: changes are applied as they are saved");
-    await choose(page, "More actions", "Make it a look of its own");
+    await choose(page, "More for Zz use now", "Make it a look of its own");
     say(await used("zz_use_now"), "saving: made a look, it is the current one");
-    await choose(page, "More actions", "Put it on top of any look");
+    await choose(page, "More for Zz use now", "Put it on top of any look");
     say(await used(["pill", "zz_use_now"]), "saving: and on top of its look again");
+    say(
+      (await page.getByRole("button", { name: "More for Pill" }).count()) === 0,
+      "saving: a theme that ships has no menu",
+    );
+    // One to be deleted while it is in use.
+    await call(page, {
+      type: "tangram_studio/save_theme",
+      definition: {
+        theme: "zz_use_gone",
+        name: "Zz use gone",
+        add_on: true,
+        values: { gap: "8px" },
+      },
+    });
+    await becomes(page, () => window.useAll('.theme[data-id="zz_use_gone"]').length);
+    await call(page, {
+      type: "tangram_studio/global_theme",
+      theme: ["pill", "zz_use_now", "zz_use_gone"],
+    });
+    await used(["pill", "zz_use_now", "zz_use_gone"]);
+    await choose(page, "More for Zz use gone", "Delete");
+    const asked = page.locator("ha-dialog", { hasText: "Zz use gone" });
+    say(
+      (await asked.getByText("It is in use").count()) > 0,
+      "saving: deleting a theme in use says that it is",
+    );
+    await asked.getByRole("button", { name: "Delete", exact: true }).click();
+    say(
+      await becomes(
+        page,
+        () => !window.useAll("tangram-studio-app")[0].snapshot.themes.zz_use_gone,
+      ),
+      "saving: a theme is deleted from the menu on its tile",
+    );
+    say(await used(["pill", "zz_use_now"]), "saving: and the cards go on without it");
     await call(page, { type: "tangram_studio/global_theme", theme: "pill" });
     await used("pill");
     await tile("zz_use_now").locator("button.name").click();
@@ -1518,7 +1581,7 @@ const repeats = async () => {
   await is(5, { $each: "items", as: "item", render: last }, "over a new list");
   say((await drawn("Last")) === 2, `saving: repeats, drawn for each: ${await drawn("Last")}`);
   await select("cards", 0);
-  await choose(page, "Show only if a parameter is given", "none is given");
+  await choose(page, "Show only if something is given", "none is given");
   await is(0, { $if: "none", render: { type: "button", name: "First" } }, "shown only if");
   say(
     (await options.getByText("it is not drawn").count()) > 0 && (await drawn("First")) === 0,
@@ -1539,6 +1602,53 @@ const repeats = async () => {
     same(await selected(), ["cards", 3, "render"]),
     `saving: repeats, Arrange goes into one with a double press: ${await selected()}`,
   );
+  await page.close();
+};
+
+/** A part drawn for the one item of a list that a parameter names, the whole tangram included. */
+const finds = async () => {
+  const page = await open("/tangram-studio/section_title", editorReady);
+  await settle(page, 1000);
+  const render = () => page.evaluate(() => window.useEditor().draft.render);
+  const select = async (...path) => {
+    await page.evaluate((path) => {
+      window.useEditor().selection = { kind: "node", path };
+    }, path);
+    await settle(page);
+  };
+  const options = page.locator('aside[aria-label="Options"]');
+  const was = await render();
+  await select();
+  const labels = ["Find an item of", "Only where", "is", "If none is found"];
+  const there = await page.evaluate(() =>
+    window.useAll("ha-select").map((one) => one.label ?? one.getAttribute("label")),
+  );
+  say(
+    labels.every((one) => there.includes(one)),
+    `saving: finds, its form has a field for each: ${there}`,
+  );
+  const drawn = () =>
+    page.evaluate(() =>
+      window
+        .useAll("*", window.useAll("tgs-studio-preview")[0].shadowRoot)
+        .some((one) => !one.children.length && one.textContent.trim() === "Lights"),
+    );
+  say(await drawn(), "saving: finds, the item is drawn in the preview");
+  await options.getByRole("button", { name: "Do not look for it", exact: true }).click();
+  await settle(page);
+  const left = await render();
+  say(
+    left.type === "button" && left.name === "Lights",
+    `saving: finds, the part is left with what the item gave: ${JSON.stringify(left)}`,
+  );
+  await options.getByText("For one item of a list", { exact: true }).click();
+  await choose(page, "Find an item of a list", "sections");
+  const again = await render();
+  say(
+    again.$find === was.$find && same(again.where, was.where) && again.as === was.as,
+    `saving: finds, a part is drawn for one item: ${JSON.stringify(again)}`,
+  );
+  say(await drawn(), "saving: finds, and the preview still draws it");
   await page.close();
 };
 
@@ -2176,6 +2286,7 @@ const saving = async () => {
       outlineScrolls,
       iconGradient,
       repeats,
+      finds,
       arrangingCards,
       imports,
       reused,

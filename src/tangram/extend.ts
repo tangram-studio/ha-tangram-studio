@@ -31,7 +31,9 @@ function laid(base: unknown, own: Node): Node {
 
 /** Whether two `render`s are the same component, so that one can change options of the other. */
 const alike = (base: unknown, own: unknown): base is Node =>
-  isNode(base) && isNode(own) && (own.type === undefined || own.type === base.type);
+  isNode(base) &&
+  isNode(own) &&
+  ("$find" in own ? "$find" in base : own.type === undefined || own.type === base.type);
 
 /** A block of options that another can be laid over: not a parameter's value, nor a template's. */
 const isBlock = (key: string, value: unknown): value is Node =>

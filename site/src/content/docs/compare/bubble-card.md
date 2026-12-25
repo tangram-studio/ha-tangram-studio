@@ -104,6 +104,11 @@ slots:
     - { type: tangram, tangram: media, theme: bubble, params: { entity: media_player.living_room } }
 ```
 
+In the card editor, each room is a form: a picker for each entity, a row for each lamp, and a list for
+the cards under it.
+
+![Home Assistant's card editor open on that card: fields for the name and icon, pickers for the lights and the temperature, a row for each lamp, and the finished card beside them](/ha-tangram-studio/together/bubble-card-editor.png)
+
 - **The Bubble Card stays a Bubble Card**: its `styles` and modules work as before, and
   its own look is set as it always was. `theme: bubble`, the [Bubble theme](/ha-tangram-studio/theming/#themes) makes
   the player under it match.

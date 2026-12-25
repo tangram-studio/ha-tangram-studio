@@ -25,6 +25,8 @@ interface Found {
   /** As in `Naming`, of the tangram looked at. */
   places: Set<string>;
 }
+const isLoop = (node: Node): boolean => "$each" in node || "$find" in node;
+
 interface Known {
   naming: Naming;
   tangrams: Tangrams;
@@ -40,9 +42,10 @@ function placeOf(item: unknown, loops: Loops): string | undefined {
   return step(loops[name!], fields);
 }
 
-/** The loops inside a `$each`. */
+/** The loops inside a `$each` or a `$find`. */
 function inside(node: Node, loops: Loops): Loops {
-  const { $each: source, as } = node;
+  const source = node.$each ?? node.$find;
+  const { as } = node;
   const path = isNode(source) ? source.$item : undefined;
   const from = typeof source === "string" ? source : placeOf(path, loops);
   const name = as ?? (typeof path === "string" ? path.split(".").at(-1) : source);
@@ -61,8 +64,10 @@ function named(value: unknown, fields: readonly string[], loops: Loops, found: F
       const place = step(placeOf(value.$item, loops), fields);
       if (place !== undefined) found.places.add(place);
       named(value.default, fields, loops, found);
-    } else if ("$each" in value) named(value.render, fields, inside(value, loops), found);
-    else if ("$if" in value) named(value.render, fields, loops, found);
+    } else if (isLoop(value)) {
+      named(value.render, fields, inside(value, loops), found);
+      named(value.default, fields, loops, found);
+    } else if ("$if" in value) named(value.render, fields, loops, found);
     else if (fields.length) named(value[fields[0]!], fields.slice(1), loops, found);
   }
 }
@@ -80,8 +85,9 @@ function visit(value: unknown, loops: Loops, found: Found, known: Known | undefi
     return;
   }
   if (!isNode(value)) return;
-  if ("$each" in value) {
+  if (isLoop(value)) {
     visit(value.render, inside(value, loops), found, known);
+    visit(value.default, loops, found, known);
     return;
   }
   if (isInstance(value) && value.tangram !== undefined) {
@@ -195,6 +201,12 @@ function otherNames(
   if (Array.isArray(value)) return value.map((item) => otherNames(item, fields, to));
   if (typeof value === "string") return fields.length ? value : to(value);
   if (!isNode(value)) return value;
+  if ("$find" in value)
+    return {
+      ...value,
+      render: otherNames(value.render, fields, to),
+      ...("default" in value && { default: otherNames(value.default, fields, to) }),
+    };
   const key =
     "$item" in value ? "default" : "$each" in value || "$if" in value ? "render" : fields[0];
   if (key === undefined || !(key in value)) return value;
