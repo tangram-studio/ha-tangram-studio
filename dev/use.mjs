@@ -35,6 +35,9 @@ const loggedIn = async () => {
   });
   await context.addInitScript((tokens) => {
     localStorage.hassTokens = JSON.stringify(tokens);
+    addEventListener("unhandledrejection", ({ reason }) => {
+      if (!(reason instanceof Error)) console.info("use.mjs, refused:", JSON.stringify(reason));
+    });
   }, tokens);
   await context.addInitScript(withoutGlobalTheme);
   await context.addInitScript(() => {
@@ -83,12 +86,17 @@ const where = (error) =>
     .slice(0, 8)
     .map((line) => line.trim().replace(/https?:\/\/[^/]+/, ""))
     .join(" < ");
+/** What a promise was refused with where that is no error, which a page error says nothing about. */
+const REJECTED = "use.mjs, refused:";
 const open = async (path, ready) => {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on("pageerror", (error) =>
     say(false, `${path}: ${error.message.slice(0, 200)} ${where(error)}`),
   );
+  page.on("console", (message) => {
+    if (message.text().startsWith(REJECTED)) console.log(`  ${path}: ${message.text()}`);
+  });
   await page.goto(BASE + path);
   await page.waitForFunction(ready ?? (() => window.useAll("h1").length > 0), null, {
     timeout: 60000,
@@ -2455,6 +2463,9 @@ const pastes = async () => {
     );
     await pasted(page);
   } finally {
+    // Not while it is shown: Home Assistant would ask for it again.
+    await page.goto(`${BASE}/tangram-studio`);
+    await page.waitForFunction(listed);
     await call(page, { type: "lovelace/dashboards/delete", dashboard_id: id });
   }
   await page.close();
@@ -4026,6 +4037,9 @@ const picker = async () => {
     );
     say(there, "loading: a light picked in Add to dashboard is offered the card light");
   } finally {
+    // Not while it is shown: Home Assistant would ask for it again.
+    await page.goto(`${BASE}/tangram-studio`);
+    await page.waitForFunction(listed);
     await call(page, { type: "lovelace/dashboards/delete", dashboard_id: id });
   }
   await page.close();
