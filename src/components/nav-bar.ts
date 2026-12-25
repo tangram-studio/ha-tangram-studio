@@ -133,7 +133,7 @@ export class TangramNavBar extends Part<NavBarConfig> {
       .note {
         margin: 4px 0 0;
         font-size: 12px;
-        color: var(--secondary-text-color);
+        color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
     `,
   ];

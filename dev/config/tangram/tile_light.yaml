@@ -1,7 +1,6 @@
 # Home Assistant's own tile card, made a tangram: any card, a custom one too, takes parameters
 # inside ha_card, so one definition serves every light with a picker for each in the card editor.
 tangram: tile_light
-level: card
 params:
   light: { type: entity, domain: light, required: true, description: "The light" }
   name: { type: string, description: "The entity's own name unless set" }

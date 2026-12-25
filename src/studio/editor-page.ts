@@ -1,3 +1,4 @@
+import { layoutStyles } from "../editor/rows";
 import { html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
@@ -8,26 +9,24 @@ import "../editor/rows-from-editor";
 import { loadHaEditor } from "../ha/adapters/ha-editors";
 import { provideStates } from "../ha/adapters/states-context";
 import "../editor/list-param-editor";
-import { withDefaults } from "../editor/defaults";
-import {
-  labelFor,
-  paramsForm,
-  withTemplates,
-  templateTexts,
-  fromTemplateTexts,
-} from "../editor/forms";
+import "../editor/params-editor";
+import { withDefaults, withParam } from "../editor/defaults";
+import { labelFor } from "../editor/forms";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 import { same as sameValue } from "../schema/same";
-import { COMPONENT_LEVEL, SECTION_CARDS, issues, type ComponentType } from "../schema/components";
-import { acceptedTypes, acceptsInWords, definitionSchema, type Param } from "../schema/tangram";
+import { COMPONENT_LEVEL, issues } from "../schema/components";
+import { ICONS, capital, kindName, kindsInWords, nounOf } from "../editor/parts-model";
+import { acceptedTypes, definitionSchema, impliedType, type Param } from "../schema/tangram";
 import {
+  idOf,
   resolveInstance,
   sourcesIn,
   type RegistryEntry,
   type Sources,
   type Tangrams,
 } from "../tangram/resolve";
+import { levelOf, wrongLevel } from "../tangram/level";
 import {
   baseOf,
   changesOf,
@@ -56,28 +55,49 @@ import {
 import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
 import {
+  PRESET_LABELS,
   after,
   entitiesIn,
   mockedStates,
   mocksOf,
+  shownPreset,
   statesOf,
   type MockAction,
   type Mocks,
 } from "./mock";
-import { LiveController, liveSwitch } from "./live";
-import { Builder, type Dragged } from "./builder";
-import { findParent, listFor } from "./builder-model";
+import { LiveController, liveSwitch, setLive } from "./live";
+import { Builder, asDragged, type Dragged } from "./builder";
+import { findNode, findParent } from "./builder-model";
+import { isSide, listToAddTo, mainLists, markedFor, partOf } from "./parts";
+import { dropFresh, freshOf, keepFresh, openFresh } from "./fresh";
+import { keepSeen, seenOf } from "./seen";
+import { likely } from "../ha/likely";
+import {
+  besideOf,
+  grown,
+  holdersOf,
+  inList,
+  leadsTo,
+  passedOn,
+  replaced,
+  separate,
+  typeOf,
+  type Grow,
+} from "./grow";
+import "./part-picker";
+import type { PartPicker } from "./part-picker";
+import { canSave, inFile, inOrder, isChanged, isFresh, textOf, withWork, type Work } from "./work";
+import { takeAsked } from "./pending";
 import "./export-dialog";
 import "./use-dialog";
 import "./preview";
-import "./states-panel";
+import { stateWords } from "./states-panel";
+import { drawnBy, rulesOf } from "./rules";
 import { WIDTHS } from "./widths";
 import { baseVariables, lookVariables, modesOf, pageVariables, themesOf } from "./themes";
 import {
-  addMenu,
   choose,
   docsLink,
-  tabs as tabBar,
   iconButton,
   linkStyles,
   menuButton,
@@ -86,19 +106,21 @@ import {
   toggle,
   ui,
   type MenuEntry,
+  type MenuItem,
 } from "./ui";
+import { headerStyles } from "./header-styles";
+import { sampleStyles } from "./theme-sample";
 import { editorStyles } from "./editor-page-styles";
 import { EditorInspector } from "./editor-inspector";
 import {
   type Change,
   type Selection,
-  ICONS,
   MAX_UNDO,
+  CARD,
   WIDE,
   MEDIUM,
   OUTSIDE_POPUPS,
   draftKey,
-  label,
   eachText,
   same,
   MARK,
@@ -130,9 +152,23 @@ import {
 import { diffLines, parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
 
+/** What a part is put in, where "a" and its noun do not say it. */
+const IN_A: Record<string, string | undefined> = { tabs: "tabs", badges: "a row of badges" };
+
 /** What the page shows: the tangram being built, or one of its views across the page. */
 type View = "build" | "about" | "yaml";
-/** Edits one tangram: its outline, its options and parameters, and a live preview. */
+
+/** Whether nothing on the page has the focus, through shadow roots. */
+const focusLost = (): boolean => {
+  let at: Element | null = document.activeElement;
+  while (at?.shadowRoot) {
+    if (!at.shadowRoot.activeElement) return true;
+    at = at.shadowRoot.activeElement;
+  }
+  return !at || at === document.body;
+};
+
+/** Edits one tangram: its outline, its options and inputs, and a live preview. */
 class EditorPage extends EditorInspector {
   private readonly studio = new LiveController(this);
   private builder: Builder | undefined;
@@ -141,9 +177,19 @@ class EditorPage extends EditorInspector {
     const layout = width >= WIDE ? "wide" : width >= MEDIUM ? "medium" : "narrow";
     if (layout !== this.layout) this.layout = layout;
   });
-  private baseText: string | undefined;
+  /**
+   * The card stays in sight while what is under it scrolls, unless it is too tall to leave room.
+   */
+  private readonly fitted = new ResizeObserver(() => {
+    const frame = this.renderRoot.querySelector<HTMLElement>(".scroll > .frame");
+    const scroll = frame?.parentElement;
+    if (frame && scroll)
+      scroll.classList.toggle("short", frame.offsetHeight <= scroll.clientHeight * 0.45);
+  });
+  private fittedTo: Element | null = null;
+  protected baseText: string | undefined;
   /** The last text that said something. */
-  private goodText: string | undefined;
+  protected goodText: string | undefined;
   private patched: { text: string; draft: Draft; result: string | undefined } | undefined;
   /** For after the page has moved to another tangram. */
   private nextMessage: string | undefined;
@@ -152,7 +198,7 @@ class EditorPage extends EditorInspector {
   private future: Draft[] = [];
   private lastEdit = { key: "", time: 0 };
 
-  static override styles = [ui, linkStyles, editorStyles];
+  static override styles = [ui, linkStyles, headerStyles, sampleStyles, layoutStyles, editorStyles];
 
   /** Parts dragged in the structure land here, as one change. */
   readonly dragRoot = true;
@@ -162,7 +208,7 @@ class EditorPage extends EditorInspector {
     this.addEventListener("tgs-drop", (event) => {
       const { from, to } = (event as CustomEvent<DropDetail>).detail;
       // Lists in the options panel belong to the editors there.
-      if (!(event.composedPath()[0] as Element | undefined)?.closest?.("nav")) return;
+      if (!(event.composedPath()[0] as Element | undefined)?.closest?.(".parts")) return;
       event.stopPropagation();
       if (!this.draft || this.strays(from, to.slice(0, -1))) return;
       this.edit({ ...this.draft, render: transfer(this.draft.render, from, to) });
@@ -172,18 +218,20 @@ class EditorPage extends EditorInspector {
     this.tab = "general";
     this.samples = {};
     this.width = 370;
-    this.onlyHere = false;
+    this.ruled = undefined;
     this.busy = false;
     this.unfolded = [];
     this.mocks = {};
     this.copies = {};
     this.look = {};
     this.played = [];
-    this.arranging = false;
+    this.testing = false;
+    this.finding = "";
+    this.input = undefined;
     this.layout = "wide";
-    this.pane = "preview";
-    this.side = "structure";
-    this.below = "try";
+    this.pane = "card";
+    this.trail = [];
+    this.askLeave = false;
   }
 
   /** Whether the Look popover is open. */
@@ -204,7 +252,10 @@ class EditorPage extends EditorInspector {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener("pointerdown", this.outside, true);
+    setLive(false);
     this.sized.disconnect();
+    this.fitted.disconnect();
+    this.fittedTo = null;
     this.builder?.dispose();
     this.builder = undefined;
     this.samplesStates?.dispose();
@@ -240,7 +291,7 @@ class EditorPage extends EditorInspector {
   };
 
   private readonly leaving = (event: BeforeUnloadEvent): void => {
-    if (this.dirty) event.preventDefault();
+    if ((this.fresh ? this.touched : this.dirty) || this.others.length) event.preventDefault();
   };
   private readonly keyed = (event: KeyboardEvent): void => {
     if (event.key === "Escape" && this.lookOpen) {
@@ -253,7 +304,7 @@ class EditorPage extends EditorInspector {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     if (key === "s") {
       event.preventDefault();
-      if (this.editable && this.dirty && !this.textError) void this.save();
+      if (this.savable && !this.textError) void this.save();
       return;
     }
     const redo = key === "y" || (key === "z" && event.shiftKey);
@@ -266,19 +317,44 @@ class EditorPage extends EditorInspector {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    // Not what a use further out gives it, nor what a variant does.
+    if (
+      (changed.has("samples") || changed.has("mocks")) &&
+      !["tangram", "variant"].some((key) => changed.has(key)) &&
+      this.entry &&
+      !this.fresh &&
+      !this.trail.length &&
+      this.variant === undefined
+    )
+      keepSeen(this.tangram, this);
     this.placeLook();
+    // Another part's options start at their top, with nothing explained.
+    if (changed.has("selection") && !sameValue(changed.get("selection"), this.selection)) {
+      const options = this.renderRoot.querySelector("aside");
+      if (options) options.scrollTop = 0;
+      for (const row of options?.querySelectorAll("[helped]") ?? []) row.removeAttribute("helped");
+    }
     // A part selected in a tab shows that tab in the preview.
     if (changed.has("selection") && this.selection.kind === "node") {
       const names = tabsOnPath(this.draft?.render, this.selection.path);
       if (names.length) window.dispatchEvent(new CustomEvent(SHOW_TABS, { detail: names }));
     }
-    const frame = this.arranging
-      ? (this.renderRoot.querySelector(".stage .frame.arranging") as HTMLElement | null)
-      : null;
+    // What was pressed to come here is gone, and with it the focus: it goes on where the work is.
+    if (!this.landed && this.draft) {
+      this.landed = true;
+      if (this.layout !== "narrow" && focusLost()) this.toOptions();
+    }
+    const card = this.renderRoot.querySelector(".scroll > .frame");
+    if (card !== this.fittedTo) {
+      this.fitted.disconnect();
+      this.fittedTo = card;
+      if (card) for (const one of [card, card.parentElement!]) this.fitted.observe(one);
+    }
+    const frame = this.renderRoot.querySelector<HTMLElement>(".stage .frame.building");
     if (frame && !this.builder) this.builder = new Builder(this.builderHost);
     this.builder?.attach(frame ?? undefined);
-    // Try it with's pickers read the made-up states too.
-    const samples = this.renderRoot.querySelector(".samples") as HTMLElement | null;
+    // The pickers of the inputs read the made-up states too.
+    const samples = this.renderRoot.querySelector(".inputs") as HTMLElement | null;
     if (samples !== this.samplesStates?.host) {
       this.samplesStates?.dispose();
       this.samplesStates = samples
@@ -291,8 +367,16 @@ class EditorPage extends EditorInspector {
   // --- the visual builder (S11) ----------------------------------------------------------------
 
   private sourcesMemo?: { on: Node; of: Tangrams; found: Sources };
+  private treeMemo?: { on: unknown[]; tree: TreeNode };
+  /** The draft's parts. */
+  private get tree(): TreeNode {
+    const on = [this.draft?.render, this.tangrams];
+    if (!this.treeMemo?.on.every((value, i) => value === on[i]))
+      this.treeMemo = { on, tree: d.outline(this.draft?.render, this.tangrams) };
+    return this.treeMemo.tree;
+  }
   private readonly builderHost = {
-    tree: () => d.outline(this.draft?.render, this.snapshot.tangrams),
+    tree: () => this.tree,
     render: () => this.draft?.render,
     sources: () => {
       const { shown } = this;
@@ -306,26 +390,51 @@ class EditorPage extends EditorInspector {
     },
     title: (node: TreeNode) => this.titleOf(node),
     selected: () => (this.selection.kind === "node" ? this.selection.path : undefined),
-    select: (path: Path) => {
-      this.selection = { kind: "node", path };
-      // Beside the preview, the options follow; on a phone the preview stays, to go on arranging.
-      if (this.layout === "medium") this.side = "options";
-    },
+    // On a phone the card stays, to go on building; its options are a tab away.
+    select: (path: Path) => (this.selection = { kind: "node", path }),
     takes: (group: Group, dragged: Dragged) => this.takes(group, dragged),
     put: (dragged: Dragged, list: Path, index: number) => this.place(dragged, list, index),
     resize: (path: Path, columns: number) => this.resize(path, columns),
+    editable: () => this.editable,
+    adds: (path: Path) => {
+      const item = findNode(this.tree, path);
+      return item !== undefined && this.besides(item).length > 0;
+    },
+    add: (path: Path, after: boolean) => {
+      const item = findNode(this.tree, path);
+      if (item) this.askBeside(item, after);
+    },
   };
 
   /** Whether a list of the draft takes this part, as its Add menu would. */
   private takes(group: Group, dragged: Dragged): boolean {
     if (dragged.tangram !== undefined) {
-      const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
-      return (
-        dragged.tangram !== this.tangram &&
-        d.fits(dragged.tangram, group.accepts, level, this.snapshot.tangrams)
-      );
+      return this.goesIn(dragged.tangram) && d.fits(dragged.tangram, group.accepts, this.tangrams);
     }
     return this.kindsFor(group).includes(dragged.type);
+  }
+
+  protected override listsFor(node: TreeNode): { label: string; go: () => void }[] {
+    const from = inList(node.path);
+    const whole = findNode(this.tree, from) ?? node;
+    const own = JSON.stringify(from.slice(0, -1));
+    const found: { label: string; go: () => void }[] = [];
+    const dragged = asDragged(whole, this.titleOf(node));
+    if (dragged.stays) return found;
+    const visit = (holder: TreeNode): void => {
+      // Not into itself.
+      if (JSON.stringify(holder.path) === JSON.stringify(from)) return;
+      for (const group of holder.groups) {
+        if (JSON.stringify(group.key) === own || !this.takes(group, dragged)) continue;
+        found.push({
+          label: `${this.titleOf(holder)} › ${group.label}`,
+          go: () => this.place(dragged, group.key, group.items.length),
+        });
+      }
+      d.childrenOf(holder).forEach(visit);
+    };
+    visit(this.tree);
+    return found;
   }
 
   /** The types of component a list of the draft takes. */
@@ -345,22 +454,10 @@ class EditorPage extends EditorInspector {
   private place(dragged: Dragged, list: Path, index: number): void {
     const { draft } = this;
     if (!draft) return;
-    if (dragged.kind === "move") {
-      if (this.strays(dragged.from, list)) return;
-      const to = landing(dragged.from, list, index);
-      this.edit({ ...draft, render: transfer(draft.render, dragged.from, to) });
-      this.selection = { kind: "node", path: to };
-      return;
-    }
-    const item: Node =
-      dragged.tangram !== undefined
-        ? this.newInstance(dragged.tangram)
-        : d.starter(
-            dragged.type,
-            dragged.type === "sub_button" ? undefined : this.anEntity(dragged.type),
-          );
-    this.edit(d.insert(draft, list, item, index));
-    this.selection = { kind: "node", path: [...list, index] };
+    if (this.strays(dragged.from, list)) return;
+    const to = landing(dragged.from, list, index);
+    this.edit({ ...draft, render: transfer(draft.render, dragged.from, to) });
+    this.selection = { kind: "node", path: to };
   }
 
   /** Whether a part cannot go to a list, as it uses the item of a repeat that is not around it. */
@@ -384,7 +481,7 @@ class EditorPage extends EditorInspector {
     const options = d.getAt(draft.render, [...card, "grid_options"]);
     if (d.hasReference(options)) {
       this.message = {
-        text: "This card's width is set by a parameter; change it there.",
+        text: "This card's width is set by an input; change it there.",
         error: true,
       };
       return;
@@ -395,78 +492,13 @@ class EditorPage extends EditorInspector {
     });
   }
 
-  /** From the keyboard, or a press without a drag: into the nearest list that takes it. */
-  private addFromPalette(dragged: Dragged): void {
-    const tree = d.outline(this.draft?.render, this.snapshot.tangrams);
-    const at = this.selection.kind === "node" ? this.selection.path : [];
-    const group = listFor(tree, at, (one) => this.takes(one, dragged));
-    if (!group) {
-      this.message = {
-        text: `Nothing here takes ${dragged.label.toLowerCase()}; select another part.`,
-        error: true,
-      };
-      return;
-    }
-    this.place(dragged, group.key, group.items.length);
-  }
-
-  /** The parts that can be dragged into the preview. */
-  private palette() {
-    const tangrams = this.snapshot.tangrams;
-    const level = d.levelOf(this.draft?.render, tangrams);
-    const tree = d.outline(this.draft?.render, tangrams);
-    const accepted = new Set<ComponentType>();
-    const visit = (node: TreeNode) => {
-      for (const group of node.groups) {
-        for (const type of acceptedTypes(group.accepts)) accepted.add(type);
-      }
-      d.childrenOf(node).forEach(visit);
-    };
-    visit(tree);
-    const kinds = [...SECTION_CARDS, ...(Object.keys(COMPONENT_LEVEL) as ComponentType[])].filter(
-      (kind, index, all) => accepted.has(kind) && all.indexOf(kind) === index,
-    );
-    const ids = choicesIn(tangrams)
-      .filter((id) => id !== this.tangram)
-      .filter((id) => d.fits(id, [...accepted], level, tangrams))
-      .sort();
-    const chip = (dragged: Dragged, icon: string | undefined) =>
-      html`<button
-        class="chip"
-        title="Drag into the preview, or press to add to the part selected"
-        @pointerdown=${(event: PointerEvent) => {
-          if (event.button !== 0 || event.pointerType === "touch") return;
-          event.preventDefault();
-          this.builder?.drag(event, dragged);
-        }}
-        @click=${() => this.addFromPalette(dragged)}
-      >
-        <ha-icon icon=${icon ?? "mdi:shape-outline"}></ha-icon>${dragged.label}
-      </button>`;
-    return html`<div class="palette" role="group" aria-label="Parts to add">
-      ${kinds.map((type) => chip({ kind: "new", type, label: labelFor(type) }, ICONS[type]))}
-      ${
-        ids.length
-          ? html`<details class="tangrams">
-              <summary>Tangrams (${ids.length})</summary>
-              <div class="palette">
-                ${ids.map((id) =>
-                  chip({ kind: "new", type: "tangram", tangram: id, label: id }, ICONS.tangram),
-                )}
-              </div>
-            </details>`
-          : nothing
-      }
-    </div>`;
-  }
-
   // --- the draft -------------------------------------------------------------------------------
 
   protected override willUpdate(changed: PropertyValues): void {
     // Going live, the demo's copies go: the preview shows the real states again.
     if (this.studio.live && Object.keys(this.copies).length) this.copies = {};
     const entry = this.entry;
-    if (changed.has("tangram")) this.start(entry);
+    if (changed.has("tangram")) this.arrive(changed.get("tangram") as string | undefined);
     else if (!this.draft && entry) this.start(entry);
     // What it extends has changed and it has not: what we changed goes over the new one.
     else if (this.dirty && entry && changed.get("snapshot")) this.rebase(entry, changed);
@@ -475,6 +507,15 @@ class EditorPage extends EditorInspector {
       this.start(entry);
     }
     this.openVariant();
+    // A part is selected, never the repeat or the condition around it.
+    if (this.selection.kind === "node") {
+      const { path } = this.selection;
+      const item = findNode(this.tree, path);
+      if (item?.inner) this.selection = { kind: "node", path: partOf(item).item.path };
+      // Out of a repeat, a part is where the repeat was.
+      else if (!item && path.at(-1) === "render")
+        this.selection = { kind: "node", path: path.slice(0, -1) };
+    }
   }
 
   /** Takes over what it extends as it is now, or the draft would undo that change when saved. */
@@ -482,7 +523,8 @@ class EditorPage extends EditorInspector {
     const { base } = this;
     const before = (changed.get("snapshot") as { tangrams: Tangrams }).tangrams;
     if (!base || entry.revision !== base.revision || same(entry, base) || this.busy) return;
-    const over = (draft: Draft): Draft => rebased(draft, before, this.snapshot.tangrams) as Draft;
+    const now = this.snapshot.tangrams;
+    const over = (draft: Draft): Draft => rebased(draft, before, now) as Draft;
     this.base = entry;
     if (this.draft) this.draft = over(this.draft);
     this.past = this.past.map(over);
@@ -491,9 +533,9 @@ class EditorPage extends EditorInspector {
 
   /** What the tangram's first use gives it, if it is used. */
   private get first(): ReturnType<typeof firstUse> {
-    const on = [this.tangram, this.roots, this.snapshot.tangrams];
+    const on = [this.tangram, this.roots, this.tangrams];
     if (!this.firstMemo?.on.every((value, i) => value === on[i]))
-      this.firstMemo = { on, use: firstUse(this.tangram, this.roots, this.snapshot.tangrams) };
+      this.firstMemo = { on, use: firstUse(this.tangram, this.roots, this.tangrams) };
     return this.firstMemo.use;
   }
   private firstMemo?: { on: unknown[]; use: ReturnType<typeof firstUse> };
@@ -520,24 +562,24 @@ class EditorPage extends EditorInspector {
   }
 
   private start(entry: RegistryEntry | undefined): void {
-    this.base = entry;
-    this.draft = isNode(entry?.definition) ? entry.definition : undefined;
+    const fresh = entry ? undefined : freshOf(this.tangram);
+    this.base = fresh ? { file: "Not saved yet", origin: "studio", definition: undefined } : entry;
+    this.draft = fresh?.definition ?? (isNode(entry?.definition) ? entry.definition : undefined);
     this.past = [];
     this.future = [];
-    this.samples = {};
-    this.mocks = {};
+    const seen = fresh ?? (entry && seenOf(this.tangram));
+    this.samples = seen?.samples ?? {};
+    this.mocks = seen?.mocks ?? {};
     this.copies = {};
     this.variant = undefined;
     this.played = [];
     this.sideBySide = false;
-    this.selection = { kind: "node", path: [] };
-    this.message = this.nextMessage === undefined ? undefined : { text: this.nextMessage };
+    this.selection = { kind: "node", path: fresh?.at ?? [] };
+    const said = this.nextMessage ?? fresh?.message;
+    this.message = said === undefined ? undefined : { text: said };
     // Not known yet: it starts again when it is.
     if (entry) this.nextMessage = undefined;
-    this.asking = undefined;
-    this.naming = undefined;
-    this.review = undefined;
-    this.renaming = undefined;
+    this.closeDialogs();
     this.text = this.goodText = this.baseText = this.textError = undefined;
     try {
       const kept = JSON.parse(sessionStorage.getItem(draftKey(this.tangram)) ?? "null") as {
@@ -547,14 +589,28 @@ class EditorPage extends EditorInspector {
       } | null;
       if (kept && entry && entry.revision === kept.revision && this.draft) {
         this.past = [this.draft];
-        this.draft = wholeOf(kept.draft, this.snapshot.tangrams).definition as Draft;
+        this.draft = wholeOf(kept.draft, this.tangrams).definition as Draft;
         this.text = this.goodText = kept.text;
         this.message = { text: "Your unsaved changes are still here." };
       }
     } catch {
       // Storage that cannot be read holds no draft.
     }
+    // One that says another level than what it draws draws nothing until that goes.
+    if (this.draft && wrongLevel(this.draft, this.tangrams) && this.editable) {
+      this.message = {
+        text: `It says it is a ${String(this.draft.level)}, but what it draws is a ${levelOf(this.draft, this.tangrams)}. That line is taken out: save it to put it right.`,
+      };
+      this.past = [...this.past, this.draft];
+      this.draft = without(this.draft, "level");
+    }
     if (this.inFile && this.base?.writable) void this.loadText();
+    if (entry && this.draft) {
+      const asked = takeAsked(this.tangram);
+      if (asked === "copy") this.duplicate();
+      else if (asked === "rename") this.renaming = { id: this.tangram, update: false };
+      else if (asked === "delete") void this.askDelete();
+    }
   }
 
   private async loadText(): Promise<void> {
@@ -571,21 +627,19 @@ class EditorPage extends EditorInspector {
   }
 
   private get entry(): RegistryEntry | undefined {
-    const { tangrams } = this.snapshot;
+    const { tangrams } = this;
     return Object.hasOwn(tangrams, this.tangram) ? tangrams[this.tangram] : undefined;
   }
   protected override get inFile(): boolean {
-    return this.base !== undefined && !["studio", "standard"].includes(this.base.origin ?? "");
+    return inFile(this);
   }
-  private get editable(): boolean {
-    const { origin, writable } = this.base ?? {};
-    // A standard one nobody has changed is stored from its first saved change on.
-    return origin === "studio" || origin === "standard" || writable === true;
+  protected override get editable(): boolean {
+    return canSave(this);
   }
 
   /** What the draft extends, whole; undefined where it extends nothing. */
   private get parent(): Node | undefined {
-    return baseOf(this.draft?.extends, this.snapshot.tangrams);
+    return baseOf(this.draft?.extends, this.tangrams);
   }
   private get changes(): Difference[] {
     const { draft, parent } = this;
@@ -603,6 +657,29 @@ class EditorPage extends EditorInspector {
         this.textError !== undefined ||
         (this.baseText !== undefined && this.fileText !== this.baseText))
     );
+  }
+
+  /** The other open tangrams with changes to save: those gone through to get here, or used there. */
+  private get others(): string[] {
+    const from = this.trail[0]?.tangram ?? this.tangram;
+    return [...this.open].flatMap(([id, work]) =>
+      isChanged(work) &&
+      canSave(work) &&
+      (this.trail.some(({ tangram }) => tangram === id) || leadsTo(from, id, this.everything))
+        ? [id]
+        : [],
+    );
+  }
+  /** Every tangram as it is open, those that are not saved yet too. */
+  private get everything(): Tangrams {
+    const out: Tangrams = { ...this.tangrams };
+    for (const [id, { base, draft }] of this.open)
+      if (base && !base.definition) out[id] = { ...base, definition: draft };
+    if (this.draft) out[this.tangram] = { ...(this.base ?? { file: "" }), definition: this.draft };
+    return out;
+  }
+  private get savable(): boolean {
+    return (this.editable && this.dirty) || this.others.length > 0;
   }
 
   /** Every edit goes through here. Edits of one thing in quick succession are one step to undo. */
@@ -628,6 +705,14 @@ class EditorPage extends EditorInspector {
     this.message = undefined;
     this.asking = undefined;
     this.review = undefined;
+    if (this.fresh) {
+      const touched = this.touched || this.past.length > 0;
+      // Those of a variant come from it again.
+      const samples = this.variant === undefined ? this.samples : {};
+      const mocks = this.variant === undefined ? this.mocks : {};
+      keepFresh(this.tangram, { definition: draft, samples, mocks, touched });
+      return;
+    }
     try {
       if (this.dirty) {
         // Only what differs from what it extends, which may be another by the time it is read.
@@ -662,7 +747,8 @@ class EditorPage extends EditorInspector {
     if (text === undefined || !draft) return undefined;
     if (this.patched?.text !== text || this.patched.draft !== draft) {
       const said = parseText(text);
-      const own = written(draft, this.snapshot.tangrams, "value" in said ? said.value : undefined);
+      const { tangrams } = this.snapshot;
+      const own = written(draft, tangrams, "value" in said ? said.value : undefined);
       this.patched = { text, draft, result: patchText(text, own) };
     }
     return this.patched.result;
@@ -675,7 +761,7 @@ class EditorPage extends EditorInspector {
     else if (parsed.value.tangram !== this.tangram) {
       this.textError = `The id stays ${this.tangram}; use Rename to change it.`;
     } else {
-      const { definition, problem } = wholeOf(parsed.value, this.snapshot.tangrams);
+      const { definition, problem } = wholeOf(parsed.value, this.tangrams);
       if (problem) {
         this.textError = `${problem[0]!.toUpperCase()}${problem.slice(1)}.`;
         return;
@@ -702,6 +788,14 @@ class EditorPage extends EditorInspector {
 
   // --- preview ---------------------------------------------------------------------------------
 
+  private ids?: string[];
+  /** The house's entities, the likeliest to show something first; in one order while the page is open. */
+  private get entityIds(): string[] {
+    const { states } = this.hass;
+    if (this.ids?.length !== Object.keys(states).length) this.ids = likely(states);
+    return this.ids!;
+  }
+
   private memo: { on: unknown[]; tangrams: Tangrams; instance: Node } | undefined;
   /** The registry with this draft in it, and an instance to show; new only when they change. */
   private get shown(): { tangrams: Tangrams; instance: Node } {
@@ -716,7 +810,7 @@ class EditorPage extends EditorInspector {
     ];
     if (this.memo?.on.every((value, i) => value === on[i])) return this.memo;
     const entry = { ...this.base, file: this.base?.file ?? this.tangram, definition: this.draft };
-    const tangrams = withChanged(this.snapshot.tangrams, this.tangram, entry);
+    const tangrams = withChanged(this.tangrams, this.tangram, entry);
     const variant = this.variantOf(this.variant);
     const instance = this.instanceWith(this.samples, this.mocks, variant?.slots, !variant);
     this.memo = { on, tangrams, instance };
@@ -727,6 +821,9 @@ class EditorPage extends EditorInspector {
    * The instance the preview shows. A variant is exactly what it says, so a parameter it leaves out
    * stays out; otherwise what the first use on a dashboard gives fills what the samples do not.
    */
+  private get toUse(): Node {
+    return this.instanceWith(this.samples, {}, undefined, true);
+  }
   private instanceWith(samples: Node, mocks: Mocks, slots: unknown, uses: boolean): Node {
     const parsed = definitionSchema.safeParse(this.draft);
     const use = uses ? this.first : undefined;
@@ -739,19 +836,38 @@ class EditorPage extends EditorInspector {
       parsed.success ? parsed.data : {},
       this.tangram,
       given,
-      [...Object.keys(this.hass.states), ...made],
+      [...this.entityIds, ...made],
       this.variant === undefined ? use?.slots : undefined,
     );
     if (isNode(slots)) instance.slots = { ...(instance.slots as Node), ...slots };
     return instance;
   }
   /**
-   * The values "Try it with" now holds. One left empty is kept as empty, so that the first use's
+   * The values the inputs now hold. One left empty is kept as empty, so that the first use's
    * value does not come back in its place.
    */
   private tryWith(values: Node): void {
     const empty = Object.keys(this.params).map((name) => [name, undefined]);
     this.samples = { ...Object.fromEntries(empty), ...values };
+  }
+  /**
+   * While a tangram is new, its entity input takes the kind of whichever entity it is shown with: it
+   * starts with a light, and becomes one for switches by picking a switch.
+   */
+  private anyKind(declared: Record<string, Param>, name: string): Record<string, Param> {
+    const param = declared[name];
+    if (!this.fresh || param?.type !== "entity") return declared;
+    const any = { ...param };
+    delete any.domain;
+    return { ...declared, [name]: any };
+  }
+  private followKind(name: string, value: unknown): void {
+    const param = this.params[name];
+    if (!this.fresh || !isNode(param) || param.type !== "entity" || typeof value !== "string")
+      return;
+    const domain = value.split(".")[0]!;
+    if (param.domain === undefined || [param.domain].flat().includes(domain)) return;
+    this.edit(d.setParam(this.draft!, name, { ...param, domain }));
   }
   /** Without values of parameters that have gone meanwhile. */
   private usable(values: Node): Node {
@@ -772,62 +888,56 @@ class EditorPage extends EditorInspector {
   override render() {
     const { draft } = this;
     if (!draft) {
-      return html`<div class="missing">
-        ${note(
-          "warning",
-          this.entry
-            ? this.entry.problem
-              ? `${this.entry.file}: ${this.entry.problem}`
-              : `${this.entry.file} does not hold a tangram that can be shown.`
-            : `There is no tangram called ${this.tangram}.`,
-        )}
-      </div>`;
+      return html`<div class="bar tools">${this.lead}</div>
+        <div class="missing">
+          ${note(
+            "warning",
+            this.entry
+              ? this.entry.problem
+                ? `${this.entry.file}: ${this.entry.problem}`
+                : `${this.entry.file} does not hold a tangram that can be shown.`
+              : `There is no tangram called ${this.tangram}.`,
+          )}
+        </div>`;
     }
-    const tree = d.outline(draft.render, this.snapshot.tangrams);
-    const nav = html`<nav aria-label="Structure" @click=${this.picked}>
-      ${
-        this.layout === "wide"
-          ? html`<div class="bar head"><h2 class="grow">Structure</h2></div>`
-          : nothing
-      }
-      ${this.structure(tree)}
-    </nav>`;
-    const stage = html`<div class="stage">${this.stage()}</div>`;
-    const aside = html`<aside aria-label="Options">${this.inspector(tree)}</aside>`;
-    const { layout } = this;
+    const { tree } = this;
     const view = this.viewOf();
+    const together = this.sideBySide && Object.keys(this.variants).length > 0;
+    // Every variant at once is looked at, so it has the page.
+    const both = this.layout !== "narrow" && !together;
+    const card = html`<div class="stage">${this.stage(tree, together)}</div>`;
+    const options = html`<aside aria-label="Options">
+      <div class="options">${this.inspector(tree)}</div>
+    </aside>`;
     return html`${this.tools()} ${this.messages()} ${this.askDialog()} ${this.nameDialog()}
-    ${this.reviewDialog()} ${this.renameDialog()}
-    ${
-      view !== "build"
-        ? html`<div class="view">${this.inspector(tree)}</div>
-            ${
-              layout === "narrow"
-                ? this.switcher(["structure", "preview", "options"], undefined, (one) => {
-                    this.pane = one;
-                    this.showView("build");
-                  })
-                : nothing
-            }`
-        : layout === "wide"
-          ? html`<div class="panes">${nav}${stage}${aside}</div>`
-          : layout === "medium"
-            ? html`<div class="panes">
-                ${stage}
-                <div class="sidepanel">
-                  ${this.switcher(["structure", "options"], this.side, (one) => (this.side = one))}
-                  ${this.side === "structure" ? nav : aside}
-                </div>
-              </div>`
-            : html`<div class="panes">
-                  ${this.pane === "structure" ? nav : this.pane === "options" ? aside : stage}
-                </div>
-                ${this.switcher(
-                  ["structure", "preview", "options"],
-                  this.pane,
-                  (one) => (this.pane = one),
-                )}`
-    }`;
+      ${this.reviewDialog()} ${this.renameDialog()} ${this.saveDialog()} ${this.leaveDialog()}
+      <tgs-part-picker></tgs-part-picker>
+      ${
+        view !== "build"
+          ? html`<div class="view">
+              <div class="bar back">
+                <ha-button size="s" appearance="plain" @click=${() => this.showView("build")}>
+                  <ha-icon slot="start" icon="mdi:arrow-left"></ha-icon>Back to the card
+                </ha-button>
+              </div>
+              ${this.inspector(tree)}
+            </div>`
+          : html`<div
+                class=${both ? "panes both" : "panes"}
+                style=${styleMap({ "--card": `${Math.max(CARD, this.width + 84)}px` })}
+              >
+                ${both || this.pane === "card" || together ? card : nothing}
+                ${
+                  !both && this.pane === "options" && !together
+                    ? html`<div class="in-sight" inert>
+                        ${this.single(this.shown.tangrams, this.shown.instance)}
+                      </div>`
+                    : nothing
+                }
+                ${both || (this.pane === "options" && !together) ? options : nothing}
+              </div>
+              ${this.layout === "narrow" && !together ? this.switcher() : nothing}`
+      }`;
   }
 
   /** The page's view: building the tangram, or its About and uses or YAML across the page. */
@@ -845,34 +955,29 @@ class EditorPage extends EditorInspector {
     this.selection = view === "build" ? this.building : { kind: view };
   }
 
-  /** A part picked in the structure shows its options, where they are not beside it. */
+  /** On a phone, a part picked in the list of parts shows its options. */
   private readonly picked = (event: Event): void => {
-    if (this.layout === "wide") return;
+    if (this.layout !== "narrow") return;
     const item = event
       .composedPath()
       .some((element) => element instanceof HTMLElement && element.matches("button.item"));
-    if (!item) return;
-    if (this.layout === "medium") this.side = "options";
-    else this.pane = "options";
+    if (item) this.pane = "options";
   };
 
-  /** Buttons between panes, named after what is selected where that helps. */
-  private switcher<T extends "structure" | "preview" | "options">(
-    panes: T[],
-    current: T | undefined,
-    choose: (pane: T) => void,
-  ) {
-    const icons = {
-      structure: "mdi:file-tree-outline",
-      preview: "mdi:eye-outline",
-      options: "mdi:tune-variant",
-    };
-    const names = { structure: "Structure", preview: "Preview", options: "Options" };
+  /** On a phone, one of the two at a time. */
+  private switcher() {
+    const panes = [
+      { value: "card" as const, label: "Card", icon: "mdi:card-outline" },
+      { value: "options" as const, label: "Options", icon: "mdi:tune-variant" },
+    ];
     return html`<div class="switch" role="group" aria-label="Panes">
       ${panes.map(
-        (pane) =>
-          html`<button aria-pressed=${pane === current} @click=${() => choose(pane)}>
-            <ha-icon icon=${icons[pane]}></ha-icon><span>${names[pane]}</span>
+        ({ value, label, icon }) =>
+          html`<button
+            aria-pressed=${value === this.pane ? "true" : "false"}
+            @click=${() => (this.pane = value)}
+          >
+            <ha-icon icon=${icon}></ha-icon><span>${label}</span>
           </button>`,
       )}
     </div>`;
@@ -880,103 +985,108 @@ class EditorPage extends EditorInspector {
 
   private tools() {
     const { editable, dirty, busy } = this;
-    const toUse = this.instanceWith(this.samples, {}, undefined, true);
+    const { toUse, fresh } = this;
     const used = resolveInstance(toUse, this.shown.tangrams);
     const wide = this.layout === "wide";
+    const phone = this.layout === "narrow";
     const shipped = this.base?.origin === "shipped";
     const plain = plainName(this.tangram);
     const readOnly = shipped
-      ? isOriginal(this.tangram, this.snapshot.tangrams)
+      ? isOriginal(this.tangram, this.tangrams)
         ? `${this.tangram} is the original that ${plain} starts from, and stays as it ships. Change ${plain} instead.`
         : `${this.tangram} ships with Tangram Studio and is updated with it, so the Studio does not change it. Duplicate it to make your own.`
       : `${this.base?.file ?? "Its file"} is a link to a file elsewhere, so the Studio does not change it. Try things out here, and keep them by duplicating it.`;
+    const undo = () => this.step(this.past, this.future);
+    const redo = () => this.step(this.future, this.past);
+    const leave = () => (fresh ? this.leave() : this.discard());
     return html`<div class="bar tools">
       ${
-        editable
-          ? html`<ha-button
-                title="Ctrl+S"
-                ?disabled=${!dirty || busy || this.textError !== undefined}
-                @click=${() => this.save()}
-              >
-                Save
-              </ha-button>
-              <ha-button
-                appearance="plain"
-                ?disabled=${!dirty || busy}
-                @click=${() => this.discard()}
-              >
-                Discard
-              </ha-button>`
-          : html`<ha-button @click=${() => this.duplicate()}>Duplicate</ha-button>`
+        phone
+          ? nothing
+          : html`<button class="skip" @click=${() => this.toOptions()}>Skip to the options</button>`
       }
-      ${iconButton("mdi:undo", "Undo", () => this.step(this.past, this.future), !this.past.length)}
-      ${iconButton(
-        "mdi:redo",
-        "Redo",
-        () => this.step(this.future, this.past),
-        !this.future.length,
-      )}
-      <span class="grow dim" title=${editable ? nothing : readOnly}>
+      ${this.lead}
+      <span class="grow dim status" title=${editable ? nothing : readOnly}>
         ${
           editable
             ? dirty
-              ? "Not saved"
-              : this.base?.origin === "standard"
-                ? "Unchanged"
-                : "Saved"
+              ? fresh
+                ? "Not saved yet"
+                : "Not saved"
+              : this.others.length
+                ? `${this.others.length > 1 ? "Others are" : `${this.others[0]} is`} not saved`
+                : this.base?.origin === "standard"
+                  ? "Unchanged"
+                  : "Saved"
             : wide
               ? "Read-only"
               : html`<ha-icon icon="mdi:lock-outline" aria-label="Read-only"></ha-icon>`
         }
       </span>
       ${
-        this.layout !== "narrow"
-          ? tabBar(
-              [
-                { value: "build" as const, label: "Build" },
-                { value: "about" as const, label: "About and uses" },
-                { value: "yaml" as const, label: "YAML" },
-              ],
-              this.viewOf(),
-              (view) => this.showView(view),
-            )
-          : nothing
+        phone
+          ? nothing
+          : html`${iconButton("mdi:undo", "Undo", undo, !this.past.length)}
+            ${iconButton("mdi:redo", "Redo", redo, !this.future.length)}`
       }
       ${
-        wide
-          ? html`<ha-button
-              appearance="plain"
-              ?disabled=${dirty}
-              title=${dirty ? "Save your changes first" : "The YAML to put it on a dashboard"}
-              @click=${() => this.useDialog()}
-            >
-              <ha-icon slot="start" icon="mdi:view-dashboard-edit-outline"></ha-icon>Use on a
-              dashboard
-            </ha-button>`
-          : iconButton(
-              "mdi:view-dashboard-edit-outline",
-              dirty ? "Save your changes first" : "Use on a dashboard",
-              () => this.useDialog(),
-              dirty,
-            )
+        phone
+          ? nothing
+          : wide
+            ? html`<ha-button
+                appearance="plain"
+                ?disabled=${dirty}
+                title=${dirty ? "Save your changes first" : "Add it to one of your dashboards"}
+                @click=${() => this.useDialog()}
+              >
+                <ha-icon slot="start" icon="mdi:view-dashboard-edit-outline"></ha-icon>Use on a
+                dashboard
+              </ha-button>`
+            : iconButton(
+                "mdi:view-dashboard-edit-outline",
+                dirty ? "Save your changes first" : "Use on a dashboard",
+                () => this.useDialog(),
+                dirty,
+              )
       }
       ${moreMenu(
         [
-          ...(this.layout !== "narrow"
-            ? []
-            : [
+          // On a phone the row has the name and Save, and all the rest is here.
+          ...(phone
+            ? [
+                { value: "undo", label: "Undo", icon: "mdi:undo", disabled: !this.past.length },
+                { value: "redo", label: "Redo", icon: "mdi:redo", disabled: !this.future.length },
+                ...(editable
+                  ? [
+                      {
+                        value: "discard",
+                        label: "Discard changes",
+                        icon: "mdi:close",
+                        disabled: !dirty || busy,
+                      },
+                    ]
+                  : []),
                 {
-                  value: "view:about",
-                  label: "About and uses",
-                  icon: this.viewOf() === "about" ? "mdi:check" : "mdi:information-outline",
+                  value: "use",
+                  label: "Use on a dashboard",
+                  icon: "mdi:view-dashboard-edit-outline",
+                  disabled: dirty,
                 },
-                {
-                  value: "view:yaml",
-                  label: "YAML",
-                  icon: this.viewOf() === "yaml" ? "mdi:check" : "mdi:code-braces",
-                },
-              ]),
-          ...(editable ? [{ value: "copy", label: "Duplicate", icon: "mdi:content-copy" }] : []),
+              ]
+            : []),
+          {
+            value: "view:about",
+            label: "About and uses",
+            icon: this.viewOf() === "about" ? "mdi:check" : "mdi:information-outline",
+          },
+          {
+            value: "view:yaml",
+            label: "YAML",
+            icon: this.viewOf() === "yaml" ? "mdi:check" : "mdi:code-braces",
+          },
+          ...(editable && !fresh
+            ? [{ value: "copy", label: "Duplicate", icon: "mdi:content-copy" }]
+            : []),
           { value: "export", label: "Export", icon: "mdi:export" },
           ...(editable && this.parent
             ? [
@@ -990,7 +1100,7 @@ class EditorPage extends EditorInspector {
                 },
               ]
             : []),
-          ...(editable && this.base?.origin !== "standard"
+          ...(editable && !fresh && this.base?.origin !== "standard"
             ? [
                 {
                   value: "rename",
@@ -1001,7 +1111,7 @@ class EditorPage extends EditorInspector {
               ]
             : []),
           // Without its changes, a standard one is the standard one again: there is nothing to delete.
-          ...(editable && !this.inFile && !isStandard(this.tangram, this.draft)
+          ...(editable && !fresh && !this.inFile && !isStandard(this.tangram, this.draft)
             ? [
                 {
                   value: "delete",
@@ -1016,6 +1126,10 @@ class EditorPage extends EditorInspector {
         (value) => {
           if (value === "view:about" || value === "view:yaml")
             this.showView(this.viewOf() === value.slice(5) ? "build" : (value.slice(5) as View));
+          else if (value === "undo") undo();
+          else if (value === "redo") redo();
+          else if (value === "discard") leave();
+          else if (value === "use") this.useDialog();
           else if (value === "copy") this.duplicate();
           else if (value === "export")
             (this.renderRoot.querySelector("tgs-export-dialog") as { open(): void } | null)?.open();
@@ -1024,6 +1138,24 @@ class EditorPage extends EditorInspector {
           else if (value === "delete") void this.askDelete();
         },
       )}
+      ${
+        editable
+          ? html`${
+                phone
+                  ? nothing
+                  : html`<ha-button appearance="plain" ?disabled=${!dirty || busy} @click=${leave}>
+                      Discard
+                    </ha-button>`
+              }
+              <ha-button
+                title="Ctrl+S"
+                ?disabled=${!this.savable || busy || this.textError !== undefined}
+                @click=${() => this.save()}
+              >
+                Save${fresh || this.others.length ? "…" : ""}
+              </ha-button>`
+          : html`<ha-button @click=${() => this.duplicate()}>Duplicate</ha-button>`
+      }
       <tgs-export-dialog
         .hass=${this.hass}
         .tangrams=${this.exportable()}
@@ -1031,11 +1163,22 @@ class EditorPage extends EditorInspector {
       ></tgs-export-dialog>
       <tgs-use-dialog
         .tangram=${this.tangram}
-        .level=${String(this.draft?.level ?? "card")}
+        .hass=${this.hass}
+        .level=${levelOf(this.draft, this.tangrams)}
         .instance=${toUse}
         .made=${used.ok ? entitiesIn(used.config).filter((id) => !this.hass.states[id]) : []}
       ></tgs-use-dialog>
     </div>`;
+  }
+
+  private landed = false;
+  /** By keyboard, past the card and its parts: to the tabs of the selected part's options. */
+  private toOptions(): void {
+    const options = this.renderRoot.querySelector("aside");
+    (
+      options?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ??
+      options?.querySelector<HTMLElement>("input, button")
+    )?.focus();
   }
 
   private useDialog(): void {
@@ -1047,15 +1190,15 @@ class EditorPage extends EditorInspector {
       what: "copy",
       path: [],
       type: "",
-      id: d.unique(`${plainName(this.tangram)}_copy`, namesIn(this.snapshot.tangrams)),
+      id: d.unique(`${plainName(this.tangram)}_copy`, namesIn(this.tangrams)),
       follow: this.base?.origin === "shipped" || isStandard(this.tangram, this.draft),
     };
   }
 
   /** The tangrams to export from: this one as it is on the page, saved or not. */
   private exportable(): Tangrams {
-    const tangrams = this.snapshot.tangrams;
-    const here = tangrams[this.tangram];
+    const tangrams = this.tangrams;
+    const here = tangrams[this.tangram] ?? this.base;
     if (!here || !this.draft) return tangrams;
     return withChanged(tangrams, this.tangram, { ...here, definition: this.draft });
   }
@@ -1167,7 +1310,7 @@ class EditorPage extends EditorInspector {
         label: save ? "Save anyway" : "Delete",
         danger: true,
         disabled: this.busy,
-        run: () => void (save ? this.store() : this.delete()),
+        run: () => void (save ? this.store(this.storing) : this.delete()),
       },
       () => (this.asking = undefined),
     );
@@ -1223,26 +1366,108 @@ class EditorPage extends EditorInspector {
 
   private reviewDialog() {
     const { review } = this;
-    const lines = review === undefined ? [] : diffLines(this.baseText ?? "", review);
+    const files = review ?? [];
+    const one = files.length === 1 ? files[0]!.file : undefined;
     return this.dialog(
       review !== undefined,
-      `Write ${this.base?.file ?? "the file"}?`,
-      html`<p>This is what changes in <strong>${this.base?.file}</strong>:</p>
-        <pre class="diff">
-${lines.map((line) =>
-            line === "gap"
-              ? html`<span class="dim"> …</span> `
-              : html`<span class=${line.kind}>${MARK[line.kind]}${line.text}</span> `,
-          )}</pre>`,
-      { label: "Write the file", disabled: this.busy, run: () => void this.store() },
+      one === undefined ? `Write ${files.length} files?` : `Write ${one}?`,
+      files.map(
+        ({ file, before, text }) =>
+          html`<p>This is what changes in <strong>${file}</strong>:</p>
+            <pre class="diff">
+${diffLines(before, text).map((line) =>
+                line === "gap"
+                  ? html`<span class="dim"> …</span> `
+                  : html`<span class=${line.kind}>${MARK[line.kind]}${line.text}</span> `,
+              )}</pre>`,
+      ),
+      {
+        label: files.length > 1 ? "Write the files" : "Write the file",
+        disabled: this.busy,
+        run: () => void this.store(this.storing, true),
+      },
       () => (this.review = undefined),
       "large",
     );
   }
 
+  /** What to save, and what a new one is called. */
+  private saveDialog() {
+    const { saving } = this;
+    const rows = saving?.rows ?? [];
+    // Another than the one on the page is never saved without saying so.
+    const several = rows.length > 1 || (rows.length === 1 && rows[0]!.id !== this.tangram);
+    const named = rows.find(({ id, on }) => on && this.workOf(id) && isFresh(this.workOf(id)!));
+    const id = d.slug(saving?.name ?? "");
+    const taken = named !== undefined && Object.hasOwn(this.snapshot.tangrams, id);
+    const ready = rows.some(({ on }) => on) && (!named || (id !== "" && !taken)) && !this.busy;
+    const run = () => {
+      if (!saving || !ready) return;
+      this.saving = undefined;
+      const ids = rows.filter(({ on }) => on).map((row) => row.id);
+      void this.check({ ids, ...(named && { name: id }) });
+    };
+    const isNew = (row: string) => isFresh(this.workOf(row) ?? { base: undefined });
+    return this.dialog(
+      saving !== undefined,
+      several ? "Save your changes" : "Save as a tangram",
+      html`${
+        rows.some((row) => isNew(row.id))
+          ? html`<ha-input
+                autofocus
+                label="Name"
+                .value=${typed(saving?.name ?? "")}
+                ?disabled=${!named}
+                @input=${(event: Event) => {
+                  if (saving)
+                    this.saving = { ...saving, name: (event.target as HTMLInputElement).value };
+                }}
+                @keydown=${(event: KeyboardEvent) => {
+                  if (event.key === "Enter") run();
+                }}
+              ></ha-input>
+              <p class="dim" role="status">
+                ${
+                  taken
+                    ? `There already is a tangram called ${id}.`
+                    : id
+                      ? `Dashboards refer to it as ${id}.`
+                      : "Dashboards refer to it by this name."
+                }
+              </p>`
+          : nothing
+      }
+      ${
+        several
+          ? rows.map(
+              (row, index) =>
+                html`<label class="check">
+                  <ha-checkbox
+                    .checked=${row.on}
+                    @change=${(event: Event) => {
+                      const on = (event.target as HTMLInputElement).checked;
+                      this.saving = {
+                        ...saving!,
+                        rows: rows.map((one, at) => (at === index ? { ...one, on } : one)),
+                      };
+                    }}
+                  ></ha-checkbox>
+                  <span
+                    >${isNew(row.id) ? html`The new tangram` : html`<strong>${row.id}</strong>, everywhere it is used`}</span
+                  >
+                </label>`,
+            )
+          : nothing
+      }`,
+      { label: "Save", disabled: !ready, run },
+      () => (this.saving = undefined),
+      "small",
+    );
+  }
+
   private renameDialog() {
     const { renaming, roots } = this;
-    const { tangrams } = this.snapshot;
+    const { tangrams } = this;
     const uses = renaming && roots ? usagesOf(this.tangram, roots, tangrams) : [];
     // Dashboards are the user's: listed, never changed from here. The alias keeps them working.
     const inTangram = ({ url }: Usage) => url.startsWith("/tangram-studio/");
@@ -1355,6 +1580,7 @@ ${lines.map((line) =>
   /** A button that stays pressed, with an icon and a label that a narrow preview leaves out. */
   private pressable(label: string, icon: string, pressed: boolean, run: () => void, title: string) {
     return html`<ha-button
+      class="compact"
       size="s"
       appearance=${pressed ? "filled" : "plain"}
       variant=${pressed ? "brand" : "neutral"}
@@ -1367,78 +1593,43 @@ ${lines.map((line) =>
     </ha-button>`;
   }
 
-  private stage() {
+  /** The left column: the card, built on or tested, its parts and what each use fills in. */
+  private stage(tree: TreeNode, together: boolean) {
     const { tangrams, instance } = this.shown;
     const parsed = definitionSchema.safeParse(this.draft);
-    const all = parsed.success ? paramsForm(parsed.data) : [];
-    const isList = (name: string) => parsed.success && parsed.data.params?.[name]?.type === "list";
-    const fields = all.filter(({ name }) => !isList(name));
-    const lists = all.filter(({ name }) => isList(name));
-    const given = (instance.params ?? {}) as Node;
-    const data = withDefaults(parsed.success ? parsed.data.params : {}, given);
-    // What the Studio chose itself, so it is not taken for what someone set.
-    const chosen =
-      this.variant === undefined
-        ? {
-            ...this.usable(this.first?.params ?? {}),
-            ...this.usable(this.samples),
-          }
-        : given;
-    const picked = (name: string) => given[name] !== undefined && chosen[name] === undefined;
-    const helper = ({ name }: { name: string }) =>
-      [
-        parsed.success ? parsed.data.params?.[name]?.description?.replace(/\.$/, "") : undefined,
-        picked(name) ? "Picked for the preview" : undefined,
-      ]
-        .filter(Boolean)
-        .join(". ") || undefined;
-    const resolved = resolveInstance(instance, tangrams);
-    const entities = resolved.ok ? entitiesIn(resolved.config) : [];
-    const mocked = Object.keys(this.mocks).length > 0;
-    const below = all.length ? this.below : "states";
-    const last = this.played[0];
-    const together = this.sideBySide && Object.keys(this.variants).length > 0;
-    return html`<div class=${together ? "pinned together" : "pinned"}>
-        <div class="bar stage-tools">
-          ${this.widthMenu()} ${this.lookMenu()}
-          ${
-            this.editable
-              ? this.pressable(
-                  "Arrange",
-                  "mdi:cursor-move",
-                  this.arranging,
-                  () => {
-                    // One preview is arranged: every variant at once gives way to the one last shown.
-                    this.sideBySide = false;
-                    this.arranging = !this.arranging;
-                  },
-                  "Arrange: a press in the preview selects a card, a double press a part inside it, a drag moves it, the handle on a selected card's edge sets its width",
-                )
-              : nothing
-          }
-          ${liveSwitch(this.studio.live, mocked)}
-          ${iconButton(
-            "mdi:restore",
-            "Back to the real states",
-            () => (this.copies = {}),
-            !Object.keys(this.copies).length || this.studio.live || this.variant !== undefined,
-          )}
-          <span class="grow"></span>
-          ${this.variantMenu()}
-        </div>
-        ${this.sideBySide && Object.keys(this.variants).length ? this.allVariants(tangrams) : this.single(tangrams, instance)}
-        <p
-          class="played"
-          aria-live="polite"
-          title=${this.played.map((action) => `${action.entity ?? ""} ${action.text}`.trim()).join("\n")}
-        >
-          ${
-            last
-              ? html`${last.entity ? html`<strong>${last.entity}</strong>` : nothing}
-                ${last.text}${last.after || !last.entity ? "" : ", which changes nothing here"}`
-              : nothing
-          }
-        </p>
+    const testing = this.testing && !together;
+    return html`<div class="bar stage-tools">
+        ${this.variantMenu()}
+        <span class="grow"></span>
+        ${this.widthMenu()} ${this.lookMenu()}
+        ${this.pressable(
+          "Test",
+          "mdi:flask-outline",
+          testing,
+          () => {
+            // One preview is tested: every variant at once gives way to the one last shown.
+            this.testing = !testing;
+            this.sideBySide = false;
+            if (!testing) return;
+            // What presses did ends with the test; what was made up stays, and says so.
+            setLive(false);
+            this.copies = {};
+            this.played = [];
+          },
+          testing
+            ? "Go on building"
+            : "Test: press the card as on a dashboard, and make up the states of its entities",
+        )}
+      </div>
+      ${
+        together
+          ? nothing
+          : html`<div class="bar acts" role="group" aria-label=${testing ? "Test" : "The part"}>
+              ${testing ? this.testBar() : this.acts(tree)}
+            </div>`
+      }
+      <div class="scroll">
+        ${together ? this.allVariants(tangrams) : this.single(tangrams, instance)}
         ${
           parsed.success
             ? nothing
@@ -1449,98 +1640,136 @@ ${lines.map((line) =>
                 </ul>`,
               )
         }
-      </div>
-      <div class="below">
-        ${tabBar(
-          [
-            ...(all.length ? [{ value: "try" as const, label: "Try it with" }] : []),
-            { value: "states" as const, label: "Entity states" },
-          ],
-          below,
-          (value) => (this.below = value),
-        )}
         ${
-          below === "try"
-            ? html`<div class="samples">
-                <ha-form
-                  .hass=${this.formHass}
-                  .data=${templateTexts(fields, data)}
-                  .schema=${withTemplates(fields, data)}
-                  .computeLabel=${label}
-                  .computeHelper=${helper}
-                  @value-changed=${(event: Change) => {
-                    event.stopPropagation();
-                    this.tryWith(
-                      fromTemplateTexts(fields, data, {
-                        ...data,
-                        ...(event.detail.value as Node),
-                      }),
-                    );
-                  }}
-                ></ha-form>
-                ${lists.map(
-                  ({ name }) =>
-                    html`<h4>${label({ name })}</h4>
-                      <tgs-list-param-editor
-                        .hass=${this.hass}
-                        .param=${parsed.success ? parsed.data.params![name] : undefined}
-                        .name=${name}
-                        .value=${data[name]}
-                        .path=${["params", name]}
-                        @value-changed=${(event: Change) => {
-                          event.stopPropagation();
-                          this.tryWith({ ...data, [name]: event.detail.value });
-                        }}
-                      ></tgs-list-param-editor>`,
-                )}
-              </div>`
-            : nothing
+          together
+            ? nothing
+            : testing
+              ? this.states(instance, tangrams)
+              : html`${this.addUnder(tree)} ${this.partList(tree)}`
         }
-        ${
-          below === "states"
-            ? html`<div class="samples">
-                <p class="dim">
-                  Only this preview sees these states.
-                  ${docsLink("studio/preview/#demo-and-live", "How they work")}
-                </p>
-                <tgs-states-panel
-                  .hass=${this.hass}
-                  .entities=${entities}
-                  .mocks=${this.mocks}
-                  @mocks-changed=${(event: CustomEvent<Mocks>) => (this.mocks = event.detail)}
-                ></tgs-states-panel>
-              </div>`
-            : nothing
-        }
+        ${together ? nothing : html`${this.inputs()} ${this.changed()}`}
       </div>`;
+  }
+
+  /** Testing: whether presses act, and the way back from what they changed. */
+  private testBar() {
+    return html`${liveSwitch(this.studio.live, Object.keys(this.mocks).length > 0)}
+      <span class="grow"></span>
+      <ha-button
+        size="s"
+        appearance="plain"
+        title="Forget what presses changed in this demo"
+        ?disabled=${!Object.keys(this.copies).length || this.studio.live || this.variant !== undefined}
+        @click=${() => {
+          this.copies = {};
+          this.played = [];
+        }}
+        >Back to the real states</ha-button
+      >`;
+  }
+
+  /** Testing: what the last press did, and the states to make up. */
+  private states(instance: Node, tangrams: Tangrams) {
+    const resolved = resolveInstance(instance, tangrams);
+    const last = this.played[0];
+    return html`<div class="played">
+        <p
+          aria-live="polite"
+          title=${this.played.map((action) => `${action.entity ?? ""} ${action.text}`.trim()).join("\n")}
+        >
+          ${
+            last
+              ? html`${last.entity ? html`<strong>${last.entity}</strong>` : nothing}
+                ${last.text}${last.after || !last.entity ? "" : ", which changes nothing here"}`
+              : nothing
+          }
+        </p>
+      </div>
+      <section class="states">
+        <h2 class="small">Entity states</h2>
+        <p class="dim">
+          Only this preview sees these states.
+          ${docsLink("studio/preview/#demo-and-live", "How they work")}
+        </p>
+        <tgs-states-panel
+          .hass=${this.hass}
+          .entities=${resolved.ok ? entitiesIn(resolved.config) : []}
+          .mocks=${this.mocks}
+          @mocks-changed=${(event: CustomEvent<Mocks>) => (this.mocks = event.detail)}
+        ></tgs-states-panel>
+      </section>`;
   }
 
   // --- look and variants -------------------------------------------------------------------------
 
   private single(tangrams: Tangrams, instance: Node) {
-    const arranging = this.arranging && this.editable;
+    const building = !this.testing;
     const parsed = definitionSchema.safeParse(this.draft);
-    const missing = parsed.success && !arranging ? d.lacking(parsed.data, instance) : [];
+    const missing = parsed.success ? d.lacking(parsed.data, instance) : [];
     if (missing.length) {
       return html`<p class="dim center">
-        Nothing in this house fits ${missing.join(", ")}: pick one in Try it with to see it.
+        Nothing in this house fits ${missing.join(", ")}: pick one under Inputs to see it.
       </p>`;
     }
-    return html`${arranging ? this.palette() : nothing}
-      <div
-        class=${arranging ? "frame arranging" : "frame"}
+    return html`<div
+        class=${building ? "frame building" : "frame"}
         style=${styleMap({ width: `${this.width + 34}px`, ...this.lookStyle() })}
       >
         <tgs-studio-preview
           .hass=${this.hass}
-          .tangrams=${tangrams}
+          .tangrams=${building ? this.asRuled(tangrams) : tangrams}
           .instance=${instance}
           .mocks=${this.shownMocks}
-          ?builder=${arranging}
+          ?builder=${building}
           ?demo=${this.variant !== undefined}
           @mock-action=${(event: CustomEvent<MockAction>) => this.play(event.detail)}
         ></tgs-studio-preview>
-      </div>`;
+      </div>
+      ${building && this.variant === undefined ? this.shownAs() : nothing}`;
+  }
+
+  /** What is made up in the card while it is built on, with the way back to what is real. */
+  private shownAs() {
+    const ids = Object.keys(this.mocks).filter((id) => Object.hasOwn(this.hass.states, id));
+    if (!ids.length) return nothing;
+    const back = () =>
+      (this.mocks = Object.fromEntries(
+        Object.entries(this.mocks).filter(([id]) => !ids.includes(id)),
+      ));
+    const said = ids.map((id) => {
+      const mock = this.mocks[id]!;
+      const real = this.hass.states[id];
+      const kind = shownPreset(mock, real);
+      const words =
+        kind === "custom" && mock.state !== undefined
+          ? stateWords(this.hass, id, mock.state)
+          : PRESET_LABELS[kind];
+      return `${this.worth(id)}: ${words}`;
+    });
+    return html`<div class="shown-as">
+      <span class="dim">Shown as</span>
+      <span class="as" title=${said.join("\n")}>${said.join(", ")}</span>
+      <ha-button size="s" appearance="plain" @click=${back}>Show the real state</ha-button>
+    </div>`;
+  }
+
+  private ruledMemo: { on: unknown[]; tangrams: Tangrams } | undefined;
+  /** The part whose rule is being changed is drawn as if that held, whatever its width is now. */
+  private asRuled(tangrams: Tangrams): Tangrams {
+    const { ruled, draft, selection } = this;
+    const entry = tangrams[this.tangram];
+    if (!ruled || !entry || selection.kind !== "node" || !sameValue(selection.path, ruled.path))
+      return tangrams;
+    const rule = this.ruleAt(ruled.path);
+    if (!rule) return tangrams;
+    const on = [tangrams, ruled];
+    if (!this.ruledMemo?.on.every((value, i) => value === on[i])) {
+      const node = drawnBy(d.getAt(draft?.render, ruled.path) as Node, rule.index);
+      const definition = { ...draft, render: d.setAt(draft?.render, ruled.path, node) };
+      const next = withChanged(tangrams, this.tangram, { ...entry, definition });
+      this.ruledMemo = { on, tangrams: next };
+    }
+    return this.ruledMemo!.tangrams;
   }
 
   private variantMemo:
@@ -1592,7 +1821,7 @@ ${lines.map((line) =>
     </div>`;
   }
 
-  /** The width the preview is drawn at, and whether changes apply at that width only. */
+  /** The width the preview is drawn at. */
   private widthMenu() {
     const shown = WIDTHS.find(({ width }) => width === this.width);
     return menuButton(
@@ -1605,18 +1834,12 @@ ${lines.map((line) =>
           label,
           checked: this.width === width,
         })),
-        {
-          value: "_only",
-          label: "Changes only at this width",
-          checked: this.onlyHere,
-          apart: true,
-        },
       ],
       (value) => {
-        if (value === "_only") this.onlyHere = !this.onlyHere;
-        else this.width = Number(value) as typeof this.width;
+        this.width = Number(value) as typeof this.width;
       },
-      this.onlyHere ? "mdi:arrow-expand-horizontal" : undefined,
+      "mdi:arrow-left-right",
+      true,
     );
   }
 
@@ -1633,7 +1856,10 @@ ${lines.map((line) =>
         size="s"
         appearance="plain"
         variant="neutral"
+        class="compact"
         .withCaret=${true}
+        aria-label="Theme"
+        title="Theme"
         aria-haspopup="dialog"
         aria-expanded=${this.lookOpen ? "true" : "false"}
         @click=${() => {
@@ -1644,8 +1870,7 @@ ${lines.map((line) =>
         <ha-icon
           slot="start"
           icon=${dark ? "mdi:weather-night" : "mdi:white-balance-sunny"}
-        ></ha-icon
-        >Theme
+        ></ha-icon>
       </ha-button>
       ${
         this.lookOpen
@@ -1731,7 +1956,7 @@ ${lines.map((line) =>
    */
   private viewTheme(): string | undefined {
     if (!this.roots) return undefined;
-    const theme = viewThemeOf(this.tangram, this.roots, this.snapshot.tangrams);
+    const theme = viewThemeOf(this.tangram, this.roots, this.tangrams);
     return theme && themesOf(this.hass).themes?.[theme] ? theme : undefined;
   }
 
@@ -1790,8 +2015,11 @@ ${lines.map((line) =>
   protected override showVariant(name: string | undefined): void {
     const variant = this.variantOf(name);
     this.variant = name;
-    this.samples = isNode(variant?.params) ? variant.params : {};
-    this.mocks = isNode(variant?.states) ? mocksOf(variant.states, this.hass.states) : {};
+    const seen = name === undefined && !this.fresh ? seenOf(this.tangram) : undefined;
+    this.samples = isNode(variant?.params) ? variant.params : (seen?.samples ?? {});
+    this.mocks = isNode(variant?.states)
+      ? mocksOf(variant.states, this.hass.states)
+      : (seen?.mocks ?? {});
     this.copies = {};
     this.played = [];
   }
@@ -1892,7 +2120,6 @@ ${lines.map((line) =>
       else if (value.startsWith("_v:")) this.showVariant(value.slice(3));
       else if (value === "_all") {
         this.sideBySide = !this.sideBySide;
-        this.arranging = false;
       } else if (value === "_keep") this.namingVariant = "";
       else if (value === "_update") this.keepVariant(this.variant!);
       else if (value === "_drop") this.dropVariant(this.variant!);
@@ -1964,60 +2191,158 @@ ${lines.map((line) =>
 
   // --- structure -------------------------------------------------------------------------------
 
-  private structure(tree: TreeNode) {
-    const current = this.selection;
-    const entry = (selection: Selection, icon: string, text: string, note: string, need: boolean) =>
-      html`<button
+  /** The parts, each a press away from its options, with what repeats or hides it said beside it. */
+  private partList(tree: TreeNode) {
+    const marked =
+      this.selection.kind === "node" ? markedFor(tree, this.selection.path) : undefined;
+    return html`<nav class="parts" aria-label="Parts" @click=${this.picked}>
+      <h2 class="small">Parts</h2>
+      ${this.branch(tree, marked)}
+    </nav>`;
+  }
+
+  /** What each use fills in: the parameters, with what the preview has for them, and the slots. */
+  private inputs() {
+    const parsed = definitionSchema.safeParse(this.draft);
+    const declared = parsed.success ? (parsed.data.params ?? {}) : {};
+    const given = (this.shown.instance.params ?? {}) as Node;
+    const params = Object.entries(this.params);
+    const slots = Object.entries(this.slots);
+    const what = (
+      kind: "param" | "slot",
+      name: string,
+      icon: string,
+      unused: boolean,
+      need: boolean,
+    ) => {
+      const said = [need ? "required" : "", unused ? "not used" : ""].filter(Boolean).join(", ");
+      const { selection } = this;
+      return html`<button
         class="item"
-        aria-current=${JSON.stringify(selection) === JSON.stringify(current)}
-        aria-label=${`${text}, ${note}${need ? ", required" : ""}`}
-        title=${`${text}: ${note}${need ? ", required" : ""}`}
-        @click=${() => (this.selection = selection)}
+        aria-current=${selection.kind === kind && selection.name === name ? "true" : "false"}
+        aria-label=${`${name}${said ? `, ${said}` : ""}`}
+        title="What it is, its default and what it sets"
+        @click=${() => (this.selection = { kind, name })}
       >
-        <ha-icon icon=${icon}></ha-icon><span class="name">${text}</span
-        ><span class="dim kind">${note}</span
-        >${need ? html`<span class="need required">· required</span>` : nothing}
+        <ha-icon icon=${icon}></ha-icon
+        ><span class="name">${name}</span
+        >${said ? html`<span class="dim need">· ${said}</span>` : nothing}
       </button>`;
-    const used = (uses: Path[], kind: string) => (uses.length ? kind : "not used");
-    // Whether each use has to give it: a default stands in for what is left out. Most are optional,
-    // so only the required ones say so.
-    const need = (what: unknown) =>
-      isNode(what) && what.required === true && what.default === undefined;
-    return html`<h2 class="small">Component</h2>
-      ${this.branch(tree)}
-      <h2 class="small bar">
-        Parameters
-        <ha-button size="s" appearance="plain" @click=${() => this.addParam()}>
-          <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
-        </ha-button>
-      </h2>
-      ${
-        Object.keys(this.params).length
-          ? nothing
-          : html`<p class="dim">
-              None: every use is the same. Use the link beside an option to let each use set it.
-            </p>`
-      }
-      ${Object.entries(this.params).map(([name, param]) =>
-        entry(
-          { kind: "param", name },
-          "mdi:link-variant",
-          name,
-          used(d.usesOfParam(this.draft!, name), isNode(param) ? String(param.type) : ""),
-          need(param),
-        ),
+    };
+    // Most are optional, as a default stands in for what is left out; only the others say so.
+    const need = (one: unknown) =>
+      isNode(one) && one.required === true && one.default === undefined;
+    return html`<section class="inputs" aria-label="Inputs" @click=${this.picked}>
+      <div class="list-head">
+        <div class="grow">
+          <h2 class="small">Inputs</h2>
+          <p class="dim">
+            ${
+              params.length || slots.length
+                ? "What each use fills in. The value here is what you see above."
+                : "None: every use is the same. Use the link beside an option to let each use set it."
+            }
+          </p>
+        </div>
+        ${this.editable ? iconButton("mdi:plus", "Add an input", () => this.addParam()) : nothing}
+      </div>
+      ${params.map(([name, param]) => {
+        const kind = declared[name];
+        const value = given[name] ?? (isNode(param) ? param.default : undefined);
+        const open = this.input === name;
+        const put = (to: unknown) => this.tryWith(withParam(declared, given, name, to));
+        return html`<div class="input">
+            ${what("param", name, "mdi:link-variant", !d.usesOfParam(this.draft!, name).length, need(param))}
+            ${
+              kind === undefined
+                ? nothing
+                : kind.type === "boolean"
+                  ? html`<ha-switch
+                      aria-label=${name}
+                      .checked=${value === true}
+                      @change=${(event: Event) => put((event.target as HTMLInputElement).checked)}
+                    ></ha-switch>`
+                  : html`<button
+                      class="worth"
+                      aria-expanded=${open ? "true" : "false"}
+                      aria-label=${`Value of ${name}: ${this.worth(value)}`}
+                      @click=${() => (this.input = open ? undefined : name)}
+                    >
+                      ${
+                        kind.type === "icon" && typeof value === "string"
+                          ? html`<ha-icon icon=${value}></ha-icon>`
+                          : nothing
+                      }
+                      <span class=${value === undefined ? "dim" : ""}>${this.worth(value)}</span>
+                      <ha-icon icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
+                    </button>`
+            }
+          </div>
+          ${
+            open && kind !== undefined
+              ? html`<tgs-params-editor
+                  .hass=${this.formHass}
+                  .params=${this.anyKind(declared, name)}
+                  .only=${name}
+                  .value=${given}
+                  .says=${(one: string) => this.saysOf(one, declared, given)}
+                  @value-changed=${(event: Change) => {
+                    event.stopPropagation();
+                    this.tryWith(event.detail.value);
+                    this.followKind(name, event.detail.value[name]);
+                  }}
+                ></tgs-params-editor>`
+              : nothing
+          }`;
+      })}
+      ${slots.map(
+        ([name, slot]) =>
+          html`<div class="input">
+            ${what("slot", name, ICONS.slot!, !d.usesOfSlot(this.draft!, name).length, need(slot))}
+            <span class="tag">${isNode(slot) ? kindsInWords(slot.accepts) : "parts"}</span>
+          </div>`,
       )}
-      ${Object.keys(this.slots).length ? html`<h2 class="small">Slots</h2>` : nothing}
-      ${Object.entries(this.slots).map(([name, slot]) =>
-        entry(
-          { kind: "slot", name },
-          ICONS.slot!,
-          name,
-          used(d.usesOfSlot(this.draft!, name), isNode(slot) ? acceptsInWords(slot.accepts) : ""),
-          need(slot),
-        ),
-      )}
-      ${this.changed()}`;
+    </section>`;
+  }
+
+  /** What an input is worth, in a few words: several of one kind are counted. */
+  private worth(value: unknown): string {
+    if (Array.isArray(value) && value.length > 1) {
+      const domains = value.map((one) =>
+        typeof one === "string" && Object.hasOwn(this.hass.states, one) ? one.split(".")[0] : "",
+      );
+      const [first] = domains;
+      const word =
+        first && domains.every((one) => one === first) ? `${first.replaceAll("_", " ")}s` : "items";
+      return `${value.length} ${word}`;
+    }
+    const mocked = typeof value === "string" ? this.formHass.states[value] : undefined;
+    const name = mocked?.attributes.friendly_name;
+    if (typeof name === "string") return name;
+    return isNode(value) || (Array.isArray(value) && value.length && isNode(value[0]))
+      ? Array.isArray(value)
+        ? "1 item"
+        : "Set"
+      : Array.isArray(value) && !value.length
+        ? "None"
+        : this.valueWords(Array.isArray(value) ? value[0] : value);
+  }
+
+  /** What is said under an input's field: what it is for, and whether the Studio chose its value. */
+  private saysOf(name: string, declared: Record<string, Param>, given: Node): string | undefined {
+    const chosen =
+      this.variant === undefined
+        ? { ...this.usable(this.first?.params ?? {}), ...this.usable(this.samples) }
+        : given;
+    const picked = given[name] !== undefined && chosen[name] === undefined;
+    return (
+      [
+        declared[name]?.description?.replace(/\.$/, ""),
+        picked ? "Picked for the preview" : undefined,
+      ]
+        .filter(Boolean)
+        .join(". ") || undefined
+    );
   }
 
   /** What this tangram says otherwise than the one it extends, each with a way back. */
@@ -2028,7 +2353,7 @@ ${lines.map((line) =>
     const from = isStandard(this.tangram, draft) ? "the standard" : String(draft.extends);
     const WHAT = {
       render: "option",
-      params: "parameter",
+      params: "input",
       slots: "slot",
       variants: "variant",
       top: "",
@@ -2075,65 +2400,102 @@ ${lines.map((line) =>
       }`;
   }
 
-  private branch(item: TreeNode): TemplateResult {
+  /** What repeats a part or shows it only sometimes, in a few words. */
+  protected override aroundText({ kind, node, path }: TreeNode): string {
+    if (kind === "if") return `if ${this.conditionText((node as Node).$if, path)}`;
+    const source = d.sourceOf(node as Node);
+    const item = d.itemOf(source);
+    const list = item === undefined ? String(source) : eachText(item);
+    return kind === "find" ? `one of ${list}` : `for each of ${list}`;
+  }
+
+  /** One part's row: dragged by its handle, pressed for its options. */
+  protected override partRow(row: TreeNode, marked: Path | undefined): TemplateResult {
+    const { item, around } = partOf(row);
     const { path, kind, type } = item;
-    const current =
-      this.selection.kind === "node" &&
-      JSON.stringify(this.selection.path) === JSON.stringify(path);
-    const button = html`<button
-      class="item"
-      aria-current=${current}
-      @click=${() => (this.selection = { kind: "node", path })}
-    >
-      <ha-icon icon=${ICONS[kind === "component" ? type : kind] ?? ICONS.other!}></ha-icon>
-      <span>${this.titleOf(item)}</span>
-    </button>`;
-    // In a list, it can be dragged to another place in it or in a list that takes the same parts.
-    const movable = typeof path.at(-1) === "number";
-    return html`${
-      movable
-        ? html`<div class="movable">
-            <span class="drag" aria-hidden="true" title="Drag to move" @pointerdown=${startDrag}>
+    const labels = around.map((one) => this.aroundText(one));
+    if (kind === "slot") labels.push("filled in by each use");
+    const rules = kind === "component" && isNode(item.node) ? rulesOf(item.node).length : 0;
+    if (rules) labels.push(rules === 1 ? "1 rule" : `${rules} rules`);
+    const title = kind === "slot" ? type : this.titleOf(item);
+    return html`<div class="movable">
+      ${
+        typeof row.path.at(-1) === "number" && this.editable
+          ? html`<span
+              class="drag"
+              aria-hidden="true"
+              title="Drag to move"
+              @pointerdown=${startDrag}
+            >
               <ha-icon icon="mdi:drag"></ha-icon>
-            </span>
-            ${button}
-          </div>`
-        : button
-    }
-    ${item.groups.map(
+            </span>`
+          : nothing
+      }
+      <button
+        class="item"
+        aria-current=${marked && sameValue(marked, path) ? "true" : "false"}
+        title=${[title, ...labels].join(", ")}
+        @click=${() => (this.selection = { kind: "node", path })}
+      >
+        <ha-icon icon=${ICONS[kind === "component" ? type : kind] ?? ICONS.other!}></ha-icon>
+        <span class="name">${title}</span>
+        ${labels.map((one) => html`<span class="tag">${one}</span>`)}
+      </button>
+    </div>`;
+  }
+
+  /** A part, and under it those in its lists; its small parts are among its options. */
+  private branch(row: TreeNode, marked: Path | undefined): TemplateResult {
+    const lists = mainLists(partOf(row).item);
+    return html`${this.partRow(row, marked)}
+    ${lists.map(
       (group) =>
         html`<div class="children">
-          <div class="group">
-            <span class="grow">${labelFor(group.label)}</span>${this.adder(group)}
-          </div>
+          ${lists.length > 1 ? html`<div class="group">${labelFor(group.label)}</div>` : nothing}
           <div .dragList=${{ path: group.key, kind: group.accepts }}>
             ${group.items.map(
               (child) =>
-                html`<div data-drag-item data-drag-label=${this.titleOf(child)}>
-                  ${this.branch(child)}
+                html`<div data-drag-item data-drag-label=${this.titleOf(partOf(child).item)}>
+                  ${this.branch(child, marked)}
                 </div>`,
             )}
           </div>
+          ${
+            group.items.length || !this.editable
+              ? nothing
+              : html`<button
+                  class="item empty"
+                  @click=${(event: Event) => {
+                    // It asks for a part first, on the page it is on.
+                    event.stopPropagation();
+                    this.askFor(group);
+                  }}
+                >
+                  <ha-icon icon="mdi:plus"></ha-icon><span>Nothing in it yet: add a part</span>
+                </button>`
+          }
         </div>`,
-    )}
-    ${item.inner ? html`<div class="children">${this.branch(item.inner)}</div>` : nothing}`;
+    )}`;
   }
 
   protected override stepOf(item: TreeNode): string {
     const { kind, type, node, path } = item;
     if (kind !== "component" || !isNode(node)) return this.titleOf(item);
     const at = path.at(-1);
-    return typeof at === "number" ? `${labelFor(type)} ${at + 1}` : labelFor(type);
+    return typeof at === "number" ? `${kindName(type)} ${at + 1}` : kindName(type);
   }
 
-  protected override titleOf({ kind, type, node, path }: TreeNode): string {
+  protected override drawnWidth(path: Path): number | undefined {
+    return this.builder?.widthOf(path);
+  }
+
+  protected override titleOf(item: TreeNode): string {
+    const { kind, type, node, path } = item;
     if (kind === "slot") return `Slot: ${type}`;
-    if (kind === "if" && isNode(node)) {
-      return `If ${this.conditionText(node.$if, path)}`;
-    }
-    if ((kind === "each" || kind === "find") && isNode(node)) {
-      const list = d.itemOf(d.sourceOf(node)) ?? String(d.sourceOf(node));
-      return `${kind === "find" ? "The" : "For each"} ${d.loopName(node)} in ${list}`;
+    // Around several parts at once, as around one it is a label on that.
+    if (kind === "each" || kind === "find" || kind === "if") {
+      const text = this.aroundText(item);
+      return text.charAt(0).toUpperCase() + text.slice(1);
     }
     if (!isNode(node)) return "Something else";
     if (kind === "tangram") {
@@ -2146,76 +2508,505 @@ ${lines.map((line) =>
     }
     // One that each item gives is not any one of them.
     const each = d.itemOf(node.entity);
-    if (each !== undefined && !stringOf(node.name)) return `${labelFor(type)}: ${eachText(each)}`;
+    if (each !== undefined && !stringOf(node.name))
+      return `${kindName(type)}: ${eachText(each.replace(/\.entity$/, ""))}`;
     const entity = this.shownOf(node.entity, path);
     const text =
-      stringOf(node.name) ||
-      (isNode(node.title) ? stringOf(node.title.text) : "") ||
+      stringOf(this.shownOf(node.name, path)) ||
+      (isNode(node.title) ? stringOf(this.shownOf(node.title.text, path)) : "") ||
       (typeof entity === "string"
         ? stringOf(this.hass.states[entity]?.attributes.friendly_name) || entity
         : "") ||
-      // An icon alone, as a sub-button often is: by its picture, "Sub button: fan speed 1".
+      // An icon alone, as a sub-button often is: by its picture, "Sub-button: fan speed 1".
       stringOf(this.shownOf(node.icon, path))
         .replace(/^[a-z]+:/, "")
         .replaceAll("-", " ");
-    return text ? `${labelFor(type)}: ${text}` : labelFor(type);
+    return text ? `${kindName(type)}: ${text}` : kindName(type);
   }
 
-  /** The kinds of part and the tangrams that a list takes, as a menu has them. */
-  private partsFor(group: Group) {
-    const level = d.levelOf(this.draft?.render, this.snapshot.tangrams);
-    const ids = choicesIn(this.snapshot.tangrams)
-      .filter((id) => id !== this.tangram)
-      .filter((id) => d.fits(id, group.accepts, level, this.snapshot.tangrams))
+  /** These kinds of part, and the tangrams that draw one of them, to pick from. */
+  private choicesOf(kinds: readonly string[]): { parts: MenuItem[]; tangrams: MenuItem[] } {
+    const ids = choicesIn(this.tangrams)
+      .filter((id) => {
+        const type = this.goesIn(id) ? d.typeDrawn(id, this.tangrams) : undefined;
+        return type !== undefined && kinds.includes(type);
+      })
       .sort();
-    return [
-      ...this.kindsFor(group).map((kind) => ({
+    return {
+      parts: kinds.map((kind) => ({
         value: `new:${kind}`,
-        label: labelFor(kind),
+        label: kindName(kind),
         icon: ICONS[kind],
       })),
-      ...ids.map((id) => ({ value: `tangram:${id}`, label: id, icon: ICONS.tangram })),
+      tangrams: ids.map((id) => ({
+        value: `tangram:${id}`,
+        label: id,
+        icon: ICONS[d.typeDrawn(id, this.tangrams)!] ?? ICONS.tangram,
+      })),
+    };
+  }
+
+  /** Whether a tangram can be used in this one: not itself, nor one with this one in it. */
+  private goesIn(id: string): boolean {
+    return !leadsTo(idOf(id, this.tangrams) ?? id, this.tangram, this.tangrams);
+  }
+
+  // --- adding, one way everywhere, and growing from any part ---------------------------------------
+
+  /** The part or list of parts that a part is in, and which of its lists. */
+  private heldBy({ path }: TreeNode) {
+    const key = d.listOf(path);
+    const holder = key.length ? findParent(this.tree, key) : undefined;
+    return { holder, group: holder?.groups.find((one) => sameValue(one.key, key)) };
+  }
+
+  private besidesMemo?: { on: unknown; found: Map<string, readonly string[]> };
+  /** The kinds of part that can stand beside one: what its list takes, or what something holds with it. */
+  private besides(item: TreeNode): readonly string[] {
+    if (this.besidesMemo?.on !== this.tree) this.besidesMemo = { on: this.tree, found: new Map() };
+    const key = JSON.stringify(item.path);
+    const known = this.besidesMemo.found.get(key);
+    if (known) return known;
+    const { group } = this.heldBy(item);
+    const own = inList(item.path).length ? undefined : listToAddTo(this.tree, []);
+    const type = typeOf(item.node, this.tangrams);
+    const found = group
+      ? this.kindsFor(group)
+      : own && item.type !== "tabs"
+        ? this.kindsFor(own)
+        : type === undefined
+          ? []
+          : besideOf(type);
+    this.besidesMemo.found.set(key, found);
+    return found;
+  }
+
+  /** Before and after a part, in the words of how its list lies. */
+  private sidesOf(item: TreeNode): [string, string] {
+    const { holder } = this.heldBy(item);
+    const across = ["badges", "nav_bar", "button", "row", "tabs"].includes(holder?.type ?? "");
+    return across ? ["Add before", "Add after"] : ["Add above", "Add below"];
+  }
+
+  /** Asks for a part to put right before or after one. */
+  private askBeside(item: TreeNode, after: boolean): void {
+    const { group } = this.heldBy(item);
+    const title = `${this.sidesOf(item)[after ? 1 : 0]} ${this.titleOf(item)}`;
+    const own = inList(item.path);
+    if (group && own.length) {
+      this.askFor(group, title, Number(own.at(-1)) + (after ? 1 : 0));
+      return;
+    }
+    this.pickPart(title, this.besides(item), (kind, value) =>
+      this.grow(item.path, { how: after ? "after" : "before", item: this.starting(kind, value) }),
+    );
+  }
+
+  /** Asks for a part to put in a list, at its end unless a place is given. */
+  protected override askFor(group: Group, title?: string, index?: number): void {
+    const holder = findParent(this.tree, group.key);
+    this.pickPart(
+      title ??
+        `Add to ${isSide(group) || !holder ? labelFor(group.label).toLowerCase() : this.titleOf(holder)}`,
+      this.kindsFor(group),
+      (kind, value) => this.add(group, kind, value, index),
+      undefined,
+      [
+        { value: "slot:", label: "Slot, filled in by each use", icon: ICONS.slot! },
+        { value: "each:", label: "Repeat, for each item of a list", icon: ICONS.each! },
+        { value: "if:", label: "Only if an input is given", icon: ICONS.if! },
+      ],
+    );
+  }
+
+  /** Under the card: adds to the outermost part, or something under it that holds both. */
+  private addUnder(tree: TreeNode) {
+    if (!this.editable) return nothing;
+    const { item } = partOf(tree);
+    const list = listToAddTo(tree, this.selection.kind === "node" ? this.selection.path : []);
+    // What only holds small parts, or one of its own kind, is not what "Add" means here.
+    if (!list && !this.besides(item).length) return nothing;
+    return html`<div class="under">
+      <ha-button
+        size="s"
+        appearance="plain"
+        @click=${() => (list && item.kind !== "tangram" ? this.askFor(list) : this.askBeside(item, true))}
+      >
+        <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
+      </ha-button>
+    </div>`;
+  }
+
+  /** What a part can be put in. */
+  private aroundOf(item: TreeNode): string[] {
+    const { group } = this.heldBy(item);
+    const type = typeOf(item.node, this.tangrams, group?.implied ?? impliedType(group?.accepts));
+    if (type === undefined) return [];
+    return holdersOf(type, group && this.kindsFor(group)).filter(
+      (one) => !(one === "group" && type === "group"),
+    );
+  }
+
+  /** What is done with the part selected, on a row of its own over the card so that nothing moves. */
+  private acts(tree: TreeNode) {
+    if (!this.editable || this.selection.kind !== "node") return nothing;
+    const item = findNode(tree, this.selection.path);
+    if (!item) return nothing;
+    const listed = inList(item.path).length > 0;
+    const around = this.aroundOf(item);
+    return html`<span class="grow"></span> ${iconButton(
+        "mdi:swap-horizontal",
+        "Replace with…",
+        () => this.askReplace(item),
+        item.kind === "slot",
+      )}
+      ${iconButton(
+        "mdi:content-duplicate",
+        "Duplicate",
+        () => this.duplicatePart(item.path),
+        !listed || item.kind === "slot",
+      )}
+      ${
+        around.length
+          ? menuButton(
+              "Put it in something",
+              "Put in…",
+              128,
+              around.map((one) => ({
+                value: one,
+                label: capital(IN_A[one] ?? `a ${nounOf(one)}`),
+                icon: ICONS[one]!,
+              })),
+              (holder) => this.grow(item.path, { how: "in", holder }),
+              "mdi:card-multiple-outline",
+            )
+          : nothing
+      }
+      ${iconButton("mdi:delete-outline", "Remove", () => this.removePart(item.path), !listed)}`;
+  }
+
+  /** What adds beside or inside a part, for the menu of its options. */
+  protected override adders(
+    item: TreeNode,
+  ): { value: string; label: string; icon: string; go: () => void }[] {
+    const [before, after] = this.sidesOf(item);
+    return [
+      ...(this.besides(item).length
+        ? [
+            {
+              value: "before",
+              label: `${before}…`,
+              icon: "mdi:table-row-plus-before",
+              go: () => this.askBeside(item, false),
+            },
+            {
+              value: "after",
+              label: `${after}…`,
+              icon: "mdi:table-row-plus-after",
+              go: () => this.askBeside(item, true),
+            },
+          ]
+        : []),
+      ...mainLists(item).map((group, index) => ({
+        value: `inside ${index}`,
+        label: `Add to ${labelFor(group.label).toLowerCase()}…`,
+        icon: "mdi:plus-box-outline",
+        go: () => this.askFor(group),
+      })),
     ];
   }
 
-  /** What can be put into a list of the component. */
-  private adder(group: Group) {
-    return addMenu(
-      `Add to ${labelFor(group.label)}`,
-      [
-        ...this.partsFor(group),
-        { value: "slot:", label: "Slot, filled in by each use", icon: ICONS.slot },
-        { value: "each:", label: "Repeat, for each item of a list", icon: ICONS.each },
-        { value: "if:", label: "Only if a parameter is given", icon: ICONS.if },
-      ],
-      (picked) => {
-        const [what, value = ""] = picked.split(":");
-        if (what) this.add(group, what, value);
-      },
+  private askReplace(item: TreeNode): void {
+    const { group } = this.heldBy(item);
+    const kinds = group ? this.kindsFor(group) : Object.keys(COMPONENT_LEVEL);
+    this.pickPart(
+      `Replace ${this.titleOf(item)} with`,
+      kinds,
+      (kind, value) => this.replace(item, kind, value),
+      "It keeps the entity, the texts and the parts inside, where the new one takes them.",
     );
   }
 
-  protected override replacer(tree: TreeNode, item: TreeNode) {
-    const key = d.listOf(item.path);
-    const group = findParent(tree, key)?.groups.find((one) => sameValue(one.key, key));
-    if (!group) return nothing;
-    return moreMenu(
-      this.partsFor(group),
-      (picked) => {
+  /** A part or a tangram, picked from a list to search in. */
+  private pickPart(
+    title: string,
+    kinds: readonly string[],
+    pick: (what: string, value: string) => void,
+    about?: string,
+    more?: MenuItem[],
+  ): void {
+    this.renderRoot.querySelector<PartPicker>("tgs-part-picker")?.ask({
+      title,
+      ...(about && { about }),
+      ...(more && { more }),
+      ...this.choicesOf(kinds),
+      pick: (picked) => {
         const [what, value = ""] = picked.split(":");
-        const node = this.starting(what!, value);
-        const old = d.getAt(this.draft?.render, item.path);
-        // What stands for each item still does, and its place in a section stays.
-        if (isNode(old) && old.grid_options !== undefined) node.grid_options = old.grid_options;
-        const draft = {
-          ...this.draft,
-          render: d.setAt(this.draft?.render, item.path, node),
-        };
-        this.edit(d.ofItsLoop(draft, item.path, this.snapshot.tangrams));
+        pick(what!, value);
       },
-      "Put another part here",
-      "mdi:swap-horizontal",
+    });
+  }
+
+  private replace(item: TreeNode, what: string, value: string): void {
+    const old = d.getAt(this.draft?.render, item.path);
+    const next = this.starting(what, value);
+    // A type its list says for it is said here, so that what it keeps is what it was.
+    const from = isNode(old) && item.kind === "component" ? { type: item.type, ...old } : old;
+    const node = isNode(from) ? replaced(from, next, this.tangrams) : next;
+    const draft = { ...this.draft, render: d.setAt(this.draft?.render, item.path, node) };
+    // What stands for each item still does.
+    this.edit(item.path.at(-1) === "render" ? d.ofItsLoop(draft, item.path, this.tangrams) : draft);
+    this.selection = { kind: "node", path: item.path };
+  }
+
+  /**
+   * A step outwards from the part at `path`. Out of the outermost part of a saved tangram it goes on
+   * where that is used: in the tangram one came from, else in a new one with the saved one in it,
+   * which stays as it is.
+   */
+  private grow(path: Path, step: Grow): void {
+    const { draft } = this;
+    if (!draft) return;
+    if (!inList(path).length && this.trail.length) {
+      const at = this.trail.at(-1)!.path;
+      this.goUp(() => this.grow(at, step));
+      return;
+    }
+    if (!inList(path).length && !this.fresh) {
+      this.growAround(step);
+      return;
+    }
+    const key = d.listOf(path);
+    const group = findParent(this.tree, key)?.groups.find((one) => sameValue(one.key, key));
+    const implied = group?.implied ?? impliedType(group?.accepts);
+    const made = grown(draft, path, step, this.tangrams, implied);
+    if (!made) return;
+    this.edit(made.draft);
+    this.selection = { kind: "node", path: made.path };
+  }
+
+  /** A new tangram around this one, which is used in it as it is saved. */
+  private growAround(step: Grow): void {
+    const { tangram: id } = this;
+    const given = this.toUse as { params: Node; slots: Node };
+    const { use, params, slots, samples } = passedOn(
+      id,
+      this.draft!,
+      given,
+      this.base?.origin !== "standard",
     );
+    const inputs = [...Object.keys(params), ...Object.keys(slots)];
+    const draft: Draft = {
+      ...(Object.keys(params).length && { params }),
+      ...(Object.keys(slots).length && { slots }),
+      render: use,
+    };
+    const made = grown(draft, [], step, this.tangrams);
+    if (!made) return;
+    openFresh(namesIn(this.tangrams), {
+      definition: made.draft,
+      samples,
+      mocks: this.mocks,
+      touched: true,
+      at: made.path,
+      message: `This is a new tangram, with ${id} in it. ${id} stays as it is.${
+        inputs.length ? ` Its inputs are inputs here too: ${inputs.join(", ")}.` : ""
+      }`,
+    });
+  }
+
+  protected override separate(path: Path): void {
+    const { draft } = this;
+    if (!draft) return;
+    const { instance } = this.shown;
+    const apart = separate(draft, path, this.tangrams, (one) => {
+      const drawn = resolveInstance(instance, {
+        ...this.tangrams,
+        [this.tangram]: { file: this.tangram, definition: one },
+      });
+      return drawn.ok ? drawn.config : undefined;
+    });
+    if (apart) this.edit(apart);
+    else
+      this.message = {
+        error: true,
+        text: "It cannot be separated: it repeats or leaves out parts by what is linked to an input here. Give those options values of their own first.",
+      };
+  }
+
+  // --- several tangrams at once (work.ts) --------------------------------------------------------
+
+  /** Those open besides this one, as they were left. */
+  private readonly open = new Map<string, Work>();
+  /** Where the editor is going, when it moves on by itself. */
+  private going: { trail: EditorInspector["trail"]; then?: () => void } | undefined;
+
+  private withMemo?: { on: unknown[]; tangrams: Tangrams };
+  protected override get tangrams(): Tangrams {
+    const on = [this.snapshot.tangrams, this.tangram, this.openedAt];
+    if (!this.withMemo?.on.every((value, i) => value === on[i]))
+      this.withMemo = { on, tangrams: withWork(this.snapshot.tangrams, this.open, this.tangram) };
+    return this.withMemo.tangrams;
+  }
+  /** Counts the changes to `open`. */
+  private openedAt = 0;
+  private keep(id: string, work: Work | undefined): void {
+    if (work) this.open.set(id, work);
+    else this.open.delete(id);
+    this.openedAt++;
+  }
+
+  /** Whether this one has not been saved yet, not even once. */
+  private get fresh(): boolean {
+    return isFresh(this);
+  }
+
+  /** Whether there is anything of the user's in a new one. */
+  private get touched(): boolean {
+    return freshOf(this.tangram)?.touched === true;
+  }
+
+  /** This one as it is on the page. */
+  private get work(): Work {
+    const { base, draft, past, future, samples, mocks, variant } = this;
+    const { baseText, goodText, textError } = this;
+    return {
+      base,
+      draft: draft!,
+      past,
+      future,
+      // Coming back, building goes on: not its About page or its YAML.
+      selection: this.viewOf() === "build" ? this.selection : this.building,
+      samples,
+      mocks,
+      variant,
+      baseText,
+      text: this.fileText ?? this.text,
+      goodText,
+      textError,
+    };
+  }
+  private resume(work: Work): void {
+    Object.assign(this, work);
+    this.opened = work.base;
+    this.lastEdit = { key: "", time: 0 };
+    this.copies = {};
+    this.played = [];
+    this.sideBySide = false;
+    this.namingVariant = undefined;
+    this.closeDialogs();
+    this.message = this.nextMessage === undefined ? undefined : { text: this.nextMessage };
+    this.nextMessage = undefined;
+  }
+  private closeDialogs(): void {
+    this.asking = this.naming = this.review = this.renaming = this.saving = undefined;
+    this.askLeave = false;
+  }
+
+  /** The page has moved to another tangram: `from` is left as it is, and this one taken up. */
+  private arrive(from: string | undefined): void {
+    if (from !== undefined && this.draft) this.keep(from, this.work);
+    const { going } = this;
+    this.going = undefined;
+    const at = this.trail.findIndex((step) => step.tangram === this.tangram);
+    this.trail = going?.trail ?? (at < 0 ? [] : this.trail.slice(0, at));
+    const work = this.open.get(this.tangram);
+    this.keep(this.tangram, undefined);
+    const { entry } = this;
+    if (work && (!entry || isChanged(work) || (work.base && same(entry, work.base))))
+      this.resume(work);
+    else this.start(entry);
+    if (going?.then) void this.updateComplete.then(going.then);
+    this.told();
+  }
+
+  /** Tells the page's header the way here. */
+  private told(): void {
+    const detail = { trail: this.trail.map(({ tangram }) => tangram) };
+    this.dispatchEvent(new CustomEvent("tgs-trail", { detail, bubbles: true, composed: true }));
+  }
+
+  protected override openUsed(path: Path): void {
+    const node = d.getAt(this.draft?.render, path);
+    const id = isNode(node) ? idOf(stringOf(node.tangram), this.tangrams) : undefined;
+    if (id === undefined) return;
+    this.going = { trail: [...this.trail, { tangram: this.tangram, path }] };
+    // Shown with what it is given here, as it looks here.
+    const given = this.givenHere(path, id);
+    this.going.then = () => {
+      // As it was left, when it was open already.
+      if (given && !this.open.has(id) && this.variant === undefined) this.samples = given;
+    };
+    navigate(`/tangram-studio/${id}`);
+  }
+  /** What the use at `path` gives its tangram in the preview. */
+  private givenHere(path: Path, id: string): Node | undefined {
+    const node = d.getAt(this.draft?.render, path) as Node;
+    const params = isNode(node.params) ? node.params : {};
+    const values = Object.entries(params).map(([name, value]) => [name, this.shownOf(value, path)]);
+    const plain = values.filter(([, value]) => value !== undefined && !d.hasReference(value));
+    const declared = (this.tangrams[id]?.definition as Node | undefined)?.params;
+    return isNode(declared) && plain.length ? (Object.fromEntries(plain) as Node) : undefined;
+  }
+
+  /** Back to the tangram this one was opened from, where it is used. */
+  goUp(then?: () => void): void {
+    this.goTo(this.trail.length - 1, then);
+  }
+  /** Back to one further out, by its place in the way here. */
+  goTo(index: number, then?: () => void): void {
+    const step = this.trail[index];
+    if (!step) return;
+    this.going = {
+      trail: this.trail.slice(0, index),
+      then: () => {
+        this.selection = { kind: "node", path: step.path };
+        then?.();
+      },
+    };
+    navigate(`/tangram-studio/${step.tangram}`);
+  }
+
+  /** Leaves the editor, once it is known what is to become of a new tangram. */
+  leave(): void {
+    if (!this.fresh) navigate("/tangram-studio");
+    else if (this.touched) this.askLeave = true;
+    else {
+      dropFresh(this.tangram);
+      navigate("/tangram-studio/_new");
+    }
+  }
+
+  private leaveDialog() {
+    const drop = () => {
+      dropFresh(this.tangram);
+      this.askLeave = false;
+      this.draft = undefined;
+      navigate("/tangram-studio");
+    };
+    return html`<ha-dialog
+      .open=${this.askLeave}
+      .headerTitle=${"Save this new tangram?"}
+      width="small"
+      @closed=${(event: Event) => {
+        if (event.target === event.currentTarget) this.askLeave = false;
+      }}
+    >
+      <p>It is not saved yet. Discarded, it is gone.</p>
+      <ha-dialog-footer slot="footer">
+        <ha-button slot="secondaryAction" appearance="plain" variant="danger" @click=${drop}
+          >Discard</ha-button
+        >
+        <ha-button
+          slot="primaryAction"
+          @click=${() => {
+            this.askLeave = false;
+            void this.save();
+          }}
+          >Save…</ha-button
+        >
+      </ha-dialog-footer>
+    </ha-dialog>`;
   }
 
   /** A new part, or an instance of a tangram. */
@@ -2225,16 +3016,17 @@ ${lines.map((line) =>
       : d.starter(value, value === "sub_button" ? undefined : this.anEntity(value));
   }
 
-  private add(group: Group, what: string, value: string): void {
+  private add(group: Group, what: string, value: string, index?: number): void {
     const { draft } = this;
     if (!draft) return;
     const items = d.getAt(draft.render, group.key);
-    const path = [...group.key, Array.isArray(items) ? items.length : 0];
-    if (what === "slot") this.edit(d.addSlot(draft, group.key, group.accepts));
+    const at = index ?? (Array.isArray(items) ? items.length : 0);
+    const path = [...group.key, at];
+    if (what === "slot") this.edit(d.addSlot(draft, group.key, group.accepts, at));
     else if (what === "each" || what === "if") {
       const kinds = this.kindsFor(group);
       const kind = group.implied ?? (kinds.includes("button") ? "button" : kinds[0]!);
-      const added = d.insert(draft, group.key, this.starting("new", kind));
+      const added = d.insert(draft, group.key, this.starting("new", kind), at);
       if (what === "if") {
         const name = d.conditionsOf(added)[0];
         const made = name === undefined ? d.addSwitch(added, kind) : { draft: added, name };
@@ -2242,9 +3034,9 @@ ${lines.map((line) =>
       } else {
         const list = d.listsAt(added, path)[0];
         if (list === undefined) this.repeatOverNew(path, undefined, added);
-        else this.edit(d.repeat(added, path, list, this.snapshot.tangrams));
+        else this.edit(d.repeat(added, path, list, this.tangrams));
       }
-    } else this.edit(d.insert(draft, group.key, this.starting(what, value)));
+    } else this.edit(d.insert(draft, group.key, this.starting(what, value), at));
     this.selection = { kind: "node", path };
   }
 
@@ -2252,7 +3044,7 @@ ${lines.map((line) =>
     const first = like ?? this.anEntity("button");
     if (first === undefined) return [];
     const domain = `${first.split(".")[0]}.`;
-    const other = Object.keys(this.hass.states).find((id) => id.startsWith(domain) && id !== first);
+    const other = this.entityIds.find((id) => id.startsWith(domain) && id !== first);
     return other === undefined ? [first] : [first, other];
   }
 
@@ -2263,14 +3055,14 @@ ${lines.map((line) =>
         : type === "forecast"
           ? "weather."
           : "light.";
-    return Object.keys(this.hass.states).find((id) => id.startsWith(domain));
+    return this.entityIds.find((id) => id.startsWith(domain));
   }
 
   /** A tangram to put inside, with what it needs filled in. */
   private newInstance(id: string): Node {
-    const parsed = definitionSchema.safeParse(this.snapshot.tangrams[id]?.definition);
+    const parsed = definitionSchema.safeParse(this.tangrams[id]?.definition);
     if (!parsed.success) return { type: "tangram", tangram: id };
-    const { params } = d.sampleInstance(parsed.data, id, {}, Object.keys(this.hass.states));
+    const { params } = d.sampleInstance(parsed.data, id, {}, this.entityIds);
     return {
       type: "tangram",
       tangram: id,
@@ -2279,106 +3071,209 @@ ${lines.map((line) =>
   }
 
   private addParam(): void {
-    const name = d.unique("parameter", Object.keys(this.params));
+    const name = d.unique("input", Object.keys(this.params));
     this.edit(d.setParam(this.draft!, name, { type: "string" }));
     this.selection = { kind: "param", name };
   }
 
   // --- inspector -------------------------------------------------------------------------------
 
+  /** What is being saved, while its questions are answered. */
+  private storing: Storing = { ids: [] };
+
+  private workOf(id: string): Work | undefined {
+    return id === this.tangram ? (this.draft ? this.work : undefined) : this.open.get(id);
+  }
+
   private async save(): Promise<void> {
-    const { draft } = this;
-    if (!draft || this.busy) return;
-    const parsed = definitionSchema.safeParse(draft);
-    if (!parsed.success) {
-      this.message = { error: true, text: issues(parsed.error).join("; ") };
-      return;
+    if (!this.draft || this.busy) return;
+    const ids = [...(this.dirty && this.editable ? [this.tangram] : []), ...this.others];
+    const fresh = ids.find((id) => isFresh(this.workOf(id)!));
+    if (!ids.length) return;
+    if (ids.length === 1 && ids[0] === this.tangram && !fresh) return this.check({ ids });
+    const taken = namesIn(this.snapshot.tangrams);
+    this.saving = {
+      name: fresh === undefined ? "" : d.unique(this.called(this.workOf(fresh)!.draft), taken),
+      rows: ids.map((id) => ({ id, on: true })),
+    };
+  }
+
+  /** A name to suggest for a new tangram: its title, or what kind of part it is. */
+  private called(draft: Draft): string {
+    const { render } = draft;
+    const texts = [render, ...(isNode(render) && Array.isArray(render.cards) ? render.cards : [])];
+    for (const part of texts) {
+      if (!isNode(part)) continue;
+      const text = isNode(part.title) ? part.title.text : part.name;
+      const known = ["Heading", "Group", "Section", "Button", "Text", "Stack", "Picture"];
+      if (typeof text === "string" && d.slug(text) && !text.includes("$") && !known.includes(text))
+        return text;
+    }
+    return kindName(typeOf(render, this.tangrams) ?? "tangram");
+  }
+
+  /** Asks before anything that works now would no longer. */
+  private async check(what: Storing): Promise<void> {
+    this.storing = what;
+    const { ids, name } = what;
+    let after = this.snapshot.tangrams;
+    for (const id of inOrder(ids, this.everything)) {
+      const work = this.workOf(id)!;
+      const parsed = definitionSchema.safeParse(work.draft);
+      if (!parsed.success) {
+        const said = ids.length > 1 ? `${isFresh(work) ? name : id}: ` : "";
+        this.message = { error: true, text: said + issues(parsed.error).join("; ") };
+        return;
+      }
+      const to = isFresh(work) ? name! : id;
+      const entry = { ...work.base!, definition: { ...work.draft, tangram: to } };
+      after = withChanged(after, to, entry);
     }
     this.busy = true;
     try {
-      const { tangrams, instance } = this.shown;
       const roots = rootsOf(await loadDashboards(this.hass));
       this.roots = roots;
       const entities = Object.keys(this.hass.states);
-      const places: (Usage & { error?: string })[] = breaks(
-        roots,
-        this.snapshot.tangrams,
-        tangrams,
-        entities,
-        this.tangram,
-      );
-      const result = resolveInstance(instance, tangrams);
-      if (!result.ok && !places.length) {
-        places.push({
-          where: "The preview",
-          url: location.pathname,
-          error: result.errors.join("; "),
+      const seen = new Set<string>();
+      const places: (Usage & { error?: string })[] = ids
+        .flatMap((id) => breaks(roots, this.snapshot.tangrams, after, entities, id))
+        .filter(({ url, where, error }) => {
+          // One that is saved with them is not broken by them; its own problems are told as it is.
+          const key = [url, where, error].join();
+          return !seen.has(key) && !!seen.add(key);
         });
+      if (ids.includes(this.tangram)) {
+        const own = this.fresh ? name! : this.tangram;
+        const result = resolveInstance({ ...this.shown.instance, tangram: own }, after);
+        if (!result.ok && !places.length) {
+          places.push({
+            where: "The preview",
+            url: location.pathname,
+            error: result.errors.join("; "),
+          });
+        }
       }
       if (places.length) {
         this.asking = { what: "save", places };
         return;
       }
+    } catch (error) {
+      this.message = { error: true, text: messageOf(error) };
+      return;
     } finally {
       this.busy = false;
     }
-    await this.store();
+    await this.store(what);
   }
 
-  private async store(): Promise<void> {
-    const draft = this.draft!;
+  private async store({ ids, name }: Storing, reviewed = false): Promise<void> {
     this.asking = undefined;
-    const text = this.inFile ? this.fileText : undefined;
-    if (this.inFile && text === undefined) {
-      this.message = {
-        error: true,
-        text: "These changes cannot be put into the text of the file without losing its layout. Make them in its YAML, or duplicate it.",
-      };
-      return;
-    }
-    // Nothing is written to a file that was not shown first.
-    if (text !== undefined && this.review !== text) {
-      this.review = text;
-      return;
-    }
-    this.busy = true;
-    try {
-      const { revision: from } = this.base!;
-      if (text === undefined && isStandard(this.tangram, draft) && !this.changes.length) {
-        // Nothing differs any more: what was stored goes, and it is the standard one again.
-        if (from !== undefined) await deleteTangram(this.hass, this.tangram, from);
-        this.base = { file: `Standard: ${this.tangram}`, origin: "standard", definition: draft };
-        sessionStorage.removeItem(draftKey(this.tangram));
-        this.message = { text: "It is the standard one again, everywhere it is used." };
+    const order = inOrder(ids, this.everything);
+    const files: { file: string; before: string; text: string }[] = [];
+    for (const id of order) {
+      const work = this.workOf(id)!;
+      if (!inFile(work)) continue;
+      const text = textOf(work, this.snapshot.tangrams);
+      if (text === undefined) {
+        this.message = {
+          error: true,
+          text: `These changes cannot be put into the text of ${work.base!.file} without losing its layout. Make them in its YAML, or duplicate it.`,
+        };
         return;
       }
-      const own = written(draft, this.snapshot.tangrams);
-      const revision =
-        text === undefined
-          ? await saveTangram(this.hass, own, from)
-          : await saveFile(
-              this.hass,
-              this.tangram,
-              text,
-              from ?? "",
-              (parseText(text) as { value: Node }).value,
-            );
-      this.base = {
-        ...this.base!,
-        ...(text === undefined && { origin: "studio", file: `Studio: ${this.tangram}` }),
-        definition: draft,
-        revision,
-      };
-      this.review = undefined;
-      if (text !== undefined) this.text = this.goodText = this.baseText = text;
-      sessionStorage.removeItem(draftKey(this.tangram));
-      this.message = { text: "Saved. Every use of it has changed." };
+      files.push({ file: work.base!.file, before: work.baseText ?? "", text });
+    }
+    // Nothing is written to a file that was not shown first.
+    if (files.length && !reviewed) {
+      this.review = files;
+      return;
+    }
+    this.review = undefined;
+    this.busy = true;
+    let saved = this.snapshot.tangrams;
+    try {
+      for (const id of order) {
+        const work = this.workOf(id)!;
+        const to = isFresh(work) ? name! : id;
+        const done = await this.write(work, to, saved);
+        saved = withChanged(saved, to, { ...done.base!, definition: done.draft });
+        this.wrote(id, to, done);
+      }
+      const said = this.gone
+        ? "It is the standard one again, everywhere it is used."
+        : order.length > 1
+          ? "All of them are saved. Every use of them has changed."
+          : name !== undefined
+            ? `Saved as ${name}. Use it on a dashboard, or go on from here.`
+            : order[0] === this.tangram
+              ? "Saved. Every use of it has changed."
+              : `${order[0]} is saved. Every use of it has changed.`;
+      // Under its new name the page starts over, and says it then.
+      if (this.draft) this.message = { text: said };
+      else this.nextMessage = said;
     } catch (error) {
-      this.review = undefined;
       this.message = { error: true, text: messageOf(error) };
     } finally {
+      this.gone = false;
       this.busy = false;
     }
+  }
+  /** Whether what was saved is a standard one with nothing changed any more. */
+  private gone = false;
+
+  /** Saves one; the result is how it is then, with nothing left to save. */
+  private async write(work: Work, id: string, tangrams: Tangrams): Promise<Work> {
+    const base = work.base!;
+    const draft = isFresh(work) ? { ...work.draft, tangram: id } : work.draft;
+    const { revision: from } = base;
+    if (!inFile(work)) {
+      const parent = baseOf(draft.extends, tangrams);
+      if (isStandard(id, draft) && parent && !changesOf(draft, parent).length) {
+        // Nothing differs any more: what was stored goes, and it is the standard one again.
+        if (from !== undefined) await deleteTangram(this.hass, id, from);
+        this.gone = true;
+        const standard = { file: `Standard: ${id}`, origin: "standard" as const };
+        return { ...work, base: { ...standard, definition: draft } };
+      }
+      const revision = await saveTangram(this.hass, written(draft, tangrams), from);
+      const kept = { ...base, origin: "studio" as const, file: `Studio: ${id}` };
+      return { ...work, draft, base: { ...kept, definition: draft, revision } };
+    }
+    const text = textOf(work, tangrams)!;
+    const said = (parseText(text) as { value: Node }).value;
+    const revision = await saveFile(this.hass, id, text, from ?? "", said);
+    const now = { text, goodText: text, baseText: text, textError: undefined };
+    return { ...work, ...now, base: { ...base, definition: draft, revision } };
+  }
+
+  /** Takes in that one is saved; a new one goes on under its name, its undo and all. */
+  private wrote(id: string, to: string, work: Work): void {
+    if (id === to) sessionStorage.removeItem(draftKey(id));
+    else {
+      dropFresh(id);
+      const named = (draft: Draft): Draft => ({ ...draft, tangram: to });
+      work = { ...work, past: work.past.map(named), future: work.future.map(named) };
+      this.trail = this.trail.map((step) =>
+        step.tangram === id ? { ...step, tangram: to } : step,
+      );
+    }
+    if (id !== this.tangram) {
+      this.keep(id, undefined);
+      this.keep(to, work);
+      this.told();
+      return;
+    }
+    if (id === to) {
+      const { base, draft, text, goodText, baseText, textError } = work;
+      Object.assign(this, { base, draft, text, goodText, baseText, textError });
+      this.opened = base;
+      return;
+    }
+    if (work.variant === undefined) keepSeen(to, work);
+    this.draft = undefined;
+    this.keep(to, work);
+    this.going = { trail: this.trail };
+    navigate(`/tangram-studio/${to}`, true);
   }
 
   private async named(): Promise<void> {
@@ -2390,7 +3285,7 @@ ${lines.map((line) =>
       if (naming.what === "copy") {
         const whole = without(draft, "extends");
         const copy = naming.follow
-          ? written({ ...whole, tangram: id, extends: this.tangram }, this.snapshot.tangrams)
+          ? written({ ...whole, tangram: id, extends: this.tangram }, this.tangrams)
           : { ...whole, tangram: id };
         await saveTangram(this.hass, copy);
         // The changes are in the copy now.
@@ -2400,7 +3295,7 @@ ${lines.map((line) =>
         navigate(`/tangram-studio/${id}`);
         return;
       }
-      const parts = d.extract(draft, naming.path, id, naming.type, this.snapshot.tangrams);
+      const parts = d.extract(draft, naming.path, id, naming.type);
       if (!parts) {
         this.message = {
           error: true,
@@ -2430,7 +3325,10 @@ ${lines.map((line) =>
     const before = resolveInstance(instance, tangrams);
     const both: Tangrams = {
       ...tangrams,
-      [this.tangram]: { ...tangrams[this.tangram]!, definition: parts.draft },
+      [this.tangram]: {
+        ...(tangrams[this.tangram] ?? { file: "" }),
+        definition: parts.draft,
+      },
       [id]: { file: id, definition: parts.definition },
     };
     const after = resolveInstance(instance, both);
@@ -2444,7 +3342,7 @@ ${lines.map((line) =>
 
   private async askDelete(): Promise<void> {
     const roots = rootsOf(await loadDashboards(this.hass));
-    const { tangrams } = this.snapshot;
+    const { tangrams } = this;
     const places: (Usage & { error?: string })[] = usagesOf(this.tangram, roots, tangrams);
     const left = withoutOwn(this.tangram, tangrams);
     if (left) {
@@ -2474,6 +3372,12 @@ ${lines.map((line) =>
   }
 }
 customElements.define("tgs-editor-page", EditorPage);
+
+/** What to save: the tangrams by id, and the name of the new one among them. */
+interface Storing {
+  ids: string[];
+  name?: string;
+}
 
 /** One line a place, with how many uses it has: three cards on one view are one line. */
 function counted<T extends Usage & { error?: string }>(places: T[]): (T & { count: number })[] {

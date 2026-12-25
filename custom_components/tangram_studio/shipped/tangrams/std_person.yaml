@@ -1,5 +1,4 @@
 tangram: std_person
-level: card
 description: "A person, with their picture and where they are."
 params:
   entity: { type: entity, domain: person, required: true, description: "The person" }

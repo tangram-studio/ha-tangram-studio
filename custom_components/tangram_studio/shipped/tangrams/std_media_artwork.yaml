@@ -1,5 +1,4 @@
 tangram: std_media_artwork
-level: card
 description: "A media player over the artwork of what is playing, with previous, play and next."
 params:
   entity: { type: entity, domain: media_player, required: true, description: "The media player" }

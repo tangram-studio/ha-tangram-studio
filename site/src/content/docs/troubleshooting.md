@@ -20,7 +20,7 @@ renamed or its device removed. Edit the card and pick the entity again.
 read. Look for it in the Studio's list. If it is a file in `config/tangram/`, use **Reload files** in
 the list's **⋮** menu; an error in a file is shown above the list, with the file's name.
 
-**"Parameter "…" is required"**. The tangram needs a value this card does not give it, such as which
+**"Input "…" is required"**. The tangram needs a value this card does not give it, such as which
 light. Edit the card: what is required is marked.
 
 **An option is not known, or not allowed here**. The card says which one, and where it is. The option
@@ -74,7 +74,7 @@ can be hidden: hold the title at the top of the sidebar, or use **Edit sidebar**
 
 ## Reporting a problem
 
-1. In the Studio, open **Compatibility** and press **Copy for a report**. It has the versions of
+1. In the Studio, open **Check compatibility** in the **⋮** menu and press **Copy for a report**. It has the versions of
    Tangram Studio and Home Assistant, and which parts of Home Assistant's frontend were found. It
    has nothing about your home.
 2. [Open an issue](https://github.com/tangram-studio/ha-tangram-studio/issues/new/choose), paste it,

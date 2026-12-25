@@ -1,5 +1,4 @@
 tangram: std_run
-level: card
 description: "A scene, script or button. Tap to run it. It says when it last ran."
 params:
   entity: { type: entity, required: true, description: "The scene, script or button" }

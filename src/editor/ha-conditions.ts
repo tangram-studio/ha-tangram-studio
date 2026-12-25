@@ -22,7 +22,7 @@ const ABOUT_AN_ENTITY = new Set(["state", "numeric_state"]);
  */
 export function notForHa(conditions: unknown): string | undefined {
   if (!Array.isArray(conditions)) return "not a list";
-  if (hasReference(conditions)) return "a parameter gives a value";
+  if (hasReference(conditions)) return "an input gives a value";
   const visit = (condition: unknown): string | undefined => {
     if (!isNode(condition)) return undefined;
     if (Array.isArray(condition.conditions)) {

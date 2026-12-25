@@ -36,6 +36,14 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
       implied: "sub_button",
     },
   ],
+  heading: [
+    {
+      key: "sub_buttons",
+      title: "Sub-buttons",
+      accepts: ["sub_button", "divider"],
+      implied: "sub_button",
+    },
+  ],
   list: [{ key: "rows", title: "Rows", accepts: ["row"], implied: "row" }],
   badges: [{ key: "badges", title: "Badges", accepts: ["badge", "spacer"], implied: "badge" }],
   section: [{ key: "cards", title: "Cards", accepts: SECTION_CARDS }],
@@ -86,27 +94,103 @@ const textOf = (line: unknown): string | undefined => {
   return isNode(first) && typeof first.text === "string" ? first.text : undefined;
 };
 
-/** A few words that tell one part from another in a list. */
-export function partLabel(item: unknown, hass: Hass | undefined, implied?: string): string {
-  if (!isNode(item)) return "YAML";
-  if (typeof item.tangram === "string")
-    return item.tangram ? `Tangram ${item.tangram}` : "Tangram (pick one)";
-  const noun = nounOf(String(item.type ?? implied ?? "part"));
-  const type = noun.charAt(0).toUpperCase() + noun.slice(1);
-  if (typeof item.name === "string" && item.name) return item.name;
-  const title = textOf(item.title) ?? textOf(item.subtitle);
-  if (title) return title;
-  if (typeof item.entity === "string" && item.entity) {
-    const name = hass?.states[item.entity]?.attributes.friendly_name;
-    return `${type}: ${typeof name === "string" ? name : item.entity}`;
-  }
-  if (isNode(item.card) && typeof item.card.type === "string") return `Card: ${item.card.type}`;
-  return type;
+/** How a part is shown in a list: an icon, what it is called, and what tells it from others. */
+export interface PartRow {
+  icon: string;
+  title: string;
+  about: string;
 }
+
+export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+/** An icon's picture in words: "fan speed 1" for `mdi:fan-speed-1`. */
+const pictured = (icon: unknown): string =>
+  typeof icon === "string" ? icon.replace(/^[a-z]+:/, "").replaceAll("-", " ") : "";
+
+/** A part of a list; the kind a list is of (`implied`) goes without saying. */
+export function partRow(item: unknown, hass: Hass | undefined, implied?: string): PartRow {
+  if (!isNode(item)) return { icon: ICONS.other!, title: "YAML", about: "" };
+  const friendly = (id: unknown): string => {
+    if (typeof id !== "string" || !id) return "";
+    const name = hass?.states[id]?.attributes.friendly_name;
+    return typeof name === "string" ? name : id;
+  };
+  if (typeof item.tangram === "string") {
+    const params = isNode(item.params) ? Object.values(item.params) : [];
+    const entity = params.find((value) => typeof value === "string" && hass?.states[value]);
+    return {
+      icon: ICONS.tangram!,
+      title: item.tangram || "Pick a tangram",
+      about: ["Tangram", friendly(entity)].filter(Boolean).join(" · "),
+    };
+  }
+  const type = String(item.type ?? implied ?? "part");
+  const kind = kindName(type);
+  const card = isNode(item.card) && typeof item.card.type === "string" ? item.card.type : "";
+  const title =
+    (typeof item.name === "string" && item.name) ||
+    textOf(item.title) ||
+    textOf(item.subtitle) ||
+    friendly(item.entity) ||
+    card ||
+    capital(pictured(item.icon)) ||
+    kind;
+  const about = [
+    type === implied || title === kind ? "" : kind,
+    typeof item.entity === "string" && item.entity !== title ? item.entity : "",
+  ];
+  return {
+    icon: typeof item.icon === "string" ? item.icon : (ICONS[type] ?? ICONS.other!),
+    title,
+    about: about.filter(Boolean).join(" · "),
+  };
+}
+
+export const ICONS: Record<string, string | undefined> = {
+  button: "mdi:gesture-tap-button",
+  sub_button: "mdi:circle-medium",
+  list: "mdi:format-list-bulleted",
+  badges: "mdi:label-multiple-outline",
+  picture: "mdi:image-outline",
+  group: "mdi:card-multiple-outline",
+  tabs: "mdi:tab",
+  tab: "mdi:tab",
+  popup: "mdi:dock-window",
+  nav_bar: "mdi:dock-bottom",
+  row: "mdi:table-row",
+  section: "mdi:view-grid-outline",
+  ha_card: "mdi:home-assistant",
+  heading: "mdi:format-header-pound",
+  stack: "mdi:card-outline",
+  divider: "mdi:minus",
+  graph: "mdi:chart-line",
+  forecast: "mdi:weather-partly-cloudy",
+  spacer: "mdi:arrow-expand-horizontal",
+  slider: "mdi:tune-variant",
+  stepper: "mdi:plus-minus-variant",
+  badge: "mdi:label-outline",
+  icon: "mdi:emoticon-outline",
+  text: "mdi:format-text",
+  tangram: "mdi:puzzle-outline",
+  slot: "mdi:tray-arrow-down",
+  each: "mdi:repeat",
+  if: "mdi:eye-check-outline",
+  other: "mdi:code-braces",
+};
 
 const NOUNS: Record<string, string | undefined> = {
   sub_button: "sub-button",
   ha_card: "other card",
+  popup: "pop-up",
+  stepper: "plus and minus",
 };
 /** What a part of a type is called in a sentence. */
 export const nounOf = (type: string): string => NOUNS[type] ?? labelFor(type).toLowerCase();
+
+/** What a part of a type is called on its own: "Sub-button". */
+export const kindName = (type: string): string => capital(nounOf(type));
+
+/** What a list or a slot takes, in words: "row", "sub-button or divider". */
+export function kindsInWords(accepts: unknown): string {
+  const kinds = (Array.isArray(accepts) ? accepts : [accepts]).map((one) => nounOf(String(one)));
+  return kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} or ${kinds.at(-1)}` : kinds[0]!;
+}

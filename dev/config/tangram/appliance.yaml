@@ -1,7 +1,6 @@
 # A washing machine or dishwasher: the card follows whether it runs, its icon's colour follows the
 # program, and a tap opens the program.
 tangram: appliance
-level: card
 params:
   running: { type: entity, required: true, description: "The entity that says whether it runs, which the card follows" }
   program: { type: entity, required: true, description: "The entity with the program, which the card opens" }

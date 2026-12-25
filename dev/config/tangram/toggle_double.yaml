@@ -1,6 +1,5 @@
 # The `toggle` button, but it needs a double tap.
 tangram: toggle_double
-level: part
 params:
   switch: { type: entity, required: true, description: "The switch" }
   icon: { type: icon, default: mdi:power, description: "The button's icon" }

@@ -1,5 +1,4 @@
 tangram: std_area
-level: card
 description: "An area, with Home Assistant's buttons for what is in it, such as its lights and fans."
 params:
   area: { type: area, required: true, description: "The area" }

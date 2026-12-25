@@ -44,7 +44,7 @@ describe("a parameter inside a text", () => {
   it("must be declared, and be a text or a number", () => {
     expect(made({ name: "In ${rom}" }, {})).toMatchObject({
       ok: false,
-      errors: [expect.stringContaining('"${rom}" names no parameter')],
+      errors: [expect.stringContaining('"${rom}" names no input')],
     });
     const list = one(
       { type: "button", name: "${all}" },

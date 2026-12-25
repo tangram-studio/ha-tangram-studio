@@ -11,18 +11,9 @@ export const editorStyles = css`
   .missing {
     padding: 16px;
   }
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 8px 0;
-  }
-  .tabs [aria-selected="true"] {
-    border-color: var(--primary-color);
-    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-  }
   .tools {
-    padding: 8px 16px;
+    min-height: 56px;
+    padding: 4px 16px 4px 12px;
     border-bottom: 1px solid var(--divider-color);
     background: var(--card-background-color);
   }
@@ -52,105 +43,135 @@ export const editorStyles = css`
     overflow: auto;
     padding: 12px 16px 32px;
   }
+  .view {
+    display: flex;
+    flex-direction: column;
+  }
   .view > * {
+    box-sizing: border-box;
+    flex: none;
+    width: 100%;
     max-width: 960px;
     margin-inline: auto;
+  }
+  /* About and uses: a card for each question it answers. */
+  .box {
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid var(--divider-color);
+    border-radius: 12px;
+    background: var(--card-background-color);
+  }
+  .box > h2:first-child {
+    margin: 0 0 12px;
+  }
+  .count {
+    margin-inline-start: 4px;
+    font-weight: 400;
+    color: var(--secondary-text-color);
+  }
+  h3.where-used {
+    letter-spacing: normal;
+    text-transform: none;
+    margin: 16px 0 4px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  /* The file as text takes what the page has left. */
+  .whole-file {
+    --code-mirror-height: 100%;
+    display: block;
+    flex: 1 1 320px;
+    min-height: 320px;
+    overflow: hidden;
+    border: 1px solid var(--divider-color);
+    border-radius: 12px;
   }
   .panes {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(200px, 270px) minmax(0, 1fr) minmax(300px, 400px);
+    grid-template-columns: minmax(0, 1fr);
   }
-  nav,
-  aside,
-  .stage {
-    overflow: auto;
-    padding: 12px 16px 32px;
-  }
-  nav {
-    border-inline-end: 1px solid var(--divider-color);
-  }
-  aside {
-    border-inline-start: 1px solid var(--divider-color);
-    background: var(--card-background-color);
+  /* The card at its own width, and all the rest of the page for what is changed. */
+  .panes.both {
+    grid-template-columns: minmax(0, min(var(--card, 470px), 58%)) minmax(0, 1fr);
   }
   .stage {
-    container-type: inline-size;
-  }
-  /* The preview stays in view; what it is tried with scrolls under it, in tabs. */
-  :host(:not([layout="narrow"])) .stage {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    padding-bottom: 0;
+    min-height: 0;
+    container-type: inline-size;
   }
-  :host(:not([layout="narrow"])) .pinned {
+  .both > .stage {
+    border-inline-end: 1px solid var(--divider-color);
+  }
+  /* The rows over the card stay; the card, its parts and its inputs scroll under them. */
+  .stage-tools,
+  .acts {
     flex: none;
-    max-height: 60%;
-    overflow: auto;
+    padding-inline: 16px;
   }
-  :host(:not([layout="narrow"])) .pinned.together {
-    flex: 1;
-    max-height: none;
-  }
-  /* Each variant brings its own values and states, so nothing is tried with here. */
-  .pinned.together + .below {
-    display: none;
-  }
-  :host([layout="narrow"]) .pinned.together {
-    position: static;
-    max-height: none;
-  }
-  :host(:not([layout="narrow"])) .below {
+  .scroll {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding-bottom: 32px;
+    padding: 0 16px 32px;
   }
-  :host([layout="narrow"]) .pinned {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    max-height: 55vh;
+  aside {
+    min-height: 0;
     overflow: auto;
-    background: var(--primary-background-color);
+    padding: 12px 24px 32px;
+    background: var(--card-background-color);
+    container-type: inline-size;
   }
-  .below > ha-tab-group {
-    display: block;
-    max-width: 760px;
-    margin: 8px auto 0;
+  .options {
+    max-width: 1100px;
   }
-  .narrow-only {
-    display: none;
+  .options > p.dim {
+    margin-block: 0 12px;
   }
-  /* A narrow preview pane: its buttons keep their icons, and the variants become a menu. */
-  @container (max-width: 900px) {
-    .stage .wide-only {
+  /* Where the name and the search do not fit one line, the search has its own. */
+  @container (max-width: 480px) {
+    aside .head {
+      flex-wrap: wrap;
+    }
+    .head .find {
+      order: 1;
+      flex: 1 1 100%;
+      margin-bottom: 8px;
+    }
+  }
+  .around-forms {
+    margin-top: 8px;
+  }
+  /* A narrow column: its buttons keep their icons only. */
+  @container (max-width: 440px) {
+    .stage .compact .label {
       display: none;
     }
-    .stage .narrow-only {
-      display: revert;
+    .stage-tools .menu-button .compact {
+      width: auto;
     }
   }
-  @container (max-width: 760px) {
-    .stage .label {
+  /* Narrower still, the carets go too, so that the tools stay on one line. */
+  @container (max-width: 350px) {
+    .stage .compact::part(caret) {
       display: none;
     }
-    .stage select {
-      max-width: 160px;
+    .stage-tools ha-button::part(base) {
+      padding-inline: 8px;
     }
   }
   .tools {
     flex-wrap: nowrap;
   }
-  .tools > ha-tab-group {
-    --track-color: transparent;
-    flex: none;
-    align-self: end;
-    margin-bottom: -8px;
+  .tools > h1 {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   .tools .grow {
+    text-align: end;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -159,30 +180,41 @@ export const editorStyles = css`
   .tools > button {
     flex: none;
   }
-  :host([layout="medium"]) .panes {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, min(380px, 40%));
-  }
-  .sidepanel {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    border-inline-start: 1px solid var(--divider-color);
+  /* First by keyboard, and only then in sight. */
+  .skip {
+    position: absolute;
+    z-index: 7;
+    padding: 8px 12px;
+    border-radius: 8px;
     background: var(--card-background-color);
+    color: var(--primary-color);
   }
-  .sidepanel > nav,
-  .sidepanel > aside {
+  .skip:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+  /* On a phone the row is the name, the menu and Save. */
+  :host([layout="narrow"]) .status,
+  :host([layout="narrow"]) .origin {
+    display: none;
+  }
+  :host([layout="narrow"]) .tools > h1,
+  :host([layout="narrow"]) .tools > .way {
     flex: 1;
-    min-height: 0;
-    border: 0;
   }
-  :host([layout="narrow"]) .panes {
-    display: block;
-    overflow: auto;
+  :host([layout="narrow"]) .panes:has(> .in-sight) {
+    grid-template-rows: auto minmax(0, 1fr);
   }
-  :host([layout="narrow"]) .panes > * {
-    overflow: visible;
-    border: 0;
-    padding-inline: 12px;
+  /* The card stays in sight over its options. */
+  .in-sight {
+    max-height: 30vh;
+    padding: 8px 16px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--divider-color);
+    container-type: inline-size;
+  }
+  :host([layout="narrow"]) aside {
+    padding-inline: 16px;
   }
   .switch {
     display: flex;
@@ -210,12 +242,6 @@ export const editorStyles = css`
     color: var(--secondary-text-color);
     font-size: 12px;
   }
-  :host([layout="medium"]) .switch button {
-    flex-direction: row;
-    justify-content: center;
-    font-size: 14px;
-    gap: 8px;
-  }
   .switch button[aria-pressed="true"] {
     color: var(--primary-color);
     box-shadow: inset 0 -2px var(--primary-color);
@@ -229,40 +255,54 @@ export const editorStyles = css`
     justify-content: flex-start;
     gap: 8px;
     width: 100%;
-    height: 34px;
+    min-height: 36px;
     padding: 0 8px;
     border: 0;
+    border-radius: 8px;
     background: none;
     text-align: start;
+  }
+  :host([layout="narrow"]) .item {
+    min-height: 44px;
   }
   .item ha-icon {
     --mdc-icon-size: 18px;
     flex: none;
     color: var(--secondary-text-color);
   }
-  .item span {
+  .item > .name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .item > .tag {
+    flex: 0 1 auto;
+    min-width: 48px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .item .dim {
-    font-size: 12px;
+  .item > .name + .tag {
     margin-inline-start: auto;
-    white-space: nowrap;
   }
-  /* In a narrow list the type is cut first, then the name; never what is required. */
-  .item .name {
+  .item .dim {
+    flex: none;
+    font-size: 12px;
     white-space: nowrap;
   }
   .item .kind {
     flex: 0 1000 auto;
+    margin-inline-start: auto;
   }
   .item .need {
-    flex: none;
     margin-inline-start: -4px;
   }
-  /* What a use has to give stands out from what it may. */
-  .item .required {
-    color: var(--primary-text-color);
+  .item.empty {
+    color: var(--secondary-text-color);
+  }
+  .item:hover {
+    background: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
   }
   .item[aria-current="true"] {
     background: color-mix(in srgb, var(--primary-color) 18%, transparent);
@@ -288,8 +328,51 @@ export const editorStyles = css`
   }
   .children {
     margin-inline-start: 16px;
-    padding-inline-start: 8px;
-    border-inline-start: 1px solid var(--divider-color);
+  }
+  /* An input: its name, a press from what it is, and what it is worth in the preview. */
+  .input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+  }
+  .input > .item {
+    flex: 1 1 45%;
+    min-width: 0;
+  }
+  .input > ha-switch {
+    margin-inline-end: 8px;
+  }
+  .worth {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 1 auto;
+    gap: 8px;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 8px;
+    border-radius: 8px;
+    --mdc-icon-size: 18px;
+  }
+  .worth:hover {
+    background: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
+  }
+  .worth > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .worth > ha-icon {
+    flex: none;
+    color: var(--secondary-text-color);
+  }
+  .input > .tag {
+    margin-inline-end: 8px;
+  }
+  .inputs .list-head h2 {
+    margin: 0;
   }
   .diff {
     max-height: 40vh;
@@ -321,11 +404,6 @@ export const editorStyles = css`
     font-size: 12px;
     color: var(--secondary-text-color);
   }
-  /* Add, at the end of the Parameters heading; a list's label grows to put it at the end too. */
-  h2.bar > ha-button {
-    margin-inline-start: auto;
-    flex: none;
-  }
   .frame {
     margin: 0 auto;
     max-width: 100%;
@@ -333,66 +411,165 @@ export const editorStyles = css`
     border: 1px dashed var(--divider-color);
     border-radius: 12px;
   }
-  .frame.arranging {
-    border-style: solid;
-    border-color: var(--primary-color);
-    cursor: default;
-    touch-action: none;
-    user-select: none;
-  }
-  .palette {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin: 0 auto 8px;
-    max-width: 760px;
-  }
-  .palette .tangrams {
-    flex-basis: 100%;
-    text-align: center;
-  }
-  .palette .tangrams summary {
-    width: fit-content;
-    margin-inline: auto;
-    cursor: pointer;
-    color: var(--secondary-text-color);
-    font-size: 14px;
-    margin-bottom: 8px;
-  }
-  .palette .chip {
+  .live-switch {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 12px 4px 8px;
-    border: 1px solid var(--divider-color);
-    border-radius: 999px;
-    background: var(--card-background-color);
-    font-size: 14px;
-    --mdc-icon-size: 18px;
-    cursor: grab;
-    touch-action: none;
+    gap: 8px;
   }
-  .palette .chip:hover {
-    border-color: var(--primary-color);
+  .shown-as {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
   }
-  .samples {
-    max-width: 760px;
-    margin: 16px auto 0;
+  .shown-as .as {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shown-as > :not(.as) {
+    flex: none;
+  }
+  .short > .frame {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--primary-background-color);
+  }
+  .frame.building {
+    cursor: default;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .under {
+    display: flex;
+    justify-content: center;
+    padding-block: 4px;
   }
   .center {
     text-align: center;
   }
-  /* Each column starts with one row of the same height: its title, or the preview's tools. */
-  .head,
-  .stage-tools {
+  .head {
     min-height: 40px;
+  }
+  /* Whether the options shown are the part's always, or by one of its rules. */
+  .rules {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    margin: 0 0 8px;
+    --ha-icon-button-size: 40px;
+  }
+  .rules-end {
+    display: flex;
     align-items: center;
   }
-  .head {
-    flex-wrap: nowrap;
+  .rules-end:first-child {
+    margin-inline-start: -12px;
+  }
+  .rule {
+    max-width: 100%;
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid var(--divider-color);
+    border-radius: 999px;
+    font-weight: 500;
+    color: var(--primary-text-color);
+    background: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rule[aria-pressed="true"] {
+    border-color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  }
+  :host([layout="narrow"]) .rule {
+    min-height: 44px;
+  }
+  /* The themes a part can have, each drawn as it looks. */
+  .looks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+    gap: 8px;
+  }
+  .look-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid var(--divider-color);
+    border-radius: 12px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .look-tile[aria-pressed="true"] {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 1px var(--primary-color);
+  }
+  .look-tile:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+  .look-tile .sample {
+    align-self: stretch;
+    padding: 8px;
+  }
+  .theme-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .on-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    margin-top: 8px;
+  }
+  .on-top label {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    cursor: pointer;
+  }
+  /* What the rule changes, among what it leaves as it is. */
+  .option.changed {
+    position: relative;
+  }
+  .option.changed::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -8px;
+    width: 3px;
+    border-radius: 8px;
+    background: var(--primary-color);
+  }
+  .as-always {
+    flex: none;
+    --ha-icon-button-size: 40px;
+    --mdc-icon-size: 18px;
+  }
+  .as-always.off {
+    visibility: hidden;
+  }
+  /* A label of the part that can be pressed. */
+  .tag.label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    --mdc-icon-size: 16px;
   }
   .head h2 {
+    flex: 0 1 auto;
     margin: 0;
     font-size: 16px;
     font-weight: 500;
@@ -401,12 +578,26 @@ export const editorStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .head + h2.small {
-    margin-top: 8px;
-  }
   .stage-tools {
-    margin-bottom: 12px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    min-height: 40px;
+    margin-top: 12px;
+    gap: 4px;
+  }
+  /* As tall with nothing to do in it, so that the card stays where it is. */
+  .acts {
+    flex-wrap: nowrap;
+    height: 40px;
+    margin-block: 4px 8px;
+    gap: 4px;
+  }
+  .stage-tools > *,
+  .acts > * {
+    flex: none;
+  }
+  .stage-tools > .grow,
+  .acts > .grow {
+    flex: 1;
   }
   /* A long trail goes on to a second line, so the part's own name is always whole. */
   h2.where {
@@ -464,7 +655,6 @@ export const editorStyles = css`
     background: var(--card-background-color);
     box-shadow: var(--ha-card-box-shadow, 0 4px 16px rgb(0 0 0 / 0.16));
   }
-  .variants input,
   /* Light or dark, a line, then the add-ons. */
   .modes {
     display: flex;
@@ -474,14 +664,6 @@ export const editorStyles = css`
   .modes .add-ons {
     padding-inline-start: 8px;
     border-inline-start: 1px solid var(--divider-color);
-  }
-  .bar select {
-    font: inherit;
-    color: inherit;
-    background: var(--card-background-color);
-    border: 1px solid var(--divider-color);
-    border-radius: 8px;
-    padding: 4px 8px;
   }
   /* All at once: as many columns of the preview's width as fit, each variant named above it. */
   .side {
@@ -510,21 +692,8 @@ export const editorStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .link-like {
-    border: 0;
-    background: none;
-    padding: 0;
-    min-height: 0;
-    font-weight: 500;
-    color: var(--tgs-link-color);
-  }
   .uses li {
     margin-bottom: 12px;
-  }
-  h4.where-used {
-    margin: 12px 0 0;
-    font-size: 14px;
-    font-weight: 500;
   }
   .uses-table {
     width: 100%;
@@ -543,37 +712,27 @@ export const editorStyles = css`
     margin-inline-end: 16px;
     overflow-wrap: anywhere;
   }
-  /* The last press in a demo, on one line kept for it, so nothing moves when one comes. */
+  /* The last press in a demo, on a line kept for it, so nothing moves when one comes. */
   .played {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
     max-width: 760px;
-    min-height: 20px;
+    height: 36px;
     margin: 4px auto 0;
+    color: var(--secondary-text-color);
+  }
+  .played > p {
+    margin: 0;
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    text-align: center;
-    color: var(--secondary-text-color);
   }
-  details {
-    border-top: 1px solid var(--divider-color);
-  }
-  summary {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    cursor: pointer;
-    font-weight: 500;
-  }
-  summary::before {
-    content: "›";
-    width: 18px;
-    transition: transform 0.15s;
-  }
-  details[open] > summary::before {
-    transform: rotate(90deg);
-  }
-  summary .link {
-    margin: 0 0 0 auto;
+  .played > ha-button {
+    flex: none;
   }
   label {
     display: grid;
@@ -589,10 +748,29 @@ export const editorStyles = css`
   ha-form {
     display: block;
   }
+  /* Forms of one field each, one under the other. */
+  .options > ha-form,
+  .box > ha-form {
+    margin-bottom: 12px;
+  }
   ul.uses {
     margin: 4px 0;
     padding-left: 16px;
     line-height: 1.7;
     overflow-wrap: anywhere;
+  }
+  /* The cards of a section, each with its width. */
+  .parts .sized {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 136px;
+    align-items: center;
+    gap: 8px;
+    margin-block: 4px;
+  }
+  /* Its name first, where there is little room: the list of parts says what repeats it. */
+  @container (max-width: 480px) {
+    .parts .sized .tag {
+      display: none;
+    }
   }
 `;

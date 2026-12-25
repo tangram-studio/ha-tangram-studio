@@ -1,5 +1,4 @@
 tangram: badge_bar
-level: card
 description: Badges on a bar, as the nav bar's, that goes anywhere a card does.
 params:
   align: { type: enum, options: [start, center, end, justify], default: start, description: "Where the badges sit" }

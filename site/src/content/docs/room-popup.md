@@ -5,44 +5,45 @@ description: One card for a room that opens the rest of the room over the dashbo
 
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
-A dashboard stays short when each room is one card, and the rest of the room opens over it. This makes
-one for a kitchen: a card that shows the light, and a pop-up with everything else. Press the card:
+A dashboard stays short when each room is one card, and the rest of the room opens over it. The
+ready-made [`room_popup`](/ha-tangram-studio/examples/room_popup/) is that: a card that shows the room's
+temperature, and a pop-up with its lights and its thermostat. Press the card:
 
-<div><tangram-live tangram="room_popup" variant="Kitchen" bare tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live></div>
+<div><tangram-live tangram="room_popup" variant="Living room" bare tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live></div>
 
-## 1. The card
+## 1. The first room
 
-1. Edit the dashboard, press **Add card** in a section, and pick **Tangram button** under **By card**.
-2. Under **General**, pick the kitchen's light as its **Entity**, and write `Kitchen` as its **Name**.
-3. Under **Actions**, set **Tap action** to **Navigate**, and write `#kitchen` as the path.
-4. **Save** the card.
+1. Edit the dashboard, press **Create section**, then **Automatic section**, and pick
+   **Tangram: room_popup** under **Community sections**.
+2. Write the room's **Name**, such as `Living room`, and a **Hash**, such as `living-room`. The hash is
+   what the pop-up is opened by: letters, digits, `-` and `_`, and another for each room.
+3. Pick its **Lights**, and its **Temperature** and **Climate** if it has them.
+4. **Save**.
 
-## 2. The pop-up
+Press **Done**, then the room's card. The back button, a press outside the pop-up and Escape close it.
 
-1. In the same view, press **Add card** again and pick **Tangram pop-up**.
-2. Write `kitchen` as its **Hash**: the same name, without the `#`.
-3. Under **Header** there is a button already. Press it, and give it the same light as its **Entity**
-   and `Kitchen` as its **Name**.
-4. Under **Cards** there is a list, as an example. Remove it, and press **Add** for each card that
-   belongs in the room.
-5. **Save** the card.
+## 2. The next rooms
 
-While the dashboard is edited, the pop-up is drawn in its place, with its cards in it. Press **Done**
-and it takes no place at all: press the kitchen's card to open it. The back button, a press outside it
-and Escape close it.
+Do the same for each, with another name and another hash. Every room is the same tangram, so they look
+and work alike, and there is nothing to keep in step.
 
-## 3. The next room
+## 3. Something of your own in it
 
-For a second room, do the same with another name, such as `bedroom`. By the third it is quicker to make
-the room a tangram, so that each room is one card that asks for its name and its light:
+**More**, in the same editor, takes cards of your own for one room, such as the blinds or a media player.
+They come after the rest in the pop-up.
 
-1. Open the [`room_popup`](/ha-tangram-studio/examples/room_popup/#the-tangram) example and copy its YAML.
-2. In the Studio's list of tangrams, open the **⋮** menu, pick **Import** and paste it.
-3. Press **Create section** on the dashboard, then **Automatic section**, and pick
-   **Tangram: room_popup** under **Community sections**. Fill in the room's name, its light, and a hash
-   of its own.
+For a change in every room, open `room_popup` in the Studio and
+[change it](/ha-tangram-studio/studio/#changing-a-standard-tangram): another icon, a row of badges over
+the lights, a camera. Every room follows.
 
-Change `room_popup` in the Studio, and every room follows.
+## From parts instead
+
+A pop-up is a card as any other, so it needs no tangram:
+
+1. Add a **Tangram pop-up** to the view, and write its **Hash**, such as `kitchen`. While the dashboard
+   is edited it is drawn in its place, with its cards in it; afterwards it takes no place at all.
+2. Add its cards with the **+** in it.
+3. Add a **Tangram button**, and under **Actions** set **Tap action** to open the pop-up `kitchen`.
 
 ## More
 
@@ -50,5 +51,5 @@ Change `room_popup` in the Studio, and every room follows.
   such as the doorbell. [Pop-up](/ha-tangram-studio/components/pop-up/) has its other options.
 - **Move between rooms**: a [nav bar](/ha-tangram-studio/components/nav-bar/) at the bottom of the
   screen can open the same pop-ups.
-- **No pop-up**: the standard [`room`](/ha-tangram-studio/examples/room/) puts the whole room on the
+- **No pop-up**: the ready-made [`room`](/ha-tangram-studio/examples/room/) puts the whole room on the
   dashboard instead.

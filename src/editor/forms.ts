@@ -1,12 +1,10 @@
-import { ANIMATIONS, TIME_FORMATS } from "../schema/components";
+import { ANIMATIONS } from "../schema/components";
 import { ALL_CONTROLS, controlsOf, STEPPER_CONTROLS } from "../schema/controls";
-import { fromStopRows, stopRows } from "./stops";
 import { MENU_LISTS, menusOf } from "../schema/menus";
 import { ALL_COMMANDS, commandsOf } from "../schema/commands";
-import { isNode, isTemplate } from "../schema/check";
+import { isTemplate } from "../schema/check";
 import { isMap } from "../ha/maps";
-import { MAP_KIND, PLAIN_KINDS, VALUE_KINDS } from "./lines";
-import type { Definition, Param } from "../schema/tangram";
+import type { Definition, ListParam, Param } from "../schema/tangram";
 import {
   THEME_GROUPS,
   styleKey,
@@ -18,13 +16,34 @@ import {
 // Form descriptions for Home Assistant's own form element, so editing looks like any other card.
 export interface Field {
   name: string;
+  /** What no form of Home Assistant's has a field for, and the editor of this library's that has. */
+  as?:
+    | "line"
+    | "list"
+    | "conditions"
+    | "group"
+    | "pairs"
+    | "confirmation"
+    | "address"
+    | "sides"
+    | "card"
+    | "features"
+    | "maker"
+    | "entries";
+  /** Of a `list`, the parameter that declares it. */
+  param?: ListParam;
+  /** Of a `group`, the block of options it is: what each of its options does is said by it. */
+  block?: string;
+  /**
+   * Of `pairs`: what each key is called, the keys there are to pick from (or the entity's states, as
+   * suggestions), and each value's field.
+   */
+  pairs?: { key: string; keys?: readonly string[]; value: Field; states?: boolean };
   type?: "expandable" | "grid";
   title?: string;
   flatten?: boolean;
   required?: boolean;
   selector?: Record<string, unknown>;
-  /** A list of conditions, in the Studio. */
-  conditions?: boolean;
   /** A toggle that is on while it is not set, in the Studio. */
   on?: boolean;
   /** Of a `theme:`, the add-ons there are: `theme` shows its look, and `add_ons` these. */
@@ -73,6 +92,20 @@ const section = (title: string, schema: Field[]): Field => ({
 });
 const grid = (...schema: Field[]): Field => ({ name: "", type: "grid", schema });
 
+/** A small mark on an icon's corner, as a form of its own that folds. */
+export const badgeForm = (name: string): Field => ({
+  name,
+  as: "group",
+  type: "expandable",
+  title: labelFor(name),
+  flatten: false,
+  schema: [
+    { name: "icon", selector: { icon: {} } },
+    { name: "text", selector: { text: {} } },
+    color("color"),
+  ],
+});
+
 export const weight = (name: string): Field => ({
   name,
   selector: { number: { min: 100, max: 900, step: 100, mode: "box" } },
@@ -90,9 +123,10 @@ const STYLE_FIELD: Record<VariableKind, (name: string) => Field> = {
     name,
     selector: { number: { min: 0, mode: "box", unit_of_measurement: "px" } },
   }),
-  // One length for every side; up to four, as CSS takes them, in YAML.
+  // One length for every side, or one each.
   padding: (name) => ({
     name,
+    as: "sides",
     selector: { number: { min: 0, mode: "box", unit_of_measurement: "px" } },
   }),
   percent,
@@ -183,18 +217,34 @@ export const sliderForm = (domain?: string): Field[] =>
     ...(name === "free" && { on: true }),
   }));
 
-const menuSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => ({
-  enabled: { boolean: {} },
-  list: choice(domain === undefined ? MENU_LISTS : menusOf(domain)),
-  show_arrow: { boolean: {} },
-  // Free-form, so edited as YAML.
-  options: { object: {} },
-  labels: { object: {} },
-  icons: { object: {} },
-  items: { object: {} },
+const text = (name: string): Field => ({ name, selector: { text: {} } });
+const icon = (name: string): Field => ({ name, selector: { icon: {} } });
+/** A value for each of some keys, as rows. */
+export const pairs = (
+  name: string,
+  key: string,
+  value: Field,
+  keys?: readonly string[] | "states",
+): Field => ({
+  name,
+  as: "pairs",
+  selector: { object: {} },
+  pairs: {
+    key,
+    value,
+    ...(keys === "states" ? { states: true } : keys && { keys }),
+  },
 });
-export const menuForm = (domain?: string): Field[] =>
-  Object.entries(menuSelectors(domain)).map(([name, selector]) => ({ name, selector }));
+
+export const menuForm = (domain?: string): Field[] => [
+  { name: "enabled", selector: { boolean: {} } },
+  { name: "list", selector: choice(domain === undefined ? MENU_LISTS : menusOf(domain)) },
+  { name: "show_arrow", selector: { boolean: {} } },
+  { name: "options", selector: { text: { multiple: true } } },
+  pairs("labels", "Value", text("label")),
+  pairs("icons", "Value", icon("icon")),
+  { name: "items", as: "entries", selector: { object: {} } },
+];
 
 const stepperSelectors = (domain: string | undefined): Record<string, Record<string, unknown>> => ({
   enabled: { boolean: {} },
@@ -214,33 +264,35 @@ const stepperSelectors = (domain: string | undefined): Record<string, Record<str
 export const stepperForm = (domain?: string): Field[] =>
   Object.entries(stepperSelectors(domain)).map(([name, selector]) => ({ name, selector }));
 
-const commandsSelectors = (
-  domain: string | undefined,
-): Record<string, Record<string, unknown>> => ({
-  enabled: { boolean: {} },
-  buttons: {
-    select: {
-      multiple: true,
-      reorder: true,
-      options: (domain === undefined ? ALL_COMMANDS : commandsOf(domain)).map((value) => ({
-        value,
-        label: labelFor(value),
-      })),
+export const commandsForm = (domain?: string): Field[] => {
+  const commands = domain === undefined ? ALL_COMMANDS : commandsOf(domain);
+  return [
+    { name: "enabled", selector: { boolean: {} } },
+    {
+      name: "buttons",
+      selector: {
+        select: {
+          multiple: true,
+          reorder: true,
+          options: commands.map((value) => ({ value, label: labelFor(value) })),
+        },
+      },
     },
-  },
-  position: choice(["side", "bottom"]),
-  // Keyed by command, so edited as YAML.
-  icons: { object: {} },
-});
-export const commandsForm = (domain?: string): Field[] =>
-  Object.entries(commandsSelectors(domain)).map(([name, selector]) => ({ name, selector }));
+    { name: "position", selector: choice(["side", "bottom"]) },
+    pairs("icons", "Command", icon("icon"), commands),
+  ];
+};
 
-/** A value its field's own control can't show: a template, or a map outside a text line. */
+/**
+ * A value its field's own control can't show: a template, a map, or what is no value of the option's
+ * at all. An option with an editor of its own shows whatever it can hold.
+ */
 export const asYaml = (field: Field, value: unknown): boolean =>
-  isTemplate(value) ||
-  (isMap(value) && field.selector !== LINE_SELECTOR) ||
-  // An address, where a switch would show it as on and lose it.
-  (field.selector !== undefined && "boolean" in field.selector && typeof value === "string");
+  !field.as &&
+  (isTemplate(value) ||
+    isMap(value) ||
+    // Where a switch would show it as on and lose it.
+    (field.selector !== undefined && "boolean" in field.selector && typeof value === "string"));
 
 /** What is said under a template, which is edited as its text alone. */
 export const TEMPLATE_HELP =
@@ -257,89 +309,6 @@ export const templateField = (field: Field): Field => ({
 export const fromTemplateText = (text: unknown): unknown =>
   typeof text === "string" && text.trim() !== "" ? { template: text } : undefined;
 
-/**
- * Fields for a form of several: a template is edited in Home Assistant's template editor, as its
- * text (see `templateTexts`), and what else a field cannot show as YAML.
- */
-export function withTemplates(fields: Field[], data: Record<string, unknown>): Field[] {
-  return fields.map((field) => {
-    if (field.schema) {
-      const inner = field.name && !field.flatten ? data[field.name] : data;
-      return {
-        ...field,
-        schema: withTemplates(
-          field.schema,
-          typeof inner === "object" && inner !== null ? (inner as Record<string, unknown>) : {},
-        ),
-      };
-    }
-    const value = data[field.name];
-    if (isTemplate(value)) return templateField(field);
-    return asYaml(field, value) ? { ...field, selector: { object: {} } } : field;
-  });
-}
-
-/** The data for `withTemplates`'s fields: each template as its text. */
-export function templateTexts(
-  fields: Field[],
-  data: Record<string, unknown>,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...data };
-  const visit = (list: Field[], from: Record<string, unknown>, to: Record<string, unknown>) => {
-    for (const field of list) {
-      if (field.schema) {
-        if (!field.name || field.flatten) visit(field.schema, from, to);
-        else if (isNode(from[field.name])) {
-          const inner = { ...(from[field.name] as Record<string, unknown>) };
-          visit(field.schema, from[field.name] as Record<string, unknown>, inner);
-          to[field.name] = inner;
-        }
-        continue;
-      }
-      const value = from[field.name];
-      if (isTemplate(value)) to[field.name] = value.template;
-      else if (field.selector === STOPS_SELECTOR && value !== undefined)
-        to[field.name] = stopRows(value);
-    }
-  };
-  visit(fields, data, out);
-  return out;
-}
-
-/** What a form of `withTemplates`'s fields gave, with the texts of `before`'s templates as templates. */
-export function fromTemplateTexts(
-  fields: Field[],
-  before: Record<string, unknown>,
-  after: Record<string, unknown>,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...after };
-  const visit = (list: Field[], was: Record<string, unknown>, to: Record<string, unknown>) => {
-    for (const field of list) {
-      if (field.schema) {
-        if (!field.name || field.flatten) visit(field.schema, was, to);
-        else if (isNode(was[field.name]) && isNode(to[field.name])) {
-          const inner = { ...(to[field.name] as Record<string, unknown>) };
-          visit(field.schema, was[field.name] as Record<string, unknown>, inner);
-          to[field.name] = inner;
-        }
-        continue;
-      }
-      if (field.selector === STOPS_SELECTOR && Array.isArray(to[field.name])) {
-        const stops = fromStopRows(to[field.name]);
-        if (stops === undefined) delete to[field.name];
-        else to[field.name] = stops;
-        continue;
-      }
-      if (!isTemplate(was[field.name])) continue;
-      const next = fromTemplateText(to[field.name]);
-      if (next === undefined) delete to[field.name];
-      else to[field.name] = next;
-    }
-  };
-  visit(fields, before, out);
-  return out;
-}
-
 /** A list the user can add to, edit, reorder and remove from. */
 const list = (fields: Record<string, unknown>, label: string, description: string) => ({
   object: {
@@ -352,24 +321,14 @@ const list = (fields: Record<string, unknown>, label: string, description: strin
   },
 });
 
-export const LINE_SELECTOR = list(
-  {
-    show: choice([...PLAIN_KINDS, ...VALUE_KINDS, MAP_KIND]),
-    value: { text: { multiline: true } },
-    entity: { entity: {} },
-    attribute: { text: {} },
-    format: choice([...TIME_FORMATS]),
-    map: { object: {} },
-    default: { text: {} },
-    prefix: { text: {} },
-    suffix: { text: {} },
-  },
-  "show",
-  "value",
-);
+/** A line of text, in the editor of its items (`tgs-line-editor`). */
+export const line = (name: string): Field => ({ name, as: "line", selector: { object: {} } });
 
 /** A slider's stops: a value each, and what to call it. */
 export const STOPS_SELECTOR = list({ value: { text: {} }, name: { text: {} } }, "value", "name");
+
+/** The entity's own picture, or one at an address. */
+export const picture: Field = { name: "picture", as: "address", selector: { boolean: {} } };
 
 export const buttonForm = (entity?: string): Field[] => [
   { name: "entity", selector: { entity: {} } },
@@ -380,20 +339,21 @@ export const buttonForm = (entity?: string): Field[] => [
     color("color"),
     { name: "layout", selector: choice(["horizontal", "vertical", "icon"]) },
     { name: "show_icon", selector: { boolean: {} } },
-    { name: "picture", selector: { boolean: {} } },
+    picture,
     { name: "state_color", selector: { boolean: {} }, on: true },
     { name: "light_color", selector: { boolean: {} }, on: true },
     { name: "tint", selector: { boolean: {} } },
+    { name: "frame", selector: { boolean: {} } },
     { name: "contrast", selector: { boolean: {} } },
     { name: "artwork", selector: { boolean: {} } },
     { name: "disabled", selector: { boolean: {} } },
     { name: "icon_animation", selector: choice([...ANIMATIONS]) },
-    { name: "icon_badge", selector: { object: {} } },
+    badgeForm("icon_badge"),
   ),
   section("Text", [
-    { name: "title", selector: LINE_SELECTOR },
+    line("title"),
     { name: "show_subtitle", selector: { boolean: {} } },
-    { name: "subtitle", selector: LINE_SELECTOR },
+    line("subtitle"),
     { name: "subtitle_animation", selector: choice(["none", "pulse", "blink"]) },
     { name: "scroll_text", selector: { boolean: {} } },
     { name: "wrap", selector: { boolean: {} } },
@@ -442,7 +402,7 @@ export const buttonForm = (entity?: string): Field[] => [
   },
   // Home Assistant's own features, written as for a tile card.
   section("Card features", [
-    { name: "features", selector: { object: {} } },
+    { name: "features", as: "features", selector: { object: {} } },
     { name: "features_position", selector: choice(["bottom", "inline"]) },
   ]),
   section("Conditions", [
@@ -524,9 +484,6 @@ export function paramSelector(param: Exclude<Param, BlockParam>): Record<string,
       return { template: {} };
     case "action":
       return { ui_action: {} };
-    case "line":
-    case "conditions":
-      return { object: {} };
     case "enum":
       return {
         select: {
@@ -534,21 +491,42 @@ export function paramSelector(param: Exclude<Param, BlockParam>): Record<string,
           options: param.options.map((value) => ({ value, label: labelFor(value) })),
         },
       };
+    // In editors of their own (see `paramField`).
+    case "line":
+    case "conditions":
     case "list":
-      // The instance editor shows a list as rows of its own (tgs-list-param-editor); elsewhere YAML.
       return { object: {} };
   }
 }
 
+/** The field of a parameter, under a name of its own or, as its default's, another. */
+export function paramField(name: string, param: Param): Field {
+  if (isBlock(param)) {
+    return {
+      name,
+      as: "group",
+      block: param.type,
+      type: "expandable",
+      title: labelFor(name),
+      schema: only(BLOCK_FORM[param.type](), param.options),
+    };
+  }
+  const field: Field = {
+    name,
+    required: param.required ?? false,
+    selector: paramSelector(param),
+  };
+  if (param.type === "list") return { ...field, as: "list", param };
+  if (param.type === "line" || param.type === "conditions") return { ...field, as: param.type };
+  return field;
+}
+
 /** One field for each parameter a tangram declares, and a group for a block of options. */
 export const paramsForm = (definition: Definition): Field[] =>
-  Object.entries(definition.params ?? {}).map(([name, param]) =>
-    isBlock(param)
-      ? {
-          name,
-          type: "expandable",
-          title: labelFor(name),
-          schema: only(BLOCK_FORM[param.type](), param.options),
-        }
-      : { name, required: param.required ?? false, selector: paramSelector(param) },
+  Object.entries(definition.params ?? {}).map(([name, param]) => paramField(name, param));
+
+/** The parameter that can be passed on to this one. */
+export const passedTo = (param: Param): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(param).filter(([key]) => !["default", "required", "description"].includes(key)),
   );

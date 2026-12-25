@@ -58,6 +58,25 @@ export class TangramStackPart extends Part<StackPartConfig> {
       .padded {
         padding: 8px;
       }
+      :host([framed]) .inner {
+        box-sizing: border-box;
+        height: 100%;
+        padding: 8px;
+      }
+      /*
+       * Among others with cards of their own, the space between them is inside each one's place, in
+       * shares that leave them equally wide: with the space or without it, its place is as wide, so
+       * a condition on its width that decides which has one answer.
+       */
+      :host([framed][beside]) .inner {
+        --gap: var(--ha-section-grid-row-gap, 8px);
+        padding: calc(var(--gap) * var(--tgs-before)) 0 calc(var(--gap) * var(--tgs-after));
+      }
+      :host([framed][beside][across]) .inner {
+        --gap: var(--ha-section-grid-column-gap, 8px);
+        padding-block: 0;
+        padding-inline: calc(var(--gap) * var(--tgs-before)) calc(var(--gap) * var(--tgs-after));
+      }
       /* A sub-button with fill_width takes the width of its place here, as in a card's row. */
       .padded:has(> [fill]) {
         display: flex;
@@ -88,6 +107,11 @@ export class TangramStackPart extends Part<StackPartConfig> {
     this.toggleAttribute("divider", this.now?.type === "divider");
     this.toggleAttribute("spacer", this.now?.type === "spacer");
     this.toggleAttribute("heading", this.now?.type === "heading");
+    const framed = isFramed(this.now);
+    if (framed !== this.hasAttribute("framed")) {
+      this.toggleAttribute("framed", framed);
+      this.dispatchEvent(new CustomEvent("tgs-framed", { bubbles: true }));
+    }
     this.toggleAttribute(
       "part",
       this.now !== undefined && COMPONENT_LEVEL[this.now.type] === "part",
@@ -104,6 +128,10 @@ export class TangramStackPart extends Part<StackPartConfig> {
 
   private drawPart(part: StackPartConfig): TemplateResult | typeof nothing {
     const { hass } = this;
+    if (isFramed(part)) {
+      const config = { ...part, frame: undefined };
+      return html`<tgs-frame .hass=${hass} .config=${config} .given=${this.problems}></tgs-frame>`;
+    }
     switch (part.type) {
       case "divider":
       case "spacer":
@@ -173,15 +201,30 @@ export class TangramStack extends Part<Omit<StackConfig, "type">> {
 
   private readonly partHidden = (event: Event): void => {
     if (event.target === this) return;
-    placeDividers(this.parts());
+    this.place();
     this.requestUpdate();
+  };
+
+  private readonly place = (): void => {
+    const parts = this.parts();
+    placeDividers(parts);
+    const shown = parts.filter((part) => !part.hidden && !isEmpty(part));
+    const apart = shown.length > 0 && shown.every((part) => part.hasAttribute("framed"));
+    this.toggleAttribute("apart", apart);
+    // With a gap of its own, the stack leaves the space itself.
+    const beside = apart && this.now?.gap === undefined;
+    shown.forEach((part, at) => {
+      part.toggleAttribute("beside", beside);
+      part.style.setProperty("--tgs-before", String(at / shown.length));
+      part.style.setProperty("--tgs-after", String((shown.length - 1 - at) / shown.length));
+    });
   };
 
   protected override updated(): void {
     // Which parts are lines, and which show, is known once they have drawn.
     void Promise.all(
       this.parts().map((part) => (part as unknown as TangramStackPart).updateComplete),
-    ).then(() => placeDividers(this.parts()));
+    ).then(this.place);
   }
 
   override render() {
@@ -196,6 +239,7 @@ export class TangramStack extends Part<Omit<StackConfig, "type">> {
           alignItems: now.align === undefined || now.align === "stretch" ? undefined : now.align,
         })}
         @tgs-hidden=${this.partHidden}
+        @tgs-framed=${this.place}
       >
         ${now.parts.map(
           (part) =>
@@ -215,6 +259,10 @@ export class TangramStack extends Part<Omit<StackConfig, "type">> {
   }
 }
 customElements.define("tgs-stack", TangramStack);
+
+/** Whether a part of a stack is drawn as a card of its own. */
+const isFramed = (part: StackPartConfig | undefined): boolean =>
+  part !== undefined && "frame" in part && part.frame === true;
 
 const isDivider = (element: Element): boolean => element.hasAttribute("divider");
 const isSpacer = (element: Element): boolean => element.hasAttribute("spacer");

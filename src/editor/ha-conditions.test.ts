@@ -15,10 +15,7 @@ describe("Home Assistant's conditions editor", () => {
 
   it.each([
     [{ condition: "state", entity: "light.a" }, "not a list"],
-    [
-      [{ condition: "state", entity: { $param: "light" }, state: "on" }],
-      "a parameter gives a value",
-    ],
+    [[{ condition: "state", entity: { $param: "light" }, state: "on" }], "an input gives a value"],
     [[{ condition: "state", state: "on" }], "a condition is about the part's own entity"],
     [
       [{ condition: "or", conditions: [{ condition: "numeric_state", above: 3 }] }],

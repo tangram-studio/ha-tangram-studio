@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { textLineSchema } from "../schema/components";
-import { fromRows, toRows } from "./lines";
+import {
+  LINE_KINDS,
+  LINE_OPTIONS,
+  asItemKind,
+  itemsOfLine,
+  kindOfItem,
+  lineOfItems,
+  optionOfItem,
+  withItemOption,
+} from "./lines";
 
 // Every kind of text item, as it is written in a file.
 const ITEMS: unknown[] = [
@@ -8,40 +17,53 @@ const ITEMS: unknown[] = [
   "state",
   "last_changed",
   "last_updated",
-  { text: "Hi" },
+  { text: "Hi", italic: true },
   { template: "{{ 1 }}" },
-  { attribute: "brightness" },
   { attribute: "next", entity: "sensor.x", format: "time", prefix: "at ", suffix: "!" },
   { state: "sensor.x" },
   { state: true, format: "relative" },
-  { name: "light.a" },
   { last_changed: true, format: "time_or_date", prefix: "since " },
-  { last_updated: "sensor.x" },
-  { map: { on: "Heating", off: "Idle" }, default: "?" },
   { map: { "1": "One" }, entity: "sensor.x", attribute: "n", prefix: "(", suffix: ")" },
 ];
 
-describe("line rows", () => {
-  it("come back as the items they were", () => {
+describe("the items of a line", () => {
+  it("come back as they were written", () => {
     for (const item of ITEMS) {
       expect(textLineSchema.safeParse(item).success, JSON.stringify(item)).toBe(true);
-      expect(fromRows(toRows(item))).toEqual(item);
+      expect(lineOfItems(itemsOfLine(item))).toEqual(item);
+      for (const option of LINE_OPTIONS[kindOfItem(item)!])
+        expect(withItemOption(item, option, optionOfItem(item, option))).toEqual(item);
     }
-    expect(fromRows(toRows(ITEMS))).toEqual(ITEMS);
+    expect(lineOfItems(itemsOfLine(ITEMS))).toEqual(ITEMS);
+    expect(itemsOfLine(false)).toEqual([]);
+    expect(lineOfItems([])).toBeUndefined();
   });
-  it("write a plain kind when it has no options", () => {
-    expect(fromRows([{ show: "state", format: "" }])).toBe("state");
-    expect(fromRows([{ show: "last_changed", format: "time" }])).toEqual({
-      last_changed: true,
+  it("are of the kind they show, a map before the attribute it reads", () => {
+    expect(ITEMS.map(kindOfItem)).toEqual([
+      ...["name", "state", "last_changed", "last_updated", "text", "template"],
+      ...["attribute", "state", "state", "last_changed", "map"],
+    ]);
+    expect(kindOfItem({ something: "else" })).toBeUndefined();
+  });
+  it("are written as the kind's name alone without options", () => {
+    const at = withItemOption("state", "entity", "sensor.x");
+    expect(at).toEqual({ state: "sensor.x" });
+    expect(withItemOption(at, "entity", "")).toBe("state");
+    expect(withItemOption({ state: true, format: "time" }, "format", undefined)).toBe("state");
+  });
+  it("keep what the next kind can have too, and are valid as every kind but a map", () => {
+    const item = { attribute: "next", entity: "sensor.x", format: "time", prefix: "at " };
+    expect(asItemKind(item, "state")).toEqual({
+      state: "sensor.x",
       format: "time",
+      prefix: "at ",
     });
-  });
-  it("leave out options a kind can't have", () => {
-    expect(fromRows([{ show: "name", format: "time", attribute: "x" }])).toBe("name");
-    expect(fromRows([{ show: "map", map: { a: 1 }, format: "time" }])).toEqual({ map: { a: 1 } });
-  });
-  it("pass an item they can't show through untouched", () => {
-    const odd = { something: "else" };
-    expect(fromRows(toRows([odd, "state"]))).toEqual([odd, "state"]);
+    expect(asItemKind({ text: "a" }, "template")).toEqual({ template: "a" });
+    for (const from of ITEMS)
+      for (const to of LINE_KINDS) {
+        const next = asItemKind(from, to);
+        expect(kindOfItem(next)).toBe(to);
+        expect(textLineSchema.safeParse(next).success, JSON.stringify(next)).toBe(true);
+      }
   });
 });

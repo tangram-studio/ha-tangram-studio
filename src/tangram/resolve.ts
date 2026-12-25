@@ -1,6 +1,5 @@
 import {
   COMPONENT_LEVEL,
-  LEVELS,
   actionSchema,
   issues,
   menuOptionsSchema,
@@ -11,7 +10,6 @@ import {
   textLineSchema,
   type ComponentConfig,
   type ComponentType,
-  type Level,
 } from "../schema/components";
 import { conditionsSchema } from "../schema/conditions";
 import { MAKERS, isMaker, mark, takesEntity } from "../schema/found";
@@ -193,13 +191,13 @@ function bindList(
   value: unknown,
   name: string,
 ): { value: unknown; errors: string[] } {
-  if (!Array.isArray(value)) return { value, errors: [`parameter "${name}" must be a list`] };
+  if (!Array.isArray(value)) return { value, errors: [`input "${name}" must be a list`] };
   const errors: string[] = [];
   if (param.min !== undefined && value.length < param.min) {
-    errors.push(`parameter "${name}" needs at least ${param.min}, got ${value.length}`);
+    errors.push(`input "${name}" needs at least ${param.min}, got ${value.length}`);
   }
   if (param.max !== undefined && value.length > param.max) {
-    errors.push(`parameter "${name}" takes at most ${param.max}, got ${value.length}`);
+    errors.push(`input "${name}" takes at most ${param.max}, got ${value.length}`);
   }
   const items = value.map((item, index) => {
     const at = `${name} ${index + 1}`;
@@ -209,14 +207,14 @@ function bindList(
       return bound.value;
     }
     if (!isNode(item)) {
-      errors.push(`parameter "${at}" must be a mapping of ${Object.keys(param.of).join(", ")}`);
+      errors.push(`input "${at}" must be a mapping of ${Object.keys(param.of).join(", ")}`);
       return item;
     }
     const fields = param.of;
     for (const key of Object.keys(item)) {
       if (!own(fields, key)) {
         errors.push(
-          `parameter "${at}" has no field "${key}" (fields: ${Object.keys(fields).join(", ")})`,
+          `input "${at}" has no field "${key}" (fields: ${Object.keys(fields).join(", ")})`,
         );
       }
     }
@@ -224,7 +222,7 @@ function bindList(
     for (const [key, field] of Object.entries(fields)) {
       const given = own(item, key) && item[key] != null ? item[key] : field.default;
       if (given === undefined) {
-        if (field.required) errors.push(`parameter "${at}" needs "${key}"`);
+        if (field.required) errors.push(`input "${at}" needs "${key}"`);
         continue;
       }
       const bound = bindValue(field, given, `${at}.${key}`);
@@ -247,7 +245,7 @@ function bindValue(
   const problem = isBlock && value === param.default ? undefined : checkParam(param, value);
   return {
     value: isBlock && isNode(value) ? { ...(param.default as Node | undefined), ...value } : value,
-    errors: problem ? [`parameter "${name}" ${problem}`] : [],
+    errors: problem ? [`input "${name}" ${problem}`] : [],
   };
 }
 
@@ -257,14 +255,14 @@ function bindParams(definition: Definition, given: Node, where: string): Node {
   for (const name of Object.keys(given)) {
     if (!own(declared, name)) {
       const known = Object.keys(declared).join(", ") || "none";
-      errors.push(`${where}: unknown parameter "${name}" (declared: ${known})`);
+      errors.push(`${where}: unknown input "${name}" (declared: ${known})`);
     }
   }
   const bound: Node = {};
   for (const [name, param] of Object.entries(declared)) {
     const value = own(given, name) && given[name] != null ? given[name] : param.default;
     if (value === undefined) {
-      if (param.required) errors.push(`${where}: parameter "${name}" is required`);
+      if (param.required) errors.push(`${where}: input "${name}" is required`);
       continue;
     }
     const result = bindValue(param, value, name);
@@ -447,7 +445,7 @@ function given(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknow
           ? `; a field of an item is { $item: ${String(asked)} }`
           : "";
       const said = typeof asked === "string" ? asked : JSON.stringify(asked);
-      throw new ResolveError([`${where}: $if: parameter "${said}" is not declared${meant}`]);
+      throw new ResolveError([`${where}: $if: input "${said}" is not declared${meant}`]);
     }
     value = scope.params[asked];
   }
@@ -490,10 +488,10 @@ function itemsOf(
   if (typeof source === "string") {
     const param = scope.definition?.params?.[source];
     if (!param || !own(scope.definition?.params ?? {}, source)) {
-      throw new ResolveError([`${where}: ${kind}: parameter "${source}" is not declared`]);
+      throw new ResolveError([`${where}: ${kind}: input "${source}" is not declared`]);
     }
     if (param.type !== "list") {
-      throw new ResolveError([`${where}: ${kind}: parameter "${source}" is not a list`]);
+      throw new ResolveError([`${where}: ${kind}: input "${source}" is not a list`]);
     }
     list = scope.params[source] ?? [];
     name = source;
@@ -503,7 +501,7 @@ function itemsOf(
     list = itemValue(path, scope, at) ?? [];
     name = path.split(".").at(-1)!;
   } else {
-    throw new ResolveError([`${where}: ${kind} takes a list parameter's name, or { $item: ... }`]);
+    throw new ResolveError([`${where}: ${kind} takes a list input's name, or { $item: ... }`]);
   }
   if (!Array.isArray(list)) throw new ResolveError([`${where}: ${kind}: ${name} is not a list`]);
   const as = node.as ?? name;
@@ -611,7 +609,7 @@ function withTexts(text: string, scope: Scope, at: string): string {
     if (!isItem && !own(scope.definition!.params ?? {}, path)) {
       if (scope.foreign) return undefined;
       throw new ResolveError([
-        `${scope.where}: ${at}: "\${${path}}" names no parameter, and no item of a $each here`,
+        `${scope.where}: ${at}: "\${${path}}" names no input, and no item of a $each here`,
       ]);
     }
     const value = isItem ? itemValue(path, scope, at) : scope.params[path];
@@ -699,12 +697,6 @@ function applyTangram(
     throw new ResolveError(issues(parsed.error).map((error) => `${entry.file}: ${error}`));
   }
   const definition = parsed.data;
-  if (caller.definition && rank(definition.level) > rank(caller.definition.level)) {
-    throw new ResolveError([
-      `${where}: a ${caller.definition.level} tangram cannot contain the ${definition.level} tangram "${id}"`,
-    ]);
-  }
-
   asked?.(id, params, slots);
 
   const scope: Scope = {
@@ -716,15 +708,14 @@ function applyTangram(
     ...(caller.made !== undefined && { made: caller.made }),
   };
   const config = validate(expand(definition.render, scope, tangrams, "render"), entry.file);
-  if (rank(COMPONENT_LEVEL[config.type]) > rank(definition.level)) {
+  const made = COMPONENT_LEVEL[config.type];
+  if (definition.level !== undefined && definition.level !== made) {
     throw new ResolveError([
-      `${entry.file}: a ${definition.level} tangram cannot render a ${config.type}, which is a ${COMPONENT_LEVEL[config.type]}`,
+      `${entry.file}: it says level: ${definition.level}, but a ${config.type} is a ${made}; leave level out, as what it draws says it`,
     ]);
   }
   return config;
 }
-
-const rank = (level: Level): number => LEVELS.indexOf(level);
 
 /** Each definition is checked once: 28 sockets use the same one. A change makes a new object. */
 const definitions = new WeakMap<object, ReturnType<typeof definitionSchema.safeParse>>();

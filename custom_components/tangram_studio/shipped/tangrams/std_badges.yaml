@@ -1,0 +1,43 @@
+tangram: std_badges
+description: "A row of badges for the entities you pick, on a bar if you like. Tap one for its details."
+params:
+  entities:
+    type: list
+    min: 1
+    required: true
+    description: Each entity gets a badge.
+    of:
+      entity: { type: entity, required: true, description: "What the badge shows" }
+      name: { type: string, description: "The entity's own name unless set" }
+      icon: { type: icon, description: "The entity's own icon unless set" }
+  align: { type: enum, options: [start, center, end, justify], default: start, description: "Where the badges sit" }
+  bar: { type: boolean, default: false, description: "A rounded bar behind them" }
+slots:
+  more: { accepts: badge, description: "Badges of your own, after the rest" }
+render:
+  type: badges
+  align: { $param: align }
+  bar: { $param: bar }
+  badges:
+    - $each: entities
+      as: one
+      render:
+        entity: { $item: one.entity }
+        name: { $item: one.name }
+        icon: { $item: one.icon }
+    - { $slot: more }
+variants:
+  Home:
+    params: { entities: [{ entity: sensor.demo_temperature }, { entity: person.demo_ada }, { entity: lock.demo_front }] }
+    states: &home
+      sensor.demo_temperature: { state: "21.5", attributes: { unit_of_measurement: "°C", device_class: temperature, friendly_name: Living room } }
+      person.demo_ada: { state: home, attributes: { friendly_name: Ada } }
+      lock.demo_front: { state: locked, attributes: { friendly_name: Front door } }
+  On a bar:
+    params: { bar: true, align: justify, entities: [{ entity: sensor.demo_temperature }, { entity: person.demo_ada }, { entity: lock.demo_front }] }
+    states: *home
+  One unavailable:
+    params: { entities: [{ entity: sensor.demo_temperature }, { entity: person.demo_ada }] }
+    states:
+      sensor.demo_temperature: { state: unavailable, attributes: { device_class: temperature, friendly_name: Living room } }
+      person.demo_ada: { state: home, attributes: { friendly_name: Ada } }

@@ -1,4 +1,6 @@
 import { offeredIn } from "../tangram/extend";
+import type { Level } from "../schema/components";
+import { levelOf } from "../tangram/level";
 import type { Tangrams } from "../tangram/resolve";
 import { definitionSchema, type Definition, type Param } from "../schema/tangram";
 
@@ -9,6 +11,7 @@ import { definitionSchema, type Definition, type Param } from "../schema/tangram
  * What these standard tangrams are for. They take any entity, so their parameter names no domain.
  */
 const MEANT: Record<string, readonly string[]> = {
+  active: ["light", "switch", "fan", "cover", "valve", "lock", "media_player"],
   number: ["number", "input_number"],
   run: ["scene", "script", "button", "input_button"],
   select: ["select", "input_select"],
@@ -26,9 +29,13 @@ const domainOf = (entity: string): string => entity.split(".")[0]!;
 /** The domains a parameter needs one entity of; undefined where any will do, or none. */
 function needs(param: Param): readonly string[] | undefined {
   if (param.type === "list") {
-    const { of } = param;
-    const one = of.type === "entity" && (param.min ?? 0) > 0;
-    return one ? domainsOf(of as Param) : undefined;
+    if (!param.min) return undefined;
+    // Each item is an entity, or a few fields with one that it cannot do without.
+    if (typeof param.of.type === "string") return domainsOf(param.of as Param);
+    return Object.values(param.of as Record<string, Param>)
+      .filter((field) => field.type === "entity" && field.required)
+      .map(domainsOf)
+      .find((domains) => domains);
   }
   return param.type === "entity" && param.required ? domainsOf(param) : undefined;
 }
@@ -38,14 +45,14 @@ const domainsOf = (param: Param): readonly string[] | undefined =>
 /** The tangrams of one level to offer in a home with these entities, by id. */
 export function offeredFor(
   tangrams: Tangrams,
-  level: Definition["level"],
+  level: Level,
   entities: readonly string[],
 ): Offered[] {
   const here = new Set(entities.map(domainOf));
   return offeredIn(tangrams).flatMap((id) => {
     const { definition, origin } = tangrams[id]!;
     const parsed = definitionSchema.safeParse(definition);
-    if (!parsed.success || parsed.data.level !== level) return [];
+    if (!parsed.success || levelOf(definition, tangrams) !== level) return [];
     if (origin === "standard") {
       const wanted = Object.values(parsed.data.params ?? {}).map(needs);
       if (MEANT[id]) wanted.push(MEANT[id]);

@@ -234,7 +234,7 @@ class ExportDialog extends LitElement {
                 `Share ${where} as`,
                 choice,
                 [
-                  { value: "param", label: "A parameter" },
+                  { value: "param", label: "An input" },
                   { value: "fill", label: "To fill in on import" },
                 ],
                 (value) => (this.choices = { ...this.choices, [key]: value as Choice }),

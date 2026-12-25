@@ -1,5 +1,4 @@
 tangram: std_media
-level: card
 description: "A media player. Swipe for the volume. Buttons for power, previous, play, next and volume."
 params:
   entity: { type: entity, domain: media_player, required: true, description: "The media player" }

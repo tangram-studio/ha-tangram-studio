@@ -1,10 +1,10 @@
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import { domainOf } from "../ha/types";
-import { isNode, type Node } from "../schema/check";
+import { isNode, isTemplate, type Node } from "../schema/check";
 import { offeredIn } from "../schema/menus";
-import { hasReference, type Path } from "../studio/draft";
-import { iconButton, toggle } from "../studio/ui";
+import { hasReference, isAround, isGiven, type Path } from "../studio/draft";
+import { toggle } from "../studio/ui";
 import {
   dropped,
   listOf,
@@ -15,10 +15,17 @@ import {
   withValues,
   without,
 } from "./conditions-model";
+import { helpText } from "../schema/help";
 import { FormElement } from "./form-element";
+import { menuForm } from "./forms";
 
 /** The options of a menu that this edits. */
 export const MENU_ENTRIES = ["options", "labels", "icons", "items"] as const;
+
+const LISTED = new Set(["options", "labels", "icons"]);
+const VALUES: Node = { type: "list", of: { type: "string" } };
+/** Whether something else than what is written here gives it, whole or in part. */
+const given = (value: unknown): boolean => isTemplate(value) || hasReference(value);
 
 /** What a menu offers: values of a list the entity has, or entries of one's own. */
 class MenuEditor extends FormElement {
@@ -45,23 +52,8 @@ class MenuEditor extends FormElement {
 
   override render() {
     const menu = isNode(this.value) ? this.value : {};
-    const entries = Object.fromEntries(
-      MENU_ENTRIES.filter((key) => menu[key] !== undefined).map((key) => [key, menu[key]]),
-    );
     const own = menu.items !== undefined;
     const can = (key: string) => !this.allowed || this.allowed.includes(key);
-    const special = MENU_ENTRIES.some((key) => isNode(menu[key]) && "template" in menu[key]);
-    const references = hasReference(this.links && own ? without(entries, "items") : entries);
-    const whole = own && !Array.isArray(menu.items);
-    if (this.asYaml || references || special || whole) {
-      return html`<div class="bar">
-          <span class="grow dim">Entries</span>
-          ${this.asYaml ? this.yamlSwitch() : nothing}
-        </div>
-        ${this.yaml(entries, (value) =>
-          this.emit({ ...without(menu, ...MENU_ENTRIES), ...(isNode(value) ? value : {}) }),
-        )}`;
-    }
     return html`<div class="bar" role="group" aria-label="Entries">
         <span class="grow dim">Entries</span>
         ${
@@ -74,9 +66,40 @@ class MenuEditor extends FormElement {
               })}`
             : nothing
         }
-        ${this.yamlSwitch()}
       </div>
-      ${own ? this.items(menu) : this.values(menu, can)}`;
+      ${
+        own
+          ? this.items(menu)
+          : ["options", "labels", "icons"].some((key) => given(menu[key]))
+            ? this.byOption(menu, can)
+            : html`${this.values(menu, can)} ${this.links ? this.whole(menu, can) : nothing}`
+      }`;
+  }
+
+  /** Each of its options by itself: something else gives one of them. */
+  private byOption(menu: Node, can: (key: string) => boolean) {
+    return menuForm()
+      .filter(({ name }) => LISTED.has(name) && can(name))
+      .map((field) => {
+        const { name } = field;
+        const set = (value: unknown) => {
+          const none = value == null || (Array.isArray(value) && !value.length);
+          this.emit(none ? without(menu, name) : { ...menu, [name]: value });
+        };
+        const kind = name === "options" ? VALUES : undefined;
+        return this.linked([name], kind, field, menu[name], set, helpText("", name, "menu"));
+      });
+  }
+
+  /** Its values as a whole can be each use's to choose. */
+  private whole(menu: Node, can: (key: string) => boolean) {
+    if (!can("options")) return nothing;
+    return html`<div class="option">
+      <p class="value dim">
+        ${menu.options === undefined ? "Every value is offered, and new ones too." : "Only these are offered."}
+      </p>
+      ${this.links!.link([...this.path, "options"], VALUES, menu.options)}
+    </div>`;
   }
 
   private values(menu: Node, can: (key: string) => boolean) {
@@ -143,24 +166,10 @@ class MenuEditor extends FormElement {
           </button>
           ${
             can("options") && item.shown
-              ? html`${iconButton(
-                  "mdi:arrow-up",
-                  "Move up",
-                  () => {
-                    this.open = undefined;
-                    put(moved(values, index, -1));
-                  },
-                  index === 0,
-                )}
-                ${iconButton(
-                  "mdi:arrow-down",
-                  "Move down",
-                  () => {
-                    this.open = undefined;
-                    put(moved(values, index, 1));
-                  },
-                  index === values.length - 1,
-                )}`
+              ? this.rowMenu(index, values.length, (by) => {
+                  this.open = undefined;
+                  put(moved(values, index, by));
+                })
               : nothing
           }
         </div>
@@ -208,24 +217,75 @@ class MenuEditor extends FormElement {
     }`;
   }
 
+  /** One entry, or what makes one for each item of a list or only if something is given. */
+  private entry(item: unknown, at: Path, put: (item: unknown) => void): unknown {
+    const { links } = this;
+    if (!isNode(item)) return this.yaml(item, put);
+    if (links && isGiven(item)) {
+      return html`<div class="option">
+        ${links.bound(item, "Entry")} ${links.link([...this.path, ...at], { type: "string" }, item)}
+      </div>`;
+    }
+    if (links && isAround(item)) {
+      const { render } = item;
+      const inner: Path = [...at, "render"];
+      return html`${links.around([...this.path, ...at])}
+      ${
+        Array.isArray(render)
+          ? render.map((one: unknown, index) =>
+              this.entry(one, [...inner, index], (next) =>
+                put({ ...item, render: replaced(render as unknown[], index, next) }),
+              ),
+            )
+          : this.entry(render, inner, (next) => put({ ...item, render: next }))
+      }`;
+    }
+    const set = (key: string) => (value: unknown) =>
+      put(
+        value === undefined || value === null || (value === "" && key !== "name")
+          ? without(item, key)
+          : { ...item, [key]: value },
+      );
+    return html`${this.linked(
+      [...at, "name"],
+      { type: "string" },
+      { name: "name", selector: { text: {} } },
+      item.name,
+      set("name"),
+    )}
+    ${this.linked(
+      [...at, "icon"],
+      { type: "icon" },
+      { name: "icon", selector: { icon: {} } },
+      item.icon,
+      set("icon"),
+    )}
+    ${this.linked(
+      [...at, "action"],
+      { type: "action" },
+      { name: "action", selector: { ui_action: {} } },
+      item.action,
+      (value) => set("action")(value ?? { action: "none" }),
+    )}
+    ${links && at.at(-1) !== "render" ? links.wrap([...this.path, ...at]) : nothing}`;
+  }
+
   private items(menu: Node) {
-    const items = Array.isArray(menu.items) ? (menu.items as unknown[]) : [];
+    const { links } = this;
+    if (links && isGiven(menu.items)) {
+      return html`<div class="option">
+        ${links.bound(menu.items, "Entries")}
+        ${links.link([...this.path, "items"], { type: "list" }, menu.items)}
+      </div>`;
+    }
+    if (!Array.isArray(menu.items))
+      return this.yaml(menu.items, (items) => this.emit({ ...menu, items }));
+    const items = menu.items as unknown[];
     const put = (next: unknown[]) => this.emit({ ...menu, items: next });
     return html`${items.map((item, index) => {
         const open = this.open === index;
-        const fits = isNode(item);
-        const node = fits ? item : {};
+        const node = isNode(item) ? item : {};
         const at: Path = ["items", index];
-        const set = (key: string) => (value: unknown) =>
-          put(
-            replaced(
-              items,
-              index,
-              value === undefined || value === null || (value === "" && key !== "name")
-                ? without(node, key)
-                : { ...node, [key]: value },
-            ),
-          );
         return html`<div class="card">
           <div class="head">
             <button
@@ -237,64 +297,36 @@ class MenuEditor extends FormElement {
                 typeof node.icon === "string"
                   ? html`<ha-icon icon=${node.icon}></ha-icon>`
                   : nothing
-              }${String(node.name ?? "Entry")}
+              }${
+                links && (isAround(item) || hasReference(node.name))
+                  ? links.words(isAround(item) ? item : node.name)
+                  : String(node.name ?? "Entry")
+              }
             </button>
-            ${iconButton(
-              "mdi:arrow-up",
-              "Move up",
-              () => {
-                this.open = open ? index - 1 : undefined;
-                put(moved(items, index, -1));
+            ${this.rowMenu(
+              index,
+              items.length,
+              (by) => {
+                this.open = open ? index + by : undefined;
+                put(moved(items, index, by));
               },
-              index === 0,
-            )}
-            ${iconButton(
-              "mdi:arrow-down",
-              "Move down",
-              () => {
-                this.open = open ? index + 1 : undefined;
-                put(moved(items, index, 1));
-              },
-              index === items.length - 1,
-            )}
-            ${iconButton(
-              "mdi:delete-outline",
-              items.length === 1 ? "A menu needs an entry" : "Remove",
+              // A menu needs an entry.
+              items.length > 1
+                ? () => {
+                    this.open = undefined;
+                    put(dropped(items, index));
+                  }
+                : undefined,
               () => {
                 this.open = undefined;
-                put(dropped(items, index));
+                put(items.toSpliced(index, 0, item));
               },
-              items.length === 1,
             )}
           </div>
           ${
             open
               ? html`<div class="body">
-                  ${
-                    fits
-                      ? html`${this.linked(
-                          [...at, "name"],
-                          { type: "string" },
-                          { name: "name", selector: { text: {} } },
-                          node.name,
-                          set("name"),
-                        )}
-                        ${this.linked(
-                          [...at, "icon"],
-                          { type: "icon" },
-                          { name: "icon", selector: { icon: {} } },
-                          node.icon,
-                          set("icon"),
-                        )}
-                        ${this.linked(
-                          [...at, "action"],
-                          { type: "action" },
-                          { name: "action", selector: { ui_action: {} } },
-                          node.action,
-                          (value) => set("action")(value ?? { action: "none" }),
-                        )}`
-                      : this.yaml(item, (value) => put(replaced(items, index, value)))
-                  }
+                  ${this.entry(item, at, (next) => put(replaced(items, index, next)))}
                 </div>`
               : nothing
           }

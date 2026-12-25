@@ -8,7 +8,8 @@ import { parse } from "yaml";
 import { exampleConfig } from "../dev/frozen.mjs";
 // @ts-expect-error Plain JavaScript, without types.
 import { VARIATIONS } from "../site/examples.mjs";
-import { levelOf, needsHomeAssistant } from "./live/model";
+import { needsHomeAssistant } from "./live/model";
+import { levelOf } from "./tangram/level";
 import { isNode } from "./schema/check";
 import { definitionSchema } from "./schema/tangram";
 import { complete, wholeOf } from "./tangram/extend";
@@ -122,7 +123,9 @@ describe("the site's live examples", () => {
     expect(resolved.ok && needsHomeAssistant(resolved.config)).toBe(false);
     // A section is drawn, and put on a dashboard, as one: on a card's place it has no height here.
     const { strategy, ...card } = value as Record<string, unknown>;
-    const level = levelOf(exampleConfig(value), tangrams);
-    expect(strategy || card.type === "section" ? "section" : "card").toBe(level);
+    const level = levelOf({ render: exampleConfig(value) }, tangrams);
+    expect(strategy || card.type === "section" ? "section" : "card").toBe(
+      level === "section" ? "section" : "card",
+    );
   });
 });

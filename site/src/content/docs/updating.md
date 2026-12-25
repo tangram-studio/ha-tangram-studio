@@ -24,7 +24,7 @@ Version numbers follow [semantic versioning](https://semver.org/), shifted one p
 - **A MINOR release** (0.2.3 to 0.2.4) keeps what works today working: every configuration stays
   valid and does what it did. It brings new components and options, fixes and improvements, and a
   card may look a little different; its notes say so.
-- **A MAJOR release** (0.2.4 to 0.3.0) can break something: an option, parameter, card type or
+- **A MAJOR release** (0.2.4 to 0.3.0) can break something: an option, input, card type or
   command renamed or removed, a configuration that worked no longer valid, or a change in behaviour.
   Its notes say what to change.
 
@@ -39,7 +39,7 @@ such as Home Assistant's own pickers in its editors or the way its dialogs open,
 **adapter**: one place that checks the part is there and, where it is not, falls back in one stated
 way, such as a plain text field in place of a picker. A card keeps drawing without it.
 
-- The Studio's **Compatibility** page lists every adapter, what it relies on, what uses it, its
+- The Studio's Compatibility page (**Check compatibility** in its **⋮** menu) lists every adapter, what it relies on, what uses it, its
   fallback, and whether it holds on your Home Assistant now.
 - Every change to Tangram Studio is checked in a real Home Assistant, on the latest release, the
   one before and the oldest supported: that every adapter holds, and that the cards still measure

@@ -14,6 +14,8 @@
 // - `ha-dialog`: `open`, `headerTitle`, `width`, slot `footer`, and a `closed` event; in its
 //   footer, `ha-dialog-footer` with slots `primaryAction` and `secondaryAction`;
 // - `ha-alert`: `alert-type` and `title`;
+// - `ha-expansion-panel`: `header`, `secondary`, `expanded`, `outlined`, slot `leading-icon`, and an
+//   `expanded-changed` event with `detail.expanded`;
 // - `ha-tab-group`, `ha-tab-group-tab`: `panel`, `active`, slot `nav`, and a `wa-tab-show` event.
 import { defined } from "./status";
 
@@ -30,6 +32,7 @@ const TAGS = [
   "ha-dialog",
   "ha-dialog-footer",
   "ha-alert",
+  "ha-expansion-panel",
   "ha-tab-group",
   "ha-tab-group-tab",
 ];
@@ -37,8 +40,8 @@ const TAGS = [
 export const adapter = {
   name: NAME,
   relies: TAGS,
-  used: "every button, field, choice, note, tab and dialog in the Studio",
-  fallback: "none: the missing control does not draw",
+  used: "every button, field, choice, note, tab, panel and dialog in the Studio",
+  fallback: "the missing control does not draw",
   async check(): Promise<string | undefined> {
     const missing = [];
     for (const tag of TAGS) if (!(await defined(tag, 2000))) missing.push(tag);

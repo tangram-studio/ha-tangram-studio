@@ -1,5 +1,4 @@
 tangram: std_cover
-level: card
 description: "A blind, curtain or garage door. Swipe to set the position, or use the buttons."
 params:
   entity: { type: entity, domain: cover, required: true, description: "The cover" }

@@ -1,5 +1,4 @@
 tangram: notice
-level: card
 description: A longer message with a picture of its own. The card grows with the text.
 params:
   message: { type: string, required: true, description: "What it says" }

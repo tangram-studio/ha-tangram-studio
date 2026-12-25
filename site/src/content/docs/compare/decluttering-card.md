@@ -14,10 +14,10 @@ on 2026-12-09.
 
 |  | decluttering-card | Tangram Studio |
 |---|---|---|
-| What a template is | Any card's YAML, with `[[variable]]` replaced by text | A [tangram](/ha-tangram-studio/components/tangrams/): typed parameters, slots, and a render made of components or any card |
+| What a template is | Any card's YAML, with `[[variable]]` replaced by text | A [tangram](/ha-tangram-studio/components/tangrams/): typed inputs, slots, and a render made of components or any card |
 | Where templates live | `decluttering_templates` at the top of each dashboard's configuration | Files in `config/tangram/`, or the Studio; every dashboard sees every tangram |
 | Variables | Untyped text, given in YAML | Typed and checked, with a picker for each in the card editor |
-| Defaults | A `default:` list per template | A `default` per parameter, and parameters marked `required` |
+| Defaults | A `default:` list per template | A `default` per input, and inputs marked `required` |
 | Logic | None of its own | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates |
 | Places for parts | None | [Slots](/ha-tangram-studio/components/tangrams/) |
 | Templates in templates | Not documented | Tangrams use tangrams, with `$each` and `$if` |
@@ -53,7 +53,6 @@ decluttering_templates:
 ```yaml
 # config/tangram/lamps.yaml, or pasted into the Studio's Import
 tangram: lamps
-level: card
 params:
   name: { type: string, default: Lamps }
   lamps:
@@ -134,7 +133,6 @@ variables:
 ```yaml
 # After: config/tangram/room_button.yaml
 tangram: room_button
-level: card
 params:
   entity: { type: entity, required: true }
   icon: { type: icon, default: mdi:sofa }

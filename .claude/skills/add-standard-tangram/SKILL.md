@@ -15,12 +15,11 @@ changed. Names starting with `std_` are refused for anything else.
 1. `std_<kind>.yaml`, the kind named as Home Assistant names it (`std_valve`, `std_water_heater`).
    Its `description` says what it is and what a tap or a swipe does, in a sentence or two: the card
    picker and the Studio show it. No test tangram may have the plain name.
-2. `level`: the smallest that fits (`card` for one entity, `section` for a room).
-3. `params`: the entity first, typed with its `domain`, `required: true`; then what a user would
+2. `params`: the entity first, typed with its `domain`, `required: true`; then what a user would
    change (`name`, an icon). A parameter that picks a look is an `enum` with a default.
-4. `render`: built from existing components and other standard tangrams; no option of its own that
+3. `render`: built from existing components and other standard tangrams; no option of its own that
    a part could give. Narrow widths through `when` with a `width` condition, as `std_valve`.
-5. `variants`: one per state that looks different (on, off, unavailable, a long name), each with
+4. `variants`: one per state that looks different (on, off, unavailable, a long name), each with
    `params` and made-up `states`, so the Studio and the pictures show the same thing every time.
    Use demo entity ids (`light.demo_lamp`), never a real home's.
 
@@ -28,7 +27,8 @@ changed. Names starting with `std_` are refused for anything else.
 
 - The card picker offers it where the home has an entity its required parameters take. One whose
   parameter names no `domain`, because others work too, is added to `MEANT` in `src/cards/kinds.ts`.
-- The documentation and the site use the plain name; so does `site/examples.mjs` (`GROUPS`).
+- The documentation and the site use the plain name; so does `site/examples.mjs`, whose
+  `GROUPS` give each page its `title` and `use` (when to use it).
 6. Pictures: reload the development instance, then `node dev/screens.mjs --update std_<kind>` and
    look at each (skill `dev-instance`). `src/consistency.test.ts` fails without them.
 7. Its Examples page is made from the file by `site/scripts/gather.mjs`; build the site and read it.

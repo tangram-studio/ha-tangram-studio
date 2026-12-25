@@ -166,7 +166,7 @@ describe("style and theme on any part, and on a tangram's use", () => {
     const tangrams = {
       starred: {
         file: "starred.yaml",
-        definition: { tangram: "starred", level: "card", render: { ...plain, theme: "sea" } },
+        definition: { tangram: "starred", render: { ...plain, theme: "sea" } },
       },
     };
     const result = resolveInstance(

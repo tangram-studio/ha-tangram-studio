@@ -2,7 +2,7 @@ import { html, nothing } from "lit";
 import { holds } from "../ha/conditions";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
-import { hasReference, paramOf, type Path } from "../studio/draft";
+import { hasReference, isAround, isGiven, paramOf, type Path } from "../studio/draft";
 import { fieldValue, paramFor, withField, type OptionGroup } from "./component-form";
 import {
   CONDITION_KINDS,
@@ -24,6 +24,7 @@ import {
   restOf,
   setTarget,
   startOf,
+  changesText,
   summary,
   targetsOf,
   unsetTarget,
@@ -34,9 +35,9 @@ import {
 } from "./conditions-model";
 import { addMenu, choose, iconButton, note } from "../studio/ui";
 import { FormElement } from "./form-element";
-import { LINE_SELECTOR, type Field } from "./forms";
+import type { Field } from "./forms";
 import { loadHaConditions, notForHa, toHa } from "./ha-conditions";
-import { toRows } from "./lines";
+import { kindsOf } from "./kinds";
 
 export interface User {
   id: string;
@@ -59,6 +60,7 @@ class ConditionsEditor extends FormElement {
   static override properties = {
     ...FormElement.properties,
     single: { attribute: false },
+    unfolded: { attribute: false },
     open: { state: true },
     users: { state: true },
     ha: { state: true },
@@ -66,25 +68,25 @@ class ConditionsEditor extends FormElement {
   };
   /** The one condition is not in a list. */
   declare single: boolean | undefined;
+  /** The first one starts open. */
+  declare unfolded: boolean | undefined;
   declare open: number | undefined;
   declare users: User[] | undefined;
   /** Whether Home Assistant's own editor is there to use. */
   declare ha: boolean | undefined;
   /** This library's editor was asked for. */
   declare ours: boolean | undefined;
-  /** Conditions being edited as YAML. */
-  private readonly raw = new Set<number>();
   /** The last list given to Home Assistant's editor, so it is not handed a new one each time. */
   private given: { json: string; list: unknown[] } | undefined;
 
   protected override reset(): void {
-    this.open = undefined;
-    this.raw.clear();
+    this.open = this.unfolded ? 0 : undefined;
     this.ours = undefined;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (this.unfolded) this.open ??= 0;
     if (this.ha === undefined) void loadHaConditions(this.hass).then((ok) => (this.ha = ok));
   }
 
@@ -120,7 +122,7 @@ class ConditionsEditor extends FormElement {
       ></ha-card-conditions-editor>
       <div class="bar">
         <span class="grow dim">
-          ${this.links ? "For a parameter, or the part's own entity:" : "For the part's own entity:"}
+          ${this.links ? "For an input, or the part's own entity:" : "For the part's own entity:"}
         </span>
         <ha-button size="s" appearance="plain" @click=${() => (this.ours = true)}
           >Use Tangram Studio's editor</ha-button
@@ -160,7 +162,8 @@ class ConditionsEditor extends FormElement {
     const open = this.open === index;
     const set = (next: unknown) =>
       this.emit(next === undefined ? dropped(items, index) : replaced(items, index, next));
-    const resolved = this.links ? this.links.resolve(item) : item;
+    const at: Path = [...this.path, ...(this.single ? [] : [index])];
+    const resolved = this.links ? this.links.resolve(item, at) : item;
     const now = this.holds(resolved);
     const state = now === undefined ? "Not known" : now ? "True now" : "Not true now";
     return html`<div class="card">
@@ -176,30 +179,34 @@ class ConditionsEditor extends FormElement {
           aria-expanded=${open}
           @click=${() => (this.open = open ? undefined : index)}
         >
-          ${summary(item, nameOf(this.hass))}
+          <span
+            >${this.links && (isAround(item) || isGiven(item)) ? this.links.words(item) : summary(item, nameOf(this.hass))}</span
+          >
         </button>
-        ${this.arrows(
+        ${this.rowMenu(
           index,
           items.length,
           (by) => {
             if (this.open === index) this.open = index + by;
             else this.open = undefined;
-            this.raw.clear();
             this.emit(moved(items, index, by));
           },
           () => {
             this.open = undefined;
-            this.raw.clear();
             this.emit(dropped(items, index));
+          },
+          () => {
+            this.open = undefined;
+            this.emit(items.toSpliced(index, 0, item));
           },
         )}
       </div>
-      ${open ? html`<div class="body">${this.body(item, index, set)}</div>` : nothing}
+      ${open ? html`<div class="body">${this.body(item, index, set, at)}</div>` : nothing}
     </div>`;
   }
 
   private holds(condition: unknown): boolean | undefined {
-    if (!knowable(condition)) return undefined;
+    if (condition === undefined || !knowable(condition)) return undefined;
     return holds(condition, {
       hass: this.hass,
       entity: this.entity,
@@ -208,40 +215,43 @@ class ConditionsEditor extends FormElement {
     });
   }
 
-  private body(item: unknown, index: number, set: (next: unknown) => void) {
-    const raw = this.raw.has(index) || !editable(item);
+  private body(item: unknown, index: number, set: (next: unknown) => void, at: Path) {
+    const { links } = this;
+    if (links && isGiven(item)) {
+      return html`<div class="option">
+        ${links.bound(item, "Condition")} ${links.link(at, { type: "conditions" }, item)}
+      </div>`;
+    }
+    if (links && isAround(item)) {
+      const { render } = item;
+      const single = !Array.isArray(render);
+      return html`${links.around(at)}
+        <h4>${"$if" in item ? "It is then" : "Each one is"}</h4>
+        <tgs-conditions-editor
+          .hass=${this.hass}
+          .value=${single ? [render] : render}
+          .entity=${this.entity}
+          .links=${links}
+          .path=${[...at, "render"]}
+          .single=${single}
+          @value-changed=${(event: CustomEvent<{ value: unknown[] }>) => {
+            event.stopPropagation();
+            const { value } = event.detail;
+            if (!value.length) set(undefined);
+            else set({ ...item, render: value.length === 1 ? value[0] : value });
+          }}
+        ></tgs-conditions-editor>`;
+    }
+    if (!editable(item)) return this.yaml(item, set);
     const problem = problemOf(item);
-    return html`<div class="bar">
-        ${
-          editable(item)
-            ? html`<span class="grow">
-                ${choose(
-                  "Kind",
-                  String(item.condition),
-                  CONDITION_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] })),
-                  (kind) => set(asKind(item, kind as ConditionKind)),
-                )}
-              </span>`
-            : html`<span class="grow"></span>`
-        }
-        ${
-          editable(item)
-            ? html`<ha-button
-                size="s"
-                appearance="plain"
-                @click=${() => {
-                  if (this.raw.has(index)) this.raw.delete(index);
-                  else this.raw.add(index);
-                  this.requestUpdate();
-                }}
-              >
-                ${raw ? "Form" : "YAML"}
-              </ha-button>`
-            : nothing
-        }
-      </div>
-      ${raw ? this.yaml(item, set) : this.fields(item as Node, index, set)}
-      ${problem ? note("error", problem) : nothing}`;
+    return html`${choose(
+      "Kind",
+      String(item.condition),
+      CONDITION_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] })),
+      (kind) => set(asKind(item, kind as ConditionKind)),
+    )}
+    ${this.fields(item, index, set)} ${problem ? note("error", problem) : nothing}
+    ${links && !this.single ? links.wrap(at) : nothing}`;
   }
 
   private fields(item: Node, index: number, set: (next: Node) => void) {
@@ -375,12 +385,15 @@ class WhenEditor extends FormElement {
     ...FormElement.properties,
     node: { attribute: false },
     groups: { attribute: false },
+    fixed: { attribute: false },
     open: { state: true },
   };
   /** The component. */
   declare node: Node;
   /** Its options. */
   declare groups: OptionGroup[];
+  /** Another is added elsewhere, with its condition. */
+  declare fixed: boolean | undefined;
   declare open: number | undefined;
   /** Chosen, but without a value yet. */
   private readonly pending = new Set<string>();
@@ -393,35 +406,32 @@ class WhenEditor extends FormElement {
   override render() {
     const { value } = this;
     const list = value === undefined ? [] : value;
-    if (!Array.isArray(list) || this.asYaml) {
-      return html`<div class="bar">
-          <span class="grow dim">When</span>${Array.isArray(list) ? this.yamlSwitch() : nothing}
-        </div>
-        ${this.yaml(value, (next) => this.emit(next))}`;
-    }
+    if (!Array.isArray(list)) return this.yaml(value, (next) => this.emit(next));
     const items = list as unknown[];
     const targets = targetsOf(this.groups);
-    return html`<div class="bar">
-        <span class="grow dim">The last one that holds wins</span
-        >${items.length ? this.yamlSwitch() : nothing}
-      </div>
+    return html`<p class="dim">The last one that holds wins.</p>
       ${items.map((item, index) => this.item(items, item, index, targets))}
-      <ha-button
-        size="s"
-        appearance="plain"
-        @click=${() => {
-          this.open = items.length;
-          this.emit([...items, { if: [], set: {} }]);
-        }}
-      >
-        <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
-      </ha-button>`;
+      ${
+        this.fixed
+          ? nothing
+          : html`<ha-button
+              size="s"
+              appearance="plain"
+              @click=${() => {
+                this.open = items.length;
+                this.emit([...items, { if: [], set: {} }]);
+              }}
+            >
+              <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
+            </ha-button>`
+      }`;
   }
 
   private item(items: unknown[], item: unknown, index: number, targets: Target[]) {
     const open = this.open === index;
     const fits = isNode(item) && isNode(item.set);
     const conditions = isNode(item) ? this.conditions(item.if) : [];
+    const bound = this.links && isNode(item) && isGiven(item.if);
     const words = conditions?.map((condition) => summary(condition, nameOf(this.hass)));
     return html`<div class="card">
       <div class="head">
@@ -430,9 +440,15 @@ class WhenEditor extends FormElement {
           aria-expanded=${open}
           @click=${() => (this.open = open ? undefined : index)}
         >
-          ${words === undefined ? "Conditions" : words.length ? words.join(", and ") : "Always"}
+          <span
+            >${words === undefined ? (bound ? this.links!.words((item as Node).if) : "Conditions") : words.length ? words.join(", and ") : "Always"}${
+              fits && !open
+                ? html`<br /><span class="dim">${changesText(item.set as Node, targets)}</span>`
+                : nothing
+            }</span
+          >
         </button>
-        ${this.arrows(
+        ${this.rowMenu(
           index,
           items.length,
           (by) => {
@@ -445,13 +461,18 @@ class WhenEditor extends FormElement {
             this.pending.clear();
             this.emit(dropped(items, index));
           },
+          () => {
+            this.open = undefined;
+            this.pending.clear();
+            this.emit(items.toSpliced(index, 0, item));
+          },
         )}
       </div>
       ${
         open
           ? html`<div class="body">
               ${
-                fits && conditions
+                fits && (conditions || bound)
                   ? this.branch(items, item, index, conditions, targets)
                   : this.yaml(item, (next) => this.emit(replaced(items, index, next)))
               }
@@ -471,7 +492,7 @@ class WhenEditor extends FormElement {
     items: unknown[],
     item: Node,
     index: number,
-    conditions: unknown[],
+    conditions: unknown[] | undefined,
     targets: Target[],
   ) {
     const set = item.set as Node;
@@ -480,14 +501,64 @@ class WhenEditor extends FormElement {
     const key = (target: Target) => `${index}:${target.key}`;
     const shown = targets.filter((target) => isSet(set, target) || this.pending.has(key(target)));
     const rest = restOf(set, targets);
-    const other = `${index}:`;
     return html`<h3>While</h3>
+      ${conditions ? this.conditionsOf(item, index, conditions, single, put) : this.given(item, index)}
+      <h3>Change</h3>
+      ${shown.map((target) => this.target(item, set, index, target, put, key(target)))}
+      ${
+        Object.keys(rest).length
+          ? this.form(
+              { name: "rest", title: "Other options", selector: { object: {} } },
+              rest,
+              (value) => put({ ...item, set: withRest(set, targets, isNode(value) ? value : {}) }),
+            )
+          : nothing
+      }
+      ${addMenu(
+        "Add an option",
+        targets
+          .filter((target) => !shown.includes(target))
+          .map((target) => ({ value: target.key, label: target.title })),
+        (picked) => {
+          const target = targets.find((t) => t.key === picked);
+          if (!target) return;
+          this.pending.add(key(target));
+          const start = startOf(this.node, target);
+          if (start !== undefined) {
+            put({ ...item, set: setTarget(set, target, start) });
+          }
+          this.requestUpdate();
+        },
+        "Add an option",
+      )}`;
+  }
+
+  /** Conditions that a parameter gives whole. */
+  private given(item: Node, index: number) {
+    const { links } = this;
+    if (!links) return nothing;
+    return html`<div class="option">
+      ${links.bound(item.if, "Conditions")}
+      ${links.link([...this.path, index, "if"], { type: "conditions" }, item.if)}
+    </div>`;
+  }
+
+  private conditionsOf(
+    item: Node,
+    index: number,
+    conditions: unknown[],
+    single: boolean,
+    put: (next: Node) => void,
+  ) {
+    const at: Path = [...this.path, index, "if"];
+    return html`<div class="option whole-editor">
       <tgs-conditions-editor
+        class="value"
         .hass=${this.hass}
         .value=${conditions}
         .entity=${this.entity}
         .links=${this.links}
-        .path=${[...this.path, index, "if"] as Path}
+        .path=${at}
         .single=${single}
         @value-changed=${(event: CustomEvent<{ value: unknown[] }>) => {
           event.stopPropagation();
@@ -495,36 +566,13 @@ class WhenEditor extends FormElement {
           put({ ...item, if: single && value.length === 1 ? value[0] : value });
         }}
       ></tgs-conditions-editor>
-      <h3>Change</h3>
-      ${shown.map((target) => this.target(item, set, index, target, put, key(target)))}
-      ${
-        Object.keys(rest).length || this.pending.has(other)
-          ? this.form(
-              { name: "rest", title: "Other options", selector: { object: {} } },
-              Object.keys(rest).length ? rest : undefined,
-              (value) => put({ ...item, set: withRest(set, targets, isNode(value) ? value : {}) }),
-            )
-          : nothing
-      }
-      ${addMenu(
-        "Add an option",
-        [
-          ...targets
-            .filter((target) => !shown.includes(target))
-            .map((target) => ({ value: target.key, label: target.title })),
-          { value: "*", label: "Other options (YAML)" },
-        ],
-        (picked) => {
-          const target = targets.find((t) => t.key === picked);
-          this.pending.add(target ? key(target) : other);
-          const start = target && startOf(this.node, target);
-          if (target && start !== undefined) {
-            put({ ...item, set: setTarget(set, target, start) });
-          }
-          this.requestUpdate();
-        },
-        "Add an option",
-      )}`;
+      ${this.links ? this.links.link(at, { type: "conditions" }, item.if) : nothing}
+    </div>`;
+  }
+
+  protected override get ownArea(): string | undefined {
+    const { area } = this.node ?? {};
+    return typeof area === "string" ? area : undefined;
   }
 
   private target(
@@ -538,13 +586,12 @@ class WhenEditor extends FormElement {
     const { field, block, title } = target;
     const holder = block ? set[block] : set;
     const own = isNode(holder) ? holder[field.name] : undefined;
-    const given = field.selector === LINE_SELECTOR && !hasReference(own) ? toRows(own) : own;
     // A toggle such as "Show subtitle" has no value of its own.
     const theme = field.addOns && !hasReference(own);
     const value =
       theme || ("boolean" in (field.selector ?? {}) && own === undefined)
         ? fieldValue(set, field, block)
-        : given;
+        : own;
     const addOns =
       field.addOns &&
       this.groups.flatMap(({ fields }) => fields).find(({ name }) => name === "add_ons");
@@ -565,6 +612,11 @@ class WhenEditor extends FormElement {
             }),
           undefined,
           own,
+          field.name.startsWith("show_") && own === undefined
+            ? undefined
+            : kindsOf({ ...field, title }, own, (next) =>
+                put({ ...item, set: setTarget(set, target, next) }),
+              ),
         )}
         ${
           addOns

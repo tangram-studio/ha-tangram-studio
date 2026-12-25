@@ -2,7 +2,6 @@
 # a single socket. The icon is amber while an outlet is on, blue while only the lock is on, grey
 # otherwise; at half width, the buttons go below the name.
 tangram: socket
-level: card
 params:
   name: { type: string, required: true, description: "The socket's name" }
   lock: { type: entity, required: true, description: "The child lock" }

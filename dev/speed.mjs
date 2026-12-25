@@ -13,6 +13,12 @@
 // in dev/config/.dev-login, and a Chromium for playwright-core (`CHROMIUM=/path/to/chrome`).
 import { chromium } from "playwright-core";
 import { BASE, login, withoutGlobalTheme } from "./login.mjs";
+import { DASHBOARD, once } from "./unchanged.mjs";
+
+const passed = await once("speed", {
+  ...DASHBOARD,
+  data: ["custom_components/tangram_studio/shipped", "dev/config/dashboards", "dev/config/tangram"],
+});
 
 const CARDS = 102;
 const RUNS = 3;
@@ -152,4 +158,6 @@ for (const [key, what] of [
 console.log(
   `Home Assistant's own cards: every card shown in ${Math.round(theirs)} ms. At ${SLOWDOWN}x slower, the median of ${RUNS} runs`,
 );
-process.exit(failed || !Number.isFinite(theirs) ? 1 : 0);
+const ok = !failed && Number.isFinite(theirs);
+if (ok) passed();
+process.exit(ok ? 0 : 1);

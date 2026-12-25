@@ -1,6 +1,6 @@
 ---
 title: Glossary
-description: The words Tangram Studio uses, such as tangram, part, parameter, slot and variant, in a line or two each.
+description: The words Tangram Studio uses, such as tangram, part, input, slot and variant, in a line or two each.
 ---
 
 ## The building blocks
@@ -19,8 +19,9 @@ description: The words Tangram Studio uses, such as tangram, part, parameter, sl
   changes.
 - **Instance**: one place that uses a tangram, such as a card on a dashboard.
 - **Level**: how big a tangram is. A **part** is a piece of a card, such as a sub-button; a **card**
-  is a whole card; a **section** is a group of cards and their layout.
-- **Parameter**: a value each instance gives, such as which light, or which name.
+  is a whole card; a **section** is a group of cards and their layout. What it draws decides it.
+- **Input**: a value each instance gives, such as which light, or which name. In YAML they are the
+  tangram's `params`.
 - **Slot**: a place where an instance puts parts of its own, such as an extra sub-button.
 - **Variant**: a named case kept with a tangram, such as "Off" or "Unavailable", with made-up states.
   The Studio shows it, and the [examples](/ha-tangram-studio/examples/) on this site are drawn from
@@ -44,6 +45,6 @@ description: The words Tangram Studio uses, such as tangram, part, parameter, sl
 - **Theme**: a named set of colours, sizes and corners for tangram cards, such as **Tile** or
   **Pill**. Home Assistant has themes of its own, for the whole page; a tangram theme goes on top.
 - **Add-on**: a theme with your own changes only. It goes
-  [on top of another](/ha-tangram-studio/theming/#looks-and-add-ons), such as **High contrast**.
+  [on top of another](/ha-tangram-studio/theming/#how-they-combine), such as **High contrast**.
 - **Theme variable**: one colour or size of a theme, such as `border-radius`; in CSS,
   `--tangram-border-radius`.

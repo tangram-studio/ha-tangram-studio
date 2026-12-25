@@ -8,7 +8,7 @@ export const featureTag = (type: string): string =>
 /** Why Home Assistant's editor cannot show these features, or undefined when it can. */
 export function notForHaFeatures(features: unknown, about: string | undefined): string | undefined {
   if (features !== undefined && !Array.isArray(features)) return "not a list";
-  if (hasReference(features)) return "a parameter gives a value";
+  if (hasReference(features)) return "an input gives a value";
   if (
     Array.isArray(features) &&
     features.some((one) => !isNode(one) || typeof one.type !== "string")

@@ -14,9 +14,9 @@ button-card is from the documentation of its version 7.1.1, read on 2026-12-23.
 |  | button-card | Tangram Studio |
 |---|---|---|
 | What it is | One card, `custom:button-card`, with fields of your own in it, other cards too | [Components](/ha-tangram-studio/components/) that fit inside one another, and [standard tangrams](/ha-tangram-studio/examples/) made of them |
-| Reuse | Templates, merged over one another and under the card's own options | [Tangrams](/ha-tangram-studio/components/tangrams/) with typed parameters and slots; a tangram can [extend](/ha-tangram-studio/components/tangrams/#extending-a-tangram) another |
+| Reuse | Templates, merged over one another and under the card's own options | [Tangrams](/ha-tangram-studio/components/tangrams/) with typed inputs and slots; a tangram can [extend](/ha-tangram-studio/components/tangrams/#extending-a-tangram) another |
 | Where templates live | `button_card_templates` in each dashboard, or YAML files at an address, listed in each dashboard | The Studio, or files in `config/tangram/`; every dashboard sees every tangram |
-| Variables | `variables`, untyped, read by JavaScript | Parameters: an entity of given domains, a number between limits, a colour. Checked, with a picker for each in the card editor |
+| Variables | `variables`, untyped, read by JavaScript | Inputs: an entity of given domains, a number between limits, a colour. Checked, with a picker for each in the card editor |
 | Logic | JavaScript in `[[[ ]]]`, in nearly every option | No JavaScript: [`when`](/ha-tangram-studio/components/common/#values-that-change-with-the-state), values that change with the state, conditions, and Home Assistant's templates in any value |
 | Look | CSS for each element, in `styles`, and a CSS grid for the layout | [Themes](/ha-tangram-studio/theming/) for every card or one, and `style` on one part. No CSS rules of your own |
 | Building and trying | Written in YAML | An editor for every card, and the [Studio](/ha-tangram-studio/studio/), with variants in made-up states |
@@ -28,17 +28,17 @@ card's own (`protect`), separate actions for press and release, several actions 
 tooltips, a spinner while something runs.
 
 You need not choose for every card: a button-card can go [inside a tangram](#a-template-as-it-is), and
-gain parameters with pickers, variants and one definition for every dashboard.
+gain inputs with pickers, variants and one definition for every dashboard.
 
 ## Using them together
 
 What button-card draws with CSS and JavaScript of your own can be kept, and given what it lacks:
-typed parameters with a picker each, one definition for every dashboard, and
+typed inputs with a picker each, one definition for every dashboard, and
 [variants](/ha-tangram-studio/studio/preview/#variants-the-cases-to-check), so that you see it at every
 load without waiting for the washing machine.
 
 Here button-card draws a ring that fills with the power an appliance takes. `variables` hands the
-tangram's parameters to its JavaScript.
+tangram's inputs to its JavaScript.
 
 ![Three appliances, each with a ring round its icon that fills with the power it takes: one green, one red, one empty](/ha-tangram-studio/together/button-card.png)
 
@@ -47,7 +47,6 @@ tangram's parameters to its JavaScript.
 ```yaml
 # config/tangram/power_rings.yaml, or pasted into the Studio's Import
 tangram: power_rings
-level: card
 description: A ring for each appliance, filled with the power it takes.
 params:
   appliances:
@@ -111,7 +110,7 @@ uses it sees the CSS or the JavaScript.
 ![Home Assistant's card editor open on that card: a row for each of three appliances, a button that adds one, and the three rings beside them](/ha-tangram-studio/together/button-card-editor.png)
 
 Inside the card, `${ }` is JavaScript's own: only `{ $param: }`, `{ $item: }` and a `${name}` that
-names a parameter are the tangram's. So do not name a parameter as a variable of the JavaScript.
+names an input are the tangram's. So do not name an input as a variable of the JavaScript.
 
 ## Moving buttons over
 
@@ -173,8 +172,8 @@ subtitle: [{ map: { "on": Running, "off": Ready } }, last_changed]
 
 ## Moving templates over
 
-A template becomes a tangram. What cards set in `variables` becomes its parameters; what they override
-one by one becomes parameters too, each with the template's value as its default.
+A template becomes a tangram. What cards set in `variables` becomes its inputs; what they override
+one by one becomes inputs too, each with the template's value as its default.
 
 ```yaml
 # Before, at the top of the dashboard
@@ -190,7 +189,6 @@ button_card_templates:
 ```yaml
 # After, as config/tangram/appliance_button.yaml, or pasted into the Studio's Import
 tangram: appliance_button
-level: card
 params:
   entity: { type: entity, required: true }
   power: { type: entity, domain: sensor, required: true }
@@ -227,11 +225,10 @@ params: { entity: switch.kettle, power: sensor.kettle_power }
 ### A template as it is
 
 To keep a button-card just as it draws today, put it in a tangram whole. `[[[ ]]]` works as before, and
-parameters take the place of `variables`:
+inputs take the place of `variables`:
 
 ```yaml
 tangram: my_button_card
-level: card
 params:
   entity: { type: entity, required: true }
 render:

@@ -1,0 +1,74 @@
+tangram: std_light_row
+description: "One to five lights in one row. Tap to switch, swipe to dim. As they get narrow, they join into one card, each standing upright and dimmed by swiping up."
+params:
+  lights:
+    type: list
+    min: 1
+    max: 5
+    required: true
+    description: "The lights, in the row's order"
+    of:
+      entity: { type: entity, domain: light, required: true, description: "The light" }
+      name: { type: string, description: "The light's own name unless set" }
+      icon: { type: icon, description: "The light's own icon unless set" }
+render:
+  type: stack
+  direction: horizontal
+  parts:
+    - $each: lights
+      as: light
+      render:
+        type: button
+        entity: { $item: light.entity }
+        name: { $item: light.name }
+        icon: { $item: light.icon }
+        tint: true
+        frame: true
+        slider: { show_value: always }
+        tap_action: { action: toggle }
+        icon_tap_action: { action: more-info }
+        when:
+          - if: { condition: width, below: 160 }
+            set:
+              frame: false
+              layout: vertical
+              slider: { direction: up, show_value: dragging }
+          - if: { condition: width, below: 60 }
+            set: { layout: icon, style: { icon_size: 16 } }
+variants:
+  Three:
+    params: { lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }, { entity: light.demo_shelf }] }
+    states:
+      light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
+      light.demo_lamp: { state: "on", attributes: { friendly_name: Lamp, brightness: 110, color_mode: brightness, supported_color_modes: [brightness] } }
+      light.demo_shelf: { state: "off", attributes: { friendly_name: Shelf, supported_color_modes: [brightness] } }
+  One:
+    params: { lights: [{ entity: light.demo_ceiling }] }
+    states:
+      light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
+  Two:
+    params: { lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }] }
+    states:
+      light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
+      light.demo_lamp: { state: "on", attributes: { friendly_name: Lamp, brightness: 110, color_mode: brightness, supported_color_modes: [brightness] } }
+  Four:
+    params: { lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }, { entity: light.demo_shelf }, { entity: light.demo_desk }] }
+    states:
+      light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
+      light.demo_lamp: { state: "on", attributes: { friendly_name: Lamp, brightness: 110, color_mode: brightness, supported_color_modes: [brightness] } }
+      light.demo_shelf: { state: "off", attributes: { friendly_name: Shelf, supported_color_modes: [brightness] } }
+      light.demo_desk: { state: "on", attributes: { friendly_name: Desk, brightness: 180, color_mode: hs, hs_color: [200, 80], rgb_color: [51, 187, 255], supported_color_modes: [hs] } }
+  Five:
+    params: { lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }, { entity: light.demo_shelf }, { entity: light.demo_desk }, { entity: light.demo_window }] }
+    states:
+      light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
+      light.demo_lamp: { state: "on", attributes: { friendly_name: Lamp, brightness: 110, color_mode: brightness, supported_color_modes: [brightness] } }
+      light.demo_shelf: { state: "off", attributes: { friendly_name: Shelf, supported_color_modes: [brightness] } }
+      light.demo_desk: { state: "on", attributes: { friendly_name: Desk, brightness: 180, color_mode: hs, hs_color: [200, 80], rgb_color: [51, 187, 255], supported_color_modes: [hs] } }
+      light.demo_window: { state: "on", attributes: { friendly_name: Window, brightness: 60, color_mode: brightness, supported_color_modes: [brightness] } }
+  One unavailable:
+    params: { lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }, { entity: light.demo_shelf }] }
+    states:
+      light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
+      light.demo_lamp: unavailable
+      light.demo_shelf: { state: "off", attributes: { friendly_name: Shelf, supported_color_modes: [brightness] } }

@@ -35,7 +35,7 @@ export const COMMON_HELP: Options = {
   theme: o(
     "The look of this part and everything in it, in place of the dashboard's.",
     "the dashboard's",
-    "One of this library's [themes](theming.md#themes), or else one of Home Assistant's by name. Or a list, each over those before it: `theme: [pill, small_corners]` ([looks and add-ons](theming.md#looks-and-add-ons))",
+    "One of this library's [themes](theming.md#themes), or else one of Home Assistant's by name. Or a list, each over those before it: `theme: [pill, small_corners]` ([looks and add-ons](theming.md#how-they-combine))",
   ),
   style: o(
     "Sizes and colours for this part and everything in it, over its theme's.",
@@ -110,7 +110,7 @@ const TITLE = o("The main line of text.", "the name");
 const SLIDER: Options = {
   control: o(
     "What it sets.",
-    "the first the entity has",
+    "the entity's first",
     "By the entity's kind ([the list](common.md#slider-options))",
   ),
   stops: o(
@@ -164,7 +164,7 @@ const SLIDER: Options = {
 const STEPPER: Options = {
   control: o(
     "What it steps.",
-    "the first the entity has",
+    "the entity's first",
     "As a slider's ([the list](common.md#slider-options))",
   ),
   min: o("The lowest value it goes to.", "the entity's own"),
@@ -189,7 +189,7 @@ export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Opti
   slider: { enabled: enabled("slider"), ...SLIDER },
   menu: {
     enabled: enabled("menu"),
-    list: o("Which of the entity's lists to pick from.", "the first the entity has"),
+    list: o("Which of the entity's lists to pick from.", "the entity's first"),
     options: o("Offers only these values, in this order.", "all of the list"),
     labels: o("Other names for some values.", undefined, "Such as `{ heat: Warm }`"),
     icons: o("Icons for some values.", undefined, "Such as `{ heat: mdi:fire }`"),
@@ -275,6 +275,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ...SLIDER,
     activation: o("What starts it: a sideways swipe, holding first, or any tap.", "`tap`"),
     value_position: o("Where the value stands.", "`end`", "`center` is for a button's only"),
+    frame: o(
+      "In a stack, draws it as a card of its own, apart from the others.",
+      "`false`",
+      "Where every part has one, the stack draws none",
+    ),
   },
   stepper: {
     entity: o("The entity it steps. Required."),
@@ -386,6 +391,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ),
     icon_hold_action: o("What a long press on the icon does.", "nothing of its own"),
     icon_double_tap_action: o("What a double tap on the icon does.", "nothing of its own"),
+    frame: o(
+      "In a stack, draws it as a card of its own, apart from the others.",
+      "`false`",
+      "Where every part has one, the stack draws none",
+    ),
   },
   row: {
     ...ICON,
@@ -437,6 +447,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     bullet: o("A bullet before every row.", "none", `${BULLET}. A row's own wins`),
     bullet_color: o("The bullets' colour.", "the text's", "A row's own wins"),
     disabled: DISABLED,
+    frame: o(
+      "In a stack, draws it as a card of its own, apart from the others.",
+      "`false`",
+      "Where every part has one, the stack draws none",
+    ),
   },
   badge: {
     ...ICON,
@@ -470,14 +485,23 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
   heading: {
     title: o("The heading's text.", "the name"),
     icon: o("An icon before it.", "none"),
-    entity: o("The entity its title reads."),
+    entity: o(
+      "What its text and its taps are about; not needed for a plain title.",
+      "none",
+      "The title can show its name, state or attributes, and an action such as `more-info` or `toggle` acts on it. Without a `title`, the heading says its name",
+    ),
     name: NAME,
     heading_style: o(
       "How large it is: a title, a smaller subtitle, or a card's own header.",
       "`title`",
       "`title` is 16px and `subtitle` 14px, as Home Assistant's heading card. `card`, first in a [stack](#stack) or [group](#group), is as Home Assistant's cards draw their `title`: 24px, 20px down, 16px in (a stack's or group's `style` sets `header_size`, `header_weight` and `header_padding`)",
     ),
-    line: o("A line after it, to its right edge.", "`false`"),
+    line: o("A line after it, to its sub-buttons or its edge.", "`false`"),
+    sub_buttons: o(
+      "Small buttons at its end.",
+      "none",
+      "[Sub-buttons](#sub-button), with [dividers](#divider) between them if wanted. They move below the text when it would get under `--tangram-text-min-width`",
+    ),
     ...press("on it", "nothing"),
   },
   ha_card: {
@@ -526,6 +550,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "Icons, texts, badges, sub-buttons and [buttons](#button), each with a `position` (below)",
     ),
     ...press("on the picture", MORE_INFO),
+    frame: o(
+      "In a stack, draws it as a card of its own, apart from the others.",
+      "`false`",
+      "Where every part has one, the stack draws none",
+    ),
   },
   group: {
     cards: o("The cards in it.", "none", "What a section takes, except pop-ups and nav bars"),
@@ -544,6 +573,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ),
     gap: o("The space between the parts, in pixels.", "`0`"),
     align: o("Where the parts stand across the stack.", "`stretch`"),
+    frame: o(
+      "In a stack, draws it as a card of its own, apart from the others.",
+      "`false`",
+      "Where every part has one, the stack draws none",
+    ),
   },
   divider: {},
   spacer: {},
@@ -556,10 +590,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
   },
   forecast: {
     entity: o("The weather entity it shows. Required."),
-    forecast_type: o(
-      "Which forecast: by the day, the hour or the half day.",
-      "the first the entity has",
-    ),
+    forecast_type: o("Which forecast: by the day, the hour or the half day.", "the entity's first"),
     forecast_slots: o(
       "How many days or hours fit in its width.",
       "`5`",

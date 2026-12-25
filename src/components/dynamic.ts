@@ -12,7 +12,7 @@ import {
   passedOn,
   type Node,
 } from "../schema/check";
-import type { When } from "../schema/components";
+import { COMPONENT_LEVEL, type When } from "../schema/components";
 import type { AnyCondition } from "../schema/conditions";
 import { ServerConditions } from "./server-conditions";
 import { TemplateSubscriptions } from "./templates";
@@ -242,19 +242,28 @@ function answersAt(
 }
 
 /**
- * The card a part is in: the outermost of the tangram parts around it, across shadow roots. A
- * sub-button's width conditions read its card's width, not its own.
+ * The card a part is in, or is: the nearest one, across shadow roots. A sub-button's width
+ * conditions read its button's width, and a button's in a stack or a group its own, not that of all
+ * of them together.
  */
 function cardOf(element: HTMLElement): HTMLElement {
   let card = element;
   let at: Element = element;
   for (;;) {
+    if (isCard(at)) return at as HTMLElement;
     const root = at.getRootNode();
-    if (!(root instanceof ShadowRoot)) break;
+    if (!(root instanceof ShadowRoot)) return card;
     at = root.host;
     if (at instanceof HTMLElement && PART in at) card = at;
   }
-  return card;
+}
+
+/** Whether an element is the outer one of a card: its frame, or its place in a stack. */
+function isCard(element: Element): boolean {
+  const { config } = element as { config?: { type?: unknown } };
+  return (
+    PART in element && COMPONENT_LEVEL[config?.type as keyof typeof COMPONENT_LEVEL] === "card"
+  );
 }
 
 /** Set on every component element (`Part`), so a part can find the card it is in. */

@@ -1,6 +1,5 @@
 # A radiator: plus and minus for the target temperature, a menu of modes; the card opens its details.
 tangram: radiator
-level: card
 params:
   climate: { type: entity, domain: climate, required: true }
   name: { type: string }

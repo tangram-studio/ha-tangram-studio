@@ -1,5 +1,4 @@
 tangram: std_weather
-level: card
 description: "The weather now, and the coming days or hours under it."
 params:
   entity: { type: entity, domain: weather, required: true, description: "The weather entity" }

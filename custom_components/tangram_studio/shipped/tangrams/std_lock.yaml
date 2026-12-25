@@ -1,5 +1,4 @@
 tangram: std_lock
-level: card
 description: "A lock, with buttons to lock, unlock and, where it can, open the door."
 params:
   entity: { type: entity, domain: lock, required: true, description: "The lock" }

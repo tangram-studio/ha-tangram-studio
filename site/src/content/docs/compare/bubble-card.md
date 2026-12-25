@@ -15,7 +15,7 @@ its README, read on 2026-12-09.
 |  | Bubble Card | Tangram Studio |
 |---|---|---|
 | What it is | One card, `custom:bubble-card`, in about a dozen `card_type`s | [Components](/ha-tangram-studio/components/) that fit inside one another (a slider in a sub-button, a list in a pop-up), and [tangrams](/ha-tangram-studio/components/tangrams/) made of them |
-| Reuse | Modules: styles and templates applied to cards, many shared in its Module Store | Tangrams with typed parameters and slots, used on any dashboard, and themes |
+| Reuse | Modules: styles and templates applied to cards, many shared in its Module Store | Tangrams with typed inputs and slots, used on any dashboard, and themes |
 | Look | Its own, set with `--bubble-*` variables and `styles` (CSS, with JavaScript in `${ }`) | Home Assistant's theme by default; `--tangram-*` [variables](/ha-tangram-studio/theming/), set by a theme for every card, for one card, or by `style` on one part. No CSS or JavaScript in the configuration |
 | Logic | Jinja in names, icons and `styles`; JavaScript in `styles` | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
 | Building and trying | Its card editor | An editor for every card, and the [Studio](/ha-tangram-studio/studio/), with variants in made-up states |
@@ -30,7 +30,7 @@ releases, and the maturity of a widely used card.
 
 You need not choose. A Bubble Card goes inside a tangram whole, with every option it has, in
 [`ha_card`](/ha-tangram-studio/components/other-cards/). The tangram adds what Bubble Card has no
-option for: parameters with a picker each, a list that makes a sub-button for each of its items, and
+option for: inputs with a picker each, a list that makes a sub-button for each of its items, and
 a place where each use adds cards of its own.
 
 This room is one Bubble Card. Its slider dims all the lights, the list makes the row of lamps under
@@ -43,7 +43,6 @@ it, and the temperature is there only in a room that has a sensor.
 ```yaml
 # config/tangram/bubble_room.yaml, or pasted into the Studio's Import
 tangram: bubble_room
-level: card
 description: A room as one Bubble Card, with a sub-button for each of its lamps.
 params:
   name: { type: string, required: true }
@@ -132,9 +131,9 @@ Studio's Themes page, for every card.
 | `button`, `button_type: slider` | A button with a [`slider`](/ha-tangram-studio/components/common/#slider-options), or the tangrams `light`, `cover`, `fan`, `number` |
 | `button`, `button_type: state` | A button; its tap opens more-info unless set. The `sensor` tangram for sensors |
 | `button`, `button_type: name` | A button without an entity, or a [heading](/ha-tangram-studio/components/heading/) |
-| `pop-up` | [`custom:tangram-popup`](/ha-tangram-studio/components/pop-up/) |
+| `pop-up` | [`custom:tangram-popup`](/ha-tangram-studio/components/pop-up/); for a room, the ready-made [`room_popup`](/ha-tangram-studio/examples/room_popup/) |
 | `horizontal-buttons-stack` | [`custom:tangram-nav-bar`](/ha-tangram-studio/components/nav-bar/) |
-| `separator` | A [button](/ha-tangram-studio/components/button/) with `line: true`, a `name` and an `icon`, and sub-buttons if you like; or a [heading](/ha-tangram-studio/components/heading/), without the line |
+| `separator` | A [heading](/ha-tangram-studio/components/heading/) with `line: true`, an `icon`, and `sub_buttons` if you like |
 | `cover` | The `cover` tangram, or a button with `commands: { buttons: [open, stop, close] }` |
 | `media-player` | The `media` tangram (with `artwork: true` for `cover_background`), or `media_artwork` |
 | `climate` | The `climate` tangram, or a button with a `stepper` and a `menu` of `hvac_modes` |

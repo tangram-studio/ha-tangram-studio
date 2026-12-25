@@ -1,29 +1,35 @@
-import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
-import { isTemplate, type Node } from "../schema/check";
-import { hasReference, isGiven, type Path } from "../studio/draft";
-import { iconButton, linkStyles, ui } from "../studio/ui";
+import type { Node } from "../schema/check";
+import { isGiven, type Path } from "../studio/draft";
+import { linkStyles, moreMenu, ui } from "../studio/ui";
 import { startDrag } from "./drag";
-import {
-  TEMPLATE_HELP,
-  asYaml,
-  fromTemplateText,
-  labelFor,
-  templateField,
-  type Field,
-} from "./forms";
+import type { Field } from "./forms";
+import { kindMenu, type Kinds } from "./kinds";
+import { isLine, optionLine, valueEditor, type Line } from "./values";
 
 /** Lets the Studio hand an option to a parameter. Dashboards have none. */
 export interface Links {
-  /** The control beside an option that chooses what gives it `value`: itself, a parameter, an item. */
-  link(at: Path, kind: Node, value: unknown): TemplateResult;
+  /**
+   * The menu beside an option that chooses what gives it `value`: itself, in one of `kinds`, a
+   * parameter or an item. Without `kind`, no parameter can.
+   */
+  link(at: Path, kind: Node | undefined, value: unknown, kinds?: Kinds): unknown;
   /** In place of the field of an option that a parameter or an item gives `value`. */
-  bound(value: unknown, option: string): TemplateResult;
-  /** The value with sample values in place of parameters. */
-  resolve(value: unknown): unknown;
+  bound(value: unknown, option: string): unknown;
+  /** Under an option that an item gives: what it is for an item without. */
+  otherwise(at: Path, field: Field, value: unknown): unknown;
+  /** The value as the preview has it, with what parameters and items give in their place. */
+  resolve(value: unknown, at?: Path): unknown;
+  /** The value in a few words. */
+  words(value: unknown): string;
+  /** The form of what is made for each item of a list, or only if something is given. */
+  around(at: Path): unknown;
+  /** The menus that make what is there so. */
+  wrap(at: Path): unknown;
+  /** The menu that adds the items of a list to a list of values. */
+  each(at: Path, kind: Node): unknown;
 }
-
-type Change = CustomEvent<{ value: Node }>;
 
 /** An editor of one value made of Home Assistant's form fields; `value-changed` has the new one. */
 export abstract class FormElement extends LitElement {
@@ -33,7 +39,6 @@ export abstract class FormElement extends LitElement {
     entity: { attribute: false },
     links: { attribute: false },
     path: { attribute: false },
-    asYaml: { state: true },
   };
   declare hass: Hass;
   declare value: unknown;
@@ -42,7 +47,6 @@ export abstract class FormElement extends LitElement {
   declare links: Links | undefined;
   /** Where the value is, for parameters. */
   declare path: Path;
-  declare asYaml: boolean;
 
   static override styles = [
     ui,
@@ -53,20 +57,23 @@ export abstract class FormElement extends LitElement {
       }
       .card {
         border: 1px solid var(--divider-color);
-        border-radius: 8px;
+        border-radius: 12px;
         margin: 8px 0;
-        padding: 0 8px;
+        padding: 0 4px;
       }
       .card > .body {
-        padding-bottom: 8px;
+        padding: 0 8px 12px;
       }
       .head {
         display: flex;
         align-items: center;
-        min-height: 44px;
-        gap: 2px;
+        min-height: 48px;
+        gap: 4px;
       }
       .toggle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
         flex: 1;
         min-width: 0;
         justify-content: flex-start;
@@ -75,12 +82,20 @@ export abstract class FormElement extends LitElement {
         height: auto;
         min-height: 36px;
         background: none;
+        border-radius: 8px;
         text-align: start;
         white-space: normal;
         overflow-wrap: anywhere;
       }
+      .toggle ha-icon,
+      .toggle ha-state-icon {
+        flex: none;
+        --mdc-icon-size: 20px;
+        color: var(--secondary-text-color);
+      }
       .dot {
         flex: none;
+        margin-inline-start: 8px;
         width: 10px;
         height: 10px;
         border-radius: 50%;
@@ -97,7 +112,8 @@ export abstract class FormElement extends LitElement {
         width: 100%;
         margin: 4px 0;
       }
-      ha-form {
+      ha-form,
+      .value {
         display: block;
       }
       .drag {
@@ -117,14 +133,23 @@ export abstract class FormElement extends LitElement {
   constructor() {
     super();
     this.path = [];
-    this.asYaml = false;
+    this.addEventListener("focusout", () => {
+      if (this.emptied === undefined) return;
+      this.emptied = undefined;
+      this.requestUpdate();
+    });
   }
+
+  /**
+   * The field that was just emptied. It stays empty until it is left, or a default would come back
+   * into it while something else is being typed.
+   */
+  private emptied: string | undefined;
 
   protected override willUpdate(changed: PropertyValues): void {
     const before: unknown = changed.get("path");
     // Reused for another part.
     if (before !== undefined && JSON.stringify(before) !== JSON.stringify(this.path)) {
-      this.asYaml = false;
       this.reset();
     }
   }
@@ -135,38 +160,35 @@ export abstract class FormElement extends LitElement {
     this.dispatchEvent(new CustomEvent("value-changed", { detail: { value } }));
   }
 
-  /** One field; what it cannot show is edited as YAML. */
-  protected form(field: Field, value: unknown, set: (value: unknown) => void, helper?: string) {
-    if (isTemplate(value)) {
-      return html`<ha-form
-        .hass=${this.hass}
-        .data=${{ [field.name]: value.template }}
-        .schema=${this.schema(templateField(field))}
-        .computeLabel=${label}
-        .computeHelper=${() => TEMPLATE_HELP}
-        @value-changed=${(event: Change) => {
-          event.stopPropagation();
-          const next: unknown = event.detail.value[field.name];
-          if (next !== value.template) set(fromTemplateText(next));
-        }}
-      ></ha-form>`;
-    }
-    const special = asYaml(field, value) || hasReference(value);
-    return html`<ha-form
-      .hass=${this.hass}
-      .data=${{ [field.name]: value }}
-      .schema=${this.schema(special ? { ...field, selector: { object: {} } } : field)}
-      .computeLabel=${label}
-      .computeHelper=${() => helper}
-      @value-changed=${(event: Change) => {
-        event.stopPropagation();
-        const next = event.detail.value[field.name];
-        if (JSON.stringify(next) !== JSON.stringify(value)) set(next);
-      }}
-    ></ha-form>`;
+  /**
+   * One field, in the editor its value has. `at` is where the value is in this one, for parameters
+   * that give parts of it.
+   */
+  protected form(
+    field: Field,
+    value: unknown,
+    set: (value: unknown) => void,
+    helper?: string,
+    at?: Path,
+  ): unknown {
+    const { hass, entity, links } = this;
+    const context = {
+      hass,
+      entity,
+      area: this.ownArea,
+      links: at && links,
+      path: [...this.path, ...(at ?? [field.name])],
+    };
+    return isLine(field)
+      ? optionLine(context, { field, value, raw: undefined, set, about: helper })
+      : valueEditor(context, field, value, set, helper);
+  }
+  /** The component's own area, where it is known. */
+  protected get ownArea(): string | undefined {
+    return undefined;
   }
 
-  /** A field that a parameter can set instead. */
+  /** A field that a parameter can set instead, or that can have its value in one of `kinds`. */
   protected linked(
     at: Path,
     kind: Node | undefined,
@@ -175,24 +197,45 @@ export abstract class FormElement extends LitElement {
     set: (value: unknown) => void,
     helper?: string,
     raw = value,
-  ) {
-    const given = this.links !== undefined && isGiven(raw);
-    return html`<div class="option">
-      ${given ? this.links!.bound(raw, label(field)) : this.form(field, value, set, helper)}
-      ${
-        this.links && (kind || given)
-          ? this.links.link([...this.path, ...at], kind ?? { type: "string" }, raw)
-          : nothing
-      }
-    </div>`;
+    kinds?: Kinds,
+    more: Partial<Line> = {},
+  ): unknown {
+    const { links, hass, entity } = this;
+    const given = links !== undefined && isGiven(raw);
+    const path = [...this.path, ...at];
+    const key = at.join(".");
+    const put = (next: unknown) => {
+      this.emptied = next === undefined || next === null || next === "" ? key : undefined;
+      set(next);
+    };
+    return html`${optionLine(
+      { hass, entity, area: this.ownArea, links, path },
+      {
+        ...more,
+        field,
+        value: this.emptied === key ? undefined : value,
+        raw,
+        set: put,
+        about: helper,
+        end: given
+          ? links.link(path, kind ?? { type: "string" }, raw, kinds)
+          : links && (kind || kinds)
+            ? links.link(path, kind, raw, kinds)
+            : kinds
+              ? kindMenu(kinds)
+              : undefined,
+      },
+    )}
+    ${given ? links.otherwise(path, field, raw) : nothing}`;
   }
 
+  /** For what is nothing its place can hold, so that it can still be put right. */
   protected yaml(value: unknown, set: (value: unknown) => void) {
     return this.form({ name: "yaml", title: "YAML", selector: { object: {} } }, value, set);
   }
 
   /**
-   * The handle an item of a list is dragged by. The arrows beside it do the same from the keyboard,
+   * The handle an item of a list is dragged by. The menu beside it does the same from the keyboard,
    * so the handle is left out of the tab order and of what screen readers read.
    */
   protected dragHandle() {
@@ -206,41 +249,58 @@ export abstract class FormElement extends LitElement {
     </span>`;
   }
 
-  protected arrows(index: number, length: number, move: (by: number) => void, remove: () => void) {
-    const go = (by: number) => {
-      const item = this.focusedItem();
-      move(by);
-      void this.follow(item, by, index + by, length);
-    };
-    return html`${iconButton("mdi:arrow-up", "Move up", () => go(-1), index === 0)}
-    ${iconButton("mdi:arrow-down", "Move down", () => go(1), index === length - 1)}
-    ${iconButton("mdi:delete-outline", "Remove", remove)}`;
+  /** What can be done with an item of a list: moved, copied where that can be, and removed. */
+  protected rowMenu(
+    index: number,
+    length: number,
+    move: (by: number) => void,
+    remove?: () => void,
+    copy?: () => void,
+  ) {
+    return moreMenu(
+      [
+        { value: "up", label: "Move up", icon: "mdi:arrow-up", disabled: index === 0 },
+        {
+          value: "down",
+          label: "Move down",
+          icon: "mdi:arrow-down",
+          disabled: index === length - 1,
+        },
+        ...(copy ? [{ value: "copy", label: "Duplicate", icon: "mdi:content-duplicate" }] : []),
+        ...(remove
+          ? [{ value: "remove", label: "Remove", icon: "mdi:delete-outline", danger: true }]
+          : []),
+      ],
+      (what) => {
+        if (what === "copy") copy?.();
+        else if (what === "remove") remove?.();
+        else {
+          const by = what === "up" ? -1 : 1;
+          move(by);
+          void this.follow(index + by, length);
+        }
+      },
+      "Actions",
+    );
   }
 
-  /** The list item that has the pressed arrow. */
-  private focusedItem(): Element | undefined {
-    return (this.renderRoot as ShadowRoot).activeElement?.closest(".card") ?? undefined;
+  /** An icon, what an item is, and under it what tells it from others. */
+  protected words(icon: unknown, title: unknown, about?: string) {
+    return html`${icon}<span class="words"
+        ><span>${title}</span>${about ? html`<span class="dim">${about}</span>` : nothing}</span
+      >`;
   }
 
   /**
    * After a move the items are drawn again in place, so the focus would be left on the item that
    * took the moved one's place: it goes along, and where it went is said to screen readers.
    */
-  private async follow(
-    item: Element | undefined,
-    by: number,
-    index: number,
-    length: number,
-  ): Promise<void> {
-    if (!item) return;
-    // The new list comes back from whoever holds it, some renders later.
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    const to = by < 0 ? item.previousElementSibling : item.nextElementSibling;
-    // At an end the same arrow takes no press any more: the other one does.
-    const up = by < 0 ? index > 0 : index === length - 1;
-    to?.querySelector<HTMLElement>(
-      `:scope > .head ha-icon-button[title="Move ${up ? "up" : "down"}"]`,
-    )?.focus();
+  private async follow(index: number, length: number): Promise<void> {
+    // The new list comes back from whoever holds it, some renders later, and the menu gives the
+    // focus back to its own button as it closes.
+    await new Promise((done) => setTimeout(done, 250));
+    const cards = this.renderRoot.querySelectorAll(".card");
+    cards[index]?.querySelector<HTMLElement>(":scope > .head ha-dropdown ha-icon-button")?.focus();
     this.say(`Moved to ${index + 1} of ${length}`);
   }
 
@@ -258,23 +318,4 @@ export abstract class FormElement extends LitElement {
     told.textContent = "";
     window.setTimeout(() => (told.textContent = words), 50);
   }
-
-  protected yamlSwitch() {
-    return iconButton(
-      this.asYaml ? "mdi:form-select" : "mdi:code-braces",
-      this.asYaml ? "Edit as a form" : "Edit as YAML",
-      () => (this.asYaml = !this.asYaml),
-    );
-  }
-
-  private readonly schemas = new Map<string, Field[]>();
-  /** The same list each time, so the form does not start over. */
-  private schema(field: Field): Field[] {
-    const key = JSON.stringify(field);
-    let schema = this.schemas.get(key);
-    if (!schema) this.schemas.set(key, (schema = [field]));
-    return schema;
-  }
 }
-
-export const label = (field: Field): string => field.title ?? labelFor(field.name);

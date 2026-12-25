@@ -2,7 +2,11 @@ import { LitElement, css, html, nothing } from "lit";
 import { ADAPTERS, checkAll, type Checked } from "../ha/adapters";
 import type { Hass } from "../ha/types";
 import { VERSION } from "../version";
-import { docsLink, ui } from "./ui";
+import { docsLink, panel, ui } from "./ui";
+
+/** Broken, not checked, works. */
+const COLOR = ["bad", "unchecked", "ok"];
+const ICON = ["mdi:alert-circle", "mdi:help-circle-outline", "mdi:check-circle"];
 
 /**
  * The parts of Home Assistant's frontend this library relies on that are not promised to custom
@@ -26,33 +30,15 @@ class CompatPage extends LitElement {
         max-width: 900px;
         margin: 0 auto;
       }
-      ul {
-        list-style: none;
-        padding: 0;
-        display: grid;
-        gap: 8px;
-      }
-      li {
-        padding: 12px 16px;
-        border-radius: 12px;
-        border: 1px solid var(--divider-color);
-        background: var(--card-background-color);
-      }
-      .head {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-weight: 500;
-      }
-      .ok {
+      /* Only what is wrong stands out from the rest, by its text too. */
+      .ok ha-icon {
         color: var(--success-color, #43a047);
       }
-      .bad {
-        color: var(--tangram-error-text-color, var(--error-color));
+      .bad ha-icon {
+        color: var(--error-color);
       }
-      .dim {
-        color: var(--secondary-text-color);
-        font-size: 14px;
+      .bad .said {
+        color: var(--tangram-error-text-color, var(--error-color));
       }
       code {
         font-size: 12px;
@@ -102,42 +88,39 @@ class CompatPage extends LitElement {
           <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Copy for a report
         </ha-button>
       </div>
-      ${checked ? nothing : html`<p role="status">Checking…</p>`}
-      <ul>
-        ${(checked ?? ADAPTERS.map((adapter) => ({ adapter, result: "" }))).map(
-          ({ adapter, result }) => {
-            const ok = result === "ok";
-            const shown =
-              result === ""
-                ? ""
-                : ok
-                  ? "Works"
-                  : result === "unchecked"
-                    ? "Cannot be checked without acting"
-                    : result;
-            return html`<li>
-              <div class="head">
-                ${
-                  result === ""
-                    ? nothing
-                    : html`<ha-icon
-                        class=${ok ? "ok" : result === "unchecked" ? "dim" : "bad"}
-                        icon=${ok ? "mdi:check-circle" : result === "unchecked" ? "mdi:help-circle-outline" : "mdi:alert-circle"}
-                      ></ha-icon>`
-                }
-                <span>${adapter.name}</span>
-                <span class=${ok || result === "unchecked" ? "dim" : "bad"}>${shown}</span>
-              </div>
-              <div class="dim">Used for ${adapter.used}.</div>
-              <div class="dim">
-                Relies on
-                ${adapter.relies.map((part, at) => html`${at ? ", " : ""}<code>${part}</code>`)}.
-              </div>
-              <div class="dim">Where it is missing: ${adapter.fallback}.</div>
-            </li>`;
-          },
-        )}
-      </ul>`;
+      ${(checked ?? ADAPTERS.map((adapter) => ({ adapter, result: "" })))
+        // What is wrong comes first.
+        .map((one) => ({
+          ...one,
+          rank: one.result === "ok" || one.result === "" ? 2 : one.result === "unchecked" ? 1 : 0,
+        }))
+        .sort((a, b) => Number(b.rank === 0) - Number(a.rank === 0))
+        .map(
+          ({ adapter, result, rank }) =>
+            html`<div class=${COLOR[rank]!}>
+              ${panel(
+                adapter.name,
+                html`${rank === 0 ? html`<p>${result}</p>` : nothing}
+                  <p>Used for ${adapter.used}.</p>
+                  <p>
+                    Relies on
+                    ${adapter.relies.map((part, at) => html`${at ? ", " : ""}<code>${part}</code>`)}.
+                  </p>
+                  <p>Where it is missing: ${adapter.fallback}.</p>`,
+                {
+                  icon: result === "" ? "mdi:progress-clock" : ICON[rank]!,
+                  said:
+                    result === ""
+                      ? "Checking…"
+                      : rank === 2
+                        ? "Works"
+                        : rank === 1
+                          ? "Only checked when it is used"
+                          : result,
+                },
+              )}
+            </div>`,
+        )}`;
   }
 }
 customElements.define("tgs-compat-page", CompatPage);

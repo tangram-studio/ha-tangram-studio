@@ -1,5 +1,4 @@
 tangram: std_fan
-level: card
 description: "A fan. Tap to switch, swipe for the speed. Buttons to oscillate and reverse, and a menu of presets."
 params:
   entity: { type: entity, domain: fan, required: true, description: "The fan" }

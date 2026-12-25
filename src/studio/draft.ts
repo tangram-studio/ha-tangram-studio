@@ -1,21 +1,14 @@
 import { isNode, type Node } from "../schema/check";
-import {
-  COMPONENT_LEVEL,
-  LEVELS,
-  SAMPLE_PICTURE,
-  STACK_PARTS,
-  type ComponentType,
-  type Level,
-} from "../schema/components";
+import { SAMPLE_PICTURE, STACK_PARTS } from "../schema/components";
 import {
   acceptedTypes,
   impliedType,
-  ofLevel,
   rootPart,
   type Param,
   type SlotAccepts,
 } from "../schema/tangram";
 import { without } from "../tangram/extend";
+import { ofLevel } from "../tangram/level";
 import { idOf, type Tangrams } from "../tangram/resolve";
 import { isMaker } from "../schema/found";
 import { fillText, namesInText } from "../tangram/texts";
@@ -104,6 +97,21 @@ export const itemOf = (value: unknown): string | undefined =>
 export const isGiven = (value: unknown): boolean =>
   paramOf(value) !== undefined || itemOf(value) !== undefined;
 
+/** The one text a line is, and where in it: `{ text }`, alone or as the only item. */
+export function textIn(line: unknown): { path: Path; value: unknown } | undefined {
+  const alone = Array.isArray(line) && line.length === 1;
+  const item: unknown = alone ? line[0] : line;
+  return isNode(item) && "text" in item && Object.keys(item).length === 1
+    ? { path: alone ? [0, "text"] : ["text"], value: item.text }
+    : undefined;
+}
+
+/** What gives a line its whole text, where an input or an item does; else the line itself. */
+export const givenLine = (line: unknown): unknown => {
+  const text = textIn(line)?.value;
+  return isGiven(text) ? text : line;
+};
+
 /** Whether this is a part that is repeated (`$each`), of a found item (`$find`), or shown only if (`$if`). */
 export const isAround = (value: unknown): value is Node =>
   isLoop(value) || (isNode(value) && "$if" in value);
@@ -185,7 +193,7 @@ export const usesOfParam = (draft: Draft, name: string): Path[] =>
 export const usesOfSlot = (draft: Draft, name: string): Path[] =>
   find(draft.render, (value) => slotOf(value) === name);
 
-const paramsOf = (draft: Draft): Node => (isNode(draft.params) ? draft.params : {});
+export const paramsOf = (draft: Draft): Node => (isNode(draft.params) ? draft.params : {});
 const slotsOf = (draft: Draft): Node => (isNode(draft.slots) ? draft.slots : {});
 const withRecord = (draft: Draft, key: "params" | "slots", record: Node): Draft => {
   const next = { ...draft, [key]: record };
@@ -245,9 +253,9 @@ export function expose(
   draft: Draft,
   path: Path,
   kind: Node,
+  key = String(path.at(-1)),
 ): { draft: Draft; name: string; sample: unknown } {
   const params = paramsOf(draft);
-  const key = String(path.at(-1));
   const parent = path.at(-2);
   // `style.padding` is called padding, and `slider.control` slider_control.
   const wanted =
@@ -388,10 +396,10 @@ export function renameSlot(draft: Draft, from: string, to: string): Draft {
 export const setSlot = (draft: Draft, name: string, slot: Node): Draft =>
   withRecord(draft, "slots", { ...slotsOf(draft), [name]: slot });
 
-/** Declares a slot and puts it at the end of a list of the component. */
-export function addSlot(draft: Draft, list: Path, accepts: SlotAccepts): Draft {
+/** Declares a slot and puts it in a list of the component, at its end unless a place is given. */
+export function addSlot(draft: Draft, list: Path, accepts: SlotAccepts, index?: number): Draft {
   const name = unique("extra", Object.keys(slotsOf(draft)));
-  return insert(setSlot(draft, name, { accepts }), list, { $slot: name });
+  return insert(setSlot(draft, name, { accepts }), list, { $slot: name }, index);
 }
 
 export function insert(draft: Draft, list: Path, item: unknown, index?: number): Draft {
@@ -467,20 +475,21 @@ export function listOf(path: Path): Path {
   return at;
 }
 
-const definitionOf = (tangrams: Tangrams, id: unknown): Node | undefined => {
+export const definitionOf = (tangrams: Tangrams, id: unknown): Node | undefined => {
   const known = typeof id === "string" ? idOf(id, tangrams) : undefined;
   if (known === undefined) return undefined;
   const { definition } = tangrams[known]!;
   return isNode(definition) ? definition : undefined;
 };
 
-function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
+export function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
   const accepts = ["sub_button", "divider"] as const;
   const subs: Group = { key: ["sub_buttons"], label: "Sub-buttons", accepts };
   switch (type) {
     case "button":
       return [subs, { key: ["bottom"], label: "Bottom sub-buttons", accepts }];
     case "row":
+    case "heading":
       return [subs];
     case "list":
       return [{ key: ["rows"], label: "Rows", accepts: "row" }];
@@ -582,33 +591,18 @@ export function outline(
 }
 
 /** Whether a tangram's component can stand where `accepts` is wanted. */
-export function fits(
-  id: string,
-  accepts: SlotAccepts,
-  level: Level | undefined,
-  tangrams: Tangrams,
-  depth = 0,
-): boolean {
-  const definition = definitionOf(tangrams, id);
-  if (!definition || !isNode(definition.render) || depth > 10) return false;
-  const render = rootPart(definition.render);
-  const own = LEVELS.indexOf(definition.level as Level);
-  if (level && own > LEVELS.indexOf(level)) return false;
-  if (render.type === "tangram") {
-    return fits(String(render.tangram), accepts, level, tangrams, depth + 1);
-  }
-  return (acceptedTypes(accepts) as string[]).includes(String(render.type));
+export function fits(id: string, accepts: SlotAccepts, tangrams: Tangrams): boolean {
+  const type = typeDrawn(id, tangrams);
+  return type !== undefined && (acceptedTypes(accepts) as string[]).includes(type);
 }
 
-/** The smallest level a tangram that renders this may have. */
-export function levelOf(whole: unknown, tangrams: Tangrams): Level {
-  if (!isNode(whole)) return "card";
-  const render = rootPart(whole);
-  if (render.type === "tangram") {
-    const level = definitionOf(tangrams, render.tangram)?.level;
-    return LEVELS.includes(level as Level) ? (level as Level) : "card";
-  }
-  return COMPONENT_LEVEL[render.type as ComponentType] ?? "card";
+/** The type of component a tangram draws, through the tangrams it draws it with. */
+export function typeDrawn(id: unknown, tangrams: Tangrams, depth = 0): string | undefined {
+  const render = definitionOf(tangrams, id)?.render;
+  if (!isNode(render) || depth > 10) return undefined;
+  const { type, tangram } = rootPart(render);
+  if (type === "tangram") return typeDrawn(tangram, tangrams, depth + 1);
+  return typeof type === "string" ? type : undefined;
 }
 
 /** The names of the loops' items that the part at `path` stands inside. */
@@ -778,6 +772,42 @@ export function repeat(
   const around = { $each: list, as, render: node };
   const made = { ...draft, render: setAt(draft.render, path, around) };
   return ofItsLoop(made, [...path, "render"], tangrams);
+}
+
+/** What of each item of a list can stand among values of this kind: the item, or a field of it. */
+function partOfItem(of: unknown, name: string, type: unknown): string | undefined {
+  if (isSingle(of)) return of.type === type ? name : undefined;
+  const field = Object.entries(isNode(of) ? of : {}).find(
+    ([, kind]) => isNode(kind) && kind.type === type,
+  )?.[0];
+  return field === undefined ? undefined : `${name}.${field}`;
+}
+
+/** The lists whose items, or a field of them, can stand among values of a kind, such as entities. */
+export const listsOf = (draft: Draft, path: Path, type: unknown): (string | { $item: string })[] =>
+  listsAt(draft, path).filter((list) => partOfItem(ofList(draft, path, list), "x", type));
+
+/**
+ * Adds each item of a list to the values at `path`:
+ * `entity_id: [light.a, { $each: lights, as: light, render: { $item: light } }]`.
+ */
+export function addEach(
+  draft: Draft,
+  path: Path,
+  list: string | { $item: string },
+  type: unknown,
+): Draft {
+  const text = typeof list === "string" ? list : list.$item;
+  const as = unique(singular(text), [
+    ...Object.keys(paramsOf(draft)),
+    ...itemsAround(draft.render, path),
+  ]);
+  const item = partOfItem(ofList(draft, path, list), as, type);
+  if (item === undefined) return draft;
+  const now = getAt(draft.render, path);
+  const values = now === undefined || now === "" ? [] : [now].flat();
+  const each = { $each: list, as, render: { $item: item } };
+  return { ...draft, render: setAt(draft.render, path, [...values, each]) };
 }
 
 /** The fields of the items around a part that an item can leave out or turn off, for a `$if`. */
@@ -997,6 +1027,19 @@ const namesItem = (value: unknown, items: string[]): boolean => {
 };
 
 /**
+ * Makes the entity of a tangram's outermost part a parameter: what differs from place to place is
+ * nearly always the entity. Undefined where it has none, or a parameter gives it already.
+ */
+export function perEntity(
+  draft: Draft,
+): { draft: Draft; name: string; entity: string } | undefined {
+  const { entity }: Node = isNode(draft.render) ? draft.render : {};
+  if (typeof entity !== "string") return undefined;
+  const { draft: exposed, name } = expose(draft, ["entity"], { type: "entity" });
+  return { draft: exposed, name, entity };
+}
+
+/**
  * Makes a part of a component a tangram of its own. The parameters it uses go with it, and this
  * draft passes them on, so nothing changes on screen. Not one with a slot in it, or with the item of
  * a loop it stands in: neither can go along.
@@ -1006,7 +1049,6 @@ export function extract(
   path: Path,
   id: string,
   type: string,
-  tangrams: Tangrams,
 ): { draft: Draft; definition: Draft } | undefined {
   const node = getAt(draft.render, path);
   const items = itemsAround(draft.render, path);
@@ -1023,18 +1065,18 @@ export function extract(
   // Where it stands stays with the place; what it is goes with the tangram.
   const { grid_options, ...rest } = node;
   const render = { type, ...rest };
-  const definition = withRecord(
-    { tangram: id, level: levelOf(render, tangrams), render },
-    "params",
-    params,
+  const passed: Node = Object.fromEntries(
+    Object.keys(params).map((name) => [name, { $param: name }]),
   );
-  const passed = Object.fromEntries(Object.keys(params).map((name) => [name, { $param: name }]));
+  const taken = withRecord({ tangram: id, render }, "params", params);
+  const own = perEntity(taken);
+  if (own) passed[own.name] = own.entity;
   const instance: Node = { type: "tangram", tangram: id };
   if (Object.keys(passed).length) instance.params = passed;
   if (grid_options !== undefined) instance.grid_options = grid_options;
   return {
     draft: { ...draft, render: setAt(draft.render, path, instance) },
-    definition,
+    definition: own?.draft ?? taken,
   };
 }
 

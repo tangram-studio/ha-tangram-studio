@@ -11,9 +11,11 @@ import {
   type ComponentType,
 } from "../schema/components";
 import {
-  LINE_SELECTOR,
-  STOPS_SELECTOR,
+  line,
+  pairs,
+  picture,
   STYLE_GROUPS,
+  badgeForm,
   buttonForm,
   choice,
   color,
@@ -23,8 +25,7 @@ import {
   stepperForm,
   type Field,
 } from "./forms";
-import { fromRows, toRows } from "./lines";
-import { fromStopRows, stopRows } from "./stops";
+import { clean } from "./lines";
 import { splitTheme, withAddOns, withLook, type ThemeChoice } from "../tangram/themes";
 
 // The options of every component, for the Studio, which shows its children separately.
@@ -45,6 +46,8 @@ export interface OptionGroup {
   tab?: Tab;
   /** The block these options are in, or none for the component's own. */
   block?: "style" | "slider" | "menu" | "stepper" | "commands";
+  /** Its title among the other groups of the same heading: "Card" for "Style: Card". */
+  short?: string;
   /** A later group of a block shown in several: the block as a whole is offered in its first. */
   more?: boolean;
   fields: Field[];
@@ -53,8 +56,12 @@ export interface OptionGroup {
 const text = (name: string): Field => ({ name, selector: { text: {} } });
 const bool = (name: string): Field => ({ name, selector: { boolean: {} } });
 const icon = (name: string): Field => ({ name, selector: { icon: {} } });
-const line = (name: string): Field => ({ name, selector: LINE_SELECTOR });
-const yaml = (name: string): Field => ({ name, selector: { object: {} } });
+const conditionsOf = (name: string): Field => ({
+  name,
+  as: "conditions",
+  selector: { object: {} },
+});
+const maker = (name: string): Field => ({ name, as: "maker", selector: { object: {} } });
 const entity: Field = { name: "entity", selector: { entity: {} } };
 const actions = (...names: string[]): OptionGroup => ({
   title: "Actions",
@@ -68,13 +75,18 @@ const withCode = (group: OptionGroup, domain: string | undefined): OptionGroup =
     : group;
 const conditions = (extra: Field[] = []): OptionGroup => ({
   title: "Conditions",
-  fields: [...extra, bool("hidden"), yaml("visibility"), yaml("when")],
+  fields: [
+    ...extra,
+    bool("hidden"),
+    conditionsOf("visibility"),
+    { name: "when", selector: { object: {} } },
+  ],
 });
 const iconFields = [
   entity,
   icon("icon"),
   color("color"),
-  bool("picture"),
+  picture,
   { ...bool("state_color"), on: true },
   { ...bool("light_color"), on: true },
 ];
@@ -83,7 +95,7 @@ const rowIconFields = [
   entity,
   icon("icon"),
   color("color"),
-  bool("picture"),
+  picture,
   bool("state_color"),
   { ...bool("light_color"), on: true },
 ];
@@ -96,7 +108,9 @@ const options = (fields: Field[]): Field[] => fields.filter(({ name }) => name !
 
 /** Flat lists of fields; groups inside a form become part of the list. */
 const flat = (fields: Field[]): Field[] =>
-  fields.flatMap((field) => (field.schema ? flat(field.schema) : [field]));
+  fields.flatMap((field) =>
+    field.schema && field.flatten !== false ? flat(field.schema) : [field],
+  );
 
 /** How a part looks rather than what it shows or does. */
 const LOOK = new Set([
@@ -117,6 +131,7 @@ const LOOK = new Set([
   "scroll_text",
   "value_color",
   "wrap",
+  "frame",
   "align",
   "sub_rows",
   "sub_position",
@@ -171,6 +186,7 @@ export const lookGroups = (
   { title: "Appearance", tab: "look", fields: [...appearance, ...themeFields(themes)] },
   ...STYLE_GROUPS.map(({ label, fields }, index): OptionGroup => ({
     title: `Style: ${label}`,
+    short: label,
     tab: "look",
     block: "style",
     ...(index > 0 && { more: true }),
@@ -238,7 +254,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       ];
     case "icon":
       return [
-        { title: "Content", fields: [...iconFields, animation("animation"), yaml("badge")] },
+        { title: "Content", fields: [...iconFields, animation("animation"), badgeForm("badge")] },
         conditions(),
         actions(...PRESSES),
       ];
@@ -258,6 +274,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             bool("disabled"),
             ...options(sliderForm(domain)).filter(({ name }) => name !== "value_position"),
             { name: "value_position", selector: choice(["end", "start"]) },
+            bool("frame"),
           ],
         },
         conditions(),
@@ -285,12 +302,12 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             text("name"),
             line("title"),
             { ...bool("input"), on: true },
-            yaml("confirmation"),
+            { name: "confirmation", as: "confirmation", selector: { object: {} } },
             line("subtitle"),
             bool("show_value_line"),
             line("value"),
             color("value_color"),
-            text("bullet"),
+            { name: "bullet", as: "address", selector: { boolean: {} } },
             color("bullet_color"),
             bool("show_icon"),
             bool("wrap"),
@@ -306,10 +323,11 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           title: "Content",
           fields: [
             bool("disabled"),
-            yaml("rows_from"),
+            maker("rows_from"),
             { name: "visible_rows", selector: { number: { min: 1, mode: "box" } } },
-            text("bullet"),
+            { name: "bullet", as: "address", selector: { boolean: {} } },
             color("bullet_color"),
+            bool("frame"),
           ],
         },
         conditions(),
@@ -323,7 +341,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             bool("bar"),
             { name: "highlight", selector: choice(["current", "none"]) },
             { name: "sort", selector: choice(["last_changed"]) },
-            yaml("badges_from"),
+            maker("badges_from"),
           ],
         },
         conditions(),
@@ -350,7 +368,10 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         actions(...PRESSES),
       ];
     case "ha_card":
-      return [{ title: "Card", fields: [yaml("card")] }, conditions()];
+      return [
+        { title: "Card", fields: [{ name: "card", as: "card", selector: { object: {} } }] },
+        conditions(),
+      ];
     case "popup":
       return [
         {
@@ -368,7 +389,11 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           ],
         },
         actions("open_action", "close_action"),
-        conditions([yaml("trigger"), { ...bool("trigger_close"), on: true }, yaml("close_when")]),
+        conditions([
+          conditionsOf("trigger"),
+          { ...bool("trigger_close"), on: true },
+          conditionsOf("close_when"),
+        ]),
       ];
     case "picture":
       return [
@@ -380,10 +405,11 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { name: "camera_view", selector: choice(["auto", "live"]) },
             text("aspect_ratio"),
             { name: "fit_mode", selector: choice(["cover", "contain", "fill"]) },
-            yaml("state_filter"),
+            pairs("state_filter", "State", text("filter"), "states"),
             { name: "filter_entity", selector: { entity: {} } },
             { name: "info_entity", selector: { entity: {} } },
             bool("progress"),
+            bool("frame"),
           ],
         },
         actions(...PRESSES),
@@ -406,7 +432,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         conditions(),
       ];
     case "group":
-      return [{ title: "Content", fields: [yaml("cards_from")] }, conditions()];
+      return [{ title: "Content", fields: [maker("cards_from")] }, conditions()];
     case "tabs":
       return [
         {
@@ -429,12 +455,12 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             text("name"),
             icon("icon"),
             color("color"),
-            yaml("icon_badge"),
-            yaml("cards_from"),
+            badgeForm("icon_badge"),
+            maker("cards_from"),
           ],
         },
         // A tab's cards are its tabs card's: it takes no `when`, theme or style of its own.
-        { title: "Conditions", fields: [bool("hidden"), yaml("visibility")] },
+        { title: "Conditions", fields: [bool("hidden"), conditionsOf("visibility")] },
       ];
     case "nav_bar":
       return [
@@ -458,6 +484,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
               selector: { number: { min: 0, max: 48, mode: "box", unit_of_measurement: "px" } },
             },
             { name: "align", selector: choice([...STACK_ALIGNS]) },
+            bool("frame"),
           ],
         },
         conditions(),
@@ -484,7 +511,17 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { name: "hours_to_show", selector: { number: { min: 1, mode: "box" } } },
             { name: "detail", selector: { number: { min: 1, max: 2, mode: "box" } } },
             color("color"),
-            yaml("limits"),
+            {
+              name: "limits",
+              as: "group",
+              type: "expandable",
+              title: "Limits",
+              flatten: false,
+              schema: ["min", "max"].map((name) => ({
+                name,
+                selector: { number: { mode: "box", step: "any" } },
+              })),
+            },
           ],
         },
         conditions(),
@@ -529,16 +566,20 @@ export function paramFor(field: Field, value?: unknown): Node | undefined {
   // A list, such as a theme and its add-ons, is not one value.
   if (isTemplate(value) || isMap(value) || Array.isArray(value)) return undefined;
   if (name === "entity") return { type: "entity" };
-  if (name === "visibility") return { type: "conditions" };
+  if (field.as === "conditions") return { type: "conditions" };
+  if (field.as === "line") return { type: "line" };
+  if (field.as && field.as !== "address" && field.as !== "sides") return undefined;
   if (COLORS.has(name) || "ui_color" in selector) return { type: "color" };
   if ("ui_action" in selector) return { type: "action" };
   if ("area" in selector) return { type: "area" };
   if ("icon" in selector) return { type: "icon" };
   if ("boolean" in selector) return { type: "boolean" };
-  if ("text" in selector) return { type: "string" };
+  if (isNode(selector.text))
+    return selector.text.multiple === true
+      ? { type: "list", of: { type: "string" } }
+      : { type: "string" };
   // A choice that also takes any value typed in, such as a theme's name.
   if (isNode(selector.select) && selector.select.custom_value === true) return { type: "string" };
-  if (selector === LINE_SELECTOR) return { type: "line" };
   if (isNode(selector.number)) {
     const { min, max } = selector.number;
     return {
@@ -569,7 +610,7 @@ const PSEUDO: Record<string, string | undefined> = {
 const BLOCKS = new Set(["slider", "menu", "stepper", "commands"]);
 
 /** Toggles that are on unless set; a form shows an absent one as off. */
-function onUnlessSet(field: Field): boolean {
+export function onUnlessSet(field: Field): boolean {
   if (!("boolean" in (field.selector ?? {}))) return false;
   if (field.on) return true;
   return ["show_icon", "show_background", "haptic", "show_arrow"].includes(field.name);
@@ -595,8 +636,6 @@ export function fieldValue(node: Node, field: Field, block?: string): unknown {
   const holder = block ? node[block] : node;
   if (isPseudo(field, block)) return isNode(holder) && holder.enabled !== false;
   const value = isNode(holder) ? holder[name] : undefined;
-  if (field.selector === LINE_SELECTOR) return toRows(value);
-  if (field.selector === STOPS_SELECTOR) return stopRows(value);
   return value === undefined && onUnlessSet(field) ? true : value;
 }
 
@@ -623,14 +662,12 @@ export function withField(node: Node, field: Field, value: unknown, block?: stri
     if (value === true) return { ...node, [block]: rest };
     return put(node, block, Object.keys(rest).length ? { enabled: false, ...rest } : undefined);
   }
-  let next = value;
-  if (field.selector === LINE_SELECTOR) {
-    next = fromRows(value);
-    // No rows says nothing new about a line that is switched off.
+  let next = field.schema && isNode(value) ? clean(value) : value;
+  if (field.as === "line") {
+    // No items says nothing new about a line that is switched off.
     const own = block ? undefined : node[name];
     if (next === undefined && own === false) return node;
-  } else if (field.selector === STOPS_SELECTOR) next = fromStopRows(value);
-  else if (value === "" || value === null) next = undefined;
+  } else if (value === "" || value === null) next = undefined;
   else if (Array.isArray(value) && value.length === 0) next = undefined;
   else if (isNode(value) && Object.keys(value).length === 0) next = undefined;
   else if (value === true && onUnlessSet(field)) next = undefined;

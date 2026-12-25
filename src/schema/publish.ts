@@ -210,7 +210,7 @@ function filled(): Node {
   };
   return {
     anyOf: [
-      some({ $param: { type: "string", description: "A parameter's value." } }, ["$param"]),
+      some({ $param: { type: "string", description: "An input's value." } }, ["$param"]),
       some({ $slot: { type: "string", description: "What a slot was given." } }, ["$slot"]),
       some(
         {
@@ -225,7 +225,7 @@ function filled(): Node {
       some(
         {
           $each: {
-            description: "A list parameter's name: the part is made for each of its items.",
+            description: "A list input's name: the part is made for each of its items.",
           },
           where,
           as,
@@ -236,7 +236,7 @@ function filled(): Node {
       some(
         {
           $find: {
-            description: "A list parameter's name: the part is made for its first item that fits.",
+            description: "A list input's name: the part is made for its first item that fits.",
           },
           where,
           as,
@@ -252,7 +252,7 @@ function filled(): Node {
               { type: "string" },
               some({ $item: { type: "string", description: "A field: name.field." } }, ["$item"]),
             ],
-            description: "A parameter, or a field of an item: the part is there while it is given.",
+            description: "An input, or a field of an item: the part is there while it is given.",
           },
           render,
         },
@@ -280,7 +280,7 @@ function definitions({ tangram }: { tangram: boolean }): Record<string, Node> {
   const use = walk(instance!, mode) as { properties: Record<string, Node> };
   const about: Record<string, string> = {
     tangram: "The tangram's name, such as light.",
-    params: "A value for each of its parameters.",
+    params: "A value for each of its inputs.",
     slots: "What goes in its slots, a list for each.",
   };
   const properties = Object.fromEntries(
@@ -335,11 +335,14 @@ export function tangramFile(): Node {
   definition.properties.render = {};
   say("tangram", "Its name: lower case letters, digits and _.");
   say("extends", "The tangram it builds on; what is written here goes over it.");
-  say("level", "Where it can be used: a part of a card, a card, or a whole section.");
+  say(
+    "level",
+    "What it draws says this, so leave it out: a part of a card, a card, or a whole section.",
+  );
   say("description", "What it is for, shown in the card picker and the Studio.");
   say("params", "What can be set where it is used, each with a type.");
   say("slots", "Places for parts given where it is used, each with what it accepts.");
-  say("render", "The component it draws, with parameters and slots in it.");
+  say("render", "The component it draws, with inputs and slots in it.");
   say("variants", "Ways to show it in the Studio, each with a name.");
   return document(
     "tangram.json",
@@ -350,7 +353,7 @@ export function tangramFile(): Node {
       if: { required: ["extends"] },
       then: { properties: { render: { anyOf: [ref("part"), {}] } } },
       else: {
-        required: ["level", "render"],
+        required: ["render"],
         properties: { render: { anyOf: [ref("part"), ref("filled")] } },
       },
     },

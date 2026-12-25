@@ -1,7 +1,6 @@
 # A room's power strips from one list: a button for all the locks, one for all the outlets, and a
 # strip for each item. How an outlet is pressed is chosen once, for the whole room.
 tangram: socket_room
-level: section
 params:
   title: { type: string, required: true, description: "The room's name" }
   open: { type: enum, options: [toggle, toggle_ask, toggle_double], default: toggle, description: "An outlet's button while its strip is not locked" }

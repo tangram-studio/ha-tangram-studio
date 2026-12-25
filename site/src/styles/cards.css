@@ -32,30 +32,31 @@ p.marketplace img {
   height: 2.5rem;
 }
 
-/* The main page's one example: a card at a section's width. */
+/* An example at a section's width. */
 div.example {
   max-width: 370px;
   margin-inline: auto;
 }
 
-/* The main page's hero: the logo beside the title, and less room above and below than
-   Starlight's (up to 10rem each), so the cards under it show without scrolling. */
+/* The main page's hero, without a picture: the cards under it are the picture. */
 .hero {
   padding-block: 1.5rem 1rem;
 }
-.hero > .hero-html {
-  width: min(40%, 9rem);
-}
-.hero > .hero-html img {
-  display: block;
-  width: 100%;
-  height: auto;
+.hero h1 {
+  max-width: 20ch;
+  text-wrap: balance;
 }
 @media (min-width: 50rem) {
   .hero {
+    grid-template-columns: 1fr;
     padding-block: 2.5rem 1.5rem;
   }
-  .hero > .hero-html {
-    width: min(100%, 16rem);
-  }
+}
+
+/* Its one card, used three times. */
+.once .looks {
+  margin-block: 0 1rem;
+}
+div.examples.three {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }

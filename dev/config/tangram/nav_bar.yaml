@@ -1,5 +1,4 @@
 tangram: nav_bar
-level: card
 description: One nav bar shared by the views; the view or pop-up where the page is, is marked.
 render:
   type: nav_bar

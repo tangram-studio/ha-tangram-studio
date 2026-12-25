@@ -1,60 +1,187 @@
 ---
-// Starlight's light and dark choice, with the theme of the live examples beside it: picked once for
-// the whole site and kept, as light and dark are. src/live/live.ts reads `data-tangram-theme`.
+// Starlight's light and dark choice, with how the live examples look beside it: a look, and any
+// add-ons on top of it. Picked once for the whole site and kept, as light and dark are.
+// src/live/live.ts reads `data-tangram-theme` and `data-tangram-add-ons`.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import Default from "@astrojs/starlight/components/ThemeSelect.astro";
 import Select from "@astrojs/starlight/components/Select.astro";
 
 // Written by scripts/gather.mjs, Tile first.
-const themes = JSON.parse(
-  await readFile(join(process.cwd(), "public/live/themes.json"), "utf8"),
-) as Record<string, { definition: { name: string } }>;
-const options = Object.entries(themes).map(([value, { definition }]) => ({
-  value,
-  label: definition.name,
-  selected: value === "tile",
-}));
+const themes = Object.entries(
+  JSON.parse(await readFile(join(process.cwd(), "public/live/themes.json"), "utf8")) as Record<
+    string,
+    { definition: { name: string; add_on?: boolean } }
+  >,
+);
+const looks = themes
+  .filter(([, { definition }]) => !definition.add_on)
+  .map(([value, { definition }]) => ({
+    value,
+    label: definition.name,
+    selected: value === "tile",
+  }));
+const addOns = themes.filter(([, { definition }]) => definition.add_on);
 ---
 
-<tangram-theme-select title="Theme of the live examples">
-  <Select label="Theme of the live examples" icon="puzzle" options={options} width="7em" />
+<tangram-theme-select>
+  <span title="Look of the live examples">
+    <Select label="Look of the live examples" icon="puzzle" options={looks} width="5.5em" />
+  </span>
+  <details>
+    <summary title="Add-ons on the live examples">Add-ons<span class="on"></span></summary>
+    <div role="group" aria-label="Add-ons on the live examples">
+      {
+        addOns.map(([id, { definition }]) => (
+          <label>
+            <input type="checkbox" value={id} />
+            {definition.name}
+          </label>
+        ))
+      }
+    </div>
+  </details>
 </tangram-theme-select>
 <Default />
+
+<style>
+  tangram-theme-select {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  details {
+    position: relative;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-1);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: "";
+    width: 0.4em;
+    height: 0.4em;
+    margin-inline-start: 0.5em;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-25%) rotate(45deg);
+  }
+  summary:hover {
+    color: var(--sl-color-gray-2);
+  }
+  /* How many are on; its room is kept, so nothing beside it moves. */
+  .on {
+    min-width: 1.6em;
+    padding-inline-start: 0.35em;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+  }
+  details > div {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 100%;
+    z-index: 10;
+    display: grid;
+    padding: 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg-nav);
+    box-shadow: var(--sl-shadow-md);
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding-inline: 0.5rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  /* At the foot of a phone's menu there is room above only. */
+  @media (max-width: 50rem) {
+    details > div {
+      inset-inline: 0 auto;
+      top: auto;
+      bottom: 100%;
+    }
+  }
+</style>
 
 {/* Inlined, so that no example is drawn in another theme first. */}
 <script is:inline>
   (() => {
-    const key = "tangram-theme";
-    const pick = (theme) => {
-      const selects = [...document.querySelectorAll("tangram-theme-select select")];
-      const known = selects.some((select) => [...select.options].some((o) => o.value === theme));
-      const shown = known ? theme : "tile";
-      for (const select of selects) select.value = shown;
-      document.documentElement.dataset.tangramTheme = shown;
-      return shown;
-    };
-    const stored = () => {
+    const LOOK = "tangram-theme";
+    const ADD_ONS = "tangram-add-ons";
+    const root = document.documentElement;
+    const all = (what) => [...document.querySelectorAll(`tangram-theme-select ${what}`)];
+    const read = (key) => {
       try {
         return localStorage.getItem(key);
       } catch {
         return null;
       }
     };
-    pick(stored());
-    // In the top bar and in a phone's menu: this script runs once for each.
-    if (window.tangramThemeSelect) return;
-    window.tangramThemeSelect = true;
-    document.addEventListener("change", (event) => {
-      if (!event.target.closest?.("tangram-theme-select")) return;
-      const theme = pick(event.target.value);
+    const keep = (key, value) => {
       try {
-        localStorage.setItem(key, theme);
+        localStorage.setItem(key, value);
       } catch {
         // Kept for this page only.
       }
+    };
+    const pick = (look) => {
+      const known = all("option").some((option) => option.value === look);
+      root.dataset.tangramTheme = known ? look : "tile";
+      for (const select of all("select")) select.value = root.dataset.tangramTheme;
+    };
+    const put = (addOns) => {
+      const on = (addOns ?? "").split(" ");
+      const boxes = all("input");
+      for (const box of boxes) box.checked = on.includes(box.value);
+      const known = new Set(boxes.filter((box) => box.checked).map((box) => box.value));
+      root.dataset.tangramAddOns = [...known].join(" ");
+      for (const count of all(".on")) count.textContent = known.size || "";
+    };
+    pick(read(LOOK));
+    put(read(ADD_ONS));
+    // In the top bar and in a phone's menu: this script runs once for each.
+    if (window.tangramThemeSelect) return;
+    window.tangramThemeSelect = true;
+    document.addEventListener("change", ({ target }) => {
+      const picker = target.closest?.("tangram-theme-select");
+      if (!picker) return;
+      if (target.matches("select")) {
+        pick(target.value);
+        keep(LOOK, root.dataset.tangramTheme);
+      } else {
+        put([...picker.querySelectorAll("input:checked")].map((box) => box.value).join(" "));
+        keep(ADD_ONS, root.dataset.tangramAddOns);
+      }
+    });
+    // A press elsewhere, or Escape, closes the add-ons.
+    const close = (inside) => {
+      for (const details of all("details[open]"))
+        if (!inside || !details.contains(inside)) details.open = false;
+    };
+    document.addEventListener("click", ({ target }) => close(target));
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      const open = event.target.closest?.("tangram-theme-select details[open]");
+      close();
+      open?.querySelector("summary").focus();
     });
     // Picked in another tab.
-    addEventListener("storage", (event) => event.key === key && pick(event.newValue));
+    addEventListener("storage", (event) => {
+      if (event.key === LOOK) pick(event.newValue);
+      if (event.key === ADD_ONS) put(event.newValue);
+    });
   })();
 </script>

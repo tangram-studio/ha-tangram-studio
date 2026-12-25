@@ -5,8 +5,10 @@
 // - in all of these, `<!-- options: button -->` becomes the table of a button's options, made by
 //   dev/schema.mjs (`npm run build:live`), and what is between `<!-- repository -->` marks is left out;
 // - theming.md becomes Theming;
-// - every tangram in `dev/config/tangram/` becomes an Examples page, with its variants' pictures
-//   from `dev/screens/` and its YAML. Each picture is held by a live example
+// - the standard tangrams and those in `dev/config/tangram/` become the Examples pages
+//   (site/examples.mjs says which, and which share one), with their variants' pictures from
+//   `dev/screens/` and their YAML; `<!-- example: tile_light -->` in a docs file is one of them
+//   there, with `card` after the name without its YAML. Each picture is held by a live example
 //   (`<tangram-live>`, from src/live/live.ts, built into `public/live/` by `npm run build:live`
 //   in the repository), which draws the variant instead when it can do without Home Assistant;
 //   the tangrams it draws from are written to `public/live/tangrams.json`, and the shipped themes
@@ -14,12 +16,13 @@
 // What it writes is git-ignored: `src/content/docs/{components,theming.md,examples}`,
 // `public/screens/`, `public/live/tangrams.json` and `public/live/themes.json`.
 import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { deflateRawSync } from "node:zlib";
 import { parse, stringify } from "yaml";
 import { exampleConfig, fileOf, needsHomeAssistant } from "../../dev/frozen.mjs";
 import { THEME_ORDER } from "../../src/tangram/theme-order.ts";
-import { GROUPS, THEMED, UNLISTED, VARIATIONS } from "../examples.mjs";
+import { GROUPS, OTHERS, THEMED, UNLISTED, VARIATIONS } from "../examples.mjs";
 
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
@@ -149,6 +152,18 @@ async function components() {
       // Headings one level up: a page's sections are its `##`.
       .replace(/^###/gm, "##")
       .replace(/^####/gm, "###");
+  // One of the tangrams, drawn here: `<!-- example: name -->`, or `name card` without its YAML.
+  const tangrams = await allTangrams();
+  const shown = (body) =>
+    body.replace(/<!-- example: (\w+)( card)? -->/g, (mark, name, card) => {
+      const one = tangrams.find((each) => each.name === name);
+      if (!one) throw new Error(`no tangram for ${mark}`);
+      return [
+        liveVariant(one, Object.keys(one.tangram.variants ?? {})[0]),
+        ...(one.standard ? [] : [addButton(one, tangrams)]),
+        ...(card ? [] : [folded("Its YAML", fenced(ownYaml(one)))]),
+      ].join("\n\n");
+    });
   // An example marked `<!-- live: { entity: made-up state, ... } -->` is drawn above its YAML.
   const examples = (body) =>
     body.replace(
@@ -172,7 +187,7 @@ async function components() {
         editUrl: `${EDIT}/docs/${page.source}`,
       }) +
         lead +
-        script(examples(links(page.body))) +
+        script(examples(shown(links(page.body)))) +
         "\n",
     );
   }
@@ -193,9 +208,9 @@ async function shippedThemes() {
 }
 
 const PICTURE = "linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b)";
-/** The same cards in each shipped theme, live. */
-async function themed() {
-  const themes = await shippedThemes();
+/** The same cards in each shipped look, or with each add-on, live. */
+async function themed(addOns) {
+  const themes = (await shippedThemes()).filter(({ add_on }) => (add_on === true) === addOns);
   const states = {};
   const cards = [];
   for (const [tangram, variant] of THEMED) {
@@ -209,8 +224,8 @@ async function themed() {
   }
   const component = attr(JSON.stringify({ type: "section", cards }));
   const drawn = themes.map(
-    ({ name, add_on, values, modes }) =>
-      `<section>\n<h3>${name}${add_on ? ", on top of Tile" : ""}</h3>\n<tangram-live component="${component}"` +
+    ({ name, values, modes }) =>
+      `<section>\n<h4>${name}</h4>\n<tangram-live component="${component}"` +
       ` states="${attr(JSON.stringify(states))}" look="${attr(JSON.stringify({ values, modes }))}"` +
       // A see-through look has something to show through.
       `${values?.["backdrop-filter"] ? ` style="--behind: ${PICTURE}"` : ""}` +
@@ -233,12 +248,15 @@ async function theming() {
     ),
   );
   const text = await readFile(join(ROOT, "docs/theming.md"), "utf8");
-  const mark = "<!-- live: every theme -->";
-  if (!text.includes(mark)) throw new Error(`docs/theming.md has no ${mark}`);
-  const live = await themed();
-  const body = text
+  const marks = { "<!-- live: looks -->": false, "<!-- live: add-ons -->": true };
+  let shown = text;
+  for (const [mark, addOns] of Object.entries(marks)) {
+    if (!text.includes(mark)) throw new Error(`docs/theming.md has no ${mark}`);
+    const live = await themed(addOns);
+    shown = shown.replace(mark, () => live);
+  }
+  const body = shown
     .replace(/^# Theming\n/, "")
-    .replace(mark, () => live)
     .replace(/\]\(components\.md#([^)]+)\)/g, (_, id) => `](${BASE}/components/${id}/)`)
     .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`)
     .replace(
@@ -274,8 +292,15 @@ const list = (names) =>
 /** The name to use for a tangram: `light` of the shipped `std_light`. */
 const plain = (id) => id.replace(/^std_/, "");
 
-/** Each example page's title. */
-const TITLES = Object.assign({}, ...Object.values(GROUPS));
+/** Each page of the examples: its title, when to use it, and the others on it. */
+const PAGES_OF = Object.assign({}, ...Object.values(GROUPS));
+/** The page that holds a tangram, and where on it. */
+const placeOf = (name) => {
+  if (PAGES_OF[name]) return `${BASE}/examples/${name}/`;
+  for (const [page, { with: others }] of Object.entries(PAGES_OF))
+    if (others?.[name]) return `${BASE}/examples/${page}/#${slug(others[name])}`;
+  return undefined;
+};
 
 /** The names of the tangrams a tangram uses, each once. */
 function nested(node, out = new Set()) {
@@ -297,18 +322,40 @@ const real = (value) =>
         ? Object.fromEntries(Object.entries(value).map(([key, each]) => [key, real(each)]))
         : value;
 
-/** How a dashboard uses a tangram, with the parameters it must be given, from its first variant. */
-function useOf(tangram, id, level) {
+/** The types that are a part of a card (src/schema/components.ts, COMPONENT_LEVEL). */
+const PARTS = new Set(
+  "icon text slider sub_button stepper row badge divider graph forecast spacer".split(" "),
+);
+
+/** How big a tangram is, by what it draws, also through the tangrams it uses or extends. */
+function levelOf(tangram, registry, depth = 0) {
+  const of = (id) => registry[id]?.definition ?? registry[`std_${id}`]?.definition;
+  const { type, tangram: used } = tangram?.render ?? {};
+  if (depth > 10 || !tangram) return "card";
+  if (!tangram.render) return levelOf(of(tangram.extends), registry, depth + 1);
+  if (type === "tangram") return levelOf(of(used), registry, depth + 1);
+  return type === "section" ? "section" : PARTS.has(type) ? "part" : "card";
+}
+
+const fenced = (yaml) => `\`\`\`yaml\n${yaml.trim()}\n\`\`\``;
+const folded = (summary, body) =>
+  `<details>\n<summary>${summary}</summary>\n\n${body}\n\n</details>`;
+
+/** How a dashboard uses a tangram: by clicking, and in YAML with what it must be given. */
+function useOf({ tangram, name }, level) {
   const given = Object.values(tangram.variants ?? {})[0]?.params ?? {};
   const params = Object.fromEntries(
     Object.entries(tangram.params ?? {})
-      .filter(([name, param]) => (param.required || param.type === "list") && name in given)
-      .map(([name]) => [name, real(given[name])]),
+      .filter(([key, param]) => (param.required || param.type === "list") && key in given)
+      .map(([key]) => [key, real(given[key])]),
   );
-  const own = { tangram: id, ...(Object.keys(params).length ? { params } : {}) };
-  const yaml = (config) => `\`\`\`yaml\n${stringify(config, { lineWidth: 0 }).trim()}\n\`\`\``;
+  const own = { tangram: name, ...(Object.keys(params).length ? { params } : {}) };
+  const yaml = (config) => fenced(stringify(config, { lineWidth: 0 }));
   if (level === "section")
-    return `In the dashboard's editor: **Create section**, **Automatic section**, then **Tangram: ${id}**. Or in YAML, as a section:\n\n${yaml([{ strategy: { type: "custom:tangram", ...own } }])}`;
+    return {
+      how: `in the dashboard's editor, press **Create section**, then **Automatic section**, and pick **Tangram: ${name}**`,
+      yaml: yaml([{ strategy: { type: "custom:tangram", ...own } }]),
+    };
   if (level === "part") {
     const [type, key] =
       tangram.render.type === "row" ? ["list", "rows"] : ["button", "sub_buttons"];
@@ -316,9 +363,15 @@ function useOf(tangram, id, level) {
       type: `custom:tangram-${type}`,
       ...(type === "button" ? { entity: "light.lamp" } : {}),
     };
-    return `It is a part of a card, here of a [${type}](${BASE}/components/${type}/):\n\n${yaml({ ...card, [key]: [{ type: "tangram", ...own }] })}`;
+    return {
+      how: `add it to a card in the Studio, such as a [${type}](${BASE}/components/${type}/)`,
+      yaml: yaml({ ...card, [key]: [{ type: "tangram", ...own }] }),
+    };
   }
-  return `In the dashboard's editor, add a card and pick **Tangram: ${id}**. Or in YAML:\n\n${yaml({ type: "custom:tangram-card", ...own })}`;
+  return {
+    how: `in the dashboard's editor, press **Add card** and pick **Tangram: ${name}**`,
+    yaml: yaml({ type: "custom:tangram-card", ...own }),
+  };
 }
 
 const cell = (value) =>
@@ -445,167 +498,220 @@ async function frozenOf(id, variant) {
   }
 }
 
+let read;
+/** Every tangram there is, the shipped and the dev ones, by file. */
+const allTangrams = () =>
+  (read ??= (async () => {
+    const out = [];
+    for (const file of await tangramFiles()) {
+      const text = await readFile(file, "utf8");
+      const tangram = parse(text, { merge: true });
+      if (typeof tangram?.tangram !== "string") continue;
+      // Without a description, the comment the file opens with says what it is.
+      tangram.description ??=
+        /^((?:# .*\n)+)/.exec(text)?.[1].replace(/^# /gm, "").replace(/\n/g, " ").trim() ||
+        undefined;
+      out.push({
+        id: tangram.tangram,
+        // A page is about the name to use: `light`, which stands for `std_light` until it is changed.
+        name: plain(tangram.tangram),
+        standard: file.startsWith(SHIPPED),
+        where: file.slice(ROOT.length + 1),
+        text,
+        tangram,
+      });
+    }
+    return out;
+  })());
+
+/** A definition as it is written, without the comment before it and the variants after it. */
+const ownYaml = ({ text }) => {
+  const at = text.search(/^variants:/m);
+  return text.slice(0, at < 0 ? undefined : at).replace(/^(?:# .*\n)+/, "");
+};
+
+/** One that does not ship, and those it uses that do not either, as Import reads them. */
+function addButton(one, all) {
+  const bundle = [one];
+  for (const each of bundle)
+    for (const used of nested(each.tangram)) {
+      const other = all.find(({ id, name }) => id === used || name === used);
+      if (other && !other.standard && !bundle.includes(other)) bundle.push(other);
+    }
+  const yaml = bundle.map(({ text }) => text.trim()).join("\n---\n");
+  return `<div><tangram-add yaml="${deflateRawSync(`${yaml}\n`, { level: 9 }).toString("base64url")}"></tangram-add></div>`;
+}
+
+/** A variant of a tangram, live, with its picture for where it cannot be. */
+const liveVariant = ({ id, name }, variant, { png, held, frozen } = {}) =>
+  // In a <div>, so that Markdown takes it as a block of HTML and not as a paragraph.
+  `<div><tangram-live tangram="${attr(name)}"${variant === undefined ? "" : ` variant="${attr(variant)}"`}` +
+  `${held ? ` held="${attr(held)}"` : ""}${frozen ? ` frozen="${attr(frozen)}"` : ""} tangrams="${BASE}/live/tangrams.json">` +
+  `${png ? `<img src="${BASE}/screens/${id}/${png}" alt="${attr(`${name}, ${variant ?? ""}`)}" />` : ""}</tangram-live></div>`;
+
+/** The variants to show of a tangram, each with its picture. */
+async function picturesOf({ id, tangram }) {
+  const variants = Object.entries(tangram.variants ?? {});
+  const dir = join(ROOT, "dev/screens", id);
+  const shots = join(SITE, "public/screens", id);
+  // A variant that only shows what pressing an earlier one shows is left out: that one is
+  // pressed into it, and two alike once pressed would only confuse.
+  const live = !needsHomeAssistant(tangram);
+  const pressed = [...pressedParams(tangram.render)];
+  const kept = [];
+  for (const [name, variant] of variants) {
+    const like =
+      live &&
+      !special(variant) &&
+      kept.find(
+        (one) =>
+          !special(one.variant) &&
+          apartFromPresses(one.variant, pressed) === apartFromPresses(variant, pressed),
+      );
+    if (like) like.also.push(name);
+    else kept.push({ name, variant, also: [] });
+  }
+  await mkdir(shots, { recursive: true });
+  const pictures = [];
+  for (const { name, variant, also } of kept) {
+    const png = `${name.replace(/[^\p{L}\p{N}_-]+/gu, "_")}.png`;
+    const there = await copyFile(join(dir, png), join(shots, png)).then(
+      () => true,
+      () => false,
+    );
+    pictures.push({
+      name,
+      about: variant?.description,
+      variant: name,
+      also,
+      held: heldIn(variant),
+      ...(there && { png, frozen: await frozenOf(id, name) }),
+    });
+  }
+  return pictures;
+}
+
+const alsoSaid = (also) =>
+  also.length ? `Press it to see ${list(also.map((one) => `“${one}”`))} as well.\n\n` : "";
+
+/** What a tangram takes, as tables. */
+function takesOf({ tangram }, level) {
+  let out = "";
+  const params = Object.entries(tangram.params ?? {});
+  if (params.length) {
+    out += `${level} Inputs\n\n| Name | Takes | About | Default |\n|---|---|---|---|\n`;
+    for (const [key, param] of params) {
+      out += `| \`${key}\` | ${cell(param?.type)}${param?.required ? ", required" : ""} | ${cell(
+        param?.description,
+      )} | ${
+        param?.default === undefined
+          ? ""
+          : `\`${cell(stringify(param.default, { collectionStyle: "flow", lineWidth: 0 }).trim())}\``
+      } |\n`;
+    }
+    out += "\n";
+  }
+  const slots = Object.entries(tangram.slots ?? {});
+  if (slots.length) {
+    out += `${level} Slots\n\nPlaces for parts of your own.\n\n| Name | Takes | About |\n|---|---|---|\n`;
+    for (const [name, slot] of slots)
+      out += `| \`${name}\` | ${list([slot?.accepts].flat().map((type) => `\`${type}\``))}${
+        slot?.max ? `, at most ${slot.max}` : ""
+      } | ${cell(slot?.description)} |\n`;
+    out += "\n";
+  }
+  return out;
+}
+
+/** How it is made: its YAML, folded, for who reads or writes it by hand. */
+function yamlOf(one) {
+  const at = one.text.search(/^variants:/m);
+  return [
+    folded("Its YAML", fenced(ownYaml(one))),
+    ...(at < 0
+      ? []
+      : [folded("Its variants, with their made-up states", fenced(one.text.slice(at)))]),
+    `The whole file: [\`${one.where}\`](${REPO}/${one.where})`,
+  ].join("\n\n");
+}
+
 async function examples() {
   const out = join(DOCS, "examples");
-  const shots = join(SITE, "public/screens");
   await rm(out, { recursive: true, force: true });
-  await rm(shots, { recursive: true, force: true });
+  await rm(join(SITE, "public/screens"), { recursive: true, force: true });
   await mkdir(out, { recursive: true });
-  const listed = [];
-  const shippedNames = new Set();
-  for (const file of await tangramFiles())
-    if (file.startsWith(SHIPPED)) shippedNames.add(plain(basename(file, ".yaml")));
+  const all = await allTangrams();
   /** For the live examples: every tangram, as the integration would send it. */
-  const registry = {};
-  for (const file of await tangramFiles()) {
-    const text = await readFile(file, "utf8");
-    const tangram = parse(text, { merge: true });
-    const id = tangram?.tangram;
-    if (typeof id !== "string") continue;
-    // Without a description, the comment the file opens with says what it is.
-    tangram.description ??=
-      /^((?:# .*\n)+)/.exec(text)?.[1].replace(/^# /gm, "").replace(/\n/g, " ").trim() || undefined;
-    const standard = file.startsWith(SHIPPED);
-    registry[id] = {
-      file: file.slice(ROOT.length + 1),
-      origin: standard ? "shipped" : "file",
-      definition: tangram,
-    };
-    // A page is about the name to use: `light`, which stands for `std_light` until it is changed.
-    const name = plain(id);
-    const params = Object.entries(tangram.params ?? {});
-    const variants = Object.entries(tangram.variants ?? {});
-    const dir = join(ROOT, "dev/screens", id);
-    const pictures = [];
-    // A variant that only shows what pressing an earlier one shows is left out: that one is
-    // pressed into it, and two alike once pressed would only confuse.
-    const live = !needsHomeAssistant(tangram);
-    const pressed = [...pressedParams(tangram.render)];
-    const kept = [];
-    for (const [name, variant] of variants) {
-      const like =
-        live &&
-        !special(variant) &&
-        kept.find(
-          (one) =>
-            !special(one.variant) &&
-            apartFromPresses(one.variant, pressed) === apartFromPresses(variant, pressed),
-        );
-      if (like) like.also.push(name);
-      else kept.push({ name, variant, also: [] });
-    }
-    for (const { name, variant, also } of kept) {
-      const png = `${name.replace(/[^\p{L}\p{N}_-]+/gu, "_")}.png`;
-      try {
-        await mkdir(join(shots, id), { recursive: true });
-        await copyFile(join(dir, png), join(shots, id, png));
-        pictures.push({
-          name,
-          png,
-          about: variant?.description,
-          variant: name,
-          also,
-          held: heldIn(variant),
-          frozen: await frozenOf(id, name),
-        });
-      } catch {
-        // A variant without a picture is listed without one.
-        pictures.push({ name, about: variant?.description, also });
-      }
-    }
-    // A tangram without variants may still have a picture of its own.
-    if (!variants.length) {
-      for (const png of await readdir(dir).catch(() => [])) {
-        if (!png.endsWith(".png") || /\.(new|diff)\.png$/.test(png)) continue;
-        await mkdir(join(shots, id), { recursive: true });
-        await copyFile(join(dir, png), join(shots, id, png));
-        pictures.push({ name: basename(png, ".png").replaceAll("_", " "), png });
-      }
-    }
-    if (UNLISTED.has(name)) continue;
-    const title = TITLES[name];
-    if (!title) throw new Error(`${name} has no title in site/examples.mjs`);
-    const where = file.slice(ROOT.length + 1);
-    const level = tangram.level ?? "card";
+  const registry = Object.fromEntries(
+    all.map(({ id, where, standard, tangram }) => [
+      id,
+      { file: where, origin: standard ? "shipped" : "file", definition: tangram },
+    ]),
+  );
+  for (const { name } of all)
+    if (!UNLISTED.has(name) && !placeOf(name))
+      throw new Error(`${name} has no page in site/examples.mjs`);
+  const byName = (name) => {
+    const one = all.find((each) => each.name === name);
+    if (!one) throw new Error(`${name} is in site/examples.mjs but is no tangram`);
+    return one;
+  };
+  /** A tangram from its card to how it is put on a dashboard. */
+  const start = (one, [first], use) => {
+    const { how, yaml } = useOf(one, levelOf(one.tangram, registry));
+    return [
+      one.tangram.description ?? "",
+      ...(first ? [liveVariant(one, first.variant, first), alsoSaid(first.also).trim()] : []),
+      ...(use ? [`**Use it when** ${use}`] : []),
+      one.standard
+        ? `**To use it**, ${how}. It comes with Tangram Studio, as \`${one.name}\`, so there is nothing to copy; [change it in the Studio](${BASE}/studio/#changing-a-standard-tangram), and every one you have follows.`
+        : `**To use it**, add it to your Studio. Then ${how}.\n\n${addButton(one, all)}`,
+      folded("On a dashboard, in YAML", yaml),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  };
+  const states = (one, pictures, level) =>
+    pictures
+      .slice(1)
+      .map(
+        (each) =>
+          `${level} ${each.name}\n\n${each.about ? `${each.about}\n\n` : ""}${alsoSaid(each.also)}` +
+          `${liveVariant(one, each.variant, each)}\n\n`,
+      )
+      .join("");
+  const listed = new Map();
+  for (const [name, { title, use, with: others = {} }] of Object.entries(PAGES_OF)) {
+    const one = byName(name);
+    const pictures = await picturesOf(one);
+    listed.set(name, { ...one, first: pictures[0] });
     let page = front({
       title,
-      description: tangram.description ?? `The ${name} tangram.`,
-      editUrl: `${EDIT}/${where}`,
+      description: one.tangram.description ?? title,
+      editUrl: `${EDIT}/${one.where}`,
     });
-    page += `${tangram.description ?? ""}\n\n`;
-    page += standard
-      ? `**\`${name}\`** ships with Tangram Studio, so there is nothing to copy. [Change it in the Studio](${BASE}/studio/#changing-a-standard-tangram), and every one you have follows.\n\n`
-      : `**\`${id}\`** is a worked example, not installed with Tangram Studio: copy [its YAML](#the-tangram) into a file in \`config/tangram/\`, or paste it into the Studio's **Import**.\n\n`;
-    const others = nested(tangram.render).filter((used) => !shippedNames.has(plain(used)));
-    if (others.length)
-      page += `It uses ${list(others.map((used) => `[\`${used}\`](${BASE}/examples/${used}/)`))}, so copy that too.\n\n`;
-    page += `## Use it\n\n${useOf(tangram, name, level)}\n\n`;
-    if (pictures.length) {
-      page += `<script type="module" src="${BASE}/live/live.js"></script>\n\n`;
-      page +=
-        "## How it looks\n\nThe entities are made up. Press a card to try it; the line under it says how.\n\n";
-
-      for (const { name: shown, png, about, variant, also = [], held, frozen } of pictures) {
-        page += `### ${shown}\n\n${about ? `${about}\n\n` : ""}`;
-        if (also.length)
-          page += `Press it to see ${list(also.map((one) => `“${one}”`))} as well.\n\n`;
-        if (!png) {
-          page += "No picture yet.\n\n";
-          continue;
-        }
-        const picture = `<img src="${BASE}/screens/${id}/${png}" alt="${attr(`${name}, ${shown}`)}" />`;
-        page +=
-          `<tangram-live tangram="${attr(name)}"${variant === undefined ? "" : ` variant="${attr(variant)}"`}` +
-          `${held ? ` held="${attr(held)}"` : ""}${frozen ? ` frozen="${attr(frozen)}"` : ""} tangrams="${BASE}/live/tangrams.json">${picture}</tangram-live>\n\n`;
-        // In a <div>, so that Markdown takes it as a block of HTML and not as a paragraph.
-        page = page.replace(/(<tangram-live[^\n]*<\/tangram-live>)\n\n$/, "<div>$1</div>\n\n");
-      }
+    page += `<script type="module" src="${BASE}/live/live.js"></script>\n\n`;
+    page += `${start(one, pictures, use)}\n\n`;
+    // The others on its page, each as short as it can be.
+    for (const [other, called] of Object.entries(others)) {
+      const each = byName(other);
+      const drawn = await picturesOf(each);
+      page += `## ${called}\n\n${start(each, drawn)}\n\n`;
+      const rest = states(each, drawn, "####");
+      if (rest) page += `${folded("In other states", rest.trim())}\n\n`;
+      page += `${folded("Its inputs", takesOf(each, "####").trim())}\n\n${yamlOf(each)}\n\n`;
     }
-    if (params.length) {
-      page += "## Parameters\n\n| Name | Takes | About | Default |\n|---|---|---|---|\n";
-      for (const [key, param] of params) {
-        page += `| \`${key}\` | ${cell(param?.type)}${param?.required ? ", required" : ""} | ${cell(
-          param?.description,
-        )} | ${
-          param?.default === undefined
-            ? ""
-            : `\`${cell(stringify(param.default, { collectionStyle: "flow", lineWidth: 0 }).trim())}\``
-        } |\n`;
-      }
-      page += "\n";
-    }
-    const slots = Object.entries(tangram.slots ?? {});
-    if (slots.length) {
-      page += "## Slots\n\n| Name | Takes | About |\n|---|---|---|\n";
-      for (const [name, slot] of slots)
-        page += `| \`${name}\` | ${list([slot?.accepts].flat().map((type) => `\`${type}\``))}${
-          slot?.max ? `, at most ${slot.max}` : ""
-        } | ${cell(slot?.description)} |\n`;
-      page += "\n";
-    }
+    const rest = states(one, pictures, "###");
+    const own = Object.keys(others).length ? `: ${name}` : "";
+    if (rest) page += `## In other states${own}\n\n${rest}`;
+    page += takesOf(one, "##");
     if (VARIATIONS[name]) {
       page += "## Variations\n\n";
-      for (const { title: called, about, states, yaml } of VARIATIONS[name])
-        page += `### ${called}\n\n${about}\n\n${liveExample(parse(yaml), states)}\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n\n`;
+      for (const { title: called, about, states: made, yaml } of VARIATIONS[name])
+        page += `### ${called}\n\n${about}\n\n${liveExample(parse(yaml), made)}\n\n${folded("Its YAML", fenced(yaml))}\n\n`;
     }
-    // The definition, then its variants apart: they are often longer than the tangram itself.
-    const at = text.search(/^variants:/m);
-    const own = text
-      .slice(0, at < 0 ? undefined : at)
-      .replace(/^(?:# .*\n)+/, "")
-      .trim();
-    page += `## The tangram\n\n\`\`\`yaml\n${own}\n\`\`\`\n\n`;
-    if (at >= 0)
-      page += `<details>\n<summary>Its variants, with their made-up states</summary>\n\n\`\`\`yaml\n${text.slice(at).trim()}\n\`\`\`\n\n</details>\n\n`;
-    page += `The whole file: [\`${where}\`](${REPO}/${where})\n`;
+    page += `## How it is made${own}\n\n${yamlOf(one)}\n`;
     await writeFile(join(out, `${name}.md`), page);
-    listed.push({
-      id: name,
-      title,
-      standard,
-      variant: pictures[0]?.variant,
-      held: pictures[0]?.held,
-    });
   }
   let index = front({
     title: "Examples",
@@ -616,27 +722,33 @@ async function examples() {
     `<script type="module" src="${BASE}/live/live.js"></script>\n\n` +
     "Ready-made cards and sections. Every one is live: press it to try it. The entities are made " +
     "up, so nothing reaches a house.\n\n" +
-    "Most ship with Tangram Studio: use them by name, with nothing to copy, and " +
-    `[change them](${BASE}/studio/#changing-a-standard-tangram) as you like. The ones ` +
-    "marked **to copy** are worked examples: copy one into `config/tangram/`, or paste it into the " +
-    `Studio's **Import**. What the examples use from others is in [Credits](${BASE}/credits/).\n\n`;
-  for (const [heading, titles] of Object.entries(GROUPS)) {
+    "Most come with Tangram Studio: pick them by name in the dashboard's editor, and " +
+    `[change them](${BASE}/studio/#changing-a-standard-tangram) as you like. The ones marked ` +
+    "**to add** have an **Add to my Studio** button on their page. What the examples use from " +
+    `others is in [Credits](${BASE}/credits/).\n\n`;
+  for (const [heading, pages] of Object.entries(GROUPS)) {
     index += `## ${heading}\n\n<div class="examples">\n`;
-    for (const id of Object.keys(titles)) {
-      const one = listed.find((each) => each.id === id);
-      if (!one) throw new Error(`${id} is in site/examples.mjs but is no tangram`);
+    for (const [name, { title, use }] of Object.entries(pages)) {
+      const { first, standard } = listed.get(name);
       index +=
-        `<section>\n<h3><a href="${BASE}/examples/${id}/">${one.title}</a></h3>\n` +
-        `<p><code>${id}</code>${one.standard ? "" : " · to copy"}</p>\n` +
-        `<tangram-live tangram="${id}"${one.variant === undefined ? "" : ` variant="${attr(one.variant)}"`}` +
-        `${one.held ? ` held="${attr(one.held)}"` : ""} bare tangrams="${BASE}/live/tangrams.json"></tangram-live>\n</section>\n`;
+        `<section>\n<h3><a href="${BASE}/examples/${name}/">${title}</a></h3>\n` +
+        `<p>${standard ? "" : "<strong>To add.</strong> "}For when ${use}</p>\n` +
+        `<tangram-live tangram="${name}"${first ? ` variant="${attr(first.variant)}"` : ""}` +
+        `${first?.held ? ` held="${attr(first.held)}"` : ""} bare tangrams="${BASE}/live/tangrams.json"></tangram-live>\n</section>\n`;
     }
     index += "</div>\n\n";
   }
+  index += "## With cards from other projects\n\n";
+  index +=
+    "Any card can be in a tangram, and get inputs and a form that way. These are pictures: the " +
+    'cards are not part of this site.\n\n<div class="examples">\n';
+  for (const { title, picture, alt, link } of OTHERS)
+    index += `<section>\n<h3><a href="${BASE}/${link}">${title}</a></h3>\n<img src="${BASE}/${picture}" alt="${attr(alt)}" loading="lazy" />\n</section>\n`;
+  index += "</div>\n";
   await writeFile(join(out, "index.md"), index);
   await mkdir(join(SITE, "public/live"), { recursive: true });
   await writeFile(join(SITE, "public/live/tangrams.json"), JSON.stringify(registry));
-  return listed.length;
+  return listed.size;
 }
 
 const counts = { components: await components(), examples: await examples() };

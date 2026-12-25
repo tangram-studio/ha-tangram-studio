@@ -1,0 +1,72 @@
+import { css, html, nothing } from "lit";
+import type { Param } from "../schema/tangram";
+import { isNode, type Node } from "../schema/check";
+import { withDefaults, withParam } from "./defaults";
+import { FormElement } from "./form-element";
+import { paramField, passedTo } from "./forms";
+import "./list-param-editor";
+import { kindsOf } from "./kinds";
+import "./value-editors";
+
+/**
+ * What a tangram is given: a field for each parameter it declares, each in the editor its kind has.
+ * On a dashboard, in the Studio's preview, and for a tangram inside another, however deep.
+ * `value-changed` has what is given, without what the tangram has by itself.
+ */
+class ParamsEditor extends FormElement {
+  static override properties = {
+    ...FormElement.properties,
+    params: { attribute: false },
+    without: { attribute: false },
+    only: { attribute: false },
+    says: { attribute: false },
+  };
+  declare params: Record<string, Param> | undefined;
+  /** One that is not asked for, as something else gives it. */
+  declare without: string | undefined;
+  /** The one that is asked for, where they are shown one at a time. */
+  declare only: string | undefined;
+  /** What is said under a field, in place of the parameter's description. */
+  declare says: ((name: string) => string | undefined) | undefined;
+
+  static override styles = [
+    ...FormElement.styles,
+    css`
+      :host {
+        display: block;
+      }
+      :host > * {
+        min-width: 0;
+      }
+    `,
+  ];
+
+  protected override reset(): void {}
+
+  override render() {
+    const given: Node = isNode(this.value) ? this.value : {};
+    const { params = {} } = this;
+    const shown = withDefaults(params, given);
+    // The first entity given is what the options that depend on one are about.
+    const own = Object.entries(params).find(([, { type }]) => type === "entity")?.[0];
+    const entity = own === undefined ? undefined : shown[own];
+    const about = this.links ? this.links.resolve(entity, this.path) : entity;
+    this.entity = typeof about === "string" ? about : undefined;
+    return html`${Object.entries(params).map(([name, param]) => {
+      if (name === this.without || (this.only !== undefined && name !== this.only)) return nothing;
+      const field = paramField(name, param);
+      const put = (value: unknown) => this.emit(withParam(params, given, name, value));
+      return this.linked(
+        [name],
+        passedTo(param),
+        field,
+        shown[name],
+        put,
+        this.says ? this.says(name) : param.description,
+        given[name] ?? shown[name],
+        kindsOf(field, shown[name], put),
+      );
+    })}`;
+  }
+}
+customElements.define("tgs-params-editor", ParamsEditor);

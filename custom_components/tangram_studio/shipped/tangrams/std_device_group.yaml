@@ -1,5 +1,4 @@
 tangram: std_device_group
-level: section
 description: "Several devices under one heading, with a button that switches them all off."
 params:
   name: { type: string, required: true, description: "The heading" }

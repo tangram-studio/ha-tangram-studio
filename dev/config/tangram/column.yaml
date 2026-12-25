@@ -1,7 +1,6 @@
 # A column of a sections view, as a trial dashboard builds one: a title, then the cards the
 # instance puts in `content`. The Speed view (dev/speed.mjs) is three of them.
 tangram: column
-level: section
 params:
   title: { type: string, required: true }
 slots:

@@ -6,6 +6,23 @@ import { BLOCK_NAMES, named } from "./publish";
 // (help.ts), and what it takes (the schema). dev/schema.mjs writes them for the site, which puts
 // each in place of its mark in docs/: `<!-- options: button -->`.
 
+/** What an option is called in the Studio and the card editors, and the tab it is in there. */
+export interface Named {
+  name: string;
+  /** Undefined for an option of a block, which is where the block is. */
+  tab?: string;
+}
+/** Where they have an option, from src/editor/option-names.ts; undefined for one they do not have. */
+export type InStudio = (type: string, option: string, block?: BlockName) => Named | undefined;
+/** What people call an option beside its name, for the site's search. */
+export type AlsoCalled = (name: string) => string[];
+
+type BlockName = (typeof BLOCK_NAMES)[keyof typeof BLOCK_NAMES];
+
+/** The tabs in the order of the tables, the parts on the card first. */
+const ORDER = ["On the card", "General", "Actions", "Conditions", "Appearance", "In a section"];
+const YAML_ONLY = "In YAML only";
+
 const REFS: Record<string, string> = {
   action: "an [action](common.md#actions)",
   condition: "a [condition](common.md#conditions)",
@@ -79,36 +96,80 @@ const cell = (text: string): string => text.replaceAll("|", "\\|").replaceAll("\
 const about = ({ text, more }: Help): string =>
   cell(more ? `${text.replace(/ Required\.$/, "")} ${more}.` : text.replace(/ Required\.$/, ""));
 
-function table(schema: Node, options: string[], help: (option: string) => Help): string {
+interface Told {
+  help: Help;
+  named?: Named | undefined;
+}
+
+function table(schema: Node, told: [option: string, Told][], also: AlsoCalled): string {
   const properties = schema.properties as Record<string, Node>;
   const required = new Set((schema.required as string[] | undefined) ?? []);
-  const rows = options.map((option) => {
-    const words = help(option);
-    const left = required.has(option) ? "**required**" : (words.default ?? "");
-    return `| \`${option}\` | ${about(words)} | ${cell(takes(properties[option]!, option))} | ${cell(left)} |`;
+  const rows = told.map(([option, { help, named }]) => {
+    const left = required.has(option) ? "**required**" : (help.default ?? "");
+    const words = also(`${named?.name ?? ""} ${option}`);
+    // Read by the site's search alone (Pagefind).
+    const hidden = words.length
+      ? `<span data-also="${words.join(" ")}" data-pagefind-index-attrs="data-also"></span>`
+      : "";
+    const name = `${named ? `${named.name}<br>` : ""}\`${option}\`${hidden}`;
+    return `| ${name} | ${about(help)} | ${cell(takes(properties[option]!, option))} | ${cell(left)} |`;
   });
   return ["| Option | What it does | Takes | Left out |", "|---|---|---|---|", ...rows].join("\n");
 }
 
+/** A table for each tab the options are in, under its name; one table where that is one tab. */
+function byTab(schema: Node, told: [string, Told][], also: AlsoCalled): string {
+  const tabs = [...new Set(told.map(([, { named }]) => named?.tab ?? YAML_ONLY))].sort(
+    (a, b) => ORDER.indexOf(a) - ORDER.indexOf(b),
+  );
+  if (tabs.length < 2)
+    return (
+      table(schema, told, also) +
+      (tabs[0] === YAML_ONLY ? "" : `\n\nIn the Studio they are under **${tabs[0]}**.`)
+    );
+  return tabs
+    .map((tab) => {
+      const here = told.filter(([, { named }]) => (named?.tab ?? YAML_ONLY) === tab);
+      return `### ${tab}\n\n${table(schema, here, also)}`;
+    })
+    .join("\n\n");
+}
+
 /** Every table, by what its mark calls it: a component's type, a block's name, or `common`. */
-export function optionTables(): Record<string, string> {
+export function optionTables(
+  inStudio: InStudio = () => undefined,
+  also: AlsoCalled = () => [],
+): Record<string, string> {
   const all = named();
   const out: Record<string, string> = {};
+  const say = (type: string, option: string, block?: BlockName): [string, Told] => [
+    option,
+    { help: helpFor(type, option, block)!, named: inStudio(type, option, block) },
+  ];
   for (const [type, help] of Object.entries(COMPONENT_HELP)) {
     const schema = all[type]!;
     const properties = Object.keys(schema.properties as Node);
     const shared = Object.keys(COMMON_HELP).filter((option) => properties.includes(option));
-    const own = Object.keys(help);
+    const own = Object.keys(help).map((option) => say(type, option));
     out[type] = [
-      ...(own.length ? [table(schema, own, (option) => helpFor(type, option)!)] : []),
+      ...(own.length ? [byTab(schema, own, also)] : []),
       `${own.length ? "And the" : "The"} [common options](common.md): ${shared.map(code).join(", ")}.`,
     ].join("\n\n");
   }
   for (const [name, block] of Object.entries(BLOCK_NAMES))
-    out[`${block} block`] = table(all[name]!, Object.keys(BLOCK_HELP[block]), (option) =>
-      helpFor("", option, block)!,
+    out[`${block} block`] = table(
+      all[name]!,
+      Object.keys(BLOCK_HELP[block]).map((option) => say("", option, block)),
+      also,
     );
   // A button has every common option.
-  out.common = table(all.button!, Object.keys(COMMON_HELP), (option) => COMMON_HELP[option]!);
+  out.common = byTab(
+    all.button!,
+    Object.keys(COMMON_HELP).map((option) => [
+      option,
+      { help: COMMON_HELP[option]!, named: inStudio("button", option) },
+    ]),
+    also,
+  );
   return out;
 }

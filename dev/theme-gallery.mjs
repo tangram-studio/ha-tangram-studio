@@ -8,6 +8,12 @@
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { BASE, login } from "./login.mjs";
+import { alike } from "./png.mjs";
+import { once } from "./unchanged.mjs";
+
+const passed = await once("theme-gallery", {
+  draws: ["src/studio/theme-sample.ts", "src/tangram/themes.ts"],
+});
 
 // Set by a theme for its other variables to refer to; no part reads it (theming.test.ts).
 const FOR_THEMES = ["accent-color"];
@@ -111,6 +117,17 @@ try {
       await page.waitForTimeout(150);
       return page.screenshot({ animations: "disabled", ...(clip && { clip }) });
     };
+    /** Every part draws itself again, which is all most of those need that a variable left changed. */
+    const redrawn = (handle) =>
+      handle.evaluate((e) => {
+        const visit = (node) => {
+          for (const one of node.querySelectorAll("*")) {
+            one.requestUpdate?.();
+            if (one.shadowRoot) visit(one.shadowRoot);
+          }
+        };
+        visit(e);
+      });
     /** Sets a variable on the preview; what it was, to put back (the page keeps each at its default). */
     const set = (handle, name, value) =>
       handle.evaluate(
@@ -142,32 +159,48 @@ try {
     /**
      * The variables that change what is painted, each against a picture taken just before it. A part
      * that does not draw again when a variable goes (a sub-button's tint, stepped from its card's)
-     * can leave the picture changed: then the page is drawn afresh before the next.
+     * can leave the picture changed: then it is drawn afresh before the next, the page too if need be.
+     *
+     * With `few`, most of them are expected to change nothing: they are set together first, and only
+     * a half that changes something is looked through. One that is found is still found on its own.
      */
-    const changing = async (what, names) => {
+    const changing = async (what, names, few = false) => {
       clip = undefined;
       let handle = await drawn(what);
       if (!handle) return undefined;
       if (!what) clip = await handle.boundingBox();
       let base = await shot();
       if (!base.equals(await shot())) throw new Error(`the preview does not keep still (${what})`);
-      const shown = [];
-      for (const name of names) {
-        for (const value of valuesOf(name)) {
-          const before = await set(handle, name, value);
-          const differs = !base.equals(await shot());
-          await set(handle, name, before);
-          if (!base.equals(await shot())) {
-            if (process.env.VERBOSE) console.log(`drawn afresh after ${name}`);
-            handle = await drawn(what);
-            base = await shot();
-          }
-          if (differs) {
-            shown.push(name);
-            break;
-          }
+      /** Whether these, all at their first or second value, change the picture. */
+      const change = async (some, at) => {
+        const before = [];
+        for (const name of some) before.push(await set(handle, name, valuesOf(name)[at]));
+        const differs = !base.equals(await shot());
+        for (const [index, name] of some.entries()) await set(handle, name, before[index]);
+        if (base.equals(await shot())) return differs;
+        await redrawn(handle);
+        const back = await shot();
+        // Edges can come out a shade otherwise once redrawn. The next one is held against the picture
+        // as it is now, so that what is left never counts as its change.
+        if (base.equals(back) || (alike(base, back) && back.equals(await shot()))) {
+          base = back;
+          return differs;
         }
-      }
+        if (process.env.VERBOSE) console.log(`drawn afresh after ${some}`);
+        handle = await drawn(what);
+        base = await shot();
+        return differs;
+      };
+      const either = async (some) => (await change(some, 0)) || (await change(some, 1));
+      const among = async (some) => {
+        if (!some.length || !(await either(some))) return [];
+        if (some.length === 1) return some;
+        const half = Math.ceil(some.length / 2);
+        return [...(await among(some.slice(0, half))), ...(await among(some.slice(half)))];
+      };
+      if (few) return among(names);
+      const shown = [];
+      for (const name of names) if (await either([name])) shown.push(name);
       return shown;
     };
     return changing;
@@ -196,7 +229,7 @@ try {
   const drawnShown = (await shared(parts, (changing, names) => changing(undefined, names))).flat();
   console.log(`as drawn: ${drawnShown.length} of ${variables.length}`);
   left = left.filter((name) => !drawnShown.includes(name));
-  const opened = await shared(OPENS, (changing, what) => changing(what, left));
+  const opened = await shared(OPENS, (changing, what) => changing(what, left, true));
   for (const [index, shown] of opened.entries()) {
     const what = OPENS[index];
     if (!shown) {
@@ -209,6 +242,13 @@ try {
       `with the ${what} ${{ "Press button": "pointed at", focus: "on a part" }[what] ?? "open"}: ${shown.join(", ") || "nothing more"}`,
     );
   }
+  // Set together, one may hide another: what is still left is tried one by one before it counts.
+  for (const what of [undefined, ...OPENS]) {
+    if (!left.length) break;
+    const shown = (await tabs[0](what, left)) ?? [];
+    left = left.filter((name) => !shown.includes(name));
+    if (shown.length) console.log(`one by one, ${what ?? "as drawn"}: ${shown.join(", ")}`);
+  }
   if (left.length) {
     failed++;
     console.log(`FAIL not shown: ${left.join(", ")}`);
@@ -216,4 +256,5 @@ try {
 } finally {
   await browser.close();
 }
+if (!failed) passed();
 process.exit(failed ? 1 : 0);

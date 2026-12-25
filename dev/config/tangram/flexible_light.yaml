@@ -1,7 +1,6 @@
 # Every design and slider option can be set by whoever uses this tangram, one by one. `options`
 # would limit which; a default is only a starting point.
 tangram: flexible_light
-level: card
 params:
   light: { type: entity, domain: light, required: true }
   style: { type: style, default: { border_radius: 20 } }

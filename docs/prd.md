@@ -109,6 +109,8 @@ inputs. Blueprints exist at three levels:
 | Card | A complete card, often composed of parts | Yes |
 | Section | A group of cards and their layout | Yes |
 
+What a blueprint draws decides its level; nobody has to say it.
+
 **Parameters.** A blueprint declares every parameter it accepts: name, type, default, whether it
 is required, and a description. An instance may set only declared parameters; anything else is a
 validation error with a clear message.

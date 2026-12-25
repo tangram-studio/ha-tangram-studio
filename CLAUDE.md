@@ -90,8 +90,8 @@ changed picture is looked at before `--update`. Take the pictures after the last
 
 ## Writing
 
-- Terms: tangram (never "blueprint" alone: Home Assistant has its own), part, parameter, slot,
-  variant, instance, made-up state.
+- Terms: tangram (never "blueprint" alone: Home Assistant has its own), part, input (in the code a
+  parameter), slot, variant, instance, made-up state.
 - UK spelling in prose; option names as Home Assistant spells them (`color`).
 - Short plain sentences; say what something does, not how good it is.
 - Commit messages: a first line under 72 characters that says what changed, a blank line, then one
@@ -100,5 +100,5 @@ changed picture is looked at before `--update`. Take the pictures after the last
 
 ## Skills
 
-In `.claude/skills/`: `add-component`, `add-standard-tangram`, `dev-instance`, `ha-upgrade` and
-`release`.
+In `.claude/skills/`: `add-component`, `add-standard-tangram`, `dev-instance`, `ha-upgrade`, `release`
+and `ux-review`.

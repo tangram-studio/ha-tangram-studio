@@ -122,7 +122,6 @@ same way, at once. The registry marks each tangram's origin (`file` or `studio`)
 ```yaml
 # <config>/tangram/room_light.yaml
 tangram: room_light
-level: card
 description: A light with brightness slider and a scene sub-button.
 params:
   light:
@@ -154,8 +153,11 @@ render:
   the `[[var]]` text substitution that decluttering-card and streamline-card use (PRD 11).
 - **Undeclared input is an error (R5):** the resolver rejects any instance parameter the blueprint
   does not declare, naming the parameter and the file.
-- **Nesting (R14):** `render` may reference blueprints of the same level or below
-  (`type: tangram`, `tangram: <id>`); the resolver rejects higher levels and cycles, and passes
+- **Level:** part, card or section, by what `render` draws, through the blueprints it references
+  (`src/tangram/level.ts`; decided 2026-12-25). A `level` in the YAML is not needed; one that says
+  otherwise is an error.
+- **Nesting (R14):** `render` may reference blueprints where what they draw may stand
+  (`type: tangram`, `tangram: <id>`); the resolver rejects other places and cycles, and passes
   only parameters given explicitly.
 - **Parameter types, first set:** `string`, `number` (min/max/step), `boolean`, `entity` (with
   optional domain filter), `area`, `icon`, `color`, `action` (HA action config), `template` (Jinja),
@@ -389,12 +391,16 @@ making one from a component or a copy, or by import (S14); and the editor:
 - **Options in four tabs:** General, Actions, Conditions and Appearance, in the Studio and on dashboards.
 - **Checks before saving:** every use on every dashboard, and every tangram that contains this one, is
   resolved against the draft. Places that work now and would not any more are listed first.
-- **From a dashboard:** the editor of a Tangram button offers *Make this a tangram* (the card becomes
-  its first use), and the editor of a Tangram card links to the Studio.
-- **Per width (decided 2026-11-28):** the preview's Half, Section and Wide stand for ranges of card
-  widths, split half way between them. With "Only at this width" on, an option changed in the
-  inspector becomes a `when` entry with a `width` condition for that range; the card measures its
-  own width (`ResizeObserver`), not the screen's, and redraws only when an answer changes.
+- **From a dashboard:** the editor of each of our cards offers *Make it a tangram* (the card becomes its
+  first use), the Studio starts one from any card (`src/studio/from-card.ts`), and the editor of a
+  Tangram card links to the Studio.
+- **Rules (decided 2026-12-25; before, "Changes only at this width"):** each entry of a part's `when`
+  is a choice in a row above its options (`src/studio/rules.ts`). With one chosen, an option changed
+  in the inspector goes into that entry, and the preview draws the part as if its conditions held,
+  with those of the rules before it that hold wherever it does. For a `width` condition, the card measures its
+  own width (`ResizeObserver`), not the screen's, and redraws only when an answer changes. A card in
+  a group or a stack measures itself, not what holds it, so a row of any number of buttons needs one
+  rule; a part measures the card it is in.
 - **Reordering by drag (S8):** `src/editor/drag.ts`, pointer
   events for mouse and touch. Each item of a list of parts (sub-buttons, rows, badges, cards, slot
   contents, a list parameter's items, and the Studio's structure) has a handle; a list carries its
@@ -429,7 +435,7 @@ making one from a component or a copy, or by import (S14); and the editor:
   Proposed `order: { by: last_changed, entity_of: badge }`; built as `sort: last_changed`, on each
   badge's own entity.
 - **Visual builder (S11):** `src/studio/builder.ts`, with what
-  can be tested apart in `builder-model.ts`. With "Arrange" on, the preview resolves as before and
+  can be tested apart in `builder-model.ts`. While the card is built on (the default; "Test" ends it), the preview resolves as before and
   then marks every component in the result with `$at`, its JSON path there (the Dynamics copy
   entries, so the mark reaches the element that draws it). A press, found with `elementFromPoint`
   through the shadow roots, goes up to the nearest element whose `config` has `$at`; that path is
@@ -438,25 +444,26 @@ making one from a component or a copy, or by import (S14); and the editor:
   `$each` with a list of parts in its `render` stands for them all. `sourcesIn` in `resolve.ts` tells which item of a list each one
   drawn was made from; all that one `$each`, `$if` or slot makes is one part, moved within its list. Pointer, click and Enter or Space are caught in the capture
   phase on the preview's frame, so parts do not act. A drag marks every list that takes the part
-  (the same rule as the Add menus), and the list under the pointer is the part's own, then the one
+  (the same rule as the list of what to add), and the list under the pointer is the part's own, then the one
   it is in, then upwards; the place in it is in reading order among the drawn items, mirrored right
   to left. Moves reuse S8's `landing` and `transfer`, as one undo step. The width handle rounds to the
   section's twelve columns. The boxes are fixed elements on `document.body`, placed each frame from
-  the elements' rectangles; the structure tree stays the keyboard way.
+  the elements' rectangles, as is the + on a part's nearer edge. The list of parts and the menu of
+  the options are the keyboard way.
 - **Loading after Home Assistant's app:** the module on every page (`src/index.ts`) defines nothing
   itself: it waits for the `home-assistant` element (`pageReady`) and then loads `src/main.ts`. The
   app replaces the page's element registry when it starts, and 2026.10 loads modules like ours beside
   it, in no order. Elements defined before that could no longer be made once the Studio defined more,
   and its previews stayed empty. Later releases load such modules after the app.
-- **The Studio at every width (S17):** the editor lays itself out by its own width, measured with
-  `ResizeObserver` (Home Assistant's sidebar takes part of the window): three panes from 1150 px;
-  from 720 px the preview and a side panel whose tabs switch between Structure and Options; below
-  that one pane at a time, with Structure, Preview and Options in a bar at the bottom. A part picked
-  in the structure shows its options; picked in the preview, it does so beside it but not on a phone,
-  where arranging goes on. The preview's toolbar follows the preview pane's own width (a container
-  query): below 900 px the variants are a menu, below 760 px its buttons keep only their icons
-  (their names stay as `aria-label`). Below three panes, Duplicate, Export, Rename and Delete are in
-  a menu. Measured at 1366, 1100, 900, 768 and 390 px windows: nothing wider than the page.
+- **The Studio at every width (S17, two columns since 2026-12-25):** the card is on the left at a
+  dashboard's width, with its parts and inputs under it, and the options of the selected part have
+  the rest: making and changing need the room, looking at the card does not. The editor lays itself
+  out by its own width, measured with `ResizeObserver` (Home Assistant's sidebar takes part of the
+  window): both columns from 760 px, below that one at a time, with Card and Options in a bar at the
+  bottom. The options are in two columns where 620 px fit (a container query); the tools above the
+  card keep only their icons below 440 px (their names stay as `aria-label`). A card that takes less
+  than 45% of its column stays in sight while what is under it scrolls. A repeat, a condition and a
+  slot are labels on a part, not levels of the list, and sub-buttons are in their card's options.
 - **Export and import (decided 2026-11-28, S14):** to share templates with other people, not to
   back up a house (`src/studio/share.ts`). Export gives the tangram and every tangram it uses, at any
   depth, as YAML documents separated by `---`; one that uses none is a plain tangram file. No entity id

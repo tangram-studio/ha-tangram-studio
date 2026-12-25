@@ -59,7 +59,7 @@ describe("parameters", () => {
     expect(config(card({ status: false }), tangrams(guarded))).toMatchObject({ subtitle: false });
     expect(config(card({ status: [] }), tangrams(guarded))).toMatchObject({ subtitle: [] });
     expect(errors(card({ status: 3 }), tangrams(guarded))).toContain(
-      'parameter "status" must be a line of text, or false for none',
+      'input "status" must be a line of text, or false for none',
     );
   });
 
@@ -70,18 +70,18 @@ describe("parameters", () => {
   });
 
   it.each([
-    [{ colour: "red" }, 'unknown parameter "colour" (declared: light, name, slide)'],
-    [{ constructor: 1 }, 'unknown parameter "constructor"'],
-    [{ slide: "yes" }, 'parameter "slide" must be true or false'],
-    [{ light: "switch.a" }, 'parameter "light" must be a light entity'],
-    [{ light: "nonsense" }, 'parameter "light" must be an entity id'],
+    [{ colour: "red" }, 'unknown input "colour" (declared: light, name, slide)'],
+    [{ constructor: 1 }, 'unknown input "constructor"'],
+    [{ slide: "yes" }, 'input "slide" must be true or false'],
+    [{ light: "switch.a" }, 'input "light" must be a light entity'],
+    [{ light: "nonsense" }, 'input "light" must be an entity id'],
   ])("rejects %j", (params, message) => {
     expect(errors(light(params), tangrams(roomLight))).toContain(message);
   });
 
   it("requires required ones", () => {
     expect(errors({ tangram: "room_light" }, tangrams(roomLight))).toContain(
-      'parameter "light" is required',
+      'input "light" is required',
     );
   });
 
@@ -172,20 +172,20 @@ describe("nesting", () => {
     expect(errors({ tangram: "a" }, tangrams(a, b))).toContain("cycle: a → b → a");
   });
 
-  it("rejects a higher level inside a lower one", () => {
-    const low = {
-      tangram: "low",
-      level: "part",
-      render: { type: "tangram", tangram: "room_light", params: { light: "light.a" } },
-    };
-    expect(errors({ tangram: "low" }, tangrams(low, roomLight))).toContain(
-      'a part tangram cannot contain the card tangram "room_light"',
-    );
+  it("rejects a level that is not that of what it draws, itself or through another", () => {
+    const says = (level: string | undefined, render: object) =>
+      errors(
+        { tangram: "low" },
+        tangrams({ tangram: "low", ...(level && { level }), render }, roomLight),
+      );
+    const nested = { type: "tangram", tangram: "room_light", params: { light: "light.a" } };
+    expect(says("part", nested)).toContain("it says level: part, but a button is a card");
+    expect(says("section", { type: "button" })).toContain("leave level out");
   });
 
-  it("rejects a part that renders a card component", () => {
-    const low = { tangram: "low", level: "part", render: { type: "button" } };
-    expect(errors({ tangram: "low" }, tangrams(low))).toContain("cannot render a button");
+  it("needs no level", () => {
+    const low = { tangram: "low", render: { type: "button" } };
+    expect(resolveInstance({ tangram: "low" }, tangrams(low))).toMatchObject({ ok: true });
   });
 
   it("names a tangram that does not exist, including inherited object keys", () => {
@@ -333,7 +333,7 @@ describe("conditions, templates and sections", () => {
     const wrong = { ...room, tangram: "card_room", level: "card" };
     expect(
       errors({ tangram: "card_room", params: { light: "light.a" } }, tangrams(wrong, roomLight)),
-    ).toContain("card tangram cannot render a section");
+    ).toContain("it says level: card, but a section is a section");
     expect(
       errors(
         { tangram: "room", params: { light: "light.a" }, slots: { more: [{ type: "row" }] } },
@@ -464,16 +464,14 @@ describe("list parameters and $each", () => {
   it("says which item is wrong, and checks the length", () => {
     const registry = tangrams(valid);
     expect(errors(use([{ switch: "light.a" }]), registry)).toContain(
-      'parameter "gangs 1.switch" must be a switch entity',
+      'input "gangs 1.switch" must be a switch entity',
     );
-    expect(errors(use([{ icon: "mdi:x" }]), registry)).toContain(
-      'parameter "gangs 1" needs "switch"',
-    );
+    expect(errors(use([{ icon: "mdi:x" }]), registry)).toContain('input "gangs 1" needs "switch"');
     expect(errors(use([{ switch: "switch.a", colour: "red" }]), registry)).toContain(
-      'parameter "gangs 1" has no field "colour"',
+      'input "gangs 1" has no field "colour"',
     );
-    expect(errors(use([]), registry)).toContain('parameter "gangs" needs at least 1, got 0');
-    expect(errors(use("switch.a"), registry)).toContain('parameter "gangs" must be a list');
+    expect(errors(use([]), registry)).toContain('input "gangs" needs at least 1, got 0');
+    expect(errors(use("switch.a"), registry)).toContain('input "gangs" must be a list');
   });
 
   it("takes a plain list of values, and nothing for an empty one", () => {
@@ -503,7 +501,7 @@ describe("list parameters and $each", () => {
       rows: [],
     });
     expect(errors({ tangram: "lights", params: { lights: ["switch.a"] } }, registry)).toContain(
-      'parameter "lights 1" must be a light entity',
+      'input "lights 1" must be a light entity',
     );
   });
 
@@ -582,10 +580,10 @@ describe("list parameters and $each", () => {
       "$each takes only as, where and render, not by",
     );
     expect(errors(use([{ switch: "switch.a" }]), broken({ $each: "name", render: {} }))).toContain(
-      'parameter "name" is not a list',
+      'input "name" is not a list',
     );
     expect(errors(use([{ switch: "switch.a" }]), broken({ $each: "nope", render: {} }))).toContain(
-      'parameter "nope" is not declared',
+      'input "nope" is not declared',
     );
     expect(
       errors(
@@ -672,7 +670,7 @@ describe("$if", () => {
         tangrams({ tangram: "t", level: "card", render: { type: "button", sub_buttons: [part] } }),
       );
     expect(bad({ $if: "nope", render: { type: "sub_button" } })).toMatch(
-      /\$if: parameter "nope" is not declared/,
+      /\$if: input "nope" is not declared/,
     );
     expect(bad({ $if: "nope", render: {}, as: "x" })).toMatch(/\$if takes only render, not as/);
   });
@@ -1165,7 +1163,7 @@ describe("where, $find and $if on an item", () => {
     expect(wrong(find({ by: 1 }))).toContain(
       "$find takes only as, where, render and default, not by",
     );
-    expect(wrong(find({ $find: "id" }))).toContain('parameter "id" is not a list');
+    expect(wrong(find({ $find: "id" }))).toContain('input "id" is not a list');
     expect(
       wrong(each({ render: { $if: "one.lights", render: { type: "sub_button" } } })),
     ).toContain("a field of an item is { $item: one.lights }");

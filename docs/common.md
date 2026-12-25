@@ -8,7 +8,7 @@ press does nothing.
 A tangram's instance (`custom:tangram-card`, or `type: tangram` inside another) takes
 `visibility`, `theme` (over the tangram's own), `style` (laid over the tangram's own, key by key),
 `grid_options`, `hidden` and `when`. `hidden` and `when` apply to the tangram's outer part, after its own `when`, so they
-win. For a part further in, give the tangram a parameter.
+win. For a part further in, give the tangram an input.
 
 ```yaml
 type: custom:tangram-card
@@ -81,10 +81,10 @@ Used by `visibility`, `when` and a tangram's conditions. A list means all of the
 | `available` | `entity` (the component's own if left out) is neither unavailable nor missing |
 | `user` | the person looking is one of `users` (user ids) |
 | `screen` | the `media_query` matches, such as `"(min-width: 768px)"` |
-| `width` | the card is wider than `above` and/or narrower than `below` (pixels): its own width, not the screen's, so a half-width card and a full one differ on the same screen |
+| `width` | the card is wider than `above` and/or narrower than `below` (pixels): its own width, not the screen's, so a half-width card and a full one differ on the same screen. A card in a [group](components.md#group) or a [stack](components.md#stack) goes by its own part of it, and a sub-button by its button |
 | `time` | it is `after` and/or `before` a time, on one of `weekdays` |
 | `location` | the person of the user looking is in one of `locations` (`home`, `not_home`, a zone's name), in one of the zones in `target`, or `away` |
-| `template` | the `template` renders true; it can read the component's entity as `entity`, and, written in a tangram, its parameters as `params` |
+| `template` | the `template` renders true; it can read the component's entity as `entity`, and, written in a tangram, its inputs as `params` |
 | `and`, `or`, `not` | of the `conditions` it holds |
 
 These are checked in the browser. Without `entity`, `state`, `numeric_state` and `available` are
@@ -104,7 +104,7 @@ automations and its dashboards' Visibility tab use, works too, and Home Assistan
 itself: `state` and `numeric_state` with `entity_id` (and `for`, how long it has been so),
 `template` with `value_template`, `sun`, `zone`, `device`, `time` with `weekday`, and the
 conditions integrations add. A `state` or `numeric_state` among them without `entity_id` is about
-the component's own entity. A `value_template` written in a tangram reads its parameters as
+the component's own entity. A `value_template` written in a tangram reads its inputs as
 `params`, as every template there does. A mistake in one is shown on the card as Home Assistant
 reports it.
 
@@ -119,7 +119,7 @@ visibility:
 ```
 
 The editors use Home Assistant's own conditions editor wherever it can say what is meant. This
-library's editor stays for a value a parameter gives, a condition about the component's own entity,
+library's editor stays for a value an input gives, a condition about the component's own entity,
 and a template that reads `entity`; the button under each list switches between the two.
 
 ### Values that change with the state
@@ -127,8 +127,8 @@ and a template that reads `entity`; the button under each list switches between 
 Any single value (a colour, an icon, a number, a choice, a line of text) can be picked by an entity's
 state: `{ map: { <state>: <value> }, default: <value>, entity: <id>, attribute: <name> }`. Without
 `entity`, it reads the component's own; with `attribute`, that attribute instead of the state.
-`unavailable` and `missing` can be keys. In the editor, the button beside an option turns it into
-rows of "while the state is X, then Y".
+`unavailable` and `missing` can be keys. In the editor, the button beside an option, shown when the
+pointer is on its row, has **Change with the state**: rows of "while the state is X, then Y".
 
 ```yaml
 icon: { map: { open: mdi:door-open, closed: mdi:door-closed }, default: mdi:door }
@@ -139,10 +139,10 @@ color: { map: { heat: deep-orange, cool: blue }, default: disabled, attribute: h
 
 `{ template: "{{ states('sensor.x') }}" }` in place of a value is worked out by Home Assistant and
 kept up to date. It reads the component's entity as `entity`, and, written in a tangram, that
-tangram's parameters as `params`: `{{ states(params.door ~ '_last_detected') }}`. An `entity` given by a template is allowed too; the component then redraws on every
+tangram's inputs as `params`: `{{ states(params.door ~ '_last_detected') }}`. An `entity` given by a template is allowed too; the component then redraws on every
 change in the house, since what it reads cannot be known in advance. In the Studio and the card
-editors, an option holding a template is edited in Home Assistant's own template editor; emptying it
-leaves the option without one.
+editors, the button beside an option has **A template**, edited in Home Assistant's own template
+editor, and **One value** to go back.
 
 ### Colours
 

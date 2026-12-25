@@ -14,7 +14,8 @@ import { namesWithVariants } from "./named";
 import { reachOf } from "./reach";
 import { namesIn } from "./usage";
 import { diffLines } from "./yaml-text";
-import { note, toggle, ui } from "./ui";
+import { PACKED, unpacked } from "./from-link";
+import { note, panel, toggle, ui } from "./ui";
 
 const MARK = { same: "  ", added: "+ ", removed: "- " };
 const yamlOf = (value: unknown): string =>
@@ -35,6 +36,7 @@ class ImportPage extends LitElement {
     problem: { state: true },
     busy: { state: true },
     users: { state: true },
+    over: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -47,6 +49,8 @@ class ImportPage extends LitElement {
   declare busy: boolean;
   /** This house's users, for placeholders of a user. */
   declare users: User[] | undefined;
+  /** Whether a file is held over the page. */
+  declare over: boolean;
 
   static override styles = [
     ui,
@@ -59,9 +63,19 @@ class ImportPage extends LitElement {
       }
       ha-code-editor {
         display: block;
-        min-height: 200px;
         margin: 8px 0;
-        --code-mirror-max-height: 50vh;
+        border: 1px solid var(--divider-color);
+        border-radius: 12px;
+        overflow: hidden;
+        --code-mirror-height: clamp(200px, 100vh - 240px, 720px);
+      }
+      /* Once there is something to import, what it holds is what matters. */
+      .read ha-code-editor {
+        --code-mirror-height: 240px;
+      }
+      .over ha-code-editor {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 1px var(--primary-color);
       }
       .tangram {
         padding: 12px 0;
@@ -114,41 +128,69 @@ class ImportPage extends LitElement {
     this.values = {};
     this.choices = {};
     this.busy = false;
+    this.over = false;
+  }
+
+  /** Opened from a link that holds a tangram, such as the documentation's: as if it were pasted. */
+  protected override firstUpdated(): void {
+    const packed = new URLSearchParams(location.search).get(PACKED);
+    if (packed === null) return;
+    // Out of the address, so that going back or reloading does not fill it in again.
+    history.replaceState(history.state, "", location.pathname);
+    unpacked(packed).then(
+      (text) => this.read(text),
+      () => (this.problem = "The link holds no tangram that can be read. Copy its YAML instead."),
+    );
   }
 
   override render() {
     const parsed = this.text.trim() ? parseBundle(this.text) : undefined;
-    return html`<p class="dim">
-        Paste a tangram someone shared, or open the file. It may hold several, each after a line of
-        ---.
-      </p>
-      <ha-code-editor
-        mode="yaml"
-        dir="ltr"
-        aria-label="Tangrams to import"
-        .hass=${this.hass}
-        .value=${this.text}
-        @value-changed=${(event: CustomEvent<{ value: string }>) => {
-          event.stopPropagation();
-          if (event.detail.value !== this.text) this.read(event.detail.value);
+    const read = parsed !== undefined && !("error" in parsed);
+    const holds = (event: DragEvent) => event.dataTransfer?.types.includes("Files") === true;
+    return html`<div
+        class="${read ? "read" : ""} ${this.over ? "over" : ""}"
+        @dragover=${(event: DragEvent) => {
+          if (!holds(event)) return;
+          event.preventDefault();
+          this.over = true;
         }}
-      ></ha-code-editor>
-      <div class="bar">
-        <ha-button
-          appearance="plain"
-          @click=${() => this.renderRoot.querySelector<HTMLInputElement>("input[type=file]")?.click()}
-        >
-          <ha-icon slot="start" icon="mdi:file-upload"></ha-icon>Open a file
-        </ha-button>
-        <input
-          type="file"
-          accept=".yaml,.yml,text/yaml,application/yaml,text/plain"
-          @change=${(event: Event) => void this.open(event.target as HTMLInputElement)}
-        />
+        @dragleave=${() => (this.over = false)}
+        @drop=${this.dropped}
+      >
+        <div class="bar">
+          <p class="dim grow">
+            Paste a tangram someone shared, or drop its file here. It may hold several, each after a
+            line of ---.
+          </p>
+          <ha-button
+            appearance="plain"
+            @click=${() => this.renderRoot.querySelector<HTMLInputElement>("input[type=file]")?.click()}
+          >
+            <ha-icon slot="start" icon="mdi:file-upload"></ha-icon>Open a file
+          </ha-button>
+          <input
+            type="file"
+            accept=".yaml,.yml,text/yaml,application/yaml,text/plain"
+            @change=${(event: Event) => void this.open(event.target as HTMLInputElement)}
+          />
+        </div>
+        <ha-code-editor
+          mode="yaml"
+          dir="ltr"
+          aria-label="Tangrams to import"
+          .hass=${this.hass}
+          .value=${this.text}
+          @value-changed=${(event: CustomEvent<{ value: string }>) => {
+            event.stopPropagation();
+            if (event.detail.value !== this.text) this.read(event.detail.value);
+          }}
+        ></ha-code-editor>
       </div>
       ${
         parsed === undefined
-          ? nothing
+          ? this.problem
+            ? note("error", this.problem)
+            : nothing
           : "error" in parsed
             ? note("error", parsed.error)
             : this.plan(parsed)
@@ -168,6 +210,19 @@ class ImportPage extends LitElement {
     this.showing = undefined;
     this.problem = undefined;
   }
+
+  /** Before the text editor sees it, which would put a file's text among what is there. */
+  private readonly dropped = {
+    capture: true,
+    handleEvent: (event: DragEvent) => {
+      this.over = false;
+      const file = event.dataTransfer?.files[0];
+      if (!file) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void file.text().then((text) => this.read(text));
+    },
+  };
 
   private async open(input: HTMLInputElement): Promise<void> {
     const file = input.files?.[0];
@@ -441,20 +496,18 @@ class ImportPage extends LitElement {
         ${list("Actions it calls", actions)}
         ${list("Addresses elsewhere that it loads or opens", addresses)}
         ${list("Cards of others", cards)}
-        ${
-          templates.length
-            ? html`<li>
-                <details>
-                  <summary>
-                    ${templates.length === 1 ? "A template" : `${templates.length} templates`},
-                    which can read any of your entities
-                  </summary>
-                  ${templates.map((text) => html`<pre dir="ltr">${text}</pre>`)}
-                </details>
-              </li>`
-            : nothing
-        }
       </ul>
+      ${
+        templates.length
+          ? panel(
+              templates.length === 1
+                ? "A template, which can read any of your entities"
+                : `${templates.length} templates, which can read any of your entities`,
+              templates.map((text) => html`<pre dir="ltr">${text}</pre>`),
+              { icon: "mdi:code-braces" },
+            )
+          : nothing
+      }
     </div>`;
   }
 

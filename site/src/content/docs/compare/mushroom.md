@@ -15,7 +15,7 @@ documentation, read on 2026-12-09.
 |---|---|---|
 | What it is | About twenty cards (`custom:mushroom-*`), one per kind of entity, plus a template card and chips | [Components](/ha-tangram-studio/components/) that fit inside one another, and [standard tangrams](/ha-tangram-studio/examples/), one per kind of entity, made of them |
 | Changing a card | Its options. Its README says deep customisation is not its aim | Any card can be changed part by part in the Studio, standard ones included, for every place that uses it or as a copy |
-| Reuse | None of its own | [Tangrams](/ha-tangram-studio/components/tangrams/) with typed parameters and slots, used on any dashboard |
+| Reuse | None of its own | [Tangrams](/ha-tangram-studio/components/tangrams/) with typed inputs and slots, used on any dashboard |
 | Logic | The template card, with Home Assistant's templates | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
 | Look | Home Assistant's, with Mushroom themes, which its newer template card does not take | Home Assistant's by default, with `--tangram-*` [variables](/ha-tangram-studio/theming/) and themes for every card or for one |
 | Age | Years, with a large community | New, at 0.x |
@@ -36,7 +36,6 @@ one, and a red card for each door or window that is open, gone once it is closed
 ```yaml
 # config/tangram/mushroom_room.yaml, or pasted into the Studio's Import
 tangram: mushroom_room
-level: card
 description: A room of Mushroom cards, with a warning for each door or window left open.
 params:
   name: { type: string, required: true }
@@ -107,11 +106,11 @@ look nearest to them.
 
 | Mushroom | Tangram Studio |
 |---|---|
-| `light`, `alarm-control-panel`, `climate`, `cover`, `fan`, `humidifier`, `lock`, `number`, `person`, `select`, `update`, `vacuum` | The standard tangram of the same kind: `light` (`color_light` for colour), `alarm`, `climate`, `cover` and the rest, each `custom:tangram-card` with the entity as a parameter |
+| `light`, `alarm-control-panel`, `climate`, `cover`, `fan`, `humidifier`, `lock`, `number`, `person`, `select`, `update`, `vacuum` | The standard tangram of the same kind: `light` (`color_light` for colour), `alarm`, `climate`, `cover` and the rest, each `custom:tangram-card` with the entity as an input |
 | `media-player` | The `media` tangram, or `media_artwork` |
 | `entity` | A [button](/ha-tangram-studio/components/button/), or the `sensor` tangram for a sensor |
 | `template` | A button whose values are [templates](/ha-tangram-studio/components/common/#templates) (below) |
-| `chips` | A [badges](/ha-tangram-studio/components/badges/) card (below) |
+| `chips` | A [badges](/ha-tangram-studio/components/badges/) card (below), or the ready-made [`badges`](/ha-tangram-studio/examples/badges/) tangram |
 | `title` | A [heading](/ha-tangram-studio/components/heading/): its `title`, and its `subtitle` as a second heading with `heading_style: subtitle` |
 | `empty` | No counterpart: keep Mushroom's in [`ha_card`](/ha-tangram-studio/components/other-cards/). Between the parts of a [stack](/ha-tangram-studio/components/stack/), a [spacer](/ha-tangram-studio/components/spacer/) |
 
@@ -199,5 +198,5 @@ formatted as Home Assistant formats it, and needs no round trip to Home Assistan
 ### Many cards of one shape
 
 Where several Mushroom cards differ only in their entity and a few options, make the shape a
-[tangram](/ha-tangram-studio/components/tangrams/) and give each use its own parameters, as
+[tangram](/ha-tangram-studio/components/tangrams/) and give each use its own inputs, as
 [Designing a dashboard](/ha-tangram-studio/designing/) describes.

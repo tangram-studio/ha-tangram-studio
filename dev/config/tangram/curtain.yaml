@@ -1,6 +1,5 @@
 # A curtain with a slider, disabled while another entity is on, such as an armed alarm; it says why.
 tangram: curtain
-level: card
 params:
   curtain: { type: entity, domain: cover, required: true, description: "The curtain" }
   name: { type: string, description: "The entity's own name unless set" }

@@ -1,19 +1,30 @@
 tangram: std_heading
-level: card
-description: "A heading for a section, with an icon and a link if you like."
+description: "A heading for a section, with an icon, a link and sub-buttons if you like."
 params:
   name: { type: string, required: true, description: "The heading's text" }
   icon: { type: icon, description: "No icon unless set" }
   tap_action: { type: action, default: { action: none }, description: "Such as opening another view; an arrow then follows the text" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: heading
   name: { $param: name }
   icon: { $param: icon }
   tap_action: { $param: tap_action }
+  sub_buttons: [{ $slot: more }]
 variants:
   Plain:
     params: { name: Living room, icon: mdi:sofa }
   With a link:
     params: { name: Living room, icon: mdi:sofa, tap_action: { action: navigate, navigation_path: /lovelace/living } }
+  With sub-buttons:
+    params: { name: Living room, icon: mdi:sofa }
+    slots:
+      more:
+        - { type: sub_button, entity: sensor.demo_temperature, title: state }
+        - { type: sub_button, entity: light.demo_lamp, tap_action: { action: toggle } }
+    states:
+      sensor.demo_temperature: { state: "21.5", attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+      light.demo_lamp: { state: "on", attributes: { brightness: 180, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Lamp } }
   Long:
     params: { name: A heading with far more words than a section heading should ever have, icon: mdi:sofa }

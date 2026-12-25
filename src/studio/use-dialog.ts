@@ -1,18 +1,32 @@
 import { LitElement, css, html, nothing } from "lit";
-import type { Node } from "../schema/check";
-import { note, ui } from "./ui";
-import { useSteps, useYaml } from "./use-model";
+import { openWithCard } from "../ha/adapters/card-clipboard";
+import type { Hass } from "../ha/types";
+import { isNode, type Node } from "../schema/check";
+import { loadDashboards } from "./backend";
+import { recall, remember } from "./remembered";
+import { choose, note, panel, ui } from "./ui";
+import { useCard, useSteps, useYaml } from "./use-model";
 
-/** The YAML that puts a tangram on a dashboard, to copy, with where it goes. */
+/** The last dashboard opened with a card. */
+const LAST = "tangram-studio:use-on";
+
+/**
+ * Puts a tangram on a dashboard: a card goes to a dashboard's editor, ready to paste; anything else,
+ * or by hand, as YAML to copy with where it goes.
+ */
 class UseDialog extends LitElement {
   static override properties = {
+    hass: { attribute: false },
     tangram: {},
     level: {},
     instance: { attribute: false },
     made: { attribute: false },
     copied: { state: true },
     opened: { state: true },
+    dashboards: { state: true },
+    on: { state: true },
   };
+  declare hass: Hass;
   declare tangram: string;
   declare level: string;
   declare instance: Node;
@@ -20,6 +34,10 @@ class UseDialog extends LitElement {
   declare made: string[];
   declare copied: boolean | string;
   declare opened: boolean;
+  /** The dashboards the interface can change; undefined until they are read. */
+  declare dashboards: { value: string; label: string }[] | undefined;
+  /** The one to open. */
+  declare on: string;
 
   static override styles = [
     ui,
@@ -48,12 +66,30 @@ class UseDialog extends LitElement {
     this.copied = false;
     this.opened = false;
     this.made = [];
+    this.on = "";
   }
 
   /** Opens it afresh. */
   open(): void {
     this.copied = false;
     this.opened = true;
+    if (this.level === "card") void this.read();
+  }
+
+  private async read(): Promise<void> {
+    const all = await loadDashboards(this.hass).catch(() => []);
+    this.dashboards = all
+      // One that is generated whole has no place to add a card.
+      .filter(({ fixed, config }) => !fixed && isNode(config) && !config.strategy)
+      .map(({ title, url }) => ({ value: url, label: title }));
+    const last = recall(LAST);
+    this.on =
+      (this.dashboards.find(({ value }) => value === last) ?? this.dashboards[0])?.value ?? "";
+  }
+
+  /** Whether a dashboard can be opened with it ready to paste. */
+  private get pasted(): boolean {
+    return this.level === "card" && this.dashboards?.length !== 0;
   }
 
   override render() {
@@ -69,10 +105,16 @@ class UseDialog extends LitElement {
         this.copied = false;
       }}
     >
+      ${
+        this.pasted
+          ? html`${choose("Dashboard", this.on, this.dashboards ?? [], (on) => (this.on = on))}
+              <p>
+                It opens for editing. Add a card where you want it, and press
+                <strong>Paste card</strong>.
+              </p>`
+          : nothing
+      }
       <p class="dim">With the values the preview uses; change them to the ones you want.</p>
-      <ul>
-        ${useSteps(this.level, this.tangram).map((step) => html`<li>${step}</li>`)}
-      </ul>
       ${
         made.length
           ? note(
@@ -82,19 +124,49 @@ class UseDialog extends LitElement {
             )
           : nothing
       }
-      <pre dir="ltr" tabindex="0" aria-label="The YAML to paste">${text}</pre>
-      <p class="copied ${typeof this.copied === "string" ? "" : "dim"}" role="status">
-        ${typeof this.copied === "string" ? this.copied : this.copied ? "Copied" : ""}
-      </p>
+      ${this.pasted ? panel("Add it by hand", this.byHand(text), { icon: "mdi:code-braces" }) : this.byHand(text)}
       <ha-dialog-footer slot="footer">
         <ha-button slot="secondaryAction" appearance="plain" @click=${() => (this.opened = false)}
           >Close</ha-button
         >
-        <ha-button slot="primaryAction" @click=${() => void this.copy(text)}>
-          <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Copy
-        </ha-button>
+        ${
+          this.pasted
+            ? html`<ha-button
+                slot="primaryAction"
+                ?disabled=${!this.on}
+                @click=${() => {
+                  remember(LAST, this.on);
+                  if (!openWithCard(this.on, useCard(this.instance))) this.dashboards = [];
+                }}
+              >
+                Open the dashboard
+              </ha-button>`
+            : html`<ha-button slot="primaryAction" @click=${() => void this.copy(text)}>
+                <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Copy
+              </ha-button>`
+        }
       </ha-dialog-footer>
     </ha-dialog>`;
+  }
+
+  /** The steps, and the YAML to paste. */
+  private byHand(text: string) {
+    return html`<ul>
+        ${useSteps(this.level, this.tangram).map((step) => html`<li>${step}</li>`)}
+      </ul>
+      <pre dir="ltr" tabindex="0" aria-label="The YAML to paste">${text}</pre>
+      <div class="bar">
+        ${
+          this.pasted
+            ? html`<ha-button size="s" appearance="plain" @click=${() => void this.copy(text)}>
+                <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Copy
+              </ha-button>`
+            : nothing
+        }
+        <span class="copied ${typeof this.copied === "string" ? "" : "dim"}" role="status"
+          >${typeof this.copied === "string" ? this.copied : this.copied ? "Copied" : ""}</span
+        >
+      </div>`;
   }
 
   private async copy(text: string): Promise<void> {

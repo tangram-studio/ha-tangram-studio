@@ -1,4 +1,5 @@
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, noChange, nothing, type TemplateResult } from "lit";
+import { live } from "lit/directives/live.js";
 
 export const ui = css`
   :host {
@@ -15,6 +16,12 @@ export const ui = css`
     margin: 0;
     font-size: 16px;
     font-weight: 500;
+  }
+  h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 40px;
   }
   h3,
   h2.small {
@@ -43,6 +50,9 @@ export const ui = css`
   ha-input {
     min-width: 0;
   }
+  ha-dropdown.menu-button ha-button {
+    width: var(--width);
+  }
   ha-dropdown.menu-button ha-button::part(label) {
     white-space: nowrap;
     flex: 1;
@@ -51,17 +61,187 @@ export const ui = css`
     text-overflow: ellipsis;
     text-align: start;
   }
+  .find {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 0 1 200px;
+    min-width: 0;
+    --mdc-icon-size: 20px;
+    color: var(--secondary-text-color);
+  }
+  .find ha-icon {
+    position: absolute;
+    inset-inline-start: 12px;
+    pointer-events: none;
+  }
+  .find input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 8px;
+    padding-inline-start: 32px;
+    border: 1px solid var(--divider-color);
+    border-radius: 999px;
+    background: none;
+    color: var(--primary-text-color);
+    font: inherit;
+    font-size: 14px;
+  }
   .menu-apart {
     height: 1px;
     margin: 4px 0;
     background: var(--divider-color);
   }
+  /* A text button that starts a line has its words where the line starts, not its edge. */
+  .bar > ha-button[appearance="plain"]:first-child,
+  ha-button.flush {
+    margin-inline-start: -12px;
+  }
   ha-alert {
     display: block;
     overflow-wrap: anywhere;
   }
-  /* A native button is never a control here, but a tile, a row or an item to choose; each draws
-     its own look on this. Controls are Home Assistant's. */
+  /* What folds looks the same everywhere: a part's options, a theme's settings, a list. */
+  details.fold {
+    margin: 12px 0;
+    padding: 0 12px;
+    border: 1px solid var(--divider-color);
+    border-radius: 8px;
+  }
+  details.fold[open] {
+    padding-bottom: 12px;
+  }
+  .fold > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    font-weight: 500;
+    cursor: pointer;
+    --mdc-icon-size: 20px;
+  }
+  .fold > summary > ha-icon {
+    flex: none;
+    color: var(--secondary-text-color);
+  }
+  .fold > summary > .said {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 400;
+    text-align: end;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--secondary-text-color);
+  }
+  .fold > summary::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 4px;
+    border: solid var(--secondary-text-color);
+    border-width: 0 2px 2px 0;
+    rotate: -45deg;
+  }
+  .fold > summary:dir(rtl)::before {
+    rotate: 135deg;
+  }
+  .fold[open] > summary::before {
+    rotate: 45deg;
+  }
+  /* A few choices in one row that always fit, where a tab bar would be a second one. */
+  .segments {
+    container-type: inline-size;
+    margin: 4px 0 12px;
+  }
+  .segments > div {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+  }
+  .segments button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 500;
+    color: var(--secondary-text-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .segments button:hover {
+    color: var(--primary-text-color);
+  }
+  .segments button[aria-selected="true"] {
+    color: var(--primary-text-color);
+    background: var(--card-background-color);
+    box-shadow: 0 0 0 1px var(--divider-color);
+  }
+  @container (max-width: 330px) {
+    .segments button {
+      padding-inline: 4px;
+      font-size: 12px;
+    }
+  }
+  /* A row's words: what it is, over what tells it from others. */
+  .words {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    line-height: 20px;
+  }
+  .words > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .words > .dim {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  /* The title of a list, what it is for under it, and what adds to it at the end of the line. */
+  .list-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  /* What it is for may take more lines; the button stays by the title. */
+  .list-head > .grow {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 40px;
+  }
+  .list-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--primary-text-color);
+  }
+  .list-head p {
+    margin: 0;
+    font-size: 12px;
+  }
+  .list-head > :last-child:not(.grow) {
+    flex: none;
+  }
+  /* Lower than the line it is on, which a link beside it fills. */
+  .list-head > ha-button,
+  .list-head > ha-dropdown > ha-button {
+    margin-top: 4px;
+  }
+  /* A native button is never a control here, but a tile, a row, a segment or an item to choose;
+     each draws its own look on this. Controls are Home Assistant's. */
   button {
     font: inherit;
     color: inherit;
@@ -113,15 +293,281 @@ export const ui = css`
   }
 `;
 
-/** An option, and the parameter that sets it. */
-export const linkStyles = css`
-  .option {
+/** Where what is beside an option's field stands: see `linkStyles`. */
+export const optionClass = (
+  field: { as?: unknown; selector?: Record<string, unknown> | undefined } | undefined,
+): string => {
+  const { as, selector = {} } = field ?? {};
+  if (as === "address") return "option";
+  if (as === "line" || as === "list" || as === "pairs") return "option whole-editor headed";
+  if (as) return "option whole-editor";
+  return "boolean" in selector
+    ? "option toggle"
+    : "entity" in selector
+      ? "option labelled"
+      : "option";
+};
+
+/** An option as one line (`editor/rows.ts`): its name, its control, and what sets it. */
+const rowStyles = css`
+  .option.row {
+    display: grid;
+    grid-template-columns: minmax(88px, 2fr) minmax(0, 3fr) 24px;
+    gap: 0 8px;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+  }
+  .option.row.whole {
+    grid-template-columns: minmax(0, 1fr) 24px;
+    align-items: start;
+  }
+  .row > .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 18px;
+    opacity: 1;
+  }
+  .row > .name:not(:disabled) {
+    cursor: help;
+  }
+  .row > .control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  .row.whole > .control {
+    padding-block: 0;
+  }
+  .row > .control > :not(ha-switch) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .row > .end {
+    align-self: start;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 44px;
+    --ha-icon-button-size: 24px;
+  }
+  .row > .end ha-icon-button,
+  .row > .end ha-icon-button.link {
+    --ha-icon-button-size: 24px;
+    --mdc-icon-size: 16px;
+  }
+  .row > .help,
+  .row > .unused {
+    grid-column: 1 / -1;
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--secondary-text-color);
+  }
+  .row:not([helped]) > .help {
+    display: none;
+  }
+  /* What needs another option stands under it. */
+  .option.row.needs {
+    margin-inline-start: 4px;
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--divider-color);
+  }
+  .row .bound {
+    --mdc-icon-size: 18px;
+    min-height: 36px;
+    padding: 4px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .row .bound > .grow {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .entry {
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--divider-color);
+    border-radius: 8px;
+    background: none;
+    color: var(--primary-text-color);
+    font: inherit;
+    text-overflow: ellipsis;
+  }
+  .entry:hover {
+    border-color: var(--secondary-text-color);
+  }
+  .entry:focus,
+  .entry:focus-within {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -1px;
+  }
+  .entry::placeholder,
+  .entry input::placeholder {
+    color: var(--secondary-text-color);
+    opacity: 1;
+  }
+  .entry.number {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .entry.number > input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    appearance: textfield;
+  }
+  .entry.number > input::-webkit-inner-spin-button {
+    display: none;
+  }
+  .choices {
+    display: flex;
+    height: 36px;
+    border: 1px solid var(--divider-color);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .choices > button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 4px;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .choices > button + button {
+    border-inline-start: 1px solid var(--divider-color);
+  }
+  .choices > button[aria-checked="true"] {
+    background: color-mix(in srgb, var(--primary-color) 16%, transparent);
+    color: var(--tgs-link-color);
+  }
+  .choices > button:focus-visible {
+    outline-offset: -2px;
+  }
+  .row .usual {
+    --tgs-field-color: var(--secondary-text-color);
+  }
+  @media (forced-colors: active) {
+    .choices > button[aria-checked="true"] {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+  tgs-fold-row {
+    display: block;
+  }
+  .fold-line {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
+  }
+  .fold-line > .opens {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 44px;
+  }
+  .opens::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-inline: 4px;
+    border: solid var(--secondary-text-color);
+    border-width: 0 2px 2px 0;
+    rotate: -45deg;
+  }
+  /* Among options that open nothing, its name lines up with theirs, and the mark is at the end. */
+  .opens::before {
+    order: var(--tgs-fold-order, 0);
+  }
+  .opens:has(> .adds)::before {
+    display: var(--tgs-fold-mark, block);
+  }
+  .opens:dir(rtl)::before {
+    rotate: 135deg;
+  }
+  .opens.open::before {
+    rotate: 45deg;
+  }
+  .opens > span:first-of-type {
+    flex: none;
+    max-width: 70%;
+  }
+  .opens > .said {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: end;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--secondary-text-color);
+  }
+  .opens > .adds {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    color: var(--tgs-link-color);
+    font-weight: 500;
+    --mdc-icon-size: 18px;
+  }
+  .opened {
+    --tgs-fold-order: 1;
+    --tgs-fold-mark: none;
+    margin-bottom: 8px;
+    padding: 4px 8px 8px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--primary-text-color) 4%, transparent);
+  }
+  .opened > .about {
+    font-size: 12px;
+  }
+`;
+
+/** An option, and the parameter that sets it. */
+export const linkStyles = css`
+  ${rowStyles}
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
     margin: 8px 0;
   }
+  /* Beside the field, whatever is said under it; an entity's has its label above it. A menu takes no
+     box of its own: it is its button that is placed. */
+  .option > ha-icon-button,
+  .option > ha-dropdown > [slot="trigger"] {
+    margin-top: 8px;
+  }
+  .option:has(> .bound) > ha-icon-button,
+  .option:has(> .bound) > ha-dropdown > [slot="trigger"] {
+    margin-top: 4px;
+  }
+  .option.labelled > ha-icon-button,
+  .option.labelled > ha-dropdown > [slot="trigger"] {
+    margin-top: 32px;
+  }
   .option > ha-form,
+  .option > .value,
   .option > .bound {
     flex: 1;
     min-width: 0;
@@ -144,25 +590,47 @@ export const linkStyles = css`
   ha-icon-button.link.on {
     color: var(--primary-color);
   }
-  /* Home Assistant draws a switch at the top of its row: the link lines up with it. */
-  .option.toggle {
-    align-items: flex-start;
+  /* An editor of several fields, beside its title. */
+  .option.whole-editor > ha-icon-button,
+  .option.whole-editor > ha-dropdown > [slot="trigger"] {
+    margin-top: 0;
   }
-  .option.toggle ha-icon-button.link {
-    margin-top: -8px;
+  /* On the line of the title of a list, beside what adds to it. */
+  .option.headed > ha-icon-button,
+  .option.headed > ha-dropdown > [slot="trigger"] {
+    margin-top: 16px;
+  }
+  /* A switch's row is lower than a field's. */
+  .option.toggle > ha-icon-button,
+  .option.toggle > ha-dropdown > [slot="trigger"] {
+    margin-top: 0;
   }
   /* With a pointer, a link shows on its row's hover or focus, and always once a parameter is set. */
   @media (hover: hover) {
-    .option ha-icon-button.link:not(.on) {
+    .option ha-icon-button.link:not(.on),
+    .option > .quiet > ha-icon-button {
       opacity: 0;
     }
     .option:hover ha-icon-button.link,
     .option:focus-within ha-icon-button.link,
+    .option:hover > .quiet > ha-icon-button,
+    .option:focus-within > .quiet > ha-icon-button,
+    .option > .quiet[open] > ha-icon-button,
     .option ha-dropdown[open] ha-icon-button.link {
       opacity: 1;
     }
   }
 `;
+
+/** A press on the words beside a switch, in its label: Home Assistant's does not take those itself. */
+export function switchByName(event: Event): void {
+  if ((event.target as HTMLElement).closest("ha-switch")) return;
+  event.preventDefault();
+  const own = (event.currentTarget as HTMLElement).querySelector<
+    HTMLElement & { disabled?: boolean }
+  >("ha-switch");
+  if (!own?.disabled) own?.click();
+}
 
 /**
  * An icon button, as Home Assistant's own; `run` gets the press, which goes no further. `spoken` is
@@ -255,6 +723,90 @@ export const tabs = <T extends string>(
     )}
   </ha-tab-group>`;
 
+/** Tabs inside something that has tabs: a few choices in one row. Arrow keys go through them. */
+export const segments = <T extends string>(
+  label: string,
+  items: readonly { value: T; label: string }[],
+  current: T | undefined,
+  pick: (value: T) => void,
+): TemplateResult => {
+  const go = (event: KeyboardEvent) => {
+    const at = items.findIndex(({ value }) => value === current);
+    const rtl = getComputedStyle(event.currentTarget as Element).direction === "rtl";
+    const by = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[event.key];
+    const to =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : by && (at + by + items.length) % items.length;
+    if (to === undefined) return;
+    event.preventDefault();
+    const list = event.currentTarget as HTMLElement;
+    list.querySelectorAll<HTMLElement>(":scope > button")[to]?.focus();
+    pick(items[to]!.value);
+  };
+  return html`<div class="segments">
+    <div role="tablist" aria-label=${label} @keydown=${go}>
+      ${items.map(
+        ({ value, label: text }) =>
+          html`<button
+            type="button"
+            role="tab"
+            aria-selected=${value === current ? "true" : "false"}
+            tabindex=${value === current ? 0 : -1}
+            @click=${() => value !== current && pick(value)}
+          >
+            ${text}
+          </button>`,
+      )}
+    </div>
+  </div>`;
+};
+
+export interface PanelOptions {
+  icon?: string | undefined;
+  /** What is set in it, said while it is closed too: "2 set". */
+  said?: string | undefined;
+  /** Whether it is open, where the caller keeps that; it then draws the content only when so. */
+  open?: boolean;
+  toggled?: (open: boolean) => void;
+}
+
+/** What folds: its title, how much is set in it, and its content. */
+export const panel = (
+  title: string,
+  content: unknown,
+  { icon, said, open, toggled }: PanelOptions = {},
+): TemplateResult =>
+  html`<details
+    class="fold"
+    .open=${open === undefined ? noChange : live(open)}
+    @toggle=${(event: Event) => {
+      const now = (event.currentTarget as HTMLDetailsElement).open;
+      if (now !== open) toggled?.(now);
+    }}
+  >
+    <summary>
+      ${icon ? html`<ha-icon icon=${icon}></ha-icon>` : nothing}<span>${title}</span>
+      <span class="said" title=${said || nothing}>${said ?? ""}</span>
+    </summary>
+    <div class="folded">${content}</div>
+  </details>`;
+
+/** How much is set in a part that folds, or nothing. */
+export const setCount = (count: number): string | undefined => (count ? `${count} set` : undefined);
+
+/** The title of a list, with what adds to it at the end of the line. */
+export const listHead = (title: string, about: unknown, add: unknown): TemplateResult =>
+  html`<div class="list-head">
+    <div class="grow">
+      <h3>${title}</h3>
+      ${about ? html`<p class="dim">${about}</p>` : nothing}
+    </div>
+    ${add}
+  </div>`;
+
 /** Smaller than this nothing can be read: a taller tangram shows its top (`cut`) instead. */
 const SMALLEST = 0.6;
 
@@ -303,12 +855,12 @@ export interface MenuItem {
   danger?: boolean;
 }
 
-/** A menu of things to add, as Home Assistant's own, opened from a button that says `text`. */
+/** A menu of things to add, as Home Assistant's own, from a button that says `text`, or a plus. */
 export const addMenu = (
   label: string,
   items: readonly MenuItem[],
   pick: (value: string) => void,
-  text = "Add",
+  text: string | null = "Add",
 ): TemplateResult =>
   html`<ha-dropdown
     placement="bottom-end"
@@ -318,19 +870,49 @@ export const addMenu = (
       if (value) pick(value);
     }}
   >
-    <ha-button
-      slot="trigger"
-      size="s"
-      appearance="plain"
-      aria-label=${label}
-      title=${text === label ? nothing : label}
-    >
-      <ha-icon slot="start" icon="mdi:plus"></ha-icon>${text}
-    </ha-button>
+    ${
+      text === null
+        ? html`<ha-icon-button slot="trigger" .label=${label} title=${label}>
+            <ha-icon icon="mdi:plus"></ha-icon>
+          </ha-icon-button>`
+        : html`<ha-button
+            slot="trigger"
+            size="s"
+            appearance="plain"
+            aria-label=${label}
+            title=${text === label ? nothing : label}
+          >
+            <ha-icon slot="start" icon="mdi:plus"></ha-icon>${text}
+          </ha-button>`
+    }
     ${items.map(
       ({ value, label: text, icon }) =>
         html`<ha-dropdown-item value=${value}>
           ${icon ? html`<ha-icon slot="icon" icon=${icon}></ha-icon>` : nothing}${text}
+        </ha-dropdown-item>`,
+    )}
+  </ha-dropdown>`;
+
+/** The same, from a name in a line of names. */
+export const nameMenu = (
+  text: string,
+  label: string,
+  items: readonly MenuItem[],
+  pick: (value: string) => void,
+): TemplateResult =>
+  html`<ha-dropdown
+    placement="bottom-start"
+    @wa-select=${(event: CustomEvent<{ item?: { value?: string } }>) => {
+      event.stopPropagation();
+      const value = event.detail.item?.value;
+      if (value) pick(value);
+    }}
+  >
+    <button slot="trigger" type="button" class="named" title=${label}>${text}</button>
+    ${items.map(
+      ({ value, label: words, icon }) =>
+        html`<ha-dropdown-item value=${value}>
+          ${icon ? html`<ha-icon slot="icon" icon=${icon}></ha-icon>` : nothing}${words}
         </ha-dropdown-item>`,
     )}
   </ha-dropdown>`;
@@ -344,7 +926,8 @@ export interface MenuEntry extends MenuItem {
 
 /**
  * A toolbar menu, as Home Assistant's own: a small button saying `text`, at a fixed width so that
- * a change of text moves nothing beside it, opening choices and actions.
+ * a change of text moves nothing beside it, opening choices and actions. A `compact` one is its icon
+ * alone where the page's own styles say there is no room for the text.
  */
 export const menuButton = (
   label: string,
@@ -353,6 +936,7 @@ export const menuButton = (
   entries: readonly MenuEntry[],
   pick: (value: string) => void,
   icon?: string,
+  compact = false,
 ): TemplateResult =>
   html`<ha-dropdown
     class="menu-button"
@@ -369,11 +953,13 @@ export const menuButton = (
       appearance="plain"
       variant="neutral"
       .withCaret=${true}
-      style="width: ${width}px"
+      class=${compact ? "compact" : ""}
+      style="--width: ${width}px"
       title=${`${label}: ${text}`}
       aria-label=${`${label}: ${text}`}
     >
-      ${icon ? html`<ha-icon slot="start" icon=${icon}></ha-icon>` : nothing}${text}
+      ${icon ? html`<ha-icon slot="start" icon=${icon}></ha-icon>` : nothing}
+      <span class="label">${text}</span>
     </ha-button>
     ${entries.map(
       (entry) =>
@@ -404,8 +990,11 @@ export const moreMenu = (
   pick: (value: string) => void,
   label = "More actions",
   trigger = "mdi:dots-vertical",
+  /** For a control of an option: seen on its row's hover or focus only, as its link is. */
+  quiet = false,
 ): TemplateResult =>
   html`<ha-dropdown
+    class=${quiet ? "quiet" : nothing}
     placement="bottom-end"
     @wa-select=${(event: CustomEvent<{ item?: { value?: string } }>) => {
       event.stopPropagation();
@@ -440,3 +1029,20 @@ export const note = (
     role=${kind === "error" || kind === "warning" ? "alert" : "status"}
     >${content}</ha-alert
   >`;
+
+/** The Studio's search, as high as the buttons beside it. */
+export const searchBox = (label: string, value: string, search: (text: string) => void) =>
+  html`<span class="find">
+    <ha-icon icon="mdi:magnify"></ha-icon>
+    <input
+      type="search"
+      placeholder=${label}
+      aria-label=${label}
+      .value=${live(value)}
+      @input=${(event: Event) => search((event.target as HTMLInputElement).value)}
+      @keydown=${(event: KeyboardEvent) => {
+        // It is emptied by it first; what is around it gets the next one.
+        if (event.key === "Escape" && value) event.stopPropagation();
+      }}
+    />
+  </span>`;

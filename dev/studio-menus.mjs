@@ -39,9 +39,9 @@ export async function look(page, mode) {
   await popover.waitFor({ state: "detached" });
 }
 
-/** Opens a tab under the preview: "Try it with" or "Entity states". */
-export async function below(page, tab) {
-  await page.locator("tgs-editor-page .below ha-tab-group-tab").filter({ hasText: tab }).click();
-  const content = tab === "Entity states" ? "tgs-states-panel" : ".samples ha-form";
-  await page.locator(`tgs-editor-page .below ${content}`).first().waitFor();
+/** Tests the card, where its entities' states are made up, or goes on building it. */
+export async function testing(page, on = true) {
+  const button = page.locator('tgs-editor-page ha-button[aria-label="Test"]');
+  if (((await button.getAttribute("aria-pressed")) === "true") !== on) await button.click();
+  await page.locator("tgs-states-panel").waitFor({ state: on ? "visible" : "detached" });
 }

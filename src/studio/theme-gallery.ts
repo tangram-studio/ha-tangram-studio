@@ -405,7 +405,7 @@ export function galleryTangrams(tangrams: Tangrams): {
       idOf(index),
       {
         file: "theme-gallery",
-        definition: { tangram: idOf(index), level: "card", render: asStandard(part) },
+        definition: { tangram: idOf(index), render: asStandard(part) },
       },
     ]),
   );

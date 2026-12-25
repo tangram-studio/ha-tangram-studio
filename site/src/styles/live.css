@@ -30,7 +30,7 @@ div.examples.four {
   margin: 1.5rem auto;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
-div.examples h3 {
+div.examples :is(h3, h4) {
   font-size: var(--sl-text-base);
 }
 div.examples p {

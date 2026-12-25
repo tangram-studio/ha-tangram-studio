@@ -3,61 +3,25 @@
 // dark mode (2026-12-06). Our cards are drawn in the shipped
 // Bubble Card theme (shipped/themes/bubble.yaml), so this also checks that theme.
 //
-//   node dev/parity.mjs        exit 1 if any value is off
+//   node dev/parity.mjs        exit 1 if any value is off; nothing to do where nothing it draws
+//                              with changed since it passed here (--all runs it anyway)
 //
 // It needs what dev/screens.mjs needs: the dev Home Assistant running with a fresh build, the login
 // in dev/config/.dev-login, and a Chromium for playwright-core (`CHROMIUM=/path/to/chrome`).
 import fs from "node:fs";
-import zlib from "node:zlib";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { fillKitchen } from "./kitchen.mjs";
 import { login, withoutGlobalTheme } from "./login.mjs";
+import { pixels } from "./png.mjs";
+import { DASHBOARD, PREVIEW, once } from "./unchanged.mjs";
 
 const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
-
-/**
- * A screenshot's pixels (8-bit RGB or RGBA PNG, as Chromium writes them), read with zlib alone.
- * Returns RGB triples, row by row.
- */
-function pixels(png) {
-  let at = 8;
-  let width = 0;
-  let channels = 0;
-  const data = [];
-  while (at < png.length) {
-    const length = png.readUInt32BE(at);
-    const type = png.toString("ascii", at + 4, at + 8);
-    const body = png.subarray(at + 8, at + 8 + length);
-    if (type === "IHDR") {
-      width = body.readUInt32BE(0);
-      if (body[8] !== 8 || ![2, 6].includes(body[9])) throw new Error("unexpected PNG");
-      channels = body[9] === 6 ? 4 : 3;
-    } else if (type === "IDAT") data.push(body);
-    at += 12 + length;
-  }
-  const raw = zlib.inflateSync(Buffer.concat(data));
-  const stride = width * channels;
-  const rows = raw.length / (stride + 1);
-  const out = Buffer.alloc(rows * stride);
-  for (let y = 0; y < rows; y++) {
-    const filter = raw[y * (stride + 1)];
-    for (let x = 0; x < stride; x++) {
-      const value = raw[y * (stride + 1) + 1 + x];
-      const left = x >= channels ? out[y * stride + x - channels] : 0;
-      const up = y > 0 ? out[(y - 1) * stride + x] : 0;
-      const corner = y > 0 && x >= channels ? out[(y - 1) * stride + x - channels] : 0;
-      const p = left + up - corner;
-      const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - corner)];
-      const paeth = pa <= pb && pa <= pc ? left : pb <= pc ? up : corner;
-      const predicted = [0, left, up, (left + up) >> 1, paeth][filter];
-      out[y * stride + x] = (value + predicted) & 255;
-    }
-  }
-  const triples = [];
-  for (let i = 0; i < out.length; i += channels) triples.push([out[i], out[i + 1], out[i + 2]]);
-  return triples;
-}
+const passed = await once("parity", {
+  ...DASHBOARD,
+  draws: [...DASHBOARD.draws, PREVIEW],
+  data: ["custom_components/tangram_studio/shipped", "dev/config/dashboards", "dev/config/tangram"],
+});
 
 /**
  * What is painted in a box, as Bubble Card was measured (HA-2): its
@@ -1593,4 +1557,4 @@ try {
 if (failed) {
   console.log(`${failed} value(s) differ from Bubble Card`);
   process.exitCode = 1;
-}
+} else passed();

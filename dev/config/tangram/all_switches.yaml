@@ -1,7 +1,6 @@
 # One button for any number of switches: it turns them all on, or all off once all are on. It asks
 # first, and is coloured while all are on.
 tangram: all_switches
-level: part
 params:
   name: { type: string, required: true, description: "What is written on it" }
   switches: { type: list, min: 1, of: { type: entity }, required: true, description: "The switches" }

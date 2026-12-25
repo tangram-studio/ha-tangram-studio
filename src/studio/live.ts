@@ -1,6 +1,6 @@
 // Demo or Live, for the whole Studio. In a demo, the default, the preview works on its own copies
 // of the entities: a press changes the copy and nothing reaches Home Assistant. Live, a press
-// really does what it says. A variant is always a demo. The choice is kept in this browser.
+// really does what it says, until testing ends. A variant is always a demo.
 import { html, type ReactiveController, type ReactiveControllerHost } from "lit";
 
 const KEY = "tangram-studio-live";
@@ -42,22 +42,19 @@ export class LiveController implements ReactiveController {
   }
 }
 
-/** The switch: a button that says which it is and turns it over. */
+/** The switch: on, presses really act. */
 export function liveSwitch(live: boolean, mocked = false) {
-  return html`<ha-button
+  return html`<label
     class="live-switch"
-    size="s"
-    appearance=${live ? "filled" : "plain"}
-    variant=${live ? "danger" : "neutral"}
-    aria-pressed=${live ? "true" : "false"}
     title=${
       live
-        ? `Live: presses in the preview really act${mocked ? ", except on made-up states" : ""}. Press for a demo.`
-        : "Demo: presses in the preview change only its copies of the entities, never Home Assistant. Press to go live."
+        ? `Live: presses in the preview really act${mocked ? ", except on made-up states" : ""}.`
+        : "Demo: presses in the preview change only its copies of the entities, never Home Assistant."
     }
-    @click=${() => setLive(!live)}
-  >
-    <ha-icon slot="start" icon=${live ? "mdi:access-point" : "mdi:flask-outline"}></ha-icon
-    >${live ? "Live" : "Demo"}
-  </ha-button>`;
+    ><ha-switch
+      .checked=${live}
+      @change=${(event: Event) => setLive((event.target as HTMLInputElement).checked)}
+    ></ha-switch
+    >Live</label
+  >`;
 }

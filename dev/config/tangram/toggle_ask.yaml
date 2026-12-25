@@ -1,6 +1,5 @@
 # The `toggle` button, but it asks before it switches.
 tangram: toggle_ask
-level: part
 params:
   switch: { type: entity, required: true, description: "The switch" }
   icon: { type: icon, default: mdi:power, description: "The button's icon" }

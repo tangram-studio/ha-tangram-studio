@@ -1,5 +1,8 @@
-import { LitElement, html, nothing } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
+import { messageOf, saveTangram } from "../studio/backend";
+import { slug } from "../studio/draft";
+import { PLACE, tangramOf } from "../studio/from-card";
 import "./part-editor";
 import "./tangram-editor";
 import { renamedInCard, renamedNotice } from "./renamed";
@@ -11,10 +14,36 @@ abstract class PartCardEditor extends LitElement {
   static override properties = {
     hass: { attribute: false },
     config: { state: true },
+    name: { state: true },
+    problem: { state: true },
   };
   declare hass: Hass;
   declare config: Config | undefined;
+  /** Of the tangram this card is being made into. */
+  declare name: string | undefined;
+  declare problem: string | undefined;
   protected abstract readonly component: string;
+
+  static override styles = css`
+    .make {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    ha-input {
+      flex: 1;
+      min-width: 160px;
+    }
+    p {
+      margin: 8px 0 0;
+      color: var(--secondary-text-color);
+    }
+    .problem {
+      color: var(--error-color);
+    }
+  `;
 
   setConfig(config: Config): void {
     this.config = config;
@@ -33,7 +62,52 @@ abstract class PartCardEditor extends LitElement {
           event.stopPropagation();
           this.save({ type, ...event.detail.value });
         }}
-      ></tgs-part-editor>`;
+      ></tgs-part-editor>
+      ${hass.user?.is_admin ? this.make() : nothing}`;
+  }
+
+  private make() {
+    if (this.name === undefined) {
+      return html`<div class="make">
+        <ha-button appearance="plain" @click=${() => (this.name = "")}>Make it a tangram</ha-button>
+      </div>`;
+    }
+    return html`<div class="make">
+        <ha-input
+          label="Name of the tangram"
+          .value=${this.name}
+          @input=${(event: Event) => (this.name = (event.target as HTMLInputElement).value)}
+        ></ha-input>
+        <ha-button appearance="plain" @click=${() => (this.name = undefined)}>Cancel</ha-button>
+        <ha-button ?disabled=${!slug(this.name)} @click=${() => void this.create()}
+          >Create</ha-button
+        >
+      </div>
+      <p class=${this.problem ? "problem" : ""} role="status">
+        ${
+          this.problem ??
+          "It becomes a tangram you can use in many places, and this card its first use. Edit it later in the Studio."
+        }
+      </p>`;
+  }
+
+  private async create(): Promise<void> {
+    const { config, hass } = this;
+    if (!config) return;
+    const id = slug(this.name ?? "");
+    const placed = Object.fromEntries(Object.entries(config).filter(([k]) => PLACE.includes(k)));
+    const { draft, params } = tangramOf(config, id);
+    try {
+      await saveTangram(hass, draft);
+      this.save({
+        type: `custom:tangram-${this.component === "badge" ? "badge" : "card"}`,
+        tangram: id,
+        ...(Object.keys(params).length && { params }),
+        ...placed,
+      });
+    } catch (error) {
+      this.problem = messageOf(error);
+    }
   }
 
   protected save(config: Config): void {
@@ -42,6 +116,10 @@ abstract class PartCardEditor extends LitElement {
       new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config } }),
     );
   }
+}
+
+class ButtonCardEditor extends PartCardEditor {
+  protected readonly component = "button";
 }
 
 class ListCardEditor extends PartCardEditor {
@@ -93,6 +171,7 @@ class BadgeEditor extends PartCardEditor {
   }
 }
 
+customElements.define("tangram-button-editor", ButtonCardEditor);
 customElements.define("tangram-list-editor", ListCardEditor);
 customElements.define("tangram-badges-editor", BadgesCardEditor);
 customElements.define("tangram-popup-editor", PopupCardEditor);

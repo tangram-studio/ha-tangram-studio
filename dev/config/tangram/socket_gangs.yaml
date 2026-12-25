@@ -2,7 +2,6 @@
 # a parameter, one for while the strip is locked and one for while it is not. The icon is amber while an outlet is on, blue while only the lock is on, grey otherwise; at
 # half width, the buttons go below the name.
 tangram: socket_gangs
-level: card
 params:
   name: { type: string, required: true, description: "The power strip's name" }
   lock: { type: entity, required: true, description: "The child lock" }

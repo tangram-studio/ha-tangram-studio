@@ -20,6 +20,9 @@ dev/config/*
 dev/screens/**/*.new.png
 dev/screens/**/*.diff.png
 
+# What each check in dev/ last passed with (dev/unchanged.mjs)
+dev/.unchanged/
+
 # Local only: the maintainer's session instructions and private notes, an agent's own settings
 CLAUDE.local.md
 .claude/settings.local.json

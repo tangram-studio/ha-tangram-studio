@@ -1,5 +1,4 @@
 tangram: section_title
-level: card
 description: The title of a section, looked up in one list of them by its id.
 params:
   id: { type: string, required: true, description: "Which of the sections" }

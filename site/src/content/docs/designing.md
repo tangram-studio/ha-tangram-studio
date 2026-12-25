@@ -8,14 +8,14 @@ sidebar:
 Tangram Studio is for reuse. A dashboard built with it says each thing once:
 
 - **a look** that several cards share goes in a theme, best in an
-  [add-on](/ha-tangram-studio/theming/#looks-and-add-ons), which stays when you change looks;
+  [add-on](/ha-tangram-studio/theming/#how-they-combine), which stays when you change looks;
 - **a structure or a behaviour** used twice goes in a [tangram](/ha-tangram-studio/components/tangrams/);
-- **whatever differs** from one use to the next is a **parameter** of that tangram;
-- **a version that differs by a value or two** is a parameter too, never a second tangram that is
+- **whatever differs** from one use to the next is an **input** of that tangram;
+- **a version that differs by a value or two** is an input too, never a second tangram that is
   nearly the same;
-- **sections and groups** are tangrams as well: a title and an icon as parameters, their content as
+- **sections and groups** are tangrams as well: a title and an icon as inputs, their content as
   slots;
-- so a card on a dashboard is a tangram and its parameters, and almost nothing else.
+- so a card on a dashboard is a tangram and its inputs, and almost nothing else.
 
 Configuration written on a card, such as a `style` block, a colour or a whole button, is the
 exception. Each one is a place that has to be found and changed by hand later, which is what the
@@ -27,13 +27,13 @@ library is there to avoid.
 |---|---|---|
 | the same colours, sizes or corners on many cards | a theme | `border-radius: 28px` in a theme, chosen as global or on the view |
 | one colour used in several places, such as an accent | a theme variable | `accent-color` in the theme; `var(--tangram-accent-color)` where it is used |
-| the same card for several entities | a tangram, with the entity as a parameter | `params: { light: { type: entity, domain: light } }` |
-| the same card with a small difference | a parameter of that tangram | `icon: { type: icon, default: mdi:toggle-switch }` |
-| a part only on some uses | a parameter and `$if` | `{ $if: lock, render: { entity: { $param: lock } } }` |
-| the same Home Assistant or custom card for several entities | a tangram with that card in `ha_card`, the entity as a parameter | `render: { type: ha_card, card: { type: tile, entity: { $param: light } } }`; see [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram) |
+| the same card for several entities | a tangram, with the entity as an input | `params: { light: { type: entity, domain: light } }` |
+| the same card with a small difference | an input of that tangram | `icon: { type: icon, default: mdi:toggle-switch }` |
+| a part only on some uses | an input and `$if` | `{ $if: lock, render: { entity: { $param: lock } } }` |
+| the same Home Assistant or custom card for several entities | a tangram with that card in `ha_card`, the entity as an input | `render: { type: ha_card, card: { type: tile, entity: { $param: light } } }`; see [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram) |
 | a card built on another | a tangram that uses the other | `{ type: tangram, tangram: light, params: { … } }` in its render |
 | room for anything inside, such as a section's cards | a slot | `slots: { cards: { accepts: card } }` and `{ $slot: cards }` |
-| one card per item of a list | a `list` parameter and `$each` | see [Lists and loops](/ha-tangram-studio/components/tangrams/#lists-and-loops) |
+| one card per item of a list | a `list` input and `$each` | see [Lists and loops](/ha-tangram-studio/components/tangrams/#lists-and-loops) |
 
 ## Mistakes, and what to do instead
 
@@ -57,11 +57,10 @@ values:
 `sub-icon-color: var(--primary-text-color)`.
 
 **Two tangrams that differ by one value**, such as a switch and a plug with another icon. Keep one,
-and make the icon a parameter with a default:
+and make the icon an input with a default:
 
 ```yaml
 tangram: my_switch
-level: card
 params:
   entity: { type: entity, required: true }
   icon: { type: icon, default: mdi:toggle-switch }
@@ -77,11 +76,10 @@ A name of your own, such as `my_switch`, leaves the standard `switch` as it is. 
 standard one everywhere, [change it in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram).
 
 **Sections put together by hand**, each with the same heading and layout. Make the section a tangram,
-with its title and icon as parameters and its cards as a slot that takes any card:
+with its title and icon as inputs and its cards as a slot that takes any card:
 
 ```yaml
 tangram: my_section
-level: section
 params:
   title: { type: string, required: true }
   icon: { type: icon }
@@ -113,8 +111,8 @@ sections:
 
 ## The Studio says what repeats
 
-The Studio's list of tangrams opens with a note when something on your dashboards repeats. It
-points out the same look on three or more components, three or more cards that differ only in
+**Repeated cards**, in the **⋮** menu of the Studio's list of tangrams, is there when something on your
+dashboards repeats. It lists the same look on three or more components, three or more cards that differ only in
 their entity, name or icon, and tangrams of your own that differ in one value. Each line says where
 it is and where it belongs instead.
 
@@ -123,17 +121,17 @@ it is and where it belongs instead.
 Before writing a card:
 
 1. **Look for a tangram that already does it**, standard ones included (`light`, `media`, …).
-   Use it with parameters.
+   Use it with inputs.
 2. **Before adding an option to a card, check whether another card has it.** If so, it belongs in a
    theme (a look) or a tangram (anything else).
 3. **Before making a tangram, compare it with the others.** If it differs from one in a few
-   values, add parameters to that one instead.
+   values, add inputs to that one instead.
 4. **Never copy a colour as a written-out value**, such as `rgb(75, 177, 254)`. Use a theme
    variable so that dark mode works (see
    [Colours in light and dark mode](/ha-tangram-studio/theming/#colours-in-light-and-dark-mode)).
 5. **Make sections tangrams too**, with their content as slots.
-6. **At the end, open the Studio** and clear every note about what repeats.
+6. **At the end, open the Studio** and clear what **Repeated cards** lists.
 
 When porting, work from what repeats, not card by card. First list the looks, the card shapes and
 the section shapes the old dashboard uses. Make a theme and the tangrams. Only then write the
-dashboard as tangrams and their parameters.
+dashboard as tangrams and their inputs.

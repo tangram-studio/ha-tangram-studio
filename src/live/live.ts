@@ -17,7 +17,6 @@ import "../studio/preview";
 import { complete } from "../tangram/extend";
 import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
 import {
-  levelOf,
   comeAndGo,
   formatters,
   howTo,
@@ -29,6 +28,7 @@ import {
   type Snapshot,
 } from "./model";
 import { defineClones } from "./clones";
+import "./add";
 import snapshot from "./snapshot.json";
 
 const ha = snapshot as unknown as Snapshot;
@@ -185,7 +185,6 @@ function withExample(all: Tangrams, component: string | null, made: string | nul
   const render = JSON.parse(component) as Record<string, unknown>;
   const definition = {
     tangram: EXAMPLE,
-    level: levelOf(render, all),
     render,
     variants: { Example: { states: made ? (JSON.parse(made) as unknown) : {} } },
   };
@@ -210,6 +209,7 @@ export class TangramLive extends LitElement {
     states: {},
     look: { type: Object },
     picked: { state: true },
+    addOns: { state: true },
     themes: { state: true },
     dark: { type: Boolean, reflect: true },
     live: { type: Boolean, reflect: true },
@@ -233,6 +233,8 @@ export class TangramLive extends LitElement {
   declare look: Look | null;
   /** The theme picked for the site's examples, in its top bar (ThemeSelect.astro). */
   declare picked: string | undefined;
+  /** The add-ons picked beside it, with spaces between them. */
+  declare addOns: string | undefined;
   declare themes: Themes | undefined;
   declare dark: boolean;
   /** Drawn live; otherwise the picture inside is shown. */
@@ -381,7 +383,7 @@ export class TangramLive extends LitElement {
     super.connectedCallback();
     this.readTheme();
     this.watch.observe(document.documentElement, {
-      attributeFilter: ["data-theme", "data-tangram-theme"],
+      attributeFilter: ["data-theme", "data-tangram-theme", "data-tangram-add-ons"],
     });
     void this.load();
   }
@@ -392,12 +394,13 @@ export class TangramLive extends LitElement {
   }
 
   private readTheme(): void {
-    const { theme, tangramTheme } = document.documentElement.dataset;
+    const { theme, tangramTheme, tangramAddOns } = document.documentElement.dataset;
     this.dark = theme === "dark";
     this.picked = tangramTheme;
+    this.addOns = tangramAddOns;
   }
 
-  private async load(): Promise<void> {
+  private async load(mocks?: Shown["mocks"]): Promise<void> {
     try {
       const [gathered, themes] = await Promise.all([
         tangramsFrom(this.tangrams),
@@ -420,7 +423,8 @@ export class TangramLive extends LitElement {
       this.all = all;
       this.config = resolved.config;
       this.hass = hassWith(all, themes);
-      this.shown = this.first = shown;
+      this.first = shown;
+      this.shown = mocks ? { ...shown, mocks } : shown;
       this.told = "";
       this.live = true;
     } catch {
@@ -431,8 +435,10 @@ export class TangramLive extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
-    if ((changed.has("tangram") || changed.has("variant")) && this.isConnected && this.all)
-      void this.load();
+    if (!this.isConnected || !this.all) return;
+    // Another card for the same entities keeps what was pressed.
+    if (changed.has("component")) void this.load(this.shown?.mocks);
+    else if (changed.has("tangram") || changed.has("variant")) void this.load();
   }
 
   private played = (event: CustomEvent<MockAction>): void => this.play(event.detail);
@@ -519,9 +525,15 @@ export class TangramLive extends LitElement {
 
   /** The theme's variables, set on what is drawn as the Studio sets them on its preview. */
   private lookStyle(): string {
-    const picked = { themes: this.themes ?? {} } as unknown as Parameters<typeof readTheme>[0];
-    const theme = this.look ?? (this.picked ? readTheme(picked, this.picked).theme : undefined);
-    return theme ? declarations(themeVariables({ theme: "", ...theme }, this.dark)) : "";
+    if (this.look) return declarations(themeVariables({ theme: "", ...this.look }, this.dark));
+    const all = { themes: this.themes ?? {} } as unknown as Parameters<typeof readTheme>[0];
+    // The look, then each add-on over it.
+    const vars: Record<string, string> = {};
+    for (const id of [this.picked, ...(this.addOns ?? "").split(" ")]) {
+      const theme = id ? readTheme(all, id).theme : undefined;
+      if (theme) Object.assign(vars, themeVariables(theme, this.dark));
+    }
+    return declarations(vars);
   }
 
   override render() {

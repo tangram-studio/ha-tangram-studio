@@ -5,12 +5,10 @@ import type { Hass } from "../ha/types";
 import { same } from "../schema/same";
 import type { Snapshot } from "../tangram/registry-client";
 import {
-  THEME_GROUPS,
   asThemeNames,
   globalThemes,
   isAddOn,
   readTheme,
-  styleKey,
   themeIds,
   themeLabel,
   themeLayer,
@@ -20,47 +18,29 @@ import {
   type Theme,
   type ThemeEntry,
 } from "../tangram/themes";
-import { THEME_DEFAULTS } from "../tangram/theme-defaults";
 import { DEFAULT_LOOK } from "../tangram/theme-order";
-import { labelFor } from "../editor/forms";
 import { notify } from "../ha/adapters/app-root";
 import { deleteTheme, messageOf, saveTheme, setGlobalTheme } from "./backend";
 import { copyName, slug, unique } from "./draft";
-import { GALLERY, GALLERY_STATES, galleryTangrams } from "./theme-gallery";
-import type { Tangrams } from "../tangram/resolve";
+import { GALLERY, GALLERY_STATES } from "./theme-gallery";
 import "./preview";
 import {
   type Column,
   COLUMNS,
   changes,
   joined,
-  namesSet,
   takenApart,
-  valueAt,
-  valueProblem,
   valueProblems,
   withValueOver,
 } from "./theme-draft";
-import { baseVariables, lookVariables, pageVariables, themesOf } from "./themes";
+import { themesOf } from "./themes";
 import { after, type MockAction, type Mocks } from "./mock";
 import { ask } from "./dialog";
 import { askTheme, type Answer } from "./theme-dialog";
-import "./css-value";
-import { docsLink, iconButton, moreMenu, note, toggle, ui, type MenuItem } from "./ui";
-import { recall, remember } from "./remembered";
-
-type Listed = "none" | "all" | "set";
-/** Which settings of a theme are listed. */
-const LISTINGS: readonly { value: Listed; label: string }[] = [
-  { value: "none", label: "Collapse all" },
-  { value: "all", label: "Expand all" },
-  { value: "set", label: "Only what is set" },
-];
-const LISTED = "tangram-studio:theme-settings";
-
-/** A variable's name in words, as the Appearance tab's Style has it. */
-const labelOf = (name: string): string =>
-  labelFor(styleKey(name)).replace(/^Sub (?=[a-z])/, "Sub-button ");
+import { galleryOf, sampleStyles, surroundings, themeSample } from "./theme-sample";
+import "./settings-list";
+import type { SettingsList } from "./settings-list";
+import { docsLink, moreMenu, note, toggle, switchByName, ui, type MenuItem } from "./ui";
 
 /** What a line for one mode says after its value. */
 const modeOf = (column: Column): string => COLUMNS.find((one) => one.column === column)!.label;
@@ -93,10 +73,6 @@ class ThemesPage extends LitElement {
     onTop: { state: true },
     problem: { state: true },
     busy: { state: true },
-    search: { state: true },
-    listed: { state: true },
-    cards: { state: true },
-    apart: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -114,14 +90,6 @@ class ThemesPage extends LitElement {
   declare onTop: string[];
   declare problem: string | undefined;
   declare busy: boolean;
-  /** What the settings listed are narrowed to. */
-  declare search: string;
-  /** Which settings the groups list: remembered, and the same when looking and when editing. */
-  declare listed: Listed;
-  /** The groups that list other ones than the rest. */
-  declare cards: Readonly<Record<string, Listed>>;
-  /** The variables shown with fields for light and dark of their own, beside those that have some. */
-  declare apart: Readonly<Record<string, readonly Column[]>>;
   /** What the draft was started from. A save goes against it, never against a newer one. */
   private base: Base | undefined;
   /** Whether what was kept has been looked for, and whether it was there. */
@@ -130,6 +98,7 @@ class ThemesPage extends LitElement {
 
   static override styles = [
     ui,
+    sampleStyles,
     css`
       :host {
         display: block;
@@ -308,130 +277,8 @@ class ThemesPage extends LitElement {
           margin-top: 16px;
         }
       }
-      details {
-        margin: 12px 0 0;
-        padding: 8px 12px 12px;
-        border: 1px solid var(--divider-color);
-        border-radius: 8px;
-      }
-      details {
-        padding: 0 12px;
-      }
-      details[open] {
-        padding-bottom: 12px;
-      }
-      summary {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 40px;
-        font-weight: 500;
-        cursor: pointer;
-      }
-      summary::before {
-        content: "";
-        flex: none;
-        width: 7px;
-        height: 7px;
-        margin: 0 4px;
-        border: solid var(--secondary-text-color);
-        border-width: 0 2px 2px 0;
-        rotate: -45deg;
-      }
-      summary:dir(rtl)::before {
-        rotate: 135deg;
-      }
-      details[open] > summary::before {
-        rotate: 45deg;
-      }
-      summary .dim {
-        font-weight: 400;
-      }
-      .listing {
-        padding-top: 4px;
-      }
-      .find {
-        flex: 1 1 220px;
-      }
-      /* A line's buttons are seen on the one pointed at; on every line where nothing can point. */
-      @media (hover: hover) {
-        .row {
-          --tgs-line-buttons: 0;
-        }
-        .row:hover,
-        .row:focus-within {
-          --tgs-line-buttons: 1;
-        }
-        .row > ha-icon-button {
-          opacity: var(--tgs-line-buttons);
-        }
-      }
-      .row {
-        display: grid;
-        grid-template-columns: minmax(130px, 2fr) minmax(0, 3fr) 40px;
-        gap: 8px;
-        align-items: center;
-        position: relative;
-        margin: 8px -8px 0;
-        padding: 0 8px;
-        border-radius: 8px;
-      }
-      /* What is set has a bar before its name, pale where the look underneath sets it; a default has
-         none, and its name is dimmed. */
-      .row:not(.usual)::before {
-        content: "";
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        width: 4px;
-        border-radius: 999px;
-        background: var(--primary-color);
-      }
-      .row.under::before {
-        background: color-mix(in srgb, var(--primary-color) 35%, transparent);
-      }
-      .row.usual .variable > span:first-child {
-        color: var(--secondary-text-color);
-      }
-      @media (forced-colors: active) {
-        .row.set::before {
-          background: Highlight;
-          forced-color-adjust: none;
-        }
-        .row.under::before {
-          background: GrayText;
-          forced-color-adjust: none;
-        }
-      }
-      .row.fixed {
-        cursor: pointer;
-      }
-      .row:hover {
-        background: var(--secondary-background-color);
-      }
-      .more {
-        margin-top: 8px;
-      }
-      .cells {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-        overflow-wrap: anywhere;
-      }
       ha-alert .bar {
         margin-top: 8px;
-      }
-      @media (max-width: 600px) {
-        .row {
-          grid-template-columns: minmax(0, 1fr) 40px;
-        }
-        .row > .cells {
-          grid-area: 2 / 1 / 3 / 3;
-        }
-        .row {
-          margin-top: 16px;
-        }
       }
       .dot {
         flex: none;
@@ -440,20 +287,6 @@ class ThemesPage extends LitElement {
         height: 20px;
         border: 1px solid var(--divider-color);
         border-radius: 50%;
-      }
-      .wrong {
-        font-size: 12px;
-        color: color-mix(in srgb, var(--error-color) 70%, var(--primary-text-color));
-      }
-      .variable {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-        overflow-wrap: anywhere;
-      }
-      .variable .dim {
-        font-size: 12px;
       }
       .previews {
         display: flex;
@@ -465,18 +298,6 @@ class ThemesPage extends LitElement {
         color: var(--primary-text-color);
         overflow: auto;
         overscroll-behavior: contain;
-      }
-      /* At the foot of its tile, so that the looks' samples stand level. */
-      .sample {
-        margin-top: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        padding: 12px;
-        border-radius: 8px;
-      }
-      .sample.picture {
-        background: linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b) !important;
       }
       .previews.picture tgs-studio-preview {
         padding: 12px;
@@ -498,15 +319,9 @@ class ThemesPage extends LitElement {
       h2.kind {
         margin: 24px 0 0;
       }
-      /* Room for two lines, as it says more once there is something on top. */
-      .editor > .look > .dim {
-        min-height: 2lh;
-      }
     `,
   ];
 
-  /** Settings that had a value while this draft was open: one emptied stays in the list. */
-  private kept = new Set<string>();
   /** The theme that was open when a new one was started from it. */
   private from: string | undefined;
 
@@ -514,11 +329,6 @@ class ThemesPage extends LitElement {
     super();
     this.busy = false;
     this.onTop = [];
-    this.search = "";
-    const listed = recall(LISTED);
-    this.listed = LISTINGS.find(({ value }) => value === listed)?.value ?? "set";
-    this.cards = {};
-    this.apart = {};
     this.states = GALLERY_STATES;
   }
 
@@ -657,7 +467,11 @@ class ThemesPage extends LitElement {
       <span class="bar">
         ${
           isAddOn(entry)
-            ? html`<label class="applied" title="On top of all your tangram cards">
+            ? html`<label
+                class="applied"
+                @click=${switchByName}
+                title="On top of all your tangram cards"
+              >
                 <ha-switch
                   .checked=${live(addOns.includes(id))}
                   ?disabled=${this.busy || (Boolean(problem) && !addOns.includes(id))}
@@ -736,8 +550,7 @@ class ThemesPage extends LitElement {
     this.restored = false;
     this.problem = undefined;
     this.chosen = id;
-    this.kept = new Set();
-    this.apart = {};
+    this.settings?.forget(false);
     void this.focusOn(".edit");
   }
 
@@ -755,30 +568,14 @@ class ThemesPage extends LitElement {
     if (this.draft) await this.goTo(name, mode);
   }
 
+  private get settings(): SettingsList | null {
+    return this.renderRoot?.querySelector<SettingsList>("tgs-settings") ?? null;
+  }
+
   /** Shows a variable's field, whatever hides it, and puts the focus in it. */
   private async goTo(name: string, mode: string): Promise<void> {
-    const group = THEME_GROUPS.find(({ variables }) => variables.includes(name));
-    this.kept.add(name);
-    if (group && this.listedIn(group.label) === "none")
-      this.cards = { ...this.cards, [group.label]: "set" };
-    const find = async () => {
-      this.requestUpdate();
-      await this.updateComplete;
-      const fields = [
-        ...this.renderRoot.querySelectorAll<HTMLElement & { name: string; mode: string }>(
-          "tgs-css-value",
-        ),
-      ].filter((one) => one.name === name);
-      return fields.find((one) => one.mode === mode) ?? fields[0];
-    };
-    let field = await find();
-    if (!field && this.search) {
-      this.search = "";
-      field = await find();
-    }
-    // A line that is in view stays where it is.
-    field?.scrollIntoView({ block: "nearest" });
-    field?.focus();
+    await this.updateComplete;
+    await this.settings?.goTo(name, mode);
   }
 
   /**
@@ -797,7 +594,6 @@ class ThemesPage extends LitElement {
       const { look } = globalThemes(this.snapshot);
       this.over = this.themes[look] ? look : Object.keys(this.themes)[0];
     }
-    if (this.draft) for (const name of namesSet(this.draft)) this.kept.add(name);
     if (this.draft !== undefined || (this.chosen && this.themes[this.chosen])) return;
     if (this.over !== undefined) this.open(this.over);
   }
@@ -885,9 +681,7 @@ class ThemesPage extends LitElement {
     this.base = undefined;
     this.from = undefined;
     this.restored = false;
-    this.search = "";
-    this.apart = {};
-    this.kept = new Set();
+    this.settings?.forget(true);
   }
 
   /** Says that the open theme was changed or deleted elsewhere while it has changes here. */
@@ -931,9 +725,7 @@ class ThemesPage extends LitElement {
     return html`<div
       class="editor"
       @keydown=${(event: KeyboardEvent) => {
-        // A search is emptied by it first.
         if (event.key !== "Escape" || !editable || event.defaultPrevented) return;
-        if (this.search && (event.target as HTMLElement).matches(".find")) return;
         event.preventDefault();
         void this.cancel();
       }}
@@ -943,7 +735,22 @@ class ThemesPage extends LitElement {
         ${this.meanwhile()} ${editable && this.problem ? note("error", this.problem) : nothing}
         ${editable && error ? note("error", error) : nothing}
       </div>
-      <div class="values">${this.settings(theme, editable)}</div>
+      <div class="values">
+        <tgs-settings
+          .theme=${theme}
+          .under=${this.under(theme)}
+          .underName=${this.over ? this.label(this.over) : ""}
+          .follows=${this.isNew}
+          .over=${this.onTopOf(theme)}
+          .editable=${editable}
+          @setting-set=${(event: CustomEvent<{ name: string; column: Column; text: string }>) => {
+            const { name, column, text } = event.detail;
+            this.draft = withValueOver(this.draft!, this.under(this.draft!), column, name, text);
+          }}
+          @setting-change=${(event: CustomEvent<{ name: string; mode: string }>) =>
+            void this.change(event.detail.name, event.detail.mode)}
+        ></tgs-settings>
+      </div>
       ${this.previews(theme)}
     </div>`;
   }
@@ -1006,6 +813,7 @@ class ThemesPage extends LitElement {
     const items = !theme
       ? [remove]
       : [
+          { value: "edit", label: "Edit", icon: "mdi:pencil-outline" },
           { value: "rename", label: "Rename", icon: "mdi:rename-outline" },
           theme.add_on
             ? { value: "turn", label: "Make it a look of its own", icon: "mdi:palette-outline" }
@@ -1022,6 +830,13 @@ class ThemesPage extends LitElement {
     if (action === "delete") return this.deleteTheme(id);
     const { theme } = readTheme(this.snapshot, id);
     if (!theme) return;
+    if (action === "edit") {
+      this.open(id);
+      this.edit();
+      await this.focusOn(".cancel");
+      this.renderRoot.querySelector(".editor")?.scrollIntoView({ behavior: smooth() });
+      return;
+    }
     if (action === "turn") return this.turn(theme);
     if (action === "copy") {
       try {
@@ -1073,234 +888,19 @@ class ThemesPage extends LitElement {
     );
   }
 
-  /** Which settings a group lists: as chosen for it, else for them all. */
-  private listedIn(group: string): Listed {
-    return this.cards[group] ?? this.listed;
-  }
-
-  /** Lists every group in one way. A setting that was emptied is no longer one that is set. */
-  private list(listed: Listed): void {
-    this.listed = listed;
-    this.cards = {};
-    this.search = "";
-    this.kept = new Set();
-    remember(LISTED, listed);
-  }
-
-  /** The same for one group. */
-  private listIn({ label, variables }: (typeof THEME_GROUPS)[number], listed: Listed): void {
-    this.cards = { ...this.cards, [label]: listed };
-    for (const name of variables) this.kept.delete(name);
-  }
-
-  /** Every setting, in groups that open: all of them, none, or those with a value. */
-  private settings(theme: Theme, editable: boolean) {
-    const wanted = this.search
-      .trim()
-      .toLowerCase()
-      .replace(/^--tangram-/, "");
-    const set = namesSet(theme);
-    // Changes to a look start from its lines, so these are listed until it is saved.
-    const look = this.isNew ? this.under(theme) : undefined;
-    const under = look ? namesSet(look) : new Set<string>();
-    const found = (name: string, label: string) =>
-      name.includes(wanted.replaceAll(" ", "-")) ||
-      `${label} ${labelOf(name)}`.toLowerCase().includes(wanted);
-    const groups = THEME_GROUPS.filter(
-      ({ label, variables }) => !wanted || variables.some((name) => found(name, label)),
-    );
-    const alike =
-      !wanted && THEME_GROUPS.every(({ label }) => this.listedIn(label) === this.listed);
-    return html`<div class="bar listing">
-        <ha-input
-          class="find"
-          type="search"
-          label="Find a setting"
-          .value=${live(this.search)}
-          @input=${(event: Event) => (this.search = (event.target as HTMLInputElement).value)}
-        ></ha-input>
-        <div class="bar" role="group" aria-label="Settings listed">
-          ${LISTINGS.map(({ value, label }) => {
-            const on = alike && value === this.listed;
-            return html`<ha-button
-              size="s"
-              appearance=${on ? "filled" : "plain"}
-              variant=${on ? "brand" : "neutral"}
-              aria-pressed=${on ? "true" : "false"}
-              @click=${() => this.list(value)}
-              >${label}</ha-button
-            >`;
-          })}
-        </div>
-      </div>
-      ${groups.length ? nothing : html`<p class="dim">No setting has that in its name.</p>`}
-      ${groups.map((group) => {
-        const { label, variables } = group;
-        const listed = wanted ? "all" : this.listedIn(label);
-        const given = variables.filter(
-          (name) => set.has(name) || under.has(name) || (editable && this.kept.has(name)),
-        );
-        const names = wanted
-          ? variables.filter((name) => found(name, label))
-          : listed === "all"
-            ? variables
-            : listed === "set"
-              ? given
-              : [];
-        const own = variables.filter((name) => set.has(name)).length;
-        const rests = variables.filter((name) => under.has(name) && !set.has(name)).length;
-        const counts = [
-          own ? `${own} set` : "",
-          rests ? `${rests} from ${this.label(this.over!)}` : "",
-        ];
-        const rest = variables.length - names.length;
-        const open = names.length > 0;
-        return html`<details
-          .open=${live(open)}
-          @toggle=${(event: Event) => {
-            const now = (event.target as HTMLDetailsElement).open;
-            if (wanted || now === open) return;
-            const opened = this.listed === "all" || !given.length ? "all" : "set";
-            // Closed and opened again, it has what it had.
-            this.cards = { ...this.cards, [label]: now ? opened : "none" };
-          }}
-        >
-          <summary>
-            <span class="grow">${label}</span>
-            <span class="dim">${counts.filter(Boolean).join(", ")}</span>
-          </summary>
-          ${names.map((name) => this.row(theme, name, editable))}
-          ${
-            !open || wanted || (listed === "set" && !rest)
-              ? nothing
-              : html`<ha-button
-                  class="more"
-                  size="s"
-                  appearance="plain"
-                  @click=${() => this.listIn(group, listed === "set" ? "all" : "set")}
-                >
-                  <ha-icon
-                    slot="start"
-                    icon=${listed === "set" ? "mdi:chevron-down" : "mdi:chevron-up"}
-                  ></ha-icon>
-                  ${listed === "set" ? `Show ${rest} more` : "Only what is set"}
-                </ha-button>`
-          }
-        </details>`;
-      })}`;
-  }
-
-  private named(name: string, says: string, problem?: string) {
-    return html`<span class="variable">
-      <span>${labelOf(name)}<span class="spoken">, ${says}</span></span>
-      ${
-        // In the place of the variable, so nothing moves.
-        problem
-          ? html`<span class="wrong" role="alert">${problem}</span>`
-          : html`<code class="dim">--tangram-${name}</code>`
-      }
-    </span>`;
-  }
-
   /** The selected look, under an add-on: what it sets stands in the fields the add-on leaves empty. */
   private under(theme: Theme): Theme | undefined {
     return theme.add_on && this.over ? readTheme(this.snapshot, this.over).theme : undefined;
   }
 
-  /**
-   * A setting with its values: one for both modes, and those of a mode that has its own. The same
-   * lines whether they can be changed here or not, so nothing moves when a change is started.
-   */
-  private row(theme: Theme, name: string, editable: boolean) {
-    const problem = editable
-      ? COLUMNS.map(({ column }) => valueProblem(name, valueAt(theme, column, name))).find(Boolean)
-      : undefined;
-    const look = this.under(theme);
-    // One value for both modes is in place of all that the look has.
-    const givenAt = (column: Column) =>
-      (look &&
-        (column === "values" || !valueAt(theme, "values", name)) &&
-        valueAt(look, column, name)) ||
-      "";
-    const has = (column: Column) =>
-      Boolean(valueAt(theme, column, name) || (look && valueAt(look, column, name)));
-    const kept = this.apart[name] ?? [];
-    const own = (column: Column) => has(column) || kept.includes(column);
-    // With a line for each mode, one for both would say nothing.
-    const lines = COLUMNS.filter(({ column }) =>
-      column === "values" ? !(own("light") && own("dark")) : own(column),
-    );
-    const usual = THEME_DEFAULTS[name]!;
-    const cells = COLUMNS.map((line) => {
-      if (!lines.includes(line)) return nothing;
-      const { column, label } = line;
-      const both = column === "values";
-      const value = valueAt(theme, column, name);
-      return html`<tgs-css-value
-        ?fixed=${!editable}
-        .name=${name}
-        .label=${labelOf(name)}
-        .value=${value}
-        .given=${givenAt(column) || (both ? "" : valueAt(theme, "values", name) || givenAt("values"))}
-        .usual=${typeof usual === "string" ? usual : usual[column === "dark" ? 1 : 0]}
-        .modes=${both && typeof usual !== "string" ? usual : undefined}
-        .mode=${both ? "" : label}
-        .invalid=${editable && valueProblem(name, value) !== undefined}
-        @value-set=${(event: CustomEvent<string>) => {
-          // A line does not go while its values are changed.
-          this.apart = { ...this.apart, [name]: lines.map((one) => one.column) };
-          this.draft = withValueOver(this.draft!, look, column, name, event.detail);
-        }}
-      ></tgs-css-value>`;
+  /** The add-ons on top of a look: those in use, and those selected with it. */
+  private onTopOf(theme: Theme): { name: string; theme: Theme }[] {
+    if (theme.add_on) return NOTHING_ON_TOP;
+    const { addOns } = globalThemes(this.snapshot);
+    return [...new Set([...addOns, ...this.onTop])].flatMap((id) => {
+      const { theme: one } = readTheme(this.snapshot, id);
+      return one ? [{ name: this.label(id), theme: one }] : [];
     });
-    const [kind, says] = namesSet(theme).has(name)
-      ? ["set", "set"]
-      : look && namesSet(look).has(name)
-        ? ["under", `from ${this.label(this.over!)}`]
-        : ["usual", "default"];
-    const modes = lines.filter(({ column }) => column !== "values").length === 2;
-    return html`<div
-      class="row ${kind} ${editable ? "" : "fixed"}"
-      @click=${
-        editable
-          ? this.intoLine
-          : (event: Event) => {
-              const { mode } = event.target as { mode?: string };
-              void this.change(name, mode ?? "");
-            }
-      }
-    >
-      ${this.named(name, says, problem)}
-      <span class="cells">${cells}</span>
-      ${
-        editable
-          ? iconButton(
-              "mdi:theme-light-dark",
-              modes ? "One for light and dark" : "Light and dark apart",
-              () => {
-                this.apart = { ...this.apart, [name]: modes ? [] : ["light", "dark"] };
-              },
-              // Values for one mode are taken away in their fields, not by folding them.
-              modes && has("light") && has("dark"),
-              `${labelOf(name)}: ${modes ? "one for light and dark" : "light and dark apart"}`,
-            )
-          : // For the keyboard, and to say what a press on the line does.
-            iconButton(
-              "mdi:pencil-outline",
-              "Change",
-              () => void this.change(name, ""),
-              false,
-              `Change ${labelOf(name)}`,
-            )
-      }
-    </div>`;
-  }
-
-  /** A press on a line, beside its field, is one on the field. */
-  private intoLine(event: Event): void {
-    const line = event.currentTarget as HTMLElement;
-    if ((event.target as HTMLElement).localName !== "tgs-css-value")
-      line.querySelector<HTMLElement>("tgs-css-value")?.focus();
   }
 
   /** Themes together, in words: the look and what is on top of it. */
@@ -1308,51 +908,17 @@ class ThemesPage extends LitElement {
     return [look, ...addOns].map((id) => this.label(id)).join(" + ");
   }
 
-  /** What stands around a preview: the page's own colours for the mode, under the theme's. */
-  private surroundings(layers: Record<string, string>, dark: boolean): Record<string, string> {
-    return {
-      ...lookVariables({ dark }, themesOf(this.hass), baseVariables(), pageVariables()),
-      ...layers,
-      background: "var(--primary-background-color)",
-      color: "var(--primary-text-color)",
-    };
-  }
-
   /** Two small cards in a theme; an add-on's over the selected look, as the preview. */
   private sample(id: string) {
     const { look } = globalThemes(this.snapshot);
     const over = this.over && this.themes[this.over] ? this.over : look;
-    const under = isAddOn(this.themes[id]) ? over : id;
-    const dark = this.dark ?? themesOf(this.hass).darkMode === true;
-    // A see-through look is for a dashboard with a picture, so it is shown on one.
-    const picture =
-      readTheme(this.snapshot, under).theme?.values?.["backdrop-filter"] !== undefined;
-    const layers = {
-      ...themeLayer({ theme: DEFAULT_LOOK }, dark),
-      ...variablesOf(this.snapshot, under, dark),
-      ...variablesOf(this.snapshot, id, dark),
-    };
-    const { tangrams, samples } = this.gallery();
-    return html`<div
-      class="sample ${picture ? "picture" : ""}"
-      inert
-      aria-hidden="true"
-      style=${styleMap(this.surroundings(layers, dark))}
-    >
-      ${samples
-        .slice(0, 2)
-        .map(
-          (instance) =>
-            html`<tgs-studio-preview
-              quiet
-              demo
-              .hass=${this.hass}
-              .tangrams=${tangrams}
-              .instance=${instance}
-              .mocks=${GALLERY_STATES}
-            ></tgs-studio-preview>`,
-        )}
-    </div>`;
+    return themeSample(
+      this.hass,
+      this.snapshot,
+      isAddOn(this.themes[id]) ? [over, id] : [id],
+      this.dark ?? themesOf(this.hass).darkMode === true,
+      2,
+    );
   }
 
   /** Parts that show every theme variable, drawn with the theme, as a card's `theme:` would. */
@@ -1384,21 +950,22 @@ class ThemesPage extends LitElement {
       : others.length
         ? `, with ${others.map((id) => this.label(id)).join(" and ")} on top`
         : "";
-    const variables = this.surroundings(layers, dark);
+    const variables = surroundings(this.hass, layers, dark);
+    const said = `In ${dark ? "dark" : "light"} mode${beside}`;
     return html`<div class="look">
-      <div class="bar">
-        <h2 class="grow">Preview</h2>
+      <div class="top">
+        <div class="grow">
+          <h2>Preview</h2>
+          <div class="dim" title=${said}>${said}</div>
+        </div>
         ${(["light", "dark"] as const).map((mode) =>
           toggle(mode === "dark" ? "Dark" : "Light", dark === (mode === "dark"), () => {
             this.dark = mode === "dark";
           }),
         )}
       </div>
-      <p class="dim">
-        In ${dark ? "dark" : "light"} mode${beside}. The Studio's own colours are not changed.
-      </p>
       <div class="previews ${seeThrough ? "picture" : ""}" style=${styleMap(variables)}>
-        ${this.gallery().instances.map(
+        ${galleryOf(this.snapshot.tangrams).instances.map(
           (instance, index) =>
             html`<figure>
               <figcaption class="dim">
@@ -1408,7 +975,7 @@ class ThemesPage extends LitElement {
                 quiet
                 demo
                 .hass=${this.hass}
-                .tangrams=${this.gallery().tangrams}
+                .tangrams=${galleryOf(this.snapshot.tangrams).tangrams}
                 .instance=${instance}
                 .mocks=${this.states}
                 @mock-action=${(event: CustomEvent<MockAction>) => this.play(event.detail)}
@@ -1423,14 +990,6 @@ class ThemesPage extends LitElement {
   private play({ entity, after: change }: MockAction): void {
     if (!entity || !change) return;
     this.states = { ...this.states, [entity]: after(this.states[entity], change) };
-  }
-
-  private galleryMemo: { on: Tangrams; drawn: ReturnType<typeof galleryTangrams> } | undefined;
-  /** The gallery's parts, as tangrams beside the registry's (they may use its tangrams). */
-  private gallery(): ReturnType<typeof galleryTangrams> {
-    const on = this.snapshot.tangrams;
-    if (this.galleryMemo?.on !== on) this.galleryMemo = { on, drawn: galleryTangrams(on) };
-    return this.galleryMemo.drawn;
   }
 
   private async save(): Promise<void> {
@@ -1573,4 +1132,7 @@ class ThemesPage extends LitElement {
     }
   }
 }
+const NOTHING_ON_TOP: never[] = [];
+const smooth = (): ScrollBehavior =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 customElements.define("tgs-themes-page", ThemesPage);

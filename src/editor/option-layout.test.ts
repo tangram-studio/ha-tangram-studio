@@ -1,0 +1,104 @@
+import { describe, expect, test } from "vitest";
+import type { Node } from "../schema/check";
+import { COMPONENT_LEVEL } from "../schema/components";
+import { TABS, optionGroups } from "./component-form";
+import { JOINED, blockLayout, blockSays, layoutOf, needOf, usualOf } from "./option-layout";
+
+const types = Object.keys(COMPONENT_LEVEL);
+/** Asked by the line itself, which can say nothing. */
+const BY_LINE = ["show_subtitle", "show_value_line", "show_title"];
+
+const inTab = (type: string, tab: string) =>
+  optionGroups(type).filter((group) => group.tab === tab && group.block !== "style");
+
+describe("the groups of a part's options", () => {
+  test.each(types)("%s: has every option once", (type) => {
+    for (const tab of TABS) {
+      const groups = inTab(type, tab);
+      const { sections, more } = layoutOf(type, tab, groups, { type });
+      const items = [...sections.flatMap((section) => section.items), ...more];
+      const got = items.flatMap((item) =>
+        item.kind === "field" ? (JOINED[item.field.name]?.parts ?? [item.field.name]) : [],
+      );
+      const own = groups.filter(({ block }) => !block).flatMap(({ fields }) => fields);
+      const wanted = own.map(({ name }) => name).filter((name) => !BY_LINE.includes(name));
+      expect([...new Set(got)].filter((name) => wanted.includes(name)).sort()).toEqual(
+        [...new Set(wanted)].sort(),
+      );
+      // The address of a picture is a line of its own under the choice of one.
+      const twice = got.filter((name, at) => got.indexOf(name) !== at);
+      expect(twice.filter((name) => name !== "picture")).toEqual([]);
+      const blocks = items.flatMap((item) => (item.kind === "block" ? [item.group.block] : []));
+      expect(blocks).toEqual(groups.flatMap(({ block }) => (block ? [block] : [])));
+    }
+  });
+
+  test("a block has every option once, the most used first", () => {
+    for (const type of types)
+      for (const group of inTab(type, "general").filter(({ block }) => block)) {
+        const { items, more } = blockLayout(group);
+        const names = [...items, ...more].flatMap((item) =>
+          item.kind === "field" ? [item.field.name] : [],
+        );
+        const wanted = group.fields.map(({ name }) => name).filter((name) => name !== "enabled");
+        expect(names.sort()).toEqual(wanted.sort());
+      }
+  });
+
+  test("asks apart what an input gives", () => {
+    const names = (node: Node) =>
+      layoutOf("button", "look", inTab("button", "look"), node)
+        .sections.flatMap(({ items }) => items)
+        .flatMap((item) => (item.kind === "field" ? [item.field.name] : []));
+    expect(names({ type: "button" })).toContain("long_text");
+    expect(names({ type: "button", wrap: { $param: "wrap" } })).toEqual(
+      expect.arrayContaining(["wrap", "scroll_text"]),
+    );
+  });
+});
+
+describe("options asked as one", () => {
+  test("the icon's place", () => {
+    const { read, write } = JOINED.shows!;
+    for (const value of ["none", "picture", "icon"])
+      expect(read(write({ type: "button" }, value))).toBe(value);
+    // A picture's own address is not lost by a press on what is already chosen.
+    const own = { type: "button", picture: "/local/a.png" };
+    expect(write(own, "picture")).toEqual(own);
+    expect(write(own, "icon")).toEqual({ type: "button" });
+  });
+  test("long text", () => {
+    const { read, write } = JOINED.long_text!;
+    for (const value of ["cut", "wrap", "scroll"])
+      expect(read(write({ wrap: true }, value))).toBe(value);
+    expect(write({ scroll_text: true }, "wrap")).toEqual({ wrap: true });
+  });
+});
+
+test("an option says what it needs", () => {
+  const met = (node: Node, name: string, block?: string, entity?: string) =>
+    needOf(node, name, block, { entity })?.met;
+  const button = { type: "button" };
+  expect(met(button, "icon")).toBe(true);
+  expect(met({ ...button, show_icon: false }, "icon")).toBe(false);
+  expect(met(button, "picture")).toBe(false);
+  expect(met(button, "contrast")).toBe(false);
+  expect(met({ ...button, tint: true }, "contrast")).toBe(true);
+  expect(met({ ...button, slider: { activation: "hold" } }, "hold_time", "slider")).toBe(true);
+  expect(met({ ...button, slider: {} }, "hold_time", "slider")).toBe(false);
+  expect(met(button, "light_color", undefined, "switch.a")).toBe(false);
+  expect(met(button, "name")).toBeUndefined();
+});
+
+test("a closed block says what it has", () => {
+  const slider = inTab("button", "general").find(({ block }) => block === "slider")!;
+  expect(blockSays({ slider: {} }, slider, "light.a")).toBe("Brightness");
+  expect(blockSays({ slider: { control: "hue", min: 1 } }, slider)).toBe("Hue, 1 set");
+  expect(blockSays({}, slider)).toBe("");
+});
+
+test("an option left out says what it is then", () => {
+  expect(usualOf("button", "shows")).toEqual({ words: "Icon", value: "icon" });
+  expect(usualOf("button", "activation", "slider").value).toBe("swipe");
+  expect(usualOf("button", "name").words).toBe("The entity's name");
+});

@@ -1,0 +1,53 @@
+tangram: std_room_popup
+description: "A room as one card. Tap it to open a pop-up with the room's lights, its thermostat and cards of your own."
+params:
+  name: { type: string, required: true, description: "The room's name" }
+  hash: { type: string, required: true, description: "What the pop-up is opened by, such as kitchen: letters, digits, - and _, and another for each room" }
+  icon: { type: icon, default: mdi:sofa, description: "The room's icon" }
+  temperature: { type: entity, domain: sensor, description: "Its temperature, under the name" }
+  lights:
+    type: list
+    of: { type: entity, domain: light }
+    description: Each light gets a card in the pop-up.
+  climate: { type: entity, domain: climate, description: "Its thermostat, if it has one." }
+slots:
+  more: { accepts: card, description: "Cards of your own in the pop-up, after the rest" }
+render:
+  type: section
+  cards:
+    - type: button
+      name: { $param: name }
+      icon: { $param: icon }
+      entity: { $param: temperature }
+      tap_action: { action: popup, popup: { $param: hash } }
+      icon_tap_action: { action: popup, popup: { $param: hash } }
+      grid_options: { columns: 12 }
+    - type: popup
+      hash: { $param: hash }
+      header:
+        - { type: heading, title: { text: { $param: name } }, icon: { $param: icon } }
+      cards:
+        - $each: lights
+          as: light
+          render: { type: tangram, tangram: std_light, params: { entity: { $item: light } } }
+        - { $if: climate, render: { type: tangram, tangram: std_climate, params: { entity: { $param: climate } } } }
+        - { $slot: more }
+variants:
+  Living room:
+    params: { name: Living room, hash: living-room, temperature: sensor.demo_temperature, lights: [light.demo_lamp, light.demo_ceiling], climate: climate.demo_thermostat }
+    states:
+      sensor.demo_temperature: { state: "21.5", attributes: { unit_of_measurement: "°C", device_class: temperature, friendly_name: Temperature } }
+      light.demo_lamp: { state: "on", attributes: { brightness: 100, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Lamp } }
+      light.demo_ceiling: { state: "off", attributes: { supported_color_modes: [brightness], friendly_name: Ceiling } }
+      climate.demo_thermostat:
+        state: heat
+        attributes: { hvac_modes: ["off", heat], hvac_action: heating, current_temperature: 21.5, temperature: 22, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387, friendly_name: Thermostat }
+  Only lights:
+    params: { name: Hall, hash: hall, icon: mdi:door, lights: [light.demo_ceiling] }
+    states:
+      light.demo_ceiling: { state: "on", attributes: { brightness: 200, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Ceiling } }
+  Temperature unavailable:
+    params: { name: Living room, hash: living-room, temperature: sensor.demo_temperature, lights: [light.demo_lamp] }
+    states:
+      sensor.demo_temperature: { state: unavailable, attributes: { device_class: temperature } }
+      light.demo_lamp: unavailable

@@ -38,6 +38,57 @@ export const PRESET_LABELS: Record<Preset | "real" | "custom", string> = {
   custom: "Made up",
 };
 
+const OWN: Record<string, readonly string[]> = {
+  alarm_control_panel: ["disarmed", "armed_home", "armed_away", "triggered"],
+  binary_sensor: ["on", "off"],
+  cover: ["open", "closed"],
+  device_tracker: ["home", "not_home"],
+  lawn_mower: ["mowing", "docked"],
+  lock: ["locked", "unlocked"],
+  media_player: ["playing", "paused", "off"],
+  person: ["home", "not_home"],
+  sun: ["above_horizon", "below_horizon"],
+  timer: ["active", "idle"],
+  update: ["on", "off"],
+  vacuum: ["cleaning", "docked"],
+  valve: ["open", "closed"],
+};
+for (const domain of [
+  "automation",
+  "fan",
+  "humidifier",
+  "input_boolean",
+  "light",
+  "siren",
+  "switch",
+])
+  OWN[domain] = ["on", "off"];
+
+/** The states an entity itself can be in, each as it is shown: a light that is on is at 70%. */
+export function ownStates(id: string, real: HassEntity | undefined): [string, Mock][] {
+  const domain = id.split(".")[0]!;
+  const modes = real?.attributes[domain === "climate" ? "hvac_modes" : "options"];
+  const states =
+    OWN[domain] ??
+    (["climate", "select", "input_select"].includes(domain) && Array.isArray(modes)
+      ? (modes as unknown[]).filter((mode) => typeof mode === "string").slice(0, 8)
+      : []);
+  return states.map((state) => [state, { state, ...withMeasure(domain, state, real) }]);
+}
+/** What goes with a state: how bright, how open. */
+function withMeasure(domain: string, state: string, real: HassEntity | undefined): Mock {
+  const colors = real?.attributes.supported_color_modes;
+  const dims = !Array.isArray(colors) || colors.some((mode) => mode !== "onoff");
+  const attributes =
+    domain === "light" && state === "on" && dims
+      ? { brightness: 179 }
+      : (domain === "cover" || domain === "valve") &&
+          (!real || real.attributes.current_position !== undefined)
+        ? { current_position: state === "open" ? 100 : 0 }
+        : undefined;
+  return attributes ? { attributes } : {};
+}
+
 export const LONG_NAME = "A name that is much longer than any card has room for, to see it wrap";
 const LONG_TEXT = "A state that goes on for much longer than the space it is given";
 const LONG_NUMBER = "1234567.891";

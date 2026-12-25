@@ -5,6 +5,7 @@
 //   node dev/screens.mjs            compare, and list what changed (exit 1 if anything did)
 //   node dev/screens.mjs --update   take new pictures (after a change that is meant to look different)
 //   node dev/screens.mjs std_light  only these tangrams
+//   node dev/screens.mjs --all      also those that passed here with all they draw with as it is now
 //
 // It needs the dev Home Assistant running with a fresh build (`npm run build`), the login in
 // dev/config/.dev-login (username and password lines), and a Chromium for playwright-core
@@ -21,7 +22,8 @@ import { chromium } from "playwright-core";
 import { fillKitchen } from "./kitchen.mjs";
 import { compare } from "./compare.mjs";
 import { login, withoutGlobalTheme } from "./login.mjs";
-import { below, look, pick } from "./studio-menus.mjs";
+import { testing, look, pick } from "./studio-menus.mjs";
+import { ALWAYS_RUN, PREVIEW, filesOf, lastPassed } from "./unchanged.mjs";
 
 const DEV = dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
@@ -44,6 +46,19 @@ const names = [
   ...(await tangrams(join(DEV, "../custom_components/tangram_studio/shipped/tangrams"))),
   ...(await tangrams(join(DEV, "config/tangram"))),
 ].filter((name) => !only.length || only.includes(name));
+// With the last pictures that passed: what draws them now, and each tangram's files and baselines.
+const last = await lastPassed("screens", {
+  draws: [PREVIEW],
+  data: ["dev/fonts.conf"],
+  script: await Promise.all(
+    ["screens", "compare", "kitchen", "studio-menus"].map((name) =>
+      readFile(join(DEV, `${name}.mjs`)),
+    ),
+  ),
+});
+const files = filesOf();
+const own = (name) => [...files(name), `dev/screens/${name}`];
+const skipped = names.filter((name) => last.same(name, own(name)) && !only.length && !update);
 const tokens = await login();
 // Text is anti-aliased in grey only: Chromium otherwise switches to coloured (LCD) edges depending
 // on how it layers the page, which changes the pictures without anything having changed.
@@ -65,10 +80,16 @@ const PRESETS = [
 ];
 
 const changed = [];
+/** The tangrams with a picture that changed or never settled. */
+const off = new Set();
+const differs = (name, text) => {
+  off.add(name);
+  changed.push(text);
+};
 let taken = 0;
 
 /** Compares a picture with its baseline, or keeps it as the baseline. */
-async function check(page, file, shot) {
+async function check(page, name, file, shot) {
   taken++;
   const stem = file.slice(0, -4);
   await rm(`${stem}.new.png`, { force: true });
@@ -77,12 +98,12 @@ async function check(page, file, shot) {
   if (update || !before) {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, shot);
-    if (!before && !update) changed.push(`${relative(DEV, file)}: new, no baseline before`);
+    if (!before && !update) differs(name, `${relative(DEV, file)}: new, no baseline before`);
     return;
   }
   const result = await compare(page, before, shot);
   if (result) {
-    changed.push(`${relative(DEV, file)}: ${result.what}`);
+    differs(name, `${relative(DEV, file)}: ${result.what}`);
     await writeFile(`${stem}.new.png`, shot);
     if (result.diff) await writeFile(`${stem}.diff.png`, result.diff);
   }
@@ -94,7 +115,7 @@ const fileName = (text) => `${text.replace(/[^\w-]+/g, "_")}.png`;
  * A picture of `target` once it has settled: taken again until two in a row are the same, as
  * Playwright's own picture checks do, so that nothing waits longer than the page needs.
  */
-async function settled(target) {
+async function settled(target, name) {
   // Icons load in the background: wait for each to draw its path before comparing pictures.
   await target.evaluate(
     (root) =>
@@ -119,6 +140,13 @@ async function settled(target) {
         poll();
       }),
   );
+  // On whole pixels: where the page around it puts it must not change its picture.
+  await target.evaluate((el) => {
+    Object.assign(el.style, { position: "relative", left: "0", top: "0" });
+    const { left, top } = el.getBoundingClientRect();
+    const off = (at) => `${Math.round(at) - at}px`;
+    Object.assign(el.style, { left: off(left), top: off(top) });
+  });
   let last = await target.screenshot({ animations: "disabled" });
   for (const wait of [50, 100, 150, 250, 400, 600, 1000, 1500]) {
     await target.page().waitForTimeout(wait);
@@ -126,6 +154,7 @@ async function settled(target) {
     if (next.equals(last)) return next;
     last = next;
   }
+  off.add(name);
   unsettled.push(target.toString());
   return last;
 }
@@ -153,8 +182,9 @@ async function newPage(scheme) {
 }
 
 /**
- * Opens a tangram in the Studio without reloading Home Assistant, as its own links do. Through the
- * list, so that the editor is a new one, with nothing kept from the tangram before.
+ * Opens a tangram in the Studio without reloading Home Assistant, as its own links do. Through
+ * another page, so that the editor is a new one, with nothing kept from the tangram before: the
+ * import page, which draws no cards.
  */
 async function open(page, name) {
   const go = (path) =>
@@ -162,7 +192,7 @@ async function open(page, name) {
       history.pushState(null, "", path);
       window.dispatchEvent(new CustomEvent("location-changed"));
     }, path);
-  await go("/tangram-studio");
+  await go("/tangram-studio/_import");
   await page.locator("tgs-editor-page").waitFor({ state: "detached" });
   await go(`/tangram-studio/${name}`);
   await page.waitForFunction((name) => {
@@ -200,21 +230,23 @@ async function one(page, scheme, name) {
       shots.push([variant, figure.locator(".frame")]);
     }
   } else {
+    // Tested, not built on: with no outline around the selected part.
+    await testing(page);
     shots.push(["preview", page.locator("tgs-editor-page tgs-studio-preview").first()]);
   }
   for (const [variant, target] of shots)
-    await check(page, join(folder, fileName(variant)), await settled(target));
+    await check(page, name, join(folder, fileName(variant)), await settled(target, name));
   if (scheme === "dark") return;
   // Dark through the Studio's own toggle, on a light page: the preview lays Home Assistant's dark
   // palette over the page's, a different path from a page that is dark itself.
   await look(page, "Dark");
   for (const [variant, target] of shots) {
     const frame = some ? target : page.locator("tgs-editor-page .frame").first();
-    const shot = await settled(target);
+    const shot = await settled(target, name);
     const background = await frame.evaluate((el) => getComputedStyle(el).backgroundColor);
     if (background !== "rgb(17, 17, 17)")
-      changed.push(`${name} ${variant}: Studio dark draws ${background}, not the dark page's`);
-    await check(page, join(SCREENS, name, "studio-dark", fileName(variant)), shot);
+      differs(name, `${name} ${variant}: Studio dark draws ${background}, not the dark page's`);
+    await check(page, name, join(SCREENS, name, "studio-dark", fileName(variant)), shot);
   }
   await look(page, "Light");
   // The presets, one at a time, over the first variant.
@@ -222,7 +254,7 @@ async function one(page, scheme, name) {
     await pick(page, "Variant", shots[0][0]);
   }
   const preview = page.locator("tgs-editor-page tgs-studio-preview").first();
-  await below(page, "Entity states");
+  await testing(page);
   const select = page.locator("tgs-states-panel ha-select").first();
   if (!(await select.count())) return;
   for (const [label, preset] of PRESETS) {
@@ -231,7 +263,12 @@ async function one(page, scheme, name) {
     await option.waitFor();
     await option.click();
     await page.mouse.move(0, 0);
-    await check(page, join(SCREENS, name, "state", `${preset}.png`), await settled(preview));
+    await check(
+      page,
+      name,
+      join(SCREENS, name, "state", `${preset}.png`),
+      await settled(preview, name),
+    );
   }
 }
 
@@ -242,6 +279,12 @@ async function worker(queue) {
   try {
     for (let job = queue.shift(); job; job = queue.shift()) {
       const [scheme, name] = job;
+      // The light ones come first: their page is not kept open through the dark ones.
+      for (const other of Object.keys(pages))
+        if (other !== scheme) {
+          await pages[other].context().close();
+          delete pages[other];
+        }
       pages[scheme] ??= await newPage(scheme);
       await one(pages[scheme], scheme, name);
     }
@@ -255,12 +298,26 @@ try {
   const first = await newPage("light");
   await fillKitchen(first);
   await first.context().close();
-  const queue = ["light", "dark"].flatMap((scheme) => names.map((name) => [scheme, name]));
-  await Promise.all(Array.from({ length: WORKERS }, () => worker(queue)));
+  const draw = async (some) => {
+    const queue = ["light", "dark"].flatMap((scheme) => some.map((name) => [scheme, name]));
+    await Promise.all(Array.from({ length: Math.min(WORKERS, queue.length) }, () => worker(queue)));
+  };
+  const sure = skipped.filter((name) => ALWAYS_RUN.includes(name));
+  await draw(names.filter((name) => !skipped.includes(name) || sure.includes(name)));
+  if (sure.some((name) => off.has(name))) {
+    console.log("What is around the preview changes the pictures: every tangram is drawn");
+    await draw(skipped.splice(0).filter((name) => !sure.includes(name)));
+  } else for (const name of sure) skipped.splice(skipped.indexOf(name), 1);
 } finally {
   await browser.close();
 }
-console.log(`${taken} pictures of ${names.length} tangrams${update ? " taken" : " compared"}`);
+if (!update)
+  for (const name of names) if (!off.has(name) && !skipped.includes(name)) last.passed(name);
+console.log(
+  `${taken} pictures of ${names.length - skipped.length} tangrams${update ? " taken" : " compared"}`,
+);
+if (skipped.length)
+  console.log(`${skipped.length} more passed before with all they draw with as it is now`);
 for (const line of changed.sort()) console.log(`changed: ${line}`);
 for (const target of unsettled) console.log(`never settled: ${target}`);
 process.exitCode = changed.length && !update ? 1 : 0;

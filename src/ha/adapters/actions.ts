@@ -30,7 +30,7 @@ export const adapter = {
   name: NAME,
   relies: ["hass-action", "haptic", "ll-custom (fire-dom-event)"],
   used: "every tap, hold and double tap; vibration in the app; pop-ups opened by other cards",
-  fallback: "none: if Home Assistant stops listening, actions do nothing",
+  fallback: "if Home Assistant stops listening, actions do nothing",
   check(): string | undefined {
     // Sending one would run an action; that they still work shows on every card.
     return undefined;

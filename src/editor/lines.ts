@@ -1,77 +1,109 @@
-// Text lines as rows of a form: `state` and `{ attribute: x }` become `{ show, value }`.
+import { TIME_FORMATS } from "../schema/components";
+
+// A line of text as a list of items, each of one kind, for the editor that shows them as rows.
 
 type Config = Record<string, unknown>;
 const isConfig = (value: unknown): value is Config =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-export const VALUE_KINDS = ["attribute", "text", "template"] as const;
-export const PLAIN_KINDS = ["name", "state", "last_changed", "last_updated"] as const;
-/** A value picked by state: `{ map: { on: Heating }, default: Idle }`. */
-export const MAP_KIND = "map";
-/** Options a row can set beside its kind; each goes back into the item only when set. */
-const OPTIONS = ["entity", "attribute", "format", "prefix", "suffix", "default"] as const;
+/** What an item can show, in the order the editor offers it. */
+export const LINE_KINDS = [
+  "text",
+  "state",
+  "attribute",
+  "name",
+  "last_changed",
+  "last_updated",
+  "map",
+  "template",
+] as const;
+export type LineKind = (typeof LINE_KINDS)[number];
 
-const isPlain = (kind: string): kind is (typeof PLAIN_KINDS)[number] =>
-  (PLAIN_KINDS as readonly string[]).includes(kind);
-const isValue = (kind: string): kind is (typeof VALUE_KINDS)[number] =>
-  (VALUE_KINDS as readonly string[]).includes(kind);
-const isMapItem = (item: Config) =>
-  isConfig(item.map) && Object.keys(item).every((k) => k === "map" || OPTIONS.includes(k as never));
+export const LINE_LABELS: Record<LineKind, string> = {
+  text: "Text",
+  state: "State",
+  attribute: "Attribute",
+  name: "Name",
+  last_changed: "Time of the last change",
+  last_updated: "Time of the last update",
+  map: "Words for each state",
+  template: "Template",
+};
 
-/**
- * One row per item: `{ show, value }` plus the options it has. `{ state: sensor.x }` reads another
- * entity, so its row has `entity`; `{ state: true }` is the card's own, like plain `state`. An item
- * the form can't show passes through as it is.
- */
-export function toRows(line: unknown): Config[] {
-  if (line === undefined || line === null || line === false) return [];
-  return [line].flat().map((item) => {
-    if (!isConfig(item)) return { show: item };
-    if (isMapItem(item)) {
-      const { map, ...rest } = item;
-      return { show: MAP_KIND, map, ...rest };
-    }
-    const kind = [...VALUE_KINDS, ...PLAIN_KINDS].find((k) => k in item);
-    if (!kind) return item;
-    const { [kind]: value, ...rest } = item;
-    if (isValue(kind)) return { show: kind, value, ...rest };
-    return { show: kind, ...(value === true ? {} : { entity: value }), ...rest };
-  });
+/** The options each kind takes beside its own. */
+export const LINE_OPTIONS: Record<LineKind, readonly string[]> = {
+  text: ["italic"],
+  template: ["italic"],
+  name: ["entity", "prefix", "suffix", "italic"],
+  state: ["entity", "format", "prefix", "suffix", "italic"],
+  last_changed: ["entity", "format", "prefix", "suffix", "italic"],
+  last_updated: ["entity", "format", "prefix", "suffix", "italic"],
+  attribute: ["entity", "format", "prefix", "suffix", "italic"],
+  map: ["default", "entity", "attribute", "prefix", "suffix", "italic"],
+};
+export { TIME_FORMATS };
+
+/** Kinds that read an entity by their own name: `{ state: sensor.x }`, or `true` for its own. */
+const NAMED = new Set<LineKind>(["name", "state", "last_changed", "last_updated"]);
+
+export const itemsOfLine = (line: unknown): unknown[] =>
+  line === undefined || line === null || line === false ? [] : ([line].flat() as unknown[]);
+
+/** As short as it can be written: one item by itself, and none as nothing. */
+export const lineOfItems = (items: readonly unknown[]): unknown =>
+  items.length > 1 ? [...items] : items[0];
+
+export function kindOfItem(item: unknown): LineKind | undefined {
+  if (typeof item === "string") return NAMED.has(item as LineKind) ? (item as LineKind) : undefined;
+  if (!isConfig(item)) return undefined;
+  // A map may name an attribute, so it is asked about first.
+  return (["map", ...LINE_KINDS] as const).find((kind) => Object.hasOwn(item, kind));
 }
 
-function fromRow(row: Config): unknown[] {
-  const kind = row.show;
-  if (kind === undefined) return [row];
-  if (typeof kind !== "string") return [];
-  const options = Object.fromEntries(
-    OPTIONS.filter((k) => row[k] !== undefined && row[k] !== null && row[k] !== "").map((k) => [
-      k,
-      row[k],
-    ]),
-  );
-  if (kind === MAP_KIND) {
-    delete options.format;
-    return isConfig(row.map) ? [{ map: row.map, ...options }] : [];
-  }
-  if (kind === "text" || kind === "template") return [{ [kind]: String(row.value ?? "") }];
-  if (kind === "attribute") {
-    delete options.attribute;
-    delete options.default;
-    return [{ attribute: String(row.value ?? ""), ...options }];
-  }
-  if (!isPlain(kind)) return [];
-  delete options.attribute;
-  delete options.default;
-  if (kind === "name") delete options.format;
-  if (Object.keys(options).length === 0) return [kind];
-  const { entity, ...rest } = options;
-  return [{ [kind]: entity ?? true, ...rest }];
+/** One option of an item: its `entity` is the value of a kind that is written by its name. */
+export function optionOfItem(item: unknown, option: string): unknown {
+  const kind = kindOfItem(item);
+  if (!kind || !isConfig(item)) return undefined;
+  if (option !== "entity" || !NAMED.has(kind)) return item[option];
+  return item[kind] === true ? undefined : item[kind];
 }
 
-export function fromRows(rows: unknown): unknown {
-  if (!Array.isArray(rows)) return undefined;
-  const items = rows.filter(isConfig).flatMap(fromRow);
-  return items.length === 0 ? undefined : items.length === 1 ? items[0] : items;
+/** Where an option of an item is, for a parameter that sets it. */
+export const placeInItem = (item: unknown, option: string): string => {
+  const kind = kindOfItem(item);
+  return option === "entity" && kind && NAMED.has(kind) ? kind : option;
+};
+
+const short = (item: Config, kind: LineKind): unknown =>
+  NAMED.has(kind) && item[kind] === true && Object.keys(item).length === 1 ? kind : item;
+
+/** The item with an option set, or without it when it is empty. */
+export function withItemOption(item: unknown, option: string, value: unknown): unknown {
+  const kind = kindOfItem(item);
+  if (!kind) return item;
+  const node: Config = isConfig(item) ? { ...item } : { [kind]: true };
+  const place = placeInItem(item, option);
+  const empty = value === undefined || value === null || value === "" || value === false;
+  if (!empty) node[place] = value;
+  // What makes it the kind it is stays, empty.
+  else if (place === kind) node[place] = NAMED.has(kind) ? true : kind === "map" ? {} : "";
+  else delete node[place];
+  return short(node, kind);
+}
+
+/** An item of another kind, with what both can have. */
+export function asItemKind(item: unknown, to: LineKind): unknown {
+  const from = kindOfItem(item);
+  if (from === to) return item;
+  const value = isConfig(item) && from ? item[from] : undefined;
+  const words = (one: LineKind | undefined) => one === "text" || one === "template";
+  let next: unknown = {
+    [to]: NAMED.has(to) ? true : to === "map" ? {} : words(to) && words(from) ? value : "",
+  };
+  if (!isConfig(item)) return short(next as Config, to);
+  for (const option of LINE_OPTIONS[to])
+    next = withItemOption(next, option, optionOfItem(item, option));
+  return short(next as Config, to);
 }
 
 /** Forms leave cleared fields behind as empty values; an absent key is what they mean. */

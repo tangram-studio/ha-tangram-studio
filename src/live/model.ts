@@ -1,7 +1,6 @@
 // What the documentation site's live examples (live.ts) work out without a page: Home Assistant's
 // icons and texts from the snapshot, whether a variant can be drawn without Home Assistant, and what
 // to draw for a variant.
-import { rootPart } from "../schema/tangram";
 import { holds } from "../ha/conditions";
 import { entitiesThatFit } from "../ha/entity-filter";
 import type { Hass, HassEntity } from "../ha/types";
@@ -11,6 +10,7 @@ import type { Condition } from "../schema/conditions";
 import { definitionSchema } from "../schema/tangram";
 import { sampleInstance } from "../studio/draft";
 import { commandButtons } from "../components/command-buttons";
+import { sliderModel } from "../components/slider-model";
 import { withDefaults } from "../ha/actions";
 import { controlsOf } from "../schema/controls";
 import { firstMenu, MENUS } from "../schema/menus";
@@ -121,14 +121,6 @@ export function needsHomeAssistant(config: unknown): boolean {
   if (config.type === "picture" && config.camera_view === "live") return true;
   if (Array.isArray(config.features) && !clonedFeatures(config.features)) return true;
   return Object.values(config).some(needsHomeAssistant);
-}
-
-/** Where a docs example is placed: a section, or an instance of a tangram that is one, else a card. */
-export function levelOf(whole: Record<string, unknown>, tangrams: Tangrams): "section" | "card" {
-  const render = rootPart(whole);
-  const used = render.type === "tangram" ? tangrams[String(render.tangram)] : undefined;
-  const level = isNode(used?.definition) && used.definition.level;
-  return render.type === "section" || level === "section" ? "section" : "card";
 }
 
 export interface Shown {
@@ -259,7 +251,7 @@ function actionWords(action: unknown, entity: string | undefined): string | unde
   }
 }
 
-/** The menu's list: the one asked for, or the first the entity has. */
+/** The menu's list: the one asked for, or the entity's first. */
 function menuWords(menu: Node, entity: HassEntity | undefined): string {
   if (Array.isArray(menu.items)) return "choose from a menu";
   const asked = typeof menu.list === "string" ? menu.list : undefined;
@@ -306,8 +298,10 @@ function gesturesOf(part: Node, states: Record<string, HassEntity | undefined>, 
     const what = actionWords(action, entity);
     return gone && what !== undefined && !GONE.has(what) ? undefined : what;
   };
-  const slider =
-    !gone && enabled(part.slider) && entity && !part.slider.read_only ? part.slider : undefined;
+  // One the entity cannot be set by, such as a light that only turns on and off, takes no press.
+  const slides = (options: Node) =>
+    state && sliderModel(state, options as Parameters<typeof sliderModel>[1])?.write;
+  const slider = !gone && enabled(part.slider) && slides(part.slider) ? part.slider : undefined;
   const activation = slider ? String(slider.activation ?? defaultActivation(part.type)) : undefined;
   const menu = !gone && enabled(part.menu) ? part.menu : undefined;
   const filled = withDefaults({ ...part, entity } as Parameters<typeof withDefaults>[0]);
@@ -469,4 +463,16 @@ export function howTo(config: unknown, states: Record<string, HassEntity | undef
       .filter((gesture) => said.has(gesture))
       .map((gesture) => `${GESTURES[gesture](parts)}: ${[...said.get(gesture)!].join(", ")}`);
   return [...line(own), ...line(inside, of)].join(" · ");
+}
+
+/** A Home Assistant's address as someone types it, without what is after the host; or undefined. */
+export function homeOf(typed: string): string | undefined {
+  const text = typed.trim();
+  if (!text) return undefined;
+  try {
+    const url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `http://${text}`);
+    return ["http:", "https:"].includes(url.protocol) ? url.origin : undefined;
+  } catch {
+    return undefined;
+  }
 }

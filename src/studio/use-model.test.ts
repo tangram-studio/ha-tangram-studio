@@ -22,7 +22,7 @@ describe("use on a dashboard", () => {
   });
 
   test("a primitive is a part", () => {
-    expect(useYaml("primitive", instance)).toBe(
+    expect(useYaml("part", instance)).toBe(
       "type: tangram\ntangram: lamp\nparams:\n  light: light.a\n",
     );
   });

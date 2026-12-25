@@ -17,6 +17,8 @@ const SHIFT = 4;
  * undefined if they look the same.
  */
 export async function compare(page, before, after) {
+  // Most are the same to the byte, and need no looking at.
+  if (before.equals(after)) return undefined;
   const { size, share, shift, diff } = await page.evaluate(
     async ([before, after, tolerance, square, limit]) => {
       const load = async (b64) => {

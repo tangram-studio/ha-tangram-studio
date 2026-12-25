@@ -40,7 +40,7 @@ export const adapter = {
   name: NAME,
   relies: [...TAGS, "partial-panel-resolver and its _updateRoutes, to load them"],
   used: "every form, YAML and template box in the Studio and the card editor",
-  fallback: "none: the Studio's forms are empty, and this list says why",
+  fallback: "the Studio's forms are empty, and this list says why",
   async check(): Promise<string | undefined> {
     await loadHaElements();
     const missing = [];

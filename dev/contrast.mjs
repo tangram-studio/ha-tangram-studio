@@ -17,12 +17,15 @@ import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { BASE, login, withoutGlobalTheme } from "./login.mjs";
+import { PREVIEW, once } from "./unchanged.mjs";
 
 const LEAST = 4.5;
 const SHIPPED = fileURLToPath(
   new URL("../custom_components/tangram_studio/shipped", import.meta.url),
 );
-const only = process.argv.slice(2);
+const only = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+// Themes named are looked at whatever passed before.
+const passed = only.length ? undefined : await once("contrast", { draws: [PREVIEW] });
 
 const read = async (folder) =>
   Promise.all(
@@ -304,4 +307,5 @@ try {
 } finally {
   await browser.close();
 }
+if (!failed) passed?.();
 process.exit(failed ? 1 : 0);

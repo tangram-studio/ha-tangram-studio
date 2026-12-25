@@ -1,5 +1,4 @@
 tangram: std_select
-level: card
 description: "A choice from a list. Tap to open the options."
 params:
   entity: { type: entity, required: true, description: "The select, or dropdown helper" }

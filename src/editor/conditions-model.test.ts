@@ -8,6 +8,7 @@ import {
   CONDITION_KINDS,
   asKind,
   bound,
+  changesText,
   editable,
   isSet,
   knowable,
@@ -162,5 +163,19 @@ describe("menus", () => {
     expect(menuValues({ labels: { a: "A" } }, [])).toEqual([
       { value: "a", shown: false, extra: true },
     ]);
+  });
+});
+
+describe("what a rule changes, in words", () => {
+  const targets = targetsOf(optionGroups("button", undefined, []));
+  test("names each option with its value, and a block's with the block", () => {
+    const text = changesText(
+      { layout: "vertical", slider: { direction: "up" }, tint: false },
+      targets,
+    );
+    expect(text).toContain("Layout: Vertical");
+    expect(text).toMatch(/› Direction: Up/);
+    expect(text).toMatch(/Tint[^,]*: off/);
+    expect(changesText({}, targets)).toBe("Changes nothing yet");
   });
 });

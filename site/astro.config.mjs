@@ -4,6 +4,16 @@ import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import { GROUPS } from "./examples.mjs";
 
+/** Code is not what someone searches for: the search finds options and guides, not their YAML. */
+const outOfSearch = {
+  name: "out-of-search",
+  hooks: {
+    postprocessRenderedBlockGroup: ({ renderData }) => {
+      renderData.groupAst.properties["data-pagefind-ignore"] = "all";
+    },
+  },
+};
+
 export default defineConfig({
   // A GitHub Pages project site.
   site: "https://tangram-studio.github.io",
@@ -23,6 +33,7 @@ export default defineConfig({
       ],
       editLink: { baseUrl: "https://github.com/tangram-studio/ha-tangram-studio/edit/main/site/" },
       lastUpdated: false,
+      expressiveCode: { plugins: [outOfSearch] },
       // Beside light and dark: the theme the live examples are drawn in.
       components: { ThemeSelect: "./src/components/ThemeSelect.astro" },
       // Roboto, which Home Assistant draws its cards in, for the live examples (OFL-1.1). Only
@@ -59,9 +70,9 @@ export default defineConfig({
           collapsed: true,
           items: [
             { label: "All examples", link: "/examples/" },
-            ...Object.entries(GROUPS).map(([label, titles]) => ({
+            ...Object.entries(GROUPS).map(([label, pages]) => ({
               label,
-              items: Object.keys(titles).map((id) => ({ slug: `examples/${id}` })),
+              items: Object.keys(pages).map((id) => ({ slug: `examples/${id}` })),
             })),
           ],
         },

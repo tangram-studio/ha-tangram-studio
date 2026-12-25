@@ -51,7 +51,7 @@ Hidden entities never fit.
 
 A row, badge, button, slider or picture has the entity found as its own `entity`, and its templates
 read it as `entity`. Anywhere else in `row`, `badge` or `card`, `{ $item: entity }` is its id, as a
-tangram's parameter takes it:
+tangram's input takes it:
 
 <!-- live: { light.table: { state: "on", attributes: { friendly_name: Table, brightness: 150, supported_color_modes: [brightness], color_mode: brightness } } } -->
 

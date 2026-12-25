@@ -1,12 +1,13 @@
-// The visual builder (S11): while "Arrange" is on, the Studio's preview stops doing what its parts
-// do when pressed. A press selects a card in the inspector, a double press a part inside it; a drag
-// moves what a press there is for to another place
-// that takes it; parts from the palette are dragged in the same way; and a card in a section gets a
-// handle on its far edge that sets its width in the twelve columns. No free positioning: parts go
-// into the lists that take them, as in the structure tree. The tree, its Add menus and the
-// inspector's columns stay the way to do all of this from the keyboard.
+// The visual builder (S11): in the Studio's preview, presses build. A press selects a card, whose
+// options are beside it, a double press a part inside it; a drag moves what a press there is for to
+// another place that takes it; the plus on a part's edge adds one there; and a card in a section gets
+// a handle on its far edge that sets its width in the twelve columns. No free positioning: parts go
+// into the lists that take them, as in the list of parts, which with the menu of a part's options
+// is the way to do all of this from the keyboard. While the preview is tested it is off, and its
+// parts do what they do on a dashboard.
 import { landing } from "../editor/drag";
 import {
+  alone,
   AT,
   columnsAt,
   draftPathOf,
@@ -20,20 +21,32 @@ import {
   pressed,
 } from "./builder-model";
 import type { Sources } from "../tangram/resolve";
+import { inList } from "./grow";
 import { childrenOf, type Group, type Path, type TreeNode } from "./draft";
 
-/** What is being dragged: a new part from the palette, or a part already there. */
-export type Dragged =
-  | { kind: "new"; type: string; tangram?: string; label: string }
-  | {
-      kind: "move";
-      from: Path;
-      type: string;
-      tangram?: string;
-      label: string;
-      /** Repeats, conditions and slots stand for others, so they stay in the list they are in. */
-      stays?: boolean;
-    };
+/** The part being dragged. */
+export interface Dragged {
+  from: Path;
+  type: string;
+  tangram?: string;
+  label: string;
+  /** Repeats, conditions and slots stand for others, so they stay in the list they are in. */
+  stays?: boolean;
+}
+
+/** A part already there, as what moves it takes it. */
+export function asDragged({ node, kind, type, path }: TreeNode, label: string): Dragged {
+  const named = (node as { tangram?: unknown }).tangram;
+  // One that a parameter sets can be any, so it stays in its own list.
+  const known = kind === "tangram" && typeof named === "string";
+  return {
+    from: path,
+    type,
+    ...(known && { tangram: named }),
+    ...(kind !== "component" && !known && { stays: true }),
+    label,
+  };
+}
 
 /** What the builder asks of the page it is on. */
 export interface BuilderHost {
@@ -49,12 +62,23 @@ export interface BuilderHost {
   takes(group: Group, dragged: Dragged): boolean;
   put(dragged: Dragged, list: Path, index: number): void;
   resize(path: Path, columns: number): void;
+  /** Whether anything here can be changed; a part can be selected all the same. */
+  editable(): boolean;
+  /** Whether another part can stand beside this one. */
+  adds(path: Path): boolean;
+  /** Asks for a part, and puts it before or after this one. */
+  add(path: Path, after: boolean): void;
 }
 
 const START = 4;
 /** Two presses closer than this, in milliseconds, are a double press. */
 const TWICE = 400;
 const Z = "10000";
+/** A finger held this long on a part takes it along; one that moves sooner scrolls. */
+const HOLD = 350;
+/** The plus on an edge, and how near its line the pointer keeps it. */
+const PLUS = 24;
+const NEAR = 16;
 
 /** The element under a point, inside shadow roots. */
 function deepAt(x: number, y: number): Element | null {
@@ -111,8 +135,18 @@ function box(style: Partial<CSSStyleDeclaration>): HTMLDivElement {
   return element;
 }
 
+/** A line on a part's edge with a plus on it. */
+interface Plus {
+  line: HTMLDivElement;
+  button: HTMLDivElement;
+  /** The part it is beside, and on which side; undefined while it is not shown. */
+  at?: { path: Path; after: boolean; line: DOMRect } | undefined;
+}
+
 /** One box around them all. */
-function around(boxes: DOMRect[]): DOMRect | undefined {
+function around(all: DOMRect[]): DOMRect | undefined {
+  // What is hidden has no place, and must not stretch the box to the corner of the page.
+  const boxes = all.filter((box) => box.width || box.height);
   if (!boxes.length) return undefined;
   const left = Math.min(...boxes.map((b) => b.left));
   const top = Math.min(...boxes.map((b) => b.top));
@@ -134,6 +168,8 @@ function place(element: HTMLElement, rect: DOMRect | undefined): void {
     height: `${rect.height}px`,
   });
 }
+
+const sameRect = (a: DOMRect, b: DOMRect): boolean => a.left === b.left && a.top === b.top;
 
 export class Builder {
   private readonly host: BuilderHost;
@@ -182,6 +218,11 @@ export class Builder {
     font: "14px var(--ha-font-family-body, Roboto, sans-serif)",
     whiteSpace: "nowrap",
   });
+  /** One where the pointer is; with a finger, one on each side of the selected part. */
+  private readonly pluses: Plus[] = [this.plus(), this.plus()];
+  /** Whether the last press was a finger's, which has no hover to show a plus with. */
+  private finger = false;
+  private pointer: { x: number; y: number } | undefined;
   private readonly marks: HTMLDivElement[] = [];
   /** While a drag goes on, it is shown and nothing else changes. */
   private dragging = false;
@@ -205,9 +246,12 @@ export class Builder {
       for (const element of [this.hoverBox, this.selectBox, this.handle, this.label, this.line]) {
         element.style.display = "none";
       }
+      this.pluses.forEach((one) => this.showPlus(one, undefined));
+      this.pointer = this.hover = undefined;
       return;
     }
-    for (const [name, handler] of this.events) frame.addEventListener(name, handler, true);
+    for (const [name, handler] of this.events)
+      frame.addEventListener(name, handler, { capture: true, passive: false });
     this.loop = requestAnimationFrame(this.tick);
   }
 
@@ -222,6 +266,7 @@ export class Builder {
       this.line,
       this.ghost,
       ...this.marks,
+      ...this.pluses.flatMap(({ line, button }) => [line, button]),
     ]) {
       element.remove();
     }
@@ -235,7 +280,17 @@ export class Builder {
   private readonly events: [string, (event: Event) => void][] = [
     ["pointerdown", (event) => this.down(event as PointerEvent)],
     ["pointermove", (event) => this.moved(event as PointerEvent)],
-    ["pointerleave", () => (this.hover = undefined)],
+    [
+      "pointerleave",
+      (event) => {
+        // Onto the plus it shows is not away.
+        const to = (event as PointerEvent).relatedTarget;
+        if (this.pluses.some(({ button }) => button === to)) return;
+        this.hover = this.pointer = undefined;
+      },
+    ],
+    // A finger that has taken a part along does not scroll.
+    ["touchmove", (event) => this.dragging && event.cancelable && event.preventDefault()],
     ["click", (event) => this.stop(event)],
     ["dblclick", (event) => this.stop(event)],
     ["contextmenu", (event) => this.stop(event)],
@@ -372,9 +427,12 @@ export class Builder {
       other ? this.inView(this.rectOf(this.hover!, this.copy.hover)) : undefined,
     );
     this.outline();
+    this.placePluses();
     const element = selected && this.elementOf(selected);
     const card =
-      selected && element && this.inGrid(selected) ? element.getBoundingClientRect() : undefined;
+      selected && element && this.host.editable() && this.inGrid(selected)
+        ? element.getBoundingClientRect()
+        : undefined;
     const view = this.scroller?.getBoundingClientRect();
     const middle = card && card.top + card.height / 2;
     if (!card || (view && (middle! < view.top || middle! > view.bottom))) {
@@ -387,6 +445,140 @@ export class Builder {
       top: `${card.top + card.height / 2 - 16}px`,
       height: "32px",
     });
+  }
+
+  /** A line with a plus on it. It is for a pointer: the menu of a part's options adds from the keys. */
+  private plus(): Plus {
+    const line = box({ background: "var(--primary-color, #03a9f4)", borderRadius: "2px" });
+    const button = box({
+      width: `${PLUS}px`,
+      height: `${PLUS}px`,
+      borderRadius: "50%",
+      cursor: "pointer",
+      pointerEvents: "auto",
+      touchAction: "manipulation",
+      textAlign: "center",
+      font: "20px/24px var(--ha-font-family-body, Roboto, sans-serif)",
+      background: "var(--primary-color, #03a9f4)",
+      color: "var(--text-primary-color, #fff)",
+    });
+    button.className = "tgs-builder-plus";
+    button.textContent = "+";
+    button.setAttribute("aria-hidden", "true");
+    const plus: Plus = { line, button };
+    button.addEventListener("pointerdown", (event) => this.stop(event));
+    button.addEventListener("click", (event) => {
+      this.stop(event);
+      const { at } = plus;
+      this.hover = this.pointer = undefined;
+      if (at) this.host.add(at.path, at.after);
+    });
+    return plus;
+  }
+
+  /** Where a plus on one side of a part goes: the line on that edge. */
+  private edgeOf(path: Path, after: boolean): { line: DOMRect; across: boolean } | undefined {
+    const rects = this.rectsOf(path).filter(({ width, height }) => width && height);
+    const rect = after ? rects.at(-1) : rects[0];
+    if (!rect) return undefined;
+    // Beside one it shares its line with, over or under one that has a line of its own.
+    const tree = this.host.tree();
+    const node = findNode(tree, path);
+    const own = node && inList(path);
+    const siblings = own?.length
+      ? this.siblings(own).flatMap((one) => this.rectsOf(one).filter(({ width }) => width))
+      : [];
+    const across = alone([rect, ...siblings.filter((one) => !sameRect(one, rect))], rect);
+    // In the middle of the gap between two cards.
+    if (across)
+      return {
+        across,
+        line: new DOMRect(rect.left, after ? rect.bottom + 3 : rect.top - 5, rect.width, 2),
+      };
+    const far = after !== this.rtl;
+    return {
+      across,
+      line: new DOMRect(far ? rect.right + 3 : rect.left - 5, rect.top, 2, rect.height),
+    };
+  }
+
+  /** The parts of the list that one is in. */
+  private siblings(path: Path): Path[] {
+    const list = JSON.stringify(path.slice(0, -1));
+    const found: Path[] = [];
+    const visit = (node: TreeNode): void => {
+      for (const group of node.groups)
+        if (JSON.stringify(group.key) === list)
+          for (const item of group.items) {
+            let at = item;
+            while (at.inner) at = at.inner;
+            found.push(at.path);
+          }
+      childrenOf(node).forEach(visit);
+    };
+    visit(this.host.tree());
+    return found;
+  }
+
+  private showPlus(plus: Plus, at: { path: Path; after: boolean } | undefined): void {
+    const edge = at && this.edgeOf(at.path, at.after);
+    const line = edge && this.inView(edge.line);
+    if (!at || !line) {
+      plus.at = undefined;
+      plus.line.style.display = plus.button.style.display = "none";
+      return;
+    }
+    plus.at = { ...at, line };
+    place(plus.line, line);
+    // At the top of an upright line: its middle is the width handle's.
+    const x = edge.across ? line.left + line.width / 2 : line.left + 1;
+    const y = edge.across ? line.top + 1 : line.top;
+    plus.button.title = edge.across
+      ? at.after
+        ? "Add below"
+        : "Add above"
+      : at.after
+        ? "Add after"
+        : "Add before";
+    place(plus.button, new DOMRect(x - PLUS / 2, y - PLUS / 2, PLUS, PLUS));
+  }
+
+  /** On the nearer edge of the part under the pointer; for a finger, around the selected part. */
+  private placePluses(): void {
+    const [first, second] = this.pluses as [Plus, Plus];
+    const none = !this.host.editable();
+    if (this.finger) {
+      const path = this.host.selected();
+      const on = !none && path && this.host.adds(path) ? path : undefined;
+      this.showPlus(first, on && { path: on, after: false });
+      this.showPlus(second, on && { path: on, after: true });
+      return;
+    }
+    this.showPlus(second, undefined);
+    const { pointer, hover } = this;
+    if (none || !pointer) return this.showPlus(first, undefined);
+    const { x, y } = pointer;
+    // Between two cards the pointer is on neither, and what it was near stays.
+    const now = first.at;
+    if (now) {
+      const { left, right, top, bottom } = now.line;
+      const near = x >= left - NEAR && x <= right + NEAR && y >= top - NEAR && y <= bottom + NEAR;
+      if (near && this.host.adds(now.path)) return this.showPlus(first, now);
+    }
+    if (!hover || !this.host.adds(hover)) return this.showPlus(first, undefined);
+    const rects = this.rectsOf(hover);
+    const rect = rects[this.copyAt(hover, x, y)] ?? rects[0];
+    const across = this.edgeOf(hover, true)?.across;
+    if (!rect || across === undefined) return this.showPlus(first, undefined);
+    const after = across
+      ? y > rect.top + rect.height / 2
+      : x > rect.left + rect.width / 2 !== this.rtl;
+    this.showPlus(first, { path: hover, after });
+  }
+
+  /** How wide a part is drawn. */
+  widthOf(path: Path): number | undefined {
+    return this.elementOf(path)?.getBoundingClientRect().width;
   }
 
   /** What is drawn of a part, the time of it that was pressed. */
@@ -407,44 +599,52 @@ export class Builder {
 
   private moved(event: PointerEvent): void {
     if (this.dragging) return;
+    this.finger = event.pointerType === "touch";
+    this.pointer = { x: event.clientX, y: event.clientY };
     this.hover = this.pressedAt(event.clientX, event.clientY);
     this.copy.hover = this.copyAt(this.hover, event.clientX, event.clientY);
   }
 
   private down(event: PointerEvent): void {
-    this.stop(event);
+    const finger = event.pointerType === "touch";
+    // A finger's press may be the start of a scroll, which goes on as anywhere.
+    if (finger) event.stopPropagation();
+    else this.stop(event);
+    this.finger = finger;
     if (event.button !== 0) return;
     const path = this.pressedAt(event.clientX, event.clientY);
     if (path === undefined) return;
     const x0 = event.clientX;
     const y0 = event.clientY;
     const node = findNode(this.host.tree(), path);
-    const up = (end: PointerEvent) => {
+    const done = () => {
+      clearTimeout(held);
       removeEventListener("pointermove", move, true);
       removeEventListener("pointerup", up, true);
+      removeEventListener("pointercancel", done, true);
+    };
+    const up = (end: PointerEvent) => {
+      done();
       if (Math.hypot(end.clientX - x0, end.clientY - y0) < START) this.choose(end, path);
+    };
+    // Only a part in a list can be moved: with one that is repeated, the repeat.
+    const own = inList(path);
+    const take = (from: PointerEvent) => {
+      const whole = node && findNode(this.host.tree(), own);
+      if (!whole || !own.length || !this.host.editable() || !this.movable(own)) return;
+      done();
+      this.drag(from, asDragged(whole, this.host.title(node)));
     };
     const move = (next: PointerEvent) => {
       if (Math.hypot(next.clientX - x0, next.clientY - y0) < START) return;
-      removeEventListener("pointermove", move, true);
-      removeEventListener("pointerup", up, true);
-      // Only a part in a list can be moved.
-      if (!node || typeof path.at(-1) !== "number" || !this.movable(path)) return;
-      const named = (node.node as { tangram?: unknown }).tangram;
-      // One that a parameter sets can be any, so it stays in its own list.
-      const known = node.kind === "tangram" && typeof named === "string";
-      const tangram = known ? named : undefined;
-      this.drag(next, {
-        kind: "move",
-        from: path,
-        type: node.type,
-        ...(tangram !== undefined && { tangram }),
-        ...(node.kind !== "component" && !known && { stays: true }),
-        label: this.host.title(node),
-      });
+      if (finger) return done();
+      take(next);
+      done();
     };
+    const held = finger ? setTimeout(() => take(event), HOLD) : undefined;
     addEventListener("pointermove", move, true);
     addEventListener("pointerup", up, true);
+    addEventListener("pointercancel", done, true);
   }
 
   private movable(path: Path): boolean {
@@ -471,26 +671,24 @@ export class Builder {
 
   /** A part may always go elsewhere in its own list. */
   private takes(group: Group, dragged: Dragged): boolean {
-    if (dragged.kind === "move") {
-      if (JSON.stringify(group.key) === JSON.stringify(dragged.from.slice(0, -1))) return true;
-      if (dragged.stays) return false;
-    }
+    if (JSON.stringify(group.key) === JSON.stringify(dragged.from.slice(0, -1))) return true;
+    if (dragged.stays) return false;
     return this.host.takes(group, dragged);
   }
 
   /** Not into itself. */
   private inside(list: Path, dragged: Dragged): boolean {
-    if (dragged.kind !== "move") return false;
     const { from } = dragged;
     return list.length >= from.length && from.every((part, i) => list[i] === part);
   }
 
-  /** Starts a drag of a new part or one already there; drops it where the pointer is let go. */
-  drag(event: PointerEvent, dragged: Dragged): void {
+  /** Starts a drag of a part; drops it where the pointer is let go. */
+  private drag(event: PointerEvent, dragged: Dragged): void {
     this.dragging = true;
     this.read();
     this.hoverBox.style.display = "none";
     this.handle.style.display = "none";
+    this.pluses.forEach((one) => this.showPlus(one, undefined));
     this.ghost.textContent = dragged.label;
     const lists = this.candidates(dragged);
     this.marks.push(
@@ -523,7 +721,11 @@ export class Builder {
       frame = requestAnimationFrame(scroll);
       if (!scroller) return;
       const view = scroller.getBoundingClientRect();
-      scroller.scrollTop += edgeStep(view, at.x, at.y);
+      const step = edgeStep(view, at.x, at.y);
+      // No further than the preview goes: what is under it takes no part.
+      const drawn = this.frame?.getBoundingClientRect();
+      if (drawn && (step > 0 ? drawn.bottom <= view.bottom : drawn.top >= view.top)) return;
+      scroller.scrollTop += step;
       if (scroller.scrollTop === scrolled) return;
       scrolled = scroller.scrollTop;
       mark();
@@ -543,10 +745,8 @@ export class Builder {
       for (const mark of this.marks.splice(0)) mark.remove();
       document.documentElement.style.cursor = "";
       if (!drop || !target) return;
-      if (dragged.kind === "move") {
-        const to = landing(dragged.from, target.list, target.index);
-        if (JSON.stringify(to) === JSON.stringify(dragged.from)) return;
-      }
+      const to = landing(dragged.from, target.list, target.index);
+      if (JSON.stringify(to) === JSON.stringify(dragged.from)) return;
       this.host.put(dragged, target.list, target.index);
     };
     const release = (up: PointerEvent) => {

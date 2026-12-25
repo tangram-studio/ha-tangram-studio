@@ -1,7 +1,7 @@
 # Swapping parts
 
-A [tangram](tangrams.md) can leave open which tangram stands at a place in it. The name is then a
-parameter, like any other value: `tangram: { $param: open }`. One card can be used with different
+A [tangram](tangrams.md) can leave open which tangram stands at a place in it. The name is then an
+input, like any other value: `tangram: { $param: open }`. One card can be used with different
 parts, and each part stays a tangram of its own, made and changed once.
 
 The parts here are three buttons for a switch: `toggle` turns it on and off, `toggle_ask` asks
@@ -9,7 +9,6 @@ first, and `toggle_double` needs a double tap. The last two are `toggle` with an
 
 ```yaml
 tangram: toggle_ask
-level: part
 params:
   switch: { type: entity, required: true }
 render:
@@ -20,14 +19,13 @@ render:
     tap_action: { action: toggle, confirmation: true }
 ```
 
-### The part as a parameter
+### The part as an input
 
 This card takes the name of its button. An `enum` offers the parts that fit, so the editor shows a
 list to pick from, and a name that is not in it is an error:
 
 ```yaml
 tangram: outlet
-level: card
 params:
   switch: { type: entity, required: true }
   button: { type: enum, options: [toggle, toggle_ask, toggle_double], default: toggle }
@@ -48,9 +46,9 @@ tangram: outlet
 params: { switch: switch.kettle, button: toggle_ask }
 ```
 
-- **The parts take the same parameters.** What the card gives, here `switch`, each of them has to
+- **The parts take the same inputs.** What the card gives, here `switch`, each of them has to
   know, and none may require more.
-- **They are of a level that fits the place**, such as `part` for a sub-button.
+- **They draw what fits the place**, such as a sub-button in a list of sub-buttons.
 - **The Studio counts every part on offer as used.** It is listed under **Used in**, deleting it
   warns first, an old name keeps working after a rename, and an export takes the parts along.
   Renaming a part does not change the names on offer, as dashboards may give them: change those

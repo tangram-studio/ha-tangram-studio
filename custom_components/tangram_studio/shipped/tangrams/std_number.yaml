@@ -1,5 +1,4 @@
 tangram: std_number
-level: card
 description: "A number you can set, by swiping or with plus and minus."
 params:
   entity: { type: entity, required: true, description: "The number, or number helper" }

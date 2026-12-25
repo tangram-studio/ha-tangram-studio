@@ -3,12 +3,14 @@ import { adoptThemes, Look, shared } from "../components/base";
 import { Dynamics } from "../components/dynamic";
 import "../components/frame";
 import { clean as withoutEmpty } from "../editor/lines";
+import { likely } from "../ha/likely";
 import type { Hass } from "../ha/types";
 import { logProblems } from "../ha/log";
 import { inPicker } from "../ha/adapters/app-root";
 import { isNode, type Node } from "../schema/check";
 import { oursOnly } from "../schema/conditions";
 import { type ComponentConfig } from "../schema/components";
+import { definitionSchema } from "../schema/tangram";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { offerTangrams } from "./picker";
 import { BUTTON_STUB, stub } from "./stubs";
@@ -96,6 +98,8 @@ abstract class TangramCardBase extends LitElement {
   declare drawn: boolean;
   private waiting = false;
   declare errors: string[];
+  /** What it is not given yet and shows an example of. */
+  protected lacks: string[] = [];
   /** Set by Home Assistant while the dashboard is being edited. */
   declare preview: boolean | undefined;
 
@@ -106,7 +110,7 @@ abstract class TangramCardBase extends LitElement {
   /** Whether it is a preview in the card picker. */
   private picking = false;
   /** Drawn even while something hides it: the picker would show an empty place. */
-  private get editing(): boolean {
+  protected get editing(): boolean {
     return this.preview === true || this.picking;
   }
   private snapshot?: Snapshot;
@@ -143,6 +147,11 @@ abstract class TangramCardBase extends LitElement {
         border-radius: var(--ha-card-border-radius, 12px);
         font-size: 12px;
         background: color-mix(in srgb, var(--error-color) 15%, transparent);
+      }
+      .example {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--secondary-text-color);
       }
       summary {
         color: var(--tgs-error-text);
@@ -232,7 +241,9 @@ abstract class TangramCardBase extends LitElement {
     this.requestUpdate();
   }
 
-  override updated(): void {
+  override updated(changed: PropertyValues): void {
+    // Being edited, it may be shown with an example of what it lacks; on the dashboard it is not.
+    if (changed.has("preview") && (this.errors.length || this.lacks.length)) this.update_();
     if (!this.hass || !this.isConnected || this.unsubscribe) return;
     this.unsubscribe = registry.subscribe(this.hass, (snapshot) => {
       this.snapshot = snapshot;
@@ -240,7 +251,7 @@ abstract class TangramCardBase extends LitElement {
     });
   }
 
-  private update_(): void {
+  protected update_(): void {
     if (!this.config || !this.snapshot) return;
     const resolved = this.resolve(this.config, this.snapshot);
     const { visibilityErrors } = this;
@@ -266,7 +277,10 @@ abstract class TangramCardBase extends LitElement {
   override render() {
     if (!this.hass || !this.config) return nothing;
     const { resolved, errors } = this;
-    return html`<div class=${errors.length ? "stale" : "fine"} style="height: 100%">
+    return html`<div
+      class=${errors.length || this.lacks.length ? "stale" : "fine"}
+      style="height: 100%"
+    >
       ${
         resolved && this.drawn
           ? html`<tgs-frame
@@ -278,6 +292,11 @@ abstract class TangramCardBase extends LitElement {
           : errors.length
             ? nothing
             : html`<div class="loading"></div>`
+      }
+      ${
+        this.lacks.length && !this.picking
+          ? html`<p class="example">An example, until you choose: ${this.lacks.join(", ")}</p>`
+          : nothing
       }
       ${
         errors.length
@@ -338,7 +357,7 @@ class TangramCard extends TangramCardBase {
   static async getStubConfig(hass: Hass): Promise<CardConfig> {
     const { tangrams } = await registry.ready(hass);
     const { cardStub } = await import("../studio/draft");
-    return cardStub(tangrams, Object.keys(hass.states)) as CardConfig;
+    return cardStub(tangrams, likely(hass.states)) as CardConfig;
   }
 
   override setConfig(config: CardConfig): void {
@@ -347,9 +366,40 @@ class TangramCard extends TangramCardBase {
   }
 
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
-    return resolveInstance(config, tangrams);
+    this.lacks = [];
+    const resolved = resolveInstance(config, tangrams);
+    return resolved.ok || !this.editing ? resolved : (this.example(config, tangrams) ?? resolved);
+  }
+
+  /** While it is picked or edited, one not given what it needs yet is shown with an example of it. */
+  private example(config: CardConfig, tangrams: Snapshot["tangrams"]): Resolved | undefined {
+    const parsed = definitionSchema.safeParse(tangrams[String(config.tangram)]?.definition);
+    if (!parsed.success || !this.hass) return undefined;
+    if (!helpers) {
+      void import("../studio/draft").then((loaded) => {
+        helpers = loaded;
+        this.update_();
+      });
+      return undefined;
+    }
+    const lacks = helpers.lacking(parsed.data, config);
+    if (!lacks.length) return undefined;
+    const given = isNode(config.params) ? config.params : {};
+    const { params } = helpers.sampleInstance(
+      parsed.data,
+      String(config.tangram),
+      given,
+      likely(this.hass.states),
+    );
+    const shown = resolveInstance(
+      { ...config, params: { ...given, ...(params as Node) } },
+      tangrams,
+    );
+    if (shown.ok) this.lacks = lacks;
+    return shown.ok ? shown : undefined;
   }
 }
+let helpers: typeof import("../studio/draft") | undefined;
 
 /** `custom:tangram-button`: the button component used directly, without a tangram. */
 class TangramButtonCard extends TangramCardBase {
@@ -358,7 +408,7 @@ class TangramButtonCard extends TangramCardBase {
   }
 
   static getStubConfig(hass: Hass): CardConfig {
-    const entity = Object.keys(hass.states).find((id) => id.startsWith("light."));
+    const entity = likely(hass.states).find((id) => id.startsWith("light."));
     return entity ? { entity } : structuredClone(BUTTON_STUB);
   }
 
@@ -620,7 +670,7 @@ class TangramSectionStrategy extends HTMLElement {
   static async getStubConfig(hass: Hass): Promise<CardConfig> {
     const { tangrams } = await registry.ready(hass);
     const { sectionStub } = await import("../studio/draft");
-    return sectionStub(tangrams, Object.keys(hass.states)) as CardConfig;
+    return sectionStub(tangrams, likely(hass.states)) as CardConfig;
   }
 
   static shouldRegenerate(config: CardConfig): boolean {

@@ -1,5 +1,4 @@
 tangram: stops
-level: card
 description: A light set to a few values only. A double tap frees its sliders for a moment.
 params:
   entity: { type: entity, domain: light, required: true, description: "The light" }

@@ -1,12 +1,13 @@
 import { css, html, nothing } from "lit";
-import { isNode } from "../schema/check";
-import { hasFields, type Definition, type ListParam, type Param } from "../schema/tangram";
+import type { Hass } from "../ha/types";
+import { isNode, type Node } from "../schema/check";
+import { hasFields, type ListParam, type Param } from "../schema/tangram";
+import { isAround, isGiven, type Path } from "../studio/draft";
 import { dropped, moved, replaced } from "./conditions-model";
 import { transfer, type DropDetail } from "./drag";
+import { listHead } from "../studio/ui";
 import { FormElement } from "./form-element";
-import { labelFor, paramsForm, type Field } from "./forms";
-
-type Change = CustomEvent<{ value: unknown }>;
+import { labelFor, paramField, passedTo, type Field } from "./forms";
 
 /** The value an item starts with: each field's default, or nothing. */
 export function newItem(param: ListParam): unknown {
@@ -18,14 +19,31 @@ export function newItem(param: ListParam): unknown {
   return item;
 }
 
-/** A few words that tell one item from another: its first text, or its place. */
-export function itemLabel(item: unknown, index: number): string {
-  const first = isNode(item)
-    ? Object.values(item).find((value) => typeof value === "string" && value)
-    : item;
-  return typeof first === "string" || typeof first === "number"
-    ? `${index + 1}. ${String(first)}`
-    : `Item ${index + 1}`;
+/** How an item is shown in its list: by an entity's name where it has one, else its first text. */
+export function itemRow(
+  item: unknown,
+  index: number,
+  hass: Hass | undefined,
+): { title: string; about: string; icon?: string; entity?: string } {
+  const values = isNode(item) ? Object.values(item) : [item];
+  const texts = values.filter(
+    (value): value is string | number =>
+      (typeof value === "string" && value !== "") || typeof value === "number",
+  );
+  const entity = texts.find(
+    (value): value is string => typeof value === "string" && Boolean(hass?.states[value]),
+  );
+  const icon = isNode(item) && typeof item.icon === "string" ? item.icon : undefined;
+  const named = isNode(item) && typeof item.name === "string" ? item.name : undefined;
+  const friendly = entity && hass?.states[entity]?.attributes.friendly_name;
+  const first = texts.find((value) => value !== icon);
+  const title = named || (typeof friendly === "string" ? friendly : undefined) || first;
+  return {
+    title: title === undefined ? `Item ${index + 1}` : String(title),
+    about: entity !== undefined && entity !== title ? entity : "",
+    ...(icon !== undefined && { icon }),
+    ...(entity !== undefined && { entity }),
+  };
 }
 
 /**
@@ -37,22 +55,22 @@ class ListParamEditor extends FormElement {
     ...FormElement.properties,
     param: { attribute: false },
     name: { attribute: false },
+    heading: { attribute: false },
+    about: { attribute: false },
     open: { state: true },
   };
   declare param: ListParam;
   declare name: string;
+  /** Its title, when not its name's, and what it is for, said under it. */
+  declare heading: string | undefined;
+  declare about: string | undefined;
   declare open: number | undefined;
 
   static override styles = [
     ...FormElement.styles,
     css`
-      .add {
-        margin-top: 4px;
-      }
-      h4 {
-        margin: 12px 0 4px;
-        font-size: 13px;
-        font-weight: 500;
+      .picker {
+        display: block;
       }
     `,
   ];
@@ -81,30 +99,76 @@ class ListParamEditor extends FormElement {
       return this.yaml(value, (next) => this.emit(next));
     }
     const items = (value ?? []) as unknown[];
+    const title = this.heading ?? labelFor(this.name);
+    const picked = this.asEntities(items);
+    if (picked) {
+      return html`${listHead(title, this.about, nothing)}
+        <ha-form
+          class="picker"
+          .hass=${this.hass}
+          .data=${{ [this.name]: items }}
+          .schema=${picked}
+          .computeLabel=${() => undefined}
+          @value-changed=${(event: CustomEvent<{ value: Record<string, unknown> }>) => {
+            event.stopPropagation();
+            this.emit(event.detail.value[this.name] ?? []);
+          }}
+        ></ha-form>
+        ${this.links?.each(this.path, passedTo(param) ?? { type: "list" }) ?? nothing}
+        ${this.short(items)}`;
+    }
     const full = param.max !== undefined && items.length >= param.max;
-    const short = param.min !== undefined && items.length < param.min;
-    return html`<div .dragList=${{ path: [], kind: "list" }}>
-        ${items.map((item, index) => this.item(items, item, index))}
-      </div>
-      ${
-        short
-          ? html`<p class="dim">${labelFor(this.name)} needs at least ${param.min}.</p>`
-          : nothing
-      }
-      <div class="add">
-        <ha-button
+    return html`${listHead(
+        title,
+        this.about,
+        html`<ha-button
           size="s"
           appearance="plain"
+          aria-label=${`Add to ${title.toLowerCase()}`}
           ?disabled=${full}
           @click=${() => {
             this.open = items.length;
             this.emit([...items, newItem(param)]);
           }}
         >
-          <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add to
-          ${labelFor(this.name).toLowerCase()}
-        </ha-button>
-      </div>`;
+          <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
+        </ha-button>`,
+      )}
+      <div .dragList=${{ path: [], kind: "list" }}>
+        ${items.map((item, index) => this.item(items, item, index))}
+      </div>
+      ${this.links?.each(this.path, passedTo(param) ?? { type: "list" }) ?? nothing}
+      ${this.short(items)}`;
+  }
+
+  /** Said while it has fewer items than it needs. */
+  private short(items: unknown[]) {
+    const { min } = this.param;
+    return min !== undefined && items.length < min
+      ? html`<p class="dim">Needs at least ${min}.</p>`
+      : nothing;
+  }
+
+  private entitiesMemo: { on: string; schema: Field[] } | undefined;
+  /**
+   * A list of plain entities, as Home Assistant's own picker of several: one press adds one. A list
+   * with a most stays rows, which that picker does not count.
+   */
+  private asEntities(items: unknown[]): Field[] | undefined {
+    const { of, max } = this.param;
+    if (hasFields(of) || of.type !== "entity" || max !== undefined) return undefined;
+    if (!items.every((item) => typeof item === "string" && item !== "")) return undefined;
+    // That picker takes an entity once.
+    if (new Set(items).size !== items.length) return undefined;
+    const on = JSON.stringify([this.name, of]);
+    if (this.entitiesMemo?.on !== on) {
+      const entity = paramField(this.name, of).selector?.entity;
+      const selector = {
+        entity: { ...(isNode(entity) ? entity : {}), multiple: true, reorder: true },
+      };
+      this.entitiesMemo = { on, schema: [{ name: this.name, selector }] };
+    }
+    return this.entitiesMemo.schema;
   }
 
   private item(items: unknown[], item: unknown, index: number) {
@@ -118,9 +182,9 @@ class ListParamEditor extends FormElement {
           aria-expanded=${open}
           @click=${() => (this.open = open ? undefined : index)}
         >
-          ${itemLabel(item, index)}
+          ${this.shown(item, index)}
         </button>
-        ${this.arrows(
+        ${this.rowMenu(
           index,
           items.length,
           (by) => {
@@ -131,18 +195,54 @@ class ListParamEditor extends FormElement {
             this.open = undefined;
             this.emit(dropped(items, index));
           },
+          this.param.max === undefined || items.length < this.param.max
+            ? () => {
+                this.open = undefined;
+                this.emit(items.toSpliced(index, 0, item));
+              }
+            : undefined,
         )}
       </div>
       ${open ? html`<div class="body">${this.fields(item, index, set)}</div>` : nothing}
     </div>`;
   }
 
+  private shown(item: unknown, index: number) {
+    const { links } = this;
+    const around = links && (isAround(item) || isGiven(item));
+    if (around) return this.words(html`<ha-icon icon="mdi:repeat"></ha-icon>`, links.words(item));
+    const { title, about, icon, entity } = itemRow(
+      links ? links.resolve(item, [...this.path, index]) : item,
+      index,
+      this.hass,
+    );
+    return this.words(
+      icon
+        ? html`<ha-icon icon=${icon}></ha-icon>`
+        : entity
+          ? html`<ha-state-icon
+              .hass=${this.hass}
+              .stateObj=${this.hass.states[entity]}
+            ></ha-state-icon>`
+          : nothing,
+      title,
+      about,
+    );
+  }
+
   private fields(item: unknown, index: number, set: (value: unknown) => void) {
     const { of } = this.param;
-    if (!hasFields(of)) return this.field("value", of, item, index, set);
+    const { links } = this;
+    const at: Path = [index];
+    if (links && isAround(item)) return this.repeated(item, at, set);
+    if (!hasFields(of)) return this.field(undefined, of, item, at, set);
+    if (links && isGiven(item))
+      return html`<div class="option">
+        ${links.bound(item, "Item")} ${links.link([...this.path, ...at], { type: "list" }, item)}
+      </div>`;
     const node = isNode(item) ? item : {};
     return Object.entries(of).map(([name, field]) =>
-      this.field(name, field, node[name], index, (next) => {
+      this.field(name, field, node[name], at, (next) => {
         const updated = { ...node, [name]: next };
         if (next === undefined || next === "") delete updated[name];
         set(updated);
@@ -150,31 +250,41 @@ class ListParamEditor extends FormElement {
     );
   }
 
+  /** An item made for each of another list, or only if something is given. */
+  private repeated(item: Node, at: Path, set: (value: unknown) => void) {
+    const { of } = this.param;
+    const { render } = item;
+    const inner: Path = [...at, "render"];
+    const put = (next: unknown) => set({ ...item, render: next });
+    return html`${this.links!.around([...this.path, ...at])}
+    ${
+      hasFields(of)
+        ? Object.entries(of).map(([name, field]) =>
+            this.field(name, field, isNode(render) ? render[name] : undefined, inner, (next) => {
+              const updated: Node = { ...(isNode(render) ? render : {}), [name]: next };
+              if (next === undefined || next === "") delete updated[name];
+              put(updated);
+            }),
+          )
+        : this.field(undefined, of, render, inner, put)
+    }`;
+  }
+
+  /** A field of the item at `at`, or the item itself, where it is one value. */
   private field(
-    name: string,
+    name: string | undefined,
     param: Param,
     value: unknown,
-    index: number,
+    at: Path,
     set: (value: unknown) => void,
   ) {
-    if (param.type === "list") {
-      return html`<h4>${labelFor(name)}</h4>
-        <tgs-list-param-editor
-          .hass=${this.hass}
-          .param=${param}
-          .name=${name}
-          .value=${value}
-          .path=${[...this.path, index, name]}
-          @value-changed=${(event: Change) => {
-            event.stopPropagation();
-            set(event.detail.value);
-          }}
-        ></tgs-list-param-editor>`;
-    }
-    const definition = { params: { [name]: param } } as unknown as Definition;
-    const [field] = paramsForm(definition) as [Field];
-    return this.form(
-      name === "value" ? { ...field, title: `${labelFor(this.name)} ${index + 1}` } : field,
+    const field = paramField(name ?? "value", param);
+    return this.linked(
+      name === undefined ? at : [...at, name],
+      passedTo(param),
+      name === undefined
+        ? { ...field, title: `${this.heading ?? labelFor(this.name)} ${Number(at[0]) + 1}` }
+        : field,
       value,
       set,
       param.description,

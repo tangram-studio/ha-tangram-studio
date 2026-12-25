@@ -114,6 +114,10 @@ class FeaturesEditor extends LitElement {
   }
 
   override render() {
+    if (this.value === undefined && !this.entity && !this.area)
+      return html`<p class="dim">
+        Choose an entity or an area first: its features are listed then.
+      </p>`;
     const why = notForHaFeatures(this.value, this.entity ?? this.area);
     if (!this.ha || why) {
       return html`${this.yaml(this.value, (next) => this.emit(next))}

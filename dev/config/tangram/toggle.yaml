@@ -1,6 +1,5 @@
 # A switch as a sub-button for other cards: a tap turns it on and off, a hold opens its details.
 tangram: toggle
-level: part
 params:
   switch: { type: entity, required: true, description: "The switch" }
   icon: { type: icon, default: mdi:power, description: "The button's icon" }

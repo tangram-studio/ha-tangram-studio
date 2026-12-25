@@ -1,3 +1,4 @@
+import { same } from "../schema/same";
 import { clean } from "./lines";
 
 type Config = Record<string, unknown>;
@@ -34,22 +35,32 @@ export function withDefaults(declared: Params | undefined, given: Config): Confi
   return shown;
 }
 
-/** A list goes through the form as a copy. */
-const same = (a: unknown, b: unknown): boolean =>
-  a === b || (Array.isArray(a) && JSON.stringify(a) === JSON.stringify(b));
+const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === "";
 
-/** Keeps what the user set and leaves defaults to the tangram, so changing one still reaches here. */
-export function changed(value: Config, given: Config, shown: Config): Config {
-  const result: Config = {};
-  for (const [key, v] of Object.entries(clean(value))) {
-    if (isConfig(v) && !("action" in v)) {
-      const block = changed(
-        v,
-        isConfig(given[key]) ? given[key] : {},
-        isConfig(shown[key]) ? shown[key] : {},
-      );
-      if (Object.keys(block).length) result[key] = block;
-    } else if (Object.hasOwn(given, key) || !same(v, shown[key])) result[key] = v;
+/**
+ * What is given, with one parameter as its field now has it. What the tangram has by itself stays
+ * its own, so that changing it there still reaches here: of a block of options, each one by itself.
+ */
+export function withParam(
+  declared: Params | undefined,
+  given: Config,
+  name: string,
+  value: unknown,
+): Config {
+  const { [name]: own, ...rest } = given;
+  if (isEmpty(value)) return rest;
+  const shown = withDefaults(declared, given)[name];
+  if (!BLOCKS.has(declared?.[name]?.type ?? "") || !isConfig(value)) {
+    return own === undefined && same(value, shown) ? rest : { ...rest, [name]: value };
   }
-  return result;
+  const before = isConfig(own) ? own : {};
+  const was = isConfig(shown) ? shown : {};
+  const kept = Object.fromEntries(
+    Object.entries(clean(value)).filter(
+      ([key, one]) => Object.hasOwn(before, key) || !same(one, was[key]),
+    ),
+  );
+  // An empty one that was given, such as a slider switched on, is still given.
+  const stays = Object.keys(kept).length > 0 || (own !== undefined && !Object.keys(before).length);
+  return stays ? { ...rest, [name]: kept } : rest;
 }

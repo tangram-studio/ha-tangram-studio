@@ -1,5 +1,4 @@
 tangram: std_camera
-level: card
 description: "A camera's picture with its name over it. Tap to open the camera."
 params:
   entity: { type: entity, domain: camera, required: true, description: "The camera" }

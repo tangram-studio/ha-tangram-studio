@@ -1,7 +1,6 @@
 # A row for a battery, tank or signal: red when low, and grey without a reading, so that a dead
 # sensor never looks healthy.
 tangram: readout
-level: part
 params:
   sensor: { type: entity, required: true, description: "The sensor" }
   name: { type: string, description: "The entity's own name unless set" }

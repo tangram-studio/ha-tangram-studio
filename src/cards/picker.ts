@@ -1,4 +1,5 @@
 import { appHass } from "../ha/adapters/app-root";
+import { likely } from "../ha/likely";
 import type { Hass } from "../ha/types";
 import type { Root } from "../studio/usage";
 import { registry, type Snapshot } from "../tangram/registry-client";
@@ -36,7 +37,7 @@ async function startOf(hass: Hass, id: string) {
     import("../studio/usage"),
     import("../studio/draft"),
   ]);
-  const entities = Object.keys(hass.states);
+  const entities = likely(hass.states);
   return { tangrams, entities, use: firstUse(id, roots, tangrams), ...stubs };
 }
 

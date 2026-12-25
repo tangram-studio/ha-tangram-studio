@@ -1,7 +1,6 @@
 # A service whose colour says how it is, picked by its state: no JavaScript, no template.
 # Without a value it is grey, as the map has nothing for unavailable or unknown.
 tangram: status
-level: card
 params:
   service: { type: entity, required: true, description: "The entity whose state is shown" }
   name: { type: string, description: "The entity's own name unless set" }

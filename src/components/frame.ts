@@ -18,8 +18,14 @@ import { renderComponent } from "./render";
 
 /** One component as a card: its background, border and design options. */
 export class TangramFrame extends Part<ComponentConfig> {
-  static override properties = { ...Part.properties, editing: { type: Boolean } };
+  static override properties = {
+    ...Part.properties,
+    editing: { type: Boolean },
+    given: { attribute: false },
+  };
   declare editing: boolean;
+  /** What is wrong with it, found by the stack it stands in. */
+  declare given: string[] | undefined;
   protected override get reveal(): boolean {
     return this.editing;
   }
@@ -113,6 +119,18 @@ export class TangramFrame extends Part<ComponentConfig> {
         box-shadow: inset 0 0 0 var(--tgs-border-width)
           var(--tangram-border-color, var(--ha-card-border-color, var(--divider-color)));
         pointer-events: none;
+      }
+      /* A stack of parts that each have a card of their own draws none around them. */
+      ha-card:has(> tgs-stack[apart]) {
+        padding: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        overflow: visible;
+      }
+      ha-card:has(> tgs-stack[apart])::after {
+        display: none;
       }
       ha-card.picture {
         --tgs-border-width: var(--tangram-picture-border-width, var(--ha-card-border-width, 1px));
@@ -232,7 +250,10 @@ export class TangramFrame extends Part<ComponentConfig> {
       now.type === "stack" ||
       now.type === "graph";
     // What the computed options got wrong is said by whoever draws them; here, that is us.
-    const content: TemplateResult = renderComponent(hass, now, this.problems);
+    const content: TemplateResult = renderComponent(hass, now, [
+      ...(this.given ?? []),
+      ...this.problems,
+    ]);
     // Disabled too (finding 56): disabling an unavailable card does not bring it back to full.
     const gone =
       now.type === "button" &&

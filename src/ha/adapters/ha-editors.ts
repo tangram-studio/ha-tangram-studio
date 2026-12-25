@@ -1,5 +1,6 @@
 // Adapter: Home Assistant's own editors for what a card holds: its conditions (`ha-card-conditions-editor`),
-// its features (`hui-card-features-editor`) and its size in a section (`hui-card-layout-editor`).
+// its features (`hui-card-features-editor`), its size in a section (`hui-card-layout-editor`), and a
+// card inside it (`hui-card-picker`, `hui-card-element-editor`).
 // None of them is part of what Home Assistant promises custom cards: they come with the editors of
 // its own cards, which are, and are loaded by asking for those. Where one is missing, this
 // library's own editor is used.
@@ -17,6 +18,17 @@ const BROUGHT_BY: Record<string, object> = {
     card: { type: "markdown", content: "" },
   },
   "hui-card-layout-editor": {
+    type: "conditional",
+    conditions: [],
+    card: { type: "markdown", content: "" },
+  },
+  // The list of every card, and the editor of any one, inside a card that holds another.
+  "hui-card-picker": {
+    type: "conditional",
+    conditions: [],
+    card: { type: "markdown", content: "" },
+  },
+  "hui-card-element-editor": {
     type: "conditional",
     conditions: [],
     card: { type: "markdown", content: "" },
@@ -66,7 +78,7 @@ export const adapter = {
     "the editors of Home Assistant's conditional and tile cards, which load them",
     "hass.loadFragmentTranslation",
   ],
-  used: "conditions, card features and a card's size, in the Studio and the card editor",
+  used: "conditions, card features, a card's size and a card inside another, in the Studio and the card editor",
   fallback: "this library's own editors",
   async check(): Promise<string | undefined> {
     const missing: string[] = [];

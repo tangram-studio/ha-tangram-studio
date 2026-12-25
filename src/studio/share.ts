@@ -374,8 +374,8 @@ export function exportBundle(
     .map(({ definition, domains }) => {
       Object.assign(fills, domains);
       // The order a person reads it in, with what needs filling in near the top.
-      const { tangram, level, description, ...rest } = definition;
-      const ordered: Node = { tangram, level };
+      const { tangram, description, ...rest } = definition;
+      const ordered: Node = { tangram };
       if (description !== undefined) ordered.description = description;
       if (Object.keys(domains).length) {
         ordered.fill = Object.fromEntries(

@@ -1,5 +1,4 @@
 tangram: std_alarm
-level: card
 description: "An alarm panel, with buttons to arm and disarm it. It asks for the code when the panel wants one."
 params:
   entity: { type: entity, domain: alarm_control_panel, required: true, description: "The alarm panel" }

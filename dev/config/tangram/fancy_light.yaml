@@ -1,6 +1,5 @@
 # A tangram built from another tangram.
 tangram: fancy_light
-level: card
 params:
   light: { type: entity, domain: light, required: true }
 render:

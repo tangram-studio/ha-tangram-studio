@@ -1,5 +1,4 @@
 tangram: std_valve
-level: card
 description: "A valve. Swipe to set the position where it has one, or use the buttons."
 params:
   entity: { type: entity, domain: valve, required: true, description: "The valve" }

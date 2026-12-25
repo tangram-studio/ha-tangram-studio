@@ -10,7 +10,12 @@ import { runnerImport } from "vite";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const { module } = await runnerImport(join(root, "src/schema/publish.ts"));
 const { module: tables } = await runnerImport(join(root, "src/schema/tables.ts"));
-await writeFile(join(root, "site/options.json"), JSON.stringify(tables.optionTables()));
+const { module: names } = await runnerImport(join(root, "src/editor/option-names.ts"));
+const { module: words } = await runnerImport(join(root, "src/studio/words.ts"));
+await writeFile(
+  join(root, "site/options.json"),
+  JSON.stringify(tables.optionTables(names.inStudio, words.alsoCalled)),
+);
 const folder = join(root, "site/public/schema");
 await mkdir(folder, { recursive: true });
 for (const [name, schema] of [

@@ -1,5 +1,4 @@
 tangram: std_switch
-level: card
 description: "A switch. Tap to turn it on or off."
 params:
   entity: { type: entity, required: true, description: "The switch, or toggle helper" }

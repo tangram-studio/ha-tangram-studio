@@ -1,17 +1,16 @@
 ---
 title: Tangram Studio
-description: Composable Home Assistant dashboard components built on blueprints, with a Studio to build and test them inside Home Assistant.
+description: Ready-made cards for Home Assistant that you change by pressing them, and every place that uses one follows.
 template: splash
 hero:
-  image:
-    html: '<img src="/ha-tangram-studio/favicon.svg" alt="The Tangram Studio logo: seven tangram pieces in a square" width="256" height="256" />'
-  tagline: Dashboard components for Home Assistant, put together from smaller ones and reused as blueprints, with a Studio to build and try them inside Home Assistant.
+  title: Design a card once. Use it for every light.
+  tagline: Ready-made cards for Home Assistant that you change by pressing them. Every place that uses one follows.
   actions:
-    - text: Get started
-      link: /ha-tangram-studio/getting-started/
+    - text: Install in Home Assistant
+      link: https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration
       icon: right-arrow
-    - text: Components
-      link: /ha-tangram-studio/components/
+    - text: Your first card
+      link: /ha-tangram-studio/getting-started/
       variant: minimal
 ---
 
@@ -19,20 +18,89 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
 
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
-:::caution[Early version]
-Until 1.0, an update can change how something works; its notes say what to do (see
-[Versions](/ha-tangram-studio/updating/#versions)). These pages describe the latest release.
-:::
+{/* One tangram, three uses, live: a change to it reaches all three. */}
 
-{/* Live cards, at the size of the list of examples (src/styles/live.css). Press them. */}
+<section class="keeps once" aria-label="One card, used three times">
+  <p class="looks">
+    <strong>Change the card:</strong>
+    <button type="button" data-change="round" aria-pressed="false">
+      Round corners
+    </button>
+    <button type="button" data-change="value" aria-pressed="false">
+      Write the brightness
+    </button>
+    <button type="button" data-change="timer" aria-pressed="false">
+      Add a timer button
+    </button>
+  </p>
+  <div class="examples three">
+    <tangram-live
+      component='{"type":"button","entity":"light.kitchen","slider":{},"tap_action":{"action":"toggle"}}'
+      states='{"light.kitchen":{"state":"on","attributes":{"friendly_name":"Kitchen","brightness":150,"color_mode":"color_temp","color_temp_kelvin":3000,"rgb_color":[255,180,107],"supported_color_modes":["color_temp"]}}}'
+      bare
+      tangrams="/ha-tangram-studio/live/tangrams.json"
+    ></tangram-live>
+    <tangram-live
+      component='{"type":"button","entity":"light.hallway","slider":{},"tap_action":{"action":"toggle"}}'
+      states='{"light.hallway":{"state":"on","attributes":{"friendly_name":"Hallway","brightness":90,"color_mode":"brightness","supported_color_modes":["brightness"]}}}'
+      bare
+      tangrams="/ha-tangram-studio/live/tangrams.json"
+    ></tangram-live>
+    <tangram-live
+      component='{"type":"button","entity":"light.bedroom","slider":{},"tap_action":{"action":"toggle"}}'
+      states='{"light.bedroom":{"state":"on","attributes":{"friendly_name":"Bedroom","brightness":200,"color_mode":"hs","hs_color":[340,60],"rgb_color":[255,102,153],"supported_color_modes":["hs"]}}}'
+      bare
+      tangrams="/ha-tangram-studio/live/tangrams.json"
+    ></tangram-live>
+  </div>
+  <p>
+    It is one card, used three times, and each use only says which light. They are live: press one,
+    or swipe it to dim.
+  </p>
+</section>
+<script type="module" src="/ha-tangram-studio/once.js"></script>
+
+A card with a name, made to be used in many places, is a **tangram**. You make and change them in the
+**Studio**, a page in Home Assistant's sidebar, by pressing the card itself. No YAML is needed.
+
+## Where to start
+
+{/* Each title is a link that covers its whole card (src/styles/cards.css). */}
+
+<CardGrid>
+  <Card
+    title='<a class="card-link" href="/ha-tangram-studio/getting-started/">I want good cards, now</a>'
+    icon="rocket"
+  >
+    Install it, press **Add card** on a dashboard, pick a light and choose **Tangram - light**. The
+    ready-made cards cover lights, covers, climate, media, whole rooms and more.
+  </Card>
+  <Card
+    title='<a class="card-link" href="/ha-tangram-studio/first-tangram/">I want a card of my own</a>'
+    icon="pencil"
+  >
+    Start from a ready-made card or an empty one. Add parts, drag them, try it with made-up states,
+    and let it grow into a whole room.
+  </Card>
+  <Card
+    title='<a class="card-link" href="/ha-tangram-studio/compare/bubble-card/">I use Bubble Card, Mushroom or button-card</a>'
+    icon="puzzle"
+  >
+    Keep them. Any card can go in a tangram: it gets inputs and a form to fill in, and every use of
+    it follows a change. The comparisons say what each does better.
+  </Card>
+  <Card
+    title='<a class="card-link" href="/ha-tangram-studio/designing/">I keep a large dashboard</a>'
+    icon="open-book"
+  >
+    Turn ten cards that are nearly alike into one. The Studio finds what repeats, says where each
+    tangram is used, and shares it with others.
+  </Card>
+</CardGrid>
+
+## Ready-made, and live here
 
 <div class="examples four">
-  <tangram-live
-    tangram="light"
-    variant="White"
-    bare
-    tangrams="/ha-tangram-studio/live/tangrams.json"
-  ></tangram-live>
   <tangram-live
     tangram="climate"
     variant="Heating"
@@ -51,96 +119,19 @@ Until 1.0, an update can change how something works; its notes say what to do (s
     bare
     tangrams="/ha-tangram-studio/live/tangrams.json"
   ></tangram-live>
-</div>
-
-These are live: press them. They come with Tangram Studio, as do
-[the other standard cards](/ha-tangram-studio/examples/).
-
-{/* Each title is a link that covers its whole card (src/styles/cards.css). */}
-
-<CardGrid>
-  <Card
-    title='<a class="card-link" href="/ha-tangram-studio/components/tangrams/">Tangrams</a>'
-    icon="document"
-  >
-    A tangram is a blueprint made of components, with parameters and slots. Every place that uses it
-    follows when it changes. Any card, Home Assistant's own or a custom one, can be made one too.
-  </Card>
-  <Card title='<a class="card-link" href="/ha-tangram-studio/studio/">The Studio</a>' icon="pencil">
-    A panel in Home Assistant to build tangrams: a structure tree, options, a live preview at three
-    widths, made-up states, variants, and dragging parts into place.
-  </Card>
-  <Card
-    title='<a class="card-link" href="/ha-tangram-studio/components/">Components</a>'
-    icon="puzzle"
-  >
-    Buttons, sub-buttons, rows, lists, badges, headings, pictures, groups, tabs, stacks, sliders,
-    steppers, a forecast, pop-ups and a nav bar, each a card or a part of one, with an editor in
-    Home Assistant's dashboard editor. Lists, badges and groups can show every entity that fits a
-    filter.
-  </Card>
-  <Card title='<a class="card-link" href="/ha-tangram-studio/theming/">Themes</a>' icon="setting">
-    Colours, sizes and fonts come from Home Assistant's theme, and every one can be set with a
-    `--tangram-*` variable. Choose a look, and keep [your own changes in an
-    add-on](/ha-tangram-studio/change-the-look/): they stay whichever look you choose.
-  </Card>
-</CardGrid>
-
-## What it does, in one example
-
-Say your home has ten lights. On an ordinary dashboard that is ten light cards, each written out in
-full, and making them look different later means changing all ten.
-
-With Tangram Studio you make the light card once, as a **tangram** of your own, here named
-`my_light`, in the **Tangram Studio** page it adds to Home Assistant's sidebar: start
-from a button, turn on its slider, and save. It draws this card. Press it to switch the light, or swipe it to dim:
-
-<div class="example">
   <tangram-live
-    component='{"type":"button","entity":"light.kitchen","slider":{},"tap_action":{"action":"toggle"}}'
-    states='{"light.kitchen":{"state":"on","attributes":{"friendly_name":"Kitchen","brightness":150,"color_mode":"color_temp","color_temp_kelvin":3000,"rgb_color":[255,180,107],"min_color_temp_kelvin":2000,"max_color_temp_kelvin":6500,"supported_color_modes":["color_temp"]}}}'
+    tangram="light_row"
+    variant="Three"
+    bare
     tangrams="/ha-tangram-studio/live/tangrams.json"
   ></tangram-live>
 </div>
 
-Then add it to the dashboard ten times, as **Tangram: my_light** in the card picker, and pick the
-light for each.
+[All the examples](/ha-tangram-studio/examples/) say when each is of use. They look like Home
+Assistant's own cards until you [choose another look](/ha-tangram-studio/change-the-look/), for all of
+them at once.
 
-Change `my_light` in the Studio, such as rounder corners or another icon, and every light card made
-from it changes with it. That is the whole idea: each card is designed once, and the dashboard only
-fills in the blanks.
-
-For those who write YAML, the tangram is a few lines:
-
-```yaml
-tangram: my_light
-level: card
-params:
-  entity: { type: entity, domain: light, required: true }
-render:
-  type: button
-  entity: { $param: entity }
-  slider: {}
-  tap_action: { action: toggle }
-```
-
-and each card only says which light it is:
-
-```yaml
-- { type: custom:tangram-card, tangram: my_light, params: { entity: light.kitchen } }
-- { type: custom:tangram-card, tangram: my_light, params: { entity: light.hallway } }
-```
-
-It installs from Home Assistant's Marketplace in one click, needs no restart and has nothing to fill
-in:
-
-<p class="marketplace">
-  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration">
-    <img
-      src="https://my.home-assistant.io/badges/marketplace_repository.svg"
-      alt="Open Tangram Studio in your Home Assistant Marketplace"
-    />
-  </a>
-</p>
-
-Then [Get started](/ha-tangram-studio/getting-started/) shows your first card and your first tangram.
+:::note[Before 1.0]
+An update can still change how something works; its notes say what to do. See
+[Versions](/ha-tangram-studio/updating/#versions).
+:::

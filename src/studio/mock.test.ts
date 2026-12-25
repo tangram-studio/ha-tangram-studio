@@ -7,6 +7,7 @@ import {
   interceptedAction,
   mockedHass,
   mockedStates,
+  ownStates,
   played,
   preset,
   presetOf,
@@ -353,4 +354,22 @@ it("arms and disarms a made-up alarm panel, and never shows the code", () => {
   });
   expect(armed.after).toEqual({ state: "armed_away" });
   expect(armed.text).not.toContain("1234");
+});
+
+it("offers the states an entity itself can be in", () => {
+  const states = (id: string, attributes = {}) =>
+    ownStates(id, { entity_id: id, state: "off", attributes, last_changed: "", last_updated: "" });
+  expect(states("light.a", { supported_color_modes: ["brightness"] })).toEqual([
+    ["on", { state: "on", attributes: { brightness: 179 } }],
+    ["off", { state: "off" }],
+  ]);
+  expect(states("light.b", { supported_color_modes: ["onoff"] })[0]).toEqual([
+    "on",
+    { state: "on" },
+  ]);
+  expect(states("climate.c", { hvac_modes: ["heat", "off"] }).map(([state]) => state)).toEqual([
+    "heat",
+    "off",
+  ]);
+  expect(states("sensor.d")).toEqual([]);
 });

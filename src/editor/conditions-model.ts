@@ -5,8 +5,7 @@ import { conditionSchema, isServer, type Condition } from "../schema/conditions"
 import { issues } from "../schema/components";
 import { hasReference, paramOf } from "../studio/draft";
 import { fieldValue, type OptionGroup } from "./component-form";
-import { LINE_SELECTOR, labelFor, type Field } from "./forms";
-import { fromRows } from "./lines";
+import { labelFor, type Field } from "./forms";
 
 // What the editors of conditions, conditional options and menu entries do to the configuration.
 
@@ -134,7 +133,8 @@ export function summary(condition: unknown, name: (entity: string) => string): s
         condition.below === undefined ? [] : [`narrower than ${several(condition.below)} px`];
       const wider =
         condition.above === undefined ? [] : [`wider than ${several(condition.above)} px`];
-      return `Card ${[...wider, ...narrower].join(" and ")}`;
+      const said = [...wider, ...narrower].join(" and ");
+      return said ? `Card ${said}` : "Card width not set";
     }
     case "user": {
       const count = Array.isArray(condition.users) ? condition.users.length : 0;
@@ -243,6 +243,22 @@ export function isSet(set: Node, { field, block }: Target): boolean {
   return isNode(holder) && Object.hasOwn(holder, field.name);
 }
 
+/** What a rule changes, in words: "Slider › Direction: Up, Layout: Vertical". */
+export function changesText(set: Node, targets: readonly Target[]): string {
+  const said = targets
+    .filter((target) => isSet(set, target))
+    .map(({ title, field, block }) => {
+      const from = block ? set[block] : set;
+      const value = isNode(from) ? from[field.name] : undefined;
+      if (typeof value === "boolean") return `${title}: ${value ? "on" : "off"}`;
+      if (typeof value === "number") return `${title}: ${value}`;
+      return typeof value === "string" && value ? `${title}: ${labelFor(value)}` : title;
+    });
+  const rest = Object.keys(restOf(set, [...targets])).length;
+  if (rest) said.push("other options");
+  return said.length ? said.join(", ") : "Changes nothing yet";
+}
+
 /** Unlike outside of conditions, a value that is also what comes by itself has to be said. */
 export function setTarget(set: Node, { field, block }: Target, value: unknown): Node {
   if (!block && HIDES[field.name]) {
@@ -250,7 +266,8 @@ export function setTarget(set: Node, { field, block }: Target, value: unknown): 
       ? { ...set, [HIDES[field.name]!]: false }
       : without(set, HIDES[field.name]!);
   }
-  let next = field.selector === LINE_SELECTOR && Array.isArray(value) ? fromRows(value) : value;
+  let next = value;
+  if (field.as === "line" && Array.isArray(next) && !next.length) next = undefined;
   if (next === null || (isNode(next) && Object.keys(next).length === 0 && !block)) next = undefined;
   if (next === "" && !("text" in (field.selector ?? {}))) next = undefined;
   if (!block) return next === undefined ? without(set, field.name) : { ...set, [field.name]: next };

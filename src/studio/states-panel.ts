@@ -5,6 +5,8 @@ import {
   PRESETS,
   PRESET_LABELS,
   isEntityId,
+  ownStates,
+  after,
   preset,
   plain,
   shownPreset,
@@ -13,10 +15,21 @@ import {
   type Mocks,
   type Preset,
 } from "./mock";
+import { labelFor, type Field } from "../editor/forms";
+import { valueEditor } from "../editor/values";
+import { attributeField, shownIn, takenFrom } from "./attributes-model";
 import { typed } from "./typed";
 import { choose, iconButton, ui } from "./ui";
 
-type Choice = Preset | "real" | "custom";
+/** One of the entity's own states is `own:` and that state. */
+type Choice = Preset | "real" | "custom" | `own:${string}`;
+
+/** A state as Home Assistant says it. */
+export function stateWords(hass: Hass, id: string, state: string): string {
+  const attributes = hass.states[id]?.attributes ?? {};
+  const entity = { entity_id: id, state, attributes, last_changed: "", last_updated: "" };
+  return hass.formatEntityState(entity, state) || state;
+}
 
 /** The entities a preview uses, each shown as it really is or as made up. */
 export class StatesPanel extends LitElement {
@@ -48,27 +61,44 @@ export class StatesPanel extends LitElement {
         align-items: center;
         gap: 4px 8px;
         padding: 8px 0;
-        border-top: 1px solid var(--divider-color);
+        border-bottom: 1px solid var(--divider-color);
       }
-      .id {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .id small {
-        display: block;
+      .who {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        --mdc-icon-size: 20px;
         color: var(--secondary-text-color);
+      }
+      .who .words {
+        color: var(--primary-text-color);
+      }
+      .who > :first-child {
+        flex: none;
       }
       .made {
         grid-column: 1 / -1;
         display: grid;
         gap: 8px;
       }
+      .attribute {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+      }
+      .attribute > .value {
+        flex: 1;
+        min-width: 0;
+      }
+      .attribute > ha-icon-button {
+        margin-top: 8px;
+      }
       .add {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin-top: 8px;
+        margin-top: 16px;
       }
       .add ha-input {
         flex: 1;
@@ -119,13 +149,18 @@ export class StatesPanel extends LitElement {
     const real = this.hass.states[id];
     const base = plain(this.mocks[id]);
     if (choice === "real") this.put(id, undefined);
-    else if (choice === "custom") {
+    else if (choice.startsWith("own:")) {
+      const state = choice.slice(4);
+      const own = ownStates(id, real).find(([one]) => one === state);
+      this.origin.delete(id);
+      if (own) this.put(id, after(base, own[1]));
+    } else if (choice === "custom") {
       // Made up from here on: a preset chosen next starts from it.
       this.origin.delete(id);
       this.put(id, { ...base, state: base?.state ?? real?.state ?? "on" });
     } else {
       if (!this.origin.has(id)) this.origin.set(id, this.mocks[id]);
-      this.put(id, preset(choice, real, this.origin.get(id)));
+      this.put(id, preset(choice as Preset, real, this.origin.get(id)));
     }
   }
 
@@ -161,18 +196,45 @@ export class StatesPanel extends LitElement {
   private entity(id: string) {
     const real = this.hass.states[id];
     const mock = this.mocks[id];
-    const choice = shownPreset(mock, real);
-    const choices: Choice[] = real ? ["real", ...PRESETS, "custom"] : [...PRESETS, "custom"];
+    const states = ownStates(id, real);
+    const named = shownPreset(mock, real);
+    const own = states.find(
+      ([, one]) =>
+        named === "custom" &&
+        mock?.last_changed === undefined &&
+        JSON.stringify(mock) === JSON.stringify(one),
+    );
+    const choice: Choice = own ? `own:${own[0]}` : named;
+    const name = mock?.attributes?.friendly_name ?? real?.attributes.friendly_name;
+    const choices: { value: Choice; label: string }[] = [
+      ...(real ? [{ value: "real" as const, label: PRESET_LABELS.real }] : []),
+      ...states.map(([state]) => ({
+        value: `own:${state}` as const,
+        label: stateWords(this.hass, id, state),
+      })),
+      ...[...PRESETS, "custom" as const].map((value) => ({ value, label: PRESET_LABELS[value] })),
+    ];
     return html`<div class="entity">
-      <div class="id" title=${id}>
-        ${id}
-        <small>${real ? `Really ${real.state}` : "Not in Home Assistant"}</small>
+      <div class="who" title=${id}>
+        ${
+          real
+            ? html`<ha-state-icon .hass=${this.hass} .stateObj=${real}></ha-state-icon>`
+            : html`<ha-icon icon="mdi:flask-outline"></ha-icon>`
+        }
+        <span class="words"
+          ><span>${typeof name === "string" ? name : id}</span
+          ><span class="dim"
+            >${[
+              typeof name === "string" ? id : "",
+              real ? `really ${real.state}` : "not in Home Assistant",
+            ]
+              .filter(Boolean)
+              .join(" · ")}</span
+          ></span
+        >
       </div>
-      ${choose(
-        "State",
-        choice === "real" && !real ? "custom" : choice,
-        choices.map((value) => ({ value, label: PRESET_LABELS[value] })),
-        (value) => this.choose(id, value as Choice),
+      ${choose("State", choice === "real" && !real ? "custom" : choice, choices, (value) =>
+        this.choose(id, value as Choice),
       )}
       ${
         mock
@@ -225,21 +287,48 @@ export class StatesPanel extends LitElement {
           this.edit(id, value ? { ...rest, last_changed: value } : rest);
         }}
       ></ha-input>
-      <ha-yaml-editor
-        .hass=${this.hass}
-        .defaultValue=${mock.attributes ?? {}}
-        .label=${"Attributes (laid over the real ones)"}
-        @value-changed=${(event: CustomEvent<{ value: unknown; isValid?: boolean }>) => {
-          event.stopPropagation();
-          const { value, isValid } = event.detail;
-          if (isValid === false || (value !== null && typeof value !== "object")) return;
-          const attributes = (value ?? {}) as Record<string, unknown>;
-          const rest = { ...mock };
-          delete rest.attributes;
-          this.edit(id, Object.keys(attributes).length ? { ...rest, attributes } : rest);
-        }}
-      ></ha-yaml-editor>
+      ${this.attributeRows(id, mock)}
     </div>`;
+  }
+
+  /** Attributes laid over the real ones, a row each. */
+  private attributeRows(id: string, mock: Mock) {
+    const made = mock.attributes ?? {};
+    const real: Record<string, unknown> = this.hass.states[id]?.attributes ?? {};
+    const put = (attributes: Record<string, unknown>) => {
+      const rest = { ...mock };
+      delete rest.attributes;
+      this.edit(id, Object.keys(attributes).length ? { ...rest, attributes } : rest);
+    };
+    const left = Object.keys(real)
+      .filter((name) => !Object.hasOwn(made, name))
+      .sort();
+    const add = (name: string) => {
+      if (name && !Object.hasOwn(made, name)) put({ ...made, [name]: real[name] ?? "" });
+    };
+    const form = (field: Field, value: unknown, set: (value: unknown) => void) =>
+      valueEditor({ hass: this.hass, path: [] }, field, value, set);
+    return html`${Object.entries(made).map(([name, value]) => {
+      const like = value === "" || value == null ? real[name] : value;
+      const title = labelFor(name);
+      return html`<div class="attribute">
+        ${form({ ...attributeField(like), title }, shownIn(value), (next) =>
+          put({ ...made, [name]: takenFrom(next, real[name]) }),
+        )}
+        ${iconButton("mdi:close", `Remove ${title}`, () =>
+          put(Object.fromEntries(Object.entries(made).filter(([key]) => key !== name))),
+        )}
+      </div>`;
+    })}
+    ${form(
+      {
+        name: "attribute",
+        title: "Add an attribute",
+        selector: { select: { mode: "dropdown", custom_value: true, options: left } },
+      },
+      undefined,
+      (name) => add(String(name ?? "").trim()),
+    )}`;
   }
 }
 customElements.define("tgs-states-panel", StatesPanel);

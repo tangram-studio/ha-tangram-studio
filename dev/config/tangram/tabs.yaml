@@ -1,5 +1,4 @@
 tangram: tabs
-level: card
 description: A room's lights and climate in tabs.
 params:
   lights:

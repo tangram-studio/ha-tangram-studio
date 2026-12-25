@@ -1,6 +1,5 @@
 # A switch not to press by accident: only a double tap switches it, and the icon opens its details.
 tangram: guarded_switch
-level: card
 params:
   switch: { type: entity, required: true, description: "The switch" }
   name: { type: string, description: "The entity's own name unless set" }

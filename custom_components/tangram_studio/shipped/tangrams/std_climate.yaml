@@ -1,5 +1,4 @@
 tangram: std_climate
-level: card
 description: "A thermostat, with plus and minus for the target and a menu of modes. Its colour says what it is doing."
 params:
   entity: { type: entity, domain: climate, required: true, description: "The thermostat" }

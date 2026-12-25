@@ -1,9 +1,10 @@
 /** Constants and small helpers of the tangram editor (editor-page.ts and its inspector). */
 
 import { same as sameValue } from "../schema/same";
-import { BLOCK_FORM, isBlock, labelFor, paramSelector, type Field } from "../editor/forms";
+import { BLOCK_FORM, isBlock, labelFor, paramField, type Field } from "../editor/forms";
 import { isNode, type Node } from "../schema/check";
 import { PARAM_TYPE_NAMES, paramSchema, slotKindSchema, type Param } from "../schema/tangram";
+import { without } from "../tangram/extend";
 import type { RegistryEntry } from "../tangram/resolve";
 import type { Path } from "./draft";
 
@@ -15,37 +16,6 @@ export type Selection =
   | { kind: "about" }
   | { kind: "yaml" };
 
-export const ICONS: Record<string, string | undefined> = {
-  button: "mdi:gesture-tap-button",
-  sub_button: "mdi:circle-medium",
-  list: "mdi:format-list-bulleted",
-  badges: "mdi:label-multiple-outline",
-  picture: "mdi:image-outline",
-  group: "mdi:card-multiple-outline",
-  tabs: "mdi:tab",
-  tab: "mdi:tab",
-  popup: "mdi:dock-window",
-  nav_bar: "mdi:dock-bottom",
-  row: "mdi:table-row",
-  section: "mdi:view-grid-outline",
-  ha_card: "mdi:home-assistant",
-  heading: "mdi:format-header-pound",
-  stack: "mdi:card-outline",
-  divider: "mdi:minus",
-  graph: "mdi:chart-line",
-  forecast: "mdi:weather-partly-cloudy",
-  spacer: "mdi:arrow-expand-horizontal",
-  slider: "mdi:tune-variant",
-  stepper: "mdi:plus-minus-variant",
-  badge: "mdi:label-outline",
-  icon: "mdi:emoticon-outline",
-  text: "mdi:format-text",
-  tangram: "mdi:puzzle-outline",
-  slot: "mdi:tray-arrow-down",
-  each: "mdi:repeat",
-  if: "mdi:eye-check-outline",
-  other: "mdi:code-braces",
-};
 // As wide as Home Assistant's sections view makes them, measured in 2026.11 at desktop and phone
 // widths: a section is 352 to 374 px, so half of one is about 180.
 export const PARAM_TYPES = PARAM_TYPE_NAMES;
@@ -53,13 +23,14 @@ export const SLOT_TYPES = slotKindSchema.options;
 export const BLOCKS = ["style", "slider", "menu", "stepper", "commands"];
 export const MAX_UNDO = 100;
 export type Layout = "wide" | "medium" | "narrow";
+/** The column with the card: a section at its real width, in its frame, with room around it. */
+export const CARD = 470;
 /**
- * Widths of the page itself, without Home Assistant's sidebar: three panes need the structure
- * (270 px) and the options (400 px) beside a preview a section fits in; two need the options beside
- * a preview as wide as a phone.
+ * Widths of the page itself, without Home Assistant's sidebar: from the second on, the options stand
+ * beside the card; from the first, there is room for words beside the icons over them.
  */
-export const WIDE = 1150;
-export const MEDIUM = 720;
+export const WIDE = 1000;
+export const MEDIUM = 760;
 /** What a section's or a pop-up's cards can be, as the Add menu offers them. */
 export const OUTSIDE_POPUPS = ["popup", "nav_bar"];
 
@@ -77,13 +48,11 @@ export const same = (a: RegistryEntry, b: RegistryEntry): boolean =>
 
 export const MARK = { same: "  ", added: "+ ", removed: "- " };
 
-export const VISIBILITY: Field = { name: "visibility", selector: { object: {} } };
-
-/** The parameter that can be passed on to this one. */
-export const kindOf = (param: Param): Node =>
-  Object.fromEntries(
-    Object.entries(param).filter(([key]) => key !== "default" && key !== "required"),
-  );
+/** When a use of a tangram inside this one is shown. */
+export const USE_CONDITIONS: Field[] = [
+  { name: "hidden", selector: { boolean: {} } },
+  { name: "visibility", as: "conditions", selector: { object: {} } },
+];
 
 export const stringOf = (value: unknown): string => (typeof value === "string" ? value : "");
 
@@ -131,11 +100,32 @@ export function alike(kind: Node, param: Node): boolean {
   return kind.type === "string" && param.type === "template";
 }
 
+/** The parameter as its schema has it, or undefined while something in it is not right yet. */
+const asParam = (param: Node): Param | undefined => {
+  // Whatever its default is: that is what is about to be edited.
+  const parsed = paramSchema.safeParse(without(param, "default"));
+  return parsed.success ? parsed.data : undefined;
+};
+const defaultOf = (param: Param): Field => ({
+  ...paramField("default", param),
+  title: "Default",
+  required: false,
+});
+
 export function fieldsOfParam(param: Node): Field[] {
   const type = String(param.type);
   const number = { number: { mode: "box", step: "any" } };
   const fields: Field[] = [
-    { name: "type", selector: select(PARAM_TYPES) },
+    {
+      name: "type",
+      required: true,
+      selector: {
+        select: {
+          mode: "dropdown",
+          options: PARAM_TYPES.map((value) => ({ value, label: labelFor(typeWord(value)) })),
+        },
+      },
+    },
     { name: "description", selector: { text: {} } },
     { name: "required", selector: { boolean: {} } },
   ];
@@ -144,7 +134,7 @@ export function fieldsOfParam(param: Node): Field[] {
   if (type === "entity") {
     fields.push({
       name: "domain",
-      title: "Only these domains",
+      title: "Domain",
       selector: { text: { multiple: true } },
     });
   }
@@ -156,40 +146,34 @@ export function fieldsOfParam(param: Node): Field[] {
     fields.push(
       { name: "min", title: "At least", selector: count },
       { name: "max", title: "At most", selector: count },
-      { name: "default", selector: { object: {} } },
     );
+    // A list's default is edited as each use's list is, once what its items are is settled.
+    const list = asParam(param);
+    if (list) fields.push(defaultOf(list));
     return fields;
   }
-  const parsed = paramSchema.safeParse(param);
-  if (!parsed.success) return fields;
-  const valid: Param = parsed.data;
+  const valid = asParam(param);
+  if (!valid) return fields;
   if (isBlock(valid)) {
     const names = BLOCK_FORM[valid.type]()
       .flatMap((f) => (f.schema ? f.schema : [f]))
       .map((f) => f.name);
-    fields.push(
-      {
-        name: "options",
-        title: "Only these options",
-        selector: {
-          select: {
-            multiple: true,
-            mode: "list",
-            options: names.map((value) => ({ value, label: labelFor(value) })),
-          },
+    fields.push({
+      name: "options",
+      title: "Only these options",
+      selector: {
+        select: {
+          multiple: true,
+          mode: "list",
+          options: names.map((value) => ({ value, label: labelFor(value) })),
         },
       },
-      { name: "default", selector: { object: {} } },
-    );
-  } else {
-    fields.push({
-      name: "default",
-      selector: paramSelector(valid),
-      ...(valid.type === "conditions" && { conditions: true }),
     });
   }
+  fields.push(defaultOf(valid));
   return fields;
 }
 
-/** A section of one column span, as the cards of a section tangram are laid out. */
-export const SECTION = { type: "grid" };
+/** A parameter's type as a person says it: YAML's "string" is text. */
+export const typeWord = (type: unknown): string =>
+  type === "string" ? "text" : String(type ?? "").replaceAll("_", " ");

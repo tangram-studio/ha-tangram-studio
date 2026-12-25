@@ -17,8 +17,10 @@
 //
 // Five pages work at once; USE_TABS=2 where there is little memory. It needs what dev/screens.mjs
 // needs. What it saves is named zz_use_* and deleted at the end.
+import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright-core";
 import { BASE, login, withoutGlobalTheme } from "./login.mjs";
+import { ALWAYS_RUN, PREVIEW, filesOf, lastPassed } from "./unchanged.mjs";
 
 const only = process.argv[2];
 const tokens = await login();
@@ -93,12 +95,21 @@ const open = async (path, ready) => {
   });
   return page;
 };
+/** Runs what there is to do, `most` at a time: each has a page of its own, and pages take memory. */
+const some = async (most, todo) => {
+  let next = 0;
+  const work = async () => {
+    while (next < todo.length) await todo[next++]();
+  };
+  await Promise.all(Array.from({ length: most }, work));
+};
 const settle = (page, ms = 500) => page.waitForTimeout(ms);
 const editorReady = () => Boolean(window.useEditor?.()?.draft);
 
 // --- typing ------------------------------------------------------------------------------------
 
-const FIELDS = "ha-input, ha-textarea, .cm-content, input.text";
+const FIELDS =
+  "ha-input, ha-textarea, .cm-content, input.text, input.entry, .entry > input, .find > input";
 /** Types in up to `most` fields of a page and says which lose it. */
 async function typeIn(page, where, most = 8) {
   const count = await page.evaluate((selector) => {
@@ -192,7 +203,7 @@ const typing = [
     "/tangram-studio/light",
     editorReady,
     async (page) => {
-      await page.getByText("Entity states", { exact: true }).first().click();
+      await press(page, "Test");
       await settle(page);
       await page.evaluate(() => {
         const panel = window.useAll("tgs-states-panel")[0];
@@ -202,7 +213,12 @@ const typing = [
       });
     },
   ],
-  ["Try it with", "/tangram-studio/device_group", editorReady],
+  [
+    "Inputs",
+    "/tangram-studio/device_group",
+    editorReady,
+    (page) => page.locator(".input .worth").first().click(),
+  ],
   [
     "Duplicate",
     "/tangram-studio/light",
@@ -210,7 +226,17 @@ const typing = [
     (page) => choose(page, "More actions", "Duplicate"),
   ],
   ["Themes", "/tangram-studio/_themes", undefined, (page) => press(page, /^Edit$/)],
-  ["New tangram", "/tangram-studio/_new"],
+  ["New tangram", "/tangram-studio/_new", undefined, (page) => press(page, /More to start from/)],
+  [
+    "a new one's name",
+    "/tangram-studio/_new",
+    undefined,
+    async (page) => {
+      await page.locator("tgs-new-page button.kind", { hasText: "An entity, with" }).click();
+      await page.waitForFunction(editorReady);
+      await page.locator("ha-button:visible", { hasText: "Save…" }).first().click();
+    },
+  ],
   ["Import", "/tangram-studio/_import"],
   ["the list", "/tangram-studio"],
   [
@@ -310,7 +336,9 @@ const standard = async () => {
   );
   const ids = await page.evaluate(() =>
     Object.entries(window.useAll("tangram-studio-app")[0].snapshot.tangrams)
-      .filter(([, entry]) => entry.origin === "standard" && entry.definition.level === "card")
+      .filter(
+        ([, entry]) => entry.origin === "standard" && entry.definition.render.type !== "section",
+      )
       .map(([id, entry]) => [id, Object.keys(entry.definition.variants ?? {})]),
   );
   await page.close();
@@ -318,6 +346,7 @@ const standard = async () => {
 };
 
 const tapped = async (id, variants) => {
+  const before = wrong.length;
   const page = await open(`/tangram-studio/${id}`, editorReady);
   await settle(page, 1200);
   for (const variant of variants) {
@@ -354,7 +383,27 @@ const tapped = async (id, variants) => {
       );
   }
   await page.close();
+  // Nor may another one's have gone wrong meanwhile: those are few, and are looked at again.
+  if (wrong.length === before) tapPassed(id);
 };
+
+/** The standard tangrams but those that passed with all they draw with as it is now. */
+const untapped = async () => {
+  const last = await lastPassed("taps", {
+    draws: [PREVIEW],
+    script: [open, tapped, look, settle, standard, STILL].map(String),
+  });
+  const files = filesOf();
+  const all = await standard();
+  const todo = all.filter(([id]) => !last.same(id, files(id)) || ALWAYS_RUN.includes(id));
+  if (todo.length < all.length)
+    console.log(
+      `${all.length - todo.length} more passed before with all they draw with as it is now`,
+    );
+  tapPassed = (id) => last.passed(id);
+  return todo;
+};
+let tapPassed;
 
 // --- saving ------------------------------------------------------------------------------------
 
@@ -393,13 +442,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const LAMP = {
   tangram: "zz_use_lamp",
-  level: "card",
   params: { light: { type: "entity", required: true }, text: { type: "string", default: "Lamp" } },
   render: { type: "button", entity: { $param: "light" }, name: { $param: "text" } },
 };
 const ARRANGED = {
   tangram: "zz_use_arrange",
-  level: "card",
   params: { text: { type: "string", default: "Card" } },
   render: { type: "button", name: { $param: "text" }, sub_buttons: [{ icon: "mdi:star" }] },
   variants: { One: { params: { text: "One" } }, Two: { params: { text: "Two" } } },
@@ -407,7 +454,6 @@ const ARRANGED = {
 /** A list where a loop, a condition that is not met, one that is, and a slot stand for others. */
 const SPREAD = {
   tangram: "zz_use_spread",
-  level: "section",
   params: {
     names: { type: "list", of: { type: "string" }, default: ["Ann", "Bob"] },
     none: { type: "string", required: false },
@@ -429,7 +475,6 @@ const SPREAD = {
 };
 const ROOM = {
   tangram: "zz_use_room",
-  level: "section",
   render: {
     type: "section",
     theme: "bubble",
@@ -442,30 +487,39 @@ const ROOM = {
   },
 };
 
-/** Types in the field of that name, in place of what is in it. */
-const into = async (page, label, text) => {
+/** Types in the field of that name, in place of what is in it; `within` is what it is in. */
+const into = async (page, label, text, within) => {
   // A theme's settings are in groups that open; looking for one shows it.
   if (label.startsWith("--tangram-")) {
     await page.evaluate((name) => {
-      window.useAll("tgs-themes-page")[0].search = name;
+      window.useAll("tgs-settings")[0].search = name;
     }, label);
     await settle(page);
   }
-  await page.evaluate((label) => {
-    const setting = window.useAll("tgs-css-value").find((one) => `--tangram-${one.name}` === label);
-    const field =
-      setting ??
-      window
-        .useAll("ha-input, input.text")
-        .find((field) => field.label === label || field.ariaLabel === label);
-    field.scrollIntoView({ block: "center" });
-    field.focus();
-  }, label);
+  await page.evaluate(
+    ([label, within]) => {
+      const setting = window
+        .useAll("tgs-css-value")
+        .find((one) => `--tangram-${one.name}` === label);
+      const field =
+        setting ??
+        window
+          .useAll(
+            "ha-input, input.text, input.entry, .entry > input",
+            within && window.useAll(within)[0],
+          )
+          .find((field) => field.label === label || field.ariaLabel === label);
+      field.scrollIntoView({ block: "center" });
+      field.focus();
+    },
+    [label, within],
+  );
   await page.keyboard.press("Control+A");
   await page.keyboard.press("Delete");
   await page.keyboard.type(text);
 };
 
+const ASIDE = 'aside[aria-label="Options"]';
 const choose = async (page, menu, item) => {
   await page.getByRole("button", { name: menu }).first().click();
   await settle(page);
@@ -476,6 +530,182 @@ const choose = async (page, menu, item) => {
     .first()
     .click();
   await settle(page, 900);
+};
+
+/** Picks a part or a tangram in the list that `button` opens. */
+const swap = async (page, button, what) => {
+  await page.getByLabel(button, { exact: true }).locator("visible=true").first().click();
+  await fromList(page, what);
+};
+const fromList = async (page, what) => {
+  await page
+    .locator("tgs-part-picker .grid button")
+    .filter({ has: page.getByText(what, { exact: true }) })
+    .first()
+    .click();
+  await settle(page);
+};
+
+/** Opens a part of the options that is folded. */
+const unfold = async (page, title) => {
+  await page
+    .locator(`${ASIDE} :is(summary, button.opens[aria-expanded="false"]):visible`, {
+      hasText: title,
+    })
+    .first()
+    .click({ position: { x: 40, y: 20 } });
+  await settle(page);
+};
+
+/** Picks in the menu of the selected part's options; "Actions" is a tab's name too. */
+const part = async (page, item) => {
+  await page.locator(`${ASIDE} ha-icon-button[title="Actions"]`).first().click();
+  await settle(page);
+  await page.locator("ha-dropdown-item:visible", { hasText: item }).first().click();
+  await settle(page);
+};
+
+/**
+ * One flow: a button is started and saved, grows a heading above it and a section around that, is
+ * used in it as it was saved, opened from there and changed, and both are saved together.
+ */
+const flow = async () => {
+  const page = await open("/tangram-studio/_new");
+  const button = page.locator("tgs-new-page button.kind").filter({
+    has: page.locator("strong", { hasText: /^Button$/ }),
+  });
+  await button.click({ timeout: 30000 });
+  await page.waitForFunction(editorReady);
+  await settle(page);
+  const now = () =>
+    page.evaluate(() => {
+      const { draft, tangram, trail, others } = window.useEditor();
+      return { render: draft.render, tangram, trail: trail.length, others };
+    });
+  const select = async (...path) => {
+    await page.evaluate((path) => {
+      window.useEditor().selection = { kind: "node", path };
+    }, path);
+    await settle(page);
+  };
+  const pressSave = async () => {
+    await page
+      .locator("ha-button:visible", { hasText: /^\s*Save…?\s*$/ })
+      .last()
+      .click();
+    await settle(page);
+  };
+  const save = async (name) => {
+    await pressSave();
+    if (name) {
+      await page.keyboard.press("Control+A");
+      await page.keyboard.type(name, { delay: 20 });
+    }
+    await pressSave();
+    await page.waitForFunction((name) => window.useEditor()?.tangram === name, name ?? undefined);
+    await settle(page, 800);
+  };
+  await save("zz_use_flow_button");
+  await part(page, "Add above…");
+  await fromList(page, "Heading");
+  await page.waitForFunction(() => /^untitled/.test(window.useEditor()?.tangram ?? ""));
+  let is = await now();
+  say(
+    is.render.cards?.[0]?.type === "heading" &&
+      is.render.cards[1]?.tangram === "zz_use_flow_button",
+    `saving: flow, a heading above a saved button is in a new tangram: ${JSON.stringify(is.render)}`,
+  );
+  const carried = await page.evaluate(() => {
+    const { draft, samples } = window.useEditor();
+    return { params: draft.params, samples };
+  });
+  say(
+    carried.params?.entity?.domain === "light" &&
+      /^light\./.test(carried.samples.entity) &&
+      is.render.cards[1].params?.entity?.$param === "entity",
+    `saving: flow, the button's input is one of the new tangram: ${JSON.stringify(carried)}`,
+  );
+  await select();
+  await choose(page, /^Put it in something/, "A section");
+  is = await now();
+  say(
+    is.render.type === "section" && is.render.cards.length === 2,
+    `saving: flow, the section takes the group's cards, not the group: ${JSON.stringify(is.render)}`,
+  );
+  await save("zz_use_flow_section");
+  await select("cards", 1);
+  await page.evaluate(() => window.useEditor().openUsed(["cards", 1]));
+  await page.waitForFunction(() => window.useEditor()?.tangram === "zz_use_flow_button");
+  await settle(page);
+  say((await now()).trail === 1, "saving: flow, the button is opened from the section");
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    editor.edit({ ...editor.draft, render: { ...editor.draft.render, name: "Grown" } });
+  });
+  await settle(page);
+  await page.locator("nav.way button").first().click();
+  await page.waitForFunction(() => window.useEditor()?.tangram === "zz_use_flow_section");
+  await settle(page, 800);
+  is = await now();
+  say(
+    same(is.others, ["zz_use_flow_button"]),
+    `saving: flow, back in the section, the button is still to save: ${is.others}`,
+  );
+  const drawn = await page.evaluate(() =>
+    window
+      .useAll("*", window.useAll("tgs-studio-preview")[0].shadowRoot)
+      .some((one) => !one.children.length && one.textContent.trim() === "Grown"),
+  );
+  say(drawn, "saving: flow, the section shows the button as it was changed");
+  await pressSave();
+  await pressSave();
+  await settle(page, 1200);
+  const kept = await page.evaluate(
+    () =>
+      window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_flow_button.definition.render
+        .name,
+  );
+  say(kept === "Grown", `saving: flow, the button is saved from the section: ${kept}`);
+
+  await select("cards", 1);
+  await swap(page, "Replace with…", "zz_use_lamp");
+  const used = (await now()).render.cards[1];
+  say(used.tangram === "zz_use_lamp", `saving: flow, a part is replaced: ${JSON.stringify(used)}`);
+  await page.locator(ASIDE).getByText("separate it", { exact: true }).click();
+  await settle(page);
+  const apart = (await now()).render.cards[1];
+  say(apart.type === "button", `saving: flow, and separated: ${JSON.stringify(apart)}`);
+  await page.close();
+};
+
+/** One that is not saved yet stays over a reload, and leaving it asks. */
+const notSaved = async () => {
+  const page = await open("/tangram-studio/_new");
+  await page.getByText("More to start from").click({ timeout: 30000 });
+  await settle(page);
+  await fromList(page, "zz_use_lamp");
+  await page.waitForFunction(editorReady);
+  await settle(page);
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    editor.edit({ ...editor.draft, description: "Kept" });
+  });
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.reload();
+  await page.waitForFunction(editorReady);
+  await settle(page);
+  const kept = await page.evaluate(() => window.useEditor().draft.description);
+  say(kept === "Kept", `saving: not saved, a reload keeps it: ${kept}`);
+  await page.getByLabel("Back").locator("visible=true").first().click();
+  await settle(page);
+  await page.getByRole("button", { name: "Discard", exact: true }).last().click();
+  await settle(page, 800);
+  const left = await page.evaluate(() => [
+    location.pathname,
+    Object.keys(sessionStorage).filter((key) => key.includes("untitled")).length,
+  ]);
+  say(same(left, ["/tangram-studio", 0]), `saving: not saved, discarded, it is gone: ${left}`);
+  await page.close();
 };
 
 /** A variant holds what was shown when it was made; the name is typed without a click. */
@@ -795,7 +1025,7 @@ const addOns = async () => {
 
   const lines = () =>
     page.evaluate(
-      () => window.useAll("tgs-themes-page")[0].shadowRoot.querySelectorAll(".row").length,
+      () => window.useAll("tgs-settings")[0].shadowRoot.querySelectorAll(".row").length,
     );
   const linesWith = async (which) => {
     await press(page, which);
@@ -827,7 +1057,7 @@ const addOns = async () => {
   await page.keyboard.press("Tab");
   await into(page, "--tangram-border-radius", "");
   await page.keyboard.press("Tab");
-  await page.evaluate(() => (window.useAll("tgs-themes-page")[0].search = ""));
+  await page.evaluate(() => (window.useAll("tgs-settings")[0].search = ""));
   await settle(page);
   say((await lines()) === some, `saving: a setting emptied stays listed: ${await lines()}`);
   await press(page, /^Cancel$/);
@@ -848,12 +1078,12 @@ const addOns = async () => {
   const places = () =>
     page.evaluate(() => {
       const root = window.useAll("tgs-themes-page")[0].shadowRoot;
-      return [...root.querySelectorAll(".editor h2, .top, .listing, .previews, .row")].map(
-        (one) => {
-          const { top, height } = one.getBoundingClientRect();
-          return `${one.querySelector(".variable code")?.textContent ?? one.classList[0]} ${Math.round(top)} ${Math.round(height)}`;
-        },
-      );
+      const inner = window.useAll("tgs-settings", root)[0].shadowRoot;
+      const own = ".editor h2, .top, .listing, .previews, .row";
+      return [...root.querySelectorAll(own), ...inner.querySelectorAll(own)].map((one) => {
+        const { top, height } = one.getBoundingClientRect();
+        return `${one.querySelector(".variable code")?.textContent ?? one.classList[0]} ${Math.round(top)} ${Math.round(height)}`;
+      });
     });
   for (const [id, width] of [
     ["glass", 1100],
@@ -1316,7 +1546,6 @@ const popupLeaves = async () => {
     type: "tangram_studio/save",
     definition: {
       tangram: "zz_use_popup",
-      level: "card",
       render: {
         type: "button",
         name: "Go on",
@@ -1416,11 +1645,134 @@ const lookMenu = async () => {
   await page.close();
 };
 
-/** What a person does in the arranged preview: where a part is, a drag, what is selected. */
-const arranger = (page) => {
+/** A button's style is the Themes page's own settings: what it sets over the theme it is drawn in. */
+const partStyle = async () => {
+  const page = await open("/tangram-studio/light", editorReady);
+  const node = () => page.evaluate(() => window.useEditor().draft.render);
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    Object.assign(editor, { selection: { kind: "node", path: [] }, tab: "look" });
+  });
+  // Each group is whole in one of the columns, and no option waits behind another press.
+  const columns = await page.evaluate(() =>
+    window
+      .useAll(".sections .column")
+      .map((column) => window.useAll(".section h3", column).map((title) => title.textContent)),
+  );
+  const names = await page.locator(`${ASIDE} .option.row > .name`).allInnerTexts();
+  say(
+    same(columns, [
+      ["Colour", "Text"],
+      ["Layout", "Movement"],
+    ]) && ["Tint", "Long text", "Layout"].every((name) => names.includes(name)),
+    `saving: looks are in groups, two columns: ${JSON.stringify(columns)}, ${names}`,
+  );
+  const list = page.locator("tgs-settings");
+  await list.locator("summary", { hasText: "Icon" }).click();
+  const row = list.locator(".row", { hasText: /^\s*Icon size/ });
+  const type = async (text) => {
+    await row.getByRole("combobox").click();
+    await page.keyboard.press("Control+A");
+    await page.keyboard.press("Delete");
+    await page.keyboard.type(text);
+    await page.keyboard.press("Tab");
+    await settle(page);
+  };
+  await type("31px");
+  const set = [(await node()).style, await row.getAttribute("class")];
+  say(
+    same(set[0], { icon_size: 31 }) && /\bset\b/.test(set[1]),
+    `saving: style is set: ${JSON.stringify(set)}`,
+  );
+  await type("2em");
+  const wrong = await row.locator(".wrong").count();
+  say(wrong === 1, "saving: a style says why a value cannot be used");
+  await type("");
+  say(!(await node()).style, "saving: a style emptied leaves nothing");
+  await page.evaluate(() => (window.useEditor().finding = "radius"));
+  await settle(page);
+  await page.evaluate(() => (window.useEditor().finding = ""));
+  await settle(page);
+  say(await row.isVisible(), "saving: a group of the style stays open after a search");
+  const line = page.locator(`${ASIDE} summary`, { hasText: "Theme" });
+  const folded = [await line.innerText(), await page.locator(".look-tile").count()];
+  say(
+    /As the dashboard/.test(folded[0]) && folded[1] === 0,
+    `saving: a theme is one line until it is pressed: ${JSON.stringify(folded)}`,
+  );
+  await line.click();
+  await page.locator(".look-tile", { hasText: "Glass" }).click();
+  await settle(page);
+  await page.locator(".on-top").getByText("High contrast").click();
+  await settle(page);
+  const { theme } = await node();
+  say(
+    same(theme, ["glass", "high_contrast"]),
+    `saving: a look and an add-on are picked: ${JSON.stringify(theme)}`,
+  );
+  say(
+    /Glass \+ High contrast/.test(await line.innerText()),
+    "saving: the line says the theme and what is on top",
+  );
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    const when = [{ if: { condition: "width", below: 160 }, set: {} }];
+    editor.edit({
+      ...editor.draft,
+      render: { ...editor.draft.render, style: { icon_size: 30 }, when },
+    });
+    editor.ruled = { path: [], index: 0 };
+  });
+  await settle(page);
+  await type("20px");
+  const ruled = await node();
+  say(
+    same(ruled.when[0].set, { style: { icon_size: 20 } }) && ruled.style.icon_size === 30,
+    `saving: a rule changes a style, only while it applies: ${JSON.stringify(ruled.when)}`,
+  );
+  // Every part has them, a tangram used in another too: its own groups first.
+  const groupsOf = async (part) => {
+    await page.evaluate((part) => {
+      const editor = window.useEditor();
+      editor.edit({ ...editor.draft, render: { type: "stack", parts: [part] } });
+    }, part);
+    await settle(page);
+    await page.evaluate(() => {
+      const selection = { kind: "node", path: ["parts", 0] };
+      Object.assign(window.useEditor(), { selection, tab: "look", unfolded: [] });
+    });
+    await settle(page);
+    return (await list.locator("summary").allInnerTexts()).map((text) => text.trim());
+  };
+  const inRow = await groupsOf({ type: "row", entity: "light.bed_light" });
+  say(inRow[0] === "Rows and badges" && inRow.length === 3, `saving: a row's style: ${inRow}`);
+  const params = { entity: "light.bed_light" };
+  const used = await groupsOf({ type: "tangram", tangram: "light", params });
+  say(used[0] === "Card" && used.length === 6, `saving: the style of a tangram used: ${used}`);
+  // The groups that are open stay so from part to part.
+  await type("26px");
+  const [use] = (await node()).parts;
+  say(same(use.style, { icon_size: 26 }), `saving: is set on the use: ${JSON.stringify(use)}`);
+  // One menu says what sets an option: a value, the state, a template or a parameter.
+  await groupsOf({ type: "button", name: "Lamp" });
+  await page.evaluate(() => (window.useEditor().tab = "general"));
+  await settle(page);
+  await choose(page, "What sets Name", "A template");
+  const written = (await node()).parts[0].name;
+  await choose(page, "What sets Name", "One value");
+  const emptied = (await node()).parts[0];
+  say(
+    same(written, { template: "Lamp" }) && !("name" in emptied),
+    `saving: one menu for what sets an option: ${JSON.stringify([written, emptied])}`,
+  );
+  await page.close();
+};
+
+/** What a person does on the card: where a part is, a drag, a press on a +, what is selected. */
+const builder = (page) => {
   const middle = async (find) => {
     const box = await page.evaluate((find) => {
-      const [frame] = window.useAll(".frame.arranging");
+      const [frame] = window.useAll(".frame.building");
       const part =
         find === "Zed" || find === "Own"
           ? window.useAll("*", frame).find((e) => e.config?.$at && e.textOf?.() === find)
@@ -1442,17 +1794,30 @@ const arranger = (page) => {
     await settle(page);
   };
   const selected = () => page.evaluate(() => window.useEditor().selection.path);
-  return { middle, drag, selected };
+  /** Presses the + over or under the part that says this, and picks what to add there. */
+  const plus = async (name, after, what) => {
+    const [x, y] = await middle(name);
+    await page.mouse.move(x, y);
+    await page.mouse.move(x, y + (after ? 14 : -14), { steps: 3 });
+    await settle(page, 200);
+    const at = await page.evaluate(() => {
+      const one = window.useAll(".tgs-builder-plus").find((plus) => plus.getClientRects().length);
+      const { x, y, width, height } = one.getBoundingClientRect();
+      return [x + width / 2, y + height / 2];
+    });
+    await page.mouse.click(...at);
+    await settle(page);
+    await fromList(page, what);
+  };
+  return { middle, drag, plus, selected };
 };
 
 /** In a list where some items stand for others, each is selected and moved, and parts dropped. */
-const arrangingSpread = async () => {
+const buildingSpread = async () => {
   const page = await open("/tangram-studio/zz_use_spread", editorReady);
   await page.setViewportSize({ width: 1440, height: 1600 });
   await settle(page, 1000);
-  await page.getByRole("button", { name: "Arrange", exact: true }).click();
-  await settle(page);
-  const { middle, drag, selected } = arranger(page);
+  const { middle, drag, plus, selected } = builder(page);
   const cards = () =>
     page.evaluate(() =>
       window
@@ -1464,17 +1829,17 @@ const arrangingSpread = async () => {
     );
   for (const [name, at] of [
     ["First", 0],
-    ["Ann", 1],
-    ["Bob", 1],
-    ["Some", 3],
+    ["Ann", 1, "render"],
+    ["Bob", 1, "render"],
+    ["Some", 3, "render"],
     ["Slotted", 4],
     ["Last", 5],
-  ]) {
+  ].map(([name, ...at]) => [name, at])) {
     await page.mouse.click(...(await middle(name)));
     await settle(page);
     say(
-      same(await selected(), ["cards", at]),
-      `saving: Arrange among repeats, a press selects ${name}: ${await selected()}`,
+      same(await selected(), ["cards", ...at]),
+      `saving: building among repeats, a press selects ${name}: ${await selected()}`,
     );
   }
   const moves = [
@@ -1487,23 +1852,21 @@ const arrangingSpread = async () => {
     await drag(await middle(name), await middle(to));
     say(
       (await cards()) === expected,
-      `saving: Arrange among repeats, ${name} goes before ${to}: ${await cards()}`,
+      `saving: building among repeats, ${name} goes before ${to}: ${await cards()}`,
     );
   }
-  const chip = page.locator(".palette > .chip", { hasText: /^\s*Button\s*$/ }).first();
-  const from = await chip.boundingBox();
-  await drag([from.x + 20, from.y + from.height / 2], await middle("Last"));
+  await plus("Last", false, "Button");
   say(
     (await cards()) === "names new Last some First none extra",
-    `saving: Arrange among repeats, a part is dragged in: ${await cards()}`,
+    `saving: building among repeats, a + adds a part there: ${await cards()}`,
   );
 
   // In a window too low for all of it, a drag held at the lower edge scrolls to the rest.
-  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.setViewportSize({ width: 1440, height: 520 });
   await settle(page);
   const view = await page.evaluate(() => {
-    const box = window.useAll(".pinned")[0];
-    box.scrollTop = 80;
+    const box = window.useAll(".scroll")[0];
+    box.scrollTop = 0;
     const { left, bottom, width } = box.getBoundingClientRect();
     return { x: left + width / 2, y: bottom - 4, longer: box.scrollHeight > box.clientHeight };
   });
@@ -1517,7 +1880,7 @@ const arrangingSpread = async () => {
   await settle(page);
   say(
     view.longer && (await cards()) === "new Last some First none extra names",
-    `saving: Arrange, a drag to the edge scrolls: ${await cards()}`,
+    `saving: building, a drag to the edge scrolls: ${await cards()}`,
   );
   await page.close();
 };
@@ -1551,20 +1914,19 @@ const repeats = async () => {
     await settle(page);
   };
 
-  await page.getByRole("button", { name: "For each one in names" }).click();
+  await page.locator('nav[aria-label="Parts"] button.item', { hasText: "for each" }).click();
   await settle(page);
-  await button("Options of the part");
   say(
-    (await options.getByText("Name: set by each one").count()) > 0,
+    (await options.getByTitle("Name: set by each one").count()) > 0,
     "saving: repeats, an option says that each item sets it",
   );
-  await choose(page, "Parameter for Name", "The same in every use");
+  await choose(page, "What sets Name", "One value");
   await is(1, { $each: "names", as: "one", render: { type: "button", name: "Ann" } }, "own value");
-  await choose(page, "Parameter for Name", "Set by each one");
+  await choose(page, "What sets Name", "Set by each one");
   const item = { type: "button", name: { $item: "one" } };
   await is(1, { $each: "names", as: "one", render: item }, "the item's");
 
-  await options.getByRole("link", { name: "For each one in names" }).click();
+  await options.locator("button.tag.label").click();
   await settle(page);
   await into(page, "Call each one", "person");
   await page.keyboard.press("Tab");
@@ -1575,32 +1937,31 @@ const repeats = async () => {
   await is(1, { type: "button", name: "Ann" }, "the part is left when it is not repeated");
 
   await select("cards", 5);
-  await options.getByText("Repeat, or show only if", { exact: true }).click();
-  await choose(page, "Repeat for each item of a list", "A new list");
+  await choose(page, /^Repeat$/, "A new list");
   const last = { type: "button", name: "Last" };
   await is(5, { $each: "items", as: "item", render: last }, "over a new list");
   say((await drawn("Last")) === 2, `saving: repeats, drawn for each: ${await drawn("Last")}`);
   await select("cards", 0);
-  await choose(page, "Show only if something is given", "none is given");
+  await choose(page, /^Show if$/, "none is given");
   await is(0, { $if: "none", render: { type: "button", name: "First" } }, "shown only if");
   say(
     (await options.getByText("it is not drawn").count()) > 0 && (await drawn("First")) === 0,
     "saving: repeats, one that is not shown in the preview says so",
   );
   await select("cards", 0, "render");
-  await choose(page, "Put another part here", "Heading");
+  await swap(page, "Replace with…", "Heading");
   say((await card(0)).render.type === "heading", "saving: repeats, another part takes its place");
-  await choose(page, "Add to Cards", "Only if a parameter is given");
+  await select();
+  await part(page, "Add to cards");
+  await fromList(page, "Only if an input is given");
   say((await card(6))?.$if !== undefined, "saving: repeats, Add has a condition");
 
-  await page.getByRole("button", { name: "Arrange", exact: true }).click();
-  await settle(page);
-  const { middle, selected } = arranger(page);
-  await page.mouse.dblclick(...(await middle("Some")));
+  const { middle, selected } = builder(page);
+  await page.mouse.click(...(await middle("Some")));
   await settle(page);
   say(
     same(await selected(), ["cards", 3, "render"]),
-    `saving: repeats, Arrange goes into one with a double press: ${await selected()}`,
+    `saving: repeats, a press selects the part in one: ${await selected()}`,
   );
   await page.close();
 };
@@ -1619,6 +1980,15 @@ const finds = async () => {
   const options = page.locator('aside[aria-label="Options"]');
   const was = await render();
   await select();
+  const drawn = () =>
+    page.evaluate(() =>
+      window
+        .useAll("*", window.useAll("tgs-studio-preview")[0].shadowRoot)
+        .some((one) => !one.children.length && one.textContent.trim() === "Lights"),
+    );
+  say(await drawn(), "saving: finds, the item is drawn in the preview");
+  await options.locator("button.tag.label").click();
+  await settle(page);
   const labels = ["Find an item of", "Only where", "is", "If none is found"];
   const there = await page.evaluate(() =>
     window.useAll("ha-select").map((one) => one.label ?? one.getAttribute("label")),
@@ -1627,13 +1997,6 @@ const finds = async () => {
     labels.every((one) => there.includes(one)),
     `saving: finds, its form has a field for each: ${there}`,
   );
-  const drawn = () =>
-    page.evaluate(() =>
-      window
-        .useAll("*", window.useAll("tgs-studio-preview")[0].shadowRoot)
-        .some((one) => !one.children.length && one.textContent.trim() === "Lights"),
-    );
-  say(await drawn(), "saving: finds, the item is drawn in the preview");
   await options.getByRole("button", { name: "Do not look for it", exact: true }).click();
   await settle(page);
   const left = await render();
@@ -1641,8 +2004,7 @@ const finds = async () => {
     left.type === "button" && left.name === "Lights",
     `saving: finds, the part is left with what the item gave: ${JSON.stringify(left)}`,
   );
-  await options.getByText("For one item of a list", { exact: true }).click();
-  await choose(page, "Find an item of a list", "sections");
+  await choose(page, /^Pick one of a list$/, "sections");
   const again = await render();
   say(
     again.$find === was.$find && same(again.where, was.where) && again.as === was.as,
@@ -1653,20 +2015,149 @@ const finds = async () => {
 };
 
 /**
- * Arrange: a press in the preview selects a part, parts are dragged in from the palette and moved by
- * a drag, the handle sets a card's width; from every variant at once it goes to the one being edited.
+ * Nothing needs YAML: a tangram inside another, an action that a parameter gives part of, a line of
+ * text, conditions, another card and made-up attributes are all edited in fields and menus.
  */
-const arranging = async () => {
+const inFields = async () => {
   const page = await open("/tangram-studio/zz_use_room", editorReady);
   await settle(page, 1000);
-  const arrange = page.getByRole("button", { name: "Arrange", exact: true });
-  await arrange.click();
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    editor.draft = {
+      ...editor.draft,
+      params: {
+        lamp: { type: "entity", default: "sun.sun" },
+        lamps: { type: "list", of: { type: "entity" }, default: ["sun.sun"] },
+      },
+      render: {
+        type: "section",
+        cards: [
+          {
+            type: "button",
+            entity: "sun.sun",
+            name: "Own",
+            tap_action: {
+              action: "perform-action",
+              perform_action: "homeassistant.toggle",
+              target: { entity_id: { $param: "lamp" } },
+              confirmation: { text: "Sure?" },
+            },
+          },
+          { type: "tangram", tangram: "zz_use_lamp", params: { light: "sun.sun", text: "Zed" } },
+          { type: "ha_card", card: { type: "markdown", content: "a" } },
+          {
+            type: "tangram",
+            tangram: "light",
+            params: { entity: "light.kitchen_lights" },
+            slots: {
+              more: [
+                { type: "tangram", tangram: "zz_use_lamp", params: { light: { $param: "lamp" } } },
+              ],
+            },
+          },
+        ],
+      },
+    };
+  });
+  const card = (at) => page.evaluate((at) => window.useEditor().draft.render.cards[at], at);
+  const params = () => page.evaluate(() => window.useEditor().draft.params);
+  const options = page.locator(ASIDE);
+  const select = async (tab, ...path) => {
+    await page.evaluate((path) => {
+      window.useEditor().selection = { kind: "node", path };
+    }, path);
+    await settle(page);
+    if (tab) await options.getByRole("tab", { name: tab }).click();
+    await settle(page);
+  };
+  /** The YAML boxes in sight; the panel that shows a part's YAML is folded up. */
+  const boxes = () =>
+    page.evaluate(
+      () =>
+        window.useAll("ha-yaml-editor, ha-code-editor").filter((one) => one.getClientRects().length)
+          .length,
+    );
+  const is = (now, expected, what) =>
+    say(same(now, expected), `saving: in fields, ${what}: ${JSON.stringify(now)}`);
+
+  await select("Actions", "cards", 0);
+  say((await boxes()) === 0, "saving: in fields, an action with a parameter in it has no YAML");
+  await options.getByText("Each value").click();
   await settle(page);
+  await choose(page, "What sets Text", "Let each use set it");
+  const { confirmation, target } = (await card(0)).tap_action;
+  const [name] = Object.keys(await params()).filter((one) => !one.startsWith("lamp"));
+  is(confirmation, { text: { $param: name } }, "a text in an action is a parameter");
+  is(target, { entity_id: { $param: "lamp" } }, "and its target is still the other one");
+
+  await select("General", "cards", 0);
+  await into(page, "Subtitle", "Hello", ASIDE);
+  await page.keyboard.press("Tab");
+  await settle(page);
+  await choose(page, "Add to subtitle", /^State/);
+  is((await card(0)).subtitle, [{ text: "Hello" }, "state"], "a line of two things");
+
+  await select("Options", "cards", 1);
+  await into(page, "Text", "Zoe", ASIDE);
+  await page.keyboard.press("Tab");
+  await settle(page);
+  await choose(page, "What sets Light", "Set by lamp");
+  is(
+    (await card(1)).params,
+    { light: { $param: "lamp" }, text: "Zoe" },
+    "a tangram inside, one value typed and one a parameter's",
+  );
+  await select("Options", "cards", 3, "slots", "more", 0);
+  await into(page, "Text", "Deep", ASIDE);
+  await page.keyboard.press("Tab");
+  await settle(page);
+  is(
+    (await card(3)).slots.more[0].params,
+    { light: { $param: "lamp" }, text: "Deep" },
+    "a tangram in the slot of another",
+  );
+
+  await select("General", "cards", 2);
+  await page.waitForFunction(() => window.useAll("hui-markdown-card-editor").length > 0);
+  say((await boxes()) <= 1, "saving: in fields, another card has Home Assistant's editor for it");
+
+  await select("Options", "cards", 3, "slots", "more", 0);
+  await part(page, "Move to Section › Cards");
+  await settle(page, 900);
+  is(
+    [(await card(3)).slots?.more ?? [], (await card(4))?.params.text],
+    [[], "Deep"],
+    "a part goes to another list from its menu",
+  );
+
+  await page.getByRole("button", { name: "Test", exact: true }).click();
+  await settle(page);
+  await page.evaluate(() => {
+    const panel = window.useAll("tgs-states-panel")[0];
+    const made = { "sun.sun": { state: "above_horizon", attributes: { elevation: 5 } } };
+    panel.dispatchEvent(new CustomEvent("mocks-changed", { detail: made }));
+  });
+  await settle(page);
+  await into(page, "Elevation", "12.5");
+  await page.keyboard.press("Tab");
+  await settle(page);
+  const made = await page.evaluate(() => window.useEditor().mocks["sun.sun"]);
+  is(made?.attributes, { elevation: 12.5 }, "a made-up attribute stays a number");
+  await page.close();
+};
+
+/**
+ * Building on the card: a press selects a part, a + adds one there and a drag moves one; every
+ * variant at once is only looked at, and testing presses the card itself.
+ */
+const building = async () => {
+  const page = await open("/tangram-studio/zz_use_room", editorReady);
+  await settle(page, 1000);
   const cards = () =>
     page.evaluate(() =>
       window.useEditor().draft.render.cards.map((card) => card.name ?? card.tangram ?? card.type),
     );
-  const { middle, drag, selected } = arranger(page);
+  const { middle, drag, plus, selected } = builder(page);
 
   for (const [name, path] of [
     ["Zed", ["cards", 0]],
@@ -1676,7 +2167,7 @@ const arranging = async () => {
     await settle(page);
     say(
       same(await selected(), path),
-      `saving: Arrange, a press selects ${name}: ${await selected()}`,
+      `saving: building, a press selects ${name}: ${await selected()}`,
     );
   }
   const boxed = await page.evaluate(() =>
@@ -1684,7 +2175,7 @@ const arranging = async () => {
       (e) => e.style.border.startsWith("2px solid") && e.style.display === "block",
     ),
   );
-  say(boxed, "saving: Arrange, the selected part has an outline");
+  say(boxed, "saving: building, the selected part has an outline");
 
   await drag(
     await middle("Own"),
@@ -1692,12 +2183,10 @@ const arranging = async () => {
   );
   say(
     same((await cards()).slice(0, 2), ["Own", "zz_use_lamp"]),
-    `saving: Arrange, a drag moves a card: ${await cards()}`,
+    `saving: building, a drag moves a card: ${await cards()}`,
   );
-  const chip = page.locator(".palette > .chip", { hasText: /^\s*Button\s*$/ }).first();
-  const from = await chip.boundingBox();
-  await drag([from.x + 20, from.y + from.height / 2], await middle("Zed"));
-  say((await cards()).length === 4, `saving: Arrange, a part is dragged in: ${await cards()}`);
+  await plus("Zed", true, "Button");
+  say((await cards()).length === 4, `saving: building, a + adds a part: ${await cards()}`);
   const counts = [];
   for (const key of ["Control+z", "Control+Shift+Z", "Control+z", "Control+y"]) {
     await page.keyboard.press(key);
@@ -1721,23 +2210,23 @@ const arranging = async () => {
   // A card with variants, seen all at once.
   const card = await open("/tangram-studio/zz_use_arrange", editorReady);
   await settle(card, 1000);
-  await choose(card, "Variant", "All at once");
-  await card.getByRole("button", { name: "Arrange", exact: true }).click();
-  await settle(card);
   const views = () =>
     card.evaluate(() => [
-      window.useAll(".frame.arranging").length,
+      window.useAll(".frame.building").length,
       window.useAll("tgs-studio-preview").length,
-      window.useAll(".palette > .chip").length > 0,
     ]);
-  say(same(await views(), [1, 1, true]), `saving: Arrange from all at once: ${await views()}`);
+  say(same(await views(), [1, 1]), `saving: building on one card: ${await views()}`);
   const subs = () => card.evaluate(() => window.useEditor().draft.render.sub_buttons?.length ?? 0);
-  const sub = card.locator(".palette > .chip", { hasText: /^\s*Sub.button\s*$/ });
-  await sub.click();
+  await unfold(card, /^\s*Sub-buttons/);
   await settle(card);
-  say((await subs()) === 2, `saving: Arrange, a press in the palette adds a part: ${await subs()}`);
+  await card.getByRole("button", { name: "Add to sub-buttons", exact: true }).click();
+  await fromList(card, "Sub-button");
+  say((await subs()) === 2, `saving: building, a sub-button from the options: ${await subs()}`);
   await choose(card, "Variant", "All at once");
-  say(same(await views(), [0, 2, false]), `saving: all at once ends Arrange: ${await views()}`);
+  say(same(await views(), [0, 2]), `saving: all at once is looked at: ${await views()}`);
+  await card.getByRole("button", { name: "Test", exact: true }).click();
+  await settle(card);
+  say(same(await views(), [0, 1]), `saving: one card is tested: ${await views()}`);
   await card.close();
 };
 
@@ -1745,6 +2234,10 @@ const arranging = async () => {
 const chosenTangram = async () => {
   const page = await open("/tangram-studio/socket_gangs", editorReady);
   await settle(page, 1000);
+  await unfold(page, /^\s*Sub-buttons/);
+  // The repeat holds two parts, so they are listed in its own options.
+  await page.locator(ASIDE).getByText("For each of gangs").first().click();
+  await settle(page);
   const said = () =>
     page.evaluate(() => {
       const text = window
@@ -1771,14 +2264,197 @@ const chosenTangram = async () => {
   await page.close();
 };
 
+/** A button in a row goes by its own width: the more of them, the sooner they stand upright. */
+const rowWidths = async () => {
+  const page = await open("/tangram-studio", listed);
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const lights = Object.keys(hass.states).filter((id) => id.startsWith("light."));
+    const out = {};
+    for (const [count, width] of [
+      [1, 370],
+      [2, 370],
+      [3, 370],
+      [3, 760],
+      [5, 200],
+    ]) {
+      const box = document.createElement("div");
+      box.style.width = `${width}px`;
+      const card = document.createElement("tangram-card");
+      const params = { lights: lights.slice(0, count).map((entity) => ({ entity })) };
+      card.setConfig({ type: "custom:tangram-card", tangram: "light_row", params });
+      card.hass = hass;
+      box.append(card);
+      document.body.append(box);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const rows = window.useAll("tgs-button", card.shadowRoot);
+      const tops = new Set(rows.map((one) => Math.round(one.getBoundingClientRect().top)));
+      const layouts = new Set(rows.map((one) => one.config.layout ?? "horizontal"));
+      const [one, two] = rows.map((row) => row.getBoundingClientRect());
+      const space = two ? Math.round(two.left - one.right) : 0;
+      out[`${count} in ${width}`] = [rows.length, tops.size, ...layouts, space].join(" ");
+      box.remove();
+    }
+    return out;
+  });
+  const want = {
+    "1 in 370": "1 1 horizontal 0",
+    "2 in 370": "2 1 horizontal 8",
+    "3 in 370": "3 1 vertical 0",
+    "3 in 760": "3 1 horizontal 8",
+    "5 in 200": "5 1 icon 0",
+  };
+  say(
+    same(got, want),
+    `saving: a row of lights, by each one's width, apart while horizontal: ${JSON.stringify(got)}`,
+  );
+  await page.close();
+};
+
+/** The button that links an option to a parameter stands on the line of what it is beside. */
+const linksInLine = async () => {
+  const page = await open("/tangram-studio/heading", editorReady);
+  await page.evaluate(() => {
+    window.useAll("tgs-editor-page")[0].selection = { kind: "node", path: [] };
+  });
+  await settle(page);
+  const off = await page.evaluate(() => {
+    const middle = (element) => {
+      const { top, height } = element.getBoundingClientRect();
+      return top + height / 2;
+    };
+    return window.useAll(".option.row").flatMap((option) => {
+      const link = option.querySelector(":scope > .end [slot=trigger]");
+      const beside = option.querySelector(".fold-line, .bound, .entry, .choices, ha-switch");
+      return link && beside ? [Math.round(middle(link) - middle(beside))] : [];
+    });
+  });
+  say(
+    off.length >= 3 && off.every((by) => Math.abs(by) <= 1),
+    `saving: links in line with what they are beside, px off: ${off}`,
+  );
+  await page.close();
+};
+
+/** A part's rules, in a row under its name: each shows and changes the part as it is then. */
+const ruleRow = async () => {
+  const page = await open("/tangram-studio/light_row", editorReady);
+  await page.evaluate(() => {
+    const [editor] = window.useAll("tgs-editor-page");
+    editor.selection = { kind: "node", path: ["parts", 0, "render"] };
+  });
+  await settle(page);
+  const state = () =>
+    page.evaluate(() => {
+      const [editor] = window.useAll("tgs-editor-page");
+      const [preview] = window.useAll("tgs-studio-preview");
+      return {
+        shown: window
+          .useAll(".rule")
+          .find((one) => one.ariaPressed === "true")
+          ?.textContent.trim(),
+        layout: window.useAll("tgs-button", preview.shadowRoot)[0]?.config.layout,
+        marked: window.useAll(".option.changed").length,
+        when: editor.draft.render.parts[0].render.when,
+        wrap: editor.draft.render.parts[0].render.wrap,
+      };
+    });
+  const rule = async (name) => {
+    await page.getByRole("button", { name, exact: true }).click();
+    await settle(page);
+  };
+  await rule("Narrower than 60 px");
+  await page.getByRole("tab", { name: "Appearance" }).click();
+  await settle(page);
+  const tiny = await state();
+  say(
+    tiny.layout === "icon" && tiny.marked === 1,
+    `saving: a rule's options, drawn as if it held: ${tiny.shown}, ${tiny.layout}, ${tiny.marked} marked`,
+  );
+  await page.getByRole("radio", { name: "Wrap" }).click();
+  await settle(page);
+  const wrapped = await state();
+  say(
+    wrapped.when[1].set.wrap === true && wrapped.wrap === undefined && wrapped.marked === 2,
+    `saving: what is changed in a rule is that rule's: ${JSON.stringify(wrapped.when[1].set)}`,
+  );
+  await page.getByRole("button", { name: "Do not change: Long text" }).click();
+  await settle(page);
+  const back = await state();
+  say(
+    same(back.when, tiny.when),
+    `saving: an option put back leaves the rule as it was: ${JSON.stringify(back.when[1].set)}`,
+  );
+  await page.evaluate(() => {
+    const [menu] = window.useAll(".rules ha-dropdown");
+    menu.querySelector("[slot=trigger]").click();
+  });
+  await settle(page);
+  await page.getByRole("menuitem", { name: /^Narrower than/ }).click();
+  await settle(page);
+  const added = await state();
+  // Before the one for narrower cards still, which has to win over it.
+  say(
+    added.when.length === 4 && added.when[2].if.below === 60 && added.shown.startsWith("Narrower"),
+    `saving: a rule for a narrower card is added in its place: ${added.when.map((one) => one.if.below)}, ${added.shown}`,
+  );
+  // Its only condition removed, the rule goes with it: without one it would always apply.
+  await page.evaluate(() => {
+    const [conditions] = window.useAll("tgs-conditions-editor");
+    window.useAll("ha-dropdown > [slot=trigger]", conditions.shadowRoot)[0].click();
+  });
+  await settle(page);
+  await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
+  await settle(page);
+  const gone = await state();
+  say(
+    same(gone.when, tiny.when) && gone.shown === "Always",
+    `saving: a rule goes with its last condition: ${gone.shown}, ${gone.when.length} left`,
+  );
+  await rule("Narrower than 60 px");
+  await rule("Always");
+  const always = await state();
+  say(always.layout !== "icon", `saving: Always is the part as it is: ${always.layout}`);
+  await page.close();
+};
+
 /** The selected part's outline goes with it while a drag scrolls the preview. */
+/**
+ * Use on a dashboard: from a tangram's menu in the list, a dashboard opens for editing with the card
+ * ready to paste. Nothing is saved: the card is only offered.
+ */
+const pastes = async () => {
+  const page = await open("/tangram-studio");
+  // A whole dashboard and its editor are loaded beside all the other checks.
+  page.setDefaultTimeout(45000);
+  await settle(page, 2000);
+  await choose(page, "More for zz_use_lamp", "Use on a dashboard");
+  const button = page.getByRole("button", { name: "Open the dashboard" });
+  await button.waitFor();
+  await settle(page, 1000);
+  await Promise.all([page.waitForURL(/edit=1/), button.click()]);
+  const add = page.locator("hui-grid-section .add").first();
+  await add.waitFor();
+  await add.click();
+  const paste = page.getByRole("button", { name: /^Paste/ }).first();
+  const offered = await paste.waitFor({ timeout: 30000 }).then(
+    () => true,
+    () => false,
+  );
+  const kept = await page.evaluate(() =>
+    JSON.parse(sessionStorage.getItem("dashboardCardClipboard") ?? "null"),
+  );
+  say(
+    offered && kept?.type === "custom:tangram-card" && kept.tangram === "zz_use_lamp",
+    `saving: a dashboard opens with the card to paste: ${offered}, ${JSON.stringify(kept)}`,
+  );
+  await page.close();
+};
 const outlineScrolls = async () => {
   const page = await open("/tangram-studio/zz_use_spread", editorReady);
-  await page.setViewportSize({ width: 1440, height: 760 });
-  await settle(page, 1000);
-  await page.getByRole("button", { name: "Arrange", exact: true }).click();
+  await page.setViewportSize({ width: 1440, height: 520 });
   await settle(page);
-  const { middle } = arranger(page);
+  const { middle } = builder(page);
   const [x, y] = await middle("First");
   await page.mouse.click(x, y);
   await settle(page);
@@ -1794,16 +2470,16 @@ const outlineScrolls = async () => {
     return { at: at[1], box };
   };
   const before = await state();
-  const chip = await page.locator(".palette > .chip").first().boundingBox();
+  const from = await middle("Ann");
   const view = await page.evaluate(() => {
-    for (let at = window.useAll(".frame.arranging")[0]; at;) {
+    for (let at = window.useAll(".frame.building")[0]; at;) {
       if (at.scrollHeight > at.clientHeight && /auto|scroll/.test(getComputedStyle(at).overflowY))
         return at.getBoundingClientRect().bottom;
       at = at.parentElement ?? at.getRootNode().host;
     }
     return undefined;
   });
-  await page.mouse.move(chip.x + 20, chip.y + chip.height / 2);
+  await page.mouse.move(...from);
   await page.mouse.down();
   await page.mouse.move(x, y, { steps: 5 });
   await page.mouse.move(x, view - 6, { steps: 5 });
@@ -1813,15 +2489,17 @@ const outlineScrolls = async () => {
     await page.waitForTimeout(16);
     during = await state();
   }
-  await page.mouse.move(x, y);
+  // Away from both edges, where it scrolls no more.
+  await page.mouse.move(x, (view + 160) / 2);
   await settle(page);
   during = await state();
   await page.keyboard.press("Escape");
   await page.mouse.up();
   const moved = before.at - during.at;
-  const off = [before, during].map(({ at, box }) => Math.round(at - box[0]));
+  // An edge scrolled out of view is cut off there; the other one still goes along.
+  const along = [0, 1].some((edge) => Math.abs(before.box[edge] - during.box[edge] - moved) <= 1);
   say(
-    moved > 10 && off[0] > 0 && off[0] === off[1],
+    moved > 10 && before.box[0] < before.at && along,
     `saving: the outline goes with what is scrolled: ${JSON.stringify([before, during])}`,
   );
   await page.close();
@@ -1873,10 +2551,10 @@ const iconGradient = async () => {
 };
 
 /**
- * Arrange: a card is one thing wherever it is held, however small, also with parts inside it; a
+ * Building: a card is one thing wherever it is held, however small, also with parts inside it; a
  * double press goes in. Nothing is saved.
  */
-const arrangingCards = async () => {
+const buildingCards = async () => {
   const page = await open("/tangram-studio/zz_use_room", editorReady);
   await page.setViewportSize({ width: 1440, height: 1600 });
   await settle(page, 1000);
@@ -1903,9 +2581,7 @@ const arrangingCards = async () => {
     editor.edit({ ...editor.draft, render: { type: "section", cards } });
   });
   await settle(page);
-  await page.getByRole("button", { name: "Arrange", exact: true }).click();
-  await settle(page);
-  const { middle, drag, selected } = arranger(page);
+  const { middle, drag, selected } = builder(page);
   const cards = () =>
     page.evaluate(() =>
       window
@@ -1917,7 +2593,7 @@ const arrangingCards = async () => {
   await settle(page);
   say(
     same(await selected(), ["cards", 2]),
-    `saving: Arrange, a picture is one: ${await selected()}`,
+    `saving: building, a picture is one: ${await selected()}`,
   );
   // Its handle, from its right edge to a third of the section.
   const handle = await page.evaluate(() => {
@@ -1932,24 +2608,24 @@ const arrangingCards = async () => {
         window.useEditor().draft.render.cards.find((c) => c.type === "picture").grid_options
           ?.columns,
     );
-  say((await columns()) === 4, `saving: Arrange, the handle makes it narrow: ${await columns()}`);
+  say((await columns()) === 4, `saving: building, the handle makes it narrow: ${await columns()}`);
   const [x, y] = await middle("In");
   await drag(await middle("Over"), [x + 100, y]);
   say(
     (await cards()) === "One picture Two group",
-    `saving: Arrange, the narrow picture goes beside a card: ${await cards()}`,
+    `saving: building, the narrow picture goes beside a card: ${await cards()}`,
   );
   const [left, top] = await middle("Two");
   await drag(await middle("Over"), [left, top + 22]);
   say(
     (await cards()) === "One Two picture group",
-    `saving: Arrange, and below the next, over its lower half: ${await cards()}`,
+    `saving: building, and below the next, over its lower half: ${await cards()}`,
   );
   const [low, first] = [await middle("Grouped"), await middle("One")];
   await drag(low, [first[0], first[1] - 12]);
   say(
     (await cards()) === "group One Two picture",
-    `saving: Arrange, a group moves by a card in it: ${await cards()}`,
+    `saving: building, a group moves by a card in it: ${await cards()}`,
   );
   await page.mouse.click(...(await middle("In")));
   await settle(page);
@@ -1958,7 +2634,7 @@ const arrangingCards = async () => {
   await settle(page);
   say(
     same(card, ["cards", 1]) && same(await selected(), ["cards", 1, "sub_buttons", 0]),
-    `saving: Arrange, a double press goes in: ${card}, then ${await selected()}`,
+    `saving: building, a double press goes in: ${card}, then ${await selected()}`,
   );
   await page.close();
 };
@@ -1977,12 +2653,11 @@ const imports = async () => {
   const card = await paste("type: custom:tangram-card\ntangram: light\n");
   say(/card that uses a tangram/.test(card), `saving: importing a card says it is one: "${card}"`);
   const broken = await paste(
-    "tangram: zz_use_broken\nlevel: card\nrender: { type: button, icon_size: big, nmae: a }\n",
+    "tangram: zz_use_broken\nrender: { type: button, icon_size: big, nmae: a }\n",
   );
   say(/nmae/.test(broken), `saving: importing a broken tangram says what is wrong: "${broken}"`);
   await paste(
     `tangram: zz_use_reach
-level: card
 render:
   type: button
   title: { template: "{{ now() }}" }
@@ -1999,9 +2674,7 @@ render:
     ),
     `saving: an import says first what it does: "${told.replace(/\s+/g, " ").trim()}"`,
   );
-  const fine = await paste(
-    "tangram: zz_use_import\nlevel: card\nrender: { type: button, name: a }\n",
-  );
+  const fine = await paste("tangram: zz_use_import\nrender: { type: button, name: a }\n");
   say(!fine, `saving: importing a good one says nothing: "${fine}"`);
   await page.getByRole("button", { name: "Import it", exact: true }).click();
   await becomes(
@@ -2012,6 +2685,112 @@ render:
   say(
     same(kept?.render, { type: "button", name: "a" }),
     `saving: an import is what was pasted: ${JSON.stringify(kept)}`,
+  );
+  // As the documentation's "Add to my Studio" sends one: packed in the address.
+  const yaml = "tangram: zz_use_link\nrender: { type: button, name: b }\n";
+  const packed = deflateRawSync(yaml).toString("base64url");
+  await page.goto(`${BASE}/tangram-studio/_import?yaml=${packed}`);
+  await page.waitForFunction(() => window.useAll("tgs-import-page")[0]?.shadowRoot);
+  await page.getByRole("button", { name: "Import it", exact: true }).click();
+  await becomes(page, () => window.useAll("tangram-studio-app")[0]?.snapshot.tangrams.zz_use_link);
+  const linked = (await snapshot(page, "tangrams")).zz_use_link?.definition;
+  say(
+    same(linked?.render, { type: "button", name: "b" }) && !page.url().includes(packed),
+    `saving: a link to import brings its tangram: ${JSON.stringify(linked)}`,
+  );
+  await page.close();
+};
+
+/** Any card on a dashboard made a tangram: from the Studio, and in the editor of one of ours. */
+const fromCards = async () => {
+  const page = await open("/tangram-studio/_from", () => window.useAll("button.kind")[0]);
+  await page.evaluate(() => {
+    const tile = { type: "tile", entity: "light.bed_light", name: "Reading", vertical: true };
+    const cards = [{ ...tile, grid_options: { columns: 6 } }];
+    window.useAll("tangram-studio-app")[0].dashboards = [
+      { title: "Made up", url: "/made-up", config: { views: [{ title: "One", cards }] } },
+    ];
+  });
+  await settle(page, 800);
+  await page.locator("tgs-from-page button.kind", { hasText: "Reading" }).click();
+  await page.waitForFunction(editorReady);
+  await settle(page, 1200);
+  const [definition, samples] = await page.evaluate(() => {
+    const { draft, samples } = window.useEditor();
+    return [draft, samples];
+  });
+  say(
+    same(definition.render, {
+      type: "ha_card",
+      card: {
+        type: "tile",
+        entity: { $param: "entity" },
+        name: { $param: "name" },
+        vertical: true,
+      },
+    }) && same(samples, { entity: "light.bed_light", name: "Reading" }),
+    `saving: a card on a dashboard opens as a tangram: ${JSON.stringify([definition.render, samples])}`,
+  );
+  const drawn = await page
+    .locator("tgs-studio-preview hui-tile-card")
+    .getByText("Reading")
+    .first()
+    .isVisible();
+  say(drawn, "saving: and is drawn as it was, in the entity and the name it had");
+  const save = page.locator("ha-button:visible", { hasText: /^\s*Save…?\s*$/ }).last();
+  await save.click();
+  await settle(page, 700);
+  await page.locator("tgs-editor-page ha-dialog input:visible").first().fill("zz_use_from");
+  await save.click();
+  await becomes(page, () => window.useAll("tangram-studio-app")[0]?.snapshot.tangrams.zz_use_from);
+  say(
+    Boolean((await snapshot(page, "tangrams")).zz_use_from),
+    "saving: a card from a dashboard is saved as a tangram",
+  );
+
+  // In the editor of a card of ours, on a dashboard: the card becomes the tangram's first use.
+  await page.goto(`${BASE}/tangram-dev`);
+  await page.waitForFunction(() => customElements.get("tangram-heading"));
+  await page.evaluate(async () => {
+    const editor = await customElements.get("tangram-heading").getConfigElement();
+    editor.hass = document.querySelector("home-assistant").hass;
+    editor.setConfig({
+      type: "custom:tangram-heading",
+      title: { text: "Upstairs" },
+      grid_options: { columns: 12 },
+    });
+    editor.addEventListener("config-changed", (event) => (window.useMade = event.detail.config));
+    editor.id = "use-made";
+    editor.style.cssText = "position:fixed;inset:0;z-index:99;background:white;overflow:auto";
+    document.body.append(editor);
+  });
+  const editor = page.locator("#use-made");
+  await editor.getByText("Make it a tangram", { exact: true }).click();
+  await editor.locator(".make input").fill("zz use made");
+  await editor.getByText("Create", { exact: true }).click();
+  await page.waitForFunction(() => window.useMade);
+  const made = await page.evaluate(() => window.useMade);
+  say(
+    same(made, {
+      type: "custom:tangram-card",
+      tangram: "zz_use_made",
+      params: { title: "Upstairs" },
+      grid_options: { columns: 12 },
+    }),
+    `saving: a heading on a dashboard is made a tangram, and stays in its place: ${JSON.stringify(made)}`,
+  );
+
+  // A title takes a text input there is, and a new one.
+  await page.goto(`${BASE}/tangram-studio/zz_use_made`);
+  await page.waitForFunction(editorReady);
+  await settle(page, 1200);
+  const title = () => page.evaluate(() => window.useEditor().draft.render.title);
+  await choose(page, "What sets Title", "The same in every use");
+  const own = await title();
+  await choose(page, "What sets Title", "Set by title");
+  say(
+    !same(own, { text: { $param: "title" } }) && same(await title(), { text: { $param: "title" } }),
+    `saving: a title is set by a text input: ${JSON.stringify([own, await title()])}`,
   );
   await page.close();
 };
@@ -2191,7 +2970,7 @@ const told = async () => {
     say(false, "saving: heading was changed already, so its deletion was not tried");
   } else {
     try {
-      const definition = { tangram: id, level: "card", render: { type: "button", name: "Mine" } };
+      const definition = { tangram: id, render: { type: "button", name: "Mine" } };
       await call(page, { type: "tangram_studio/save", definition });
       await page.goto(`${BASE}/tangram-studio/${id}`);
       await page.waitForFunction(editorReady);
@@ -2274,28 +3053,41 @@ const saving = async () => {
       await addOns();
       await everywhere();
     };
+    // The longest first, so that nothing is left to wait for at the end.
     const parts = {
+      flow,
+      notSaved,
+      inUse,
       variants,
       sections,
-      inUse,
       lookMenu,
+      partStyle,
       popupLeaves,
-      arranging,
-      arrangingSpread,
+      building,
+      buildingSpread,
       chosenTangram,
       outlineScrolls,
+      rowWidths,
+      ruleRow,
+      linksInLine,
+      pastes,
       iconGradient,
       repeats,
       finds,
-      arrangingCards,
+      inFields,
+      buildingCards,
       imports,
+      fromCards,
       reused,
     };
-    await Promise.all(
-      Object.entries(parts).map(([name, run]) =>
-        run(bubble).catch((error) =>
-          say(false, `saving, ${name}: ${String(error.message).split("\n")[0]}`),
-        ),
+    await some(
+      Number(process.env.USE_PARTS ?? 5),
+      Object.entries(parts).map(
+        ([name, run]) =>
+          () =>
+            run(bubble).catch((error) =>
+              say(false, `saving, ${name}: ${String(error.message).split("\n")[0]}`),
+            ),
       ),
     );
   } finally {
@@ -2351,7 +3143,7 @@ const lateApp = async () => {
   await late.close();
 };
 
-/** An entity cleared under "Try it with" stays so when something else changes: `room` is in use. */
+/** An entity cleared under Inputs stays so when something else changes: `room` is in use. */
 const clearing = async () => {
   const page = await open("/tangram-studio/whole_room", editorReady);
   await settle(page, 1500);
@@ -2359,6 +3151,10 @@ const clearing = async () => {
   await settle(page);
   const climate = () => page.evaluate(() => window.useEditor().shown.instance.params.climate);
   const before = await climate();
+  const worth = (name) =>
+    page.locator(".input").filter({ hasText: name }).locator(".worth").first().click();
+  await worth("climate");
+  await settle(page);
   const at = await page.evaluate(() => {
     const picker = window.useAll("ha-entity-picker").find((p) => /^climate\./.test(p.value ?? ""));
     const button = picker && window.useAll(".clear", picker.shadowRoot)[0];
@@ -2369,11 +3165,9 @@ const clearing = async () => {
   if (at) await page.mouse.click(...at);
   await settle(page);
   const cleared = await climate();
-  await page.evaluate(() => {
-    const form = window.useAll(".samples ha-form").find((one) => one.data && "name" in one.data);
-    const value = { ...form.data, name: "Other" };
-    form.dispatchEvent(new CustomEvent("value-changed", { detail: { value } }));
-  });
+  await worth("name");
+  await settle(page);
+  await into(page, "Name", "Other", ".inputs");
   await settle(page);
   const [after, name] = [
     await climate(),
@@ -2381,20 +3175,19 @@ const clearing = async () => {
   ];
   say(
     before && at && !cleared && !after && name === "Other",
-    `typing, Try it with: ${before} is cleared and stays so: ${cleared}, then ${after} (${name})`,
+    `typing, Inputs: ${before} is cleared and stays so: ${cleared}, then ${after} (${name})`,
   );
   await page.close();
 };
 
-/** Every switch under "Try it with" changes the card when it goes on, and back when it goes off. */
+/** Every switch under Inputs changes the card when it goes on, and back when it goes off. */
 const switching = async () => {
   const page = await open("/tangram-studio/badge_bar", editorReady);
   await settle(page, 1500);
   await page.evaluate(() => window.useEditor().showVariant(undefined));
   await settle(page);
   await page.evaluate(() => {
-    window.useSwitches = () =>
-      window.useAll("ha-switch", window.useAll(".samples ha-form")[0].shadowRoot);
+    window.useSwitches = () => window.useAll("ha-switch", window.useAll(".inputs")[0]);
   });
   const drawn = () =>
     page.evaluate(() => {
@@ -2691,29 +3484,35 @@ const byKeys = async () => {
     document.body.append(list);
     window.useList = list;
     await new Promise((resolve) => setTimeout(resolve, 500));
-    return window.useAll('ha-icon-button[title="Move down"]', list.shadowRoot).length;
+    return window.useAll('ha-icon-button[title="Actions"]', list.shadowRoot).length;
   });
-  say(at === 3, `taps: a list of three has its arrows: ${at}`);
+  say(at === 3, `taps: a list of three has its menus: ${at}`);
   const where = () =>
     page.evaluate(() => {
       const button = window.useList.shadowRoot.activeElement;
       const card = button?.closest(".card");
       return [
         window.useList.value.map(({ name }) => name).join(" "),
-        card?.querySelector(".toggle").textContent.trim(),
+        card?.querySelector(".words > span").textContent.trim(),
         button?.title,
         window.useList.shadowRoot.querySelector('[role="status"]')?.textContent,
       ].join(", ");
     });
   await page.evaluate(() =>
-    window.useAll('ha-icon-button[title="Move down"]', window.useList.shadowRoot)[0].focus(),
+    window.useAll('ha-icon-button[title="Actions"]', window.useList.shadowRoot)[0].focus(),
   );
-  for (const wanted of [
-    "Two One Three, One, Move down, Moved to 2 of 3",
-    "Two Three One, One, Move up, Moved to 3 of 3",
-    "Two One Three, One, Move up, Moved to 2 of 3",
+  // By keyboard, in the menu of the item that has the focus: the same item, wherever it goes.
+  for (const [way, wanted] of [
+    ["Move down", "Two One Three, One, Actions, Moved to 2 of 3"],
+    ["Move down", "Two Three One, One, Actions, Moved to 3 of 3"],
+    ["Move up", "Two One Three, One, Actions, Moved to 2 of 3"],
   ]) {
     await page.keyboard.press("Enter");
+    await settle(page, 400);
+    await page
+      .locator("tgs-parts-editor ha-dropdown-item", { hasText: way })
+      .filter({ visible: true })
+      .click();
     let got;
     for (let tries = 0; tries < 20 && got !== wanted; tries++) {
       await settle(page, 200);
@@ -3204,7 +4003,7 @@ const jobs = [
   ["typing switches", switching],
   ...typing,
   ...(!only || "taps".includes(only)
-    ? (await standard()).map(([id, variants]) => ["taps", () => tapped(id, variants)])
+    ? (await untapped()).map(([id, variants]) => ["taps", () => tapped(id, variants)])
     : []),
 ];
 
@@ -3218,16 +4017,13 @@ if (!only || "saving standard".includes(only)) {
     say(false, `saving standard: ${String(error.message).split("\n")[0]}`);
   }
 }
-let next = 0;
-await Promise.all(
-  Array.from({ length: Number(process.env.USE_TABS ?? 5) }, async () => {
-    while (next < todo.length) {
-      const [name, run] = todo[next++];
-      try {
-        await run();
-      } catch (error) {
-        say(false, `${name}: ${String(error.message).split("\n")[0]}`);
-      }
+await some(
+  Number(process.env.USE_TABS ?? 5),
+  todo.map(([name, run]) => async () => {
+    try {
+      await run();
+    } catch (error) {
+      say(false, `${name}: ${String(error.message).split("\n")[0]}`);
     }
   }),
 );

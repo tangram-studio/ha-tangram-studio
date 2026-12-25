@@ -1,9 +1,11 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import { doesSomething } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
 import type { HeadingConfig } from "../schema/components";
 import { Part, shared } from "./base";
+import { placeSubDividers } from "./divider";
 import "./icon";
+import "./sub-button";
 import "./text";
 
 const NONE = { action: "none" } as const;
@@ -13,7 +15,8 @@ const NONE = { action: "none" } as const;
  * a title (16px) or a subtitle (14px, in the secondary text colour), an 18px icon before it, and an
  * arrow after it while a tap does something. Or a card's own header (`card`), as Home Assistant's
  * cards draw their `title`: 24px, the title 20px from the card's top and 16px from its side, put
- * first in a stack.
+ * first in a stack. Its sub-buttons stand at the end of the row, and go below the text when they
+ * would leave it too little room.
  */
 export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
   static override styles = [
@@ -28,8 +31,30 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
       }
       .container {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        gap: 4px var(--tangram-sub-gap, 8px);
         padding: 0 4px;
+      }
+      /* The text and the line: with less than this left, the sub-buttons wrap to a row below. */
+      .start {
+        display: flex;
+        flex: 1 1 var(--tangram-text-min-width, 72px);
+        align-items: center;
+        min-width: 0;
+      }
+      .subs {
+        display: flex;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: var(--tangram-sub-gap, 8px);
+        min-width: 0;
+        margin-inline-start: auto;
+      }
+      /* With every sub-button hidden, they take no place. */
+      .subs:not(:has(> :not([hidden]))) {
+        display: none;
       }
       .content {
         display: flex;
@@ -112,39 +137,57 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
     const actionable = [now.tap_action, now.hold_action, now.double_tap_action].some(doesSomething);
     const title = now.title ?? (now.name || now.entity ? ("name" as const) : undefined);
     return html`<div class="container ${style}">
-      <div
-        class="content ${style}"
-        role=${actionable ? "button" : "heading"}
-        aria-level=${actionable ? nothing : style === "title" ? 2 : 3}
-        tabindex=${actionable ? 0 : nothing}
-        @pointerdown=${actionable ? this.gestures.down : nothing}
-        @pointermove=${actionable ? this.gestures.move : nothing}
-        @pointerup=${actionable ? this.gestures.up : nothing}
-        @pointercancel=${actionable ? this.gestures.cancel : nothing}
-        @pointerleave=${actionable ? this.gestures.cancel : nothing}
-        @keydown=${actionable ? this.gestures.key : nothing}
-        @click=${actionable ? this.gestures.click : nothing}
-      >
-        ${
-          now.icon
-            ? html`<tgs-icon
-                .hass=${hass}
-                .config=${{ icon: now.icon, state_color: false }}
-              ></tgs-icon>`
-            : nothing
-        }
-        ${
-          title === undefined || title === false
-            ? nothing
-            : html`<tgs-line
-                .hass=${hass}
-                .config=${{ entity: now.entity, name: now.name, line: title }}
-              ></tgs-line>`
-        }
-        ${actionable ? html`<ha-icon icon="mdi:chevron-right"></ha-icon>` : nothing}
+      <div class="start">
+        <div
+          class="content ${style}"
+          role=${actionable ? "button" : "heading"}
+          aria-level=${actionable ? nothing : style === "title" ? 2 : 3}
+          tabindex=${actionable ? 0 : nothing}
+          @pointerdown=${actionable ? this.gestures.down : nothing}
+          @pointermove=${actionable ? this.gestures.move : nothing}
+          @pointerup=${actionable ? this.gestures.up : nothing}
+          @pointercancel=${actionable ? this.gestures.cancel : nothing}
+          @pointerleave=${actionable ? this.gestures.cancel : nothing}
+          @keydown=${actionable ? this.gestures.key : nothing}
+          @click=${actionable ? this.gestures.click : nothing}
+        >
+          ${
+            now.icon
+              ? html`<tgs-icon
+                  .hass=${hass}
+                  .config=${{ icon: now.icon, state_color: false }}
+                ></tgs-icon>`
+              : nothing
+          }
+          ${
+            title === undefined || title === false
+              ? nothing
+              : html`<tgs-line
+                  .hass=${hass}
+                  .config=${{ entity: now.entity, name: now.name, line: title }}
+                ></tgs-line>`
+          }
+          ${actionable ? html`<ha-icon icon="mdi:chevron-right"></ha-icon>` : nothing}
+        </div>
+        ${now.line ? html`<span class="line" aria-hidden="true"></span>` : nothing}
       </div>
-      ${now.line ? html`<span class="line" aria-hidden="true"></span>` : nothing}
+      ${
+        now.sub_buttons?.length
+          ? html`<div class="subs" @tgs-hidden=${() => placeSubDividers(this.renderRoot)}>
+              ${now.sub_buttons.map((item) =>
+                item.type === "divider"
+                  ? html`<tgs-divider divider .hass=${hass} .config=${item}></tgs-divider>`
+                  : html`<tgs-sub-button .hass=${hass} .config=${item}></tgs-sub-button>`,
+              )}
+            </div>`
+          : nothing
+      }
     </div>`;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    placeSubDividers(this.renderRoot);
   }
 }
 customElements.define("tgs-heading", TangramHeading);

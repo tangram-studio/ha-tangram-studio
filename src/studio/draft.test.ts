@@ -129,9 +129,8 @@ describe("structure", () => {
     let out = d.expose(draft, ["sub_buttons", 0, "icon"], { type: "icon" }).draft;
     out = d.expose(out, ["style", "padding"], { type: "number" }).draft;
     const before = resolveInstance(given, { lamp: entry(out) });
-    const parts = d.extract(out, ["sub_buttons", 0], "dot", "sub_button", {})!;
+    const parts = d.extract(out, ["sub_buttons", 0], "dot", "sub_button")!;
     expect(Object.keys(parts.definition.params as object)).toEqual(["icon"]);
-    expect(parts.definition.level).toBe("part");
     const after = { lamp: entry(parts.draft), dot: entry(parts.definition) };
     expect(resolveInstance(given, after)).toEqual(before);
     // Every way of using a parameter goes along: in a text, a loop, a condition and a template.
@@ -150,7 +149,7 @@ describe("structure", () => {
         },
         render: { ...draft.render, sub_buttons: [part] },
       };
-      const made = d.extract(from, ["sub_buttons", 0], "dot", "sub_button", {})!;
+      const made = d.extract(from, ["sub_buttons", 0], "dot", "sub_button")!;
       const wanted = name === "extra" ? ["room", "unit", "extra"] : [name];
       expect(Object.keys(made.definition.params as object)).toEqual(wanted);
       expect(
@@ -161,7 +160,7 @@ describe("structure", () => {
       ).toBe(true);
     }
     const slotted = d.addSlot(draft, ["sub_buttons"], "sub_button");
-    expect(d.extract(slotted, [], "x", "button", {})).toBeUndefined();
+    expect(d.extract(slotted, [], "x", "button")).toBeUndefined();
   });
 
   test("a part made for each item of a list cannot be taken out", () => {
@@ -175,9 +174,9 @@ describe("structure", () => {
       },
     };
     const at = ["sub_buttons", 0, "render"];
-    expect(d.extract(looped, at, "x", "sub_button", {})).toBeUndefined();
+    expect(d.extract(looped, at, "x", "sub_button")).toBeUndefined();
     const free = d.setAt(looped, ["render", ...at, "entity"], "switch.a");
-    expect(d.extract(free, at, "x", "sub_button", {})).toBeDefined();
+    expect(d.extract(free, at, "x", "sub_button")).toBeDefined();
   });
 
   test("a renamed parameter is renamed in templates, loops and variants", () => {
@@ -247,7 +246,7 @@ describe("structure", () => {
       "badge",
     ]) {
       const render = d.starter(type, "light.a");
-      const definition = { tangram: "t", level: d.levelOf(render, {}), render };
+      const definition = { tangram: "t", render };
       const result = resolveInstance({ tangram: "t" }, { t: entry(definition) });
       expect(result, type).toMatchObject({ ok: true });
     }
@@ -383,6 +382,46 @@ describe("list parameters in a draft", () => {
 
   test("removes the loop with its list", () => {
     expect(d.removeParam(draft, "gangs").render).toEqual({ type: "button", sub_buttons: [] });
+  });
+});
+
+describe("each item of a list among the values of an option", () => {
+  const action = (target?: unknown) => ({
+    tangram: "t",
+    level: "card",
+    params: {
+      lights: { type: "list", of: { type: "entity" } },
+      strips: { type: "list", of: { name: { type: "string" }, switch: { type: "entity" } } },
+      words: { type: "list", of: { type: "string" } },
+    },
+    render: {
+      type: "button",
+      tap_action: { action: "perform-action", perform_action: "light.turn_off", target },
+    },
+  });
+  const at = ["tap_action", "target", "entity_id"];
+
+  test("only lists with such a value are offered", () => {
+    expect(d.listsOf(action(), at, "entity")).toEqual(["lights", "strips"]);
+    expect(d.listsOf(action(), at, "string")).toEqual(["strips", "words"]);
+  });
+
+  test("they come after what is there, by the field that fits, and reach the action", () => {
+    const one = d.addEach(action({ entity_id: "light.own" }), at, "lights", "entity");
+    const both = d.addEach(one, at, "strips", "entity");
+    expect(d.getAt(both.render, at)).toEqual([
+      "light.own",
+      { $each: "lights", as: "light", render: { $item: "light" } },
+      { $each: "strips", as: "strip", render: { $item: "strip.switch" } },
+    ]);
+    const params = { lights: ["light.a", "light.b"], strips: [{ name: "S", switch: "switch.s" }] };
+    const made = resolveInstance({ tangram: "t", params }, { t: { file: "t", definition: both } });
+    expect(made.ok && d.getAt(made.config, at)).toEqual([
+      "light.own",
+      "light.a",
+      "light.b",
+      "switch.s",
+    ]);
   });
 });
 
@@ -793,5 +832,35 @@ describe("finding an item, and conditions on one", () => {
     const items = [{ id: "a", on: true }, { id: "b" }, "c"];
     expect(d.kept(items, { id: "a", on: true }, (value) => value)).toEqual([items[0]]);
     expect(d.kept(items, undefined, (value) => value)).toEqual(items);
+  });
+});
+
+describe("a line that is one text", () => {
+  const given = { $param: "name" };
+  test("is found alone or as the only item", () => {
+    expect(d.textIn({ text: "Hall" })).toEqual({ path: ["text"], value: "Hall" });
+    expect(d.textIn([{ text: "Hall" }])).toEqual({ path: [0, "text"], value: "Hall" });
+    for (const line of [
+      "state",
+      undefined,
+      false,
+      [{ text: "a" }, "state"],
+      { text: "a", icon: "b" },
+    ])
+      expect(d.textIn(line)).toBeUndefined();
+  });
+  test("is given by what gives its text", () => {
+    expect(d.givenLine({ text: given })).toEqual(given);
+    expect(d.givenLine(given)).toEqual(given);
+    expect(d.givenLine({ text: "Hall" })).toEqual({ text: "Hall" });
+  });
+  test("becomes an input called after the option", () => {
+    const draft = { tangram: "a", render: { type: "heading", title: { text: "Hall" } } };
+    const made = d.expose(draft, ["title", "text"], { type: "string" }, "title");
+    expect(made.draft).toEqual({
+      tangram: "a",
+      params: { title: { type: "string", default: "Hall" } },
+      render: { type: "heading", title: { text: { $param: "title" } } },
+    });
   });
 });

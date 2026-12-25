@@ -1,6 +1,5 @@
 # Every part with its lines hidden: `false` is no line, also where one comes by itself.
 tangram: no_lines
-level: card
 params:
   entity: { type: entity, required: true }
 render:

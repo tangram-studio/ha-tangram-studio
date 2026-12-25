@@ -59,7 +59,7 @@ Press any value, or **Edit** in the heading above them. **Cancel** and **Save** 
 A theme that ships with Tangram Studio, or is in a file in `config/tangram/themes/`, is not changed
 itself. The first **Save** asks for a name, and what your changes are to be:
 
-- **Keep them on top of any look**: an [add-on](/ha-tangram-studio/theming/#looks-and-add-ons), with
+- **Keep them on top of any look**: an [add-on](/ha-tangram-studio/theming/#how-they-combine), with
   only what you changed. It stays when you switch to another look.
 - **Make a look of its own**: a full copy of the look with your changes. It does not change when the
   look it came from does.
@@ -67,7 +67,7 @@ itself. The first **Save** asks for a name, and what your changes are to be:
 **Apply it now**, or **Switch to it now** for a look, uses it for all your tangram cards at once.
 Changes to an add-on that ships, such as High contrast, are kept in a copy of it.
 
-Your own themes are kept in Home Assistant's storage. **Edit** changes them, and **Save** saves without
+Your own themes are kept in Home Assistant's storage. **Edit**, above the values or in the **⋮** menu, changes them, and **Save** saves without
 asking. The **⋮** menu on the tile of each has:
 
 - **Rename**: the id, which cards name in YAML, stays as it is.
@@ -81,5 +81,5 @@ volume panel or the pop-up is opened, or the Press button pointed at, as their c
 
 ## In the editor
 
-**Theme** above the preview shows it in another theme of this library's.
-Each add-on is a button there, on or off on top of any of them; one that is applied to every card starts on.
+**Theme** above the preview shows it in another theme of this library's, which changes no
+dashboard. Each add-on is a button there, on or off on top of any of them; one that is applied to every card starts on.

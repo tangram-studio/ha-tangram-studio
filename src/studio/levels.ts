@@ -1,7 +1,8 @@
 import { isNode } from "../schema/check";
-import { LEVELS, type Level } from "../schema/components";
+import type { Level } from "../schema/components";
 import { isStandard } from "../tangram/extend";
-import type { RegistryEntry } from "../tangram/resolve";
+import { levelOf, wrongLevel } from "../tangram/level";
+import type { RegistryEntry, Tangrams } from "../tangram/resolve";
 
 // Tangrams by how big they are: a whole section, a card, or a part to put inside one.
 
@@ -14,11 +15,11 @@ export const GROUPS: { group: Group; title: string }[] = [
   { group: "broken", title: "With errors" },
 ];
 
-/** Its group, by the level it declares. */
-export function groupOf(definition: unknown): Group {
-  const level = isNode(definition) ? definition.level : undefined;
-  return LEVELS.includes(level as Level) ? (level as Level) : "broken";
-}
+/** Its group, by what it draws. */
+export const groupOf = (definition: unknown, tangrams: Tangrams): Group =>
+  isNode(definition) && isNode(definition.render) && !wrongLevel(definition, tangrams)
+    ? levelOf(definition, tangrams)
+    : "broken";
 
 /** Where it is kept, in a word or two. */
 export function originOf(id: string, { origin, file, definition }: RegistryEntry): string {

@@ -1,6 +1,5 @@
 # A switch as a sub-button for other cards. While its child lock is on, it needs a double tap.
 tangram: guarded_toggle
-level: part
 params:
   switch: { type: entity, required: true, description: "The switch" }
   lock: { type: entity, required: true, description: "While this is on, the switch needs a double tap" }

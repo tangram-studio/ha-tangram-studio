@@ -1,20 +1,17 @@
-import { tangramFrom } from "./button-editor";
+import { tangramOf } from "../studio/from-card";
 import { resolveComponent, resolveInstance } from "../tangram/resolve";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { buttonSchema, sliderOptionsSchema, styleSchema } from "../schema/components";
 import { definitionSchema } from "../schema/tangram";
 import {
   STYLE_FORM,
   buttonForm,
   fromTemplateText,
-  fromTemplateTexts,
   paramsForm,
   sliderForm,
-  templateTexts,
-  withTemplates,
   type Field,
 } from "./forms";
-import { changed, withDefaults } from "./defaults";
+import { withDefaults, withParam } from "./defaults";
 import { clean } from "./lines";
 
 const names = (fields: Field[]): string[] =>
@@ -65,12 +62,24 @@ it("saves only what differs from a tangram's defaults, per block option", () => 
   const declared = {
     style: { type: "style", default: { padding: 4 } },
     n: { type: "number", default: 1 },
+    title: { type: "line", default: { text: "A", italic: true } },
   };
-  const shown = withDefaults(declared, { style: { border_radius: 2 } });
-  expect(shown).toEqual({ style: { padding: 4, border_radius: 2 }, n: 1 });
-  const edited = { ...shown, style: { padding: 4, border_radius: 2, icon_size: 9 } };
-  expect(changed(edited, { style: { border_radius: 2 } }, shown)).toEqual({
+  const given = { style: { border_radius: 2 } };
+  const shown = withDefaults(declared, given);
+  expect(shown).toMatchObject({ style: { padding: 4, border_radius: 2 }, n: 1 });
+  const style = { padding: 4, border_radius: 2, icon_size: 9 };
+  expect(withParam(declared, given, "style", style)).toEqual({
     style: { border_radius: 2, icon_size: 9 },
+  });
+  expect(withParam(declared, given, "n", 1)).toEqual(given);
+  expect(withParam(declared, given, "n", 2)).toEqual({ ...given, n: 2 });
+  expect(withParam(declared, { n: 2 }, "n", undefined)).toEqual({});
+  // Anything else is one value: what is like the default in it stays in it.
+  expect(withParam(declared, {}, "title", { text: "B", italic: true })).toEqual({
+    title: { text: "B", italic: true },
+  });
+  expect(withParam(declared, {}, "n", { map: {}, default: 1 })).toEqual({
+    n: { map: {}, default: 1 },
   });
 });
 
@@ -78,10 +87,11 @@ it("shows toggles that are on unless set as on, and saves turning them off", () 
   const declared = { slider: { type: "slider" } };
   const shown = withDefaults(declared, {});
   expect(shown).toEqual({ slider: { enabled: true, haptic: true, free: true } });
-  expect(changed(shown, {}, shown)).toEqual({});
-  expect(changed({ slider: { enabled: false, haptic: true } }, {}, shown)).toEqual({
+  expect(withParam(declared, {}, "slider", shown.slider)).toEqual({});
+  expect(withParam(declared, {}, "slider", { enabled: false, haptic: true })).toEqual({
     slider: { enabled: false },
   });
+  expect(withParam(declared, { slider: {} }, "slider", shown.slider)).toEqual({ slider: {} });
 });
 
 it("a button made a tangram looks the same, and keeps its place", () => {
@@ -92,10 +102,10 @@ it("a button made a tangram looks the same, and keeps its place", () => {
     style: { padding: 4 },
     grid_options: { columns: 12 },
   };
-  const { draft, params } = tangramFrom(config, "mine");
+  const { draft, params } = tangramOf(config, "mine");
   expect(JSON.stringify(draft)).not.toContain("grid_options");
   const made = resolveInstance(
-    { tangram: "mine", ...params },
+    { tangram: "mine", params },
     { mine: { file: "mine", definition: draft } },
   );
   expect(made).toEqual(
@@ -106,31 +116,7 @@ it("a button made a tangram looks the same, and keeps its place", () => {
   );
 });
 
-describe("templates in a form", () => {
-  const fields: Field[] = [
-    { name: "icon", selector: { icon: {} } },
-    { name: "name", selector: { text: {} } },
-    { name: "", type: "expandable", schema: [{ name: "color", selector: { text: {} } }] },
-  ];
-  const data = { icon: { template: "{{ 'mdi:lamp' }}" }, name: "Lamp", color: { template: "red" } };
-
-  it("edits a template in Home Assistant's template editor, as its text", () => {
-    const shown = withTemplates(fields, data);
-    expect(shown[0]!.selector).toEqual({ template: {} });
-    expect(shown[1]!.selector).toEqual({ text: {} });
-    expect(shown[2]!.schema![0]!.selector).toEqual({ template: {} });
-    expect(templateTexts(fields, data)).toEqual({
-      icon: "{{ 'mdi:lamp' }}",
-      name: "Lamp",
-      color: "red",
-    });
-  });
-
-  it("gives the text back as a template, and none once emptied", () => {
-    expect(
-      fromTemplateTexts(fields, data, { icon: "{{ 'mdi:sofa' }}", name: "Sofa", color: " " }),
-    ).toEqual({ icon: { template: "{{ 'mdi:sofa' }}" }, name: "Sofa" });
-    expect(fromTemplateText("{{ 1 }}")).toEqual({ template: "{{ 1 }}" });
-    expect(fromTemplateText("")).toBeUndefined();
-  });
+it("gives a template's text back as a template, and none once emptied", () => {
+  expect(fromTemplateText("{{ 1 }}")).toEqual({ template: "{{ 1 }}" });
+  expect(fromTemplateText("")).toBeUndefined();
 });

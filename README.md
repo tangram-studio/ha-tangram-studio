@@ -39,25 +39,26 @@ blueprint with a name.
 
 ## Why Tangram Studio
 
-- **Say it once.** A tangram is a card shape with a name, parameters and slots. Use it everywhere;
+- **Say it once.** A tangram is a card shape with a name, inputs and slots. Use it everywhere;
   change it in one place.
 - **Ready to use.** Over twenty standard tangrams ship with it, one for each common kind of device:
-  `light`, `climate`, `media`, `cover`, `vacuum`, a whole `room` and more. Use them as they are, or
+  `light`, `climate`, `media`, `cover`, `vacuum`, a whole `room` and more, and some for the home as a
+  whole, such as `active`, which lists what is on. Use them as they are, or
   change one in the Studio: every card made from it follows, and what you did not change still gets
   better with each release.
 - **Built from parts.** Buttons, sub-buttons, rows, lists, badges, headings, pictures, groups, tabs,
   stacks, sliders, steppers, a forecast, pop-ups and a nav bar, each a card or a part of one, each
   with an editor in Home Assistant's dashboard editor. Lists, badges and groups can show every
   entity that fits a filter.
-- **A Studio inside Home Assistant.** Build a tangram from a structure tree and its options, see it
-  at three widths, try it with made-up states, and keep its cases as variants, without touching a
-  real device.
+- **A Studio inside Home Assistant.** Build a tangram on the card itself, with its options beside
+  it, see it at three widths, try it with made-up states, and keep its cases as variants, without
+  touching a real device.
 - **Themed by Home Assistant.** Colours, sizes and fonts follow your theme in light and dark, and
   every one can be set with a `--tangram-*` variable. Four looks come with it, and
   your own changes go in an add-on that stays on whichever look you choose.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/tangram-studio/ha-tangram-studio/main/site/public/studio/editor.png" alt="The Studio: a tangram's structure on the left, a live preview with made-up states in the middle, and its options on the right" width="900">
+  <img src="https://raw.githubusercontent.com/tangram-studio/ha-tangram-studio/main/site/public/studio/editor.png" alt="The Studio: a tangram's card on the left with its parts and inputs under it, and the selected part's options on the right" width="900">
 </p>
 
 ## Install
@@ -79,7 +80,7 @@ covers new versions, going back to an earlier one, and removing it.
 ## Works with the cards you already have
 
 Tangram Studio does not ask you to replace anything. **Any card, Home Assistant's own or a custom
-one from another library, can go inside a tangram** and gain what tangrams have: parameters with a
+one from another library, can go inside a tangram** and gain what tangrams have: inputs with a
 picker in the card editor, one definition used on every dashboard, variants with made-up states,
 and the Studio's live preview. Keep your Bubble Card, Mushroom or tile cards, and make each one a
 blueprint:
@@ -87,7 +88,6 @@ blueprint:
 ```yaml
 # Once, as a tangram: Home Assistant's tile card, for any light
 tangram: tile_light
-level: card
 params:
   light: { type: entity, domain: light, required: true }
 render:

@@ -3,12 +3,11 @@
 A tangram is a component made of others, with a name. Here is a light card, in steps; the Studio
 makes the same from its forms ([Make your first tangram](https://tangram-studio.github.io/ha-tangram-studio/first-tangram/)).
 
-**A component and a parameter.** `render` is the component drawn. `params` are what each card made
+**A component and an input.** `render` is the component drawn. `params` are what each card made
 from it fills in, and `{ $param: entity }` is where the value goes:
 
 ```yaml
 tangram: my_light
-level: card              # part, card or section
 params:
   entity: { type: entity, domain: light, required: true }
 render:
@@ -22,7 +21,6 @@ cases to look at in the Studio, with made-up states:
 
 ```yaml
 tangram: my_light
-level: card
 params:
   entity: { type: entity, domain: light, required: true }
   name: { type: string }
@@ -52,11 +50,10 @@ slots:
 ```
 
 **One tangram built from another.** A tangram's `render` can be another tangram, with its
-parameters and slots filled in. This one is `my_light` with the timer always there:
+inputs and slots filled in. This one is `my_light` with the timer always there:
 
 ```yaml
 tangram: my_timer_light
-level: card
 params:
   entity: { type: entity, domain: light, required: true }
 render:
@@ -82,7 +79,7 @@ or `{ state, attributes, last_changed }`, where `last_changed` is a time or how 
 `2h`, `3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up
 states; the Studio says when a template reads one.
 
-**Parameter types.** Each takes `description`, `required` and a `default`. The description is shown
+**Input types.** Each takes `description`, `required` and a `default`. The description is shown
 under the field in the card editor and the Studio, so say there what the name does not. Inside `{ }`, a text with a
 comma needs quotes, `description: "Lights, fans and the rest"`: without them, YAML ends the value at
 the comma.
@@ -108,20 +105,19 @@ the comma.
 with the state](common.md#values-that-change-with-the-state) or a [template](common.md#templates), whose results are
 checked like the value itself.
 
-`{ $param: name }` stands for a parameter's value and `{ $slot: name }` for whatever an instance puts
+`{ $param: name }` stands for an input's value and `{ $slot: name }` for whatever an instance puts
 in the slot. A slot `accepts` a component type, `card` (what a section takes), or a list,
 `[card, divider]`; an item may leave out its `type` where it takes one type, dividers and spacers aside. `max` and `required`
-limit the count. `variants` are the cases the Studio shows: parameters, slot contents, and made-up states
+limit the count. `variants` are the cases the Studio shows: inputs, slot contents, and made-up states
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
 real one.
 
-### Parameters inside a text
+### Inputs inside a text
 
 `{ $param: room }` is a whole value. Inside a text, write `${room}`:
 
 ```yaml
 tangram: room_button
-level: card
 params:
   room: { type: string, required: true }
 render:
@@ -132,7 +128,7 @@ render:
 ```
 
 - It works in any text of `render`, a [template](common.md#templates) too, and fills in texts, numbers
-  and `true` or `false`. A parameter that was not given leaves nothing.
+  and `true` or `false`. An input that was not given leaves nothing.
 - Inside a [loop](#lists-and-loops), `${strip.name}` is a field of the item.
 - A name that is not declared is an error, so a slip shows. The exception is
   [another project's card](#any-card-in-a-tangram), as some have code of their own in `${...}`: there,
@@ -149,7 +145,7 @@ the other when it changes:
 tangram: hall_light
 extends: light
 params:
-  icon: { type: icon, default: mdi:ceiling-light }   # one parameter more
+  icon: { type: icon, default: mdi:ceiling-light }   # one input more
 render:
   icon: { $param: icon }                             # and the option it sets
   tint: null                                         # without the light's colour
@@ -160,7 +156,7 @@ render:
 - `render` is laid over by option. The blocks `style`, `slider`, `menu`, `stepper` and `commands` are
   laid over option by option too, so `slider: { step: 10 }` keeps the rest of the other's slider.
   Everything else is replaced whole: a list of `sub_buttons` takes the place of the other's. Leave out `type`, or repeat it; another `type` replaces the whole `render`.
-- `null` takes a parameter, a slot, a variant or an option away, one in a block too.
+- `null` takes an input, a slot, a variant or an option away, one in a block too.
 - A tangram that extends one that extends another gets both. One that ends up extending itself, or
   a tangram that is not there, is an error that names it.
 
@@ -176,12 +172,11 @@ does not extend `std_light` is simply your own: it takes the name, and `room` ke
 ### Any card in a tangram
 
 A tangram is not limited to this library's components. Any card, Home Assistant's own or a custom
-one, goes in a tangram inside [`ha_card`](components.md#other-cards), and takes parameters there as
+one, goes in a tangram inside [`ha_card`](components.md#other-cards), and takes inputs there as
 everywhere else. Here Home Assistant's tile card becomes one tangram for every light:
 
 ```yaml
 tangram: tile_light
-level: card
 params:
   light: { type: entity, domain: light, required: true }
   name: { type: string }
@@ -200,12 +195,17 @@ variants:
     states: { light.bed_light: { state: "off" } }
 ```
 
+<!-- example: tile_light card -->
+
 On a dashboard it is used as any tangram is, `tangram: tile_light` with
 `params: { light: light.kitchen }`, and changing it changes every place that uses it. It gets what
-every tangram gets: parameters with defaults and a picker for each in the card editor, use in other
+every tangram gets: inputs with defaults and a picker for each in the card editor, use in other
 tangrams and in slots that take a `card`, variants with made-up states, and the Studio's preview at
-each width. In the Studio, pick **Any other card** when making a new tangram; the card inside is
-written as YAML, with `{ $param: name }` where a parameter goes.
+each width. In the Studio, start a new tangram from
+**A card on a dashboard**, or pick **Any other card** among the parts; it is
+chosen and edited as on a dashboard, with Home Assistant's own card picker and the card's own editor.
+**Each value**, under that editor, lists its options, and the link beside one gives it to an
+input: `{ $param: name }` in YAML.
 
 What is different inside the card:
 
@@ -220,8 +220,8 @@ What is different inside the card:
 
 ### Lists and loops
 
-A `list` parameter holds any number of items: plain values (`of: { type: entity }`) or a few fields
-each, declared like parameters. `$each` repeats part of the render once per item, wherever a list
+A `list` input holds any number of items: plain values (`of: { type: entity }`) or a few fields
+each, declared like inputs. `$each` repeats part of the render once per item, wherever a list
 stands (cards, sub-buttons, rows, badges, an action's `entity_id`):
 
 ```yaml
@@ -244,14 +244,19 @@ render:
 ```
 
 `{ $item: device.switch }` reads a field, `{ $item: device }` the whole item, `{ $index: device }`
-its place from 1. `{ $item: zone.words, default: { $param: words } }` falls back to the default, here a
-parameter of the whole list, for items that leave the field out. An item's own list can be repeated inside: `$each: { $item: device.parts }` within a part of the
+its place from 1. `{ $item: zone.words, default: { $param: words } }` falls back to the default, here an
+input of the whole list, for items that leave the field out. An item's own list can be repeated inside: `$each: { $item: device.parts }` within a part of the
 `render`, not as the `render` itself. A `render` can be a list of parts, and an item that is itself a
 list is put in the list around it, one after another.
-Errors name the item: `parameter "devices 2" needs "switch"`. In the dashboard editor and the
-Studio's "Try it with", a list is edited as rows that are added, moved and removed;
-`socket_gangs` and `device_group` are examples. Which tangram each item is drawn with can be chosen
+Errors name the item: `input "devices 2" needs "switch"`. In the dashboard editor and the
+Studio's Inputs, a list is edited as rows that are added, moved and removed;
+`light_row`, `socket_gangs` and `device_group` are examples. Which tangram each item is drawn with can be chosen
 too: see [Swapping parts](swapping.md).
+
+An action's `entity_id` can be repeated into as well. This button turns every switch it is given on, or
+all of them off once all are on, and asks first:
+
+<!-- example: all_switches -->
 
 `where` keeps only the items that have the values it names, all of them. It compares what is
 written in the items, not what an entity's state is; [filters](filters.md) are for that. `$index` counts
@@ -270,7 +275,6 @@ it needs:
 
 ```yaml
 tangram: section_title
-level: card
 params:
   id: { type: string, required: true }
   sections:
@@ -301,7 +305,7 @@ params: { id: lights }
 Where no item fits, the card says so: `sections has no item with id "lihgts"`. With a `default` it
 draws that instead, and with `default: null` nothing.
 
-`{ $if: name, render: part }` draws the part only while the parameter is given (a list: has
+`{ $if: name, render: part }` draws the part only while the input is given (a list: has
 items; a boolean: is on), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the
 same tangram is a single socket when `right` is left out. `$if: { $item: room.lights }` asks the same of a
 field of the item it is drawn for.
@@ -319,12 +323,38 @@ when:
     set: { sub_position: bottom }
 ```
 
-In the Studio, **Changes only at this width** writes these entries: pick Half, Section or Wide, turn it on,
-and every option changed then applies only at that width (Half: narrower than 275 px;
-Section: 275 to 565 px; Wide: wider than 565 px). The Conditions tab shows the entries as they are.
+A button in a row goes by its own width there, so one rule fits any number of them. The standard
+`light_row` takes one to five lights: cards of their own while there is room, and one card in which
+each stands upright once they are narrow:
 
-"Arrange" in the Studio builds a tangram by dragging its parts: see
-[Arranging in the preview](https://tangram-studio.github.io/ha-tangram-studio/studio/preview/#arranging-in-the-preview).
+```yaml
+render:
+  type: stack
+  direction: horizontal
+  parts:
+    - $each: lights
+      as: light
+      render:
+        type: button
+        entity: { $item: light.entity }
+        frame: true
+        slider: { show_value: always }
+        when:
+          - if: { condition: width, below: 160 }
+            set:
+              frame: false
+              layout: vertical
+              slider: { direction: up, show_value: dragging }
+```
+
+In the Studio, a part's rules are a row under its name: **Always**, **Narrower than 160 px**, and a plus
+for another. Choosing one draws the card as if that rule held, whatever its width now, and what you
+then change in the options is written into that entry. An option the rule changes has a line beside it,
+and a button that leaves it as it always is. The first rule, for the width shown or any other
+condition, is added with **Change options when**.
+
+The Studio builds a tangram on the card itself, by pressing and dragging its parts: see
+[Building on the card](https://tangram-studio.github.io/ha-tangram-studio/studio/editor/#building-on-the-card).
 
 ### In a code editor
 
@@ -335,7 +365,6 @@ the YAML extension from Red Hat, a comment on the first line of a tangram's file
 ```yaml
 # yaml-language-server: $schema=https://tangram-studio.github.io/ha-tangram-studio/schema/tangram.json
 tangram: hall_lamp
-level: card
 params:
   entity: { type: entity, domain: light, required: true }
 render:
@@ -353,4 +382,4 @@ Or, for every tangram at once, in the editor's settings:
 
 `schema/card.json` is the same for a file that holds one of the cards of a dashboard. Both are JSON
 Schemas (draft 7), so other editors and tools read them too. They do not know your entities, nor the
-parameters of your tangrams: Home Assistant checks those, and the Studio shows what it finds.
+inputs of your tangrams: Home Assistant checks those, and the Studio shows what it finds.

@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { compare } from "./compare.mjs";
 import { BASE, login } from "./login.mjs";
-import { below, more, pick } from "./studio-menus.mjs";
+import { more, pick, testing } from "./studio-menus.mjs";
 
 const OUT = join(dirname(dirname(fileURLToPath(import.meta.url))), "site/public/studio");
 /** The tangram the editor pictures show. */
@@ -113,9 +113,27 @@ try {
     await page.getByRole("button", { name: "New tangram" }).waitFor({ timeout: 30000 });
     await page.waitForTimeout(1500);
   }
+  // Nor are tangrams made on this instance.
+  await page.evaluate(() => {
+    const find = (root) => {
+      for (const node of root.querySelectorAll("*")) {
+        if (node.localName === "tangram-studio-app") return node;
+        const inner = node.shadowRoot && find(node.shadowRoot);
+        if (inner) return inner;
+      }
+      return undefined;
+    };
+    const app = find(document);
+    const listed = Object.entries(app.snapshot.tangrams).filter(
+      ([, one]) => one.origin !== "studio",
+    );
+    app.snapshot = { ...app.snapshot, tangrams: Object.fromEntries(listed) };
+  });
+  await page.waitForTimeout(500);
   await shoot(panel(page), "list");
   await page.getByRole("button", { name: "New tangram" }).click();
   await page.waitForTimeout(800);
+  await page.mouse.move(0, 0);
   await shoot(panel(page), "new");
 
   // The tutorial's own, just created. `call` asks the integration, through the Studio's connection.
@@ -143,11 +161,33 @@ try {
       [work, argument],
     );
   if (await inApp("there", FIRST)) throw new Error(`${FIRST} is there already: delete it first`);
-  await page.locator("tgs-new-page ha-input input").first().fill(FIRST);
-  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page
+    .locator("tgs-new-page button.kind")
+    .filter({ has: page.locator("strong", { hasText: /^Button$/ }) })
+    .click();
   await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1500);
+  // What the outermost part can grow into.
+  await page.locator('tgs-editor-page ha-button[title^="Put it in something: "]').click();
+  await page.waitForTimeout(500);
+  await shoot(panel(page), "grow");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  const save = () => page.locator("ha-button:visible", { hasText: /^\s*Save…?\s*$/ }).last();
+  await save().click();
+  await page.waitForTimeout(500);
+  await page.locator("tgs-editor-page ha-dialog input:visible").first().fill(FIRST);
+  await save().click();
+  // The message that it is saved goes.
+  await page.waitForTimeout(1500);
+  await page
+    .locator("tgs-editor-page ha-alert button:visible")
+    .first()
+    .click()
+    .catch(() => {});
   try {
     await page.waitForTimeout(1500);
+    await page.mouse.move(0, 0);
     await shoot(panel(page), "my-light");
   } finally {
     await inApp("delete", FIRST);
@@ -199,17 +239,16 @@ try {
   await page.waitForTimeout(1500);
   await shoot(page.locator("tgs-themes-page .editor"), "add-on");
 
-  // The editor: its three panes, then each closer.
+  // The editor: the card and its options, then each closer.
   await editor(page);
   await shoot(panel(page), "editor");
-  await shoot(page.locator('tgs-editor-page nav[aria-label="Structure"]'), "structure");
   await page.locator("tgs-editor-page").getByRole("tab", { name: "Actions", exact: true }).click();
   await page.waitForTimeout(500);
   await top(page.locator('tgs-editor-page aside[aria-label="Options"]'), "inspector", 580);
 
   // Made-up states: the light unavailable, in the preview only.
   await editor(page);
-  await below(page, "Entity states");
+  await testing(page);
   const state = page.locator("tgs-states-panel ha-select").first();
   await state.click();
   await page.waitForTimeout(400);
@@ -223,11 +262,20 @@ try {
   await page.waitForTimeout(1500);
   await top(page.locator("tgs-editor-page .stage"), "variants", 640);
 
-  // Arranging: the palette and a part selected in the preview.
-  await editor(page);
-  await page.locator("tgs-editor-page").getByRole("button", { name: "Arrange" }).click();
-  await page.waitForTimeout(800);
-  await top(page.locator("tgs-editor-page .stage"), "arrange", 400);
+  // Building on the card: a part of the room is selected, with the + on its nearer edge.
+  await page.goto(`${BASE}/tangram-studio/room`);
+  await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1500);
+  const light = await page
+    .locator("tgs-studio-preview")
+    .first()
+    .getByText("71%")
+    .first()
+    .boundingBox();
+  await page.mouse.click(light.x - 60, light.y + 12);
+  await page.waitForTimeout(500);
+  await shoot(panel(page), "arrange");
+  await top(page.locator("tgs-editor-page .stage"), "parts", 720);
 
   // Export.
   await editor(page);

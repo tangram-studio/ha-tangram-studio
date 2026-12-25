@@ -26,21 +26,35 @@ picker's name (`primary`) as its colour.
 ## Themes
 
 A tangram theme is a named set of values for these variables, with light and dark ones if wanted,
-and nothing else. Six ship with Tangram Studio, four looks and two
-[add-ons](#looks-and-add-ons):
+and nothing else. There are two kinds: a **look** is the whole look of a card, and an **add-on**
+changes a few things on top of any look. A card has one look, and as many add-ons as you like.
 
-| Theme | Id | What it looks like |
+### Looks
+
+Four ship with Tangram Studio:
+
+| Look | Id | What it looks like |
 |---|---|---|
 | Tile | `tile` | Home Assistant's tile look: plain cards, with the entity's colour in the circle behind its icon. What has no colour of its own, as a switch, is blue rather than Home Assistant's amber, which is left to lights. The default: every card has it until another is chosen |
 | Pill | `pill` | Grey pill cards with round icons and buttons, filled with each entity's own colour while it is on |
 | Glass | `glass` | See-through cards that blur what is behind them, for a dashboard with a background picture; on a plain page they are only paler. Its text is as easy to read as the picture allows: with a busy one, look at it in light and dark, or add `high_contrast`, which puts plain white or black behind each card. A heading has no card: it stands on the picture itself. Many cards of it can be slow on a weak tablet |
 | Bubble | `bubble` | Modelled on Bubble Card's look: grey pill cards, its blue accent for everything that is on (`--tangram-active-color`), solid state backgrounds, and its sizes. Measured against Bubble Card 3.4.3. Its text over a colour is as faint as Bubble Card's, most of all in dark mode; a button's `contrast` changes that |
-| High contrast | `high_contrast` | An add-on, over any look: `theme: [pill, high_contrast]`, or applied to every card. Black or white text, a little larger, borders on every card and button, weaker fills and nothing faded. Text reaches 7:1 in light and dark, over Bubble and Glass too |
-| Small corners | `small_corners` | An add-on, over any look: `theme: [pill, small_corners]`, or applied to every card. Slightly rounded corners on cards, icons, sub-buttons, menus, badges, pictures, tabs and input boxes, in place of round ones |
 
-<!-- live: every theme -->
+<!-- live: looks -->
 
-### Looks and add-ons
+### Add-ons
+
+Two ship with Tangram Studio. Put one on a single card, as `theme: [pill, small_corners]`, or apply it to
+every card in the Studio. Here they are on top of Tile:
+
+| Add-on | Id | What it changes |
+|---|---|---|
+| High contrast | `high_contrast` | Black or white text, a little larger, borders on every card and button, weaker fills and nothing faded. Text reaches 7:1 in light and dark, over Bubble and Glass too |
+| Small corners | `small_corners` | Slightly rounded corners on cards, icons, sub-buttons, menus, badges, pictures, tabs and input boxes, in place of round ones |
+
+<!-- live: add-ons -->
+
+### How they combine
 
 A theme is one of two kinds:
 
@@ -285,7 +299,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal |
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
 | `--tangram-value-size` | A slider's value beside the text | 13px |
-| `--tangram-text-min-width` | The least room a button's text keeps beside its sub-buttons; with less, they all move to the row below (unless `sub_position: side`) | 72px |
+| `--tangram-text-min-width` | The least room a button's or a heading's text keeps beside its sub-buttons; with less, they all move to the row below (unless `sub_position: side`) | 72px |
 | `--tangram-line-color` | The line after a button's or heading's text (`line: true`) | `--tangram-divider-color` |
 | `--tangram-line-width` | Its thickness | 6px |
 | `--tangram-line-opacity` | Its opacity | 100% |

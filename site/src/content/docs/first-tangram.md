@@ -1,6 +1,6 @@
 ---
 title: Make your first tangram
-description: One light card, from an empty tangram to a dashboard, with a parameter, a slot and a variant.
+description: One light card, from an empty tangram to a dashboard, with an input, a slot and a variant.
 sidebar:
   order: 2
 ---
@@ -13,29 +13,32 @@ a few minutes, and nothing is written by hand. Tangram Studio has to be
 
 Open **Tangram Studio** in the sidebar and press **New tangram**.
 
-![The New tangram page: a name, then what to start from, each drawn as it would look and marked with its level](/ha-tangram-studio/studio/new.png)
+![The New tangram page: ready-made ones to start from, then empty ones, each drawn as it looks](/ha-tangram-studio/studio/new.png)
 
-Name it `my_light`, pick **Button**, and press **Create**. The editor opens: the card's structure on
-the left, the preview in the middle, the options on the right.
+Press **Button**, under **Start empty**. The editor opens: the card on the
+left, its options on the right. Nothing is saved yet.
 
-![The editor with the new my_light: its structure on the left, the preview in the middle, the button's options on the right](/ha-tangram-studio/studio/my-light.png)
+Press **Save…**, name it `my_light` and press **Save**. You could also do so at the end.
 
-## 2. Give the preview a light
+![The editor with the new my_light: the card with its parts and inputs on the left, the button's options on the right](/ha-tangram-studio/studio/my-light.png)
 
-Under the preview, **Try it with** shows the entity the preview uses. Pick one of your lights. This
-is only for the preview: the card has no light of its own. Its entity is a **parameter**, which each card made from the tangram
-fills in.
+## 2. Give it a light to show
 
-In the structure, under **Parameters**, press `entity` and add `light` to **Only these domains**. A
+Under the card, **Inputs** has `entity`, with the light the card is drawn with. Press the light to pick
+another. This is only for the preview: the card has no light of its own. Its entity is a
+**input**, which each card made from the tangram fills in.
+
+Now press the name, `entity`, and on the right add `light` to **Only these domains**. A
 card made from the tangram can then only be given a light.
 
-The preview is a **Demo**: press the card as much as you like, and your real light stays as it is.
+**Test**, above the card, lets you press it as on a dashboard. It is a **Demo**: press as much as you
+like, and your real light stays as it is. Press **Test** again to go on.
 
 ## 3. Shape it
 
-In the options on the right:
+Press the card to select it. In the options on the right:
 
-- **General**: open **Slider** and turn on **Enabled**, so a swipe dims the light.
+- **General**: turn on **Slider**, so a swipe dims the light. Opening it shows how it slides.
 - **Actions**: **Tap action** is already **Toggle**. Change it if you want something else.
 - **Appearance**: try other corners or colours.
 
@@ -43,19 +46,19 @@ In the options on the right:
 
 ## 4. Let each card choose its name
 
-In the options, under **General**, point at **Name**. A link appears beside it: press it and pick **Let each use set it (new parameter)**. Each card can now
+In the options, under **General**, point at **Name**. A link appears beside it: press it and pick **Let each use set it
+(a new input)**. Each card can now
 be given a name, and one that is not keeps the light's own.
 
 ## 5. Leave room for extras
 
-In the structure, beside **Sub-buttons**, press **Add** and pick **Slot, filled in by each use**. It
-is named `extra`. A card can now add a sub-button of its own, such as a timer in the kitchen only.
+In the options, under **General**, press **Add** beside **Sub-buttons** and pick **Slot, filled in by
+each use**. It is named `extra`. A card can now add a sub-button of its own, such as a timer in the kitchen only.
 
 ## 6. Check it when the light is off
 
-Under the preview, open **Entity states** and set the light's **State** to **Made up**, then write
-`off` in the field that appears.
-Now open the menu above the preview that says **No variant**, pick **Add a variant…** and name it
+Press **Test**. Under the card, set the light's **State** to **Off**.
+Now open the menu above the card that says **No variant**, pick **Add a variant…** and name it
 "Off". It is kept with the tangram, so you can look at that case again after every change. **All at
 once**, in the same menu, shows every variant side by side.
 
@@ -88,6 +91,8 @@ cards change.
 
 ## Next
 
+- [Growing a tangram](/ha-tangram-studio/studio/editor/#growing-a-tangram) puts a heading above this
+  card, or a section around it, without leaving the editor.
 - [Tangrams](/ha-tangram-studio/components/tangrams/) shows the same tangram as YAML, and what else
   one can do.
 - [The Studio](/ha-tangram-studio/studio/) describes every part of the editor.

@@ -1,10 +1,9 @@
-import { html, nothing } from "lit";
+import { html } from "lit";
 import { isMap, type ValueMap } from "../ha/maps";
-import { isNode } from "../schema/check";
 import { iconButton } from "../studio/ui";
 import { FormElement } from "./form-element";
 import { labelFor, type Field } from "./forms";
-import { mapRows, mappable, withMapRows } from "./map-model";
+import { mapRows, mappable, statesOf, withMapRows } from "./map-model";
 
 /**
  * A value picked by state, as rows: "while the state is X, Y", and a value for any other state.
@@ -105,20 +104,3 @@ class MapEditor extends FormElement {
   }
 }
 customElements.define("tgs-map-editor", MapEditor);
-
-/** States worth offering: the present one, the entity's options, and those every entity has. */
-function statesOf(stateObj: { state: string; attributes: Record<string, unknown> } | undefined) {
-  if (!stateObj) return ["on", "off", "unavailable", "missing"];
-  const options = stateObj.attributes.options;
-  const own = Array.isArray(options) ? options.map(String) : [];
-  const toggles = /^(on|off)$/.test(stateObj.state) ? ["on", "off"] : [];
-  return [...new Set([stateObj.state, ...toggles, ...own, "unavailable", "missing"])];
-}
-
-/** The switch beside an option that makes it change with the state, or `nothing`. */
-export function mapSwitch(field: Field, value: unknown, set: (value: unknown) => void) {
-  if (!mappable(field) || isMap(value) || (isNode(value) && "template" in value)) return nothing;
-  return iconButton("mdi:state-machine", `${labelFor(field.name)}: change with the state`, () =>
-    set({ map: {}, ...(value !== undefined && { default: value }) }),
-  );
-}

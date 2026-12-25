@@ -63,14 +63,15 @@ that needs no drag (2.5.7); two are there without changing anything:
 A sub-button's slider and one on its own also need no drag: a single press sets the value where it
 lands.
 
-In the Studio, Arrange mode moves parts and sets a card's width by dragging. Within a list, the same
-is done without it: **Move up** and **Move down** in the options move a part, the focus goes with it,
-and its new place is read out. The card's size options set its width. Moving a part from one list to
-another takes dragging, or the YAML.
+In the Studio, parts are moved and a card's width is set by dragging. Within a list, the same
+is done without it: **Move up** and **Move down** in the **⋮** menu of a part move it, the focus goes
+with it, and its new place is read out. **Move to**, in the same menu, puts it in another list that
+takes it. The card's size options set its width.
 
 ## The Studio
 
-Every control can be reached with Tab and has a name. Going to another page (New tangram, Import,
+Every control can be reached with Tab and has a name. In the editor, the first stop is **Skip to the
+options**. F1 on an option says what it does, as a press on its name. Going to another page (New tangram, Import,
 a tangram) moves focus to its heading. The Export dialog keeps focus inside it until it is closed.
 
 ## Colours and motion
@@ -83,7 +84,7 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
   `theme: [pill, high_contrast]`. A
   slider's fill ends in a line. An icon that is on keeps its state's colour behind it, which can be
   faint; the state is in the text too. See
-  [looks and add-ons](/ha-tangram-studio/theming/#looks-and-add-ons).
+  [looks and add-ons](/ha-tangram-studio/theming/#how-they-combine).
 - Text and controls use your theme's colours. With Home Assistant's default themes, light and dark,
   the names, states and values of the standard tangrams have at least 4.5:1 contrast in every
   shipped theme but Bubble, and Glass over a picture. These have less: text in or on Home Assistant's primary colour (a

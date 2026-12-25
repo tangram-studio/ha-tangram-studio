@@ -451,8 +451,8 @@ export class TangramPopup extends Part<PopupConfig> {
         gap: 8px;
         padding: 6px 8px 6px 12px;
         font-size: 12px;
-        color: var(--secondary-text-color);
-        background: var(--tgs-surface);
+        color: var(--primary-text-color);
+        background: var(--card-background-color, #fff);
       }
       .bar span {
         flex: 1;

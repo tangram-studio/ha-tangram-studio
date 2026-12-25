@@ -1,12 +1,15 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { headerStyles } from "./header-styles";
 import type { Hass } from "../ha/types";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { loadHaElements } from "../ha/adapters/forms";
 import { loadDashboards, navigate } from "./backend";
+import { freshOf } from "./fresh";
 import "./editor-page";
 import "./list-page";
 import "./import-page";
+import "./from-page";
 import "./new-page";
 import "./compat-page";
 import "./themes-page";
@@ -32,6 +35,7 @@ class TangramStudioApp extends LitElement {
     snapshot: { state: true },
     roots: { state: true },
     dashboards: { state: true },
+    trail: { state: true },
   };
   declare hass: Hass | undefined;
   declare narrow: boolean | undefined;
@@ -42,10 +46,13 @@ class TangramStudioApp extends LitElement {
   declare roots: Root[] | undefined;
   /** The dashboards, as last read; undefined until then. */
   declare dashboards: Dashboard[] | undefined;
+  /** The tangrams gone through to the one being edited, outermost first. */
+  declare trail: string[];
   private unsubscribe: (() => void) | undefined;
 
   static override styles = [
     ui,
+    headerStyles,
     css`
       :host {
         display: flex;
@@ -71,23 +78,10 @@ class TangramStudioApp extends LitElement {
         --mdc-icon-size: 24px;
         color: inherit;
       }
-      h1 {
-        margin: 0;
-        font-size: 20px;
-        font-weight: 400;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
       main {
         flex: 1;
         min-height: 0;
         overflow: auto;
-      }
-      .where {
-        flex: none;
-        font-size: 12px;
-        color: var(--secondary-text-color);
       }
       h1.hidden {
         position: absolute;
@@ -155,6 +149,7 @@ class TangramStudioApp extends LitElement {
   constructor() {
     super();
     this.ready = false;
+    this.trail = [];
   }
 
   override connectedCallback(): void {
@@ -178,13 +173,14 @@ class TangramStudioApp extends LitElement {
     // A renamed tangram is found by its old name, and shown by its new one.
     const now = this.snapshot && idOf(this.pageId, this.snapshot.tangrams);
     if (now !== undefined && now !== this.pageId) navigate(`/tangram-studio/${now}`, true);
+    if (this.trail.length && !this.editor) this.trail = [];
     if (changed.has("route") || !this.roots) void this.readDashboards();
     if (changed.has("route") && this.shown !== undefined && this.shown !== this.pageId) {
       // Another page: focus goes to its heading, if the press that led there left it nowhere.
       let active: Element | null = document.activeElement;
       while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
       if (!active || active === document.body || !active.isConnected)
-        this.renderRoot.querySelector<HTMLElement>("h1")?.focus();
+        (this.editor?.renderRoot ?? this.renderRoot).querySelector<HTMLElement>("h1")?.focus();
     }
     this.shown = this.pageId;
   }
@@ -217,39 +213,75 @@ class TangramStudioApp extends LitElement {
     const { hass, snapshot, ready } = this;
     const page = this.pageId;
     const tab = TABS.find(({ path }) => path === page);
-    const title = tab?.label ?? TITLES[page] ?? page;
-    return html`<header>
-        ${
-          tab
-            ? html`<ha-menu-button .hass=${hass} .narrow=${this.narrow ?? false}></ha-menu-button>`
-            : html`<ha-icon-button
-                .label=${"Back to all tangrams"}
-                @click=${() => navigate("/tangram-studio")}
-              >
-                <ha-icon icon="mdi:arrow-left"></ha-icon>
-              </ha-icon-button>`
-        }
-        <h1 tabindex="-1" class=${tab && !this.narrow ? "hidden" : ""}>${title}</h1>
-        ${this.where(page)} ${tab && !this.narrow ? this.tabs(page) : nothing}
-      </header>
+    const title = tab?.label ?? TITLES[page] ?? this.named(page);
+    const { trail } = this;
+    // The editor has one row on top, with its own tools in it.
+    const editing = !tab && !(page in TITLES);
+    const start = html`${
+        tab
+          ? html`<ha-menu-button .hass=${hass} .narrow=${this.narrow ?? false}></ha-menu-button>`
+          : html`<ha-icon-button
+              .label=${
+                trail.length
+                  ? `Back to ${this.named(trail.at(-1)!)}`
+                  : page === "_from"
+                    ? "Back to New tangram"
+                    : "Back to all tangrams"
+              }
+              @click=${() => {
+                const { editor } = this;
+                if (!editor) navigate(`/tangram-studio${page === "_from" ? "/_new" : ""}`);
+                else if (trail.length) editor.goUp();
+                else editor.leave();
+              }}
+            >
+              <ha-icon icon="mdi:arrow-left"></ha-icon>
+            </ha-icon-button>`
+      }
+      ${this.way()}
+      <h1 tabindex="-1" class=${tab && !this.narrow ? "hidden" : ""}>${title}</h1>
+      ${this.where(page)}`;
+    const shown = hass && snapshot && ready && (this.roots || !this.waits(page));
+    return html`${
+        editing && shown
+          ? nothing
+          : html`<header>${start} ${tab && !this.narrow ? this.tabs(page) : nothing}</header>`
+      }
       <main>
-        ${
-          hass && snapshot && ready && (this.roots || !this.waits(page))
-            ? this.page(page, hass, snapshot)
-            : html`<p class="loading">Loading…</p>`
-        }
+        ${shown ? this.page(page, hass, snapshot, start) : html`<p class="loading">Loading…</p>`}
       </main>
       ${tab && this.narrow ? this.tabs(page) : nothing}`;
+  }
+
+  /** What a tangram is called: its id, once it has one. */
+  private named(page: string): string {
+    return !this.snapshot?.tangrams[page] && freshOf(page) ? "New tangram" : page;
+  }
+  private get editor(): Editor | null {
+    return this.renderRoot.querySelector("tgs-editor-page");
+  }
+
+  /** The tangrams gone through to get to this one, each a press away. */
+  private way() {
+    const { trail } = this;
+    if (!trail.length || this.narrow) return nothing;
+    return html`<nav class="way" aria-label="Opened from">
+      ${trail.map(
+        (id, index) =>
+          html`<button @click=${() => this.editor?.goTo(index)}>${this.named(id)}</button
+            ><span aria-hidden="true">›</span>`,
+      )}
+    </nav>`;
   }
 
   /** Where the tangram being edited is kept, small beside its name. */
   private where(page: string) {
     const entry = this.snapshot?.tangrams[page];
     if (!entry) return nothing;
-    return html`<span class="where">${originOf(page, entry)}</span>`;
+    return html`<span class="origin">${originOf(page, entry)}</span>`;
   }
 
-  /** The Studio's three pages, as Home Assistant's own tabbed pages show theirs. */
+  /** The Studio's two pages, as Home Assistant's own tabbed pages show theirs. */
   private tabs(page: string) {
     return html`<nav class="tabs" aria-label="Tangram Studio">
       ${TABS.map(
@@ -277,7 +309,7 @@ class TangramStudioApp extends LitElement {
     return !(page in TITLES) && !TABS.some(({ path }) => path === page);
   }
 
-  private page(page: string, hass: Hass, snapshot: Snapshot) {
+  private page(page: string, hass: Hass, snapshot: Snapshot, start: unknown) {
     if (page === "") {
       return html`<tgs-list-page
         .hass=${hass}
@@ -288,6 +320,13 @@ class TangramStudioApp extends LitElement {
     }
     if (page === "_new") {
       return html`<tgs-new-page .hass=${hass} .snapshot=${snapshot}></tgs-new-page>`;
+    }
+    if (page === "_from") {
+      return html`<tgs-from-page
+        .hass=${hass}
+        .snapshot=${snapshot}
+        .dashboards=${this.dashboards}
+      ></tgs-from-page>`;
     }
     if (page === "_themes") {
       return html`<tgs-themes-page .hass=${hass} .snapshot=${snapshot}></tgs-themes-page>`;
@@ -303,6 +342,8 @@ class TangramStudioApp extends LitElement {
       .snapshot=${snapshot}
       .roots=${this.roots}
       .tangram=${page}
+      .lead=${start}
+      @tgs-trail=${(event: CustomEvent<{ trail: string[] }>) => (this.trail = event.detail.trail)}
     ></tgs-editor-page>`;
   }
 }
@@ -311,13 +352,25 @@ customElements.define("tangram-studio-app", TangramStudioApp);
 const TABS = [
   { path: "", label: "Tangrams", icon: "mdi:puzzle-outline" },
   { path: "_themes", label: "Themes", icon: "mdi:palette-outline" },
-  { path: "_compatibility", label: "Compatibility", icon: "mdi:stethoscope" },
 ];
-const TITLES: Record<string, string> = { _new: "New tangram", _import: "Import tangrams" };
+const TITLES: Record<string, string> = {
+  _new: "New tangram",
+  _from: "Start from a card on a dashboard",
+  _import: "Import tangrams",
+  _compatibility: "Compatibility",
+};
 
 /** Puts the Studio in the panel; the result passes on what Home Assistant gives it. */
 export function mountStudio(host: HTMLElement): (props: StudioProps) => void {
   const app = document.createElement("tangram-studio-app") as TangramStudioApp;
   host.replaceChildren(app);
   return (props) => Object.assign(app, props);
+}
+
+/** What the header asks of the editor. */
+interface Editor extends HTMLElement {
+  renderRoot: ParentNode;
+  goUp(): void;
+  goTo(index: number): void;
+  leave(): void;
 }

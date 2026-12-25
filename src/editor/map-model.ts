@@ -19,6 +19,13 @@ export function mappable(field: Field): boolean {
   return "number" in selector;
 }
 
+/** Whether what an option is can be worked out by a template. */
+export const templatable = (field: Field): boolean =>
+  mappable(field) ||
+  (!field.as &&
+    !field.addOns &&
+    ["boolean", "entity", "area"].some((kind) => kind in (field.selector ?? {})));
+
 export const mapRows = (map: ValueMap): MapRow[] =>
   Object.entries(map.map).map(([key, value]) => ({ key, value }));
 
@@ -40,4 +47,15 @@ export function withMapRows(
     if (next[key] === undefined || next[key] === "") delete next[key];
   }
   return next;
+}
+
+/** States worth offering: the present one, the entity's options, and those every entity has. */
+export function statesOf(
+  stateObj: { state: string; attributes: Record<string, unknown> } | undefined,
+): string[] {
+  if (!stateObj) return ["on", "off", "unavailable", "missing"];
+  const options = stateObj.attributes.options;
+  const own = Array.isArray(options) ? options.map(String) : [];
+  const toggles = /^(on|off)$/.test(stateObj.state) ? ["on", "off"] : [];
+  return [...new Set([stateObj.state, ...toggles, ...own, "unavailable", "missing"])];
 }

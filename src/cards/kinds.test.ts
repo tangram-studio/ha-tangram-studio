@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { complete } from "../tangram/extend";
+import { levelOf } from "../tangram/level";
 import type { RegistryEntry, Tangrams } from "../tangram/resolve";
 import { offeredFor, startedWith, suggestedFor } from "./kinds";
 
@@ -19,12 +20,15 @@ const cards = (entities: string[], tangrams = all) =>
 
 describe("the cards offered in a home", () => {
   it("are those it has something for", () => {
-    expect(cards([])).toEqual(["area", "heading"]);
+    expect(cards([])).toEqual(["area", "badges", "heading"]);
     expect(cards(["light.a", "input_boolean.b", "scene.c"])).toEqual([
+      "active",
       "area",
+      "badges",
       "color_light",
       "heading",
       "light",
+      "light_row",
       "run",
       "switch",
     ]);
@@ -53,7 +57,7 @@ describe("the cards offered in a home", () => {
       domains.map((domain) => `${domain}.a`),
     );
     const levels = Object.values(shipped).filter(
-      ({ definition }) => (definition as { level: string }).level === "card",
+      ({ definition }) => levelOf(definition, shipped) === "card",
     );
     expect(every).toHaveLength(levels.length);
   });

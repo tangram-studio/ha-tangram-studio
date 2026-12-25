@@ -1,6 +1,5 @@
 # A whole room: a heading, a light card for each light, a radiator if it has one, and whatever else it needs.
 tangram: whole_room
-level: section
 params:
   name: { type: string, required: true }
   icon: { type: icon, default: mdi:sofa }

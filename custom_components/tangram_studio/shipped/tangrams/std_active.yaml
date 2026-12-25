@@ -1,0 +1,39 @@
+tangram: std_active
+description: "What is on or open now: lights, switches, fans, covers, valves, locks and media players. Each comes and goes by itself. Tap one for its details."
+params:
+  title: { type: string, default: On now, description: "The heading" }
+  kinds:
+    type: list
+    min: 1
+    of: { type: string }
+    default: [light, switch, fan, cover, valve, lock, media_player]
+    description: "The kinds of entity to look for, as Home Assistant's domains"
+  empty: { type: string, default: Everything is off, description: "What it says while nothing is" }
+  max: { type: number, default: 10, min: 1, description: "At most this many" }
+  exclude:
+    type: list
+    of: { type: entity }
+    description: "Entities to leave out, such as a fridge's switch"
+render:
+  type: group
+  cards:
+    - { type: heading, title: { text: { $param: title } }, icon: mdi:lightning-bolt }
+    - type: list
+      rows_from:
+        filter:
+          domain: { $param: kinds }
+          state: ["on", open, opening, unlocked, playing]
+          exclude: { $param: exclude }
+        sort: last_changed
+        max: { $param: max }
+        empty: { $param: empty }
+variants:
+  # Of kinds that are seldom on, so that what is on at home is not in the picture.
+  Some on:
+    params: { kinds: [fan, group] }
+    states:
+      fan.demo_bathroom: { state: "on", attributes: { friendly_name: Bathroom fan }, last_changed: 4m }
+      group.demo_lights: { state: "on", attributes: { friendly_name: Kitchen lights, icon: "mdi:lightbulb-group" }, last_changed: 25m }
+      fan.demo_bedroom: { state: "on", attributes: { friendly_name: Bedroom fan }, last_changed: 2h }
+  Nothing on:
+    params: { kinds: [group] }

@@ -1,20 +1,35 @@
 import { expect, it } from "vitest";
 import type { Hass } from "../ha/types";
 import { acceptedTypes, impliedType } from "../schema/tangram";
-import { partLabel, typeOfPart } from "./parts-model";
+import { kindsInWords, partRow, typeOfPart } from "./parts-model";
 
 const hass = {
   states: { "light.a": { attributes: { friendly_name: "Lamp" } } },
 } as unknown as Hass;
 
-it("names a part by what tells it apart", () => {
-  expect(partLabel({ name: "Kettle", entity: "light.a" }, hass, "sub_button")).toBe("Kettle");
-  expect(partLabel({ entity: "light.a" }, hass, "sub_button")).toBe("Sub-button: Lamp");
-  expect(partLabel({ entity: "light.b" }, hass, "row")).toBe("Row: light.b");
-  expect(partLabel({ type: "button", title: { text: "Hi" } }, hass)).toBe("Hi");
-  expect(partLabel({ icon: "mdi:star" }, hass, "sub_button")).toBe("Sub-button");
-  expect(partLabel({ type: "tangram", tangram: "x" }, hass)).toBe("Tangram x");
-  expect(partLabel({ type: "ha_card", card: { type: "heading" } }, hass)).toBe("Card: heading");
+it("shows a part by its name, and by what tells it from others", () => {
+  const row = (item: unknown, implied?: string) => {
+    const { title, about } = partRow(item, hass, implied);
+    return about ? `${title} / ${about}` : title;
+  };
+  expect(row({ name: "Kettle", entity: "light.a" }, "sub_button")).toBe("Kettle / light.a");
+  expect(row({ entity: "light.a" }, "sub_button")).toBe("Lamp / light.a");
+  expect(row({ entity: "light.b" }, "row")).toBe("light.b");
+  expect(row({ type: "button", title: { text: "Hi" } })).toBe("Hi / Button");
+  expect(row({ icon: "mdi:fan-speed-1" }, "sub_button")).toBe("Fan speed 1");
+  expect(row({ type: "divider" }, "sub_button")).toBe("Divider");
+  expect(row({}, "sub_button")).toBe("Sub-button");
+  expect(row({ type: "tangram", tangram: "x", params: { entity: "light.a" } })).toBe(
+    "x / Tangram · Lamp",
+  );
+  expect(row({ type: "tangram", tangram: "" })).toBe("Pick a tangram / Tangram");
+  expect(row({ type: "ha_card", card: { type: "heading" } })).toBe("heading / Other card");
+  expect(partRow({ icon: "mdi:star" }, hass, "sub_button").icon).toBe("mdi:star");
+});
+
+it("says what a list takes in words", () => {
+  expect(kindsInWords("row")).toBe("row");
+  expect(kindsInWords(["sub_button", "divider"])).toBe("sub-button or divider");
 });
 
 it("edits only parts it knows; a nested tangram is YAML", () => {

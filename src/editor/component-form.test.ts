@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from "vitest";
 import { COMPONENT_LEVEL, COMPONENT_SCHEMA, styleSchema } from "../schema/components";
-import { expose, getAt, levelOf, starter, type Path } from "../studio/draft";
-import { resolveInstance } from "../tangram/resolve";
+import { expose, getAt, starter, type Path } from "../studio/draft";
+import { resolveComponent, resolveInstance } from "../tangram/resolve";
 import {
   TABS,
   cardConfig,
@@ -11,10 +11,12 @@ import {
   paramFor,
   withField,
 } from "./component-form";
-import { asYaml } from "./forms";
+import { isNode } from "../schema/check";
+import { templatable } from "./map-model";
 import { CHILDREN } from "./parts-model";
 
 const SAMPLE: Record<string, unknown> = {
+  list: ["one"],
   string: "x",
   boolean: true,
   icon: "mdi:a",
@@ -45,11 +47,7 @@ describe.each(Object.keys(COMPONENT_LEVEL))("%s", (type) => {
         const given =
           SAMPLE[String(kind.type)] ??
           (kind.type === "enum" ? (kind.options as string[])[0] : kind.min || 1);
-        const exposed = expose(
-          { tangram: "t", level: levelOf(node, {}), render: node },
-          path,
-          kind,
-        );
+        const exposed = expose({ tangram: "t", render: node }, path, kind);
         expect(getAt(exposed.draft.render, path)).toEqual({ $param: exposed.name });
         const result = resolveInstance(
           { tangram: "t", params: { [exposed.name]: given } },
@@ -63,6 +61,35 @@ describe.each(Object.keys(COMPONENT_LEVEL))("%s", (type) => {
             ),
         );
         expect(errors, `${type} ${path.join(".")}`).toEqual([]);
+      }
+    }
+  });
+
+  test("every option has a form: none is left to YAML", () => {
+    for (const { block, fields } of groups)
+      for (const field of fields) {
+        // Conditions that change options have an editor beside the others.
+        const ours = field.as !== undefined || field.name === "when";
+        const free = isNode(field.selector?.object) && !field.selector.object.fields;
+        expect(ours || !free, `${type} ${block}.${field.name}`).toBe(true);
+      }
+  });
+
+  test("an option that is offered as a template can be one", () => {
+    for (const { block, fields } of groups) {
+      if (block === "style" || block === "menu") continue;
+      for (const field of fields) {
+        if (isPseudo(field, block) || !templatable(field)) continue;
+        const node = withField(
+          starter(type, "light.a"),
+          field,
+          { template: "{{ states(entity) }}" },
+          block,
+        );
+        const errors = resolveComponent(node, {});
+        const said = errors.ok ? [] : errors.errors;
+        const about = said.filter((error) => /template/.test(error));
+        expect(about, `${type} ${block}.${field.name}`).toEqual([]);
       }
     }
   });
@@ -225,10 +252,9 @@ test.each([
         isPseudo(field, block) || typeof holder !== "object"
           ? undefined
           : (holder as Record<string, unknown>)[field.name];
-      // What a field cannot show is edited as YAML, as the editors do.
-      const shown = asYaml(field, raw) ? { ...field, selector: { object: {} } } : field;
-      const value = shown === field ? fieldValue(node, field, block) : raw;
-      expect(withField(node, shown, value, block), `${block}.${field.name}`).toEqual(node);
+      // As the editors do: a value with something in it is shown whole.
+      const value = isNode(raw) ? raw : fieldValue(node, field, block);
+      expect(withField(node, field, value, block), `${block}.${field.name}`).toEqual(node);
     }
   }
 });

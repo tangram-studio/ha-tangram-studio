@@ -1,133 +1,46 @@
 import { LitElement, css, html, nothing } from "lit";
+import { ICONS, kindName } from "../editor/parts-model";
+import { likely } from "../ha/likely";
 import type { Hass } from "../ha/types";
-import type { Node } from "../schema/check";
+import { isNode, type Node } from "../schema/check";
+import { COMPONENT_LEVEL } from "../schema/components";
 import { offeredIn, without } from "../tangram/extend";
 import type { Snapshot } from "../tangram/registry-client";
-import { messageOf, navigate, saveTangram } from "./backend";
-import { expose, levelOf, setParam, slug, starter } from "./draft";
-import "./preview";
+import { navigate } from "./backend";
+import { perEntity, starter, typeDrawn } from "./draft";
+import { dropFresh, freshIds, freshOf, openFresh } from "./fresh";
+import { mocksOf, ownStates, type Mocks } from "./mock";
+import "./part-picker";
+import type { PartPicker } from "./part-picker";
 import { GALLERY_STATES } from "./theme-gallery";
-import { GROUPS, groupOf, type Group } from "./levels";
-import { choose, Fitter, note, ui } from "./ui";
+import { startStyles, startTile } from "./start-tile";
+import { Fitter, iconButton, ui } from "./ui";
+import { namesIn } from "./usage";
 
-const KINDS: { type: string; label: string; about: string; group: Group }[] = [
-  {
-    type: "button",
-    label: "Button",
-    about: "An entity with actions, sub-buttons and a slider",
-    group: "card",
-  },
-  { type: "list", label: "List", about: "Rows of readouts", group: "card" },
-  { type: "badges", label: "Badges", about: "A row of small badges", group: "card" },
-  {
-    type: "picture",
-    label: "Picture",
-    about: "A camera, artwork or image, with parts over it",
-    group: "card",
-  },
-  {
-    type: "group",
-    label: "Group",
-    about: "Cards under a title, such as a room",
-    group: "card",
-  },
-  {
-    type: "tabs",
-    label: "Tabs",
-    about: "Cards in tabs, one tab's at a time",
-    group: "card",
-  },
-  {
-    type: "popup",
-    label: "Pop-up",
-    about: "Cards that open over the dashboard",
-    group: "card",
-  },
-  {
-    type: "nav_bar",
-    label: "Nav bar",
-    about: "Badges at the bottom of the view",
-    group: "card",
-  },
-  { type: "section", label: "Section", about: "A whole section of cards", group: "section" },
-  { type: "badge", label: "Badge", about: "For the top of a view", group: "part" },
-  {
-    type: "sub_button",
-    label: "Sub-button",
-    about: "To use inside buttons and rows",
-    group: "part",
-  },
-  { type: "row", label: "Row", about: "To use inside lists", group: "part" },
-  { type: "slider", label: "Slider", about: "A slider on its own", group: "part" },
-  { type: "stepper", label: "Plus and minus", about: "To use as a control", group: "part" },
-  { type: "heading", label: "Heading", about: "A title over cards", group: "card" },
-  {
-    type: "stack",
-    label: "Stack",
-    about: "Parts in one card, such as a list with a footer",
-    group: "card",
-  },
-  {
-    type: "divider",
-    label: "Divider",
-    about: "A line between parts of a stack",
-    group: "part",
-  },
-  {
-    type: "spacer",
-    label: "Spacer",
-    about: "Room that pushes what follows to the far end of a row",
-    group: "part",
-  },
-  {
-    type: "graph",
-    label: "Graph",
-    about: "A history line edge to edge, under a list or a button in a stack",
-    group: "part",
-  },
-  {
-    type: "forecast",
-    label: "Forecast",
-    about: "The coming days or hours of the weather, side by side",
-    group: "part",
-  },
-  {
-    type: "ha_card",
-    label: "Any other card",
-    about: "Home Assistant's own, or a custom one",
-    group: "card",
-  },
+/** What to start empty with, as most do. */
+const STARTS: { type: string; about: string }[] = [
+  { type: "button", about: "An entity, with actions and a slider" },
+  { type: "list", about: "Rows of readouts" },
+  { type: "section", about: "A whole section of cards" },
+  { type: "group", about: "Cards under a title" },
+  { type: "tabs", about: "Cards in tabs, one tab's at a time" },
+  { type: "picture", about: "A camera or an image, with parts over it" },
 ];
+/** Standard tangrams to start from a copy of. */
+const READY = ["light", "climate", "room"];
 
-/** A start's level, as its tile names it. */
-const LEVEL: Record<Group, string> = {
-  section: "Section",
-  card: "Card",
-  part: "Part",
-  broken: "",
-};
-
-/** Names a tangram, and picks what it starts from. */
+/** What a new tangram starts from: a press opens it in the editor, with nothing saved yet. */
 class NewPage extends LitElement {
   static override properties = {
     hass: { attribute: false },
     snapshot: { attribute: false },
-    name: { state: true },
-    from: { state: true },
-    problem: { state: true },
-    busy: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
-  declare name: string;
-  /** A component's type, or `tangram:<id>`. */
-  declare from: string;
-  declare problem: string | undefined;
-  declare busy: boolean;
-  private starters?: Record<string, Node>;
 
   static override styles = [
     ui,
+    startStyles,
     css`
       :host {
         display: block;
@@ -135,169 +48,170 @@ class NewPage extends LitElement {
         max-width: 900px;
         margin: 0 auto;
       }
-      ha-input,
-      ha-select {
-        display: block;
-        width: 100%;
+      h2.small {
+        margin: 24px 0 8px;
       }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-        gap: 12px;
+      h2.small:first-child {
+        margin-top: 0;
       }
-      .kind {
-        position: relative;
+      .ready .stage {
+        height: 168px;
+      }
+      .unsaved {
         display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        justify-content: flex-start;
-        padding: 12px;
+        align-items: center;
         gap: 8px;
+        margin-bottom: 8px;
+        padding: 4px 12px;
         border: 1px solid var(--divider-color);
         border-radius: 12px;
         background: var(--card-background-color);
       }
-      .kind:hover {
-        background: color-mix(in srgb, var(--primary-text-color) 4%, var(--card-background-color));
-      }
-      /* Chosen: the outline is drawn outside the border, so nothing moves. */
-      .kind[aria-pressed="true"] {
-        border-color: var(--primary-color);
-        box-shadow: 0 0 0 1px var(--primary-color);
-      }
-      .kind strong {
-        font-weight: 500;
-      }
-      .kind .check {
-        position: absolute;
-        top: 4px;
-        inset-inline-end: 4px;
-        z-index: 1;
-        color: var(--primary-color);
-        background: var(--card-background-color);
-        border-radius: 50%;
-      }
-      .name {
+      .more {
         display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        margin-top: 16px;
       }
-      .level {
-        font-size: 12px;
-        color: var(--secondary-text-color);
-      }
-      /* The start at a tile's width, made smaller to fit when it is taller, and centred. */
-      .stage {
-        position: relative;
-        height: 120px;
-        overflow: hidden;
-        border-radius: 8px;
-        background: var(--primary-background-color);
-        pointer-events: none;
-        color: var(--primary-text-color);
-      }
-      .fit {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: calc(100% - 24px);
-        transform: translate(-50%, -50%) scale(var(--fit, 1));
-      }
-      .actions {
-        justify-content: flex-end;
-        margin-top: 24px;
+      @media (max-width: 600px) {
+        .ready.grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
       }
     `,
   ];
 
-  constructor() {
-    super();
-    this.name = "";
-    this.from = "button";
-    this.busy = false;
-  }
-
-  private get wanted(): string {
-    return slug(this.name);
-  }
-
   override render() {
-    const id = this.wanted;
-    const taken = Object.hasOwn(this.snapshot.tangrams, id);
-    const ready = id !== "" && !taken && !this.busy;
-    return html`<ha-input
-        label="Name"
-        placeholder="Reading lamp"
-        .value=${this.name}
-        @input=${(event: Event) => (this.name = (event.target as HTMLInputElement).value)}
-        @keydown=${(event: KeyboardEvent) => {
-          if (event.key === "Enter" && ready) void this.create();
-        }}
-      ></ha-input>
-      <p class="dim">
-        ${
-          taken
-            ? `There already is a tangram called ${id}.`
-            : id
-              ? `Its id is ${id}; dashboards refer to it by that.`
-              : "Dashboards refer to it by this name."
-        }
-      </p>
-      <h3>Start from</h3>
+    const { tangrams } = this.snapshot;
+    const ready = READY.filter((id) => isNode(tangrams[id]?.definition));
+    const kept = freshIds();
+    return html`${
+        kept.length
+          ? html`<h2 class="small">Not saved yet</h2>
+              ${kept.map((id) => this.unsaved(id))}`
+          : nothing
+      }
+      ${
+        ready.length
+          ? html`<h2 class="small">Start from a ready-made one</h2>
+              <div class="grid ready">${ready.map((id) => this.ready(id))}</div>`
+          : nothing
+      }
+      <h2 class="small">Start empty</h2>
       <div class="grid">
-        ${GROUPS.flatMap(({ group }) => KINDS.filter((kind) => kind.group === group)).map((kind) =>
-          this.kind(kind),
+        ${STARTS.map(({ type, about }) =>
+          startTile(
+            this.hass,
+            kindName(type),
+            about,
+            { tangrams: this.previews(type), instance: PREVIEW, mocks: GALLERY_STATES },
+            () => this.empty(type),
+          ),
         )}
       </div>
-      <h3>Or from one you have</h3>
-      ${choose(
-        "Copy a tangram",
-        this.from.startsWith("tangram:") ? this.from : "",
-        GROUPS.flatMap(({ group, title }) =>
-          offeredIn(this.snapshot.tangrams)
-            .filter((other) => groupOf(this.snapshot.tangrams[other]!.definition) === group)
-            .map((other) => ({ value: `tangram:${other}`, label: `${other} · ${title}` })),
-        ),
-        (value) => (this.from = value),
-      )}
-      <p class="dim">
-        To bring in a tangram someone shared, use
-        <a
-          href="/tangram-studio/_import"
-          @click=${(event: Event) => {
-            event.preventDefault();
-            navigate("/tangram-studio/_import");
-          }}
-          >Import</a
-        >.
-      </p>
-      ${this.problem ? note("error", this.problem) : nothing}
-      <div class="bar actions">
-        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio")}>Cancel</ha-button>
-        <ha-button ?disabled=${!ready} @click=${() => this.create()}>Create</ha-button>
-      </div>`;
+      <div class="more">
+        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio/_from")}>
+          <ha-icon slot="start" icon="mdi:view-dashboard-outline"></ha-icon>A card on a dashboard
+        </ha-button>
+        <ha-button appearance="plain" @click=${() => this.more()}>
+          <ha-icon slot="start" icon="mdi:magnify"></ha-icon>More to start from
+        </ha-button>
+        <span class="dim"
+          >Shared by someone?
+          <a
+            href="/tangram-studio/_import"
+            @click=${(event: Event) => {
+              event.preventDefault();
+              navigate("/tangram-studio/_import");
+            }}
+            >Import it</a
+          ></span
+        >
+      </div>
+      <tgs-part-picker></tgs-part-picker>`;
   }
 
-  private kind({ type, label, about, group }: (typeof KINDS)[number]) {
-    const picked = this.from === type;
-    return html`<button class="kind" aria-pressed=${picked} @click=${() => (this.from = type)}>
-      ${picked ? html`<ha-icon class="check" icon="mdi:check-circle"></ha-icon>` : nothing}
-      <div class="stage" inert>
-        <div class="fit">
-          <tgs-studio-preview
-            quiet
-            demo
-            .hass=${this.hass}
-            .tangrams=${this.previews(type)}
-            .instance=${PREVIEW}
-            .mocks=${GALLERY_STATES}
-          ></tgs-studio-preview>
-        </div>
-      </div>
-      <span class="name"><strong>${label}</strong><span class="level">${LEVEL[group]}</span></span>
-      <span class="dim">${about}</span>
-    </button>`;
+  /** One left without saving, to go on with. */
+  private unsaved(id: string) {
+    const { render } = freshOf(id)!.definition;
+    const type = isNode(render) ? String(render.type) : "";
+    return html`<div class="unsaved">
+      <ha-icon icon=${ICONS[type] ?? ICONS.tangram!}></ha-icon>
+      <span class="grow">${kindName(type)}</span>
+      <ha-button size="s" @click=${() => navigate(`/tangram-studio/${id}`)}>Continue</ha-button>
+      ${iconButton("mdi:close", "Discard it", () => {
+        dropFresh(id);
+        this.requestUpdate();
+      })}
+    </div>`;
+  }
+
+  /** The shown ready-made ones, each made once: a new one would be drawn again. */
+  private readonly readyMade = new Map<unknown, { instance: Node; mocks: unknown }>();
+  private ready(id: string) {
+    const { tangrams } = this.snapshot;
+    const definition = tangrams[id]!.definition as Node;
+    let shown = this.readyMade.get(definition);
+    if (!shown) {
+      const variants = isNode(definition.variants) ? definition.variants : {};
+      const variant = Object.values(variants).find(isNode) ?? {};
+      shown = {
+        instance: {
+          type: "custom:tangram-card",
+          tangram: id,
+          params: isNode(variant.params) ? variant.params : {},
+          slots: isNode(variant.slots) ? variant.slots : {},
+        },
+        mocks: isNode(variant.states) ? mocksOf(variant.states, this.hass.states) : {},
+      };
+      this.readyMade.set(definition, shown);
+    }
+    const about = String(definition.description ?? "")
+      .split(". ")[0]!
+      .replace(/\.$/, "");
+    return startTile(this.hass, kindName(id), about, { tangrams, ...shown }, () => this.copy(id));
+  }
+
+  private open(definition: Node, samples: Node = {}, mocks: Mocks = {}): void {
+    openFresh(namesIn(this.snapshot.tangrams), { definition, samples, mocks, touched: false });
+  }
+
+  private copy(id: string): void {
+    const definition = this.snapshot.tangrams[id]?.definition;
+    if (isNode(definition)) this.open(without(definition, "extends"));
+  }
+
+  private empty(type: string): void {
+    const render = this.starter(type);
+    const own = perEntity({ tangram: "untitled", render });
+    if (own) this.open(own.draft, { [own.name]: own.entity }, lit(own.entity, this.hass));
+    else this.open({ render });
+  }
+
+  /** The other kinds of part, and every tangram to copy. */
+  private more(): void {
+    const { tangrams } = this.snapshot;
+    this.renderRoot.querySelector<PartPicker>("tgs-part-picker")?.ask({
+      title: "Start from",
+      about: "A tangram is copied: the one you pick stays as it is.",
+      tangrams: offeredIn(tangrams)
+        .filter((id) => typeDrawn(id, tangrams) !== undefined)
+        .sort()
+        .map((id) => ({
+          value: `tangram:${id}`,
+          label: id,
+          icon: ICONS[typeDrawn(id, tangrams)!] ?? ICONS.tangram!,
+        })),
+      parts: Object.keys(COMPONENT_LEVEL)
+        .filter((type) => !NOT_ALONE.has(type))
+        .map((type) => ({ value: `new:${type}`, label: kindName(type), icon: ICONS[type]! })),
+      pick: (picked) => {
+        const [what, value = ""] = picked.split(":");
+        if (what === "tangram") this.copy(value);
+        else this.empty(value);
+      },
+    });
   }
 
   private readonly fitter = new Fitter();
@@ -320,15 +234,9 @@ class NewPage extends LitElement {
   private previews(type: string): Snapshot["tangrams"] {
     let tangrams = this.cache.get(type);
     if (!tangrams) {
-      // On made-up entities, so that a start looks like itself whatever this house has. A graph and
-      // a forecast draw what Home Assistant recorded or was told, which nothing made up has.
-      const made = NARROW.has(type)
-        ? undefined
-        : DOMAINS[type] === "sensor"
-          ? "sensor.preview_temperature"
-          : "light.preview_lamp";
-      const render = made ? starter(type, made) : this.starter(type);
-      const definition = { tangram: "preview", level: levelOf(render, {}), render };
+      // On made-up entities, so that a start looks like itself whatever this house has.
+      const made = DOMAINS[type] === "sensor" ? "sensor.preview_temperature" : "light.preview_lamp";
+      const definition = { tangram: "preview", render: starter(type, made) };
       tangrams = { preview: { file: "preview", definition } };
       this.cache.set(type, tangrams);
     }
@@ -336,50 +244,18 @@ class NewPage extends LitElement {
   }
 
   private starter(type: string): Node {
-    this.starters ??= Object.fromEntries(
-      KINDS.map((kind) => {
-        const wanted = `${DOMAINS[kind.type] ?? "light"}.`;
-        const found = Object.keys(this.hass.states).find((id) => id.startsWith(wanted));
-        return [kind.type, starter(kind.type, found)];
-      }),
+    const wanted = `${DOMAINS[type] ?? "light"}.`;
+    return starter(
+      type,
+      likely(this.hass.states).find((id) => id.startsWith(wanted)),
     );
-    return this.starters[type]!;
   }
-
-  private definition(type: string, id: string): Node {
-    const render = this.starter(type);
-    const draft: Node = { tangram: id, level: levelOf(render, {}), render };
-    if (typeof render.entity !== "string") return draft;
-    // What differs from place to place is nearly always the entity.
-    const { draft: exposed } = expose(draft, ["entity"], { type: "entity" });
-    if (type === "slider" || type === "stepper") return exposed;
-    // Anything that part can show; narrowing it more is up to whoever makes the tangram.
-    const domain = NARROW.has(type) ? DOMAINS[type] : undefined;
-    return setParam(exposed, "entity", {
-      type: "entity",
-      ...(domain && { domain }),
-      required: true,
-    });
-  }
-
-  private async create(): Promise<void> {
-    const { from, wanted: id } = this;
-    let definition: Node;
-    if (from.startsWith("tangram:")) {
-      const entry = this.snapshot.tangrams[from.slice("tangram:".length)];
-      definition = { ...without((entry?.definition ?? {}) as Node, "extends"), tangram: id };
-    } else definition = this.definition(from, id);
-
-    this.busy = true;
-    try {
-      await saveTangram(this.hass, definition);
-      navigate(`/tangram-studio/${id}`);
-    } catch (error) {
-      this.problem = messageOf(error);
-    } finally {
-      this.busy = false;
-    }
-  }
+}
+/** A light that is off is shown on: off, it has no colour and no slider to look at. */
+function lit(entity: string, { states }: Hass): Mocks {
+  const light = states[entity];
+  if (!entity.startsWith("light.") || light?.state === "on") return {};
+  return { [entity]: Object.fromEntries(ownStates(entity, light)).on! };
 }
 const PREVIEW = { type: "custom:tangram-card", tangram: "preview" };
 /** The domain each kind starts with, where a light is not the best example. */
@@ -391,6 +267,6 @@ const DOMAINS: Record<string, string> = {
   graph: "sensor",
   forecast: "weather",
 };
-/** Kinds that show only their domain. */
-const NARROW = new Set(["graph", "forecast"]);
+/** Kinds of part that are nothing outside the part they belong to. */
+const NOT_ALONE = new Set(["tab", "icon", "text"]);
 customElements.define("tgs-new-page", NewPage);

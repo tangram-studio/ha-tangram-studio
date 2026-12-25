@@ -11,7 +11,7 @@ export const adapter = {
   name: NAME,
   relies: TAGS,
   used: "every card's frame and icons, the Studio's menu button",
-  fallback: "none: icons and frames are missing",
+  fallback: "icons and frames are missing",
   async check(): Promise<string | undefined> {
     const missing = [];
     for (const tag of TAGS) if (!(await defined(tag, 2000))) missing.push(tag);

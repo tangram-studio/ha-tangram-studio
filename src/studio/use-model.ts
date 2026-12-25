@@ -6,15 +6,25 @@ import type { Node } from "../schema/check";
  * with the preview's parameters and slots. The Studio never writes dashboards itself.
  */
 export function useYaml(level: unknown, instance: Node): string {
-  const body = Object.fromEntries(
+  const body = bodyOf(instance);
+  if (level === "section") return stringify({ strategy: { type: "custom:tangram", ...body } });
+  if (level === "part") return stringify({ type: "tangram", ...body });
+  return stringify(useCard(instance));
+}
+
+/** One at card level, as a dashboard keeps it. */
+export const useCard = (instance: Node): Node => ({
+  type: "custom:tangram-card",
+  ...bodyOf(instance),
+});
+
+/** What a use says, without what is empty. */
+const bodyOf = (instance: Node): Node =>
+  Object.fromEntries(
     Object.entries(instance).filter(
       ([key, value]) => key !== "type" && value !== undefined && !isEmpty(value),
     ),
   );
-  if (level === "section") return stringify({ strategy: { type: "custom:tangram", ...body } });
-  if (level === "primitive") return stringify({ type: "tangram", ...body });
-  return stringify({ type: "custom:tangram-card", ...body });
-}
 
 const isEmpty = (value: unknown): boolean =>
   typeof value === "object" && value !== null && Object.keys(value).length === 0;
@@ -27,7 +37,7 @@ export function useSteps(level: unknown, id: string): string[] {
       `Edit the dashboard, then Create section, then Automatic section, and pick ${entry}.`,
       "Or open a section's YAML (its menu, then Edit in YAML) and paste this in place of what is there.",
     ];
-  if (level === "primitive")
+  if (level === "part")
     return [
       "This is a part: it goes inside another card, such as among a button's sub_buttons, or in a slot of another tangram.",
     ];

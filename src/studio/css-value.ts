@@ -48,6 +48,7 @@ class CssValue extends LitElement {
     mode: {},
     invalid: { type: Boolean },
     fixed: { type: Boolean },
+    accepts: { attribute: false },
     typing: { state: true },
     offered: { state: true },
     active: { state: true },
@@ -67,6 +68,8 @@ class CssValue extends LitElement {
   declare invalid: boolean;
   /** Only read: the same line, without what changes it. */
   declare fixed: boolean;
+  /** Which values can be used, where not all that the variable takes can. */
+  declare accepts: ((name: string, text: string) => boolean) | undefined;
   /** The text while it is being typed: the field is as wide as it. */
   declare typing: string | undefined;
   /** What the open list has. */
@@ -419,7 +422,10 @@ class CssValue extends LitElement {
 
   /** Opens the list: with all that suits the setting, or what has the text that was typed. */
   private offer(typedNow: boolean): void {
-    if (!this.offered) this.variables = variablesFor(this.name, variablesNow());
+    if (!this.offered)
+      this.variables = variablesFor(this.name, variablesNow()).filter(
+        ({ value }) => this.accepts?.(this.name, value) ?? true,
+      );
     const { value: text, selectionStart } = this.field;
     const found = suggestions(
       this.name,

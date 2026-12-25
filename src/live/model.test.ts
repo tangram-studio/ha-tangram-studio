@@ -4,6 +4,7 @@ import type { Tangrams } from "../tangram/resolve";
 import {
   comeAndGo,
   formatters,
+  homeOf,
   howTo,
   namedIconPath,
   needsHomeAssistant,
@@ -160,8 +161,12 @@ describe("shownFor", () => {
 });
 
 describe("howTo", () => {
+  const lamp = (mode: string) => ({
+    ...entity("light.lamp", "on"),
+    attributes: { supported_color_modes: [mode] },
+  });
   const states = {
-    "light.lamp": entity("light.lamp", "on"),
+    "light.lamp": lamp("brightness"),
     "lock.door": entity("lock.door", "locked"),
     "input_boolean.guard": entity("input_boolean.guard", "on"),
     "light.gone": entity("light.gone", "unavailable"),
@@ -188,6 +193,11 @@ describe("howTo", () => {
     // A button's starts on a swipe, a sub-button's on a press.
     expect(howTo({ type: "button", entity: "light.lamp", slider: {} }, states)).toContain(
       "Swipe sideways: brightness",
+    );
+    // A light that only turns on and off has nothing to slide.
+    const plain = { "light.lamp": lamp("onoff") };
+    expect(howTo({ type: "button", entity: "light.lamp", slider: {} }, plain)).not.toContain(
+      "Swipe",
     );
     expect(howTo({ type: "button", entity: "lock.door" }, states)).toBe("Tap: details");
   });
@@ -326,5 +336,16 @@ describe("comeAndGo", () => {
     expect(ids({ domain: "light", state: ["on", "off"] })).toEqual([]);
     expect(ids({ domain: "light", state: "unavailable" })).toEqual([]);
     expect(comeAndGo({ type: "button", entity: "light.a" }, hass)).toEqual([]);
+  });
+});
+
+describe("the address of a Home Assistant", () => {
+  it("is read as someone types it, without what is after the host", () => {
+    expect(homeOf(" homeassistant.local:8123 ")).toBe("http://homeassistant.local:8123");
+    expect(homeOf("https://ha.example.org/lovelace/0?a=b")).toBe("https://ha.example.org");
+  });
+  it("is none where it is no web address", () => {
+    for (const typed of ["", "  ", "javascript://alert(1)", "http://"])
+      expect(homeOf(typed)).toBeUndefined();
   });
 });

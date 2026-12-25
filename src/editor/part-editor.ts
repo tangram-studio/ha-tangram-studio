@@ -1,16 +1,25 @@
 import { css, html, nothing, type PropertyValues } from "lit";
-import { isNode, type Node } from "../schema/check";
-import { isMaker } from "../schema/found";
+import { isNode, isTemplate, type Node } from "../schema/check";
 import { COMPONENT_LEVEL } from "../schema/components";
 import { helpText } from "../schema/help";
-import { CHILDREN, nounOf, partLabel, typeOfPart, type Children } from "./parts-model";
-import { starter } from "../studio/draft";
 import {
+  CHILDREN,
+  ICONS,
+  kindName,
+  nounOf,
+  partRow,
+  typeOfPart,
+  type Children,
+} from "./parts-model";
+import { starter, type Path } from "../studio/draft";
+import {
+  PLACE,
   TABS,
   TAB_LABELS,
   fieldValue,
   isPseudo,
   optionGroups,
+  paramFor,
   withField,
   type OptionGroup,
   type Tab,
@@ -20,57 +29,23 @@ import "./conditions-editor";
 import "./features-editor";
 import { transfer, type DropDetail } from "./drag";
 import { FormElement } from "./form-element";
-import { addMenu, tabs as tabBar } from "../studio/ui";
-import { asYaml, type Field } from "./forms";
+import { addMenu, listHead, panel, segments } from "../studio/ui";
+import type { Field } from "./forms";
+import { JOINED } from "./option-layout";
+import { optionsPanel, type Extra, type Host } from "./options-panel";
+import { layoutStyles } from "./rows";
 import "./menu-editor";
 import "./rows-from-editor";
-import { mapSwitch } from "./map-editor";
-import { mappable } from "./map-model";
+import { kindsOf } from "./kinds";
+import "./value-editors";
 import { isMap } from "../ha/maps";
 import { registry } from "../tangram/registry-client";
 import { themeChoices, type ThemeChoice } from "../tangram/themes";
-import { MENU_ENTRIES } from "./menu-editor";
 
 // The options of one component, and of the components in it, without the Studio: for the card
 // editors on a dashboard. The Studio shows the same groups and tabs, with parameters beside them.
 
 type Change = CustomEvent<{ value: unknown }>;
-
-const styles = css`
-  [role="tablist"] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 4px 0 12px;
-  }
-  [role="tab"][aria-selected="true"] {
-    border-color: var(--primary-color);
-    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-    font-weight: 600;
-  }
-  details {
-    margin: 8px 0;
-  }
-  summary {
-    padding: 8px 0;
-    cursor: pointer;
-    font-weight: 500;
-  }
-  h3 {
-    font-size: 14px;
-    margin: 16px 0 4px;
-  }
-  .option {
-    margin: 4px 0;
-  }
-  .add {
-    display: flex;
-    gap: 4px;
-  }
-  .add select {
-    flex: 1;
-  }
-`;
 
 /** The options of one component, in tabs. `value-changed` has the component as it now is. */
 export class PartEditor extends FormElement {
@@ -80,6 +55,7 @@ export class PartEditor extends FormElement {
     top: { attribute: false },
     given: { attribute: false },
     tab: { state: true },
+    unfolded: { state: true },
   };
   /** When the value says none. */
   declare type: string | undefined;
@@ -88,12 +64,23 @@ export class PartEditor extends FormElement {
   /** Its entity is chosen for it, as the rows of a filter's: there is none to set. */
   declare given: boolean | undefined;
   declare tab: Tab;
+  /** What is open: blocks, and options asked for from More. */
+  declare unfolded: readonly string[];
 
-  static override styles = [...FormElement.styles, styles];
+  static override styles = [
+    ...FormElement.styles,
+    layoutStyles,
+    css`
+      .room {
+        container-type: inline-size;
+      }
+    `,
+  ];
 
   constructor() {
     super();
     this.tab = "general";
+    this.unfolded = [];
     // A card of its own holds every list inside it, so a part can move from one to another.
     this.addEventListener("tgs-drop", (event) => {
       if (!this.top) return;
@@ -110,6 +97,7 @@ export class PartEditor extends FormElement {
 
   protected override reset(): void {
     this.tab = "general";
+    this.unfolded = [];
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -123,7 +111,7 @@ export class PartEditor extends FormElement {
 
   /** Its own entity, or the one it shows by default, its holder's. */
   private get own(): string | undefined {
-    const { entity } = this.node;
+    const entity = this.links ? this.links.resolve(this.node.entity, this.path) : this.node.entity;
     return typeof entity === "string" && entity ? entity : this.entity;
   }
 
@@ -154,92 +142,85 @@ export class PartEditor extends FormElement {
     );
     const tab = tabs.includes(this.tab) ? this.tab : tabs[0]!;
     const shown = groups.filter((group) => group.tab === tab);
-    return html`${tabBar(
-      tabs.map((one) => ({ value: one, label: TAB_LABELS[one] })),
-      tab,
-      (one) => (this.tab = one),
-    )}
-    ${shown.map((group, index) =>
-      index === 0
-        ? this.group(type, group)
-        : html`<details>
-            <summary>${group.title}</summary>
-            ${this.group(type, group)}
-          </details>`,
-    )}
-    ${tab === "general" ? children.map((list) => this.partsOf(list)) : nothing}`;
+    const lists = tab === "general" ? children.map((list) => this.partsOf(list)) : [];
+    return html`${segments(
+        "Options",
+        tabs.map((one) => ({ value: one, label: TAB_LABELS[one] })),
+        tab,
+        (one) => (this.tab = one),
+      )}
+      <div class="room">${optionsPanel(this.host(type), tab, shown)}</div>
+      ${lists}`;
   }
 
-  private group(type: string, group: OptionGroup) {
+  private host(type: string): Host {
     const { node } = this;
-    const { block } = group;
-    const holder = block ? node[block] : node;
-    const toggled = block !== undefined && group.fields.some((field) => isPseudo(field, block));
-    const off = toggled && !isNode(holder);
-    const entries = block === "menu" ? (MENU_ENTRIES as readonly string[]) : [];
-    const fields = (off ? group.fields.filter((f) => isPseudo(f, block)) : group.fields).filter(
-      ({ name }) => !entries.includes(name),
-    );
-    return html`${fields.map((field) => this.option(type, field, block))}
-    ${block === "menu" && !off ? this.menu() : nothing}`;
+    return {
+      type,
+      node,
+      resolved: { ...node, type },
+      around: { entity: this.own, stacked: false },
+      row: (field, block, extra) => this.option(type, field, block, extra),
+      clear: (field, block) => this.leaveOut(field, block),
+      switch: (field, block, on) => this.emit(withField(node, field, on, block)),
+      isOpen: (key) => this.unfolded.includes(key),
+      setOpen: (key, open) => {
+        const others = this.unfolded.filter((one) => one !== key);
+        this.unfolded = open ? [...others, key] : others;
+      },
+      entries: () => this.menu(),
+    };
   }
 
-  private option(type: string, field: Field, block: string | undefined) {
+  private leaveOut(field: Field, block: string | undefined): void {
+    const { node } = this;
+    if (block) return this.emit(withField(node, field, undefined, block));
+    const next = { ...node };
+    for (const name of JOINED[field.name]?.parts ?? [field.name]) delete next[name];
+    this.emit(next);
+  }
+
+  private option(type: string, field: Field, block: string | undefined, extra: Extra) {
     const { node } = this;
     if (!block && field.name === "visibility") return this.visibility();
     if (!block && field.name === "when") return this.when(type);
+    const joined = block ? undefined : JOINED[field.name];
+    if (joined) {
+      return this.linked(
+        [field.name],
+        undefined,
+        field,
+        joined.read(node),
+        (value) => this.emit(joined.write(node, String(value ?? extra.usual?.value))),
+        joined.about,
+        undefined,
+        undefined,
+        extra,
+      );
+    }
     const holder = block ? node[block] : node;
     const raw = isPseudo(field, block) || !isNode(holder) ? undefined : holder[field.name];
-    const set = (value: unknown) => this.emit(withField(node, plain, value, block));
-    const plain: Field = { ...field, selector: { object: {} } };
-    if (!block && field.name === "features") {
-      return html`<tgs-features-editor
-        .hass=${this.hass}
-        .value=${raw}
-        .entity=${this.own}
-        .area=${typeof node.area === "string" && node.area ? node.area : undefined}
-        @value-changed=${(event: Change) => {
-          event.stopPropagation();
-          set(event.detail.value);
-        }}
-      ></tgs-features-editor>`;
-    }
-    if (!block && isMaker(field.name)) {
-      return html`<tgs-rows-from-editor
-        .hass=${this.hass}
-        .maker=${field.name}
-        .value=${raw}
-        .path=${[...this.path, field.name]}
-        @value-changed=${(event: Change) => {
-          event.stopPropagation();
-          set(event.detail.value);
-        }}
-      ></tgs-rows-from-editor>`;
-    }
-    if (isMap(raw) && mappable(field)) {
-      return html`<tgs-map-editor
-        .hass=${this.hass}
-        .value=${raw}
-        .field=${field}
-        .entity=${this.own}
-        .path=${[...this.path, ...(block ? [block] : []), field.name]}
-        @value-changed=${(event: Change) => {
-          event.stopPropagation();
-          set(event.detail.value);
-        }}
-      ></tgs-map-editor>`;
-    }
-    const special = asYaml(field, raw);
-    const shown: Field = special ? plain : field;
-    return html`<div class="option">
-      ${this.form(
-        shown,
-        special ? raw : fieldValue(node, field, block),
-        (value) => this.emit(withField(node, shown, value, block)),
-        helpText(type, field.name, block),
-      )}
-      ${isPseudo(field, block) ? nothing : mapSwitch(field, raw, set)}
-    </div>`;
+    const set = (value: unknown) => this.emit(withField(node, field, value, block));
+    const pseudo = isPseudo(field, block);
+    const path: Path = block ? [block, field.name] : [field.name];
+    return this.linked(
+      path,
+      pseudo ? undefined : paramFor(field, raw),
+      field,
+      raw !== undefined && (isTemplate(raw) || isMap(raw) || isNode(raw))
+        ? raw
+        : fieldValue(node, field, block),
+      set,
+      helpText(type, field.name, block),
+      raw,
+      pseudo ? undefined : kindsOf(field, raw, set),
+      extra,
+    );
+  }
+
+  protected override get ownArea(): string | undefined {
+    const { area } = this.node;
+    return typeof area === "string" && area ? area : undefined;
   }
 
   private put(key: string, value: unknown): void {
@@ -249,9 +230,10 @@ export class PartEditor extends FormElement {
   }
 
   private visibility() {
-    return html`<h3>Show when</h3>
+    return html`${listHead("Show when", undefined, nothing)}
       <tgs-conditions-editor
         .hass=${this.hass}
+        .links=${this.links}
         .value=${this.node.visibility}
         .entity=${this.own}
         .path=${[...this.path, "visibility"]}
@@ -263,9 +245,10 @@ export class PartEditor extends FormElement {
   }
 
   private when(type: string) {
-    return html`<h3>Options that change while conditions hold</h3>
+    return html`${listHead("Change when", undefined, nothing)}
       <tgs-when-editor
         .hass=${this.hass}
+        .links=${this.links}
         .value=${this.node.when}
         .entity=${this.own}
         .path=${[...this.path, "when"]}
@@ -281,6 +264,7 @@ export class PartEditor extends FormElement {
   private menu() {
     return html`<tgs-menu-editor
       .hass=${this.hass}
+      .links=${this.links}
       .value=${this.node.menu}
       .entity=${this.own}
       .path=${[...this.path, "menu"]}
@@ -292,19 +276,20 @@ export class PartEditor extends FormElement {
   }
 
   private partsOf(list: Children) {
-    return html`<h3>${list.title}</h3>
-      <tgs-parts-editor
-        .hass=${this.hass}
-        .value=${this.node[list.key]}
-        .entity=${this.own}
-        .accepts=${list.accepts}
-        .implied=${list.implied}
-        .path=${[...this.path, list.key]}
-        @value-changed=${(event: Change) => {
-          event.stopPropagation();
-          this.put(list.key, event.detail.value);
-        }}
-      ></tgs-parts-editor>`;
+    return html`<tgs-parts-editor
+      .hass=${this.hass}
+      .links=${this.links}
+      .value=${this.node[list.key]}
+      .heading=${list.title}
+      .entity=${this.own}
+      .accepts=${list.accepts}
+      .implied=${list.implied}
+      .path=${[...this.path, list.key]}
+      @value-changed=${(event: Change) => {
+        event.stopPropagation();
+        this.put(list.key, event.detail.value);
+      }}
+    ></tgs-parts-editor>`;
   }
 }
 customElements.define("tgs-part-editor", PartEditor);
@@ -315,14 +300,23 @@ export class PartsEditor extends FormElement {
     ...FormElement.properties,
     accepts: { attribute: false },
     implied: { attribute: false },
+    heading: { attribute: false },
+    about: { attribute: false },
+    sized: { attribute: false },
+    alone: { attribute: false },
     open: { state: true },
   };
   declare accepts: readonly string[];
   /** The type its items need not write. */
   declare implied: string | undefined;
+  /** Its title, and what it is for. */
+  declare heading: string | undefined;
+  declare about: string | undefined;
+  /** One part in place of another: there is none to add, and it is at `path` itself. */
+  declare alone: boolean | undefined;
+  /** They are the cards of a section, so each says how much room it takes. */
+  declare sized: boolean | undefined;
   declare open: number | undefined;
-
-  static override styles = [...FormElement.styles, styles];
 
   constructor() {
     super();
@@ -342,25 +336,26 @@ export class PartsEditor extends FormElement {
     // Where cards go, an instance of a card tangram can go too.
     const offered = this.accepts.includes("button") ? [...this.accepts, "tangram"] : this.accepts;
     const kind = JSON.stringify([this.accepts, this.implied ?? null]);
-    return html`<div .dragList=${{ path: this.path, kind }}>
+    const heading = this.heading ?? "Parts";
+    const add = this.alone
+      ? nothing
+      : offered.length > 1
+        ? addMenu(
+            `Add to ${heading.toLowerCase()}`,
+            offered.map((type) => ({ value: type, label: kindName(type), icon: ICONS[type] })),
+            (type) => this.add(items, type),
+          )
+        : html`<ha-button
+            size="s"
+            appearance="plain"
+            aria-label=${`Add ${nounOf(this.accepts[0] ?? "")}`}
+            @click=${() => this.add(items, this.accepts[0]!)}
+          >
+            <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
+          </ha-button>`;
+    return html`${listHead(heading, this.about, add)}
+      <div .dragList=${{ path: this.path, kind }}>
         ${items.map((item, index) => this.item(items, item, index))}
-      </div>
-      <div class="add">
-        ${
-          offered.length > 1
-            ? addMenu(
-                "Add",
-                offered.map((type) => ({ value: type, label: nounOf(type) })),
-                (type) => this.add(items, type),
-              )
-            : html`<ha-button
-                size="s"
-                appearance="plain"
-                @click=${() => this.add(items, this.accepts[0]!)}
-              >
-                <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add ${nounOf(this.accepts[0] ?? "")}
-              </ha-button>`
-        }
       </div>`;
   }
 
@@ -379,30 +374,40 @@ export class PartsEditor extends FormElement {
   }
 
   private item(items: unknown[], item: unknown, index: number) {
+    const at: Path = this.alone ? this.path : [...this.path, index];
     const open = this.open === index;
     const type = typeOfPart(item, this.implied);
-    return html`<div class="card" data-drag-item>
+    const row = partRow(item, this.hass, this.implied);
+    return html`<div class="card" ?data-drag-item=${!this.alone}>
       <div class="head">
-        ${this.dragHandle()}
+        ${this.alone ? nothing : this.dragHandle()}
         <button
           class="toggle"
           aria-expanded=${open}
           @click=${() => (this.open = open ? undefined : index)}
         >
-          ${partLabel(item, this.hass, this.implied)}
+          ${this.words(html`<ha-icon icon=${row.icon}></ha-icon>`, row.title, row.about)}
         </button>
-        ${this.arrows(
-          index,
-          items.length,
-          (by) => {
-            this.open = open ? index + by : this.open;
-            this.emit(moved(items, index, by));
-          },
-          () => {
-            this.open = undefined;
-            this.emit(dropped(items, index));
-          },
-        )}
+        ${
+          this.alone
+            ? nothing
+            : this.rowMenu(
+                index,
+                items.length,
+                (by) => {
+                  this.open = open ? index + by : this.open;
+                  this.emit(moved(items, index, by));
+                },
+                () => {
+                  this.open = undefined;
+                  this.emit(dropped(items, index));
+                },
+                () => {
+                  this.open = undefined;
+                  this.emit(items.toSpliced(index, 0, item));
+                },
+              )
+        }
       </div>
       ${
         open
@@ -412,6 +417,10 @@ export class PartsEditor extends FormElement {
                   ? html`<tangram-card-editor
                       .hass=${this.hass}
                       .config=${item}
+                      .nested=${true}
+                      .entity=${this.entity}
+                      .links=${this.links}
+                      .path=${at}
                       @config-changed=${(event: CustomEvent<{ config: unknown }>) => {
                         event.stopPropagation();
                         this.emit(replaced(items, index, event.detail.config));
@@ -420,10 +429,11 @@ export class PartsEditor extends FormElement {
                   : type
                     ? html`<tgs-part-editor
                         .hass=${this.hass}
+                        .links=${this.links}
                         .value=${item}
                         .type=${type}
                         .entity=${this.entity}
-                        .path=${[...this.path, index]}
+                        .path=${at}
                         @value-changed=${(event: Change) => {
                           event.stopPropagation();
                           this.emit(replaced(items, index, event.detail.value));
@@ -431,19 +441,27 @@ export class PartsEditor extends FormElement {
                       ></tgs-part-editor>`
                     : this.yaml(item, (next) => this.emit(replaced(items, index, next)))
               }
-              ${type || (isNode(item) && item.type === "tangram") ? this.yamlOf(items, item, index) : nothing}
+              ${this.sized && isNode(item) ? this.size(items, item, index) : nothing}
             </div>`
           : nothing
       }
     </div>`;
   }
 
-  /** Everything at once, as YAML, for what the form does not cover. */
-  private yamlOf(items: unknown[], item: unknown, index: number) {
-    return html`<details>
-      <summary>YAML</summary>
-      ${this.yaml(item, (next) => this.emit(replaced(items, index, next)))}
-    </details>`;
+  private size(items: unknown[], item: Node, index: number) {
+    return panel(
+      PLACE.title,
+      html`<tgs-size-editor
+        .hass=${this.hass}
+        .value=${item}
+        .path=${[...this.path, index]}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          this.emit(replaced(items, index, event.detail.value));
+        }}
+      ></tgs-size-editor>`,
+      { icon: "mdi:resize", said: isNode(item.grid_options) ? "Set" : undefined },
+    );
   }
 }
 customElements.define("tgs-parts-editor", PartsEditor);

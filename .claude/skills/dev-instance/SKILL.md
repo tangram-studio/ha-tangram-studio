@@ -34,8 +34,8 @@ The scripts log in with `dev/login.mjs`, which reads that file. Playwright's Chr
 - **Build first.** Every check draws the last `npm run build`; `npm run build:live` too before
   `dev/live-snapshot.mjs`.
 - **Reload after editing test or shipped tangrams and themes.** The instance does not reread
-  `dev/config/tangram/*.yaml` or `custom_components/tangram_studio/shipped/` by itself: `dev/screens.mjs` would compare the old definitions and say "unchanged". Call the
-  integration's reload service first:
+  `dev/config/tangram/*.yaml` or `custom_components/tangram_studio/shipped/` by itself. The checks that remember what they passed with (below) reload it first; before any
+  other, call the integration's reload service:
 
   ```sh
   node --input-type=module -e '
@@ -65,9 +65,23 @@ CI runs the first five against the oldest supported release, the latest and the 
 screens against the latest. Screens draws with DejaVu only (`dev/fonts.conf`), so its pictures are
 the same here and in CI.
 
+## What passed before is skipped
+
+`parity`, `theme-gallery`, `contrast`, `speed`, `screens` and the taps of `use` remember in
+`dev/.unchanged/` (git-ignored) what they last passed with: the code they draw with, their own
+script, the tangrams and themes, the pictures and Home Assistant's version (`dev/unchanged.mjs`).
+
+- What is exactly the same is skipped, and the check says so. `--all` runs everything, as CI does.
+- `screens` and the taps go tangram by tangram: a change to one draws that one and those that name
+  it. Two are always drawn, to notice when the Studio's page around the preview changes a picture;
+  then every tangram is.
+- They stop when the build is older than the sources.
+- A new check that draws with other code says so in its `draws`: what is missing there is skipped
+  wrongly.
+
 ## Screens
 
-- The whole set takes about three minutes: pages run in parallel, one per CPU, and each picture
+- Pages run in parallel, one per CPU (`SCREENS_WORKERS` where memory is short), and each picture
   is taken once it has settled, not after a fixed wait. Keep it that way: a new step waits for
   what it needs (an element, an icon), never for a number of milliseconds.
 - `node dev/screens.mjs std_light tabs` checks only those tangrams; run it while working, the whole

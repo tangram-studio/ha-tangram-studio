@@ -22,7 +22,7 @@ const FEATURES: [ForecastType, number][] = [
   ["hourly", 2],
 ];
 
-/** The forecast to ask for: the one given, or the first the entity has. */
+/** The forecast to ask for: the one given, or the entity's first. */
 export function forecastType(
   entity: HassEntity | undefined,
   asked?: ForecastType,

@@ -127,6 +127,9 @@ const placed = {
     .optional(),
 };
 
+/** What is a card on its own can be one in a stack too, apart from the others. */
+const framed = { ...placed, frame: z.boolean().optional() };
+
 export const SUB_BUTTON_LAYOUTS = ["left", "right", "top", "bottom"] as const;
 export const ANIMATIONS = ["none", "spin", "pulse", "blink", "shake"] as const;
 const animation = z.enum(ANIMATIONS).optional();
@@ -202,7 +205,7 @@ export const sliderOptionsSchema = z.strictObject({
 });
 
 const menuFields = {
-  /** The list to offer; the first the entity has if left out. */
+  /** The list to offer; the entity's first if left out. */
   list: z.enum(MENU_LISTS).optional(),
   /** Offer only these values, in this order. */
   options: z.array(z.string()).optional(),
@@ -419,7 +422,7 @@ export const textSchema = z.strictObject({ type: z.literal("text"), ...common, .
 export const sliderSchema = z
   .strictObject({
     type: z.literal("slider"),
-    ...placed,
+    ...framed,
     disabled: z.boolean().optional(),
     entity: entityId,
     name: z.string().optional(),
@@ -484,7 +487,7 @@ const subButtonList = z.array(z.discriminatedUnion("type", [nestedSubButton, div
 
 const buttonObject = z.strictObject({
   type: z.literal("button"),
-  ...placed,
+  ...framed,
   disabled: z.boolean().optional(),
   /** Its presses that lock, unlock or open a lock ask for the lock's code first, if it takes one. */
   ask_code: z.boolean().optional(),
@@ -657,7 +660,7 @@ export const rowsFromSchema = z
 
 export const listSchema = z.strictObject({
   type: z.literal("list"),
-  ...placed,
+  ...framed,
   disabled: z.boolean().optional(),
   /** Left out: none but those of `rows_from`. */
   rows: z.array(nestedRow).default([]),
@@ -749,7 +752,7 @@ const placedOver = { position: z.union([position, z.literal("bottom")]).optional
 /** A picture, an entity's (a camera's, a media player's artwork) or an address, with parts over it. */
 export const pictureSchema = z.strictObject({
   type: z.literal("picture"),
-  ...placed,
+  ...framed,
   /** Its picture: a camera's image, or the entity's own picture, through Home Assistant's own card. */
   entity: entityId.optional(),
   /** An address, when there is no entity, or in place of its picture. */
@@ -798,13 +801,14 @@ export const headingSchema = z.strictObject({
   ...placed,
   title: shownLine.optional(),
   icon: iconName.optional(),
-  /** What the title's items read, such as `name`. */
+  /** What the title's items read, such as `name`, and what its actions act on. */
   entity: entityId.optional(),
   name: z.string().optional(),
   /** Home Assistant's heading card's `title` or `subtitle`, or `card`, a card's own header. */
   heading_style: z.enum(["title", "subtitle", "card"]).optional(),
-  /** A line from the title to the end of the row, as Bubble Card's separator. */
+  /** A line from the title to what follows it in the row, as Bubble Card's separator. */
   line: z.boolean().optional(),
+  sub_buttons: subButtonList.optional(),
   ...actions,
 });
 
@@ -943,7 +947,7 @@ export const forecastSchema = z.strictObject({
   type: z.literal("forecast"),
   ...common,
   entity: entityId,
-  /** Which forecast; the first the entity has if left out. Named as on Home Assistant's card. */
+  /** Which forecast; the entity's first if left out. Named as on Home Assistant's card. */
   forecast_type: z.enum(FORECAST_TYPES).optional(),
   /** How many days or hours; 5 if left out. */
   forecast_slots: z.number().int().min(1).optional(),
@@ -955,7 +959,7 @@ export const STACK_ALIGNS = ["stretch", "start", "center", "end"] as const;
 
 const stackBase = z.strictObject({
   type: z.literal("stack"),
-  ...placed,
+  ...framed,
   /** One under another (the default), or side by side. */
   direction: z.enum(STACK_DIRECTIONS).optional(),
   /** Space between the parts, in px. */

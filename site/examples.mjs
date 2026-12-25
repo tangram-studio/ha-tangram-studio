@@ -2,85 +2,178 @@
 // out, and the variations shown under some. The tangrams themselves are the standard ones
 // (custom_components/tangram_studio/shipped/tangrams/) and the test ones (dev/config/tangram/).
 
-/** The groups of the list and the sidebar, each with its tangrams and their pages' titles. */
+/**
+ * The groups of the list and the sidebar, each with its pages: a tangram, its page's title and when
+ * someone would want it. `with` are others like it, on the same page.
+ */
 export const GROUPS = {
   Lights: {
-    light: "Light",
-    color_light: "Light with colour sliders",
-    tile_light: "Home Assistant's tile as a tangram",
+    light: {
+      title: "Light",
+      use: "you want a card for a light: tap to switch it, swipe to dim it.",
+    },
+    color_light: {
+      title: "Light with colour sliders",
+      use: "you often change a light's colour or warmth, and want that on the card itself.",
+    },
+    light_row: {
+      title: "One to five lights in a row",
+      use: "a few lights belong together, and a card for each takes too much room.",
+    },
   },
   "Switches and sockets": {
-    switch: "Switch",
-    fan: "Fan",
-    guarded_switch: "Double-tap switch",
-    toggle: "Switch button",
-    toggle_ask: "Switch button that asks first",
-    toggle_double: "Switch button that needs a double tap",
-    guarded_toggle: "Switch button with a child lock",
-    socket: "Double socket with a child lock",
-    socket_gangs: "Power strip with a child lock",
-    all_switches: "One button for many switches",
-    socket_room: "Room of power strips",
+    switch: { title: "Switch", use: "something is only on or off, such as a plug or a pump." },
+    fan: { title: "Fan", use: "you want the fan's speed on the card, not only on and off." },
+    guarded_switch: {
+      title: "A switch not pressed by accident",
+      use: "a stray tap would do harm: a freezer, a server, a pump. Pick how it is guarded.",
+      with: {
+        toggle: "Only a small button switches it",
+        toggle_ask: "It asks first",
+        toggle_double: "It needs a double tap",
+        guarded_toggle: "A child lock turns it off",
+      },
+    },
+    socket: {
+      title: "Power strips",
+      use: "sockets come in pairs or strips, and a child lock should cover them.",
+      with: { socket_gangs: "A strip of any length", socket_room: "All the strips of a room" },
+    },
   },
   "Climate and weather": {
-    climate: "Thermostat",
-    humidifier: "Humidifier",
-    water_heater: "Water heater",
-    weather: "Weather",
+    climate: { title: "Thermostat", use: "you set a room's temperature from the dashboard." },
+    humidifier: { title: "Humidifier", use: "you set how humid a room should be." },
+    water_heater: { title: "Water heater", use: "you want the boiler's temperature and mode." },
+    weather: { title: "Weather", use: "you want the weather now, and the days or hours ahead." },
   },
   "Doors, covers and security": {
-    cover: "Cover",
-    curtain: "Curtain that can be disabled",
-    valve: "Valve",
-    lock: "Lock",
-    alarm: "Alarm panel",
-    camera: "Camera",
+    cover: {
+      title: "Cover",
+      use: "you open blinds, shutters or a garage door, all the way or part.",
+    },
+    curtain: {
+      title: "Curtain that can be disabled",
+      use: "an automation moves the curtain, and sometimes you want it left alone.",
+    },
+    valve: { title: "Valve", use: "you turn water or gas on and off." },
+    lock: {
+      title: "Lock",
+      use: "you lock and unlock a door, and want it to ask before it unlocks.",
+    },
+    alarm: { title: "Alarm panel", use: "you arm and disarm the house from a dashboard." },
+    camera: { title: "Camera", use: "you want to see who is there without opening the camera." },
   },
   Media: {
-    media: "Media player",
-    media_artwork: "Media player over its artwork",
+    media: {
+      title: "Media player",
+      use: "you play, skip and change the volume from the dashboard.",
+    },
+    media_artwork: {
+      title: "Media player over its artwork",
+      use: "what is playing should be easy to see from across the room.",
+    },
   },
   "Sensors and helpers": {
-    sensor: "Sensor",
-    sensor_graph: "Sensor with its history",
-    readout: "Reading that warns when low",
-    status: "Service status",
-    person: "Person",
-    number: "Number",
-    select: "Select",
-    run: "Scene, script or button",
-    update: "Update",
+    sensor: { title: "Sensor", use: "you want one reading, and when it last changed." },
+    sensor_graph: {
+      title: "Sensor with its history",
+      use: "whether a reading rises or falls matters as much as its value.",
+    },
+    readout: {
+      title: "Reading that warns when low",
+      use: "a value should be seen when it is too low, such as a battery or a water level.",
+    },
+    status: {
+      title: "Service status",
+      use: "you want to know at a glance whether something is running, and since when.",
+    },
+    active: {
+      title: "What is on now",
+      use: "you leave the house, and want to see what is still on.",
+    },
+    person: { title: "Person", use: "you want to see who is home." },
+    number: { title: "Number", use: "you set a value, such as a delay or a target." },
+    select: { title: "Select", use: "you pick one of a few choices, such as a house mode." },
+    run: { title: "Scene, script or button", use: "one press should do something." },
+    update: { title: "Update", use: "you want to know of an update, and install it." },
   },
   Appliances: {
-    vacuum: "Vacuum",
-    appliance: "Washing machine",
+    vacuum: { title: "Vacuum", use: "you start, stop and send the vacuum home." },
+    appliance: {
+      title: "Washing machine that says when it is done",
+      use: "a machine reports what it is doing, and you want to know when it has finished.",
+    },
   },
   "Rooms and layout": {
-    heading: "Heading",
-    area: "Area",
-    room: "Room",
-    device_group: "Group of devices",
-    room_popup: "Room in a pop-up",
-    tabs: "Room in tabs",
-    section_title: "Section titles from one list",
+    heading: { title: "Heading", use: "cards that belong together need a title over them." },
+    area: { title: "Area", use: "a room should be one card that leads to the rest of it." },
+    room: { title: "Room", use: "you want a whole room at once, from the devices you pick." },
+    room_popup: {
+      title: "Room in a pop-up",
+      use: "the dashboard should stay short, with the rest of each room one press away.",
+    },
+    device_group: {
+      title: "Group of devices",
+      use: "devices of several kinds belong together, such as everything in the media corner.",
+    },
+    badges: { title: "Row of badges", use: "a few states should be in sight without taking room." },
+    tabs: {
+      title: "Room in tabs",
+      use: "a room has more than fits, and you want it in one place.",
+    },
+    nav_bar: {
+      title: "Nav bar",
+      use: "you go between a few views often, on a phone most of all.",
+    },
+    by_width: {
+      title: "A card that changes with its width",
+      use: "the same card is used in a wide place and in a narrow one.",
+    },
   },
 };
 
-/** Test tangrams without a page: near copies of others, or made for one check. */
+/** Examples made with another project's cards: their pictures, and where each is told. */
+export const OTHERS = [
+  {
+    title: "Mushroom cards, one room at a time",
+    picture: "together/mushroom.png",
+    alt: "A bedroom made of Mushroom cards: a title, two lights with sliders and a thermostat",
+    link: "compare/mushroom/#using-them-together",
+  },
+  {
+    title: "A Bubble Card with inputs",
+    picture: "together/bubble-card.png",
+    alt: "A living room as one Bubble Card with a sub-button for each lamp",
+    link: "compare/bubble-card/#using-them-together",
+  },
+  {
+    title: "A button-card with inputs",
+    picture: "together/button-card.png",
+    alt: "Three appliances, each with a ring round its icon that fills with the power it takes",
+    link: "compare/button-card/#using-them-together",
+  },
+];
+
+/**
+ * Test tangrams without a page: near copies of others, made for one check, or shown in a guide
+ * (`<!-- example: tile_light -->` in docs/).
+ */
 export const UNLISTED = new Set([
+  "all_switches",
   "badge_bar",
   "column",
   "fancy_light",
   "flexible_light",
   "swipe_light",
-  "nav_bar",
   "no_lines",
   "radiator",
   "whole_room",
   "room_light",
   "notice",
+  "section_title",
   "square_light",
   "stops",
+  "tile_light",
 ]);
 
 /** The cards the Theming page draws in each shipped theme: a standard tangram and its variant. */
@@ -107,8 +200,40 @@ const LAMP = {
   },
 };
 
+const HALL = {
+  state: "heat",
+  attributes: {
+    friendly_name: "Hall",
+    hvac_modes: ["off", "heat"],
+    hvac_action: "heating",
+    current_temperature: 19.5,
+    temperature: 21,
+    min_temp: 7,
+    max_temp: 30,
+    target_temp_step: 0.5,
+    supported_features: 1,
+  },
+};
+
 /** What else a tangram's card can be, each drawn live from its YAML. */
 export const VARIATIONS = {
+  by_width: [
+    {
+      title: "Two beside each other",
+      about: "The same card twice, each half as wide: nothing is set on either.",
+      states: {
+        "climate.hall": HALL,
+        "climate.bedroom": {
+          ...HALL,
+          attributes: { ...HALL.attributes, friendly_name: "Bedroom" },
+        },
+      },
+      yaml: `type: custom:tangram-group
+cards:
+  - { type: tangram, tangram: by_width, params: { climate: climate.hall }, grid_options: { columns: 6 } }
+  - { type: tangram, tangram: by_width, params: { climate: climate.bedroom }, grid_options: { columns: 6 } }`,
+    },
+  ],
   light: [
     {
       title: "With a button of its own",
@@ -134,7 +259,7 @@ style: { border_radius: 0 }`,
     {
       title: "Brightness beside the state",
       about:
-        "What the tangram has no parameter for is a change to the tangram: [make it in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram), for every light or for a copy, or write the [button](/ha-tangram-studio/components/button/) yourself.",
+        "What the tangram has no input for is a change to the tangram: [make it in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram), for every light or for a copy, or write the [button](/ha-tangram-studio/components/button/) yourself.",
       states: LAMP,
       yaml: `type: custom:tangram-button
 entity: light.lamp

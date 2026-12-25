@@ -41,8 +41,9 @@ The integration adds:
 ## Your first card
 
 1. In a dashboard's editor, press **Add card** and pick a light.
-2. Choose **Tangram - light** among the suggestions; under **By card** it is **Tangram: light**.
-3. **Save**.
+2. Choose **Tangram - light** among the suggestions. The card is on the dashboard.
+
+It is under **By card** too, as **Tangram: light**.
 
 That is a **tangram**: a card with a name, to use in many places. Over twenty come ready-made, one for
 each common kind of device; [Examples](/ha-tangram-studio/examples/) shows them all, live. To have
@@ -80,13 +81,14 @@ Every option of every component is in [Components](/ha-tangram-studio/components
 A tangram of your own is designed once, and every card made from it follows when you change it.
 
 1. Open **Tangram Studio** in the sidebar and press **New tangram**.
-2. Name it `my_light`, pick **Button** to start from, and press **Create**.
-3. Under **Try it with**, pick a light. The preview draws the card with it.
+2. Under **Start empty**, press **Button**.
+3. Under **Inputs**, pick a light for `entity`. The card is drawn with it.
 4. Change what you like in the options on the right.
-5. Press **Save**.
+5. Press **Save…** and name it `my_light`.
 
-Its entity is already a **parameter**: each card made from the tangram picks its own. Point at
-any other option and press the link that appears beside it to make that one a parameter too.
+Its entity is already an **input**: each card made from the tangram picks its own. To let
+each card choose another option too, point at it, press the link that appears beside it and pick
+**Let each use set it (a new input)**.
 
 To use it, press **Add card** in a dashboard's editor and search for **Tangram: my_light**. Its
 editor opens, with a light filled in to start from. Or write:
@@ -103,16 +105,16 @@ adds a slot and a variant.
 ## Where to go next
 
 - **Build a dashboard:** [Designing a dashboard](/ha-tangram-studio/designing/) says what belongs in
-  a theme, a tangram and a parameter.
+  a theme, a tangram and an input.
 - **Change how everything looks:** [Change the look of every card](/ha-tangram-studio/change-the-look/),
   by clicking.
 - **One card per room:** [A room with a pop-up](/ha-tangram-studio/room-popup/).
-- **A whole room at once:** a section-level tangram such as
+- **A whole room at once:** a tangram such as
   [`room`](/ha-tangram-studio/examples/room/) fills a section. In a dashboard's editor,
   press **Create section**, then **Automatic section**, and pick **Tangram: room** under **Community
   sections**. One of your own is there too, such as **Tangram: my_room**.
-- **A card from another library:** any card can be made a tangram; see
-  [Any card in a tangram](/ha-tangram-studio/components/tangrams/#any-card-in-a-tangram).
+- **The cards you have already:** any card on a dashboard, from any library, can be
+  [made a tangram](/ha-tangram-studio/studio/#from-a-card-on-a-dashboard).
 - **Look something up:** [Components](/ha-tangram-studio/components/) has every option, and
   [The Studio](/ha-tangram-studio/studio/) every part of the editor.
 - **Moving over** from [Bubble Card](/ha-tangram-studio/compare/bubble-card/),

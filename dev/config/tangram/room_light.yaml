@@ -1,7 +1,6 @@
 # A tangram: a blueprint for components. Change it and call the "Tangram Studio: Reload" action;
 # every instance follows.
 tangram: room_light
-level: card
 description: A light with a brightness slider and room for extra sub-buttons.
 params:
   light: { type: entity, domain: light, required: true }

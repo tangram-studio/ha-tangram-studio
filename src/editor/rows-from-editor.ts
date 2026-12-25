@@ -1,12 +1,13 @@
+import { choiceControl, optionRow } from "./rows";
 import { html, nothing } from "lit";
 import { entitiesThatFit } from "../ha/entity-filter";
 import { domainOf } from "../ha/types";
-import { isNode, type Node } from "../schema/check";
+import { isNode, isTemplate, type Node } from "../schema/check";
 import { rowsFromSchema } from "../schema/components";
 import { takesEntity } from "../schema/found";
 import { NOTHING } from "../components/made";
-import { hasReference, starter, type Path } from "../studio/draft";
-import { choose, iconButton, toggle } from "../studio/ui";
+import { hasReference, isGiven, starter, type Path } from "../studio/draft";
+import { choose, iconButton, panel, toggle } from "../studio/ui";
 import { FormElement } from "./form-element";
 import { choice, labelFor, type Field } from "./forms";
 import "./part-editor";
@@ -63,43 +64,45 @@ class RowsFromEditor extends FormElement {
     const source = sourceOf(value);
     const from = isNode(value) ? value : {};
     const choices = [
-      [undefined, "None"],
-      ["filter", "Entities that fit"],
-      ...(this.maker === "rows_from" ? ([["attribute", "An attribute's list"]] as const) : []),
-    ] as const;
+      { value: "filter", label: "Entities that fit" },
+      ...(this.maker === "rows_from" ? [{ value: "attribute", label: "An attribute's list" }] : []),
+    ];
     const title = `More ${WORDS[this.maker].many} from`;
-    // What the form has no field for: a filter or an attribute's range given whole by a parameter.
+    const { links } = this;
+    const filter = isNode(value) ? value.filter : undefined;
+    // An attribute's range that a parameter gives whole.
     const odd =
       value !== undefined &&
       (source === undefined ||
         (source === "filter" &&
-          (!isNode(from.filter) ||
-            "$param" in from.filter ||
-            (from.filter.attributes !== undefined &&
-              (!isNode(from.filter.attributes) || hasReference(from.filter.attributes))))));
-    return html`<div class="bar" role="group" aria-label=${title}>
-        <span class="grow">${title}</span>
-        ${this.yamlSwitch()}
-      </div>
-      ${
-        this.asYaml || odd
-          ? this.yaml(value, (next) => this.emit(next))
-          : html`<div class="bar">
-                ${choices.map(([kind, text]) =>
-                  toggle(text, kind === source, () => {
-                    if (kind !== source) this.emit(withSource(value, kind));
-                  }),
-                )}
-              </div>
-              ${
-                source === "filter"
-                  ? this.filter(from, from.filter as Node)
-                  : source === "attribute"
-                    ? this.attribute(from)
-                    : nothing
-              }
-              ${source ? this.rows(from, source) : nothing}`
-      }`;
+          !isGiven(filter) &&
+          (!isNode(filter) || (filter.attributes !== undefined && !isNode(filter.attributes)))));
+    if (odd) return this.yaml(value, (next) => this.emit(next));
+    return html`${optionRow({
+      name: title,
+      control: choiceControl(
+        title,
+        choices,
+        source,
+        (kind) => {
+          if (kind !== source) this.emit(withSource(value, kind as typeof source));
+        },
+        { words: "None" },
+      ),
+    })}
+    ${
+      source === "filter"
+        ? links && isGiven(filter)
+          ? html`<div class="option">
+              ${links.bound(filter, "Filter")}
+              ${links.link([...this.path, "filter"], { type: "string" }, filter)}
+            </div>`
+          : this.filter(from, filter as Node)
+        : source === "attribute"
+          ? this.attribute(from)
+          : nothing
+    }
+    ${source ? this.rows(from, source) : nothing}`;
   }
 
   /** A field that a parameter can set instead, except while it holds several values. */
@@ -198,13 +201,22 @@ class RowsFromEditor extends FormElement {
       change(name, typeof now === "number" ? { above: 0 } : String([now ?? ""].flat()[0] ?? ""));
     };
     return html`${Object.entries(all).map(([name, value]) => {
-        const now = asked(value);
+        const at: Path = ["filter", "attributes", name];
+        const whole = isGiven(value);
+        const now = asked(whole ? undefined : value);
         const range = (key: "above" | "below") =>
-          this.form({ name: key, selector: NUMBER }, now[key], (next) => {
-            const other = key === "above" ? "below" : "above";
-            const both = put(put({}, other, now[other]), key, next);
-            change(name, Object.keys(both).length ? both : "");
-          });
+          this.linked(
+            [...at, key],
+            // One of some values has no range yet for a parameter to set.
+            now[key] === undefined && !isNode(value) ? undefined : { type: "number" },
+            { name: key, selector: NUMBER },
+            now[key],
+            (next) => {
+              const other = key === "above" ? "below" : "above";
+              const both = put(put({}, other, now[other]), key, next);
+              change(name, Object.keys(both).length ? both : "");
+            },
+          );
         return html`<div class="card">
           <div class="head">
             <span class="grow">${labelFor(name)}</span>
@@ -219,7 +231,9 @@ class RowsFromEditor extends FormElement {
             )}
           </div>
           <div class="body">
-            ${this.form(
+            ${this.linked(
+              at,
+              isNode(value) && !whole ? undefined : { type: "string" },
               {
                 name: "is",
                 selector: anyOf(
@@ -228,8 +242,10 @@ class RowsFromEditor extends FormElement {
               },
               now.values.filter((one) => one !== ""),
               (next) => change(name, fewest(next) ?? ""),
+              undefined,
+              value,
             )}
-            ${range("above")} ${range("below")}
+            ${whole ? nothing : html`${range("above")} ${range("below")}`}
           </div>
         </div>`;
       })}
@@ -273,7 +289,7 @@ class RowsFromEditor extends FormElement {
   private rows(from: Node, source: "filter" | "attribute") {
     const set = (next: Node) => this.emit(next);
     const { empty } = from;
-    const own = isNode(empty) && !("$param" in empty);
+    const own = isNode(empty) && !isGiven(empty) && !isTemplate(empty);
     const words = WORDS[this.maker];
     const part = (name: "row" | "badge" | "card" | "empty", inherits: boolean) => {
       const change = (value: unknown) =>
@@ -286,6 +302,7 @@ class RowsFromEditor extends FormElement {
         .value=${from[name]}
         .given=${inherits}
         .entity=${inherits ? this.sample(from) : undefined}
+        .links=${this.links}
         .path=${[...this.path, name]}
         @value-changed=${(event: Change) => {
           event.stopPropagation();
@@ -328,10 +345,7 @@ class RowsFromEditor extends FormElement {
               `Left empty: "${NOTHING}", unless ${words.holder} has ${words.many} of its own`,
             )
       }
-      <details>
-        <summary>Every ${words.one}</summary>
-        ${part(words.item, source === "filter")}
-      </details>`;
+      ${panel(`Every ${words.one}`, part(words.item, source === "filter"))}`;
   }
 
   /** A card of any type a group takes, or a tangram's. */
@@ -347,39 +361,38 @@ class RowsFromEditor extends FormElement {
       change(bare ? { type: next } : starter(next));
     };
     return html`${choose(
-        "Card type",
-        type,
-        types.map((one) => ({ value: one, label: nounOf(one) })),
-        pick,
-      )}
-      ${
-        type === "tangram"
-          ? html`<tangram-card-editor
-              .hass=${this.hass}
-              .config=${card}
-              .finds=${inherits}
-              @config-changed=${(event: CustomEvent<{ config: unknown }>) => {
-                event.stopPropagation();
-                change(event.detail.config);
-              }}
-            ></tangram-card-editor>`
-          : html`<tgs-part-editor
-              .hass=${this.hass}
-              .type=${type}
-              .value=${card}
-              .given=${inherits && takesEntity(type)}
-              .entity=${inherits ? this.sample(from) : undefined}
-              .path=${[...this.path, name]}
-              @value-changed=${(event: Change) => {
-                event.stopPropagation();
-                change(event.detail.value);
-              }}
-            ></tgs-part-editor>`
-      }
-      <details>
-        <summary>YAML</summary>
-        ${this.yaml(card, change)}
-      </details>`;
+      "Card type",
+      type,
+      types.map((one) => ({ value: one, label: nounOf(one) })),
+      pick,
+    )}
+    ${
+      type === "tangram"
+        ? html`<tangram-card-editor
+            .hass=${this.hass}
+            .config=${card}
+            .finds=${inherits}
+            .links=${this.links}
+            .path=${[...this.path, name]}
+            @config-changed=${(event: CustomEvent<{ config: unknown }>) => {
+              event.stopPropagation();
+              change(event.detail.config);
+            }}
+          ></tangram-card-editor>`
+        : html`<tgs-part-editor
+            .hass=${this.hass}
+            .type=${type}
+            .value=${card}
+            .given=${inherits && takesEntity(type)}
+            .entity=${inherits ? this.sample(from) : undefined}
+            .links=${this.links}
+            .path=${[...this.path, name]}
+            @value-changed=${(event: Change) => {
+              event.stopPropagation();
+              change(event.detail.value);
+            }}
+          ></tgs-part-editor>`
+    }`;
   }
 
   /** An entity the filter finds, for the options that depend on one. */

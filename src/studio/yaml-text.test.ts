@@ -23,7 +23,7 @@ describe.each(files)("%s", (_name, text) => {
   });
 
   test("one value: only its line changes", () => {
-    const changed = { ...draft, level: "section" };
+    const changed = { ...draft, tangram: "another" };
     const out = patchText(text, changed)!;
     expect(read(out)).toEqual(changed);
     const lines = diffLines(text, out, 0).filter((l) => l !== "gap" && l.kind === "added");

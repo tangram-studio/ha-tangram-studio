@@ -4,11 +4,13 @@
 import { adapter as actions } from "./actions";
 import { adapter as appRoot } from "./app-root";
 import { adapter as basics } from "./basics";
+import { adapter as cardClipboard } from "./card-clipboard";
 import { adapter as cardFeatures } from "./card-features";
 import { adapter as cardHelpers } from "./card-helpers";
 import { adapter as controls } from "./controls";
 import { adapter as forms } from "./forms";
 import { adapter as haEditors } from "./ha-editors";
+import { adapter as pickerField } from "./picker-field";
 import { adapter as statesContext } from "./states-context";
 import { fallbacks } from "./status";
 
@@ -33,6 +35,8 @@ export const ADAPTERS: readonly Adapter[] = [
   cardHelpers,
   cardFeatures,
   haEditors,
+  cardClipboard,
+  pickerField,
   statesContext,
   appRoot,
   actions,

@@ -1,0 +1,102 @@
+// Finding things by what people call them: each word typed is looked for at the start of a word, as it
+// is or as one of the words it stands for here.
+
+type Meaning = Readonly<Record<string, readonly string[]>>;
+
+/** What is typed for an option, and the words the options use. */
+export const OPTION_WORDS: Meaning = {
+  dim: ["brightness", "slider"],
+  hide: ["hidden", "show"],
+  visible: ["show", "hidden"],
+  press: ["tap", "hold"],
+  click: ["tap"],
+  long: ["hold"],
+  round: ["radius", "corner"],
+  corners: ["radius"],
+  colour: ["color", "tint"],
+  photo: ["picture", "image"],
+  image: ["picture"],
+  background: ["artwork", "tint"],
+  label: ["name", "title"],
+  text: ["title", "subtitle", "name"],
+  font: ["size"],
+  big: ["size", "height"],
+  wide: ["width", "columns"],
+  dropdown: ["menu"],
+  select: ["menu"],
+  volume: ["slider"],
+  grey: ["disabled", "greyed"],
+  gray: ["disabled", "greyed"],
+  confirm: ["ask", "confirmation"],
+  popup: ["pop"],
+  spin: ["animation"],
+  move: ["animation"],
+  plus: ["stepper"],
+  minus: ["stepper"],
+  loop: ["repeat"],
+  each: ["repeat"],
+};
+
+/** What is typed for a tangram, and the kinds of entity it is about. */
+export const KIND_WORDS: Meaning = {
+  lamp: ["light"],
+  bulb: ["light"],
+  dim: ["light", "brightness"],
+  brightness: ["light"],
+  temperature: ["climate", "sensor", "weather", "heater"],
+  heating: ["climate", "heater"],
+  thermostat: ["climate"],
+  radiator: ["climate"],
+  ac: ["climate"],
+  blind: ["cover"],
+  blinds: ["cover"],
+  curtain: ["cover"],
+  shutter: ["cover"],
+  garage: ["cover"],
+  door: ["lock", "cover"],
+  music: ["media"],
+  tv: ["media"],
+  speaker: ["media"],
+  volume: ["media"],
+  plug: ["switch"],
+  socket: ["switch"],
+  outlet: ["switch"],
+  robot: ["vacuum"],
+  hoover: ["vacuum"],
+  who: ["person"],
+  forecast: ["weather"],
+  security: ["alarm", "lock"],
+  history: ["graph"],
+  chart: ["graph"],
+  scene: ["run"],
+  script: ["run"],
+  everything: ["all"],
+  turn: ["switch", "toggle"],
+};
+
+/** The words people type that mean an option of this name. */
+export const alsoCalled = (name: string): string[] =>
+  Object.keys(OPTION_WORDS).filter(
+    (word) => !wordsOf(name).includes(word) && finds(word, name.replaceAll("_", " "), OPTION_WORDS),
+  );
+
+/** Words that say nothing about what is looked for. */
+const EMPTY = new Set(["a", "an", "the", "of", "for", "to", "my", "when", "if", "on", "off", "it"]);
+
+const wordsOf = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+/** Whether a text has every word typed, or what it stands for. The last may not be typed out yet. */
+export function finds(typed: string, text: string, meaning: Meaning): boolean {
+  const asked = wordsOf(typed);
+  const some = asked.filter((word) => !EMPTY.has(word));
+  const words = wordsOf(text);
+  return (some.length ? some : asked).every((word) =>
+    [word, ...(Object.hasOwn(meaning, word) ? meaning[word]! : [])].some((one) =>
+      words.some((there) => there.startsWith(one)),
+    ),
+  );
+}

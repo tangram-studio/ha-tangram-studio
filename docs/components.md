@@ -1,7 +1,7 @@
 # Components
 
 Every component: what it is for, an example and its options. Colours, sizes and fonts are on the
-[Theming](theming.md) page; tangrams, their parameters, slots and loops on the
+[Theming](theming.md) page; tangrams, their inputs, slots and loops on the
 [Tangrams](tangrams.md) page.
 
 <!-- repository -->
@@ -28,7 +28,7 @@ In the repository, each table of options is a mark, `<!-- options: button -->`. 
 | A nav bar | `custom:tangram-nav-bar` | the [nav bar](#nav-bar): badges fixed to the bottom of the view |
 | A badge (in the dashboard's badges) | `custom:tangram-badge` | the [badge](#badge), or a tangram that renders one |
 | A tangram | `custom:tangram-card` | an instance: `tangram`, `params`, `slots` |
-| A section made from a tangram | section `strategy: { type: custom:tangram }` | an instance of a section-level tangram |
+| A section made from a tangram | section `strategy: { type: custom:tangram }` | an instance of a tangram that draws a section |
 
 **Two ways to write a type.** Home Assistant reads what is on a dashboard, so a card there has its
 full name, `custom:tangram-button`. Inside one of our cards or a tangram, this library reads it, and
@@ -62,7 +62,7 @@ slots:
 
 Each card has an editor in four tabs: General, Actions, Conditions and Appearance. Parts inside a card
 (sub-buttons, rows, badges, the cards of a section) are edited there as a list, each with the same
-tabs. Every option can also be written in YAML.
+tabs. Every option has a field there, also those of a tangram inside another; YAML is never needed.
 
 ## Button
 
@@ -88,7 +88,7 @@ Unavailable, its entity greys out and says so; missing, it says "Entity not foun
 
 ## Sub-button
 
-A small button inside a button or a row. Level: part.
+A small button inside a button, a row or a heading. Level: part.
 
 <!-- live: { fan.bedroom: { state: "on", attributes: { friendly_name: Bedroom fan, percentage: 50, preset_mode: auto, preset_modes: [auto, sleep, breeze], supported_features: 9 } } } -->
 
@@ -302,15 +302,18 @@ subtitle: [state, { last_changed: true }]
 
 A heading over cards, as Home Assistant's heading card: a title, or a smaller subtitle in the
 secondary text colour, with an icon before it, on the view's background. While a tap does something,
-an arrow follows it. Level: card.
+an arrow follows it. Sub-buttons can stand at its end. Level: card.
 
-<!-- live: { zone.home: { state: "1" } } -->
+<!-- live: { light.kitchen: { state: "on", attributes: { friendly_name: Kitchen, brightness: 150, color_mode: brightness, supported_color_modes: [brightness] } }, sensor.kitchen_temperature: { state: "21.5", attributes: { friendly_name: Kitchen temperature, unit_of_measurement: "°C", device_class: temperature } } } -->
 
 ```yaml
 type: custom:tangram-heading
-title: { text: Living room }
-icon: mdi:sofa
+title: { text: Kitchen }
+icon: mdi:silverware-fork-knife
 line: true
+sub_buttons:
+  - { entity: sensor.kitchen_temperature, title: state }
+  - { entity: light.kitchen, tap_action: { action: toggle } }
 ```
 
 <!-- options: heading -->
@@ -336,7 +339,7 @@ It redraws on every change in the house, since what the card reads cannot be kno
 is the `ha_card`'s: a `grid_options` or `visibility` given to the card inside, as on a dashboard, is
 moved to the `ha_card` (both `visibility` lists hold).
 
-In a tangram, the card inside takes parameters as any part does, so any card can be made
+In a tangram, the card inside takes inputs as any part does, so any card can be made
 a tangram, with variants and made-up states in the Studio: see
 [Any card in a tangram](tangrams.md#any-card-in-a-tangram).
 
@@ -422,6 +425,12 @@ frame, a stack is one card: a part that is a card on its own, such as a list or 
 here without its frame, and a part, such as a row or a text, in the padding it would have as a
 card.
 
+A button, slider, list, picture or stack in it with `frame: true` is a card of its own there, apart
+from the others. Where every part has one, the stack draws no card around them. The space between
+them is a section's, or the stack's `gap`. It does not change how wide a `width` condition finds
+each part, so parts can be apart while there is room, and one card once they are narrow, as in the
+standard `light_row`.
+
 <!-- live: { sensor.washer: { state: rinsing, attributes: { friendly_name: Washer }, last_changed: 25m }, sensor.washer_power: { state: "480", attributes: { friendly_name: Power, unit_of_measurement: W, device_class: power } }, input_button.washer_done: { state: unknown, attributes: { friendly_name: Emptied } } } -->
 
 ```yaml
@@ -463,7 +472,6 @@ In a tangram, the same is a footer for any content, given in slots:
 
 ```yaml
 tangram: card_footer
-level: card
 slots:
   content: { accepts: card }
   footer: { accepts: row }
@@ -649,7 +657,7 @@ Cards on a section's twelve columns. Level: section.
 
 <!-- options: section -->
 
-A section-level tangram is put on a dashboard as a section whose strategy is `custom:tangram`:
+A tangram that draws a section is put on a dashboard as a section whose strategy is `custom:tangram`:
 
 ```yaml
 sections:
