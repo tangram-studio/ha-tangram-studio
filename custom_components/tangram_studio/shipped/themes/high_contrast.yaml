@@ -1,4 +1,4 @@
-# Shipped with Tangram Studio, read-only: duplicate it in the Studio to make your own.
+# Shipped with Tangram Studio, read-only: change it in the Studio to make your own.
 # An add-on: over any of the looks. dev/contrast.mjs checks it over each of them, at 7:1.
 theme: high_contrast
 name: High contrast

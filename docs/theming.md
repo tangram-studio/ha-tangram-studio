@@ -35,8 +35,8 @@ and nothing else. Six ship with Tangram Studio, four looks and two
 | Pill | `pill` | Grey pill cards with round icons and buttons, filled with each entity's own colour while it is on |
 | Glass | `glass` | See-through cards that blur what is behind them, for a dashboard with a background picture; on a plain page they are only paler. Its text is as easy to read as the picture allows: with a busy one, look at it in light and dark, or add `high_contrast`, which puts plain white or black behind each card. A heading has no card: it stands on the picture itself. Many cards of it can be slow on a weak tablet |
 | Bubble | `bubble` | Modelled on Bubble Card's look: grey pill cards, its blue accent for everything that is on (`--tangram-active-color`), solid state backgrounds, and its sizes. Measured against Bubble Card 3.4.3. Its text over a colour is as faint as Bubble Card's, most of all in dark mode; a button's `contrast` changes that |
-| High contrast | `high_contrast` | An add-on, over any look: `theme: [pill, high_contrast]`, or switched on everywhere. Black or white text, a little larger, borders on every card and button, weaker fills and nothing faded. Text reaches 7:1 in light and dark, over Bubble and Glass too |
-| Small corners | `small_corners` | An add-on, over any look: `theme: [pill, small_corners]`, or switched on everywhere. Slightly rounded corners on cards, icons, sub-buttons, menus, badges, pictures, tabs and input boxes, in place of round ones |
+| High contrast | `high_contrast` | An add-on, over any look: `theme: [pill, high_contrast]`, or applied to every card. Black or white text, a little larger, borders on every card and button, weaker fills and nothing faded. Text reaches 7:1 in light and dark, over Bubble and Glass too |
+| Small corners | `small_corners` | An add-on, over any look: `theme: [pill, small_corners]`, or applied to every card. Slightly rounded corners on cards, icons, sub-buttons, menus, badges, pictures, tabs and input boxes, in place of round ones |
 
 <!-- live: every theme -->
 
@@ -62,7 +62,7 @@ theme: [pill, small_corners]
 params: { entity: light.kitchen }
 ```
 
-What a card looks like while **Bubble** is the theme used everywhere:
+What a card looks like while **Bubble** is the current look:
 
 | The card says | It is drawn as |
 |---|---|
@@ -79,13 +79,13 @@ add-on keeps the tangram's look, a look replaces it. A `when` rule's `set: { the
 the part's `theme` instead, so it names the whole list.
 
 In the editors, **Theme** is the look and each add-on is a switch of its own beside it. In the Studio's
-**Themes** page, **New add-on** starts one, and **Turn it into an add-on** keeps only what a theme of
-yours has different from a look. In an add-on, the value `initial` takes a variable back to its
+**Themes** page, changes to a look are saved as one, or as a look of its own; its **⋮** menu makes the one
+the other later. In an add-on, the value `initial` takes a variable back to its
 default.
 
-An add-on can be switched on everywhere, beside the look that is used everywhere. It then stays on
-top of every look: the global one, whichever that is, and a card's own. With High contrast on
-everywhere, a card with `theme: pill` is Pill with High contrast. An add-on the card names itself
+An add-on can be applied to every card, beside the current look. It then stays on
+top of every look: the global one, whichever that is, and a card's own. With High contrast
+applied, a card with `theme: pill` is Pill with High contrast. An add-on the card names itself
 goes on top of it.
 
 ### Making your own
@@ -156,13 +156,13 @@ From weakest to strongest:
 
 1. each variable's default, from Home Assistant's own theme;
 2. the **global** tangram theme, chosen in the Studio's Themes page, for every tangram card: a look,
-   and the add-ons switched on everywhere;
+   and the add-ons applied to every card;
 3. a **Home Assistant theme** that sets `--tangram-*` variables: the user's own, or a view's
    `theme:`;
 4. a part's **`theme:`**, on a section, a card, a part inside one, or a tangram used anywhere. It
    reaches everything inside the part, and a `theme:` further in goes over it. A look here clears
    steps 2 and 3, the `--tangram-*` variables of a Home Assistant theme included, but not the
-   add-ons switched on everywhere; an add-on keeps them;
+   add-ons applied to every card; an add-on keeps them;
 5. **`style`** on the part: it beats the part's own `theme:`. Further in, a `style`, an add-on that
    sets the same variable, or any look wins over it. A tangram's use lays its `style` over the
    tangram's own, key by key.

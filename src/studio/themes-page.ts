@@ -25,27 +25,28 @@ import { DEFAULT_LOOK } from "../tangram/theme-order";
 import { labelFor } from "../editor/forms";
 import { notify } from "../ha/adapters/app-root";
 import { deleteTheme, messageOf, saveTheme, setGlobalTheme } from "./backend";
-import { copyName, unique } from "./draft";
+import { copyName, slug, unique } from "./draft";
 import { GALLERY, GALLERY_STATES, galleryTangrams } from "./theme-gallery";
 import type { Tangrams } from "../tangram/resolve";
 import "./preview";
 import {
   type Column,
   COLUMNS,
-  differing,
+  changes,
+  joined,
   namesSet,
-  setApart,
+  takenApart,
   valueAt,
   valueProblem,
   valueProblems,
-  withAddOn,
   withValueOver,
 } from "./theme-draft";
 import { baseVariables, lookVariables, pageVariables, themesOf } from "./themes";
 import { after, type MockAction, type Mocks } from "./mock";
 import { ask } from "./dialog";
+import { askTheme, type Answer } from "./theme-dialog";
 import "./css-value";
-import { docsLink, iconButton, menuButton, note, toggle, ui } from "./ui";
+import { docsLink, iconButton, moreMenu, note, toggle, ui, type MenuItem } from "./ui";
 import { recall, remember } from "./remembered";
 
 type Listed = "none" | "all" | "set";
@@ -61,10 +62,13 @@ const LISTED = "tangram-studio:theme-settings";
 const labelOf = (name: string): string =>
   labelFor(styleKey(name)).replace(/^Sub (?=[a-z])/, "Sub-button ");
 
+/** What a line for one mode says after its value. */
+const modeOf = (column: Column): string => COLUMNS.find((one) => one.column === column)!.label;
+
 /** Where a theme was made. The shipped ones need no mark: they are the ones without. */
-const ORIGIN: Partial<Record<ThemeEntry["origin"], string>> = {
-  file: "File",
-  studio: "Studio",
+const ORIGIN: Partial<Record<ThemeEntry["origin"], { icon: string; says: string }>> = {
+  file: { icon: "mdi:file-outline", says: "From a file" },
+  studio: { icon: "mdi:account-outline", says: "Made by you" },
 };
 
 /** What is kept while the page is away: a reload, or a look at another page of the Studio. */
@@ -77,12 +81,6 @@ interface Base {
 }
 
 /** The themes of this library's: listed, chosen for everything, and made or changed here (S19). */
-/** One of two, in the room of the larger: what is under it stays put when the other is shown. */
-const instead = (first: boolean, one: unknown, other: unknown) =>
-  html`<span class="instead"
-    ><span ?inert=${!first}>${one}</span><span ?inert=${first}>${other}</span></span
-  >`;
-
 class ThemesPage extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -104,7 +102,7 @@ class ThemesPage extends LitElement {
   declare snapshot: Snapshot;
   /** The theme open in the editor. */
   declare chosen: string | undefined;
-  /** The open theme as edited, unsaved; only a Studio theme or a new one has one. */
+  /** The theme being changed, unsaved: the open one, or a new one. None while it is only looked at. */
   declare draft: Theme | undefined;
   /** The previews' mode; undefined follows the page. */
   declare dark: boolean | undefined;
@@ -184,9 +182,6 @@ class ThemesPage extends LitElement {
       .theme .bar ha-button {
         pointer-events: auto;
       }
-      .theme .tag {
-        align-self: start;
-      }
       .theme > .bar {
         margin-top: auto;
       }
@@ -202,7 +197,15 @@ class ThemesPage extends LitElement {
         color: var(--primary-color);
         font-weight: 500;
       }
-      .theme .everywhere {
+      .theme .bar ha-button {
+        max-width: 100%;
+      }
+      .theme .bar ha-button::part(label) {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .theme .applied {
         display: inline-flex;
         align-items: center;
         gap: 12px;
@@ -211,15 +214,26 @@ class ThemesPage extends LitElement {
         cursor: pointer;
       }
       .theme > button.name {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         font-weight: 500;
+      }
+      /* Over the press area, so that it says what it is; a press on it is one on the tile. */
+      .theme > button.name ha-icon {
+        position: relative;
+        z-index: 1;
+        color: var(--secondary-text-color);
+        --mdc-icon-size: 16px;
+        height: 16px;
       }
       /* Values and preview scroll apart, each the window's height, so what a value styles stays
          in view however far down the list it is. */
       .editor {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
-        grid-template-rows: minmax(0, 1fr);
-        gap: 24px;
+        grid-template-rows: auto auto minmax(0, 1fr);
+        column-gap: 24px;
         margin-top: 24px;
         height: calc(100vh - var(--header-height, 56px) - 32px);
         min-height: 480px;
@@ -227,8 +241,48 @@ class ThemesPage extends LitElement {
       }
       .editor > * {
         min-height: 0;
+      }
+      /* What is open and what to do with it: over both, as high whichever buttons it has. */
+      .editor > .top,
+      .editor > .notes {
+        grid-column: 1 / -1;
+        min-width: 0;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 60px;
+        margin-bottom: 12px;
+        padding: 0 12px 0 16px;
+        border: 1px solid var(--divider-color);
+        border-radius: 12px;
+        background: var(--card-background-color);
+      }
+      .top:dir(rtl) {
+        padding: 0 16px 0 12px;
+      }
+      .top h2,
+      .top .dim {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .top .dim {
+        font-size: 12px;
+      }
+      .top.changing {
+        border-color: var(--primary-color);
+      }
+      .notes > ha-alert {
+        margin: 0 0 12px;
+      }
+      .editor > .values {
         overflow: auto;
         overscroll-behavior: contain;
+        /* Room for the ring of what has the focus at the edge. */
+        margin-inline: -4px;
+        padding-inline: 4px;
       }
       .editor > .look {
         display: flex;
@@ -242,7 +296,10 @@ class ThemesPage extends LitElement {
       @media (max-width: 900px) {
         .editor {
           grid-template-columns: minmax(0, 1fr);
-          grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+          grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .editor > .look {
+          margin-top: 16px;
         }
       }
       details {
@@ -285,7 +342,7 @@ class ThemesPage extends LitElement {
         font-weight: 400;
       }
       .listing {
-        margin-top: 12px;
+        padding-top: 4px;
       }
       .find {
         flex: 1 1 220px;
@@ -308,9 +365,37 @@ class ThemesPage extends LitElement {
         grid-template-columns: minmax(130px, 2fr) minmax(0, 3fr) 40px;
         gap: 8px;
         align-items: center;
+        position: relative;
         margin: 8px -8px 0;
         padding: 0 8px;
         border-radius: 8px;
+      }
+      /* What is set has a bar before its name, pale where the look underneath sets it; a default has
+         none, and its name is dimmed. */
+      .row:not(.usual)::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 4px;
+        border-radius: 999px;
+        background: var(--primary-color);
+      }
+      .row.under::before {
+        background: color-mix(in srgb, var(--primary-color) 35%, transparent);
+      }
+      .row.usual .variable > span:first-child {
+        color: var(--secondary-text-color);
+      }
+      @media (forced-colors: active) {
+        .row.set::before {
+          background: Highlight;
+          forced-color-adjust: none;
+        }
+        .row.under::before {
+          background: GrayText;
+          forced-color-adjust: none;
+        }
       }
       .row.fixed {
         cursor: pointer;
@@ -364,9 +449,6 @@ class ThemesPage extends LitElement {
       .variable .dim {
         font-size: 12px;
       }
-      .theme.first {
-        border-style: dashed;
-      }
       .previews {
         display: flex;
         flex-direction: column;
@@ -410,54 +492,17 @@ class ThemesPage extends LitElement {
       h2.kind {
         margin: 24px 0 0;
       }
-      .over {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        cursor: pointer;
-      }
-      .kind {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        min-height: 40px;
-        margin-top: 12px;
-      }
-      .names,
-      .instead {
-        margin-top: 12px;
-      }
-      .over .instead {
-        margin-top: 0;
-      }
       /* Room for two lines, as it says more once there is something on top. */
       .editor > .look > .dim {
         min-height: 2lh;
-      }
-      .instead {
-        display: grid;
-      }
-      .instead > * {
-        grid-area: 1 / 1;
-        align-self: center;
-      }
-      .instead > [inert] {
-        visibility: hidden;
-      }
-      h2 > .dim {
-        font-weight: 400;
-      }
-      .over .dim {
-        display: block;
-        font-size: 12px;
       }
     `,
   ];
 
   /** Settings that had a value while this draft was open: one emptied stays in the list. */
   private kept = new Set<string>();
+  /** The theme that was open when a new one was started from it. */
+  private from: string | undefined;
 
   constructor() {
     super();
@@ -493,7 +538,7 @@ class ThemesPage extends LitElement {
     if (!this.touched) return true;
     return ask({
       title: "Leave without saving?",
-      text: `The changes to ${this.draft?.name ?? this.draft?.theme} are lost.`,
+      text: "Your changes are lost.",
       yes: "Leave",
       danger: true,
     });
@@ -525,11 +570,11 @@ class ThemesPage extends LitElement {
             )
           : nothing
       }
-      ${this.problem ? note("error", this.problem) : nothing} ${this.lists(ids)}
+      ${this.problem && !this.draft ? note("error", this.problem) : nothing} ${this.lists(ids)}
       ${this.chosen !== undefined || this.draft ? this.editor() : nothing}`;
   }
 
-  /** A theme used everywhere that is no longer there: its cards have what is left, Tile without a look. */
+  /** A theme in use that is no longer there: its cards have what is left, Tile without a look. */
   private gone() {
     const { missing_themes: gone = [] } = this.snapshot;
     if (!gone.length) return nothing;
@@ -538,8 +583,8 @@ class ThemesPage extends LitElement {
     return note(
       "warning",
       html`<p>
-          ${gone.length > 1 ? `The themes ${names} were` : `The theme ${names} was`} used
-          everywhere, but ${gone.length > 1 ? "they no longer exist" : "it no longer exists"}.
+          ${gone.length > 1 ? `The themes ${names} were` : `The theme ${names} was`} in use, but
+          ${gone.length > 1 ? "they no longer exist" : "it no longer exists"}.
           ${this.together(look, addOns)} is used now. Choose another below, or keep it.
         </p>
         <ha-button
@@ -557,54 +602,45 @@ class ThemesPage extends LitElement {
       html`<div class="list" role="list">${some.map((id) => this.item(id))}</div>`;
     const addOns = ids.filter((id) => isAddOn(this.themes[id]));
     const looks = ids.filter((id) => !addOns.includes(id));
-    const own = addOns.some((id) => this.themes[id]!.origin !== "shipped");
     return html`<h2 class="kind">Looks</h2>
       <p class="dim">Each is a whole look: it replaces the theme a card already has.</p>
       ${list(looks)}
       <h2 class="kind">Add-ons</h2>
       <p class="dim">
-        Your own changes, kept whichever look you choose. Each sets a few things on top of the look,
-        and any number can be on at once.
+        Each sets a few things on top of the look, and stays when you switch to another. To make
+        your own, press any value below and change it.
       </p>
-      <div class="list" role="list">
-        ${addOns.map((id) => this.item(id))}
-        ${
-          own
-            ? nothing
-            : html`<div class="theme first" role="listitem">
-                <strong>Make your first</strong>
-                <span class="dim"
-                  >Set your own corners, colours or text sizes once, then change looks as you like:
-                  they stay.</span
-                >
-                <span class="bar">${this.newAddOn("plain")}</span>
-              </div>`
-        }
-      </div>`;
+      ${list(addOns)}`;
   }
 
   private item(id: string) {
     const { look, addOns } = globalThemes(this.snapshot);
     const entry = this.themes[id]!;
     const { problem } = readTheme(this.snapshot, id);
+    const origin = ORIGIN[entry.origin];
     const about = (entry.definition as { description?: unknown } | undefined)?.description;
     // A new look takes the selected one's place in the preview, so that one is not marked.
     const selected = isAddOn(entry)
-      ? // One that is on everywhere is on every card, so it is never shown as left out.
+      ? // An applied one is on every card, so it is never shown as left out.
         addOns.includes(id) || this.onTop.includes(id)
       : id === this.over && !(this.isNew && !this.draft?.add_on);
     return html`<div class="theme ${selected ? "open" : ""}" role="listitem" data-id=${id}>
       <button class="name" aria-pressed=${selected} @click=${() => this.press(id)}>
-        ${this.label(id)}
+        <span class="grow">${this.label(id)}</span>
+        ${
+          origin
+            ? html`<ha-icon icon=${origin.icon} title=${origin.says}></ha-icon
+                ><span class="spoken">${origin.says}</span>`
+            : nothing
+        }
       </button>
       ${typeof about === "string" ? html`<span class="dim">${about}</span>` : nothing}
       ${problem ? nothing : this.sample(id)}
       ${problem ? html`<span class="dim" role="alert">${problem}</span>` : nothing}
-      ${ORIGIN[entry.origin] ? html`<span class="tag">${ORIGIN[entry.origin]}</span>` : nothing}
       <span class="bar">
         ${
           isAddOn(entry)
-            ? html`<label class="everywhere">
+            ? html`<label class="applied" title="On top of all your tangram cards">
                 <ha-switch
                   .checked=${live(addOns.includes(id))}
                   ?disabled=${this.busy || (Boolean(problem) && !addOns.includes(id))}
@@ -617,16 +653,16 @@ class ThemesPage extends LitElement {
                     );
                   }}
                 ></ha-switch>
-                <span>On everywhere<span class="spoken">: ${this.label(id)}</span></span>
+                <span>Applied<span class="spoken">: ${this.label(id)}</span></span>
               </label>`
             : look === id
               ? html`<span class="in-use" tabindex="-1"
-                  ><ha-icon icon="mdi:check-circle"></ha-icon>In use</span
+                  ><ha-icon icon="mdi:check-circle"></ha-icon>Current</span
                 >`
               : html`<ha-button
                   appearance="plain"
                   ?disabled=${this.busy || Boolean(problem)}
-                  title="Use it for every tangram card"
+                  title="For all your tangram cards, except those with a theme of their own"
                   @click=${async () => {
                     await this.setGlobal(id, addOns);
                     await this.updateComplete;
@@ -634,7 +670,7 @@ class ThemesPage extends LitElement {
                     this.renderRoot.querySelector<HTMLElement>(".in-use")?.focus();
                   }}
                 >
-                  Use everywhere<span class="spoken">: ${this.label(id)}</span>
+                  Switch to ${this.label(id)}
                 </ha-button>`
         }
       </span>
@@ -642,44 +678,68 @@ class ThemesPage extends LitElement {
   }
 
   /**
-   * A new add-on over the selected look: empty, or with the one value that is to be changed, whose
-   * field gets the focus.
+   * Starts changing the open theme. One made in the Studio is changed itself; changes to any other
+   * are kept in a new one: an add-on over a look, or a copy of an add-on.
    */
-  private async startAddOn(name?: string): Promise<void> {
-    if (!(await this.leave())) return;
-    const look = this.over ? readTheme(this.snapshot, this.over).theme : undefined;
-    const value = name && look?.values?.[name];
-    const modes = name && look && setApart(look, name) ? look.modes : undefined;
-    const only = (values: Record<string, string> | undefined) =>
-      name && values?.[name] !== undefined ? { [name]: values[name] } : undefined;
-    const [light, dark] = [only(modes?.light), only(modes?.dark)];
-    this.begin({
-      theme: unique("my_changes", Object.keys(this.themes)),
-      name: "My changes",
-      add_on: true,
-      ...(name && value !== undefined && { values: { [name]: value } }),
-      ...((light || dark) && { modes: { ...(light && { light }), ...(dark && { dark }) } }),
-    } as Theme);
-    // The lines of the look stay, now to be filled in, until the listing is chosen again.
-    if (look) this.kept = namesSet(look);
-    if (name) return;
-    await this.updateComplete;
-    this.renderRoot.querySelector(".editor h2")?.scrollIntoView({ block: "nearest" });
+  private edit(): void {
+    const id = this.chosen;
+    const { theme } = id ? readTheme(this.snapshot, id) : {};
+    if (!id || !theme || this.draft) return;
+    this.problem = undefined;
+    this.restored = false;
+    if (this.themes[id]!.origin === "studio") {
+      this.draft = theme;
+      this.base = { revision: this.themes[id]!.revision, theme };
+      return;
+    }
+    const taken = Object.keys(this.themes);
+    const named = theme.add_on
+      ? copyName(id, theme.name ?? id, taken)
+      : { id: unique("my_changes", taken), name: "My changes" };
+    this.draft = { ...(theme.add_on ? theme : {}), theme: named.id, add_on: true } as Theme;
+    // What it was a copy of is not what it is about.
+    delete this.draft.description;
+    this.draft.name = named.name;
+    this.base = { theme: this.draft };
+    this.from = id;
+    this.chosen = undefined;
   }
 
-  /** Changes a setting of a theme that is not changed here: a look's in an add-on, an add-on's in a copy. */
-  private async change(theme: Theme, name: string, column = "Both"): Promise<void> {
-    // What is searched for stays, so the line that was pressed stays where it is.
-    const { search } = this;
-    if (theme.add_on) await this.start(this.chosen);
-    else await this.startAddOn(name);
-    if (!this.isNew) return;
-    this.search = search;
-    await this.goTo(name, column);
+  /** Back to looking, at what was open before. */
+  private async cancel(): Promise<void> {
+    if (!(await this.leave())) return;
+    this.stop(this.chosen ?? this.from);
+  }
+
+  /** Ends the changing, with a theme open; the focus goes to what starts it again. */
+  private stop(id: string | undefined): void {
+    this.draft = undefined;
+    this.base = undefined;
+    this.from = undefined;
+    this.restored = false;
+    this.problem = undefined;
+    this.chosen = id;
+    this.kept = new Set();
+    this.apart = {};
+    void this.focusOn(".edit");
+  }
+
+  /** Puts the focus on a button of the bar that took another's place. */
+  private async focusOn(what: string): Promise<void> {
+    await this.updateComplete;
+    const button = this.renderRoot.querySelector<LitElement>(what);
+    await button?.updateComplete;
+    button?.focus({ preventScroll: true });
+  }
+
+  /** A press on a value that is only looked at: starts changing, with its field ready. */
+  private async change(name: string, mode: string): Promise<void> {
+    this.edit();
+    if (this.draft) await this.goTo(name, mode);
   }
 
   /** Shows a variable's field, whatever hides it, and puts the focus in it. */
-  private async goTo(name: string, column: string): Promise<void> {
+  private async goTo(name: string, mode: string): Promise<void> {
     const group = THEME_GROUPS.find(({ variables }) => variables.includes(name));
     this.kept.add(name);
     if (group && this.listedIn(group.label) === "none")
@@ -688,9 +748,11 @@ class ThemesPage extends LitElement {
       this.requestUpdate();
       await this.updateComplete;
       const fields = [
-        ...this.renderRoot.querySelectorAll<HTMLElement & { label: string }>("tgs-css-value"),
-      ].filter((one) => one.label.startsWith(`--tangram-${name}, `));
-      return fields.find((one) => one.label.endsWith(`, ${column}`)) ?? fields[0];
+        ...this.renderRoot.querySelectorAll<HTMLElement & { name: string; mode: string }>(
+          "tgs-css-value",
+        ),
+      ].filter((one) => one.name === name);
+      return fields.find((one) => one.mode === mode) ?? fields[0];
     };
     let field = await find();
     if (!field && this.search) {
@@ -700,33 +762,6 @@ class ThemesPage extends LitElement {
     // A line that is in view stays where it is.
     field?.scrollIntoView({ block: "nearest" });
     field?.focus();
-  }
-
-  private begin(draft: Theme): void {
-    this.chosen = undefined;
-    this.draft = draft;
-    this.base = { theme: draft };
-    this.restored = false;
-    this.problem = undefined;
-    this.afresh();
-  }
-
-  /** The settings as they are first shown for a theme. */
-  private afresh(): void {
-    this.search = "";
-    this.apart = {};
-    this.kept = new Set();
-  }
-
-  /** A new theme, or a copy of one. */
-  private async start(from?: string): Promise<void> {
-    if (!(await this.leave())) return;
-    const taken = Object.keys(this.themes);
-    const base = from ? readTheme(this.snapshot, from).theme : undefined;
-    const { id, name } = from
-      ? copyName(from, base?.name ?? from, taken)
-      : { id: unique("my_theme", taken), name: "My theme" };
-    this.begin({ ...base, theme: id, name } as Theme);
   }
 
   /**
@@ -753,8 +788,8 @@ class ThemesPage extends LitElement {
   protected override updated(): void {
     try {
       if (this.touched) {
-        const { chosen, draft, base } = this;
-        sessionStorage.setItem(KEPT, JSON.stringify({ chosen, draft, base }));
+        const { chosen, from, draft, base } = this;
+        sessionStorage.setItem(KEPT, JSON.stringify({ chosen, from, draft, base }));
       } else sessionStorage.removeItem(KEPT);
     } catch {
       // Not being able to keep the draft does not stop the editing.
@@ -767,11 +802,14 @@ class ThemesPage extends LitElement {
     try {
       const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as {
         chosen?: string;
+        from?: string;
         draft: Theme;
         base: Base;
       } | null;
       if (!kept) return;
       this.chosen = kept.chosen;
+      this.from = kept.from;
+      if (kept.from && this.themes[kept.from]) this.select(kept.from);
       this.draft = kept.draft;
       this.base = kept.base;
       this.restored = true;
@@ -783,10 +821,12 @@ class ThemesPage extends LitElement {
   /** Shows the open theme as it was saved elsewhere, while nothing here is changed. */
   private follow(before: Snapshot | undefined): void {
     const entry = this.themes[this.chosen!];
-    if (entry && entry.revision !== this.base?.revision) this.load(this.chosen!);
-    else if (!entry && before?.themes?.[this.chosen!]) {
+    if (!entry && before?.themes?.[this.chosen!]) {
       this.chosen = undefined;
       this.draft = undefined;
+    } else if (this.draft && entry?.revision !== this.base?.revision) {
+      this.draft = undefined;
+      this.edit();
     }
   }
 
@@ -798,12 +838,13 @@ class ThemesPage extends LitElement {
 
   /**
    * A press on a theme's tile selects it; on a selected add-on's, it takes it off again, but for one
-   * that is on everywhere: only its switch does.
+   * that is applied: only its switch does.
    */
   private async press(id: string): Promise<void> {
     // An add-on being changed stays open: the look goes under it.
-    if (this.draft?.add_on && (this.isNew || this.touched) && !isAddOn(this.themes[id])) {
+    if (this.draft?.add_on && this.touched && !isAddOn(this.themes[id])) {
       this.over = id;
+      if (this.from && !isAddOn(this.themes[this.from])) this.from = id;
       return;
     }
     if (!this.onTop.includes(id) || globalThemes(this.snapshot).addOns.includes(id)) {
@@ -817,22 +858,19 @@ class ThemesPage extends LitElement {
     this.onTop = this.onTop.filter((one) => one !== id);
   }
 
+  /** Opens a theme to look at. */
   private open(id: string): void {
     this.problem = undefined;
     if (this.chosen === id) return;
     this.chosen = id;
     this.select(id);
-    this.load(id);
-  }
-
-  /** Starts the draft from the theme as it is saved now; only a Studio theme has one. */
-  private load(id: string): void {
-    const entry = this.themes[id];
-    const { theme } = readTheme(this.snapshot, id);
-    this.draft = entry?.origin === "studio" ? theme : undefined;
-    this.base = this.draft && { revision: entry?.revision, theme: this.draft };
+    this.draft = undefined;
+    this.base = undefined;
+    this.from = undefined;
     this.restored = false;
-    this.afresh();
+    this.search = "";
+    this.apart = {};
+    this.kept = new Set();
   }
 
   /** Says that the open theme was changed or deleted elsewhere while it has changes here. */
@@ -845,7 +883,7 @@ class ThemesPage extends LitElement {
       "warning",
       entry
         ? html`<p>It was changed somewhere else meanwhile, so yours cannot be saved over it.</p>
-            <ha-button appearance="plain" @click=${() => this.load(this.chosen!)}>
+            <ha-button appearance="plain" @click=${() => this.stop(this.chosen)}>
               Drop mine and load theirs
             </ha-button>`
         : html`<p>It was deleted somewhere else meanwhile.</p>
@@ -864,164 +902,164 @@ class ThemesPage extends LitElement {
     return this.draft !== undefined && this.chosen === undefined;
   }
 
-  private newAddOn(appearance: "filled" | "plain" | "accent") {
-    return html`<ha-button
-      appearance=${appearance}
-      ?disabled=${this.busy}
-      @click=${() => this.startAddOn()}
-    >
-      <ha-icon slot="start" icon="mdi:layers-plus"></ha-icon>New add-on
-    </ha-button>`;
-  }
-
-  private newButton() {
-    return html`<ha-button appearance="plain" ?disabled=${this.busy} @click=${() => this.start()}>
-      <ha-icon slot="start" icon="mdi:plus"></ha-icon>New theme
-    </ha-button>`;
-  }
-
   private editor() {
     const theme = this.shown;
-    const entry = this.chosen ? this.themes[this.chosen] : undefined;
-    // One that cannot be read says so in the list; a new one can still be made.
+    // One that cannot be read says why in the list; here it can be deleted.
     if (!theme)
-      return html`<div class="bar" style="margin-top: 12px">
-        ${this.newAddOn("accent")} ${this.newButton()}
-      </div>`;
+      return this.themes[this.chosen!]?.origin === "studio"
+        ? html`<div class="editor" style="height: auto; min-height: 0">
+            ${this.top(this.label(this.chosen!), "It cannot be read")}
+          </div>`
+        : nothing;
     const editable = this.draft !== undefined;
-    const dirty = this.isNew || this.touched;
     const checked = themeSchema.safeParse(this.draft ?? theme);
     const error = checked.success
       ? undefined
       : checked.error.issues.map((i) => [...i.path, i.message].join(": ")).join("; ");
-    return html`<div class="editor">
-      <div>
-        <h2>
-          ${this.isNew ? (theme.add_on ? "New add-on" : "New theme") : this.label(this.chosen!)}
-          ${
-            entry?.origin === "file"
-              ? html`<span class="dim">from the file <code>${entry.file}</code></span>`
-              : nothing
-          }
-        </h2>
-        ${this.meanwhile()}
-        <div class="bar names">
-          <ha-input
-            label="Id"
-            ?readonly=${!this.isNew}
-            .value=${live(theme.theme)}
-            @input=${(event: Event) => {
-              if (this.isNew)
-                this.draft = { ...theme, theme: (event.target as HTMLInputElement).value };
-            }}
-          ></ha-input>
-          <ha-input
-            class="grow"
-            label="Name"
-            ?readonly=${!editable}
-            .value=${live(theme.name ?? "")}
-            @input=${(event: Event) => {
-              if (editable)
-                this.draft = { ...theme, name: (event.target as HTMLInputElement).value };
-            }}
-          ></ha-input>
-        </div>
-        ${instead(
-          this.isNew,
-          html`<div class="bar">${this.saveButtons(!dirty || Boolean(error))}</div>`,
-          html`<div class="bar">
-            ${editable ? this.saveButtons(!dirty || Boolean(error)) : nothing}
-            ${this.newAddOn(editable || theme.add_on ? "plain" : "accent")} ${this.newButton()}
-            <ha-button
-              appearance=${!editable && theme.add_on ? "accent" : "plain"}
-              ?disabled=${this.busy}
-              @click=${() => this.start(this.chosen)}
-            >
-              <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>Duplicate
-            </ha-button>
-            ${
-              entry?.origin === "studio"
-                ? html`<ha-button
-                    variant="danger"
-                    appearance="plain"
-                    ?disabled=${this.busy}
-                    @click=${() => this.deleteChosen()}
-                  >
-                    <ha-icon slot="start" icon="mdi:delete-outline"></ha-icon>Delete
-                  </ha-button>`
-                : nothing
-            }
-          </div>`,
-        )}
-        ${this.kind(theme, editable)} ${error && editable ? note("error", error) : nothing}
-        ${this.settings(theme, editable)}
+    return html`<div
+      class="editor"
+      @keydown=${(event: KeyboardEvent) => {
+        // A search is emptied by it first.
+        if (event.key !== "Escape" || !editable || event.defaultPrevented) return;
+        if (this.search && (event.target as HTMLElement).matches(".find")) return;
+        event.preventDefault();
+        void this.cancel();
+      }}
+    >
+      ${this.top(this.heading(theme), this.about(theme), theme)}
+      <div class="notes">
+        ${this.meanwhile()} ${editable && this.problem ? note("error", this.problem) : nothing}
+        ${editable && error ? note("error", error) : nothing}
       </div>
+      <div class="values">${this.settings(theme, editable)}</div>
       ${this.previews(theme)}
     </div>`;
   }
 
-  private saveButtons(nothingToSave: boolean) {
-    return html`<ha-button ?disabled=${nothingToSave || this.busy} @click=${() => this.save()}>
-        Save
-      </ha-button>
-      <ha-button
-        appearance="plain"
-        ?disabled=${this.busy}
-        @click=${() => {
-          if (this.isNew) this.draft = undefined;
-          else this.load(this.chosen!);
-        }}
-      >
-        ${this.isNew ? "Cancel" : "Discard"}
-      </ha-button>`;
+  /** What the bar names: the theme, or what the changes are to while they have no name yet. */
+  private heading(theme: Theme): string {
+    if (this.chosen) return this.label(this.chosen);
+    return this.from ? `Your changes to ${this.label(this.from)}` : (theme.name ?? theme.theme);
+  }
+
+  /** The line under it: how many changes, or what the theme is. */
+  private about(theme: Theme): string {
+    if (this.draft) {
+      const count = this.base ? changes(this.draft, this.base.theme) : 0;
+      return count ? `${count} changed` : "Nothing changed yet";
+    }
+    const entry = this.themes[this.chosen!];
+    if (entry?.origin === "studio")
+      return theme.add_on && this.over ? `On top of ${this.label(this.over)}` : "A look of its own";
+    const press = "Press any value to change it";
+    return entry?.origin === "file" ? `${press}. From the file ${entry.file}` : press;
+  }
+
+  /** The bar: what is open, and one way in and out of changing it, in the same places. */
+  private top(title: string, about: string, theme?: Theme) {
+    const own = this.chosen !== undefined && this.themes[this.chosen]?.origin === "studio";
+    return html`<div class="top ${this.draft ? "changing" : ""}">
+      <div class="grow">
+        <h2 title=${title}>${title}</h2>
+        <div class="dim" title=${about}>${about}</div>
+      </div>
+      ${
+        this.draft
+          ? html`<ha-button class="save" ?disabled=${this.busy} @click=${() => this.save()}
+                >Save</ha-button
+              >
+              <ha-button
+                class="cancel"
+                appearance="plain"
+                ?disabled=${this.busy}
+                @click=${() => this.cancel()}
+                >Cancel</ha-button
+              >`
+          : html`${own ? moreMenu(this.actions(theme), (action) => void this.act(action)) : nothing}
+            ${
+              theme
+                ? html`<ha-button
+                    class="edit"
+                    ?disabled=${this.busy}
+                    @click=${() => {
+                      this.edit();
+                      void this.focusOn(".cancel");
+                    }}
+                    >Edit</ha-button
+                  >`
+                : nothing
+            }`
+      }
+    </div>`;
+  }
+
+  /** What is seldom done with a theme of one's own. */
+  private actions(theme: Theme | undefined): MenuItem[] {
+    const remove = { value: "delete", label: "Delete", icon: "mdi:delete-outline", danger: true };
+    if (!theme) return [remove];
+    return [
+      { value: "rename", label: "Rename", icon: "mdi:rename-outline" },
+      theme.add_on
+        ? { value: "turn", label: "Make it a look of its own", icon: "mdi:palette-outline" }
+        : { value: "turn", label: "Put it on top of any look", icon: "mdi:layers-outline" },
+      { value: "copy", label: `Copy the id for YAML: ${theme.theme}`, icon: "mdi:content-copy" },
+      remove,
+    ];
+  }
+
+  private async act(action: string): Promise<void> {
+    const { shown: theme, chosen: id } = this;
+    if (action === "delete") return this.deleteChosen();
+    if (!theme || !id) return;
+    if (action === "turn") return this.turn(theme);
+    if (action === "copy") {
+      try {
+        await navigator.clipboard.writeText(id);
+        notify("tangram-studio-theme", `Copied ${id}`, "OK", () => undefined, 3000);
+      } catch {
+        this.problem = `The browser did not allow copying. The id is ${id}`;
+      }
+      return;
+    }
+    await askTheme({
+      title: `Rename ${this.label(id)}`,
+      name: theme.name ?? id,
+      save: ({ name }) => this.store({ ...theme, name }, this.themes[id]?.revision),
+    });
   }
 
   /**
-   * Which kind of theme it is; a whole look can be cut down to what makes it different. It is there
-   * for a theme that cannot be changed too, so nothing under it moves when a change is started.
+   * Makes an add-on a look, with what the look under it has, or a look an add-on, with only what
+   * differs from the look it then goes on: everything drawn with it stays as it is.
    */
-  private kind(theme: Theme, editable: boolean) {
-    const looks = themeIds(this.themes).filter(
-      (id) => id !== this.chosen && !isAddOn(this.themes[id]),
+  private async turn(theme: Theme): Promise<void> {
+    const id = theme.theme;
+    const looks = Object.fromEntries(
+      themeIds(this.themes)
+        .filter((one) => one !== id && !isAddOn(this.themes[one]))
+        .flatMap((one) => {
+          const { theme: look } = readTheme(this.snapshot, one);
+          return look ? [[one, look]] : [];
+        }),
     );
-    return html`<div class="kind">
-      <label class="over">
-        <ha-switch
-          .checked=${live(theme.add_on === true)}
-          ?disabled=${!editable}
-          @change=${(event: Event) =>
-            (this.draft = withAddOn(theme, (event.target as HTMLInputElement).checked))}
-        ></ha-switch>
-        <span>
-          Goes on top of another theme
-          ${instead(
-            Boolean(theme.add_on),
-            html`<span class="dim">An add-on: what is empty here stays as the look has it.</span>`,
-            html`<span class="dim">A look: what is empty here goes back to its default.</span>`,
-          )}
-        </span>
-      </label>
-      ${
-        !editable || theme.add_on || !namesSet(theme).size
-          ? nothing
-          : menuButton(
-              "Turn it into an add-on",
-              "Turn it into an add-on",
-              230,
-              looks.map((id) => ({
-                value: id,
-                label: `Keep what differs from ${this.label(id)}`,
-              })),
-              (id) => {
-                const look = readTheme(this.snapshot, id).theme;
-                if (!look) return;
-                this.draft = differing(theme, look);
-                this.over = id;
-              },
-              "mdi:layers-plus",
-            )
-      }
-    </div>`;
+    const active = globalThemes(this.snapshot);
+    const used = active.look === id || active.addOns.includes(id);
+    // On the cards it is over the current look, so that is the one it is joined with.
+    const under = used && theme.add_on ? active.look : this.over;
+    const made = theme.add_on
+      ? under && looks[under] && { theme: joined(theme, looks[under]), look: under }
+      : takenApart(theme, looks);
+    if (!made) return;
+    this.problem = await this.store(made.theme, this.themes[id]?.revision);
+    if (this.problem) return;
+    if (!theme.add_on) this.over = made.look;
+    if (!used) return;
+    const others = active.addOns.filter((one) => one !== id);
+    await this.setGlobal(
+      theme.add_on ? id : made.look,
+      theme.add_on ? others : [...others, id],
+      true,
+    );
   }
 
   /** Which settings a group lists: as chosen for it, else for them all. */
@@ -1034,15 +1072,14 @@ class ThemesPage extends LitElement {
     this.listed = listed;
     this.cards = {};
     this.search = "";
-    this.kept = new Set(this.draft && namesSet(this.draft));
+    this.kept = new Set();
     remember(LISTED, listed);
   }
 
   /** The same for one group. */
   private listIn({ label, variables }: (typeof THEME_GROUPS)[number], listed: Listed): void {
     this.cards = { ...this.cards, [label]: listed };
-    const set = this.draft && namesSet(this.draft);
-    for (const name of variables) if (!set?.has(name)) this.kept.delete(name);
+    for (const name of variables) this.kept.delete(name);
   }
 
   /** Every setting, in groups that open: all of them, none, or those with a value. */
@@ -1052,6 +1089,9 @@ class ThemesPage extends LitElement {
       .toLowerCase()
       .replace(/^--tangram-/, "");
     const set = namesSet(theme);
+    // Changes to a look start from its lines, so these are listed until it is saved.
+    const look = this.isNew ? this.under(theme) : undefined;
+    const under = look ? namesSet(look) : new Set<string>();
     const found = (name: string, label: string) =>
       name.includes(wanted.replaceAll(" ", "-")) ||
       `${label} ${labelOf(name)}`.toLowerCase().includes(wanted);
@@ -1087,7 +1127,7 @@ class ThemesPage extends LitElement {
         const { label, variables } = group;
         const listed = wanted ? "all" : this.listedIn(label);
         const given = variables.filter(
-          (name) => set.has(name) || (editable && this.kept.has(name)),
+          (name) => set.has(name) || under.has(name) || (editable && this.kept.has(name)),
         );
         const names = wanted
           ? variables.filter((name) => found(name, label))
@@ -1096,7 +1136,12 @@ class ThemesPage extends LitElement {
             : listed === "set"
               ? given
               : [];
-        const count = variables.filter((name) => set.has(name)).length;
+        const own = variables.filter((name) => set.has(name)).length;
+        const rests = variables.filter((name) => under.has(name) && !set.has(name)).length;
+        const counts = [
+          own ? `${own} set` : "",
+          rests ? `${rests} from ${this.label(this.over!)}` : "",
+        ];
         const rest = variables.length - names.length;
         const open = names.length > 0;
         return html`<details
@@ -1111,7 +1156,7 @@ class ThemesPage extends LitElement {
         >
           <summary>
             <span class="grow">${label}</span>
-            <span class="dim">${count ? `${count} set` : ""}</span>
+            <span class="dim">${counts.filter(Boolean).join(", ")}</span>
           </summary>
           ${names.map((name) => this.row(theme, name, editable))}
           ${
@@ -1134,9 +1179,9 @@ class ThemesPage extends LitElement {
       })}`;
   }
 
-  private named(name: string, problem?: string) {
+  private named(name: string, says: string, problem?: string) {
     return html`<span class="variable">
-      <span>${labelOf(name)}</span>
+      <span>${labelOf(name)}<span class="spoken">, ${says}</span></span>
       ${
         // In the place of the variable, so nothing moves.
         problem
@@ -1184,10 +1229,10 @@ class ThemesPage extends LitElement {
       return html`<tgs-css-value
         ?fixed=${!editable}
         .name=${name}
-        .label=${`--tangram-${name}, ${label}`}
+        .label=${labelOf(name)}
         .value=${value}
-        .given=${givenAt(column)}
-        .usual=${both ? THEME_DEFAULTS[name]! : "The same"}
+        .given=${givenAt(column) || (both ? "" : valueAt(theme, "values", name) || givenAt("values"))}
+        .usual=${THEME_DEFAULTS[name]!}
         .mode=${both ? "" : label}
         .invalid=${editable && valueProblem(name, value) !== undefined}
         @value-set=${(event: CustomEvent<string>) => {
@@ -1197,38 +1242,44 @@ class ThemesPage extends LitElement {
         }}
       ></tgs-css-value>`;
     });
+    const [kind, says] = namesSet(theme).has(name)
+      ? ["set", "set"]
+      : look && namesSet(look).has(name)
+        ? ["under", `from ${this.label(this.over!)}`]
+        : ["usual", "default"];
     const modes = lines.filter(({ column }) => column !== "values").length === 2;
     return html`<div
-      class="row ${editable ? "" : "fixed"}"
+      class="row ${kind} ${editable ? "" : "fixed"}"
       @click=${
         editable
           ? this.intoLine
           : (event: Event) => {
               const { mode } = event.target as { mode?: string };
-              void this.change(theme, name, mode || "Both");
+              void this.change(name, mode ?? "");
             }
       }
     >
-      ${this.named(name, problem)}
+      ${this.named(name, says, problem)}
       <span class="cells">${cells}</span>
       ${
         editable
           ? iconButton(
               "mdi:theme-light-dark",
-              modes
-                ? `${labelOf(name)}: one for light and dark`
-                : `${labelOf(name)}: light and dark apart`,
+              modes ? "One for light and dark" : "Light and dark apart",
               () => {
                 this.apart = { ...this.apart, [name]: modes ? [] : ["light", "dark"] };
               },
               // Values for one mode are taken away in their fields, not by folding them.
               modes && has("light") && has("dark"),
+              `${labelOf(name)}: ${modes ? "one for light and dark" : "light and dark apart"}`,
             )
           : // For the keyboard, and to say what a press on the line does.
             iconButton(
               "mdi:pencil-outline",
-              `Change ${labelOf(name)} in ${theme.add_on ? "a copy" : "an add-on"}`,
-              () => void this.change(theme, name),
+              "Change",
+              () => void this.change(name, ""),
+              false,
+              `Change ${labelOf(name)}`,
             )
       }
     </div>`;
@@ -1303,7 +1354,10 @@ class ThemesPage extends LitElement {
     // card, the add-ons in use are over any look, and the selected ones with them.
     const { look, addOns } = globalThemes(this.snapshot);
     // The one whose values are shown goes last, as they are being edited.
-    const others = [...new Set([...addOns, ...this.onTop])].filter((id) => id !== this.chosen);
+    // A copy of an add-on is in the place of what it is a copy of.
+    const others = [...new Set([...addOns, ...this.onTop])].filter(
+      (id) => id !== this.chosen && id !== this.from,
+    );
     const over = this.over && this.themes[this.over] ? this.over : look;
     const layers = {
       ...themeLayer({ theme: DEFAULT_LOOK }, dark),
@@ -1369,23 +1423,74 @@ class ThemesPage extends LitElement {
   }
 
   private async save(): Promise<void> {
-    const draft = this.draft;
+    const { draft, base } = this;
     if (!draft) return;
+    if (!this.touched && base) return this.stop(this.chosen ?? this.from);
     const [wrong] = valueProblems(draft);
-    if (wrong) {
-      await this.goTo(wrong.name, COLUMNS.find((c) => c.column === wrong.column)!.label);
+    if (wrong) return this.goTo(wrong.name, wrong.column === "values" ? "" : modeOf(wrong.column));
+    if (!this.isNew) {
+      this.problem = await this.store(draft, base?.revision);
       return;
     }
+    const { from, over } = this;
+    const { look, addOns } = globalThemes(this.snapshot);
+    const copied = from !== undefined && isAddOn(this.themes[from]) ? from : undefined;
+    const switches = draft.add_on && over !== look;
+    await askTheme({
+      title: "Save your changes",
+      name: this.unusedName(draft.name ?? draft.theme),
+      ...(draft.add_on && over && { look: this.label(over) }),
+      use: [
+        "For all your tangram cards.",
+        switches && over ? `They switch to ${this.label(over)} too.` : "",
+        copied && addOns.includes(copied) ? `It takes the place of ${this.label(copied)}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      save: (answer) => this.saveNew(draft, answer, copied),
+    });
+  }
+
+  /** A name no theme has yet. */
+  private unusedName(name: string): string {
+    const taken = Object.keys(this.themes).map((id) => this.label(id));
+    let free = name;
+    for (let i = 2; taken.includes(free); i++) free = `${name} ${i}`;
+    return free;
+  }
+
+  /** Saves a new theme as was asked; why it could not, when it could not. */
+  private async saveNew(
+    draft: Theme,
+    { name, whole, use }: Answer,
+    copied: string | undefined,
+  ): Promise<string | undefined> {
+    const under = this.under(draft);
+    const id = unique(slug(name) || "my_theme", Object.keys(this.themes));
+    const made = { ...(whole && under ? joined(draft, under) : draft), theme: id, name };
+    const problem = await this.store(made);
+    if (problem) return problem;
+    // It is shown in the place of what it was made from.
+    this.onTop = this.onTop.filter((one) => one !== copied);
+    if (!use) return undefined;
+    const others = globalThemes(this.snapshot).addOns.filter((one) => one !== copied);
+    if (made.add_on) await this.setGlobal(this.over!, [...others, id]);
+    else await this.setGlobal(id, others);
+    return undefined;
+  }
+
+  /** Writes a theme, and goes back to looking at it; why it could not, when it could not. */
+  private async store(theme: Theme, revision?: string): Promise<string | undefined> {
     this.busy = true;
     try {
-      const from = this.isNew ? undefined : this.base?.revision;
-      const revision = await saveTheme(this.hass, draft as never, from);
-      this.base = { revision, theme: draft };
-      this.restored = false;
-      this.chosen = draft.theme;
-      this.problem = undefined;
+      const saved = await saveTheme(this.hass, theme as never, revision);
+      // What is looked at comes from the snapshot, which follows a moment later.
+      for (let i = 0; i < 60 && this.themes[theme.theme]?.revision !== saved; i++)
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      this.stop(theme.theme);
+      return undefined;
     } catch (error) {
-      this.problem = messageOf(error);
+      return messageOf(error);
     } finally {
       this.busy = false;
     }
@@ -1408,7 +1513,6 @@ class ThemesPage extends LitElement {
       if (this.over === id) this.over = undefined;
       this.onTop = this.onTop.filter((one) => one !== id);
       this.chosen = undefined;
-      this.draft = undefined;
       this.problem = undefined;
     } catch (error) {
       this.problem = messageOf(error);
@@ -1428,13 +1532,14 @@ class ThemesPage extends LitElement {
       if (!undoing && String(after) !== String([before.look, ...before.addOns]))
         notify(
           "tangram-studio-theme",
-          `${this.together(look, addOns)} is used everywhere now.`,
+          `Your tangram cards now have ${this.together(look, addOns)}.`,
           "Undo",
           () => void this.setGlobal(before.look, before.addOns, true),
           10_000,
         );
       // A look now in use is the one shown, unless something else is being made or changed.
-      if (look !== before.look && !this.isNew && !this.touched) this.open(look);
+      const mine = this.chosen && after.includes(this.chosen) && this.chosen !== before.look;
+      if (look !== before.look && !this.draft && !mine) this.open(look);
       this.problem = undefined;
     } catch (error) {
       this.problem = messageOf(error);

@@ -38,7 +38,7 @@ keeps drawing what it had.
   **⋮** menu (or the action **Tangram Studio: Reload tangrams**).
 - **To a standard tangram**: a card that names the original, such as `std_light`, does not follow
   changes to `light`. Name `light` on it.
-- **To a theme**: a card with a theme of its own does not follow the one used everywhere. Its theme is
+- **To a theme**: a card with a theme of its own does not follow the current look. Its theme is
   in its editor, under **Appearance**. [Which wins](/ha-tangram-studio/theming/#which-wins) has the order.
 - **In the Studio**: a change is a draft until **Save**.
 

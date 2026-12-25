@@ -53,10 +53,6 @@ export const namesSet = (theme: Theme): Set<string> =>
     [theme.values, theme.modes?.light, theme.modes?.dark].flatMap((v) => Object.keys(v ?? {})),
   );
 
-/** Whether a variable has a value for light or dark only. */
-export const setApart = (theme: Theme, name: string): boolean =>
-  theme.modes?.light?.[name] !== undefined || theme.modes?.dark?.[name] !== undefined;
-
 /**
  * An add-on with one value set over a look. One for both modes would take the place of those the
  * look has for light or dark alone, so these are kept with it, and go when it is taken away again.
@@ -80,6 +76,41 @@ export function withValueOver(
   }
   return next;
 }
+
+/**
+ * An add-on as a look of its own, that draws what it drew over a look: with all that the look has
+ * and it does not set. The other way round is `takenApart`.
+ */
+export function joined(theme: Theme, look: Theme): Theme {
+  let next: Theme = { ...look, theme: theme.theme, name: theme.name };
+  // Not its description: it is the look's.
+  delete next.description;
+  for (const name of namesSet(theme)) {
+    const own = COLUMNS.map(({ column }) => [column, valueAt(theme, column, name)] as const);
+    // One value for both modes is in place of all that the look has.
+    const whole = own.some(([column, value]) => column === "values" && value);
+    for (const [column, value] of own)
+      if (value || whole) next = withValue(next, column, name, value === "initial" ? "" : value);
+  }
+  return withAddOn(next, false);
+}
+
+/** A look as an add-on, and the look it goes on: the one it differs least from. */
+export function takenApart(
+  theme: Theme,
+  looks: Record<string, Theme>,
+): { theme: Theme; look: string } | undefined {
+  const size = (one: Theme) => namesSet(one).size;
+  return Object.entries(looks)
+    .map(([look, on]) => ({ look, theme: differing(theme, on) }))
+    .sort((a, b) => size(a.theme) - size(b.theme))[0];
+}
+
+/** How many variables have another value in one theme than in another. */
+export const changes = (theme: Theme, before: Theme): number =>
+  [...new Set([...namesSet(theme), ...namesSet(before)])].filter((name) =>
+    COLUMNS.some(({ column }) => valueAt(theme, column, name) !== valueAt(before, column, name)),
+  ).length;
 
 /**
  * A look as an add-on for another look: only what differs from it. On top of that look it draws the

@@ -2,7 +2,10 @@ import { expect, it } from "vitest";
 import { themeVariables, type Theme } from "../tangram/themes";
 import {
   asHex,
+  changes,
   differing,
+  joined,
+  takenApart,
   valueAt,
   valueProblem,
   valueProblems,
@@ -128,4 +131,56 @@ it("keeps what the look has for one mode when both are set over it", () => {
     dark: { "tint-opacity": "10%" },
   });
   expect(withValueOver(none, look, "values", "gap", "4px").modes).toBeUndefined();
+});
+
+const PILL: Theme = {
+  theme: "pill",
+  name: "Pill",
+  description: "Grey pill cards.",
+  values: { background: "grey", "tint-opacity": "65%", padding: "4px" },
+  modes: { dark: { "tint-opacity": "33%" } },
+};
+const TILE: Theme = { theme: "tile", name: "Tile" };
+const drawn = (theme: Theme, under?: Theme) =>
+  [false, true].map((dark) => ({
+    ...(under && themeVariables(under, dark)),
+    ...themeVariables(theme, dark),
+  }));
+
+it("makes an add-on a look that draws the same, and back again with what it had set", () => {
+  const addOn: Theme = {
+    theme: "mine",
+    name: "Mine",
+    add_on: true,
+    // The first as the look has it, brought in to be changed.
+    values: { "tint-opacity": "65%", "title-size": "20px" },
+    modes: { dark: { "tint-opacity": "33%" } },
+  };
+  const look = joined(addOn, PILL);
+  expect(look.add_on).toBeUndefined();
+  expect([look.theme, look.name, look.description]).toEqual(["mine", "Mine", undefined]);
+  expect(drawn(look)).toEqual(drawn(addOn, PILL));
+  const apart = takenApart(look, { tile: TILE, pill: PILL });
+  expect(apart?.look).toBe("pill");
+  expect(drawn(apart!.theme, PILL)).toEqual(drawn(look));
+  // One value for both modes is in place of the look's for dark.
+  const whole = joined({ ...addOn, modes: undefined } as Theme, PILL);
+  expect(whole.modes).toBeUndefined();
+});
+
+it("counts the variables that were changed", () => {
+  expect(changes(PILL, PILL)).toBe(0);
+  const more = withValue(withValue(PILL, "dark", "padding", "9px"), "values", "padding", "8px");
+  expect(changes(more, PILL)).toBe(1);
+  expect(changes(withValue(more, "values", "title-size", "9px"), PILL)).toBe(2);
+});
+
+it("goes on the look it differs least from", () => {
+  const looks = { tile: TILE, pill: PILL };
+  const copy = withValue({ ...PILL, theme: "my_pill" }, "values", "padding", "9px");
+  expect(takenApart(copy, looks)).toMatchObject({
+    look: "pill",
+    theme: { values: { padding: "9px" } },
+  });
+  expect(takenApart({ theme: "new", values: { padding: "9px" } }, looks)?.look).toBe("tile");
 });

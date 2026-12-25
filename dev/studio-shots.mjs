@@ -160,7 +160,7 @@ try {
   await shoot(panel(page), "themes");
 
   // An add-on being made.
-  await page.locator("tgs-themes-page .editor ha-button", { hasText: "New add-on" }).click();
+  await page.locator("tgs-themes-page .editor ha-button.edit").click();
   await page.evaluate(() => {
     const all = (root) =>
       [...root.querySelectorAll("*")].flatMap((e) => [

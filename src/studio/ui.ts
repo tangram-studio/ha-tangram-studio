@@ -164,15 +164,19 @@ export const linkStyles = css`
   }
 `;
 
-/** An icon button, as Home Assistant's own; `run` gets the press, which goes no further. */
+/**
+ * An icon button, as Home Assistant's own; `run` gets the press, which goes no further. `spoken` is
+ * for screen readers, where the label says too little without what is around the button.
+ */
 export const iconButton = (
   icon: string,
   label: string,
   run: () => void,
   disabled = false,
+  spoken = label,
 ): TemplateResult =>
   html`<ha-icon-button
-    .label=${label}
+    .label=${spoken}
     title=${label}
     ?disabled=${disabled}
     @click=${(event: Event) => {

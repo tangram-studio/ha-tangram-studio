@@ -78,7 +78,7 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
 - **High contrast** (`high_contrast`) is a theme that goes on top of any other: black or white text,
   a little larger, borders on every card and button, weaker fills and nothing faded. The standard
   tangrams' text then has at least 7:1 contrast (WCAG AAA) in light and dark mode. For every card,
-  switch on **On everywhere** on it in the Studio's **Themes** page: it stays on top of whichever
+  turn on **Applied** on it in the Studio's **Themes** page: it stays on top of whichever
   look is used, a card's own too. For one section or card, name it there:
   `theme: [pill, high_contrast]`. A
   slider's fill ends in a line. An icon that is on keeps its state's colour behind it, which can be

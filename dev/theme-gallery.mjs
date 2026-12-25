@@ -94,7 +94,7 @@ try {
     const fresh = async () => {
       await page.goto(`${BASE}/tangram-studio/_themes`);
       await page
-        .locator("tgs-themes-page ha-button", { hasText: "New theme" })
+        .locator("tgs-themes-page button.name", { hasText: "Tile" })
         .click({ timeout: 30000 });
       await page.locator("tgs-themes-page .previews tgs-frame").first().waitFor({ timeout: 30000 });
       await page.waitForTimeout(3000);

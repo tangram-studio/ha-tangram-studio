@@ -1,4 +1,4 @@
-import { css, html, LitElement, nothing } from "lit";
+import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { isColorVariable } from "../tangram/themes";
 import { asCss, scaleOf, suggestions, variablesFor, type Suggestion } from "./css-value-model";
@@ -24,7 +24,8 @@ function hexOf(color: string): string | undefined {
 /**
  * The value of a theme's variable, to change where it is read: a line of text with its colour's dot,
  * a slider for a part of a whole, and a list to pick from. What it is without a value of its own
- * stands dimmed in its place, with a button that brings it in. Says `value-set` with the text.
+ * stands in its place, to change from there, with a button that uses it as it is. Says `value-set`
+ * with the text.
  */
 class CssValue extends LitElement {
   static override properties = {
@@ -48,7 +49,7 @@ class CssValue extends LitElement {
   declare given: string;
   /** The same in words, where it is not CSS. */
   declare usual: string;
-  /** Said after the value: the one mode it is for. */
+  /** Said after the value: the one mode it is for, `Light` or `Dark`. */
   declare mode: string;
   declare invalid: boolean;
   /** Only read: the same line, without what changes it. */
@@ -83,6 +84,7 @@ class CssValue extends LitElement {
         border-radius: 8px;
         background: none;
         color: inherit;
+        text-overflow: ellipsis;
         font-family: var(--ha-font-family-code, monospace);
         font-size: 14px;
       }
@@ -93,18 +95,16 @@ class CssValue extends LitElement {
         font-family: var(--ha-font-family-code, monospace);
         font-size: 14px;
       }
-      .read.words {
-        font-family: inherit;
-      }
       .wide {
         flex-grow: 1 !important;
       }
-      input.text.words {
-        font-family: inherit;
-      }
+      /* A default looks as any value; whether it is one is said beside the name. */
       input.text::placeholder {
-        color: var(--secondary-text-color);
+        color: inherit;
         opacity: 1;
+      }
+      input.text:focus::placeholder {
+        color: var(--secondary-text-color);
       }
       input.text:hover {
         outline: 1px solid var(--divider-color);
@@ -292,6 +292,7 @@ class CssValue extends LitElement {
   }
 
   private get field(): HTMLInputElement {
+    // None while it is only read.
     return this.renderRoot.querySelector<HTMLInputElement>("input.text")!;
   }
   override focus(): void {
@@ -322,9 +323,37 @@ class CssValue extends LitElement {
     return this.renderRoot.querySelector<HTMLElement>('[role="listbox"]');
   }
 
+  /** What it is while it has no value, where that is CSS. */
+  private get without(): string {
+    return this.given || asCss(this.name, this.usual) || "";
+  }
+
+  /** The field starts from what is shown; left as it was, that is not a value of its own. */
+  private readonly fill = (): void => {
+    if (this.value || this.field.value) return;
+    this.field.value = this.without;
+    this.filled = true;
+  };
+  /** Filled and not pressed yet: the first press selects it all, so typing takes its place. */
+  private filled = false;
+  private readonly pressed = (): void => {
+    const { field } = this;
+    if (this.filled && field.selectionStart === field.selectionEnd) field.select();
+    this.filled = false;
+    if (!this.offered) this.offer(false);
+  };
+  private readonly left = (): void => {
+    this.close();
+    this.filled = false;
+    if (!this.value) this.field.value = "";
+    this.typing = undefined;
+  };
+
   private set(text: string): void {
+    const typing = this.typing !== undefined;
     this.typing = undefined;
     if (text.trim() === this.value) return;
+    if (typing && !this.value && text.trim() === this.without) return;
     this.dispatchEvent(new CustomEvent("value-set", { detail: text.trim() }));
   }
 
@@ -347,6 +376,8 @@ class CssValue extends LitElement {
     field.focus();
     field.setSelectionRange(suggestion.caret, suggestion.caret);
     this.close();
+    // Picked, it is a value of its own, also when it is what stood there.
+    this.typing = undefined;
     this.set(suggestion.text);
   }
 
@@ -363,15 +394,20 @@ class CssValue extends LitElement {
       if (chosen) this.take(chosen);
       else {
         this.close();
-        this.set(this.field.value);
+        if (this.typing !== undefined) this.set(this.field.value);
       }
-    } else if (event.key === "Escape" && offered) {
+    } else if (event.key === "Escape" && (offered || this.typing !== undefined)) {
+      // First the list goes, then what was typed; what is around it gets the next one.
       event.stopPropagation();
-      this.close();
+      if (offered) return this.close();
+      this.typing = undefined;
+      this.field.value = this.value || this.without;
     }
   }
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues): void {
+    // Emptied while it has the focus: it goes on from what it is now.
+    if (changed.has("value") && !this.value && this.field?.matches(":focus")) this.fill();
     const { list } = this;
     if (!list) return;
     if (!list.matches(":popover-open")) {
@@ -391,13 +427,15 @@ class CssValue extends LitElement {
 
   override render() {
     const { name, label, value, mode } = this;
-    const given = this.given || asCss(name, this.usual) || "";
+    const given = this.without;
+    const spoken = mode ? `${label}, ${mode}` : label;
+    const forMode = mode ? ` for ${mode}` : "";
     const shown = value || given;
     const color = isColorVariable(name);
     const scale = scaleOf(name);
     const at = scale?.at(shown);
-    const dimmed = this.given || this.usual;
-    const text = this.typing ?? (value || dimmed);
+    const without = given || this.usual;
+    const text = this.typing ?? (value || without);
     if (this.fixed)
       return html`${
           color
@@ -407,11 +445,7 @@ class CssValue extends LitElement {
               ></i>`
             : nothing
         }
-        <span
-          class="read ${value ? "" : "dim"} ${value || this.given ? "" : "words"}"
-          title=${value || dimmed}
-          >${value || dimmed}</span
-        >
+        <span class="read" title=${value || without}>${value || without}</span>
         ${mode ? html`<span class="mode dim">${mode}</span>` : nothing}`;
     // As wide as its text where something stands after it, else as the line.
     const beside = Boolean(mode || scale);
@@ -422,7 +456,7 @@ class CssValue extends LitElement {
               <input
                 type="color"
                 title=${shown || "Pick a colour"}
-                aria-label="Pick ${label}"
+                aria-label="Pick ${spoken}"
                 @pointerdown=${this.ready}
                 @focus=${this.ready}
                 @input=${(event: Event) => this.set((event.target as HTMLInputElement).value)}
@@ -431,31 +465,33 @@ class CssValue extends LitElement {
           : nothing
       }
       <input
-        class="text ${this.invalid ? "invalid" : ""} ${beside ? "" : "wide"} ${
-          value || this.given || this.typing ? "" : "words"
-        }"
+        class="text ${this.invalid ? "invalid" : ""} ${beside ? "" : "wide"}"
         style=${styleMap({ width: beside ? `calc(${Math.max(2, text.length)}ch + 8px)` : "0" })}
         type="text"
         role="combobox"
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
-        aria-label=${label}
+        aria-label=${spoken}
         aria-autocomplete="list"
         aria-expanded=${this.offered ? "true" : "false"}
         aria-controls="list"
         aria-activedescendant=${this.active >= 0 ? `option-${this.active}` : nothing}
         aria-invalid=${this.invalid ? "true" : "false"}
-        placeholder=${dimmed}
+        placeholder=${without}
         .value=${typed(value)}
-        @click=${() => !this.offered && this.offer(false)}
+        @click=${this.pressed}
         @input=${(event: Event) => {
+          this.filled = false;
           this.typing = (event.target as HTMLInputElement).value;
           this.offer(true);
         }}
         @keydown=${this.key}
-        @blur=${this.close}
-        @change=${(event: Event) => this.set((event.target as HTMLInputElement).value)}
+        @focus=${this.fill}
+        @blur=${this.left}
+        @change=${(event: Event) => {
+          if (this.typing !== undefined) this.set((event.target as HTMLInputElement).value);
+        }}
       />
       ${mode ? html`<span class="mode dim">${mode}</span>` : nothing}
       ${
@@ -467,7 +503,7 @@ class CssValue extends LitElement {
               min="0"
               max=${scale.max}
               step=${scale.step}
-              aria-label="${label}, slider"
+              aria-label="${spoken}, slider"
               aria-valuetext=${shown || this.usual}
               .value=${String(at ?? 0)}
               @input=${(event: Event) =>
@@ -478,12 +514,19 @@ class CssValue extends LitElement {
       <span class="button ${scale ? "" : "end"}">
         ${
           value
-            ? iconButton("mdi:close", `Clear ${label}`, () => this.replace(""))
+            ? iconButton(
+                "mdi:close",
+                `Clear${forMode}`,
+                () => this.replace(""),
+                false,
+                `Clear ${label}${forMode}`,
+              )
             : iconButton(
                 "mdi:arrow-collapse-left",
-                given ? `Bring in ${given} for ${label}` : `No value to bring in for ${label}`,
+                "Use this value",
                 () => this.replace(given),
                 !given,
+                `Use this value for ${spoken}`,
               )
         }
       </span>
@@ -493,7 +536,7 @@ class CssValue extends LitElement {
               id="list"
               role="listbox"
               popover="manual"
-              aria-label="Values for ${label}"
+              aria-label="Values for ${spoken}"
               @pointerdown=${(event: Event) => event.preventDefault()}
               @mousedown=${(event: Event) => event.preventDefault()}
             >

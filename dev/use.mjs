@@ -209,7 +209,7 @@ const typing = [
     editorReady,
     (page) => choose(page, "More actions", "Duplicate"),
   ],
-  ["Themes", "/tangram-studio/_themes", undefined, (page) => press(page, "New theme")],
+  ["Themes", "/tangram-studio/_themes", undefined, (page) => press(page, /^Edit$/)],
   ["New tangram", "/tangram-studio/_new"],
   ["Import", "/tangram-studio/_import"],
   ["the list", "/tangram-studio"],
@@ -448,13 +448,16 @@ const into = async (page, label, text) => {
   if (label.startsWith("--tangram-")) {
     await page.evaluate((name) => {
       window.useAll("tgs-themes-page")[0].search = name;
-    }, label.split(",")[0]);
+    }, label);
     await settle(page);
   }
   await page.evaluate((label) => {
-    const field = window
-      .useAll("ha-input, input.text")
-      .find((field) => field.label === label || field.ariaLabel === label);
+    const setting = window.useAll("tgs-css-value").find((one) => `--tangram-${one.name}` === label);
+    const field =
+      setting ??
+      window
+        .useAll("ha-input, input.text")
+        .find((field) => field.label === label || field.ariaLabel === label);
     field.scrollIntoView({ block: "center" });
     field.focus();
   }, label);
@@ -585,10 +588,24 @@ const sections = async (bubble) => {
   await page.close();
 };
 
+/** Saves changes for the first time: what the window asks, answered. */
+const saveAs = async (page, name, { whole = false, use = false } = {}) => {
+  await press(page, /^Save$/);
+  const dialog = page.locator("tgs-theme-dialog");
+  await dialog.locator("ha-input input").first().waitFor();
+  await settle(page);
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type(name, { delay: 20 });
+  if (whole) await dialog.getByText("Make a look of its own").click();
+  if (!use) await dialog.locator("ha-switch").click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await dialog.waitFor({ state: "detached" });
+};
+
 /** Changes to a theme are not lost by leaving it, and do not overwrite someone else's. */
 const unsaved = async (page) => {
   const size = () =>
-    page.evaluate(() => window.useAll("tgs-themes-page")[0].draft?.values["title-size"]);
+    page.evaluate(() => window.useAll("tgs-themes-page")[0].shown?.values["title-size"]);
   const tile = page.locator('.theme[data-id="pill"] button.name');
   const dialog = page.getByRole("button", { name: "Leave", exact: true });
   const asked = () =>
@@ -596,7 +613,15 @@ const unsaved = async (page) => {
       () => true,
       () => false,
     );
-  await into(page, "--tangram-title-size, Both", "17px");
+  const editing = () => page.evaluate(() => Boolean(window.useAll("tgs-themes-page")[0].draft));
+  await press(page, /^Edit$/);
+  await settle(page);
+  const began = await editing();
+  await page.keyboard.press("Escape");
+  await settle(page);
+  say(began && !(await editing()), "saving: Edit starts, and Escape leaves with nothing changed");
+  await press(page, /^Edit$/);
+  await into(page, "--tangram-title-size", "17px");
   await page.keyboard.press("Tab");
   await tile.click();
   say(await asked(), "saving: another theme asks before it drops changes");
@@ -625,7 +650,8 @@ const unsaved = async (page) => {
   await theirs.click();
   await settle(page);
   say((await size()) === "16px", `saving: theirs is loaded: ${await size()}`);
-  await into(page, "--tangram-title-size, Both", "18px");
+  await press(page, /^Edit$/);
+  await into(page, "--tangram-title-size", "18px");
   await page.keyboard.press("Tab");
   await tile.click();
   say(await asked(), "saving: another theme asks again");
@@ -636,13 +662,14 @@ const unsaved = async (page) => {
   );
 };
 
-/** A theme keeps what it is given, refuses what CSS would, and "Use everywhere" can be undone. */
+/** A theme keeps what it is given, refuses what CSS would, and "Switch to" can be undone. */
 const themes = async () => {
   const page = await open("/tangram-studio/_themes", listed);
-  await press(page, "New theme");
-  await into(page, "Id", "zz_use_theme");
+  await page.locator('.theme[data-id="tile"] button.name').click();
+  await settle(page);
+  await press(page, /^Edit$/);
   const set = async (name, text) => {
-    await into(page, `--tangram-${name}, Both`, text);
+    await into(page, `--tangram-${name}`, text);
     await page.keyboard.press("Tab");
     await settle(page, 200);
   };
@@ -656,9 +683,9 @@ const themes = async () => {
     await set(name, text);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await settle(page, 700);
-    const kept = (await snapshot(page, "themes")).zz_use_theme;
-    say(!kept, `saving: a theme with ${name} at "${text}" is not saved`);
-    if (kept) break;
+    const asked = await page.locator("tgs-theme-dialog").count();
+    say(!asked, `saving: a theme with ${name} at "${text}" is not saved`);
+    if (asked) break;
     await set(name, "");
   }
   const good = {
@@ -667,10 +694,10 @@ const themes = async () => {
     background: "linear-gradient(red, blue)",
     "tint-opacity": "30%",
     padding: "8px 16px",
-    "icon-off-opacity": "0.6",
+    "icon-off-opacity": "0.5",
   };
   for (const [name, text] of Object.entries(good)) await set(name, text);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await saveAs(page, "Zz use theme", { whole: true });
   await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.themes.zz_use_theme);
   const kept = (await snapshot(page, "themes")).zz_use_theme?.definition.values;
   const sorted = (values) => Object.entries(values ?? {}).sort();
@@ -685,13 +712,13 @@ const themes = async () => {
   try {
     await page
       .locator('.theme[data-id="zz_use_theme"]')
-      .getByRole("button", { name: "Use everywhere" })
+      .getByRole("button", { name: /^Switch to/ })
       .click();
     const on = await becomes(
       page,
       () => window.useAll("tangram-studio-app")[0].snapshot.theme === "zz_use_theme",
     );
-    say(on, "saving: Use everywhere puts the theme on");
+    say(on, "saving: Switch to puts the theme on");
     const undo = page.getByRole("button", { name: "Undo" });
     const offered = await undo
       .first()
@@ -700,7 +727,7 @@ const themes = async () => {
         () => true,
         () => false,
       );
-    say(offered, "saving: Use everywhere offers Undo");
+    say(offered, "saving: Switch to offers Undo");
     if (offered) {
       await undo.first().click();
       say(
@@ -720,26 +747,50 @@ const themes = async () => {
 
 /**
  * An add-on, made on the Themes page, goes on top of the theme a card already has; a look leaves
- * nothing of it. A copy of a look can be cut down to one, and a look's value is changed in one.
+ * nothing of it. It can be made a look and back, and a look's value is changed in one.
  */
 const addOns = async () => {
   const page = await open("/tangram-studio/_themes", listed);
   const draft = () => page.evaluate(() => window.useAll("tgs-themes-page")[0].draft);
+  const saved = async (id) => (await snapshot(page, "themes"))[id]?.definition;
   await page.locator('.theme[data-id="pill"] button.name').click();
   await settle(page);
-  await press(page, "Duplicate");
-  await into(page, "--tangram-title-size, Both", "19px");
+  await press(page, /^Edit$/);
+  await into(page, "--tangram-title-size", "19px");
   await page.keyboard.press("Tab");
-  await press(page, "Turn it into an add-on");
-  await settle(page);
-  await page.locator("ha-dropdown-item:visible", { hasText: "differs from Pill" }).click();
-  await settle(page);
-  const cut = await draft();
+  await saveAs(page, "Zz use part");
+  const part = await saved("zz_use_part");
   say(
-    cut?.add_on === true && same(cut.values, { "title-size": "19px" }) && !cut.modes,
-    `saving: a copy cut down to an add-on has only what differs: ${JSON.stringify(cut)}`,
+    part?.add_on === true && same(part.values, { "title-size": "19px" }) && !part.modes,
+    `saving: changes to a look are an add-on with only what was changed: ${JSON.stringify(part)}`,
   );
-  await press(page, "Cancel");
+  await choose(page, "More actions", "Make it a look of its own");
+  const whole = await saved("zz_use_part");
+  say(
+    !whole?.add_on && whole?.values["title-size"] === "19px" && whole.values["border-radius"],
+    `saving: an add-on made a look keeps what the look under it has: ${JSON.stringify(whole)}`,
+  );
+  await choose(page, "More actions", "Put it on top of any look");
+  const again = await saved("zz_use_part");
+  say(
+    again?.add_on === true && same(again.values, part.values) && !again.modes,
+    `saving: made an add-on again, it is what it was: ${JSON.stringify(again)}`,
+  );
+  await choose(page, "More actions", "Rename");
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("Another name", { delay: 20 });
+  await page.keyboard.press("Enter");
+  say(
+    await becomes(
+      page,
+      () =>
+        window.useAll("tangram-studio-app")[0].snapshot.themes.zz_use_part.definition.name ===
+        "Another name",
+    ),
+    "saving: a theme is renamed from its menu",
+  );
+  await page.locator('.theme[data-id="zz_use_part"] button.name').click();
+  await page.locator('.theme[data-id="pill"] button.name').click();
   await settle(page);
 
   const lines = () =>
@@ -769,17 +820,19 @@ const addOns = async () => {
     one > some && one < all && (await lines()) === some,
     `saving: a group lists all of its settings by itself: ${one}`,
   );
-  await press(page, "Duplicate");
+  await press(page, /^Edit$/);
   await settle(page);
   say((await lines()) === some, `saving: what is listed stays when editing: ${await lines()}`);
-  await into(page, "--tangram-border-radius, Both", "");
+  await into(page, "--tangram-border-radius", "5px");
+  await page.keyboard.press("Tab");
+  await into(page, "--tangram-border-radius", "");
   await page.keyboard.press("Tab");
   await page.evaluate(() => (window.useAll("tgs-themes-page")[0].search = ""));
   await settle(page);
   say((await lines()) === some, `saving: a setting emptied stays listed: ${await lines()}`);
-  await press(page, "Cancel");
+  await press(page, /^Cancel$/);
   await settle(page);
-  const pencil = page.getByRole("button", { name: "Change Border radius in an add-on" }).first();
+  const pencil = page.getByRole("button", { name: "Change Border radius" }).first();
   const seen = () =>
     pencil.evaluate((one) => {
       let least = 1;
@@ -795,10 +848,10 @@ const addOns = async () => {
   const places = () =>
     page.evaluate(() => {
       const root = window.useAll("tgs-themes-page")[0].shadowRoot;
-      return [...root.querySelectorAll(".editor h2, .names, .kind, .listing, .previews, .row")].map(
+      return [...root.querySelectorAll(".editor h2, .top, .listing, .previews, .row")].map(
         (one) => {
           const { top, height } = one.getBoundingClientRect();
-          return `${one.querySelector("code")?.textContent ?? one.className} ${Math.round(top)} ${Math.round(height)}`;
+          return `${one.querySelector(".variable code")?.textContent ?? one.classList[0]} ${Math.round(top)} ${Math.round(height)}`;
         },
       );
     });
@@ -823,40 +876,53 @@ const addOns = async () => {
       before.length > 20 && moved.length === 0 && Boolean((await draft())?.add_on),
       `saving: nothing moves when a value of ${id} is pressed: ${moved.length}, ${moved[0]}`,
     );
-    await press(page, "Cancel");
+    await press(page, /^Cancel$/);
     await settle(page);
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator('.theme[data-id="pill"] button.name').click();
   await settle(page);
 
-  await press(page, "Change Border radius in an add-on");
+  await press(page, "Change Border radius");
   await settle(page);
   const shown = await page.evaluate(() =>
-    ["border-radius", "tint-opacity"].map((name) => {
-      const field = window
-        .useAll("input.text")
-        .find((one) => one.ariaLabel === `--tangram-${name}, Both`);
+    ["Border radius", "Tint opacity"].map((name) => {
+      const field = window.useAll("input.text").find((one) => one.ariaLabel === name);
       return field?.value || `(${field?.placeholder})`;
     }),
   );
-  say(same(shown, ["28px", "(65%)"]), `saving: the rest shows what the look has: ${shown}`);
+  say(same(shown, ["28px", "(65%)"]), `saving: the fields show what the look has: ${shown}`);
+  const stripes = () =>
+    page.evaluate(() =>
+      ["border-radius", "tint-opacity", "border-width"].map((name) => {
+        const line = window
+          .useAll(".row")
+          .find((one) => one.querySelector("code, .wrong")?.textContent === `--tangram-${name}`);
+        return line?.classList[1];
+      }),
+    );
+  await page.keyboard.press("Tab");
+  await settle(page);
   const from = await draft();
   say(
-    from?.add_on === true && same(from.values, { "border-radius": "28px" }),
-    `saving: the pencil starts an add-on with that value: ${JSON.stringify(from)}`,
+    from?.add_on === true && !from.values && same(await stripes(), ["under", "under", "under"]),
+    `saving: a value left as it was is not changed: ${JSON.stringify(from)}, ${await stripes()}`,
   );
   // By its name: the same field is drawn again as its line changes.
-  const field = (name) => page.getByRole("combobox", { name: `--tangram-${name}, Both` });
+  const field = (name) => page.getByRole("combobox", { name, exact: true });
   const valueOf = async (name) => (await draft())?.values?.[name];
-  await field("border-radius").click();
+  await field("Border radius").click();
   await page.getByRole("option", { name: "Slight" }).click();
   await settle(page);
   say(
     (await valueOf("border-radius")) === "8px",
     `saving: a value is picked from its list: ${await valueOf("border-radius")}`,
   );
-  await field("background").click();
+  say(
+    same(await stripes(), ["set", "under", "under"]),
+    `saving: what is set here is marked as such: ${await stripes()}`,
+  );
+  await field("Background").click();
   await page.keyboard.type("--divid");
   await settle(page);
   await page.keyboard.press("ArrowDown");
@@ -866,17 +932,17 @@ const addOns = async () => {
     (await valueOf("background")) === "var(--divider-color)",
     `saving: a variable is found as it is typed: ${await valueOf("background")}`,
   );
-  await press(page, "Clear --tangram-background, Both");
+  await press(page, "Clear Background");
   await settle(page);
   say((await valueOf("background")) === undefined, "saving: a value is cleared by its button");
-  await press(page, /^Bring in .* for --tangram-background, Both$/);
+  await press(page, "Use this value for Background");
   await settle(page);
   say(
     (await valueOf("background")) === "var(--secondary-background-color)",
     `saving: what the look has is brought in: ${await valueOf("background")}`,
   );
-  await press(page, "Clear --tangram-background, Both");
-  const slider = page.getByRole("slider", { name: "--tangram-tint-opacity, Both, slider" });
+  await press(page, "Clear Background");
+  const slider = page.getByRole("slider", { name: "Tint opacity, slider", exact: true });
   const start = await slider.inputValue();
   await slider.focus();
   await page.keyboard.press("ArrowRight");
@@ -885,17 +951,16 @@ const addOns = async () => {
     start === "65" && (await valueOf("tint-opacity")) === "66%",
     `saving: a slider starts at what the look has: ${start}, ${await valueOf("tint-opacity")}`,
   );
-  const dark = page.getByRole("slider", { name: "--tangram-tint-opacity, Dark, slider" });
+  const dark = page.getByRole("slider", { name: "Tint opacity, Dark, slider", exact: true });
   const kept33 = [(await draft())?.modes?.dark?.["tint-opacity"], await dark.inputValue()];
   say(same(kept33, ["33%", "33"]), `saving: the look's dark value stays beside it: ${kept33}`);
-  await press(page, "Clear --tangram-tint-opacity, Both");
+  await press(page, /^Clear Tint opacity$/);
   await settle(page);
 
-  await into(page, "Id", "zz_use_small");
-  await into(page, "--tangram-border-radius, Both", "3px");
+  await into(page, "--tangram-border-radius", "3px");
   await page.keyboard.press("Tab");
   await settle(page);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await saveAs(page, "Zz use small");
   await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.themes.zz_use_small);
   const kept = (await snapshot(page, "themes")).zz_use_small?.definition;
   say(
@@ -1006,7 +1071,9 @@ const everywhere = async () => {
       await tile(look).locator("button.name").click();
       say(same(await drawn(), [true, true]), `saving: an add-on that is on shows over ${look}`);
     }
-    await tile("pill").getByRole("button", { name: "Use everywhere" }).click();
+    await tile("pill")
+      .getByRole("button", { name: /^Switch to/ })
+      .click();
     say(await used(["pill", "high_contrast"]), "saving: another look keeps the add-on on");
     // On every card, it cannot be shown as left out: a press shows its values and no more.
     for (const press of ["one", "another"]) {
@@ -1051,7 +1118,20 @@ const everywhere = async () => {
     await tile("high_contrast").locator("button.name").click();
     say((await marked()) === "pill", `saving: a second press takes it off: ${await marked()}`);
     say(same(await drawn(), [false, false]), "saving: an add-on taken off leaves the preview");
-    // Pill is the one in use: an add-on's own picture follows the look that is selected instead.
+    // Saved and applied in one go, over the look that was changed.
+    await press(page, /^Edit$/);
+    await into(page, "--tangram-title-size", "21px");
+    await page.keyboard.press("Tab");
+    await saveAs(page, "Zz use now", { use: true });
+    say(await used(["pill", "zz_use_now"]), "saving: changes are applied as they are saved");
+    await choose(page, "More actions", "Make it a look of its own");
+    say(await used("zz_use_now"), "saving: made a look, it is the current one");
+    await choose(page, "More actions", "Put it on top of any look");
+    say(await used(["pill", "zz_use_now"]), "saving: and on top of its look again");
+    await call(page, { type: "tangram_studio/global_theme", theme: "pill" });
+    await used("pill");
+    await tile("zz_use_now").locator("button.name").click();
+    // Pill is the current one: an add-on's own picture follows the look that is selected instead.
     for (const selected of ["bubble", "tile", "glass"]) {
       await tile(selected).locator("button.name").click();
       await settle(page);
@@ -1708,7 +1788,7 @@ const standards = async () => {
 };
 
 /**
- * What is missing or replaced is told: a theme used everywhere that is gone, the standard tangram
+ * What is missing or replaced is told: a theme in use that is gone, the standard tangram
  * that takes a deleted one's place; and `contrast` text is read on any card background.
  */
 const told = async () => {
@@ -1720,7 +1800,7 @@ const told = async () => {
     await themes.updateComplete;
     return window.useAll("ha-alert").some((one) => one.textContent.includes("zz_gone"));
   });
-  say(gone, "saving: a theme used everywhere that is gone is told");
+  say(gone, "saving: a theme in use that is gone is told");
   const colours = await page.evaluate(async () => {
     const { hass } = document.querySelector("home-assistant");
     const last = "2026-12-01T00:00:00Z";
@@ -1834,16 +1914,16 @@ const saving = async () => {
     const bubble = String(
       (await snapshot(page, "themes")).bubble.definition.values["border-radius"],
     );
-    // Both change the theme used everywhere, so one after the other.
+    // These change or read the theme in use, so one after the other.
     const inUse = async (bubble) => {
       await themes(bubble);
+      await addOns();
       await everywhere();
     };
     const parts = {
       variants,
       sections,
       inUse,
-      addOns,
       lookMenu,
       popupLeaves,
       arranging,
