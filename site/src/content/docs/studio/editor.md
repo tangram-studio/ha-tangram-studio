@@ -18,8 +18,8 @@ The bar has:
 - **Undo** and **Redo**, for the draft. Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y) do the same,
   but in a text field, where they are for what you type.
 - **Use on a dashboard**: choose a dashboard and press **Open the dashboard**. It opens for editing;
-  add a card where you want it, and press **Paste card**: it is the tangram, with the values the
-  preview has. **Add it by hand** has the same as YAML to **Copy**, as a section and a part always do,
+  add a card where you want it, and press **Paste card** (in Home Assistant 2026.10, **By card** and
+  then **Paste from clipboard**): it is the tangram, with the values the preview has. **Add it by hand** has the same as YAML to **Copy**, as a section and a part always do,
   with where it goes. It says which entities are only made up, to replace with yours. The Studio never
   changes a dashboard itself.
 - **In the card picker**, every tangram of yours has an entry, and so does each standard one your

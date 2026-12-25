@@ -2469,7 +2469,14 @@ const pasted = async (page) => {
   const add = page.locator("hui-grid-section .add").first();
   await add.waitFor();
   await add.click();
-  const paste = page.getByRole("button", { name: /^Paste/ }).first();
+  // Where the Studio says it is: 2026.10 has it among the cards, on the dialog's other tab.
+  const old = await page.evaluate(() =>
+    document.querySelector("home-assistant").hass.config.version.startsWith("2026.10."),
+  );
+  if (old) await page.getByRole("tab", { name: "By card" }).click();
+  const paste = old
+    ? page.getByText("Paste from clipboard", { exact: true }).first()
+    : page.getByRole("button", { name: "Paste card" }).first();
   const offered = await paste.waitFor({ timeout: 30000 }).then(
     () => true,
     () => false,

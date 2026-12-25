@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
-import { openWithCard } from "../ha/adapters/card-clipboard";
+import { openWithCard, pasteSteps } from "../ha/adapters/card-clipboard";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
 import { loadDashboards } from "./backend";
@@ -96,6 +96,7 @@ class UseDialog extends LitElement {
     if (!this.instance) return nothing;
     const text = useYaml(this.level, this.instance);
     const { made } = this;
+    const { tab, paste } = pasteSteps(this.hass);
     return html`<ha-dialog
       .open=${this.opened}
       .headerTitle=${`Use ${this.tangram} on a dashboard`}
@@ -110,7 +111,7 @@ class UseDialog extends LitElement {
           ? html`${choose("Dashboard", this.on, this.dashboards ?? [], (on) => (this.on = on))}
               <p>
                 It opens for editing. Add a card where you want it, and press
-                <strong>Paste card</strong>.
+                ${tab ? html`<strong>${tab}</strong>, then ` : nothing}<strong>${paste}</strong>.
               </p>`
           : nothing
       }
