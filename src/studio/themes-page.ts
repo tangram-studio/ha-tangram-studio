@@ -242,25 +242,19 @@ class ThemesPage extends LitElement {
       .editor > * {
         min-height: 0;
       }
-      /* What is open and what to do with it: over both, as high whichever buttons it has. */
-      .editor > .top,
-      .editor > .notes {
-        grid-column: 1 / -1;
+      .editor > :not(.look) {
+        grid-column: 1;
         min-width: 0;
       }
+      /* The heading of the settings: what is open and what to do with it, as high whichever
+         buttons it has. */
       .top {
         display: flex;
         align-items: center;
         gap: 8px;
-        height: 60px;
+        height: 56px;
         margin-bottom: 12px;
-        padding: 0 12px 0 16px;
-        border: 1px solid var(--divider-color);
-        border-radius: 12px;
-        background: var(--card-background-color);
-      }
-      .top:dir(rtl) {
-        padding: 0 16px 0 12px;
+        border-bottom: 1px solid var(--divider-color);
       }
       .top h2,
       .top .dim {
@@ -285,6 +279,7 @@ class ThemesPage extends LitElement {
         padding-inline: 4px;
       }
       .editor > .look {
+        grid-area: 1 / 2 / -1 / 3;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -299,6 +294,7 @@ class ThemesPage extends LitElement {
           grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);
         }
         .editor > .look {
+          grid-area: auto / 1;
           margin-top: 16px;
         }
       }
@@ -724,7 +720,7 @@ class ThemesPage extends LitElement {
     void this.focusOn(".edit");
   }
 
-  /** Puts the focus on a button of the bar that took another's place. */
+  /** Puts the focus on a button of the heading that took another's place. */
   private async focusOn(what: string): Promise<void> {
     await this.updateComplete;
     const button = this.renderRoot.querySelector<LitElement>(what);
@@ -936,7 +932,7 @@ class ThemesPage extends LitElement {
     </div>`;
   }
 
-  /** What the bar names: the theme, or what the changes are to while they have no name yet. */
+  /** What the heading names: the theme, or what the changes are to while they have no name yet. */
   private heading(theme: Theme): string {
     if (this.chosen) return this.label(this.chosen);
     return this.from ? `Your changes to ${this.label(this.from)}` : (theme.name ?? theme.theme);
@@ -955,7 +951,7 @@ class ThemesPage extends LitElement {
     return entry?.origin === "file" ? `${press}. From the file ${entry.file}` : press;
   }
 
-  /** The bar: what is open, and one way in and out of changing it, in the same places. */
+  /** The heading: what is open, and one way in and out of changing it, in the same places. */
   private top(title: string, about: string, theme?: Theme) {
     const own = this.chosen !== undefined && this.themes[this.chosen]?.origin === "studio";
     return html`<div class="top ${this.draft ? "changing" : ""}">
@@ -965,15 +961,15 @@ class ThemesPage extends LitElement {
       </div>
       ${
         this.draft
-          ? html`<ha-button class="save" ?disabled=${this.busy} @click=${() => this.save()}
-                >Save</ha-button
-              >
-              <ha-button
+          ? html`<ha-button
                 class="cancel"
                 appearance="plain"
                 ?disabled=${this.busy}
                 @click=${() => this.cancel()}
                 >Cancel</ha-button
+              >
+              <ha-button class="save" ?disabled=${this.busy} @click=${() => this.save()}
+                >Save</ha-button
               >`
           : html`${own ? moreMenu(this.actions(theme), (action) => void this.act(action)) : nothing}
             ${

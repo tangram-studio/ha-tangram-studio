@@ -34,13 +34,17 @@ its blue accent), and two add-ons that go on top of any of them, **High contrast
 
 ## Changing a theme
 
-Press any value, or **Edit** in the bar above them. **Save** and **Cancel** take the place of **Edit**;
+Press any value, or **Edit** in the heading above them. **Cancel** and **Save** take the place of **Edit**;
 **Cancel** or Escape leaves, and asks first when there are changes to lose.
 
 - A press on a value opens a list of those that suit it: Home Assistant's own colours, which follow
   light and dark, sizes, weights and shadows. As you type, the list finds the CSS variables of this
   Home Assistant and its theme too: `--prim` finds `--primary-color`.
-- The dot beside a colour opens a picker, and a percentage has a slider.
+- The dot beside a colour opens a picker, and a percentage has a slider. The colour picked is written
+  as the one before it: `rgb(...)` and `hsl(...)` stay so, anything else becomes `#rrggbb`.
+- The list of a background, a border or a fill has an **Opacity** slider at its top. It keeps the
+  colour as it is written, a variable too: `var(--primary-color)` at 50% is
+  `color-mix(in srgb, var(--primary-color) 50%, transparent)`. A colour picked later keeps the opacity.
 - Any CSS value can be typed. One that CSS would not take, such as `16` without its unit, is marked,
   and **Save** goes to it.
 - The button after a value clears it, back to what the look or the default has. On a value that is

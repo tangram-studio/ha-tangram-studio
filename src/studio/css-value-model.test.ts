@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { asCss, scaleOf, suggestions, variablesFor } from "./css-value-model";
+import { isColorVariable, THEME_VARIABLES } from "../tangram/themes";
+import { asCss, canFade, scaleOf, suggestions, variablesFor } from "./css-value-model";
 
 /** Enough of `CSS.supports` for the values below. */
 const supports = (property: string, value: string): boolean =>
@@ -69,4 +70,15 @@ it("puts a variable in the place of the word at the caret", () => {
   const mixed = one("color-mix(in srgb, --tangram-div 20%, red)", 32)!;
   expect(mixed.text).toBe("color-mix(in srgb, var(--tangram-divider-color) 20%, red)");
   expect(mixed.text.slice(0, mixed.caret)).toMatch(/divider-color\)$/);
+});
+
+it("offers an opacity for what is behind or around something, not for text, icons or tints", () => {
+  const colors = [...THEME_VARIABLES].filter(isColorVariable);
+  const not = colors.filter((name) => !canFade(name));
+  expect(not.filter((name) => /background|border/.test(name))).toEqual([]);
+  for (const name of ["title-color", "icon-color", "tint-color", "slider-color", "line-color"])
+    expect(not).toContain(name);
+  for (const name of ["background", "border-color", "popup-backdrop-color", "divider-color"])
+    expect(canFade(name)).toBe(true);
+  expect(canFade("border-width")).toBe(false);
 });

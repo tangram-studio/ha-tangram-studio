@@ -942,6 +942,96 @@ const addOns = async () => {
     `saving: what the look has is brought in: ${await valueOf("background")}`,
   );
   await press(page, "Clear Background");
+  // The browser's picker is given a colour as its window would; it can only say `#rrggbb`.
+  const pick = async (hex) => {
+    await page.getByLabel("Pick Background", { exact: true }).evaluate((input, hex) => {
+      input.value = hex;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, hex);
+    await settle(page);
+    return valueOf("background");
+  };
+  await settle(page);
+  const picked = [await pick("#ff8000")];
+  await field("Background").click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("rgb(1, 2, 3)");
+  await page.keyboard.press("Enter");
+  await settle(page);
+  picked.push(await pick("#ff8000"));
+  await field("Background").click();
+  await settle(page);
+  const fade = page.getByRole("slider", { name: "Opacity of Background", exact: true });
+  const box = await fade.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await settle(page);
+  const half = await valueOf("background");
+  const stays = await fade.isVisible();
+  await page.keyboard.press("ArrowRight");
+  await settle(page);
+  const more = Number(await fade.inputValue());
+  picked.push((await pick("#0080ff"))?.replace(/\d+%/, "N%"));
+  say(
+    same(picked, ["#ff8000", "rgb(255, 128, 0)", "rgb(0 128 255 / N%)"]),
+    `saving: a picked colour is written as the one before it: ${picked}`,
+  );
+  say(
+    /^rgb\(255 128 0 \/ (49|50|51)%\)$/.test(half) && stays && half.includes(` ${more - 1}%`),
+    `saving: the list has an opacity slider, by mouse and by key: ${half}, ${stays}, ${more}`,
+  );
+  await field("Background").click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("var(--primary-color)");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await settle(page);
+  const mixed = await valueOf("background");
+  await page.keyboard.press("End");
+  await settle(page);
+  const solid = await valueOf("background");
+  await page.keyboard.press("Escape");
+  await settle(page);
+  say(
+    mixed === "color-mix(in srgb, var(--primary-color) 1%, transparent)" &&
+      solid === "var(--primary-color)" &&
+      !(await fade.isVisible()) &&
+      (await field("Background").evaluate((one) => one.matches(":focus"))),
+    `saving: a variable stays one at any opacity, by key alone: ${mixed}, ${solid}`,
+  );
+  const colors = await page.evaluate(() =>
+    window
+      .useAll("tgs-css-value")
+      .filter((one) => one.renderRoot.querySelector("input[type=color]"))
+      .map((one) => one.label),
+  );
+  const text = colors.find((name) => /(title|icon|tint) color$/i.test(name));
+  await field(text).first().click();
+  await settle(page);
+  say(
+    (await page.getByRole("slider", { name: /^Opacity of/ }).count()) === 0,
+    `saving: ${text} is offered no opacity`,
+  );
+  await page.keyboard.press("Escape");
+  await press(page, "Clear Background");
+  await settle(page);
+  const heading = await page.evaluate(() => {
+    const box = (what) => window.useAll(what)[0].getBoundingClientRect();
+    const [top, values, look] = [".top", ".values", ".look"].map(box);
+    return [
+      top.right <= look.left,
+      top.bottom <= values.top,
+      Math.round(look.top - top.top),
+      box(".cancel").right <= box(".save").left,
+    ];
+  });
+  say(
+    same(heading, [true, true, 0, true]),
+    `saving: the heading is over the settings, Save last: ${heading}`,
+  );
   const slider = page.getByRole("slider", { name: "Tint opacity, slider", exact: true });
   const start = await slider.inputValue();
   await slider.focus();
@@ -1239,9 +1329,14 @@ const lookMenu = async () => {
   const at = (name) =>
     page.locator(".look .popover").getByRole("button", { name, exact: true }).boundingBox();
   const [light, night, high] = await Promise.all(["Light", "Dark", "High contrast"].map(at));
-  const inLine = light.y === night.y && night.y === high.y;
+  // With add-ons of one's own there, the row may take a second line.
+  const { themes } = await page.evaluate(() => window.useAll("tangram-studio-app")[0].snapshot);
+  const own = Object.values(themes).some(
+    ({ origin, definition }) => origin !== "shipped" && definition?.add_on,
+  );
+  const inLine = light.y === night.y && (night.y === high.y || (own && high.y > night.y));
   say(
-    inLine && light.x < night.x && night.x < high.x,
+    inLine && light.x < night.x && (night.x < high.x || high.y > night.y),
     `saving: Light, Dark and the add-ons in one line: ${JSON.stringify([light, night, high])}`,
   );
   const style = () =>

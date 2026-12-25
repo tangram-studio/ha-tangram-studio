@@ -1,8 +1,16 @@
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { isColorVariable } from "../tangram/themes";
-import { asCss, scaleOf, suggestions, variablesFor, type Suggestion } from "./css-value-model";
-import { asHex } from "./theme-draft";
+import { opacityOf, withOpacity, writtenAs } from "./colour";
+import {
+  asCss,
+  canFade,
+  scaleOf,
+  suggestions,
+  variablesFor,
+  type Suggestion,
+} from "./css-value-model";
+import { asHex, valueProblem } from "./theme-draft";
 import type { ValueChoice } from "./theme-choices";
 import { baseVariables, pageVariables } from "./themes";
 import { typed } from "./typed";
@@ -15,8 +23,10 @@ function variablesNow(): Record<string, string> {
   return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]));
 }
 
-/** `rgb(1, 2, 3)`, as the browser says a colour, for its picker. */
+/** `rgb(1, 2, 3)`, or `color(srgb 0.1 0.2 0.3)` for a mix, as the browser says a colour, for its picker. */
 function hexOf(color: string): string | undefined {
+  const mixed = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)/.exec(color)?.slice(1);
+  if (mixed) return hexOf(`rgb(${mixed.map((part) => Math.round(Number(part) * 255)).join(", ")}`);
   const parts = /^rgba?\((\d+), (\d+), (\d+)/.exec(color)?.slice(1);
   return parts && `#${parts.map((part) => Number(part).toString(16).padStart(2, "0")).join("")}`;
 }
@@ -239,7 +249,9 @@ class CssValue extends LitElement {
           --ha-icon-button-size: 40px;
         }
       }
-      [role="listbox"] {
+      .popup {
+        display: flex;
+        flex-direction: column;
         position: fixed;
         inset: auto;
         margin: 0;
@@ -247,13 +259,37 @@ class CssValue extends LitElement {
         width: 340px;
         max-width: calc(100vw - 16px);
         max-height: 280px;
-        overflow: auto;
-        overscroll-behavior: contain;
+        overflow: hidden;
         border: 1px solid var(--divider-color);
         border-radius: 12px;
         background: var(--card-background-color);
         color: var(--primary-text-color);
         box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+      }
+      .popup:not(:popover-open) {
+        display: none;
+      }
+      [role="listbox"] {
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      /* Over the list, where it stays as the list is scrolled. */
+      .opacity {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 12px;
+        min-height: 40px;
+        padding: 0 8px;
+      }
+      .opacity input {
+        flex: 1;
+        margin: 0;
+      }
+      .opacity .dim {
+        min-width: 5ch;
+        text-align: end;
       }
       [role="option"] {
         display: flex;
@@ -322,6 +358,19 @@ class CssValue extends LitElement {
   private get list(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('[role="listbox"]');
   }
+  private get popup(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>(".popup");
+  }
+
+  /** How opaque the colour is, where that can be set: not of a gradient, or of no colour at all. */
+  private opacity(text: string): number | undefined {
+    if (!canFade(this.name) || !text || text === "transparent") return undefined;
+    return valueProblem("title-color", text) ? undefined : opacityOf(text);
+  }
+  /** Out of the slider the list closes, unless the field has the focus again. */
+  private readonly outOfPopup = (event: FocusEvent): void => {
+    if (event.relatedTarget !== this.field) this.close();
+  };
 
   /** What it is while it has no value, where that is CSS. */
   private get without(): string {
@@ -342,8 +391,16 @@ class CssValue extends LitElement {
     this.filled = false;
     if (!this.offered) this.offer(false);
   };
-  private readonly left = (): void => {
-    this.close();
+  /** A press on the list leaves the focus in the field; one on the slider takes it there. */
+  private readonly pressedPopup = (event: Event): void => {
+    const target = event.target as HTMLElement;
+    if (target.localName !== "input") event.preventDefault();
+    // Safari does not do so itself.
+    else target.focus();
+  };
+  private readonly left = (event: FocusEvent): void => {
+    // The list stays while its slider is used.
+    if (!this.popup?.contains(event.relatedTarget as Node | null)) this.close();
     this.filled = false;
     if (!this.value) this.field.value = "";
     this.typing = undefined;
@@ -366,7 +423,8 @@ class CssValue extends LitElement {
       typedNow ? { text, caret: selectionStart ?? text.length } : undefined,
       this.variables,
     );
-    this.offered = found.length ? found : undefined;
+    this.offered =
+      found.length || this.opacity(text.trim() || this.without) !== undefined ? found : undefined;
     this.active = -1;
   }
 
@@ -386,6 +444,7 @@ class CssValue extends LitElement {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!offered) return this.offer(false);
+      if (!offered.length) return;
       const by = event.key === "ArrowDown" ? 1 : -1;
       const from = this.active < 0 && by < 0 ? 0 : this.active;
       this.active = (from + by + offered.length) % offered.length;
@@ -408,21 +467,21 @@ class CssValue extends LitElement {
   protected override updated(changed: PropertyValues): void {
     // Emptied while it has the focus: it goes on from what it is now.
     if (changed.has("value") && !this.value && this.field?.matches(":focus")) this.fill();
-    const { list } = this;
-    if (!list) return;
-    if (!list.matches(":popover-open")) {
-      list.showPopover();
+    const { popup } = this;
+    if (!popup) return;
+    if (!popup.matches(":popover-open")) {
+      popup.showPopover();
       const { left, right, top, bottom } = this.field.getBoundingClientRect();
-      const { width, height } = list.getBoundingClientRect();
+      const { width, height } = popup.getBoundingClientRect();
       const rtl = getComputedStyle(this).direction === "rtl";
       const x = rtl ? right - width : left;
-      list.style.left = `${Math.max(8, Math.min(x, innerWidth - width - 8))}px`;
+      popup.style.left = `${Math.max(8, Math.min(x, innerWidth - width - 8))}px`;
       // Over the field where there is no room under it; it stays joined to it as it gets shorter.
       if (bottom + height + 8 > innerHeight && top > innerHeight - bottom)
-        list.style.bottom = `${innerHeight - top + 4}px`;
-      else list.style.top = `${bottom + 4}px`;
+        popup.style.bottom = `${innerHeight - top + 4}px`;
+      else popup.style.top = `${bottom + 4}px`;
     }
-    list.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+    popup.querySelector(".active")?.scrollIntoView({ block: "nearest" });
   }
 
   override render() {
@@ -459,7 +518,8 @@ class CssValue extends LitElement {
                 aria-label="Pick ${spoken}"
                 @pointerdown=${this.ready}
                 @focus=${this.ready}
-                @input=${(event: Event) => this.set((event.target as HTMLInputElement).value)}
+                @input=${(event: Event) =>
+                  this.set(writtenAs(shown, (event.target as HTMLInputElement).value))}
               />
             </span>`
           : nothing
@@ -474,7 +534,7 @@ class CssValue extends LitElement {
         spellcheck="false"
         aria-label=${spoken}
         aria-autocomplete="list"
-        aria-expanded=${this.offered ? "true" : "false"}
+        aria-expanded=${this.offered?.length ? "true" : "false"}
         aria-controls="list"
         aria-activedescendant=${this.active >= 0 ? `option-${this.active}` : nothing}
         aria-invalid=${this.invalid ? "true" : "false"}
@@ -493,6 +553,44 @@ class CssValue extends LitElement {
           if (this.typing !== undefined) this.set((event.target as HTMLInputElement).value);
         }}
       />
+      ${
+        this.offered
+          ? html`<div
+              class="popup"
+              popover="manual"
+              @focusout=${this.outOfPopup}
+              @pointerdown=${this.pressedPopup}
+              @mousedown=${this.pressedPopup}
+            >
+              ${this.fader(this.typing?.trim() || shown, spoken)}
+              <div id="list" role="listbox" aria-label="Values for ${spoken}">
+                ${this.offered.map(
+                  (one, index) =>
+                    html`<div
+                      id="option-${index}"
+                      role="option"
+                      class=${index === this.active ? "active" : ""}
+                      aria-selected=${one.text === value ? "true" : "false"}
+                      @pointermove=${() => (this.active = index)}
+                      @click=${() => this.take(one)}
+                    >
+                      ${
+                        one.swatch
+                          ? html`<i class="dot" style=${styleMap({ background: one.value })}></i>`
+                          : nothing
+                      }
+                      <span>${one.label}</span>
+                      ${
+                        one.label === one.value || one.value === `var(${one.label})`
+                          ? nothing
+                          : html`<span class="dim">${one.value}</span>`
+                      }
+                    </div>`,
+                )}
+              </div>
+            </div>`
+          : nothing
+      }
       ${mode ? html`<span class="mode dim">${mode}</span>` : nothing}
       ${
         scale
@@ -529,43 +627,39 @@ class CssValue extends LitElement {
                 `Use this value for ${spoken}`,
               )
         }
-      </span>
-      ${
-        this.offered
-          ? html`<div
-              id="list"
-              role="listbox"
-              popover="manual"
-              aria-label="Values for ${spoken}"
-              @pointerdown=${(event: Event) => event.preventDefault()}
-              @mousedown=${(event: Event) => event.preventDefault()}
-            >
-              ${this.offered.map(
-                (one, index) =>
-                  html`<div
-                    id="option-${index}"
-                    role="option"
-                    class=${index === this.active ? "active" : ""}
-                    aria-selected=${one.text === value ? "true" : "false"}
-                    @pointermove=${() => (this.active = index)}
-                    @click=${() => this.take(one)}
-                  >
-                    ${
-                      one.swatch
-                        ? html`<i class="dot" style=${styleMap({ background: one.value })}></i>`
-                        : nothing
-                    }
-                    <span>${one.label}</span>
-                    ${
-                      one.label === one.value || one.value === `var(${one.label})`
-                        ? nothing
-                        : html`<span class="dim">${one.value}</span>`
-                    }
-                  </div>`,
-              )}
-            </div>`
-          : nothing
-      }`;
+      </span>`;
+  }
+
+  /** The slider for how opaque the colour is, in the open list. */
+  private fader(text: string, spoken: string) {
+    const opacity = this.opacity(text);
+    if (opacity === undefined) return nothing;
+    return html`<label class="opacity">
+      <span>Opacity</span>
+      <input
+        type="range"
+        style=${styleMap({ "--at": `${opacity}%` })}
+        min="0"
+        max="100"
+        aria-label="Opacity of ${spoken}"
+        aria-valuetext="${opacity}%"
+        .value=${String(opacity)}
+        @input=${(event: Event) =>
+          this.set(
+            withOpacity(
+              this.value || this.without,
+              Number((event.target as HTMLInputElement).value),
+            ),
+          )}
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key !== "Escape") return;
+          event.stopPropagation();
+          this.focus();
+          this.close();
+        }}
+      />
+      <span class="dim">${opacity}%</span>
+    </label>`;
   }
 
   /** The browser's picker starts from the colour as it is drawn, a variable's too. */

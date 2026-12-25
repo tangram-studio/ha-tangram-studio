@@ -43,6 +43,24 @@ export function scaleOf(name: string): Scale | undefined {
   return kind === "percent" ? PERCENT : kind === "factor" ? FACTOR : undefined;
 }
 
+// Fills and lines beside the backgrounds and borders.
+const FADES = new Set([
+  "surface-color",
+  "divider-color",
+  "press-color",
+  "menu-selected-color",
+  "tabs-selected-color",
+  "progress-color",
+  "plain-light-fill-color",
+  "popup-backdrop-color",
+]);
+/**
+ * A colour that is offered an opacity: what is behind or around something. Not a text or an icon,
+ * which would be hard to read, and not one with a `-opacity` variable of its own, such as the tint.
+ */
+export const canFade = (name: string): boolean =>
+  /(^|-)background$|border-color$/.test(name) || FADES.has(name);
+
 /** The CSS variables a setting can be given: those whose value now is one it takes. */
 export function variablesFor(
   name: string,
