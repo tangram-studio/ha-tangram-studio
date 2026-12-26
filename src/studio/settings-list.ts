@@ -114,6 +114,50 @@ export class SettingsList extends LitElement {
         display: block;
         container-type: inline-size;
       }
+      /* How much of a group is set, in the colours of the bars before its settings. */
+      summary > .said {
+        display: flex;
+        align-items: center;
+        justify-content: end;
+        gap: 12px;
+      }
+      .meter {
+        display: flex;
+        flex: none;
+        width: 72px;
+        height: 4px;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .meter > i {
+        flex: 0 1 0;
+        min-width: 4px;
+        background: var(--primary-color);
+      }
+      .meter > .under {
+        background: color-mix(in srgb, var(--primary-color) 35%, transparent);
+      }
+      .meter > .left {
+        min-width: 0;
+        background: var(--divider-color);
+      }
+      .count {
+        flex: none;
+        width: 48px;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (forced-colors: active) {
+        .meter > i {
+          background: Highlight;
+          forced-color-adjust: none;
+        }
+        .meter > .under {
+          background: GrayText;
+        }
+        .meter > .left {
+          background: Canvas;
+        }
+      }
       .listing {
         padding-top: 4px;
       }
@@ -135,7 +179,7 @@ export class SettingsList extends LitElement {
       }
       .row {
         display: grid;
-        grid-template-columns: minmax(130px, 2fr) minmax(0, 3fr) 40px;
+        grid-template-columns: minmax(130px, 3fr) minmax(0, 5fr) 40px;
         gap: 8px;
         align-items: center;
         position: relative;
@@ -187,6 +231,9 @@ export class SettingsList extends LitElement {
         overflow-wrap: anywhere;
       }
       @container (max-width: 480px) {
+        .meter {
+          width: 40px;
+        }
         .row {
           grid-template-columns: minmax(0, 1fr) 40px;
         }
@@ -211,12 +258,18 @@ export class SettingsList extends LitElement {
       .variable .dim {
         font-size: 12px;
       }
+      /* The icon in the room of a colour's dot, its text under the values. */
       .wins {
         display: flex;
         align-items: center;
-        gap: 4px;
+        gap: 12px;
         font-size: 12px;
         --mdc-icon-size: 16px;
+      }
+      .wins ha-icon {
+        flex: none;
+        width: 20px;
+        text-align: center;
       }
       .rest {
         margin-top: 12px;
@@ -229,7 +282,9 @@ export class SettingsList extends LitElement {
       .row .bound {
         flex: 1;
         min-height: 40px;
-        padding: 4px 12px;
+        /* Its text under the values, past the room of their dots. */
+        margin-inline-start: 16px;
+        padding: 4px 16px;
       }
       /* As the other buttons of a line. */
       @media (hover: hover) {
@@ -378,7 +433,7 @@ export class SettingsList extends LitElement {
             : [];
       const own = variables.filter((name) => set.has(name)).length;
       const rests = variables.filter((name) => under.has(name) && !set.has(name)).length;
-      const counts = [own ? `${own} set` : "", rests ? `${rests} from ${this.underName}` : ""];
+      const says = `${own} of ${variables.length} set${rests ? `, ${rests} from ${this.underName}` : ""}`;
       const rest = variables.length - names.length;
       const open = names.length > 0;
       return html`<details
@@ -394,7 +449,15 @@ export class SettingsList extends LitElement {
       >
         <summary>
           <span>${label}</span>
-          <span class="said">${counts.filter(Boolean).join(", ")}</span>
+          <span class="said" title=${says}>
+            <span class="meter" aria-hidden="true"
+              >${own ? html`<i style="flex-grow: ${own}"></i>` : nothing}${
+                rests ? html`<i class="under" style="flex-grow: ${rests}"></i>` : nothing
+              }<i class="left" style="flex-grow: ${variables.length - own - rests}"></i
+            ></span>
+            <span class="count" aria-hidden="true">${own} / ${variables.length}</span>
+            <span class="spoken">${says}</span>
+          </span>
         </summary>
         ${names.map((name) => this.row(name))}
         ${

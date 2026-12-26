@@ -10,6 +10,7 @@ import {
   holdersOf,
   inList,
   passedOn,
+  pathAfter,
   replaced,
   separate,
   wrapIn,
@@ -341,5 +342,26 @@ describe("a saved tangram in a new one around it", () => {
       tangram: "lamp",
       params: { entity: { $param: "entity" } },
     });
+  });
+});
+
+describe("taking a part out of its list", () => {
+  test("another one is where it was, or one place up", () => {
+    const gone = ["cards", 1];
+    expect(pathAfter(["cards", 0], gone)).toEqual(["cards", 0]);
+    expect(pathAfter(["cards", 2, "render", "parts", 1], gone)).toEqual([
+      "cards",
+      1,
+      "render",
+      "parts",
+      1,
+    ]);
+    expect(pathAfter([], gone)).toEqual([]);
+    expect(pathAfter(["badges", 2], gone)).toEqual(["badges", 2]);
+  });
+
+  test("what is in it goes with it", () => {
+    expect(pathAfter(["cards", 1], ["cards", 1])).toBeUndefined();
+    expect(pathAfter(["cards", 1, "render"], ["cards", 1])).toBeUndefined();
   });
 });

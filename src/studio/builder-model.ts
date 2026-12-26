@@ -3,6 +3,7 @@
 // be tested on its own.
 import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL } from "../schema/components";
+import { isLive } from "../schema/found";
 import {
   childrenOf,
   isAround,
@@ -33,6 +34,12 @@ export function annotate(value: unknown, path: Path = [], implied?: string): unk
   if (Array.isArray(value)) return value.map((item, i) => annotate(item, [...path, i], implied));
   if (!isNode(value)) return value;
   const copy: Node = {};
+  // What repeats a part while it is drawn is none itself; the part in it is what the list takes.
+  if (isLive(value)) {
+    for (const [key, child] of Object.entries(value))
+      copy[key] = key === "$each" ? child : annotate(child, [...path, key], implied);
+    return copy;
+  }
   for (const [key, child] of Object.entries(value)) {
     copy[key] =
       key === "card" || key === "features" ? child : annotate(child, [...path, key], IMPLIED[key]);
@@ -50,13 +57,14 @@ const expands = (value: unknown): boolean =>
   slotOf(value) !== undefined ||
   (isNode(value) && value.type === "tangram");
 
-/** An item of a list that may become any number of items. */
-const spreads = (value: unknown): boolean => slotOf(value) !== undefined || isAround(value);
+/** An item of a list that may become any number of items; a live repeat stays one. */
+const spreads = (value: unknown): boolean =>
+  slotOf(value) !== undefined || (isAround(value) && !isLive(value));
 
 /**
  * The part of the draft that a resolved path stands for: the same path while nothing on the way
  * expands (a nested tangram, a slot or a parameter), else the part that does. What a `$each` or
- * `$if` draws is the part in it. `sources` says which item of a list each one drawn was made from.
+ * `$if` draws is the part in it; one over a filter is still there, resolved. `sources` says which item of a list each one drawn was made from.
  * `whole` when the path is that part's own, not one of something inside it.
  */
 export function partOf(
@@ -99,7 +107,8 @@ export function partOf(
     node = next;
     // A parameter in place of a field is not a part of its own; the part it is in stands for it.
     if (isNode(node) && (typeof key === "number" || paramOf(node) === undefined)) found = [...at];
-    while (isAround(node)) {
+    if (isLive(node) && node.$each.filter !== undefined) named = undefined;
+    while (isAround(node) && !isLive(node)) {
       if (isLoop(node)) named = undefined;
       // Which of several parts was drawn is not known: the repeat stands for them.
       several = !isNode(node.render);

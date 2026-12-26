@@ -234,12 +234,22 @@ export function choiceControl(
       )}
     </div>`;
   }
-  const words = usual?.words || "Not set";
-  return html`<ha-select
+  return listControl(name, options, value, set, usual?.words || "Not set");
+}
+
+/** One of a list, however short; `words` are for none of them, where that can be. */
+export const listControl = (
+  name: string,
+  options: readonly Option[],
+  value: unknown,
+  set: Set,
+  words?: string,
+): TemplateResult =>
+  html`<ha-select
     class=${value === undefined ? "usual" : ""}
     .label=${name}
     .value=${value === undefined ? LEFT_OUT : String(value)}
-    .options=${[{ value: LEFT_OUT, label: words }, ...options]}
+    .options=${[...(words ? [{ value: LEFT_OUT, label: words }] : []), ...options]}
     @selected=${(event: CustomEvent<{ value: string }>) => {
       event.stopPropagation();
       const next = event.detail.value === LEFT_OUT ? undefined : event.detail.value;
@@ -247,7 +257,6 @@ export function choiceControl(
     }}
     ${oneLine()}
   ></ha-select>`;
-}
 
 /** A box to type in. */
 export const textControl = (
@@ -296,9 +305,19 @@ const numberControl = (
 };
 
 /** Home Assistant's own pickers, as high as a line. */
-const PICKERS = ["entity", "icon", "area", "ui_color", "ui_action"];
+const PICKERS = [
+  "entity",
+  "icon",
+  "area",
+  "floor",
+  "label",
+  "state",
+  "attribute",
+  "ui_color",
+  "ui_action",
+];
 
-const optionsOf = (options: unknown): Option[] =>
+export const choicesOf = (options: unknown): Option[] =>
   (Array.isArray(options) ? options : []).map((one: unknown) =>
     isNode(one)
       ? { value: String(one.value), label: String(one.label ?? one.value) }
@@ -326,6 +345,16 @@ export function lineControl(
       }}
     ></ha-switch>`;
   }
+  if ("time" in selector) {
+    const now = typeof value === "string" ? value.split(":").slice(0, 2) : [];
+    return html`<input
+      class="entry"
+      type="time"
+      aria-label=${name}
+      .value=${now.map((part) => part.padStart(2, "0")).join(":")}
+      @change=${(event: Event) => set((event.target as HTMLInputElement).value || undefined)}
+    />`;
+  }
   const { text, number, select } = selector;
   const words = usual?.words ?? "";
   if (isNode(text) && text.multiple !== true)
@@ -337,7 +366,7 @@ export function lineControl(
     );
   if (isNode(number)) return numberControl(name, number, value, set, words);
   if (isNode(select) && !select.multiple && !select.custom_value)
-    return choiceControl(name, optionsOf(select.options), value ?? undefined, set, usual);
+    return choiceControl(name, choicesOf(select.options), value ?? undefined, set, usual);
   if (PICKERS.some((kind) => kind in selector) || (isNode(select) && !select.multiple)) {
     const empty = value === undefined || value === "" || value === null;
     return html`<ha-selector
@@ -418,12 +447,14 @@ export const layoutStyles = css`
     display: block;
     border-bottom: 1px solid var(--divider-color);
   }
-  @container (min-width: 620px) {
+  /* Two columns only where a value is as wide in each as it is in one. */
+  .sections {
+    max-width: 640px;
+  }
+  @container (min-width: 960px) {
     .sections.two {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .sections.few {
-      max-width: 480px;
+      max-width: none;
     }
   }
 `;

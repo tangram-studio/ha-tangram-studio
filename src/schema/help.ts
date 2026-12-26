@@ -244,13 +244,6 @@ const SORT = o(
   "As with a motion sensor per room. Spacers keep their places",
 );
 
-/** What makes parts of a filter's entities: `rows_from`, `badges_from` and `cards_from`. */
-const from = (parts: string) =>
-  o(
-    `More ${parts} after them, one for each entity that fits a filter.`,
-    "none",
-    "See [Filters](filters.md)",
-  );
 const BULLET = '`true` for a disc, another character such as `"–"`, or an icon such as `mdi:check`';
 
 /** The options of each component that are not every component's. */
@@ -429,16 +422,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ...press("on it", MORE_INFO),
   },
   list: {
-    rows: o(
-      "Its rows.",
-      "none",
-      "[Rows](#row); `type: row` can be left out. Not needed with `rows_from`",
-    ),
-    rows_from: o(
-      "More rows after them, one for each entity that fits a filter, or each item of an attribute's list.",
-      "none",
-      "Made while the card is drawn ([below](#rows-made-while-drawn))",
-    ),
+    rows: o("Its rows.", "none", "[Rows](#row); `type: row` can be left out"),
     visible_rows: o(
       "How many rows show before the rest scroll.",
       "all of them",
@@ -472,7 +456,6 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "none",
       "[Badges](#badge) (`type: badge` can be left out) and [spacers](#spacer)",
     ),
-    badges_from: from("badges"),
     align: o("How the badges share the row.", "`start`"),
     bar: o(
       "Draws them on a rounded bar, as the nav bar's.",
@@ -558,7 +541,6 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
   },
   group: {
     cards: o("The cards in it.", "none", "What a section takes, except pop-ups and nav bars"),
-    cards_from: from("cards"),
   },
   stack: {
     parts: o(
@@ -668,7 +650,6 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     color: o("Its colour while it is picked.", "the accent colour"),
     icon_badge: ICON_BADGE,
     cards: o("The cards it shows.", "none", "What a section takes, except pop-ups and nav bars"),
-    cards_from: from("cards"),
   },
   section: {
     cards: o(

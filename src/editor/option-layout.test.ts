@@ -102,3 +102,12 @@ test("an option left out says what it is then", () => {
   expect(usualOf("button", "activation", "slider").value).toBe("swipe");
   expect(usualOf("button", "name").words).toBe("The entity's name");
 });
+
+test("every part has its groups in the same order", () => {
+  const order = ["Text", "Icon", "own", "Controls"];
+  for (const type of types) {
+    const { sections } = layoutOf(type, "general", inTab(type, "general"), { type });
+    const known = sections.map(({ title }) => (order.includes(title) ? title : "own"));
+    expect(known, type).toEqual(order.filter((title) => known.includes(title)));
+  }
+});

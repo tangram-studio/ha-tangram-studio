@@ -6,6 +6,7 @@
 // is the way to do all of this from the keyboard. While the preview is tested it is off, and its
 // parts do what they do on a dashboard.
 import { landing } from "../editor/drag";
+import { widthWords } from "../editor/size";
 import {
   alone,
   AT,
@@ -893,7 +894,7 @@ export class Builder {
         this.selectBox,
         new DOMRect(this.rtl ? start.right - shown : start.left, start.top, shown, start.height),
       );
-      this.label.textContent = `${columns} of 12`;
+      this.label.textContent = widthWords(columns);
       Object.assign(this.label.style, {
         display: "block",
         left: `${next.clientX + 10}px`,

@@ -864,3 +864,35 @@ describe("a line that is one text", () => {
     });
   });
 });
+
+describe("repeats over what Home Assistant has now", () => {
+  const room: d.Draft = {
+    tangram: "room",
+    render: { type: "section", cards: [{ type: "button", entity: "light.a", name: "Lamp" }] },
+  };
+  const at = ["cards", 0];
+  const over = d.repeat(room, at, d.filterFor(d.getAt(room.render, at)), {});
+
+  test("start from the entity the part has, which each one then sets", () => {
+    expect(d.getAt(over.render, at)).toEqual({
+      $each: { filter: { domain: "light" } },
+      as: "light",
+      render: { type: "button", entity: { $item: "light" }, name: "Lamp" },
+    });
+    expect(d.liveKind(d.getAt(over.render, at))).toBe("filter");
+    expect(d.loopsAt(over, [...at, "render"])).toMatchObject([
+      { path: at, name: "light", of: { type: "entity" } },
+    ]);
+  });
+
+  test("taken away, the part has the entity the preview had", () => {
+    expect(d.unwrap(over, at, "light.a").render).toEqual(room.render);
+  });
+
+  test("over an attribute, the part stays as it was", () => {
+    const source = { entity: "sensor.a", attribute: "x" };
+    const items = d.repeat(room, at, source, {});
+    expect(d.getAt(items.render, at)).toEqual({ $each: source, render: d.getAt(room.render, at) });
+    expect(d.unwrap(items, at).render).toEqual(room.render);
+  });
+});

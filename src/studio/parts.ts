@@ -47,14 +47,26 @@ export function markedFor(tree: TreeNode, selected: Path): Path {
 }
 
 /**
- * The list that "Add" under the card adds to: the outermost part's own, or that of the tab the
- * selected part is in. Undefined where the outermost part holds none, so something goes around it.
+ * The list that "Add" under the card adds to: that of the part selected, or else the one it is in.
+ * Undefined where the outermost part holds none, so something goes around it.
  */
 export function listToAddTo(tree: TreeNode, selected: Path): Items | undefined {
-  const { item } = partOf(tree);
-  const list = mainLists(item).at(-1);
-  if (item.type !== "tabs" || !list) return list;
-  const tab =
-    list.items.find(({ path }) => path.every((key, i) => selected[i] === key)) ?? list.items[0];
-  return tab ? mainLists(partOf(tab).item).at(-1) : list;
+  let list: Items | undefined;
+  let at: TreeNode | undefined = tree;
+  while (at) {
+    const { item }: Part = partOf(at);
+    const lists = mainLists(item);
+    // A tab is added in its own row; what is added to the tabs goes in the tab shown.
+    if (item.type === "tabs" && lists.length) {
+      const [{ items }] = lists as [Items];
+      at = items.find(({ path }) => path.every((key, i) => same(selected[i], key))) ?? items[0];
+      list = lists[0];
+      continue;
+    }
+    list = lists.at(-1) ?? list;
+    at = lists
+      .flatMap(({ items }) => items)
+      .find(({ path }) => path.every((key, i) => same(selected[i], key)));
+  }
+  return list;
 }

@@ -142,9 +142,6 @@ export const editorStyles = css`
       margin-bottom: 8px;
     }
   }
-  .around-forms {
-    margin-top: 8px;
-  }
   /* A narrow column: its buttons keep their icons only. */
   @container (max-width: 440px) {
     .stage .compact .label {
@@ -314,6 +311,25 @@ export const editorStyles = css`
   .movable .item {
     flex: 1;
     min-width: 0;
+  }
+  /* Its place is kept, so that a row does not change as the pointer comes to it. */
+  .movable .remove {
+    flex: none;
+    opacity: 0;
+    color: var(--secondary-text-color);
+    --ha-icon-button-size: 36px;
+    --mdc-icon-button-size: 36px;
+    --mdc-icon-size: 18px;
+  }
+  .movable:hover > .remove,
+  .movable:focus-within > .remove,
+  .item[aria-current="true"] + .remove {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .movable .remove {
+      opacity: 1;
+    }
   }
   .drag {
     display: flex;
@@ -624,16 +640,6 @@ export const editorStyles = css`
   h2.where > a:hover {
     text-decoration: underline;
   }
-  /* The form of a repeat or a condition. */
-  .around {
-    display: grid;
-    gap: 12px;
-    margin-block: 8px 16px;
-  }
-  .around > * {
-    min-width: 0;
-    margin: 0;
-  }
   .look {
     position: relative;
   }
@@ -758,19 +764,5 @@ export const editorStyles = css`
     padding-left: 16px;
     line-height: 1.7;
     overflow-wrap: anywhere;
-  }
-  /* The cards of a section, each with its width. */
-  .parts .sized {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 136px;
-    align-items: center;
-    gap: 8px;
-    margin-block: 4px;
-  }
-  /* Its name first, where there is little room: the list of parts says what repeats it. */
-  @container (max-width: 480px) {
-    .parts .sized .tag {
-      display: none;
-    }
   }
 `;

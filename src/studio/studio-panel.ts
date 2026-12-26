@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { loadWords } from "../ha/adapters/ha-editors";
 import { headerStyles } from "./header-styles";
 import type { Hass } from "../ha/types";
 import { idOf } from "../tangram/resolve";
@@ -169,6 +170,7 @@ class TangramStudioApp extends LitElement {
 
   protected override updated(changed: PropertyValues): void {
     if (!this.hass || !this.isConnected) return;
+    loadWords(this.hass, "lovelace");
     this.unsubscribe ??= registry.subscribe(this.hass, (snapshot) => (this.snapshot = snapshot));
     // A renamed tangram is found by its old name, and shown by its new one.
     const now = this.snapshot && idOf(this.pageId, this.snapshot.tangrams);

@@ -82,31 +82,38 @@ const plain = (node: Node, { parts }: Joined): boolean =>
 // --- the groups -------------------------------------------------------------------------------------
 
 type Plan = [title: string, side: Section["side"], names: readonly string[]][];
+// The first tab has the same groups in the same order on every part: what it says, its icon, what
+// only this kind of part has, and what is worked on it.
+const TEXT = ["entity", "name", "title", "subtitle", "value"];
 const ICON = ["shows", "icon", "picture", "state_color", "icon_badge", "badge"];
-/** The first tab, by type. A type that is not here has one group with all of its options. */
-const FIRST: Record<string, Plan | undefined> = {
-  button: [
-    ["Text", "start", ["entity", "name", "title", "subtitle"]],
+export const CONTROLS = "Controls";
+/** What only this kind of part has, the most used first; one that is not here shows all it has. */
+const OWN: Record<string, readonly string[] | undefined> = {
+  button: [],
+  sub_button: [],
+  badge: [],
+  icon: [],
+  row: [],
+  heading: ["heading_style", "line"],
+  popup: ["hash", "show_header", "show_close", "close_outside", "close_after"],
+  picture: ["image", "aspect_ratio", "fit_mode", "camera_view"],
+  list: ["visible_rows", "bullet", "bullet_color"],
+};
+/** What is worked on a part, beside its slider, menu and the like. */
+const WORKED = ["input", "confirmation"];
+/** Of the texts and the icon, what is seldom set on a part. */
+const SELDOM: Record<string, readonly string[] | undefined> = { heading: ["entity", "name"] };
+
+const firstTab = (type: string, names: readonly string[]): Plan => {
+  const seldom = SELDOM[type] ?? [];
+  const common = new Set([...TEXT, ...ICON, ...WORKED, ...seldom]);
+  const own = OWN[type] ?? BLOCK_FIRST[type] ?? names.filter((name) => !common.has(name));
+  return [
+    ["Text", "start", TEXT.filter((name) => !seldom.includes(name))],
     ["Icon", "start", ICON],
-  ],
-  sub_button: [
-    ["Text", "start", ["entity", "name", "title"]],
-    ["Icon", "start", ICON],
-  ],
-  badge: [
-    ["Text", "start", ["entity", "name", "title", "subtitle"]],
-    ["Icon", "start", ICON],
-  ],
-  row: [
-    ["Text", "start", ["entity", "name", "title", "subtitle", "value"]],
-    ["Icon", "start", ICON],
-    ["On the row", "end", ["input", "confirmation"]],
-  ],
-  heading: [["", "start", ["title", "icon", "heading_style", "line"]]],
-  icon: [["", "start", ["entity", ...ICON]]],
-  popup: [["", "start", ["hash", "show_header", "show_close", "close_outside", "close_after"]]],
-  picture: [["", "start", ["entity", "image", "aspect_ratio", "fit_mode", "camera_view"]]],
-  list: [["", "start", ["rows_from", "visible_rows", "bullet", "bullet_color"]]],
+    [labelFor(type), "start", own],
+    [CONTROLS, "end", WORKED],
+  ];
 };
 /** The slider's and the stepper's own options, as a part and as a block of a button. */
 const BLOCK_FIRST: Record<string, readonly string[] | undefined> = {
@@ -206,16 +213,13 @@ export function layoutOf(
     // The picture's address stays a line of its own, under the choice.
     for (const part of joined.parts) if (part !== "picture") left.delete(part);
   }
-  const single = BLOCK_FIRST[type];
   const plan: Plan =
     tab === "look"
       ? LOOKS
       : tab === "actions"
         ? PRESSES
         : tab === "general"
-          ? (FIRST[type] ?? [
-              ["", "start", single ? ["entity", "name", ...single] : [...left.keys()]],
-            ])
+          ? firstTab(type, [...left.keys()])
           : [["", "start", [...left.keys()]]];
   const take = (names: readonly string[]): Item[] =>
     names.flatMap((name): Item[] => {
@@ -235,10 +239,9 @@ export function layoutOf(
         field: field.name === "features" ? { ...field, title: "Card features" } : field,
       })),
     ];
-    const title = type === "row" ? "On the row" : "On the card";
-    const there = sections.find((section) => section.title === title);
+    const there = sections.find(({ title }) => title === CONTROLS);
     if (there) there.items.push(...items);
-    else sections.push({ title: type === "button" ? title : "On it", side: "end", items });
+    else sections.push({ title: CONTROLS, side: "end", items });
   }
   return { sections, more };
 }

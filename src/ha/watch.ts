@@ -1,6 +1,6 @@
 import { isNode, isTemplate } from "../schema/check";
 import type { EntityFilter } from "../schema/components";
-import { isMaker } from "../schema/found";
+import { isLive } from "../schema/found";
 import { fits } from "./entity-filter";
 import type { Hass } from "./types";
 
@@ -65,12 +65,11 @@ export function filtersIn(config: unknown): EntityFilter[] {
   const found: EntityFilter[] = [];
   const visit = (value: unknown): void => {
     if (Array.isArray(value)) value.forEach(visit);
-    else if (isNode(value))
-      for (const [key, child] of Object.entries(value)) {
-        if (isMaker(key) && isNode(child) && isNode(child.filter))
-          found.push(child.filter as EntityFilter);
-        visit(child);
-      }
+    else if (isNode(value)) {
+      if (isLive(value) && isNode(value.$each.filter))
+        found.push(value.$each.filter as EntityFilter);
+      Object.values(value).forEach(visit);
+    }
   };
   visit(config);
   filters.set(config, found);

@@ -1,6 +1,7 @@
 // What the documentation site's live examples (live.ts) work out without a page: Home Assistant's
 // icons and texts from the snapshot, whether a variant can be drawn without Home Assistant, and what
 // to draw for a variant.
+import { isLive } from "../schema/found";
 import { holds } from "../ha/conditions";
 import { entitiesThatFit } from "../ha/entity-filter";
 import type { Hass, HassEntity } from "../ha/types";
@@ -163,8 +164,7 @@ export function shownFor(
 const SWITCHED = ["light", "switch", "fan", "input_boolean", "cover", "valve", "lock"];
 
 /**
- * The entities that come and go in it: those that a filter by state (`rows_from`, `badges_from`,
- * `cards_from`) shows in one of their two states and not in the other. One that has gone cannot be
+ * The entities that come and go in it: those that a repeat over a filter by state shows in one of their two states and not in the other. One that has gone cannot be
  * pressed back, so the page has a switch for each.
  */
 export function comeAndGo(config: unknown, hass: Hass): HassEntity[] {
@@ -172,21 +172,19 @@ export function comeAndGo(config: unknown, hass: Hass): HassEntity[] {
   const walk = (value: unknown): void => {
     if (Array.isArray(value)) return value.forEach(walk);
     if (!isNode(value)) return;
-    for (const [key, inner] of Object.entries(value)) {
-      const filter = key.endsWith("_from") && isNode(inner) ? inner.filter : undefined;
-      if (isNode(filter) && filter.state !== undefined)
-        for (const entity of entitiesThatFit(hass, {
-          ...filter,
-          state: undefined,
-        } as EntityFilter)) {
-          const { entity_id: id, state } = entity;
-          if (!SWITCHED.includes(domainOf(id))) continue;
-          const other = String(played(id, entity, "homeassistant", "toggle").after?.state);
-          const wanted = [filter.state].flat();
-          if (wanted.includes(state) !== wanted.includes(other)) found.set(id, entity);
-        }
-      walk(inner);
-    }
+    const filter = isLive(value) ? value.$each.filter : undefined;
+    if (isNode(filter) && filter.state !== undefined)
+      for (const entity of entitiesThatFit(hass, {
+        ...filter,
+        state: undefined,
+      } as EntityFilter)) {
+        const { entity_id: id, state } = entity;
+        if (!SWITCHED.includes(domainOf(id))) continue;
+        const other = String(played(id, entity, "homeassistant", "toggle").after?.state);
+        const wanted = [filter.state].flat();
+        if (wanted.includes(state) !== wanted.includes(other)) found.set(id, entity);
+      }
+    Object.values(value).forEach(walk);
   };
   walk(config);
   return [...found.values()];

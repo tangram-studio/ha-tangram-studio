@@ -1,16 +1,13 @@
 import { entitiesThatFit } from "../ha/entity-filter";
 import type { Hass } from "../ha/types";
-import type {
-  BadgeConfig,
-  BadgesConfig,
-  EntityFilter,
-  GroupCardConfig,
-  GroupConfig,
-  Sort,
-} from "../schema/components";
-import { replaceMarks } from "../schema/found";
+import type { LiveSource } from "../schema/components";
+import { isLive, replaceMarks, type Live } from "../schema/found";
 
-/** What a list without rows, or a group without cards, says when it is not told what to say. */
+type Node = Record<string, unknown>;
+const isNode = (value: unknown): value is Node =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** What a list with nothing in it says when it is not told what to say. */
 export const NOTHING = "Nothing to show";
 
 const made = new WeakMap<object, Map<string, object>>();
@@ -32,53 +29,128 @@ export function forEntity<T extends object>(from: T, entity: string): T {
   return part;
 }
 
-/** Tells parts in a list apart: a made one by its entity, any other by its place. */
-export const keyOf = (part: object, index: number): string | number => entities.get(part) ?? index;
-
-export const found = (
-  hass: Hass,
-  from: { filter: EntityFilter; sort?: Sort | undefined; max?: number | undefined },
-): string[] =>
-  entitiesThatFit(hass, from.filter, from.sort)
-    .slice(0, from.max)
-    .map(({ entity_id }) => entity_id);
-
-/** A row of badges' own, and those made of the entities that fit, or what stands in their place. */
-export function badgesOf(
-  hass: Hass,
-  { badges, badges_from: from }: Pick<BadgesConfig, "badges" | "badges_from">,
-): BadgesConfig["badges"] {
-  if (!from?.badge) return badges;
-  const { badge } = from;
-  const ids = found(hass, from);
-  if (ids.length) return [...badges, ...ids.map((id) => forEntity(badge, id))];
-  const empty = from.empty ?? (badges.some(({ type }) => type !== "spacer") ? undefined : NOTHING);
-  if (empty === undefined) return badges;
-  const instead: BadgeConfig =
-    typeof empty === "string"
-      ? { type: "badge", title: { text: empty, italic: true } }
-      : { ...empty, type: "badge" };
-  return [...badges, instead];
+/**
+ * Tells the parts of a list apart: a repeated one by its entity, any other by its place among those
+ * that are not, so that neither is drawn anew when the other kind comes and goes.
+ */
+export function keysOf(parts: readonly object[]): string[] {
+  const seen = new Map<string, number>();
+  return parts.map((part) => {
+    const entity = entities.get(part) ?? "";
+    const count = seen.get(entity) ?? 0;
+    seen.set(entity, count + 1);
+    return `${entity}#${count}`;
+  });
 }
 
-/** A group's own cards, and those made of the entities that fit, or what stands in their place. */
-export function cardsOf(
-  hass: Hass,
-  { cards, cards_from: from }: Pick<GroupConfig, "cards" | "cards_from">,
-): GroupCardConfig[] {
-  if (!from?.card) return cards;
-  const { card } = from;
-  const ids = found(hass, from);
-  if (ids.length) return [...cards, ...ids.map((id) => forEntity(card, id))];
-  // A heading is the group's title: under it, the group still has nothing.
-  const empty = from.empty ?? (cards.some(({ type }) => type !== "heading") ? undefined : NOTHING);
-  if (empty === undefined) return cards;
-  const instead: GroupCardConfig =
-    typeof empty === "string"
-      ? {
-          type: "list",
-          rows: [{ type: "row", title: { text: empty, italic: true }, value: false, wrap: true }],
-        }
-      : empty;
-  return [...cards, instead];
+const asText = (value: unknown): string | undefined =>
+  value === undefined || value === null
+    ? undefined
+    : typeof value === "object"
+      ? JSON.stringify(value)
+      : String(value);
+
+/** A Jinja `set` of a value, given as JSON inside a quoted string. */
+const jinjaSet = (name: string, value: unknown): string =>
+  `{% set ${name} = '${JSON.stringify(value ?? null)
+    .replaceAll("\\", "\\\\")
+    .replaceAll("'", "\\'")}' | from_json %}`;
+
+/**
+ * The row's templates, each reading its own line as `item` and its place as `index` (from 0), so
+ * each row can choose its own bullet, icon or colour. Conditions' `value_template` too.
+ */
+function withItem(value: unknown, prefix: string): unknown {
+  if (Array.isArray(value)) return value.map((child) => withItem(child, prefix));
+  if (!isNode(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [
+      key,
+      (key === "template" || key === "value_template") && typeof child === "string"
+        ? prefix + child
+        : withItem(child, prefix),
+    ]),
+  );
+}
+
+/**
+ * A row for each item of the list an entity's attribute holds: a text item is the row's title; a
+ * mapping gives the fields `title` and `subtitle` name. None while it is not a list.
+ */
+function rowsOfAttribute(hass: Hass, from: LiveSource, row: Node): Node[] {
+  const items: unknown = hass.states[from.entity!]?.attributes[from.attribute!];
+  if (!Array.isArray(items)) return [];
+  return items.slice(0, from.max).map((item: unknown, index) => {
+    const field = (name: string | undefined) =>
+      name !== undefined && isNode(item) ? asText(item[name]) : undefined;
+    const title = isNode(item) ? field(from.title) : asText(item);
+    const subtitle = field(from.subtitle);
+    return {
+      value: false,
+      ...(withItem(row, jinjaSet("item", item) + jinjaSet("index", index)) as Node),
+      ...(title !== undefined && { title: { text: title } }),
+      ...(subtitle !== undefined && { subtitle: { text: subtitle } }),
+    };
+  });
+}
+
+function drawn(hass: Hass, live: Live): Node[] {
+  const from = live.$each as LiveSource;
+  const parts = [live.render].flat();
+  if (!from.filter) return parts.flatMap((part) => rowsOfAttribute(hass, from, part));
+  return entitiesThatFit(hass, from.filter, from.sort)
+    .slice(0, from.max)
+    .flatMap(({ entity_id }) => parts.map((part) => forEntity(part, entity_id)));
+}
+
+const line = (text: string): Node => ({
+  type: "row",
+  title: { text, italic: true },
+  value: false,
+  wrap: true,
+});
+/** A text in the place of a list's parts, as a part that list takes; none where it takes no text. */
+const TEXT: Record<string, ((text: string) => Node) | undefined> = {
+  rows: line,
+  parts: line,
+  header: line,
+  cards: (text) => ({ type: "list", rows: [line(text)] }),
+  badges: (text) => ({ type: "badge", title: { text, italic: true } }),
+  sub_buttons: (text) => ({
+    type: "sub_button",
+    title: { text, italic: true },
+    show_icon: false,
+    show_background: false,
+  }),
+};
+TEXT.bottom = TEXT.sub_buttons;
+
+/** Lists that say so when nothing at all is in them. */
+const SAYS_SO = new Set(["rows", "parts", "cards", "badges"]);
+/** What a list can hold and still have nothing in it. */
+const SETTING = new Set(["heading", "spacer", "divider"]);
+
+/**
+ * A list's parts as they are now: in place of each live repeat, its part for each entity that fits,
+ * or what stands there while none do.
+ */
+export function partsNow(hass: Hass, key: string, list: readonly unknown[]): unknown[] {
+  if (!list.some(isLive)) return list as unknown[];
+  const each = list.map((item) => (isLive(item) ? drawn(hass, item) : [item]));
+  let bare =
+    SAYS_SO.has(key) &&
+    each.every((parts, index) =>
+      isLive(list[index])
+        ? !parts.length && list[index].empty === undefined
+        : isNode(parts[0]) && SETTING.has(String(parts[0].type)),
+    );
+  return each.flatMap((parts, index) => {
+    const item = list[index];
+    if (!isLive(item) || parts.length) return parts;
+    const empty = item.empty ?? (bare ? NOTHING : undefined);
+    bare = false;
+    if (typeof empty !== "string") return empty ? [empty] : [];
+    const text = TEXT[key]?.(empty);
+    return text ? [text] : [];
+  });
 }

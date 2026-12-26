@@ -20,7 +20,7 @@ export type AlsoCalled = (name: string) => string[];
 type BlockName = (typeof BLOCK_NAMES)[keyof typeof BLOCK_NAMES];
 
 /** The tabs in the order of the tables, the parts on the card first. */
-const ORDER = ["On the card", "General", "Actions", "Conditions", "Appearance", "In a section"];
+const ORDER = ["On the card", "General", "Actions", "Conditions", "Appearance"];
 const YAML_ONLY = "In YAML only";
 
 const REFS: Record<string, string> = {

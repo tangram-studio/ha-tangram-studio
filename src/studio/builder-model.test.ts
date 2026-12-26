@@ -290,3 +290,26 @@ describe("columnsAt", () => {
     expect(columnsAt(1200, 600, 1200, true)).toBe(6);
   });
 });
+
+describe("a repeat over a filter", () => {
+  const live = {
+    $each: { filter: { domain: "light" } },
+    as: "light",
+    render: { type: "button", entity: { $item: "light" }, sub_buttons: [{ icon: "mdi:a" }] },
+  };
+  const draft = { type: "section", cards: [{ type: "heading" }, live] };
+
+  it("is no part itself: the one in it is marked, and what it asks is left alone", () => {
+    const { cards } = annotate(draft) as { cards: Record<string, Record<string, unknown>>[] };
+    expect(AT in cards[1]!).toBe(false);
+    expect(cards[1]!.render![AT]).toBe('["cards",1,"render"]');
+    expect(cards[1]!.$each).toBe(live.$each);
+  });
+
+  it("is still there once resolved, so what it draws is the part in it", () => {
+    expect(partOf(draft, ["cards", 1, "render"])).toMatchObject({
+      path: ["cards", 1, "render"],
+      whole: true,
+    });
+  });
+});

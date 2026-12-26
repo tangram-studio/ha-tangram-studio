@@ -154,12 +154,10 @@ describe("templates", () => {
 
   it("leaves a stack's parts, and a list's rows from an attribute, to work out their own", () => {
     const s = setup();
-    const row = { bullet: { template: "{{ item }}" } };
-    s.compute({
-      type: "stack",
-      parts: [{ type: "list", rows: [], rows_from: { entity: "sensor.a", attribute: "x", row } }],
-    });
-    s.compute({ type: "list", rows: [], rows_from: { entity: "sensor.a", attribute: "x", row } });
+    const render = { type: "row", bullet: { template: "{{ item }}" } };
+    const rows = [{ $each: { entity: "sensor.a", attribute: "x" }, render }];
+    s.compute({ type: "stack", parts: [{ type: "list", rows }] });
+    s.compute({ type: "list", rows });
     expect([...s.subscriptions.keys()]).toEqual([]);
   });
 

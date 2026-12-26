@@ -323,7 +323,9 @@ describe("comeAndGo", () => {
     },
   } as unknown as Hass;
   const ids = (filter: object) =>
-    comeAndGo({ type: "group", cards_from: { filter } }, hass).map((one) => one.entity_id);
+    comeAndGo({ type: "group", cards: [{ $each: { filter }, render: {} }] }, hass).map(
+      (one) => one.entity_id,
+    );
 
   it("are what a filter by state shows in one state only, now or not", () => {
     expect(ids({ domain: "light", state: "on" })).toEqual(["light.a", "light.b"]);

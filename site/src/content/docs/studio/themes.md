@@ -15,18 +15,23 @@ cards, for a dashboard with a background picture) and **Bubble** (modelled on Bu
 its blue accent), and two add-ons that go on top of any of them, **High contrast** and
 **Small corners**.
 
+The preview is on the left, and the options on the right, as in [the editor](/ha-tangram-studio/studio/editor/).
+**Themes** has the looks and the add-ons to choose from, and **Values** the settings of the one pressed
+last. On a phone the preview is above them.
+
+## Choosing a theme
+
 - One look is always selected: the page opens on the one your cards have. Pressing another selects
   that one, which changes nothing else.
 - Add-ons are selected apart from the look, as many as you like: press one to see it on top, and again
-  to take it off. One that is applied is always selected. The values below are those of
-  the theme pressed last; the preview has the look and the selected add-ons together.
+  to take it off. One that is applied is always selected, and one switched off is not. The preview has the look and the selected add-ons together.
 - **Switch to** on a look uses it for every tangram card, and that look says **Current**: **Tile**,
   until you choose another. A card's own `theme:` replaces it on that card.
 - **Applied** on an add-on switches it on or off for every tangram card. It stays on when you switch
   to another look, and is on top of a card's own look too.
 - Each of these offers **Undo** for a few seconds.
 - **Collapse all**, **Expand all** and **Only what is set** choose which settings are listed, for a
-  theme you look at and one you change. The choice is kept in your browser. Each group can differ:
+  theme you look at and one you change; each group has how many of its settings are set, such as **7 / 22**, and a bar in the colours below. The choice is kept in your browser. Each group can differ:
   its title opens and closes it, and **Show more** and **Only what is set**, at its end, change what
   it lists.
 - The bar at the start of a setting's line says where its value is from: a full one is set in this
@@ -34,7 +39,7 @@ its blue accent), and two add-ons that go on top of any of them, **High contrast
 
 ## Changing a theme
 
-Press any value, or **Edit** in the heading above them. **Cancel** and **Save** take the place of **Edit**;
+Press any value, or **Edit** in the heading above. **Cancel** and **Save** take the place of **Edit**;
 **Cancel** or Escape leaves, and asks first when there are changes to lose.
 
 - A press on a value opens a list of those that suit it: Home Assistant's own colours, which follow
@@ -67,7 +72,7 @@ itself. The first **Save** asks for a name, and what your changes are to be:
 **Apply it now**, or **Switch to it now** for a look, uses it for all your tangram cards at once.
 Changes to an add-on that ships, such as High contrast, are kept in a copy of it.
 
-Your own themes are kept in Home Assistant's storage. **Edit**, above the values or in the **⋮** menu, changes them, and **Save** saves without
+Your own themes are kept in Home Assistant's storage. **Edit**, in the heading or in the **⋮** menu, changes them, and **Save** saves without
 asking. The **⋮** menu on the tile of each has:
 
 - **Rename**: the id, which cards name in YAML, stays as it is.

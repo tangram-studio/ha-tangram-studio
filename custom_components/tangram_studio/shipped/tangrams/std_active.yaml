@@ -19,14 +19,16 @@ render:
   cards:
     - { type: heading, title: { text: { $param: title } }, icon: mdi:lightning-bolt }
     - type: list
-      rows_from:
-        filter:
-          domain: { $param: kinds }
-          state: ["on", open, opening, unlocked, playing]
-          exclude: { $param: exclude }
-        sort: last_changed
-        max: { $param: max }
-        empty: { $param: empty }
+      rows:
+        - $each:
+            filter:
+              domain: { $param: kinds }
+              state: ["on", open, opening, unlocked, playing]
+              exclude: { $param: exclude }
+            sort: last_changed
+            max: { $param: max }
+          empty: { $param: empty }
+          render: { type: row }
 variants:
   # Of kinds that are seldom on, so that what is on at home is not in the picture.
   Some on:

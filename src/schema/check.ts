@@ -1,12 +1,13 @@
 import { isMap } from "../ha/maps";
 import { z } from "zod";
-import { MADE_INTO, MAKERS, isMaker } from "./found";
+import { isLive, partsOfLive, type Live } from "./found";
 import { upgrade } from "./deprecated";
 import {
   COMPONENT_SCHEMA,
   TEMPLATED_ENTITY,
   componentSchema,
   issues,
+  liveSourceSchema,
   type ComponentType,
   type Template,
 } from "./components";
@@ -45,20 +46,30 @@ export const isStatic = (key: string): boolean =>
   key === "visibility" ||
   key === "grid_options";
 
+/** The lists of parts that may be left out. */
+const LISTS: Record<string, string | undefined> = {
+  list: "rows",
+  badges: "badges",
+  group: "cards",
+  tab: "cards",
+};
+
 /**
- * Options whose templates the component leaves to the parts it makes from them, such as a list's
- * `rows_from` row, whose templates each row computes with its own line as `item`.
+ * The parts in a list, each with where it is: of a live repeat, what it repeats and what stands
+ * there while there is nothing to repeat over.
  */
-export const passedOn = (key: string): boolean => isMaker(key);
+const partsIn = (list: unknown[]): { at: (string | number)[]; part: Node }[] =>
+  list.flatMap((item, index) =>
+    isLive(item)
+      ? partsOfLive(item).map(({ at, part }) => ({ at: [index, ...at], part }))
+      : isNode(item)
+        ? [{ at: [index], part: item }]
+        : [],
+  );
 
 /** Where a card stands is its wrapper's: Home Assistant's card inside does not read them. */
 const PLACING = ["grid_options", "visibility"] as const;
 
-/**
- * Inside a button, a sub-button need not repeat its type. A list with only `rows_from` has no rows of
- * its own, and so with badges and groups. An `ha_card`'s card may carry its own
- * `grid_options` and `visibility`, as on a dashboard; they are moved to the `ha_card`.
- */
 /**
  * Components checked whole, with their children, normalized: a tangram's result, inside the one
  * that uses it. Its own checks are not run again there: they found nothing, and on a section of 34
@@ -67,6 +78,10 @@ const PLACING = ["grid_options", "visibility"] as const;
 const checked = new WeakSet<object>();
 export const markChecked = (config: Node): void => void checked.add(config);
 
+/**
+ * Inside a button, a sub-button need not repeat its type. An `ha_card`'s card may carry its own
+ * `grid_options` and `visibility`, as on a dashboard; they are moved to the `ha_card`.
+ */
 export function normalize(config: Node): Node {
   if (checked.has(config)) return config;
   const result: Node = { ...upgrade(config) };
@@ -87,34 +102,26 @@ export function normalize(config: Node): Node {
     }
     result.card = card;
   }
-  const into = MADE_INTO[String(result.type)];
-  if (into && result[into] === undefined) result[into] = [];
-  for (const { key, maker, part, at } of madeParts(result)) {
-    result[key] = {
-      ...(result[key] as Node),
-      [at]: normalize(maker.type ? { type: maker.type, ...part } : part),
-    };
-  }
+  const own = LISTS[String(result.type)];
+  if (own && result[own] === undefined) result[own] = [];
   for (const [key, type] of Object.entries(CHILDREN)) {
     const list = result[key];
     if (!Array.isArray(list)) continue;
+    const part = (item: unknown) =>
+      isNode(item) && !isTemplate(item)
+        ? normalize(type && item.type === undefined ? { type, ...item } : item)
+        : item;
     result[key] = list.map((item: unknown) =>
-      isNode(item) ? normalize(type && item.type === undefined ? { type, ...item } : item) : item,
+      isLive(item)
+        ? {
+            ...item,
+            render: Array.isArray(item.render) ? item.render.map(part) : part(item.render),
+            ...(item.empty !== undefined && { empty: part(item.empty) }),
+          }
+        : part(item),
     );
   }
   return result;
-}
-
-/** What an option that makes parts holds of them: what each is made from, and what stands instead. */
-function madeParts(config: Node) {
-  return Object.entries(MAKERS).flatMap(([key, maker]) => {
-    const from = config[key];
-    if (!maker || !isNode(from)) return [];
-    return [maker.item, "empty"].flatMap((at) => {
-      const part = from[at];
-      return isNode(part) && !isTemplate(part) ? [{ key, maker, part, at }] : [];
-    });
-  });
 }
 
 function strip(value: unknown, key?: string): unknown {
@@ -132,21 +139,53 @@ function strip(value: unknown, key?: string): unknown {
   return result;
 }
 
-function stripComponent(config: Node): Node {
+/**
+ * What the schema reads: without templates, and with a part of each live repeat in its place, as its
+ * parts are what the list has to take. `turn` says which of them, where there are several.
+ */
+function stripComponent(config: Node, turn = 0): Node {
   const result: Node = {};
   for (const [key, value] of Object.entries(config)) {
     if (key in CHILDREN && Array.isArray(value)) {
-      result[key] = value.map((item: unknown) => (isNode(item) ? stripComponent(item) : item));
-    } else if (passedOn(key) && isNode(value)) {
-      // Only its parts' options are worked out later: a template elsewhere in it never would be.
-      const parts = madeParts({ [key]: value }).map(({ at, part }) => [at, stripComponent(part)]);
-      result[key] = { ...value, ...Object.fromEntries(parts) };
+      result[key] = value.map((item: unknown) => {
+        const part = isLive(item) ? turnOf(item, turn)?.part : item;
+        return isNode(part) ? stripComponent(part, turn) : part;
+      });
     } else {
       const plain = isStatic(key) ? value : strip(value, key);
       if (plain !== undefined) result[key] = plain;
     }
   }
   return result;
+}
+const turnOf = (live: Live, turn: number) => {
+  const parts = partsOfLive(live);
+  return parts[turn] ?? parts[0];
+};
+/** How many turns it takes to read every part of every live repeat in it. */
+const turnsOf = (config: Node): number =>
+  Math.max(
+    1,
+    ...Object.keys(CHILDREN).flatMap((key) => {
+      const list = config[key];
+      if (!Array.isArray(list)) return [];
+      return [
+        ...list.map((item) => (isLive(item) ? partsOfLive(item).length : 1)),
+        ...partsIn(list).map(({ part }) => (checked.has(part) ? 1 : turnsOf(part))),
+      ];
+    }),
+  );
+
+/** Where a path of what the schema read is in the configuration: inside a live repeat's part. */
+function writtenAt(config: Node, path: PropertyKey[], turn: number): PropertyKey[] {
+  let at: unknown = config;
+  return path.flatMap((key) => {
+    at = isNode(at) || Array.isArray(at) ? (at as Node)[String(key)] : undefined;
+    const one = isLive(at) ? turnOf(at, turn) : undefined;
+    if (!one) return [key];
+    at = one.part;
+    return [key, ...one.at];
+  });
 }
 
 /** Lays options over others: blocks one option at a time, everything else whole. */
@@ -166,30 +205,49 @@ export const BLOCK_KEYS = new Set(["style", "slider", "menu", "stepper", "comman
 
 /** Every problem of a normalized component, its children and its conditional options. */
 export function checkComponent(config: Node, at = ""): string[] {
-  const parsed = componentSchema.safeParse(stripComponent(config));
-  if (!parsed.success) return issues(parsed.error, at);
-  return [
-    ...unknownTemplates(config, at),
-    ...mapProblems(config, at),
-    ...checkWhen(config, at),
-    ...checkMade(config, at),
-  ];
+  const problems = checkLive(config, at);
+  for (let turn = 0; turn < turnsOf(config); turn++) {
+    const parsed = componentSchema.safeParse(stripComponent(config, turn));
+    if (!parsed.success)
+      problems.push(...issues(parsed.error, at, (path) => writtenAt(config, path, turn)));
+  }
+  if (problems.length) return [...new Set(problems)];
+  return [...unknownTemplates(config, at), ...mapProblems(config, at), ...checkWhen(config, at)];
 }
 
-/** The same for what parts are made from, here and in its children. */
-function checkMade(config: Node, at: string): string[] {
+/** The problems of what its live repeats go through, and those of its parts. */
+function checkLive(config: Node, at: string): string[] {
   const path = (...parts: (string | number)[]) => [at, ...parts].filter((p) => p !== "").join(".");
-  const problems = madeParts(config).flatMap(({ key, part, at: name }) =>
-    checkComponent(part, path(key, name)),
-  );
-  for (const key of Object.keys(CHILDREN)) {
+  return Object.keys(CHILDREN).flatMap((key) => {
     const list = config[key];
-    if (!Array.isArray(list)) continue;
-    list.forEach((item, index) => {
-      if (isNode(item) && !checked.has(item)) problems.push(...checkMade(item, path(key, index)));
-    });
-  }
-  return problems;
+    if (!Array.isArray(list)) return [];
+    return [
+      ...list.flatMap((item, index) => {
+        if (!isLive(item)) return [];
+        const from = liveSourceSchema.safeParse(item.$each);
+        const here = path(key, index);
+        return [
+          ...(from.success ? [] : issues(from.error, `${here}.$each`)),
+          ...(item.empty === undefined || typeof item.empty === "string"
+            ? item.empty === ""
+              ? [`${here}.empty: is a text or a part, not empty itself`]
+              : []
+            : isNode(item.empty) && !isTemplate(item.empty)
+              ? []
+              : [`${here}.empty: is a text or a part`]),
+          ...(item.$each.filter === undefined &&
+          partsOfLive(item).some(
+            ({ at: [where], part }) => where === "render" && part.type !== "row",
+          )
+            ? [`${here}.render: an attribute's list makes rows`]
+            : []),
+        ];
+      }),
+      ...partsIn(list).flatMap(({ at: inside, part }) =>
+        checked.has(part) ? [] : checkLive(part, path(key, ...inside)),
+      ),
+    ];
+  });
 }
 
 /** Values in maps that their option cannot take. */
@@ -211,11 +269,12 @@ function mapProblems(config: Node, at: string): string[] {
   };
   for (const [key, value] of Object.entries(config)) {
     if (key in CHILDREN && Array.isArray(value)) {
-      (value as Node[]).forEach((child, index) => {
-        if (isNode(child) && !checked.has(child))
-          problems.push(...mapProblems(child, [at, key, String(index)].filter(Boolean).join(".")));
-      });
-    } else if (!isStatic(key) && !passedOn(key)) visit(value, [key]);
+      for (const { at: inside, part } of partsIn(value))
+        if (!checked.has(part))
+          problems.push(
+            ...mapProblems(part, [at, key, ...inside].filter((p) => p !== "").join(".")),
+          );
+    } else if (!isStatic(key)) visit(value, [key]);
   }
   return problems;
 }
@@ -242,13 +301,12 @@ function unknownTemplates(config: Node, at: string): string[] {
   };
   for (const [key, value] of Object.entries(config)) {
     if (key in CHILDREN && Array.isArray(value)) {
-      (value as Node[]).forEach((child, index) => {
-        if (checked.has(child)) return;
-        problems.push(
-          ...unknownTemplates(child, [at, key, String(index)].filter(Boolean).join(".")),
-        );
-      });
-    } else if (!isStatic(key) && !passedOn(key)) {
+      for (const { at: inside, part } of partsIn(value))
+        if (!checked.has(part))
+          problems.push(
+            ...unknownTemplates(part, [at, key, ...inside].filter((p) => p !== "").join(".")),
+          );
+    } else if (!isStatic(key)) {
       visit({ [key]: value }, [], COMPONENT_SCHEMA[config.type as ComponentType]);
     }
   }
@@ -278,9 +336,8 @@ function checkWhen(config: Node, at: string): string[] {
   for (const key of Object.keys(CHILDREN)) {
     const list = config[key];
     if (!Array.isArray(list)) continue;
-    list.forEach((item: Node, index) => {
-      if (!checked.has(item)) problems.push(...checkWhen(item, path(key, index)));
-    });
+    for (const { at: inside, part } of partsIn(list))
+      if (!checked.has(part)) problems.push(...checkWhen(part, path(key, ...inside)));
   }
   return problems;
 }

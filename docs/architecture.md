@@ -163,8 +163,8 @@ render:
   optional domain filter), `area`, `icon`, `color`, `action` (HA action config), `template` (Jinja),
   `enum`, `line` (text line), `conditions`, and the blocks `style`, `slider`, `menu` and `stepper`
   (4.3), and `list` (items of one type or of a few fields, `min`, `max`), repeated in the render
-  with `$each`, `$item` and `$index` in the same single pass (decided 2026-11-28); `object` is not
-  built. A `{ template: ... }` may be given for a plain value. *Proposed; it grows with the components.*
+  with `$each`, `$item` and `$index` in the same single pass (decided 2026-11-28; over a filter,
+  see section 10); `object` is not built. A `{ template: ... }` may be given for a plain value. *Proposed; it grows with the components.*
 
 ### 4.3 Instances on dashboards
 
@@ -385,9 +385,8 @@ making one from a component or a copy, or by import (S14); and the editor:
 - **A part can become a tangram of its own**, taking the parameters it uses with it.
 - **Conditions, conditional options and menu entries** have editors of their own
   (`src/editor/conditions-editor.ts`, `menu-editor.ts`), in the Studio and in the dashboard's card
-  editors. Each condition shows whether it holds now; templates are not evaluated for that. In the
-  Studio most of their fields can be handed to a parameter. On a dashboard the same editors appear
-  for each part: a sub-button's conditions and menu entries are edited as the button's are.
+  editors, for each part. Each condition shows whether it holds now, but for templates. In the Studio
+  most of their fields can be handed to a parameter.
 - **Options in four tabs:** General, Actions, Conditions and Appearance, in the Studio and on dashboards.
 - **Checks before saving:** every use on every dashboard, and every tangram that contains this one, is
   resolved against the draft. Places that work now and would not any more are listed first.
@@ -614,5 +613,11 @@ list, laid in order into one class, since the order of separate classes' rules w
 style sheet instead of the list. A tangram's use adds its `theme` after the tangram's own.
 The global theme is a name or a list too: one look, and add-ons that stay over every look, a card's
 own included, since an add-on such as High contrast is for the person and not for one card.
+
+Decided 2026-12-26: `$each` also takes `{ filter }` or `{ entity, attribute }`, in place of the
+options `cards_from`, `rows_from` and `badges_from`. What fits is known only while the card is drawn,
+so the resolver leaves such an item in its list with its part resolved, a mark standing for the
+entity (`src/schema/found.ts`), and the component that has the list draws the part for each
+(`src/components/made.ts`). So it stands in any list of parts, and the Studio edits it as any repeat.
 
 Open: the shape of that first version (4.1 and 7), until the maintainer has reviewed it.

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { cssValue } from "./css-value";
 import { THEME_VARIABLES, styleKey, variableKind, type VariableKind } from "../tangram/themes";
-import { isMark } from "./found";
 import { conditionSchema, conditionsSchema, stateText, type Condition } from "./conditions";
 import { ALL_CONTROLS, controlsOf, STEPPER_CONTROLS } from "./controls";
 import { LIGHT_COLORS, stopColor } from "./light-colors";
@@ -616,55 +615,41 @@ export type Sort = (typeof SORTS)[number];
 /** The filter's entities by name (the default), by state, or the last changed first. */
 const sort = z.enum(SORTS).optional();
 
-/** What makes badges and cards of the entities that fit. */
-const madeOf = {
-  filter: entityFilterSchema,
-  sort,
-  max: z.number().int().positive().optional(),
-};
-
 /**
- * Rows made while it is drawn: one per item of a list held in an entity's attribute, or one per
- * entity that fits a filter.
+ * What a part is repeated over while it is drawn (`$each`): the entities that fit a filter, or, for a
+ * row, the items of a list held in an entity's attribute.
  */
-export const rowsFromSchema = z
+export const liveSourceSchema = z
   .strictObject({
+    filter: entityFilterSchema.optional(),
+    sort,
     entity: entityId.optional(),
     attribute: z.string().optional(),
     /** For items that are mappings: the fields each row's title and subtitle show. */
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    filter: entityFilterSchema.optional(),
-    sort,
     /** At most this many, from the first. */
     max: z.number().int().positive().optional(),
-    /** Every row's other options, such as its icon. */
-    row: nestedRow.optional(),
-    /** Shown while there are none: a text, or a row of its own. */
-    empty: z.union([z.string().min(1), nestedRow]).optional(),
   })
   .superRefine((from, context) => {
     const problem = (path: string[], message: string) =>
       context.addIssue({ code: "custom", path, message });
     if (from.filter === undefined) {
       if (from.entity === undefined || from.attribute === undefined)
-        problem([], "needs entity and attribute, or a filter");
+        problem([], "needs a filter, or entity and attribute");
       if (from.sort !== undefined) problem(["sort"], "is for a filter");
       return;
     }
     for (const key of ["entity", "attribute", "title", "subtitle"] as const)
       if (from[key] !== undefined) problem([key], "does not go with a filter");
-    if (from.row?.entity !== undefined && !isMark(from.row.entity))
-      problem(["row", "entity"], "does not go with a filter: each row has the entity it found");
   });
+export type LiveSource = z.infer<typeof liveSourceSchema>;
 
 export const listSchema = z.strictObject({
   type: z.literal("list"),
   ...framed,
   disabled: z.boolean().optional(),
-  /** Left out: none but those of `rows_from`. */
   rows: z.array(nestedRow).default([]),
-  rows_from: rowsFromSchema.optional(),
   /** Every row's bullet and its colour, unless the row gives its own. */
   bullet: z.union([z.boolean(), z.string().min(1)]).optional(),
   bullet_color: z.string().optional(),
@@ -698,15 +683,6 @@ const nestedBadge = badgeObject
   .extend({ type: z.literal("badge").default("badge") })
   .superRefine(checkSliderHost);
 
-/** Badges made while it is drawn: one per entity that fits a filter. */
-export const badgesFromSchema = z.strictObject({
-  ...madeOf,
-  /** Every badge's options. */
-  badge: nestedBadge.optional(),
-  /** Shown while there are none: a text, or a badge of its own. */
-  empty: z.union([z.string().min(1), nestedBadge]).optional(),
-});
-
 /** Small badges in a row on a card of their own, like Mushroom's chips. */
 export const badgesSchema = z.strictObject({
   type: z.literal("badges"),
@@ -715,7 +691,6 @@ export const badgesSchema = z.strictObject({
   align: z.enum(["start", "center", "end", "justify"]).optional(),
   /** Badges, and spacers that push the badges after them to the far end. */
   badges: z.array(z.union([spacerSchema, nestedBadge])).default([]),
-  badges_from: badgesFromSchema.optional(),
   /** On a rounded bar, as the nav bar's: in one line, which scrolls sideways when it is too long. */
   bar: z.boolean().optional(),
   /** `current` marks the badge whose view or pop-up is open; `none` (the default) marks nothing. */
@@ -834,19 +809,8 @@ export type GroupCardConfig =
   | GroupConfig
   | StackConfig
   | TabsConfig;
-/** Cards made while it is drawn: one per entity that fits a filter. */
-export interface CardsFrom {
-  filter: z.infer<typeof entityFilterSchema>;
-  sort?: Sort | undefined;
-  max?: number | undefined;
-  /** What each card is; a button unless given. */
-  card?: GroupCardConfig | undefined;
-  /** Shown while there are none: a text, or a card of its own. */
-  empty?: string | GroupCardConfig | undefined;
-}
 export interface GroupConfig extends z.infer<typeof groupBase> {
   cards: GroupCardConfig[];
-  cards_from?: CardsFrom | undefined;
 }
 
 const groupCard: z.ZodType<GroupCardConfig> = z.lazy(
@@ -864,16 +828,9 @@ const groupCard: z.ZodType<GroupCardConfig> = z.lazy(
       tabsSchema,
     ]) as z.ZodType<GroupCardConfig>,
 );
-const cardsFromSchema = z.strictObject({
-  ...madeOf,
-  card: groupCard.optional(),
-  empty: z.union([z.string().min(1), groupCard]).optional(),
-});
-
 /** Cards under a title, on twelve columns of their own, as one card: a room. */
 export const groupSchema = groupBase.extend({
   cards: z.array(groupCard).default([]),
-  cards_from: cardsFromSchema.optional(),
 });
 
 /** One tab of a `tabs` card: its button, and the cards shown while it is picked, as a group's. */
@@ -892,11 +849,9 @@ const tabBase = z.strictObject({
 });
 export interface TabConfig extends z.infer<typeof tabBase> {
   cards: GroupCardConfig[];
-  cards_from?: CardsFrom | undefined;
 }
 export const tabSchema = tabBase.extend({
   cards: z.array(groupCard).default([]),
-  cards_from: cardsFromSchema.optional(),
 });
 /** Inside `tabs`, a tab need not repeat its type. */
 const nestedTab = tabSchema.extend({ type: z.literal("tab").default("tab") });
@@ -1130,7 +1085,6 @@ export type StyleConfig = z.infer<typeof styleSchema>;
 export type StepperConfig = z.infer<typeof stepperSchema>;
 export type RowConfig = z.infer<typeof rowSchema>;
 export type ListConfig = z.infer<typeof listSchema>;
-export type RowsFrom = z.infer<typeof rowsFromSchema>;
 export type EntityFilter = z.infer<typeof entityFilterSchema>;
 export type BadgeConfig = z.infer<typeof badgeSchema>;
 export type BadgesConfig = z.infer<typeof badgesSchema>;
@@ -1227,9 +1181,14 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
 };
 
 /** One readable line per problem, each naming the path it is about. */
-export function issues(error: z.ZodError, at = ""): string[] {
+export function issues(
+  error: z.ZodError,
+  at = "",
+  /** Where a path really is, when what was checked is not quite what is written. */
+  written: (path: PropertyKey[]) => PropertyKey[] = (path) => path,
+): string[] {
   return error.issues.map((issue) => {
-    const path = [at, ...issue.path.map(String)].filter(Boolean).join(".");
+    const path = [at, ...written(issue.path).map(String)].filter(Boolean).join(".");
     const message = componentTypes(issue) ?? issue.message + quoteHint(issue);
     return path ? `${path}: ${message}` : message;
   });

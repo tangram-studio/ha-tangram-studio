@@ -49,7 +49,15 @@ describe("the list of parts", () => {
     expect(markedFor(tree, [])).toEqual([]);
   });
 
-  test("what is added goes into the outermost part, or into the tab one is in", () => {
+  test("what is added goes into the part selected, or the list it is in", () => {
+    const stack = { type: "stack", parts: [button] };
+    const holding = outline({ type: "section", cards: [stack, button] }, {});
+    const to = (...path: (string | number)[]) => listToAddTo(holding, path)?.key;
+    expect(to()).toEqual(["cards"]);
+    expect(to("cards", 1)).toEqual(["cards"]);
+    expect(to("cards", 0)).toEqual(["cards", 0, "parts"]);
+    expect(to("cards", 0, "parts", 0)).toEqual(["cards", 0, "parts"]);
+
     expect(listToAddTo(outline(room, {}), [])?.key).toEqual(["cards"]);
     expect(listToAddTo(outline(button, {}), [])).toBeUndefined();
     const tabs = {

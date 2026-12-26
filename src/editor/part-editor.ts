@@ -1,7 +1,10 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { isNode, isTemplate, type Node } from "../schema/check";
-import { COMPONENT_LEVEL } from "../schema/components";
+import { COMPONENT_LEVEL, liveSourceSchema } from "../schema/components";
 import { helpText } from "../schema/help";
+import { entitiesThatFit } from "../ha/entity-filter";
+import { FOUND, isLive, takesEntity } from "../schema/found";
+import { repeatWords } from "./filter-model";
 import {
   CHILDREN,
   ICONS,
@@ -11,7 +14,8 @@ import {
   typeOfPart,
   type Children,
 } from "./parts-model";
-import { starter, type Path } from "../studio/draft";
+import * as d from "../studio/draft";
+import { filterFor, liveKind, starter, type Path } from "../studio/draft";
 import {
   PLACE,
   TABS,
@@ -33,9 +37,9 @@ import { addMenu, listHead, panel, segments } from "../studio/ui";
 import type { Field } from "./forms";
 import { JOINED } from "./option-layout";
 import { optionsPanel, type Extra, type Host } from "./options-panel";
-import { layoutStyles } from "./rows";
+import { layoutStyles, listControl, optionRow } from "./rows";
 import "./menu-editor";
-import "./rows-from-editor";
+import "./repeat-editor";
 import { kindsOf } from "./kinds";
 import "./value-editors";
 import { isMap } from "../ha/maps";
@@ -54,6 +58,7 @@ export class PartEditor extends FormElement {
     type: { attribute: false },
     top: { attribute: false },
     given: { attribute: false },
+    last: { attribute: false },
     tab: { state: true },
     unfolded: { state: true },
   };
@@ -63,6 +68,8 @@ export class PartEditor extends FormElement {
   declare top: boolean | undefined;
   /** Its entity is chosen for it, as the rows of a filter's: there is none to set. */
   declare given: boolean | undefined;
+  /** Lines that go last in its first tab, such as what repeats it. */
+  declare last: unknown;
   declare tab: Tab;
   /** What is open: blocks, and options asked for from More. */
   declare unfolded: readonly string[];
@@ -149,7 +156,11 @@ export class PartEditor extends FormElement {
         tab,
         (one) => (this.tab = one),
       )}
-      <div class="room">${optionsPanel(this.host(type), tab, shown)}</div>
+      <div class="room">
+        ${optionsPanel(this.host(type), tab, shown, {
+          last: tab === tabs[0] ? this.last : nothing,
+        })}
+      </div>
       ${lists}`;
   }
 
@@ -304,6 +315,7 @@ export class PartsEditor extends FormElement {
     about: { attribute: false },
     sized: { attribute: false },
     alone: { attribute: false },
+    fixed: { attribute: false },
     open: { state: true },
   };
   declare accepts: readonly string[];
@@ -314,6 +326,8 @@ export class PartsEditor extends FormElement {
   declare about: string | undefined;
   /** One part in place of another: there is none to add, and it is at `path` itself. */
   declare alone: boolean | undefined;
+  /** What is around the list repeats already: its parts cannot. */
+  declare fixed: boolean | undefined;
   /** They are the cards of a section, so each says how much room it takes. */
   declare sized: boolean | undefined;
   declare open: number | undefined;
@@ -376,8 +390,22 @@ export class PartsEditor extends FormElement {
   private item(items: unknown[], item: unknown, index: number) {
     const at: Path = this.alone ? this.path : [...this.path, index];
     const open = this.open === index;
-    const type = typeOfPart(item, this.implied);
-    const row = partRow(item, this.hass, this.implied);
+    const live = isLive(item);
+    // The part a filter repeats is what is edited; what repeats it is its last line.
+    const part: unknown = live ? item.render : item;
+    const set = (next: unknown) =>
+      this.emit(replaced(items, index, live ? { ...item, render: next } : next));
+    const inside: Path = live ? [...at, "render"] : at;
+    const found = live && item.$each.filter !== undefined;
+    const finds = found ? (typeof item.as === "string" ? item.as : FOUND) : undefined;
+    const entity = found ? this.sample(item.$each.filter) : this.entity;
+    const type = typeOfPart(part, this.implied);
+    const row = partRow(Array.isArray(part) ? part[0] : part, this.hass, this.implied);
+    if (live)
+      row.about = [row.about, `for ${repeatWords(item.$each, this.hass)}`]
+        .filter(Boolean)
+        .join(" · ");
+    const last = this.alone || !isNode(item) ? nothing : this.repeat(items, item, index);
     return html`<div class="card" ?data-drag-item=${!this.alone}>
       <div class="head">
         ${this.alone ? nothing : this.dragHandle()}
@@ -413,51 +441,138 @@ export class PartsEditor extends FormElement {
         open
           ? html`<div class="body">
               ${
-                isNode(item) && item.type === "tangram"
-                  ? html`<tangram-card-editor
-                      .hass=${this.hass}
-                      .config=${item}
-                      .nested=${true}
-                      .entity=${this.entity}
-                      .links=${this.links}
-                      .path=${at}
-                      @config-changed=${(event: CustomEvent<{ config: unknown }>) => {
-                        event.stopPropagation();
-                        this.emit(replaced(items, index, event.detail.config));
-                      }}
-                    ></tangram-card-editor>`
-                  : type
-                    ? html`<tgs-part-editor
+                Array.isArray(part)
+                  ? html`<tgs-parts-editor
                         .hass=${this.hass}
                         .links=${this.links}
-                        .value=${item}
-                        .type=${type}
-                        .entity=${this.entity}
-                        .path=${at}
+                        .value=${part}
+                        .heading=${"Each time"}
+                        .entity=${entity}
+                        .accepts=${this.accepts}
+                        .implied=${this.implied}
+                        .path=${inside}
+                        .fixed=${true}
                         @value-changed=${(event: Change) => {
                           event.stopPropagation();
-                          this.emit(replaced(items, index, event.detail.value));
+                          set(event.detail.value);
                         }}
-                      ></tgs-part-editor>`
-                    : this.yaml(item, (next) => this.emit(replaced(items, index, next)))
+                      ></tgs-parts-editor>
+                      ${last}`
+                  : isNode(part) && part.type === "tangram"
+                    ? html`<tangram-card-editor
+                          .hass=${this.hass}
+                          .config=${part}
+                          .nested=${true}
+                          .finds=${finds}
+                          .entity=${entity}
+                          .links=${this.links}
+                          .path=${inside}
+                          @config-changed=${(event: CustomEvent<{ config: unknown }>) => {
+                            event.stopPropagation();
+                            set(event.detail.config);
+                          }}
+                        ></tangram-card-editor>
+                        ${last}`
+                    : type
+                      ? html`<tgs-part-editor
+                          .hass=${this.hass}
+                          .links=${this.links}
+                          .value=${part}
+                          .type=${type}
+                          .given=${found && takesEntity(type)}
+                          .last=${last}
+                          .entity=${entity}
+                          .path=${inside}
+                          @value-changed=${(event: Change) => {
+                            event.stopPropagation();
+                            set(event.detail.value);
+                          }}
+                        ></tgs-part-editor>`
+                      : this.yaml(item, (next) => this.emit(replaced(items, index, next)))
               }
-              ${this.sized && isNode(item) ? this.size(items, item, index) : nothing}
+              ${this.sized && isNode(part) ? this.size(part, inside, set) : nothing}
             </div>`
           : nothing
       }
     </div>`;
   }
 
-  private size(items: unknown[], item: Node, index: number) {
+  /** An entity the filter finds, for the options that depend on one. */
+  private sample(filter: unknown): string | undefined {
+    const parsed = liveSourceSchema.safeParse({
+      filter: this.links ? this.links.resolve(filter) : filter,
+    });
+    return parsed.success && parsed.data.filter
+      ? entitiesThatFit(this.hass, parsed.data.filter)[0]?.entity_id
+      : undefined;
+  }
+
+  /** The part a filter repeated, with the entity it found first in the place of the item. */
+  private once(item: Node): unknown {
+    const at = [String(this.path.at(-1) ?? "cards"), 0];
+    const draft = d.unwrap(
+      { render: { [at[0]!]: [item] } },
+      at,
+      isLive(item) && item.$each.filter !== undefined ? this.sample(item.$each.filter) : undefined,
+    );
+    return d.getAt(draft.render, at);
+  }
+
+  /** How often a part is drawn: once, or for each entity that fits a filter. */
+  private repeat(items: unknown[], item: Node, index: number) {
+    if (this.fixed) return nothing;
+    const kind = liveKind(item);
+    const at = [...this.path, index];
+    const put = (next: unknown) => this.emit(replaced(items, index, next));
+    return html`${optionRow({
+      name: "Repeat",
+      about: "Draws it once for each entity that fits a filter, while the card is there.",
+      control: listControl(
+        "Repeat",
+        [
+          { value: "filter", label: "For each entity that fits" },
+          ...(this.path.at(-1) === "rows" || kind === "attribute"
+            ? [{ value: "attribute", label: "For each item of an attribute" }]
+            : []),
+        ],
+        kind,
+        (to) => {
+          const part = kind ? (item.render as Node) : item;
+          if (to === undefined) return put(this.once(item));
+          const source = to === "filter" ? filterFor(part) : { entity: "", attribute: "" };
+          const takes = to === "filter" && takesEntity(part.type ?? this.implied);
+          put({ $each: source, render: takes ? d.setAt(part, ["entity"], undefined) : part });
+        },
+        "Drawn once",
+      ),
+    })}
+    ${
+      kind
+        ? html`<tgs-repeat-editor
+            .hass=${this.hass}
+            .value=${item}
+            .implied=${this.implied}
+            .links=${this.links}
+            .path=${at}
+            @value-changed=${(event: Change) => {
+              event.stopPropagation();
+              put(event.detail.value);
+            }}
+          ></tgs-repeat-editor>`
+        : nothing
+    }`;
+  }
+
+  private size(item: Node, path: Path, set: (item: unknown) => void) {
     return panel(
       PLACE.title,
       html`<tgs-size-editor
         .hass=${this.hass}
         .value=${item}
-        .path=${[...this.path, index]}
+        .path=${path}
         @value-changed=${(event: Change) => {
           event.stopPropagation();
-          this.emit(replaced(items, index, event.detail.value));
+          set(event.detail.value);
         }}
       ></tgs-size-editor>`,
       { icon: "mdi:resize", said: isNode(item.grid_options) ? "Set" : undefined },

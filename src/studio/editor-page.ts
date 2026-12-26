@@ -5,14 +5,14 @@ import { styleMap } from "lit/directives/style-map.js";
 import { landing, startDrag, transfer, type DropDetail } from "../editor/drag";
 import "../editor/conditions-editor";
 import "../editor/features-editor";
-import "../editor/rows-from-editor";
-import { loadHaEditor } from "../ha/adapters/ha-editors";
 import { provideStates } from "../ha/adapters/states-context";
 import "../editor/list-param-editor";
 import "../editor/params-editor";
 import { withDefaults, withParam } from "../editor/defaults";
 import { labelFor } from "../editor/forms";
 import type { Hass } from "../ha/types";
+import { isLive } from "../schema/found";
+import { repeatWords } from "../editor/filter-model";
 import { isNode, type Node } from "../schema/check";
 import { same as sameValue } from "../schema/same";
 import { COMPONENT_LEVEL, issues } from "../schema/components";
@@ -245,9 +245,6 @@ class EditorPage extends EditorInspector {
     window.addEventListener("resize", this.placeLook);
     window.addEventListener("scroll", this.placeLook, true);
     this.sized.observe(this);
-    if (this.haLayout === undefined) {
-      void loadHaEditor(this.hass, "hui-card-layout-editor").then((ok) => (this.haLayout = ok));
-    }
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
@@ -2404,6 +2401,8 @@ ${diffLines(before, text).map((line) =>
   protected override aroundText({ kind, node, path }: TreeNode): string {
     if (kind === "if") return `if ${this.conditionText((node as Node).$if, path)}`;
     const source = d.sourceOf(node as Node);
+    if (isLive(node))
+      return `for ${repeatWords(node.$each, this.hass, (value) => this.valueWords(value))}`;
     const item = d.itemOf(source);
     const list = item === undefined ? String(source) : eachText(item);
     return kind === "find" ? `one of ${list}` : `for each of ${list}`;
@@ -2435,12 +2434,25 @@ ${diffLines(before, text).map((line) =>
         class="item"
         aria-current=${marked && sameValue(marked, path) ? "true" : "false"}
         title=${[title, ...labels].join(", ")}
-        @click=${() => (this.selection = { kind: "node", path })}
+        @click=${(event: Event) => {
+          this.selection = { kind: "node", path };
+          // A press on what repeats it goes to the lines of that.
+          const tags = [...(event.currentTarget as Element).querySelectorAll(".tag")];
+          const at = tags.indexOf(event.target as Element);
+          if (around[at]) void this.toAround(around[at]);
+        }}
       >
         <ha-icon icon=${ICONS[kind === "component" ? type : kind] ?? ICONS.other!}></ha-icon>
         <span class="name">${title}</span>
         ${labels.map((one) => html`<span class="tag">${one}</span>`)}
       </button>
+      ${
+        typeof row.path.at(-1) === "number" && this.editable
+          ? html`<span class="remove"
+              >${iconButton("mdi:delete-outline", `Remove ${title}`, () => this.removePart(path))}</span
+            >`
+          : nothing
+      }
     </div>`;
   }
 
@@ -2626,13 +2638,16 @@ ${diffLines(before, text).map((line) =>
     const list = listToAddTo(tree, this.selection.kind === "node" ? this.selection.path : []);
     // What only holds small parts, or one of its own kind, is not what "Add" means here.
     if (!list && !this.besides(item).length) return nothing;
+    // Into a part of the card, it says which.
+    const holder = list && list.key.length > 1 ? findParent(tree, list.key) : undefined;
     return html`<div class="under">
       <ha-button
         size="s"
         appearance="plain"
         @click=${() => (list && item.kind !== "tangram" ? this.askFor(list) : this.askBeside(item, true))}
       >
-        <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
+        <ha-icon slot="start" icon="mdi:plus"></ha-icon
+        >${holder ? `Add to ${this.titleOf(holder)}` : "Add"}
       </ha-button>
     </div>`;
   }

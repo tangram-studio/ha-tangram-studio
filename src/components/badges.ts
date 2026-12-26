@@ -4,7 +4,7 @@ import type { BadgesConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./badge";
 import { barStyles } from "./bar";
-import { badgesOf, keyOf } from "./made";
+import { keysOf } from "./made";
 import { currentOf, orderedRow, PLACE_EVENTS } from "./nav-bar-model";
 
 const JUSTIFY = {
@@ -74,17 +74,22 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { align = "start", bar, highlight = "none", sort } = this.now;
-    const row = orderedRow(badgesOf(this.hass, this.now), sort, this.hass);
-    const badges = repeat(row, keyOf, (badge) => {
-      if (badge.type === "spacer") return html`<span class="spacer"></span>`;
-      const current = highlight === "current" ? currentOf(badge.tap_action, location) : undefined;
-      return html`<div
-        class="place ${current ? "current" : ""}"
-        role=${highlight === "current" ? "listitem" : nothing}
-      >
-        <tgs-badge .hass=${this.hass} .config=${badge} .current=${current}></tgs-badge>
-      </div>`;
-    });
+    const row = orderedRow(this.now.badges, sort, this.hass);
+    const keys = keysOf(row);
+    const badges = repeat(
+      row,
+      (_, index) => keys[index],
+      (badge) => {
+        if (badge.type === "spacer") return html`<span class="spacer"></span>`;
+        const current = highlight === "current" ? currentOf(badge.tap_action, location) : undefined;
+        return html`<div
+          class="place ${current ? "current" : ""}"
+          role=${highlight === "current" ? "listitem" : nothing}
+        >
+          <tgs-badge .hass=${this.hass} .config=${badge} .current=${current}></tgs-badge>
+        </div>`;
+      },
+    );
     const wide = align === "justify" || row.some(({ type }) => type === "spacer");
     const justify = `justify-content: ${JUSTIFY[align]}`;
     const drawn = bar

@@ -12,7 +12,7 @@ import "./icon";
 import { inputOf, inputProblem, pressCall, setValueCall, type InputSpec } from "./input-model";
 import { cssColor } from "./style";
 import "./sub-button";
-import { emptyRow, rowsFrom } from "./rows-from";
+import { keysOf } from "./made";
 import { entityName, spokenDisabled } from "./text";
 
 /** A readout: icon, name, a line under it, and a value. */
@@ -449,24 +449,20 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
       ...(now.bullet !== undefined && { bullet: now.bullet }),
       ...(now.bullet_color !== undefined && { bullet_color: now.bullet_color }),
     };
-    const made = now.rows_from ? rowsFrom(hass, now.rows_from) : [];
-    const rows = [...now.rows, ...made].map((row) => ({
+    // A repeated row stays its entity's when others come, go or change places.
+    const keys = keysOf(now.rows);
+    const rows = now.rows.map((row) => ({
       ...bullets,
       ...row,
       // Each says so itself, and can still be read.
       ...(now.disabled === true && { disabled: true }),
     }));
-    const empty =
-      now.rows_from && !made.length ? emptyRow(now.rows_from, now.rows.length) : undefined;
-    if (empty) rows.push(empty);
     const scrolls = now.visible_rows !== undefined && rows.length > now.visible_rows;
     return html`<div class="list">
       <div class="rows ${scrolls ? "scrolls" : ""}">
         ${repeat(
           rows,
-          // A filter's row stays its entity's when others come, go or change places.
-          (row, index) =>
-            now.rows_from?.filter && made.length && index >= now.rows.length ? row.entity : index,
+          (_, index) => keys[index],
           (row) => html`<tgs-row .hass=${hass} .config=${row}></tgs-row>`,
         )}
       </div>

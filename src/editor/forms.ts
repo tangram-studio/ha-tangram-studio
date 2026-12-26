@@ -28,7 +28,6 @@ export interface Field {
     | "sides"
     | "card"
     | "features"
-    | "maker"
     | "entries";
   /** Of a `list`, the parameter that declares it. */
   param?: ListParam;

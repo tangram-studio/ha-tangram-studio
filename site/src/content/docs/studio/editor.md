@@ -54,7 +54,8 @@ A press on the card selects a part and opens its options, instead of doing what 
 [**Test**](/ha-tangram-studio/studio/preview/#testing) is for that.
 
 - **Add**: point at a part, and a **+** is on its nearer edge; it asks what to add there. On a touch
-  screen the selected part has one on each side. **Add** under the card adds at the end.
+  screen the selected part has one on each side. **Add** under the card adds at the end, or at the end
+  of the selected part where that holds others: the button then says which, such as **Add to Group**.
 - **Move**: drag a part to another place that takes it, with a line where it lands (Escape
   cancels). On a touch screen, hold it first.
 - **Go in**: a press selects a whole card, and a double press the part inside it, such as a
@@ -75,8 +76,8 @@ as one. So does what a slot makes.
 
 ![The card, with its parts under it as a short list and the inputs below them](/ha-tangram-studio/studio/parts.png)
 
-**Parts**, under the card, lists what the card is made of. Pressing one selects it, and the handle
-beside it drags it. Whatever is done on the card can be done from here with the keyboard: the **⋮**
+**Parts**, under the card, lists what the card is made of. Pressing one selects it, the handle
+before it drags it, and the bin after it removes it; **Undo** brings it back. Whatever is done on the card can be done from here with the keyboard: the **⋮**
 beside the title of the options adds before, after and inside the part, moves it, duplicates it and
 removes it.
 
@@ -132,20 +133,22 @@ shows them together, and **Save…** lists every changed one, to save at once.
 The options are titled with where the part sits (**Section › Pop-up › light**; press a step to go
 to it), and are in tabs, as in Home Assistant's own card editors:
 
-- **General**: its text and icon, and beside them what is on the card: a button's slider, menu,
-  sub-buttons and the like. A section has **Cards** in its place, with the width of each.
+- **General**: its **Text**, its **Icon**, what only this kind of part has, and its **Controls**: a
+  button's slider, menu, sub-buttons and the like, always in that order. **Repeat** is at the end (see
+  [repeats and conditions](#repeats-and-conditions)). The cards of a section or a group are in
+  [**Parts**](#parts), under the card.
 - **Actions**: what a tap, a hold and a double tap do, on the part and on its icon.
-- **Conditions**: when the part is shown at all, and the order of its [rules](#rules-options-that-change).
-  The conditions are edited in Home Assistant's own editor, as in a card's Visibility tab, except
-  where an input or the part's own entity is involved (see
-  [conditions](/ha-tangram-studio/components/common/#conditions)).
+- **Conditions**: when the part is shown: **Hidden**, **Show if** an input is given, and **Show when**
+  its [conditions](/ha-tangram-studio/components/common/#conditions) hold. The order of its
+  [rules](#rules-options-that-change) is here too.
 - **Appearance**: how it looks: colours, layout, animation, sizes. **Theme** says which look the part
   has, and opens to choose another, with the
   [add-ons](/ha-tangram-studio/theming/#how-they-combine) on top of it. **Style** has the same
   [settings](/ha-tangram-studio/theming/) as the Themes page, for this part and everything in it: the
   groups the part draws itself with come first, and **More, for what is inside it** shows the rest. A
-  tangram used inside another has its theme and style too. A card in a section also has its **size in the section** here, in Home
-  Assistant's own editor, as in a card's Layout tab.
+  tangram used inside another has its theme and style too. A card in a section also has its **size in
+  the section** here: its width, such as **Half**, and its height, which is that of its content until
+  you choose a number of rows. The width can also be dragged on the preview.
 
 One line has one option. An option without a value of its own shows, in grey, what it does without
 one: **The entity's icon**. A line that opens, such as **Slider**, says what is set in it while it is
@@ -215,25 +218,33 @@ params: { entity: light.kitchen, name: Kitchen }
 
 ## Repeats and conditions
 
-A part can be drawn once for each item of a list, such as a button for each light, or only if an
-input is given, such as a tab for the heating where there is some. Select the part; these are
-among the names after **More**, at the end of its first tab:
+A part can be drawn once for each light, or only if an input is given, such as a tab for the heating
+where there is some.
 
-- **Repeat** takes a list input, or **A new list**, which is then filled in under
-  **Inputs** and by each use. In the part, the link beside an option can set it by the item:
-  each button then has its own light.
-  **Only some of them** keeps the items that have a value in a field, such as those of one room.
-- **Pick one of a list** draws the part once, for the item of a list that an input names: the titles of all
-  your sections in one list, and each card says which it is. It is there once a list has fields, and
-  **If none is found** says so on the card or shows nothing.
-- **Show if** takes an input, or **A new switch is on**. The part is left out where a use does
-  not give it, or has the switch off. In a repeated part it can ask for a field of the item too, such as
-  a room's lights.
+**Repeat**, at the end of a part's **General** tab, says **Drawn once** until you choose:
 
-The label beside the part's title opens the repeat or the condition itself: another list,
-what each item is called, or **Do not repeat it** and **Always show it**, which keep the part.
-The list of what to add starts either one empty, with **Repeat, for each item of a list** and **Only if
-an input is given**.
+- **For each of** a list input, or **For each of a new list**, which is then filled in under **Inputs**
+  and by each use. In the part, the link beside an option can set it by the item: each button then has
+  its own light. **Only where** keeps the items that have a value in a field, such as those of one room.
+- **For each entity that fits**: every entity that fits a [filter](/ha-tangram-studio/components/filters/)
+  while the card is drawn, such as the lights that are on. **Add filter** has the domain, the area, the
+  state and the rest, one line each, and the order and how many at most. How many fit now is said
+  beside it. The part can be any card, sub-button, row or badge, or one of your tangrams.
+- **For each item of an attribute**, in a list of rows: a row for each item of a list that an entity has,
+  such as a shopping list.
+- **One of** a list draws the part once, for the item that an input names: the titles of all your
+  sections in one list, and each card says which it is. It is there once a list has fields, and **If none
+  is found** says so on the card or shows nothing.
+
+What it needs is on the lines under it. **Drawn once** ends the repeat and keeps the part. A list can
+hold several repeats, beside parts that are always there.
+
+**Show if**, on the **Conditions** tab, takes an input, or **A new switch is on**. The part is left out
+where a use does not give it, or has the switch off. In a repeated part it can ask for a field of the
+item too, such as a room's lights.
+
+The label beside the part's title says either on every tab, and goes to its line. The list of what to
+add starts one empty, with **Repeat, for each item of a list** and **Only if an input is given**.
 
 The same can be done inside an option. A condition has **Repeat for each** and **Show if** in its own
 form, for a card shown while every light of a list is on, and an action's targets have **Each of a

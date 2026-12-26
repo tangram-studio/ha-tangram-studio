@@ -1,12 +1,16 @@
 import { describe, expect, test } from "vitest";
 import type { Hass } from "../ha/types";
 import { filtersIn } from "../ha/watch";
-import type { BadgesConfig, GroupConfig } from "../schema/components";
 import { entitiesIn } from "../studio/mock";
-import { resolveComponent } from "../tangram/resolve";
-import { badgesOf, cardsOf, keyOf } from "./made";
+import { resolveComponent, resolveInstance } from "../tangram/resolve";
+import { keysOf, partsNow } from "./made";
 
-const entity = (entity_id: string, state: string) => ({ entity_id, state, attributes: {} });
+type Node = Record<string, unknown>;
+const entity = (entity_id: string, state: string, attributes = {}) => ({
+  entity_id,
+  state,
+  attributes,
+});
 const house = (...entities: ReturnType<typeof entity>[]) =>
   ({ states: Object.fromEntries(entities.map((e) => [e.entity_id, e])) }) as unknown as Hass;
 const lit = house(entity("light.a", "on"), entity("light.b", "on"), entity("light.c", "off"));
@@ -19,123 +23,254 @@ const tangrams = {
     origin: "file" as const,
     definition: {
       tangram: "lamp",
-      level: "card",
       params: { light: { type: "entity", domain: "light", required: true } },
+      render: { type: "button", entity: { $param: "light" } },
+    },
+  },
+  room: {
+    file: "room.yaml",
+    origin: "file" as const,
+    definition: {
+      tangram: "room",
+      params: { areas: { type: "list", of: { type: "area" } }, none: { type: "string" } },
+      slots: { rows: { accepts: "row" } },
       render: {
-        type: "button",
-        entity: { $param: "light" },
-        title: { template: "{{ states($light) }}" },
+        type: "group",
+        cards: [
+          { type: "list", rows: [{ $slot: "rows" }] },
+          {
+            $each: "areas",
+            as: "area",
+            render: {
+              $each: { filter: { ...filter, area: { $item: "area" } } },
+              empty: { $param: "none" },
+              render: { type: "button" },
+            },
+          },
+        ],
       },
     },
   },
 };
-function made<T>(config: object): T {
+const LISTS: Record<string, string> = { group: "cards", list: "rows", badges: "badges" };
+function made(config: Node): Node {
   const result = resolveComponent(config, tangrams);
   if (!result.ok) throw new Error(result.errors.join("; "));
-  return result.config as T;
+  return result.config as unknown as Node;
 }
+/** What a component with one list draws of it. */
+const now = (hass: Hass, config: Node, key = LISTS[String(config.type)]!) =>
+  partsNow(hass, key, made(config)[key] as unknown[]) as Node[];
 const errors = (config: object) => {
   const result = resolveComponent(config, tangrams);
   return result.ok ? "" : result.errors.join("; ");
 };
+const each = (render: unknown, from = {}, rest = {}) => ({
+  $each: { filter, ...from },
+  render,
+  ...rest,
+});
+const button = { type: "button" };
 
-describe("cards_from", () => {
-  const group = (cards_from: object, rest = {}) =>
-    made<GroupConfig>({ type: "group", cards_from: { filter, ...cards_from }, ...rest });
-
-  test("a button for each entity that fits, unless told otherwise", () => {
-    expect(cardsOf(lit, group({}))).toMatchObject([
+describe("a part repeated over a filter", () => {
+  test("is drawn for each entity that fits, among the list's others", () => {
+    const cards = [
+      { type: "button", entity: "light.c" },
+      each(button),
+      { type: "heading" },
+      each({ type: "slider" }, { max: 1 }),
+    ];
+    expect(now(lit, { type: "group", cards })).toMatchObject([
+      { type: "button", entity: "light.c" },
       { type: "button", entity: "light.a" },
       { type: "button", entity: "light.b" },
-    ]);
-    expect(cardsOf(lit, group({ max: 1, card: { type: "slider" } }))).toMatchObject([
+      { type: "heading" },
       { type: "slider", entity: "light.a" },
     ]);
   });
 
-  test("a tangram takes the entity found as a parameter, in its templates too", () => {
-    const card = { type: "tangram", tangram: "lamp", params: { light: { $item: "entity" } } };
-    const [first, second] = cardsOf(lit, group({ card }));
-    expect(first).toMatchObject({ type: "button", entity: "light.a" });
-    expect(JSON.stringify(first)).toContain("light.a");
-    expect(JSON.stringify([first, second])).not.toContain("tangram_studio_found");
-  });
-
-  test("a card stays the same object while its entity fits, and is told apart by it", () => {
-    const config = group({}, { cards: [{ type: "heading", title: { text: "On" } }] });
-    const before = cardsOf(lit, config);
-    const after = cardsOf(house(entity("light.b", "on")), config);
-    expect(after[1]).toBe(before[2]);
-    expect(before.map(keyOf)).toEqual([0, "light.a", "light.b"]);
-  });
-
-  test("a group inside, made for each, has its own entities", () => {
-    const inside = { type: "group", cards_from: { filter: { domain: "light", state: "off" } } };
-    const [outer] = cardsOf(
-      lit,
-      group({
-        card: { ...inside, cards: [{ type: "button", entity: { $item: "entity" } }] },
-      }),
-    ) as GroupConfig[];
-    expect(cardsOf(lit, outer!)).toMatchObject([{ entity: "light.a" }, { entity: "light.c" }]);
-  });
-
-  test("while there are none", () => {
-    const text = (config: GroupConfig) => JSON.stringify(cardsOf(dark, config));
-    expect(text(group({}))).toContain("Nothing to show");
-    expect(text(group({ empty: "All off" }))).toContain("All off");
-    const heading = { type: "heading", title: { text: "On" } };
-    expect(text(group({}, { cards: [heading] }))).toContain("Nothing to show");
-    const own = group({}, { cards: [{ type: "button", entity: "light.a" }] });
-    expect(cardsOf(dark, own)).toHaveLength(1);
-    const empty = { type: "button", title: { text: "Dark" } };
-    expect(cardsOf(dark, group({ empty }))).toMatchObject([empty]);
-  });
-
-  test("is checked", () => {
-    const check = (cards_from: unknown) => errors({ type: "group", cards_from });
-    expect(check({ card: { type: "button" } })).toContain("cards_from.filter");
-    expect(check({ filter, card: { type: "button", colour: "red" } })).toContain("cards_from.card");
-    expect(check({ filter, card: { type: "popup" } })).toContain("cards_from.card");
-    expect(check({ filter, empty: { type: "nope" } })).toContain("cards_from.empty");
+  test("stands in any list, where a part need not say its type", () => {
+    expect(now(lit, { type: "list", rows: [each({ icon: "mdi:x" })] })).toMatchObject([
+      { type: "row", icon: "mdi:x", entity: "light.a" },
+      { type: "row", icon: "mdi:x", entity: "light.b" },
+    ]);
+    expect(now(lit, { type: "badges", badges: [each({})] })).toHaveLength(2);
     expect(
-      check({ filter, card: { type: "button", title: { text: { $index: "entity" } } } }),
-    ).toContain("$index");
+      now(lit, { type: "button", sub_buttons: [each({ tint: true })] }, "sub_buttons"),
+    ).toMatchObject([{ entity: "light.a" }, { entity: "light.b" }]);
+    expect(now(lit, { type: "stack", parts: [each(button)] }, "parts")).toHaveLength(2);
   });
 
-  test("is watched, and what stands for an entity is no entity", () => {
-    const config = group({});
-    expect(filtersIn(config)).toEqual([filter]);
-    expect([...entitiesIn(config)]).toEqual([]);
-  });
-});
-
-describe("badges_from", () => {
-  const badges = (badges_from: object, rest = {}) =>
-    made<BadgesConfig>({ type: "badges", badges_from: { filter, ...badges_from }, ...rest });
-
-  test("a badge for each entity that fits, with every badge's options", () => {
-    expect(badgesOf(lit, badges({ badge: { title: "name" } }))).toMatchObject([
-      { type: "badge", entity: "light.a", title: "name" },
-      { type: "badge", entity: "light.b", title: "name" },
+  test("can be several parts for each", () => {
+    const cards = [each([button, { type: "slider" }])];
+    expect(now(lit, { type: "group", cards }).map(({ type, entity }) => [type, entity])).toEqual([
+      ["button", "light.a"],
+      ["slider", "light.a"],
+      ["button", "light.b"],
+      ["slider", "light.b"],
     ]);
   });
 
-  test("while there are none", () => {
-    const spacer = { type: "spacer" };
-    expect(JSON.stringify(badgesOf(dark, badges({}, { badges: [spacer] })))).toContain(
-      "Nothing to show",
+  test("names the entity found, for a tangram's input too", () => {
+    const render = { type: "tangram", tangram: "lamp", params: { light: { $item: "light" } } };
+    const cards = [{ ...each(render), as: "light" }];
+    expect(now(lit, { type: "group", cards })[0]).toMatchObject({
+      type: "button",
+      entity: "light.a",
+    });
+  });
+
+  test("a part stays the same object while its entity fits, and is told apart by it", () => {
+    const config = made({ type: "group", cards: [{ type: "heading" }, each(button)] });
+    const at = (hass: Hass) => partsNow(hass, "cards", config.cards as unknown[]) as Node[];
+    const before = at(lit);
+    expect(at(house(entity("light.b", "on")))[1]).toBe(before[2]);
+    expect(keysOf(before)).toEqual(["#0", "light.a#0", "light.b#0"]);
+  });
+
+  test("one inside what another repeats has its own entities", () => {
+    const inside = {
+      type: "group",
+      cards: [
+        { type: "button", entity: { $item: "entity" } },
+        each(button, { filter: { domain: "light", state: "off" } }),
+      ],
+    };
+    const [outer] = now(lit, { type: "group", cards: [each(inside)] });
+    expect(partsNow(lit, "cards", outer!.cards as unknown[])).toMatchObject([
+      { entity: "light.a" },
+      { entity: "light.c" },
+    ]);
+  });
+
+  test("goes through a filter for each item of a list, and stands in a slot", () => {
+    const result = resolveInstance(
+      { tangram: "room", params: { areas: ["den", "hall"] }, slots: { rows: [each({})] } },
+      tangrams,
     );
-    expect(badgesOf(dark, badges({}, { badges: [{ entity: "light.a" }] }))).toHaveLength(1);
-    expect(badgesOf(dark, badges({ empty: { icon: "mdi:check" } }))).toMatchObject([
-      { type: "badge", icon: "mdi:check" },
+    if (!result.ok) throw new Error(result.errors.join("; "));
+    expect(filtersIn(result.config)).toEqual([
+      filter,
+      { ...filter, area: "den" },
+      { ...filter, area: "hall" },
     ]);
   });
 });
 
-test("a row can name the entity found", () => {
-  const row = { tap_action: { action: "toggle", entity: { $item: "entity" } } };
-  expect(errors({ type: "list", rows_from: { filter, row: { subtitle: "state" } } })).toBe("");
-  expect(errors({ type: "list", rows_from: { filter, row: { entity: "light.a" } } })).not.toBe("");
-  expect(errors({ type: "list", rows_from: { filter, row } })).not.toContain("$item");
+describe("while nothing fits", () => {
+  const text = (cards: unknown[]) => JSON.stringify(now(dark, { type: "group", cards }));
+  test("a list with nothing else says so, once", () => {
+    expect(now(dark, { type: "group", cards: [each(button), each(button)] })).toHaveLength(1);
+    expect(text([each(button)])).toContain("Nothing to show");
+    expect(text([{ type: "heading" }, each(button)])).toContain("Nothing to show");
+    expect(now(dark, { type: "group", cards: [{ type: "button" }, each(button)] })).toHaveLength(1);
+    expect(now(dark, { type: "button", sub_buttons: [each({})] }, "sub_buttons")).toEqual([]);
+  });
+
+  test("each says what it is told to, a text or a part", () => {
+    const cards = [each(button, {}, { empty: "All off" }), each(button, {}, { empty: button })];
+    expect(now(dark, { type: "group", cards })).toMatchObject([
+      { type: "list", rows: [{ title: { text: "All off", italic: true } }] },
+      button,
+    ]);
+    expect(
+      now(dark, { type: "badges", badges: [each({}, {}, { empty: { icon: "mdi:check" } })] }),
+    ).toMatchObject([{ type: "badge", icon: "mdi:check" }]);
+  });
+});
+
+describe("a row for each item of an attribute's list", () => {
+  const rows = (recent: unknown, from = {}, render: unknown = {}) =>
+    now(house(entity("sensor.events", "x", { recent })), {
+      type: "list",
+      rows: [{ $each: { entity: "sensor.events", attribute: "recent", ...from }, render }],
+    });
+  test("has a text as its title, up to max", () => {
+    expect(rows(["Armed", "Disarmed", "x"], { max: 2 }, { icon: "mdi:x" })).toEqual([
+      { type: "row", value: false, icon: "mdi:x", title: { text: "Armed" } },
+      { type: "row", value: false, icon: "mdi:x", title: { text: "Disarmed" } },
+    ]);
+  });
+  test("shows the named fields of mappings", () => {
+    expect(
+      rows([{ when: "8 Dec", what: "Armed", n: 3 }], { title: "what", subtitle: "when" }),
+    ).toEqual([
+      { type: "row", value: false, title: { text: "Armed" }, subtitle: { text: "8 Dec" } },
+    ]);
+  });
+  test("there are none while it is not a list", () => {
+    expect(JSON.stringify(rows("x"))).toContain("Nothing to show");
+  });
+  test("gives each row's templates its own item and index", () => {
+    const [first, second] = rows(
+      ["Alarm 'x'", { what: "Armed" }],
+      {},
+      {
+        bullet: { template: "{{ item }}" },
+        visibility: [{ condition: "template", value_template: "{{ index }}" }],
+      },
+    );
+    expect(first?.bullet).toEqual({
+      template: `{% set item = '"Alarm \\'x\\'"' | from_json %}{% set index = '0' | from_json %}{{ item }}`,
+    });
+    expect(second?.visibility).toEqual([
+      {
+        condition: "template",
+        value_template: `{% set item = '{"what":"Armed"}' | from_json %}{% set index = '1' | from_json %}{{ index }}`,
+      },
+    ]);
+  });
+});
+
+describe("is checked", () => {
+  const cards = (...items: unknown[]) => errors({ type: "group", cards: items });
+  const rows = ($each: unknown, render: unknown = {}) =>
+    errors({ type: "list", rows: [{ $each, render }] });
+  test("its part, where it stands", () => {
+    expect(cards({ type: "heading" }, each({ type: "button", colour: "red" }))).toContain(
+      "cards.1.render: ",
+    );
+    expect(cards(each([button, { type: "popup" }]))).toContain("cards.0.render.1.type");
+    expect(cards(each(button, {}, { empty: { type: "nope" } }))).toContain("cards.0.empty");
+    expect(cards(each(button, {}, { empty: { template: "x" } }))).toContain("cards.0.empty");
+    const group = { type: "group", cards: [each({ type: "button", colour: "red" })] };
+    expect(cards(each(group))).toContain("cards.0.render.cards.0.render: ");
+    expect(cards(each({ type: "button", name: { template: "{{ entity }}" } }))).toBe("");
+    expect(cards(each({ type: "button", colour: { template: "x" } }))).toContain("colour");
+  });
+  test("what it goes through", () => {
+    const light = { domain: "light" };
+    expect(rows({ entity: "sensor.a", attribute: "x" })).toBe("");
+    expect(rows({ filter: light, sort: "state" })).toBe("");
+    expect(rows({ entity: "sensor.a" })).toContain("needs a filter, or entity and attribute");
+    expect(rows({ entity: "sensor.a", attribute: "x", sort: "name" })).toContain("$each.sort");
+    expect(rows({ filter: light, title: "x" })).toContain("$each.title");
+    expect(rows({ filter: {} })).toContain("needs something to fit");
+    expect(rows({ filter: { exclude: "light.a" } })).toContain("needs something to fit");
+    expect(rows({ filter: { attributes: { x: { above: 1 }, y: [1, "on"] }, below: 2 } })).toBe("");
+    expect(rows({ filter: { attributes: { x: {} } } })).not.toBe("");
+    expect(rows({ filter: { domain: "light", area: { template: "{{ 1 }}" } } })).toContain(
+      "$each.filter.area",
+    );
+    expect(cards({ $each: { entity: "sensor.a", attribute: "x" }, render: button })).toContain(
+      "makes rows",
+    );
+  });
+  test("how it is written", () => {
+    expect(cards({ ...each(button), where: { a: 1 } })).toContain("not where");
+    expect(cards(each({ type: "button", name: { $index: "entity" } }))).toContain("$index");
+    expect(cards(each(each(button)))).toContain("not another $each");
+    expect(
+      errors({
+        type: "button",
+        tap_action: { action: "toggle", target: { entity_id: [each("x")] } },
+      }),
+    ).toContain("not a value");
+  });
+});
+
+test("is watched, and what stands for an entity is no entity", () => {
+  const config = made({ type: "group", cards: [each(button)] });
+  expect(filtersIn(config)).toEqual([filter]);
+  expect([...entitiesIn(config)]).toEqual([]);
 });

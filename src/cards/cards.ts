@@ -8,6 +8,7 @@ import type { Hass } from "../ha/types";
 import { logProblems } from "../ha/log";
 import { inPicker } from "../ha/adapters/app-root";
 import { isNode, type Node } from "../schema/check";
+import { isLive } from "../schema/found";
 import { oursOnly } from "../schema/conditions";
 import { type ComponentConfig } from "../schema/components";
 import { definitionSchema } from "../schema/tangram";
@@ -437,8 +438,7 @@ class TangramListCard extends TangramCardBase {
   }
 
   override setConfig(config: CardConfig): void {
-    if (!Array.isArray(config.rows) && !(config.rows === undefined && config.rows_from))
-      throw new Error("Set rows to a list, or rows_from");
+    if (!Array.isArray(config.rows)) throw new Error("Set rows to a list");
     super.setConfig(config);
   }
 
@@ -458,8 +458,7 @@ class TangramBadgesCard extends TangramCardBase {
   }
 
   override setConfig(config: CardConfig): void {
-    if (!Array.isArray(config.badges) && !(config.badges === undefined && config.badges_from))
-      throw new Error("Set badges to a list, or badges_from");
+    if (!Array.isArray(config.badges)) throw new Error("Set badges to a list");
     super.setConfig(config);
   }
 
@@ -534,8 +533,7 @@ class TangramGroupCard extends TangramCardBase {
   }
 
   override setConfig(config: CardConfig): void {
-    if (!Array.isArray(config.cards) && !(config.cards === undefined && config.cards_from))
-      throw new Error("Set cards to a list, or cards_from");
+    if (!Array.isArray(config.cards)) throw new Error("Set cards to a list");
     super.setConfig(config);
   }
 
@@ -628,7 +626,9 @@ class TangramSectionCard extends TangramCardBase {
     const result = resolveInstance(instance, tangrams);
     if (!result.ok || result.config.type !== "section") return result;
     const { cards, ...section } = result.config;
-    const card = cards[Number(index)];
+    const at = cards[Number(index)];
+    // What repeats over a filter is one place in the section, with its cards on columns of its own.
+    const card = isLive(at) ? ({ type: "group", cards: [at] } as unknown as typeof at) : at;
     this.around = aroundOf(section);
     const visibility = [...(section.visibility ?? []), ...(card?.visibility ?? [])];
     return card

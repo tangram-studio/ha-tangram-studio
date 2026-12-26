@@ -3,8 +3,8 @@ import { isNode, type Node } from "../schema/check";
 import { helpText } from "../schema/help";
 import { hasReference, isAround, isGiven, type Path } from "../studio/draft";
 import { loadHaEditor } from "../ha/adapters/ha-editors";
-import { addMenu, choose, iconButton, listHead, optionClass, panel, setCount } from "../studio/ui";
-import { PLACE, cardConfig, fieldValue, paramFor, withField } from "./component-form";
+import { addMenu, iconButton, listHead, optionClass, panel, setCount } from "../studio/ui";
+import { PLACE, paramFor, withField } from "./component-form";
 import { dropped, moved, replaced } from "./conditions-model";
 import { transfer, type DropDetail } from "./drag";
 import { FormElement } from "./form-element";
@@ -26,8 +26,18 @@ import {
 import { statesOf } from "./map-model";
 import { fromPairs, pairRows, sidesOf, withSide, SIDES } from "./small-model";
 import { kindOfPlace, placesIn, placesOfAction, restored, type Place } from "./mixed-model";
-import { choiceControl, help, lineControl, textControl, type Usual } from "./rows";
-import { label, valueEditor } from "./values";
+import {
+  choiceControl,
+  help,
+  lineControl,
+  listControl,
+  optionRow,
+  textControl,
+  type Usual,
+} from "./rows";
+import "./several";
+import { sizeLine, sizeOf } from "./size";
+import { label, optionLine, valueEditor } from "./values";
 
 // The editors of what Home Assistant's forms have no field for. Each edits one value, and is drawn
 // by `valueEditor` (values.ts) wherever such a value is.
@@ -359,12 +369,15 @@ class LineEditor extends FormElement {
                   [...at, "map"],
                 )
               : nothing;
-    return html`${choose(
-      "Shows",
-      kind,
-      LINE_KINDS.map((value) => ({ value, label: LINE_LABELS[value] })),
-      (to) => put(asItemKind(item, to as LineKind)),
-    )}
+    return html`${optionRow({
+      name: "Shows",
+      control: listControl(
+        "Shows",
+        LINE_KINDS.map((value) => ({ value, label: LINE_LABELS[value] })),
+        kind,
+        (to) => put(asItemKind(item, to as LineKind)),
+      ),
+    })}
     ${own} ${LINE_OPTIONS[kind].map((name) => FIELDS[name]!())}`;
   }
 }
@@ -811,62 +824,24 @@ customElements.define("tgs-ha-card-editor", HaCardEditor);
 
 // --- a card's size in its section -----------------------------------------------------------------
 
-/** A section of one column span, as the cards of a section tangram are laid out. */
-const SECTION = { type: "grid" };
-
-/**
- * How much room a card takes in its section, in Home Assistant's own editor (its Layout tab), given
- * the card as a dashboard would have it so that it knows the size the card asks for. `value` is the
- * card, and so is what `value-changed` has.
- */
+/** How much room a card takes in its section, of a part with its `grid_options`. */
 class SizeEditor extends FormElement {
-  static override properties = {
-    ...FormElement.properties,
-    ready: { state: true },
-  };
-  declare ready: boolean | undefined;
-  private memo: { json: string; config: Node } | undefined;
-
   protected override reset(): void {}
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    if (this.ready === undefined)
-      void loadHaEditor(this.hass, "hui-card-layout-editor").then((ok) => (this.ready = ok));
-  }
-
-  /** The same object while the card is the same, so that its preview is not made again. */
-  private card(node: Node): Node {
-    const config = cardConfig(node);
-    const json = JSON.stringify(config);
-    if (this.memo?.json !== json) this.memo = { json, config };
-    return this.memo.config;
-  }
 
   override render() {
     const node = isNode(this.value) ? this.value : {};
-    const put = (size: unknown) => {
-      const next = { ...node, grid_options: size };
-      if (!isNode(size) || !Object.keys(size).length) delete (next as Node).grid_options;
-      this.emit(next);
-    };
-    if (this.ready === undefined) return nothing;
-    if (!this.ready) {
-      return PLACE.fields.map((field) =>
-        this.form(field, fieldValue(node, field, "grid_options"), (next) =>
-          this.emit(withField(node, field, next, "grid_options")),
-        ),
+    return PLACE.fields.map(({ name }) => {
+      const raw = isNode(node.grid_options) ? node.grid_options[name] : undefined;
+      const line = sizeLine(name, raw);
+      return optionLine(
+        { hass: this.hass, path: [...(this.path ?? []), "grid_options", name] },
+        {
+          ...line,
+          raw,
+          set: (next) => this.emit(withField(node, line.field, sizeOf(next), "grid_options")),
+        },
       );
-    }
-    return html`<hui-card-layout-editor
-      .hass=${this.hass}
-      .config=${this.card(node)}
-      .sectionConfig=${SECTION}
-      @value-changed=${(event: Change) => {
-        event.stopPropagation();
-        put((event.detail.value as Node).grid_options);
-      }}
-    ></hui-card-layout-editor>`;
+    });
   }
 }
 customElements.define("tgs-size-editor", SizeEditor);

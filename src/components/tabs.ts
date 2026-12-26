@@ -446,7 +446,7 @@ export class TangramTabs extends Part<TabsConfig> {
                 >
                   <tgs-group
                     .hass=${this.hass}
-                    .config=${{ cards: tab.cards ?? [], cards_from: tab.cards_from }}
+                    .config=${{ cards: tab.cards ?? [] }}
                     .editing=${this.editing}
                   ></tgs-group>
                 </div>`

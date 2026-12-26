@@ -12,11 +12,11 @@ import {
   type ComponentType,
 } from "../schema/components";
 import { conditionsSchema } from "../schema/conditions";
-import { MAKERS, isMaker, mark, takesEntity } from "../schema/found";
+import { FOUND, isLive, mark, partsOfLive, takesEntity } from "../schema/found";
 import { isMap } from "../ha/maps";
 import { fillText } from "./texts";
 import { asThemeNames, themeList } from "./themes";
-import { checkComponent, isTemplate, markChecked, normalize } from "../schema/check";
+import { CHILDREN, checkComponent, isTemplate, markChecked, normalize } from "../schema/check";
 import {
   acceptedTypes,
   acceptsInWords,
@@ -78,7 +78,7 @@ interface Scope {
   items?: Record<string, { value: unknown; index: number }>;
   /** Inside another project's card, whose own code may say `${...}`: only known names are filled in. */
   foreign?: boolean;
-  /** How many options that make parts of a filter's entities this is inside, its callers' too. */
+  /** How many repeats over a filter's entities this is inside, its callers' too. */
   made?: number;
 }
 
@@ -291,15 +291,24 @@ function bindSlots(
     // An item that does not name its type is taken to be what the slot accepts, if just one thing.
     const implied = impliedType(slot.accepts);
     const types: readonly unknown[] = acceptedTypes(slot.accepts);
-    const items = (own(given, name) ? given[name]! : []).map((item) =>
-      isNode(item) && !own(item, "type") && implied ? { type: implied, ...item } : item,
-    );
+    const typed = (item: unknown): unknown =>
+      isLive(item)
+        ? {
+            ...item,
+            render: Array.isArray(item.render) ? item.render.map(typed) : typed(item.render),
+            ...(isNode(item.empty) && { empty: typed(item.empty) }),
+          }
+        : isNode(item) && !own(item, "type") && implied
+          ? { type: implied, ...item }
+          : item;
+    const items = (own(given, name) ? given[name]! : []).map(typed);
     if (slot.required && items.length === 0) errors.push(`${where}: slot "${name}" is required`);
     if (slot.max !== undefined && items.length > slot.max) {
       errors.push(`${where}: slot "${name}" takes at most ${slot.max}, got ${items.length}`);
     }
     items.forEach((item, index) => {
-      if (!isNode(item) || !types.includes(item.type)) {
+      const parts = isLive(item) ? partsOfLive(item).map(({ part }) => part) : [item];
+      if (!parts.every((part) => isNode(part) && types.includes(part.type))) {
         const wanted = acceptsInWords(slot.accepts);
         errors.push(`${where}: slot "${name}" item ${index + 1} must be a ${wanted}`);
       }
@@ -308,6 +317,23 @@ function bindSlots(
   }
   if (errors.length) throw new ResolveError(errors);
   return bound;
+}
+
+/** One item of a list, which may be there any number of times. */
+function expandItem(item: unknown, scope: Scope, tangrams: Tangrams, at: string): unknown[] {
+  const slot = isNode(item) ? reference(item, "$slot", `${scope.where}: ${at}`) : undefined;
+  if (slot !== undefined) return slotItems(slot, scope, at);
+  if (isNode(item) && own(item, "$each"))
+    return isLive(item) ? live(item, scope, tangrams, at) : each(item, scope, tangrams, at);
+  // A condition around a repeat is asked once, for all of it.
+  if (isNode(item) && own(item, "$if") && isNode(item.render) && own(item.render, "$each"))
+    return expand({ ...item, render: true }, scope, tangrams, at) === undefined
+      ? []
+      : expandItem(item.render, scope, tangrams, at);
+  const expanded = expand(item, scope, tangrams, at);
+  if (expanded === undefined) return [];
+  const several = isNode(item) && own(item, "$find") && Array.isArray(expanded);
+  return several ? (expanded as unknown[]) : [expanded];
 }
 
 /**
@@ -321,25 +347,10 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     const from = sources && scope.stack.length === 1 && !scope.items ? ([] as number[]) : undefined;
     if (from) sources!.set(at, from);
     return value.flatMap((item, index) => {
-      const made = expandItem(item, index);
+      const made = expandItem(item, scope, tangrams, `${at}.${index}`);
       from?.push(...made.map(() => index));
       return made;
     });
-  }
-  function expandItem(item: unknown, index: number): unknown[] {
-    const slot = isNode(item) ? reference(item, "$slot", `${scope.where}: ${at}`) : undefined;
-    if (slot !== undefined) return slotItems(slot, scope, at);
-    if (isNode(item) && own(item, "$each")) return each(item, scope, tangrams, `${at}.${index}`);
-    if (isNode(item) && own(item, "$if")) {
-      const part = given(item, scope, tangrams, `${at}.${index}`);
-      return part === undefined ? [] : [part];
-    }
-    if (isNode(item) && own(item, "$find")) {
-      const part = find(item, scope, tangrams, `${at}.${index}`);
-      return part === undefined ? [] : Array.isArray(part) ? part : [part];
-    }
-    const expanded = expand(item, scope, tangrams, `${at}.${index}`);
-    return expanded === undefined ? [] : [expanded];
   }
   if (typeof value === "string") return withTexts(value, scope, at);
   if (!isNode(value)) return value;
@@ -352,9 +363,7 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     return scope.params[param];
   }
   if (own(value, "$each")) {
-    throw new ResolveError([
-      `${scope.where}: ${at}: $each repeats items of a list, so it stands in one`,
-    ]);
+    throw new ResolveError([`${scope.where}: ${at}: $each repeats a part, so it stands in a list`]);
   }
   if (own(value, "$if")) return given(value, scope, tangrams, at);
   if (own(value, "$find")) return find(value, scope, tangrams, at);
@@ -377,11 +386,6 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
 
   const result: Node = {};
   for (const [key, child] of Object.entries(value)) {
-    const maker = isMaker(key) ? MAKERS[key] : undefined;
-    if (maker && isNode(child) && own(child, "filter")) {
-      result[key] = makes(child, maker, scope, tangrams, at ? `${at}.${key}` : key);
-      continue;
-    }
     const where = at ? `${at}.${key}` : key;
     const inside = key === "card" && value.type === "ha_card" ? { ...scope, foreign: true } : scope;
     const expanded =
@@ -394,32 +398,75 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
 }
 
 /**
- * An option that makes a part of each entity that fits its filter. In what each is made from,
- * `{ $item: entity }` is the entity, known only once the card is drawn: until then, a mark.
+ * `{ $each: { filter: ... }, as: name, empty: ..., render: part }`: the part for each entity that fits
+ * the filter while the card is drawn, so it stays in the list as it is, with its part resolved. In
+ * the part, `{ $item: name }` is the entity, known only then: until then, a mark.
  */
-function makes(
-  node: Node,
-  maker: { item: string; type?: string },
-  scope: Scope,
-  tangrams: Tangrams,
-  at: string,
-): Node {
-  const { [maker.item]: item, ...rest } = node;
-  const from = expand(rest, scope, tangrams, at) as Node;
-  if (item === undefined && maker.type === "row") return from;
+function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] {
+  const where = `${scope.where}: ${at}`;
+  const extra = Object.keys(node).filter(
+    (key) => !["$each", "as", "empty", "render"].includes(key),
+  );
+  if (extra.length)
+    throw new ResolveError([
+      `${where}: $each over what Home Assistant has now takes only as, empty and render, not ${extra.join(", ")}`,
+    ]);
+  if (!own(node, "render")) throw new ResolveError([`${where}: $each needs a render`]);
+  const from = expand(node.$each, scope, tangrams, `${at}.$each`) as Node;
+  const empty = expand(node.empty, scope, tangrams, `${at}.empty`);
+  const found = isNode(from.filter);
   const domain = isNode(from.filter) ? [from.filter.domain].flat()[0] : undefined;
   const depth = scope.made ?? 0;
   const value = mark(typeof domain === "string" ? domain : undefined, depth);
-  const inner: Scope = {
-    ...scope,
-    made: depth + 1,
-    items: { ...scope.items, entity: { value, index: NaN } },
+  const as = asName(node.as ?? FOUND, where);
+  const inner = found ? { ...withItem(scope, as, value, NaN), made: depth + 1 } : scope;
+  // What a list's items are where they do not say.
+  const keys = at.split(".").filter((key) => key !== "render" && !/^\d+$/.test(key));
+  const list = keys.at(-1) ?? "";
+  if (!own(CHILDREN, list) && keys.at(-2) !== "slots")
+    throw new ResolveError([
+      `${where}: $each over what Home Assistant has now repeats a part, not a value`,
+    ]);
+  const implied = CHILDREN[list];
+  const one = (given: unknown, path: string): Node[] => {
+    if (isLive(given) || (isNode(given) && own(given, "$each")))
+      throw new ResolveError([
+        `${scope.where}: ${path}: what repeats over a filter has a part here, not another $each`,
+      ]);
+    const part = expand(given, inner, tangrams, path);
+    let from = given;
+    while (isNode(from) && own(from, "$if")) from = from.render;
+    // Shown only if something is given, and it is not.
+    if (part === undefined && from !== given) return [];
+    if (!isNode(part)) throw new ResolveError([`${scope.where}: ${path}: needs a part`]);
+    // A tangram's own part has the entity its inputs give it.
+    const bare =
+      found &&
+      part.entity === undefined &&
+      isNode(from) &&
+      from.type !== "tangram" &&
+      takesEntity(part.type ?? implied ?? "row");
+    return [bare ? { entity: value, ...part } : part];
   };
-  const given = item ?? { type: maker.type ?? "button" };
-  const part = expand(given, inner, tangrams, `${at}.${maker.item}`);
-  const type = isNode(given) ? (given.type ?? maker.type) : undefined;
-  const bare = isNode(part) && takesEntity(type) && part.entity === undefined;
-  return { ...from, [maker.item]: bare ? { entity: value, ...part } : part };
+  const { render } = node;
+  const parts = Array.isArray(render)
+    ? render.flatMap((part, index) => one(part, `${at}.render.${index}`))
+    : one(render, `${at}.render`);
+  if (!parts.length) return [];
+  return [
+    {
+      $each: from,
+      ...(empty !== undefined && { empty }),
+      render: Array.isArray(render) ? parts : parts[0],
+    },
+  ];
+}
+
+/** What a loop calls its item. */
+function asName(as: unknown, where: string): string {
+  if (typeof as !== "string" || !/^[a-z][a-z0-9_]*$/.test(as))
+    throw new ResolveError([`${where}: as must be a lower-case name`]);
+  return as;
 }
 
 /**
@@ -501,13 +548,12 @@ function itemsOf(
     list = itemValue(path, scope, at) ?? [];
     name = path.split(".").at(-1)!;
   } else {
-    throw new ResolveError([`${where}: ${kind} takes a list input's name, or { $item: ... }`]);
+    throw new ResolveError([
+      `${where}: ${kind} takes a list input's name, { $item: ... } or a filter`,
+    ]);
   }
   if (!Array.isArray(list)) throw new ResolveError([`${where}: ${kind}: ${name} is not a list`]);
-  const as = node.as ?? name;
-  if (typeof as !== "string" || !/^[a-z][a-z0-9_]*$/.test(as)) {
-    throw new ResolveError([`${where}: ${kind}: as must be a lower-case name`]);
-  }
+  const as = asName(node.as ?? name, `${where}: ${kind}`);
   if (node.where === undefined) return { name, as, items: list, wanted: {} };
   if (!isNode(node.where) || !Object.keys(node.where).length) {
     throw new ResolveError([`${where}: where takes fields of the items, each with a value`]);
@@ -548,9 +594,10 @@ function each(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown
   const { as, items } = itemsOf(node, "$each", scope, tangrams, at);
   return items.flatMap((value, index) => {
     const inner = withItem(scope, as, value, index);
-    const expanded = expand(node.render, inner, tangrams, `${at}.${index}`);
-    if (expanded === undefined) return [];
-    return Array.isArray(expanded) ? expanded : [expanded];
+    return [node.render]
+      .flat()
+      .flatMap((part) => expandItem(part, inner, tangrams, `${at}.${index}`))
+      .flat();
   });
 }
 

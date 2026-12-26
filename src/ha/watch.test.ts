@@ -82,7 +82,9 @@ describe("a list with a filter", () => {
   const light = (id: string, state: string) => ({ entity_id: id, state, attributes: {} });
   const config = {
     type: "stack",
-    parts: [{ type: "list", rows_from: { filter: { domain: "light", state: "on" } } }],
+    parts: [
+      { type: "list", rows: [{ $each: { filter: { domain: "light", state: "on" } }, render: {} }] },
+    ],
   };
   const changes = (from: Record<string, unknown>, to: Record<string, unknown>) => {
     const before = hass(from);

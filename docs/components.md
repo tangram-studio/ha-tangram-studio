@@ -154,36 +154,36 @@ parts:
 
 <!-- options: list -->
 
-### Rows made while drawn
+### Rows for what fits now
 
-`rows_from` with a `filter` has a row for each [entity that fits](filters.md) now:
+A row [repeated over a filter](filters.md) is there for each entity that fits it now:
 
 <!-- live: { light.table: { state: "on", attributes: { friendly_name: Table }, last_changed: 5m }, light.ceiling: { state: "on", attributes: { friendly_name: Ceiling }, last_changed: 2h } } -->
 
 ```yaml
 type: custom:tangram-list
-rows_from:
-  filter: { domain: light, state: "on" }
-  sort: last_changed
-  row: { subtitle: { last_changed: true }, tap_action: { action: toggle } }
-  empty: All lights are off
+rows:
+  - $each: { filter: { domain: light, state: "on" }, sort: last_changed }
+    empty: All lights are off
+    render: { subtitle: { last_changed: true }, tap_action: { action: toggle } }
 ```
 
-With `entity` and `attribute` instead, it has a row for each item of that list. A text item is the
-row's title; for items that are mappings, `title` and `subtitle` name the fields shown. `max`,
-`row` and `empty` work as with a filter; a template in `row` reads its item as `item` and its place, from 0,
-as `index`:
+With `entity` and `attribute` in place of a filter, there is a row for each item of the list that
+attribute holds. A text item is the row's title; for items that are mappings, `title` and `subtitle`
+name the fields shown. A template in the row reads its item as `item` and its place, from 0, as
+`index`:
 
 ```yaml
 type: custom:tangram-list
-rows_from:
-  entity: sensor.last_events
-  attribute: recent          # ["08 Dec 21:04:12 · Armed · Alex", ...]
-  max: 10
-  row:
-    show_icon: false
-    bullet: { template: "{{ 'mdi:alert' if 'Alarm' in item else 'mdi:circle-small' }}" }
-    bullet_color: { template: "{{ 'red' if 'Alarm' in item else 'grey' }}" }
+rows:
+  - $each:
+      entity: sensor.last_events
+      attribute: recent          # ["08 Dec 21:04:12 · Armed · Alex", ...]
+      max: 10
+    render:
+      show_icon: false
+      bullet: { template: "{{ 'mdi:alert' if 'Alarm' in item else 'mdi:circle-small' }}" }
+      bullet_color: { template: "{{ 'red' if 'Alarm' in item else 'grey' }}" }
 ```
 
 ## Badge
@@ -457,8 +457,9 @@ type: custom:tangram-stack
 parts:
   - { type: heading, heading_style: card, title: { text: Alarm events } }
   - type: list
-    rows: []
-    rows_from: { entity: sensor.last_events, attribute: recent, max: 25 }
+    rows:
+      - $each: { entity: sensor.last_events, attribute: recent, max: 25 }
+        render: {}
   - type: divider
   - type: row
     entity: input_button.clear_events

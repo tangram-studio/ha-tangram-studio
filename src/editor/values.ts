@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { isMap } from "../ha/maps";
 import type { Hass } from "../ha/types";
-import { isNode, isTemplate } from "../schema/check";
+import { isNode, isTemplate, type Node } from "../schema/check";
 import { hasReference, isGiven, type Path } from "../studio/draft";
 import type { Links } from "./form-element";
 import {
@@ -14,7 +14,7 @@ import {
   type Field,
 } from "./forms";
 import { mappable } from "./map-model";
-import { countOf, lineControl, optionRow, type Usual } from "./rows";
+import { choicesOf, countOf, lineControl, optionRow, type Usual } from "./rows";
 import { fromStopRows, stopRows } from "./stops";
 
 // The one place that says how a value is edited: in Home Assistant's own form where it has a field
@@ -52,6 +52,8 @@ export interface Line {
   unused?: unknown;
   /** Of a line of text: it can be left out. */
   none?: boolean | undefined;
+  /** Its control, where the field has none of its own. */
+  control?: unknown;
 }
 
 /** Whether a field is drawn as a line: what is only YAML, or a template to write, has all the room. */
@@ -67,6 +69,8 @@ export function optionLine(context: Context, line: Line): TemplateResult {
   const name = label(field);
   const row = { name, about, end, under, classes: classes ?? "", unused };
   if (links && isGiven(raw)) return optionRow({ ...row, control: links.bound(raw, name) });
+  if (line.control !== undefined && !hasReference(raw))
+    return optionRow({ ...row, control: line.control });
   if (field.as === "line" && !isTemplate(value))
     return optionRow({
       ...row,
@@ -128,6 +132,22 @@ export function optionLine(context: Context, line: Line): TemplateResult {
         field.as === "conditions" ? about : undefined,
       ),
     });
+  const many = manyOf(field);
+  if (many)
+    return optionRow({
+      ...row,
+      control: html`<tgs-several
+        .hass=${hass}
+        .name=${name}
+        .selector=${many}
+        .label=${(one: string) =>
+          choicesOf((many.select as Node | undefined)?.options).find(({ value }) => value === one)
+            ?.label ?? one}
+        .none=${usual?.words || (many.select ? "Pick one" : "")}
+        .value=${value}
+        @value-changed=${taken((next) => set((next as unknown[]).length ? next : undefined))}
+      ></tgs-several>`,
+    });
   const said = countOf(value);
   return optionRow({
     ...row,
@@ -142,6 +162,16 @@ export function optionLine(context: Context, line: Line): TemplateResult {
       .content=${() => valueEditor(context, { ...field, title: "" }, value, set)}
     ></tgs-fold-row>`,
   });
+}
+
+/** How one is picked, where the option takes several plain values. */
+function manyOf({ as, selector = {} }: Field): Record<string, unknown> | undefined {
+  const { text, select } = selector;
+  if (as) return undefined;
+  if (isNode(text) && text.multiple === true) return { text: {} };
+  return isNode(select) && select.multiple === true
+    ? { select: { ...select, multiple: false } }
+    : undefined;
 }
 
 export const label = (field: Field): string => field.title ?? labelFor(field.name);
@@ -301,16 +331,6 @@ export function valueEditor(
         .area=${area}
         @value-changed=${taken(set)}
       ></tgs-features-editor>`;
-    case "maker":
-      return html`<tgs-rows-from-editor
-        class="value"
-        .hass=${hass}
-        .maker=${field.name}
-        .value=${value}
-        .links=${links}
-        .path=${path}
-        @value-changed=${taken(set)}
-      ></tgs-rows-from-editor>`;
     case "entries":
       return html`<tgs-menu-editor
         class="value"

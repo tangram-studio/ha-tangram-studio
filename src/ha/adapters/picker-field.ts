@@ -77,8 +77,17 @@ class OneLine extends AsyncDirective {
     if (this.element !== part.element) {
       this.element = part.element;
       void this.watch(part.element);
-    } else lower(part.element);
+    } else if (!lower(part.element)) void this.watch(part.element);
+    else void this.again(part.element);
     return noChange;
+  }
+  /** Another value can have another box, which is there once the picker has drawn it. */
+  private async again(element: Element): Promise<void> {
+    for (const wait of [0, 50, 250]) {
+      await new Promise((next) => setTimeout(next, wait));
+      if (this.stopped) return;
+      lower(element);
+    }
   }
   /** It is drawn in steps, before the page shows any of them where its parts are loaded. */
   private async watch(element: Element): Promise<void> {

@@ -31,6 +31,9 @@ function hexOf(color: string): string | undefined {
   return parts && `#${parts.map((part) => Number(part).toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** The room of the dot, beside a value that is no colour. */
+const GUTTER = html`<i class="gutter"></i>`;
+
 /**
  * The value of a theme's variable, to change where it is read: a line of text with its colour's dot,
  * a slider for a part of a whole, and a list to pick from. What it is without a value of its own
@@ -141,6 +144,11 @@ class CssValue extends LitElement {
         border: 1px solid var(--divider-color);
         border-radius: 50%;
         overflow: hidden;
+      }
+      /* A value without a colour keeps the dot's room, so that all texts start on one line. */
+      .gutter {
+        flex: none;
+        width: 20px;
       }
       .dot:focus-within {
         outline: 2px solid var(--primary-color);
@@ -508,6 +516,7 @@ class CssValue extends LitElement {
     const dot =
       shown || (this.modes ? `linear-gradient(135deg, ${light} 50%, ${dark} 50%)` : undefined);
     const text = this.typing ?? (value || without);
+    const swatches = this.offered?.some((one) => one.swatch);
     if (this.fixed)
       return html`${
           color
@@ -515,7 +524,7 @@ class CssValue extends LitElement {
                 class="dot ${dot ? "" : "unset"}"
                 style=${styleMap(dot ? { background: dot } : {})}
               ></i>`
-            : nothing
+            : GUTTER
         }
         <span class="read" title=${value || without}>${value || without}</span>
         ${mode ? html`<span class="mode dim">${mode}</span>` : nothing}`;
@@ -535,7 +544,7 @@ class CssValue extends LitElement {
                   this.set(writtenAs(shown, (event.target as HTMLInputElement).value))}
               />
             </span>`
-          : nothing
+          : GUTTER
       }
       <input
         class="text ${this.invalid ? "invalid" : ""} ${beside ? "" : "wide"}"
@@ -590,7 +599,9 @@ class CssValue extends LitElement {
                       ${
                         one.swatch
                           ? html`<i class="dot" style=${styleMap({ background: one.value })}></i>`
-                          : nothing
+                          : swatches
+                            ? GUTTER
+                            : nothing
                       }
                       <span>${one.label}</span>
                       ${

@@ -5,9 +5,10 @@ import { hasFields, type ListParam, type Param } from "../schema/tangram";
 import { isAround, isGiven, type Path } from "../studio/draft";
 import { dropped, moved, replaced } from "./conditions-model";
 import { transfer, type DropDetail } from "./drag";
-import { listHead } from "../studio/ui";
+import { iconButton, listHead } from "../studio/ui";
 import { FormElement } from "./form-element";
-import { labelFor, paramField, passedTo, type Field } from "./forms";
+import { labelFor, paramField, passedTo } from "./forms";
+import { lineControl } from "./rows";
 
 /** The value an item starts with: each field's default, or nothing. */
 export function newItem(param: ListParam): unknown {
@@ -69,8 +70,14 @@ class ListParamEditor extends FormElement {
   static override styles = [
     ...FormElement.styles,
     css`
-      .picker {
-        display: block;
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+      }
+      .line > .grow {
+        min-width: 0;
       }
     `,
   ];
@@ -100,23 +107,6 @@ class ListParamEditor extends FormElement {
     }
     const items = (value ?? []) as unknown[];
     const title = this.heading ?? labelFor(this.name);
-    const picked = this.asEntities(items);
-    if (picked) {
-      return html`${listHead(title, this.about, nothing)}
-        <ha-form
-          class="picker"
-          .hass=${this.hass}
-          .data=${{ [this.name]: items }}
-          .schema=${picked}
-          .computeLabel=${() => undefined}
-          @value-changed=${(event: CustomEvent<{ value: Record<string, unknown> }>) => {
-            event.stopPropagation();
-            this.emit(event.detail.value[this.name] ?? []);
-          }}
-        ></ha-form>
-        ${this.links?.each(this.path, passedTo(param) ?? { type: "list" }) ?? nothing}
-        ${this.short(items)}`;
-    }
     const full = param.max !== undefined && items.length >= param.max;
     return html`${listHead(
         title,
@@ -149,29 +139,27 @@ class ListParamEditor extends FormElement {
       : nothing;
   }
 
-  private entitiesMemo: { on: string; schema: Field[] } | undefined;
-  /**
-   * A list of plain entities, as Home Assistant's own picker of several: one press adds one. A list
-   * with a most stays rows, which that picker does not count.
-   */
-  private asEntities(items: unknown[]): Field[] | undefined {
-    const { of, max } = this.param;
-    if (hasFields(of) || of.type !== "entity" || max !== undefined) return undefined;
-    if (!items.every((item) => typeof item === "string" && item !== "")) return undefined;
-    // That picker takes an entity once.
-    if (new Set(items).size !== items.length) return undefined;
-    const on = JSON.stringify([this.name, of]);
-    if (this.entitiesMemo?.on !== on) {
-      const entity = paramField(this.name, of).selector?.entity;
-      const selector = {
-        entity: { ...(isNode(entity) ? entity : {}), multiple: true, reorder: true },
-      };
-      this.entitiesMemo = { on, schema: [{ name: this.name, selector }] };
-    }
-    return this.entitiesMemo.schema;
+  /** An item that is one value is one line: to move, to choose, to remove. */
+  private line(items: unknown[], item: unknown, index: number) {
+    const { of } = this.param;
+    if (hasFields(of) || isAround(item) || isGiven(item)) return undefined;
+    const name = `${labelFor(this.name)} ${index + 1}`;
+    const control = lineControl(this.hass, paramField(name, of), name, item, (next) =>
+      this.emit(replaced(items, index, next ?? "")),
+    );
+    if (!control) return undefined;
+    return html`<div class="line" data-drag-item>
+      ${this.dragHandle()}
+      <div class="grow">${control}</div>
+      ${iconButton("mdi:delete-outline", `Remove ${name.toLowerCase()}`, () =>
+        this.emit(dropped(items, index)),
+      )}
+    </div>`;
   }
 
   private item(items: unknown[], item: unknown, index: number) {
+    const line = this.line(items, item, index);
+    if (line) return line;
     const open = this.open === index;
     const set = (next: unknown) => this.emit(replaced(items, index, next));
     return html`<div class="card" data-drag-item>

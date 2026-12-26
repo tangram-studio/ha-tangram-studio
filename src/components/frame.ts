@@ -8,7 +8,7 @@ import type {
 } from "../schema/components";
 import { availability } from "../ha/types";
 import { inner, Part, shared } from "./base";
-import { cardsOf, keyOf } from "./made";
+import { keysOf } from "./made";
 import "./nav-bar";
 import "./ha-card";
 import "./picture";
@@ -332,14 +332,16 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
     // the grid.
     const apart = (type: string) => type === "popup" || type === "nav_bar";
     const popups = cards.filter((card) => card.type === "popup");
+    const placed = cards.filter((card) => !apart(card.type));
+    const keys = keysOf(placed);
     const navBars = cards.filter((card) => card.type === "nav_bar");
     return html`<div class="grid" @tgs-hidden=${this.cardHidden}>
         ${repeat(
-          cards.filter((card) => !apart(card.type)),
-          keyOf,
+          placed,
+          (_, index) => keys[index],
           (card) =>
             html`<tgs-frame
-              style="grid-column: span ${columnsOf(card)}"
+              style=${placeOf(card)}
               .hass=${this.hass}
               .config=${card}
               .editing=${this.editing}
@@ -408,7 +410,7 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
     return html`<div>
       <tgs-section
         .hass=${hass}
-        .config=${{ cards: cardsOf(hass, now) }}
+        .config=${{ cards: now.cards }}
         .editing=${this.editing}
         @tgs-cards-hidden=${this.cardsHidden}
       ></tgs-section>
@@ -428,4 +430,13 @@ type Card = SectionConfig["cards"][number];
 export function columnsOf(card: Card): number {
   const columns = "grid_options" in card ? card.grid_options?.columns : undefined;
   return typeof columns === "number" ? Math.min(12, columns) : 12;
+}
+
+/** Its place on the grid: its columns, and as tall as Home Assistant draws that many rows. */
+export function placeOf(card: Card): string {
+  const width = `grid-column: span ${columnsOf(card)}`;
+  const rows = "grid_options" in card ? card.grid_options?.rows : undefined;
+  if (typeof rows !== "number") return width;
+  const gap = "var(--ha-section-grid-row-gap, 8px)";
+  return `${width}; height: calc(${rows} * (var(--ha-section-grid-row-height, 56px) + ${gap}) - ${gap})`;
 }

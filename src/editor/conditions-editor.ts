@@ -1,4 +1,4 @@
-import { html, nothing } from "lit";
+import { css, html, nothing } from "lit";
 import { holds } from "../ha/conditions";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
@@ -6,14 +6,18 @@ import { hasReference, isAround, isGiven, paramOf, type Path } from "../studio/d
 import { fieldValue, paramFor, withField, type OptionGroup } from "./component-form";
 import {
   CONDITION_KINDS,
+  KIND_ICONS,
   KIND_LABELS,
+  WEEKDAY_LABELS,
+  asWeek,
+  kindIn,
+  placeName,
   SCREENS,
   asKind,
   bound,
   dropped,
   editable,
   isGroup,
-  isKind,
   isSet,
   knowable,
   moved,
@@ -33,10 +37,12 @@ import {
   type ConditionKind,
   type Target,
 } from "./conditions-model";
-import { addMenu, choose, iconButton, note } from "../studio/ui";
+import { addMenu, iconButton, note } from "../studio/ui";
 import { FormElement } from "./form-element";
 import type { Field } from "./forms";
-import { loadHaConditions, notForHa, toHa } from "./ha-conditions";
+import { loadWords } from "../ha/adapters/ha-editors";
+import { listControl, optionRow } from "./rows";
+import "./several";
 import { kindsOf } from "./kinds";
 
 export interface User {
@@ -63,31 +69,30 @@ class ConditionsEditor extends FormElement {
     unfolded: { attribute: false },
     open: { state: true },
     users: { state: true },
-    ha: { state: true },
-    ours: { state: true },
   };
+  static override styles = [
+    ...FormElement.styles,
+    css`
+      /* It starts a line, so its words stand where the line starts. */
+      :host > ha-dropdown > ha-button {
+        margin-inline-start: -12px;
+      }
+    `,
+  ];
   /** The one condition is not in a list. */
   declare single: boolean | undefined;
   /** The first one starts open. */
   declare unfolded: boolean | undefined;
   declare open: number | undefined;
   declare users: User[] | undefined;
-  /** Whether Home Assistant's own editor is there to use. */
-  declare ha: boolean | undefined;
-  /** This library's editor was asked for. */
-  declare ours: boolean | undefined;
-  /** The last list given to Home Assistant's editor, so it is not handed a new one each time. */
-  private given: { json: string; list: unknown[] } | undefined;
 
   protected override reset(): void {
     this.open = this.unfolded ? 0 : undefined;
-    this.ours = undefined;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.unfolded) this.open ??= 0;
-    if (this.ha === undefined) void loadHaConditions(this.hass).then((ok) => (this.ha = ok));
   }
 
   override render() {
@@ -95,53 +100,14 @@ class ConditionsEditor extends FormElement {
     const list = value === undefined ? [] : value;
     if (!Array.isArray(list)) return this.yaml(value, (next) => this.emit(next));
     const items = list as unknown[];
-    if (!this.ha || this.single) return this.own(items);
-    const why = notForHa(items);
-    if (why || this.ours) {
-      return html`${this.own(items)}
-        <div class="bar">
-          <span class="grow dim">
-            ${why ? `Home Assistant's editor is not used here: ${why}.` : nothing}
-          </span>
-          ${
-            why
-              ? nothing
-              : html`<ha-button size="s" appearance="plain" @click=${() => (this.ours = false)}
-                  >Use Home Assistant's editor</ha-button
-                >`
-          }
-        </div>`;
-    }
-    return html`<ha-card-conditions-editor
-        .hass=${this.hass}
-        .conditions=${this.forHa(items)}
-        @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
-          event.stopPropagation();
-          this.emit(event.detail.value);
-        }}
-      ></ha-card-conditions-editor>
-      <div class="bar">
-        <span class="grow dim">
-          ${this.links ? "For an input, or the part's own entity:" : "For the part's own entity:"}
-        </span>
-        <ha-button size="s" appearance="plain" @click=${() => (this.ours = true)}
-          >Use Tangram Studio's editor</ha-button
-        >
-      </div>`;
-  }
-
-  private forHa(items: unknown[]): unknown[] {
-    const json = JSON.stringify(items);
-    if (this.given?.json !== json) this.given = { json, list: toHa(items) };
-    return this.given.list;
-  }
-
-  /** This library's own editor. */
-  private own(items: unknown[]) {
     return html`${items.map((item, index) => this.item(items, item, index))}
     ${addMenu(
       "Add a condition",
-      CONDITION_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] })),
+      CONDITION_KINDS.map((kind) => ({
+        value: kind,
+        label: KIND_LABELS[kind],
+        icon: KIND_ICONS[kind],
+      })),
       (kind) => {
         this.open = items.length;
         this.emit([...items, newCondition(kind as ConditionKind, this.stateNow())]);
@@ -244,18 +210,21 @@ class ConditionsEditor extends FormElement {
     }
     if (!editable(item)) return this.yaml(item, set);
     const problem = problemOf(item);
-    return html`${choose(
-      "Kind",
-      String(item.condition),
-      CONDITION_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] })),
-      (kind) => set(asKind(item, kind as ConditionKind)),
-    )}
+    return html`${optionRow({
+      name: "Kind",
+      control: listControl(
+        "Kind",
+        CONDITION_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] })),
+        kindIn(item),
+        (kind) => set(asKind(item, kind as ConditionKind)),
+      ),
+    })}
     ${this.fields(item, index, set)} ${problem ? note("error", problem) : nothing}
     ${links && !this.single ? links.wrap(at) : nothing}`;
   }
 
   private fields(item: Node, index: number, set: (next: Node) => void) {
-    const kind = item.condition;
+    const kind = kindIn(item);
     const put = (key: string) => (value: unknown) =>
       set(
         value === undefined || value === null || value === ""
@@ -271,7 +240,7 @@ class ConditionsEditor extends FormElement {
         put(name),
         helper,
       );
-    if (!isKind(kind)) return nothing;
+    if (!kind) return nothing;
     if (isGroup(kind)) {
       return html`<tgs-conditions-editor
         .hass=${this.hass}
@@ -328,6 +297,28 @@ class ConditionsEditor extends FormElement {
           { type: "number" },
           "Holds while the card is narrower than this",
         )}`;
+      case "time":
+        return html`${field("after", { time: {} }, { type: "string" }, "Holds from this time")}
+        ${field(
+          "before",
+          { time: {} },
+          { type: "string" },
+          "Holds until this time; with an earlier one than after, past midnight",
+        )}
+        ${this.several(
+          item,
+          index,
+          "weekdays",
+          "On",
+          Object.entries(WEEKDAY_LABELS).map(([value, label]) => ({ value, label: label! })),
+          (value) => WEEKDAY_LABELS[value] ?? value,
+          (days) => put("weekdays")(days.length ? asWeek(days) : undefined),
+          "Every day",
+        )}`;
+      case "location":
+        return this.location(item, index, set);
+      case "server":
+        return this.server(item, index);
       case "screen":
         return field("media_query", {
           select: { mode: "dropdown", custom_value: true, options: SCREENS },
@@ -337,16 +328,131 @@ class ConditionsEditor extends FormElement {
         const options = (this.users ?? [])
           .filter((user) => user.system_generated !== true)
           .map((user) => ({ value: user.id, label: user.name }));
-        return this.form(
-          {
-            name: "users",
-            selector: { select: { multiple: true, custom_value: true, mode: "dropdown", options } },
-          },
-          item.users,
-          (value) => set({ ...item, users: value ?? [] }),
+        return this.several(
+          item,
+          index,
+          "users",
+          "Users",
+          options,
+          (id) => options.find(({ value }) => value === id)?.label ?? id,
+          (users) => set({ ...item, users }),
         );
       }
     }
+  }
+
+  /** One or several of these, in a list. */
+  private several(
+    item: Node,
+    index: number,
+    name: string,
+    title: string,
+    options: readonly { value: string; label: string }[],
+    label: (value: string) => string,
+    set: (values: string[]) => void,
+    words = "Pick one",
+  ) {
+    const selector = { select: { custom_value: true, mode: "dropdown", options } };
+    const values = [item[name] ?? []].flat().map(String);
+    return this.linked(
+      this.at(index, name),
+      undefined,
+      { name, title, selector },
+      item[name],
+      (value) => set([value ?? []].flat().map(String)),
+      undefined,
+      item[name],
+      undefined,
+      {
+        control: html`<tgs-several
+          .hass=${this.hass}
+          .name=${title}
+          .selector=${selector}
+          .label=${label}
+          .none=${words}
+          .value=${values}
+          @value-changed=${(event: CustomEvent<{ value: string[] }>) => {
+            event.stopPropagation();
+            set(event.detail.value);
+          }}
+        ></tgs-several>`,
+      },
+    );
+  }
+
+  /** Where the person looking is: by the name of a place, or in zones. */
+  private location(item: Node, index: number, set: (next: Node) => void) {
+    const zones = Object.values(this.hass.states).flatMap((entity) =>
+      entity?.entity_id.startsWith("zone.") ? [entity] : [],
+    );
+    const { target, match_mode: mode } = item;
+    if (target === undefined && item.locations !== undefined) {
+      const options = [
+        ...["home", "not_home"].map((value) => ({ value, label: placeName(value) })),
+        ...zones
+          .filter(({ entity_id }) => entity_id !== "zone.home")
+          .map((zone) => String(zone.attributes.friendly_name ?? zone.entity_id))
+          .map((name) => ({ value: name, label: name })),
+      ];
+      return this.several(item, index, "locations", "You are", options, placeName, (locations) =>
+        set({ ...item, locations }),
+      );
+    }
+    const inside = isNode(target) ? target : {};
+    return html`${this.several(
+      { ...item, zones: inside.entity_id },
+      index,
+      "zones",
+      "In one of",
+      zones.map((zone) => ({
+        value: zone.entity_id,
+        label: String(zone.attributes.friendly_name ?? zone.entity_id),
+      })),
+      nameOf(this.hass),
+      (ids) => set(ids.length ? { ...item, target: { entity_id: ids } } : without(item, "target")),
+    )}
+    ${this.linked(
+      this.at(index, "away"),
+      { type: "boolean" },
+      { name: "away", title: "Or away", selector: { boolean: {} } },
+      item.away,
+      (on) => set(on === true ? { ...item, away: true } : without(item, "away")),
+    )}
+    ${this.linked(
+      this.at(index, "match_mode"),
+      undefined,
+      {
+        name: "match_mode",
+        title: "Zones that overlap",
+        selector: {
+          select: {
+            options: [
+              { value: "any_zone", label: "Any" },
+              { value: "active_zone", label: "The smallest" },
+            ],
+          },
+        },
+      },
+      mode,
+      (value) => set(value ? { ...item, match_mode: value } : without(item, "match_mode")),
+    )}`;
+  }
+
+  /** One that Home Assistant checks: its own form for it, as in an automation. */
+  private server(item: Node, index: number) {
+    loadWords(this.hass, "config");
+    return html`<ha-selector
+      class="server"
+      .hass=${this.hass}
+      .selector=${{ condition: {} }}
+      .value=${[item]}
+      @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+        event.stopPropagation();
+        const next = [event.detail.value ?? []].flat() as unknown[];
+        const items = (Array.isArray(this.value) ? this.value : []) as unknown[];
+        this.emit(items.toSpliced(index, 1, ...next));
+      }}
+    ></ha-selector>`;
   }
 
   private states(
@@ -359,21 +465,39 @@ class ConditionsEditor extends FormElement {
   ) {
     const value = item[name];
     const attribute = typeof item.attribute === "string" ? item.attribute : undefined;
+    const one = entity
+      ? { state: { entity_id: entity, ...(attribute && { attribute }) } }
+      : { text: {} };
     const selector = entity
-      ? { state: { entity_id: entity, multiple: true, ...(attribute && { attribute }) } }
+      ? { state: { ...one.state, multiple: true } }
       : { text: { multiple: true } };
     const shown = value === undefined ? [] : hasReference(value) ? value : [value].flat();
+    const put = (next: unknown) => {
+      const given = hasReference(next) ? next : oneOrMore(next);
+      set(given === undefined ? without(item, name) : { ...item, [name]: given });
+    };
     return this.linked(
       this.at(index, name),
       Array.isArray(value) ? undefined : { type: "string" },
       { name, title, selector },
       shown,
-      (next) => {
-        const given = hasReference(next) ? next : oneOrMore(next);
-        set(given === undefined ? without(item, name) : { ...item, [name]: given });
-      },
+      put,
       undefined,
       value,
+      undefined,
+      {
+        control: html`<tgs-several
+          .hass=${this.hass}
+          .name=${title}
+          .selector=${one}
+          .none=${"Not set"}
+          .value=${[shown].flat()}
+          @value-changed=${(event: CustomEvent<{ value: string[] }>) => {
+            event.stopPropagation();
+            put(event.detail.value);
+          }}
+        ></tgs-several>`,
+      },
     );
   }
 }

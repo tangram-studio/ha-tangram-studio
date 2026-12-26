@@ -1,4 +1,5 @@
 import { isNode, type Node } from "../schema/check";
+import { FOUND, isLive } from "../schema/found";
 import { idOf, type Tangrams } from "../tangram/resolve";
 
 // Which tangrams something uses, by name: written out (`tangram: light`), or given through a
@@ -45,6 +46,8 @@ function placeOf(item: unknown, loops: Loops): string | undefined {
 /** The loops inside a `$each` or a `$find`. */
 function inside(node: Node, loops: Loops): Loops {
   const source = node.$each ?? node.$find;
+  // Entities, which name no tangram.
+  if (isLive(node)) return { ...loops, [String(node.as ?? FOUND)]: undefined };
   const { as } = node;
   const path = isNode(source) ? source.$item : undefined;
   const from = typeof source === "string" ? source : placeOf(path, loops);

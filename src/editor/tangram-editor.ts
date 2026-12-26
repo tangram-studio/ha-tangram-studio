@@ -25,7 +25,7 @@ import type { Links } from "./form-element";
 import type { Path } from "../studio/draft";
 import "./params-editor";
 import "./part-editor";
-import { givenTo, takerOf, takers } from "./rows-from-model";
+import { givenTo, takerOf, takers } from "./filter-model";
 import { renamedIn, renamedNotice } from "./renamed";
 import { valueEditor } from "./values";
 
@@ -49,7 +49,7 @@ class TangramCardEditor extends LitElement {
   declare hass: Hass;
   declare config: Config | undefined;
   /** It is made once per entity that fits a filter: one of its parameters takes that entity. */
-  declare finds: boolean | undefined;
+  declare finds: string | undefined;
   /** It is inside another card, which has no Visibility tab for it. */
   declare nested: boolean | undefined;
   /** Of what it is in. */
@@ -171,7 +171,9 @@ class TangramCardEditor extends LitElement {
               snapshot.tangrams[String(next.tangram)]?.definition,
             );
             this.save(
-              this.finds && chosen.success ? givenTo(next, takers(chosen.data.params)[0]) : next,
+              this.finds && chosen.success
+                ? givenTo(next, takers(chosen.data.params)[0], this.finds)
+                : next,
             );
           }}
         ></ha-form>
@@ -326,7 +328,8 @@ class TangramCardEditor extends LitElement {
         options.map((value) => ({ value, label: labelFor(value) })),
         taker,
         (next) => {
-          if (next !== taker) this.save(givenTo(config, (next as string | undefined) || undefined));
+          if (next !== taker)
+            this.save(givenTo(config, (next as string | undefined) || undefined, this.finds!));
         },
       ),
     });
@@ -335,7 +338,7 @@ class TangramCardEditor extends LitElement {
   private options(config: Config, definition: Definition) {
     const params = (config.params ?? {}) as Config;
     const slots = (config.slots ?? {}) as Config;
-    const taker = this.finds ? takerOf(params) : undefined;
+    const taker = this.finds ? takerOf(params, this.finds) : undefined;
     const at = this.path ?? [];
     return html`${this.finds ? this.taker(config, taker, takers(definition.params)) : nothing}
       <tgs-params-editor

@@ -4,6 +4,7 @@ import {
   actionSchema,
   commandsOptionsSchema,
   entityFilterSchema,
+  liveSourceSchema,
   menuOptionsSchema,
   sliderOptionsSchema,
   stepperOptionsSchema,
@@ -51,6 +52,7 @@ export function named(): Record<string, Node> {
   names.add(conditionSchema, { id: "condition" });
   names.add(whenSchema, { id: "when" });
   names.add(entityFilterSchema, { id: "filter" });
+  names.add(liveSourceSchema, { id: "live_source" });
   names.add(styleSchema, { id: "style" });
   names.add(sliderOptionsSchema, { id: "slider_options" });
   names.add(menuOptionsSchema, { id: "menu_options" });
@@ -62,6 +64,7 @@ export function named(): Record<string, Node> {
   const all = z.object(
     Object.fromEntries([
       ...Object.entries(COMPONENT_SCHEMA),
+      ["live_source", liveSourceSchema],
       ["definition", definitionSchema],
       ["instance", instanceSchema],
     ] as [string, z.ZodType][]),
@@ -159,7 +162,12 @@ function walk(schema: Node, mode: Mode, block?: string): Node {
       }),
     );
   }
-  if (isNode(schema.items)) out.items = value(schema.items, mode, false);
+  if (isNode(schema.items)) {
+    const item = value(schema.items, mode, false);
+    // In a tangram, what is `filled` in says it already.
+    const repeats = isPart(schema.items, mode.all) && !mode.tangram;
+    out.items = repeats ? { anyOf: [item, ref("live")] } : item;
+  }
   if (isNode(schema.additionalProperties) && Object.keys(schema.additionalProperties).length)
     out.additionalProperties = value(schema.additionalProperties, mode, false);
   for (const key of SCHEMAS) {
@@ -192,6 +200,20 @@ const COMPUTED: Node = {
   ],
 };
 
+/** What stands in place of a list's item: a part for each entity that fits a filter now. */
+const LIVE: Node = some(
+  {
+    $each: ref("live_source"),
+    as: { type: "string", description: "What the entity is called in the part, not `entity`." },
+    empty: {
+      anyOf: [{ type: "string" }, {}],
+      description: "What stands there while there are none: a text, or a part.",
+    },
+    render: { anyOf: [ref("part"), {}] },
+  },
+  ["$each", "render"],
+);
+
 /** On a dashboard, the entity a filter found, in what is made of each. */
 const FOUND: Node = some(
   { $item: { const: "entity", description: "In what a filter makes: the entity it found." } },
@@ -219,6 +241,7 @@ function filled(): Node {
         },
         ["$item"],
       ),
+      ref("live"),
       some({ $index: { type: "string", description: "The item's place in its loop, from 1." } }, [
         "$index",
       ]),
@@ -292,6 +315,7 @@ function definitions({ tangram }: { tangram: boolean }): Record<string, Node> {
   return {
     ...made,
     ...(tangram && { parameter: parameter!, filled: filled() }),
+    live: LIVE,
     computed: tangram ? COMPUTED : { anyOf: [...(COMPUTED.anyOf as Node[]), FOUND] },
     part: { anyOf: [...PARTS.map(ref), ref("tangram_part")] },
     tangram_part: { ...use, properties: { ...properties, type: { const: "tangram" } } },

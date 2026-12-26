@@ -1,7 +1,7 @@
 import { firstMenu } from "../schema/menus";
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
-import { conditionSchema, isServer, type Condition } from "../schema/conditions";
+import { WEEKDAYS, conditionSchema, isServer, type Condition } from "../schema/conditions";
 import { issues } from "../schema/components";
 import { hasReference, paramOf } from "../studio/draft";
 import { fieldValue, type OptionGroup } from "./component-form";
@@ -16,7 +16,10 @@ export const CONDITION_KINDS = [
   "template",
   "screen",
   "width",
+  "time",
   "user",
+  "location",
+  "server",
   "and",
   "or",
   "not",
@@ -30,11 +33,55 @@ export const KIND_LABELS: Record<ConditionKind, string> = {
   template: "Template",
   screen: "Screen size",
   width: "Card width",
+  time: "Time",
   user: "User",
+  location: "Where you are",
+  server: "Sun, zone or other",
   and: "All of these",
   or: "Any of these",
   not: "None of these",
 };
+
+export const KIND_ICONS: Record<ConditionKind, string> = {
+  state: "mdi:toggle-switch-outline",
+  numeric_state: "mdi:numeric",
+  available: "mdi:lan-connect",
+  template: "mdi:code-braces",
+  screen: "mdi:monitor",
+  width: "mdi:arrow-left-right",
+  time: "mdi:clock-outline",
+  user: "mdi:account",
+  location: "mdi:map-marker-outline",
+  server: "mdi:home-assistant",
+  and: "mdi:set-all",
+  or: "mdi:set-center",
+  not: "mdi:cancel",
+};
+
+/** The kind of a condition; `server` is any that Home Assistant checks, in its automation format. */
+export const kindIn = (condition: unknown): ConditionKind | undefined =>
+  isServer(condition)
+    ? "server"
+    : isNode(condition) && isKind(condition.condition)
+      ? condition.condition
+      : undefined;
+
+export const WEEKDAY_LABELS: Record<string, string | undefined> = {
+  mon: "Monday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+  thu: "Thursday",
+  fri: "Friday",
+  sat: "Saturday",
+  sun: "Sunday",
+};
+/** The days as chosen, in the order of the week. */
+export const asWeek = (days: readonly string[]): string[] =>
+  WEEKDAYS.filter((day) => days.includes(day));
+
+/** Where a person can be, as their state says it. */
+const WHERE: Record<string, string | undefined> = { home: "Home", not_home: "Away" };
+export const placeName = (place: string): string => WHERE[place] ?? place;
 
 export const isKind = (kind: unknown): kind is ConditionKind =>
   CONDITION_KINDS.includes(kind as ConditionKind);
@@ -63,8 +110,14 @@ export function newCondition(kind: ConditionKind, state = "on"): Node {
       return { condition: kind, media_query: SCREENS[0]!.value };
     case "width":
       return { condition: kind, below: 250 };
+    case "time":
+      return { condition: kind, after: "08:00", before: "22:00" };
     case "user":
       return { condition: kind, users: [] };
+    case "location":
+      return { condition: kind, locations: ["home"] };
+    case "server":
+      return { condition: "sun", after: "sunset" };
     default:
       return { condition: kind, conditions: [] };
   }
@@ -87,7 +140,7 @@ export function asKind(from: Node, kind: ConditionKind): Node {
 /** What the form cannot show, and leaves to YAML. */
 export const editable = (condition: unknown): condition is Node =>
   isNode(condition) &&
-  isKind(condition.condition) &&
+  kindIn(condition) !== undefined &&
   (!isGroup(condition.condition) || Array.isArray(condition.conditions)) &&
   (condition.condition !== "state" || !isNode(condition.state) || !isNode(condition.state_not));
 
@@ -99,8 +152,8 @@ const several = (value: unknown): string =>
 
 /** A condition in words. */
 export function summary(condition: unknown, name: (entity: string) => string): string {
-  if (!isNode(condition) || !isKind(condition.condition)) return "Condition";
-  const { condition: kind } = condition;
+  const kind = kindIn(condition);
+  if (!isNode(condition) || !kind) return "Condition";
   const param = paramOf(condition.entity);
   const entity =
     param !== undefined
@@ -136,6 +189,32 @@ export function summary(condition: unknown, name: (entity: string) => string): s
       const said = [...wider, ...narrower].join(" and ");
       return said ? `Card ${said}` : "Card width not set";
     }
+    case "time": {
+      const said = [
+        ...(condition.after === undefined ? [] : [`from ${several(condition.after)}`]),
+        ...(condition.before === undefined ? [] : [`to ${several(condition.before)}`]),
+        ...(Array.isArray(condition.weekdays) && condition.weekdays.length
+          ? [
+              `on ${condition.weekdays.map((day) => WEEKDAY_LABELS[String(day)] ?? String(day)).join(", ")}`,
+            ]
+          : []),
+      ];
+      return said.length ? `Time ${said.join(" ")}` : "Time not set";
+    }
+    case "location": {
+      const { target, away } = condition;
+      const zones = isNode(target) ? [target.entity_id ?? []].flat() : [];
+      const places = [
+        ...[condition.locations ?? []].flat().map((one) => placeName(String(one))),
+        ...zones.map((id) => name(String(id))),
+        ...(away === true ? ["Away"] : []),
+      ];
+      return `You are: ${places.join(" or ") || "not set"}`;
+    }
+    case "server":
+      return typeof condition.alias === "string"
+        ? condition.alias
+        : `${labelFor(String(condition.condition))}, checked by Home Assistant`;
     case "user": {
       const count = Array.isArray(condition.users) ? condition.users.length : 0;
       return count === 1 ? "1 user" : `${count} users`;

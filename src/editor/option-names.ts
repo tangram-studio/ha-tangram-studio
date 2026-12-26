@@ -14,13 +14,13 @@ const SAID: Record<string, string | undefined> = {
   sub_buttons: "Sub-buttons",
   bottom: "Row below the text",
 };
-/** Parts are added on the card itself, or on a section's first tab; these are not in the forms. */
+/** Parts are added on the card itself; these are not in the forms. */
 const ON_THE_CARD = new Set(
   "sub_buttons bottom rows badges elements cards parts header tabs".split(" "),
 );
 const APART: Record<string, Named | undefined> = {
   style: { name: "Style", tab: TAB_LABELS.look },
-  grid_options: { name: "Width", tab: "In a section" },
+  grid_options: { name: "Size in the section", tab: TAB_LABELS.look },
 };
 
 const nameOf = (field: Field): string => SAID[field.name] ?? field.title ?? labelFor(field.name);

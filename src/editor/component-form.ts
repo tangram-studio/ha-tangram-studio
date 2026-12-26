@@ -61,7 +61,6 @@ const conditionsOf = (name: string): Field => ({
   as: "conditions",
   selector: { object: {} },
 });
-const maker = (name: string): Field => ({ name, as: "maker", selector: { object: {} } });
 const entity: Field = { name: "entity", selector: { entity: {} } };
 const actions = (...names: string[]): OptionGroup => ({
   title: "Actions",
@@ -323,7 +322,6 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           title: "Content",
           fields: [
             bool("disabled"),
-            maker("rows_from"),
             { name: "visible_rows", selector: { number: { min: 1, mode: "box" } } },
             { name: "bullet", as: "address", selector: { boolean: {} } },
             color("bullet_color"),
@@ -341,7 +339,6 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             bool("bar"),
             { name: "highlight", selector: choice(["current", "none"]) },
             { name: "sort", selector: choice(["last_changed"]) },
-            maker("badges_from"),
           ],
         },
         conditions(),
@@ -432,7 +429,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         conditions(),
       ];
     case "group":
-      return [{ title: "Content", fields: [maker("cards_from")] }, conditions()];
+      return [conditions()];
     case "tabs":
       return [
         {
@@ -451,13 +448,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       return [
         {
           title: "Tab",
-          fields: [
-            text("name"),
-            icon("icon"),
-            color("color"),
-            badgeForm("icon_badge"),
-            maker("cards_from"),
-          ],
+          fields: [text("name"), icon("icon"), color("color"), badgeForm("icon_badge")],
         },
         // A tab's cards are its tabs card's: it takes no `when`, theme or style of its own.
         { title: "Conditions", fields: [bool("hidden"), conditionsOf("visibility")] },
@@ -539,23 +530,10 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
 export const PLACE: OptionGroup = {
   title: "Size in the section",
   fields: [
-    { name: "columns", selector: { number: { min: 1, max: 12, mode: "slider" } } },
-    { name: "rows", selector: { number: { min: 1, max: 12, mode: "box" } } },
+    { name: "columns", title: "Width" },
+    { name: "rows", title: "Height" },
   ],
 };
-
-/** The cards that a part of a section can be used as on its own. */
-const CARDS = new Set(["button", "list", "badges", "badge"]);
-
-/** A card of a section tangram as a dashboard would have it, with the size it asks for. */
-export function cardConfig(node: Node): Node {
-  if (node.type === "ha_card" && isNode(node.card)) {
-    return { ...node.card, ...(isNode(node.grid_options) && { grid_options: node.grid_options }) };
-  }
-  if (node.type === "tangram") return { ...node, type: "custom:tangram-card" };
-  const type = CARDS.has(String(node.type)) ? String(node.type) : "button";
-  return { ...node, type: `custom:tangram-${type}` };
-}
 
 // What each option is, so that it can be handed to a parameter.
 const COLORS = new Set(["color", "background", "border_color", "icon_background", "slider_color"]);

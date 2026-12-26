@@ -1,4 +1,4 @@
-import { isNode, type Node } from "../schema/check";
+import { CHILDREN, isNode, type Node } from "../schema/check";
 import { SAMPLE_PICTURE, STACK_PARTS } from "../schema/components";
 import {
   acceptedTypes,
@@ -10,7 +10,7 @@ import {
 import { without } from "../tangram/extend";
 import { ofLevel } from "../tangram/level";
 import { idOf, type Tangrams } from "../tangram/resolve";
-import { isMaker } from "../schema/found";
+import { FOUND, isLive, takesEntity } from "../schema/found";
 import { fillText, namesInText } from "../tangram/texts";
 
 // What the Studio does to a tangram while it is being edited. Every function returns a new draft,
@@ -608,10 +608,8 @@ export function typeDrawn(id: unknown, tangrams: Tangrams, depth = 0): string | 
 /** The names of the loops' items that the part at `path` stands inside. */
 function itemsAround(render: unknown, path: Path): string[] {
   const names: string[] = [];
-  path.forEach((key, depth) => {
+  path.forEach((_, depth) => {
     const around = getAt(render, path.slice(0, depth));
-    // What a filter finds is called `entity`.
-    if (isNode(around) && typeof key === "string" && isMaker(key)) names.push("entity");
     if (isLoop(around) && inRender(path, depth)) names.push(loopName(around));
   });
   return names;
@@ -627,9 +625,20 @@ export interface Loop {
   of: unknown;
 }
 
+/** What a repeat over what Home Assistant has now has in its list: entities, or an attribute's items. */
+export const liveKind = (node: unknown): "filter" | "attribute" | undefined =>
+  isLive(node) ? (node.$each.filter !== undefined ? "filter" : "attribute") : undefined;
+
+/** The one domain a filter names, where it names one. */
+const domainIn = (filter: unknown): string | undefined => {
+  const domain = isNode(filter) ? [filter.domain].flat() : [];
+  return domain.length === 1 && typeof domain[0] === "string" ? domain[0] : undefined;
+};
+
 /** What the item of a `$each` is called. */
 export const loopName = (node: Node): string => {
   const source = sourceOf(node);
+  if (isLive(node)) return String(node.as ?? FOUND);
   return String(
     node.as ??
       String(isNode(source) ? source.$item : source)
@@ -641,10 +650,10 @@ export const loopName = (node: Node): string => {
 /** Whether `path` goes on into the part of what is at `depth` in it, where its item is known. */
 const inRender = (path: Path, depth: number): boolean => path[depth] === "render";
 
-/** The rest of a loop, where its own item is not known: `where`, and a `$find`'s `default`. */
+/** The rest of a loop, where its own item is not known: `where`, and what stands for none. */
 const besides = (node: Node, map: (value: unknown) => unknown): Node =>
   Object.fromEntries(
-    ["where", "default"].filter((key) => key in node).map((key) => [key, map(node[key])]),
+    ["where", "default", "empty"].filter((key) => key in node).map((key) => [key, map(node[key])]),
   );
 
 /** What a name of an item, `light` or `strip.outlets`, is declared as. */
@@ -652,6 +661,13 @@ function declared(item: string, loops: readonly Loop[]): unknown {
   const [name, field] = item.split(".") as [string, string | undefined];
   const of = loops.findLast((loop) => loop.name === name)?.of;
   return field === undefined || !isNode(of) ? of : of[field];
+}
+
+/** What each item of a live repeat is: an entity of its filter's domain. An attribute's have no kind. */
+function ofLive(node: Node): Node | undefined {
+  if (liveKind(node) !== "filter") return undefined;
+  const domain = domainIn((node.$each as Node).filter);
+  return { type: "entity", ...(domain && { domain }) };
 }
 
 /** The loops the part at `path` stands inside, the outermost first. */
@@ -667,7 +683,7 @@ export function loopsAt(draft: Draft, path: Path): Loop[] {
     loops.push({
       path: at,
       name: loopName(around),
-      of: isNode(list) ? list.of : undefined,
+      of: isLive(around) ? ofLive(around) : isNode(list) ? list.of : undefined,
     });
   });
   return loops;
@@ -758,17 +774,41 @@ export function ofItsLoop(draft: Draft, path: Path, tangrams: Tangrams): Draft {
   };
 }
 
-/** Repeats the part at `path` for each item of a list: `{ $each: list, as: item, render: part }`. */
+/** The part's own entity, or the one a tangram there is given. */
+const entityIn = (node: unknown): string | undefined =>
+  isNode(node)
+    ? [node.entity, ...Object.values(isNode(node.params) ? node.params : {})].find(
+        (value): value is string => typeof value === "string" && /^[a-z_]+\.\w+$/.test(value),
+      )
+    : undefined;
+
+/** A filter to start from, for a part like this one: every entity of its domain. */
+export const filterFor = (node: unknown): Node => ({
+  filter: { domain: entityIn([node].flat()[0])?.split(".")[0] ?? "light" },
+});
+
+/**
+ * Repeats the part at `path` for each item of a list: `{ $each: list, as: item, render: part }`, or
+ * for each entity that fits a filter, given as the mapping `$each` takes.
+ */
 export function repeat(
   draft: Draft,
   path: Path,
-  list: string | { $item: string },
+  list: string | { $item: string } | Node,
   tangrams: Tangrams,
 ): Draft {
   const node = getAt(draft.render, path);
-  const text = typeof list === "string" ? list : list.$item;
   const taken = [...Object.keys(paramsOf(draft)), ...itemsAround(draft.render, path)];
-  const as = unique(singular(text), taken);
+  const item = itemOf(list);
+  const filter = isNode(list) && item === undefined ? (list as Node).filter : undefined;
+  if (isNode(list) && item === undefined && filter === undefined)
+    return { ...draft, render: setAt(draft.render, path, { $each: list, render: node }) };
+  const as = unique(
+    typeof list === "string" || item !== undefined
+      ? singular(item ?? String(list))
+      : (domainIn(filter) ?? FOUND),
+    taken,
+  );
   const around = { $each: list, as, render: node };
   const made = { ...draft, render: setAt(draft.render, path, around) };
   return ofItsLoop(made, [...path, "render"], tangrams);
@@ -1000,6 +1040,13 @@ export function unwrap(draft: Draft, path: Path, value?: unknown): Draft {
           : String(found as string | number | boolean);
       },
     });
+    // A part that left its entity to the filter keeps the one it had.
+    if (liveKind(node) === "filter" && typeof value === "string" && isNode(render)) {
+      const { entity, type } = render;
+      const implied = CHILDREN[String(listOf(path).at(-1))];
+      if (entity === undefined && takesEntity(type ?? implied))
+        render = { ...render, entity: value };
+    }
   }
   const list = path.slice(0, -1);
   if (!Array.isArray(render)) return { ...draft, render: setAt(draft.render, path, render) };

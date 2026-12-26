@@ -596,7 +596,7 @@ describe("list parameters and $each", () => {
         use([{ switch: "switch.a" }]),
         tangrams({ ...valid, render: { type: "button", slider: { $each: "gangs", render: {} } } }),
       ),
-    ).toContain("$each repeats items of a list, so it stands in one");
+    ).toContain("$each repeats a part, so it stands in a list");
     // Without `as`, the items go by the parameter's name.
     const plain = tangrams({
       ...valid,
@@ -1167,5 +1167,31 @@ describe("where, $find and $if on an item", () => {
     expect(
       wrong(each({ render: { $if: "one.lights", render: { type: "sub_button" } } })),
     ).toContain("a field of an item is { $item: one.lights }");
+  });
+});
+
+describe("$if around $each", () => {
+  const room = (list: unknown) => ({
+    tangram: "zz",
+    level: "section",
+    params: {
+      on: { type: "boolean", default: false },
+      names: { type: "list", of: { type: "string" }, default: ["a", "b"] },
+    },
+    render: {
+      type: "section",
+      cards: [{ $if: "on", render: { $each: list, as: "one", render: { type: "button" } } }],
+    },
+  });
+  const cards = (list: unknown, params = {}) => {
+    const got = resolveInstance({ tangram: "zz", params }, tangrams(room(list)));
+    return got.ok ? (got.config as unknown as { cards: unknown[] }).cards.length : got.errors;
+  };
+
+  it("is asked once, for all that is repeated", () => {
+    expect([cards("names"), cards("names", { on: true })]).toEqual([0, 2]);
+    // Over a filter it stays one item until it is drawn.
+    const filter = { filter: { domain: "light" } };
+    expect([cards(filter), cards(filter, { on: true })]).toEqual([0, 1]);
   });
 });

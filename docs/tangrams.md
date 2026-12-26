@@ -248,6 +248,7 @@ its place from 1. `{ $item: zone.words, default: { $param: words } }` falls back
 input of the whole list, for items that leave the field out. An item's own list can be repeated inside: `$each: { $item: device.parts }` within a part of the
 `render`, not as the `render` itself. A `render` can be a list of parts, and an item that is itself a
 list is put in the list around it, one after another.
+What to repeat for can also be what fits [a filter](filters.md) while the card is drawn.
 Errors name the item: `input "devices 2" needs "switch"`. In the dashboard editor and the
 Studio's Inputs, a list is edited as rows that are added, moved and removed;
 `light_row`, `socket_gangs` and `device_group` are examples. Which tangram each item is drawn with can be chosen
@@ -310,8 +311,8 @@ items; a boolean: is on), anywhere a value or a list item stands. The `socket` t
 same tangram is a single socket when `right` is left out. `$if: { $item: room.lights }` asks the same of a
 field of the item it is drawn for.
 
-In the Studio, all of these are under **Repeat, or show only if** in the options of a part, and `$find` for the
-outermost part under **For one item of a list**.
+In the Studio, `$each` and `$find` are the **Repeat** line at the end of a part's **General** tab, and
+`$if` is **Show if** on its **Conditions** tab.
 
 ### A different look at each width
 

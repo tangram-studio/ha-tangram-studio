@@ -160,6 +160,17 @@ export function inList(path: Path): Path {
   return path.slice(0, list.length && list.length + 1);
 }
 
+/** Where the part at `path` is once the one at `gone` is taken out of its list; nothing if it went too. */
+export function pathAfter(path: Path, gone: Path): Path | undefined {
+  const last = gone.length - 1;
+  if (!gone.slice(0, last).every((key, i) => path[i] === key)) return path;
+  const [at, was] = [path[last], gone[last]];
+  if (at === was) return undefined;
+  return typeof at === "number" && typeof was === "number" && at > was
+    ? path.with(last, at - 1)
+    : path;
+}
+
 /** Puts a part right before or after the one at `path`, in the same list. */
 export function addBeside(
   draft: Draft,

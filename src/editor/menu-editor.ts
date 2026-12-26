@@ -200,16 +200,18 @@ class MenuEditor extends FormElement {
     ${
       can("options")
         ? html`<div class="bar">
-            <ha-input
-              class="grow"
-              label="Another value"
+            <input
+              class="entry grow"
+              type="text"
+              aria-label="Another value"
+              placeholder="Another value"
               .value=${this.adding}
               @input=${(event: Event) => (this.adding = (event.target as HTMLInputElement).value)}
               @keydown=${(event: KeyboardEvent) => {
                 if (event.key === "Enter") add();
               }}
-            ></ha-input>
-            <ha-button appearance="plain" ?disabled=${!this.adding.trim()} @click=${add}
+            />
+            <ha-button size="s" appearance="plain" ?disabled=${!this.adding.trim()} @click=${add}
               >Add</ha-button
             >
           </div>`

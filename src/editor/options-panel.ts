@@ -4,6 +4,7 @@ import { helpText } from "../schema/help";
 import { isPseudo, type OptionGroup, type Tab } from "./component-form";
 import type { Field } from "./forms";
 import {
+  CONTROLS,
   JOINED,
   LINE_NONE,
   blockLayout,
@@ -59,8 +60,8 @@ export interface More {
   onCard?: readonly unknown[];
   /** Groups of the host's own. */
   sections?: readonly { title: string; side: Section["side"]; content: unknown }[];
-  /** After the names under More. */
-  names?: readonly unknown[];
+  /** Lines after all the others, such as what repeats the part. */
+  last?: unknown;
 }
 
 const fieldName = ({ name }: Field): string => name;
@@ -186,7 +187,7 @@ export function optionsPanel(
   host: Host,
   tab: Tab,
   groups: readonly OptionGroup[],
-  { onCard = [], sections: own = [], names = [] }: More = {},
+  { onCard = [], sections: own = [], last = nothing }: More = {},
 ): TemplateResult {
   const { type, node } = host;
   const { sections, more } = layoutOf(type, tab, groups, node);
@@ -220,19 +221,22 @@ export function optionsPanel(
       };
     });
   if (onCard.length) {
-    const there = drawn.findLast(({ side }) => side === "end");
-    if (there && tab === "general") there.content = [there.content, ...onCard];
-    else drawn.push({ title: "On it", side: "end", content: onCard });
+    const there = drawn.find(({ title }) => title === CONTROLS);
+    if (there) there.content = [there.content, ...onCard];
+    else drawn.push({ title: CONTROLS, side: "end", content: onCard });
   }
   drawn.push(...own);
+  const there = drawn.filter(({ content }) => !empty(content));
+  // One group alone needs no title: the tab says what it is.
+  const titled = there.length > 1;
   const column = (side: Section["side"]) =>
-    drawn
-      .filter((section) => section.side === side && empty(section.content) === false)
+    there
+      .filter((section) => section.side === side)
       .map(
         ({ title, content, said }) =>
           html`<section class="section ${side}" aria-label=${title || nothing}>
             ${
-              title
+              title && titled
                 ? html`<div class="title">
                     <h3>${title}</h3>
                     ${said ? html`<span class="dim">${said}</span>` : nothing}
@@ -244,7 +248,7 @@ export function optionsPanel(
       );
   const [start, end] = [column("start"), column("end")];
   const two = start.length > 0 && end.length > 0;
-  return html`<div class="sections ${two ? "two" : ""} ${!two && all.length < 6 ? "few" : ""}">
+  return html`<div class="sections ${two ? "two" : ""}">
       ${start.length ? html`<div class="column">${start}</div>` : nothing}
       ${end.length ? html`<div class="column">${end}</div>` : nothing}
     </div>
@@ -255,8 +259,9 @@ export function optionsPanel(
           </div>`
         : nothing
     }
+    ${last === nothing ? nothing : html`<div class="sections ${two ? "two" : ""}"><div class="column">${last}</div></div>`}
     ${
-      offered.length || names.length
+      offered.length
         ? html`<div class="more-options" role="group" aria-label="More options">
             <span>More</span>
             ${offered.map(
@@ -269,7 +274,6 @@ export function optionsPanel(
                   ${label(field)}
                 </button>`,
             )}
-            ${names}
           </div>`
         : nothing
     }`;
