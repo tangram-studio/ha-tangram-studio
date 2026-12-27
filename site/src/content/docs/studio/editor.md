@@ -48,7 +48,7 @@ The bar has:
 
 ## Building on the card
 
-![The room tangram with a light in it selected: its options on the right, a + on its edge and a row of buttons above the card](/ha-tangram-studio/studio/arrange.png)
+![The room tangram with a light in it selected: its options on the right, a + on its edge](/ha-tangram-studio/studio/arrange.png)
 
 A press on the card selects a part and opens its options, instead of doing what the part does;
 [**Test**](/ha-tangram-studio/studio/preview/#testing) is for that.
@@ -62,15 +62,16 @@ A press on the card selects a part and opens its options, instead of doing what 
   sub-button. The card's other parts then take a single press.
 - **Set the width**: a selected card in a section has a handle on its edge, for the section's twelve
   columns (`grid_options.columns`).
-- **The buttons above the card** act on the selected part: ⇄ **Replace with…**, **Duplicate**,
-  **Put in…** (see [growing](#growing-a-tangram)) and **Remove**.
+- **The buttons beside the part's name**, on the right, act on it: ⇄ **Replace with…**, **Put it in…**
+  (see [growing](#growing-a-tangram)), **Duplicate** and **Remove**.
 
-What is asked is always the same list, with a search: the components, your tangrams and the standard
-ones, and, where each use can decide, a **Slot**, a **repeat** or a **condition**.
+What is asked is always the same list, with a search: the parts; then
+[repeats, conditions](#repeats-and-conditions) and [slots](#slots-letting-each-use-add-its-own-parts);
+then your tangrams and the standard ones.
 
 Parts go into lists (a section's cards, a button's sub-buttons, a slot); there is no free
-positioning. What a repeat draws is one part: a press on any of its copies selects it, and it moves
-as one. So does what a slot makes.
+positioning. A press on any copy a repeat has made selects the part it is made from, and on the card
+the whole repeat moves as one. So does what a slot makes.
 
 ## Parts
 
@@ -81,8 +82,8 @@ before it drags it, and the bin after it removes it; **Undo** brings it back. Wh
 beside the title of the options adds before, after and inside the part, moves it, duplicates it and
 removes it.
 
-- A part that is repeated, or shown only if an input is given, has a label that says so, such as
-  **for each of lights** (see [repeats and conditions](#repeats-and-conditions)).
+- A repeat or a condition is a line of its own, such as **For each of lights**, with its parts under it
+  (see [repeats and conditions](#repeats-and-conditions)).
 - A place that each use fills is labelled **filled in by each use** (see
   [slots](#slots-letting-each-use-add-its-own-parts)).
 - Small parts that belong to one card, such as a button's sub-buttons, are in that card's options.
@@ -100,13 +101,14 @@ the options it sets, and **Remove**. The **+** makes a new one.
 
 ## Growing a tangram
 
-![The Put in menu of a button that is the whole tangram: a group, a stack, a section, tabs or a pop-up](/ha-tangram-studio/studio/grow.png)
+![The Put it in menu of a button that is the whole tangram: a group, a stack, a section, tabs or a pop-up](/ha-tangram-studio/studio/grow.png)
 
 A tangram grows from any of its parts, the outermost one too:
 
 - the **+** above or below it puts something next to it. If nothing holds the two yet, a group is
   made around them;
-- **Put in…** puts it in a group, a stack, a section, tabs or a pop-up, whichever can hold it.
+- **Put it in…** puts it in a group, a stack, a section, tabs or a pop-up, whichever can hold it, or in
+  a repeat or a condition.
   A plain group gives its cards to the section or the stack around it, so nothing is held twice;
 - **Replace with…** puts another part or one of your tangrams in its place, and keeps the entity,
   the texts and the parts inside where the new one takes them.
@@ -128,55 +130,61 @@ shows them together, and **Save…** lists every changed one, to save at once.
 
 ## The options
 
-![The options of the selected part, on its Actions tab: tap, hold and double-tap actions, and the same for the icon](/ha-tangram-studio/studio/inspector.png)
+![The options of the selected part, in boxes: its text, its icon, its controls and what a press does](/ha-tangram-studio/studio/inspector.png)
 
 The options are titled with where the part sits (**Section › Pop-up › light**; press a step to go
-to it), and are in tabs, as in Home Assistant's own card editors:
+to it), and are in two tabs:
 
-- **General**: its **Text**, its **Icon**, what only this kind of part has, and its **Controls**: a
-  button's slider, menu, sub-buttons and the like, always in that order. **Repeat** is at the end (see
-  [repeats and conditions](#repeats-and-conditions)). The cards of a section or a group are in
-  [**Parts**](#parts), under the card.
-- **Actions**: what a tap, a hold and a double tap do, on the part and on its icon.
-- **Conditions**: when the part is shown: **Hidden**, **Show if** an input is given, and **Show when**
-  its [conditions](/ha-tangram-studio/components/common/#conditions) hold. The order of its
-  [rules](#rules-options-that-change) is here too.
-- **Appearance**: how it looks: colours, layout, animation, sizes. **Theme** says which look the part
-  has, and opens to choose another, with the
-  [add-ons](/ha-tangram-studio/theming/#how-they-combine) on top of it. **Style** has the same
-  [settings](/ha-tangram-studio/theming/) as the Themes page, for this part and everything in it: the
-  groups the part draws itself with come first, and **More, for what is inside it** shows the rest. A
-  tangram used inside another has its theme and style too. A card in a section also has its **size in
-  the section** here: its width, such as **Half**, and its height, which is that of its content until
-  you choose a number of rows. The width can also be dragged on the preview.
+**Options** has a box for each thing about the part:
+
+- **Text**, **Icon** and **Controls**: what it says, its icon, and a button's slider, menu, sub-buttons
+  and the like. A box named after the part, such as **Button**, has what only its kind has. The cards of a
+  section or a group are in [**Parts**](#parts), under the card.
+- **When pressed**: what a tap, a hold and a double tap do, on the part and on its icon.
+- **Shown when**: whether it is **Hidden**, and the
+  [conditions](/ha-tangram-studio/components/common/#conditions) it is shown under.
+- **Changes when**: its [rules](#rules-options-that-change).
+- **Repeat**: whether it is drawn once, or [for each of several](#repeats-and-conditions).
+
+**Style** is how it looks: colours, layout, animation, sizes. **Theme** says which look the part
+has, and opens to choose another, with the
+[add-ons](/ha-tangram-studio/theming/#how-they-combine) on top of it. Under it are the same
+[settings](/ha-tangram-studio/theming/) as on the Themes page, for this part and everything in it: the
+groups the part draws itself with come first, and **More, for what is inside it** shows the rest. A
+tangram used inside another has its theme and style too. A card in a section also has its **size in
+the section** here: its width, such as **Half**, and its height, which is that of its content until
+you choose a number of rows. The width can also be dragged on the preview.
+
+A bar and a number, such as 2 / 4, say how many of a box's options are set, and a line before an option
+that it is. The buttons after the search leave only what is set, and open or close every box.
 
 One line has one option. An option without a value of its own shows, in grey, what it does without
 one: **The entity's icon**. A line that opens, such as **Slider**, says what is set in it while it is
 closed.
 
-- **More**, at the end, names what is seldom needed. Pressing a name adds its line.
+- **Show 5 more**, at the end of a box, adds the lines that are seldom needed.
 - Press the name of an option to read what it does, or F1 while you are in it.
-- **Find an option** looks for one in all tabs, by its name or by what you call it: `hide` finds
-  **Show when**.
+- **Find an option** looks for one in every box, by its name or by what you call it: `hide` finds
+  **Shown when**.
 - Where another option leaves one without effect, the line says **Not used** and why, with **Clear**.
 
 ### Rules: options that change
 
 A part can look or act differently while something holds: while it is narrow, while its light is on, on
-a phone. Each such case is a rule, in the row under the part's name:
+a phone. Each such case is a rule:
 
-- **Change when**, on a part without rules, adds the first: narrower or wider than the part is now, or
-  any other [condition](/ha-tangram-studio/components/common/#conditions). The plus after the rules adds
-  the next.
+- **Add a rule**, in the **Changes when** box, adds the first: narrower or wider than the part is now, or
+  any other [condition](/ha-tangram-studio/components/common/#conditions). The rules are then in a row
+  under the part's name, and the plus after them adds the next.
 - **Always** is what the part has when no rule holds.
-- **Narrower than 160 px**, or whatever the rule waits for, shows the same tabs as that rule has
+- **Narrower than 160 px**, or whatever the rule waits for, shows the same options as that rule has
   them, and what you change there changes only then. The card above is drawn as if the rule held, so
   there is no need to make it narrow first. An option the rule changes has a line beside it, and a
   button that leaves it as it always is.
 
-**Edit when it applies**, in the **⋮** after the rules, changes what a rule waits for, and **Remove this
-rule** drops it. Several rules can hold at once; the last one
-wins, and their order is on the **Conditions** tab of **Always**. The list of parts says how many rules
+With a rule chosen, **This rule applies when** says what it waits for, to change it there, and the bin
+after the rules drops it. Several rules can hold at once; the last one
+wins, and their order is in the **Changes when** box of **Always**. The list of parts says how many rules
 each part has.
 
 A tangram inside this one has a field for each of its inputs and a list for each of its slots,
@@ -219,32 +227,45 @@ params: { entity: light.kitchen, name: Kitchen }
 ## Repeats and conditions
 
 A part can be drawn once for each light, or only if an input is given, such as a tab for the heating
-where there is some.
+where there is some. Repeats and conditions are parts like any other. They have a line of their own under
+**Parts**, hold one or more parts, and can stand inside each other.
 
-**Repeat**, at the end of a part's **General** tab, says **Drawn once** until you choose:
+![A tangram that fills itself with what is in an area: a repeat over the kinds, and in it a repeat over the entities of each kind](/ha-tangram-studio/studio/repeats.png)
 
-- **For each of** a list input, or **For each of a new list**, which is then filled in under **Inputs**
-  and by each use. In the part, the link beside an option can set it by the item: each button then has
-  its own light. **Only where** keeps the items that have a value in a field, such as those of one room.
+**Add** starts one empty: **Repeat by a filter**, **Repeat over a list** or **Only if something is
+given**. **Put it in…** puts one around a part that is there. **Add to the repeat**, under the card, adds
+the next part inside it, and in the list of parts anything can be dragged in or out. A part added to a
+repeat is about the entity or item it is drawn for from the start.
+
+The **Repeat** box says what it is drawn for:
+
 - **For each entity that fits**: every entity that fits a [filter](/ha-tangram-studio/components/filters/)
   while the card is drawn, such as the lights that are on. **Add filter** has the domain, the area, the
   state and the rest, one line each, and the order and how many at most. How many fit now is said
-  beside it. The part can be any card, sub-button, row or badge, or one of your tangrams.
+  beside it.
+- **For each of** a list input, or **For each of a new list**, which is then filled in under **Inputs**
+  and by each use. In the part, the link beside an option can set it by the item: each button then has
+  its own light. **Only where** keeps the items that have a value in a field, such as those of one room.
 - **For each item of an attribute**, in a list of rows: a row for each item of a list that an entity has,
   such as a shopping list.
 - **One of** a list draws the part once, for the item that an input names: the titles of all your
   sections in one list, and each card says which it is. It is there once a list has fields, and **If none
   is found** says so on the card or shows nothing.
 
-What it needs is on the lines under it. **Drawn once** ends the repeat and keeps the part. A list can
-hold several repeats, beside parts that are always there.
+**Heading** is a part before what the repeat makes, there only while it makes something, and **If there
+are none** is what stands there otherwise.
 
-**Show if**, on the **Conditions** tab, takes an input, or **A new switch is on**. The part is left out
-where a use does not give it, or has the switch off. In a repeated part it can ask for a field of the
+A part alone in a repeat has the same **Repeat** box among its own options. **Once** there ends the
+repeat and keeps the part. **Take the repeat away, keep what is in it**, in the **⋮** of the repeat, does so
+for several.
+
+**Show if** takes an input, or **A new switch is on**. What is in the condition is left out
+where a use does not give it, or has the switch off. In a repeat it can ask for a field of the
 item too, such as a room's lights.
 
-The label beside the part's title says either on every tab, and goes to its line. The list of what to
-add starts one empty, with **Repeat, for each item of a list** and **Only if an input is given**.
+**Make it a tangram** works on a repeat or a condition as on any part. What it uses from outside, such as
+the list or the area, becomes the new tangram's inputs. So a repeat made once, such as "the lights
+that are on in an area", can be used wherever you like, with an area of its own.
 
 The same can be done inside an option. A condition has **Repeat for each** and **Show if** in its own
 form, for a card shown while every light of a list is on, and an action's targets have **Each of a

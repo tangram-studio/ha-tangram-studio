@@ -87,13 +87,20 @@ describe("growing outwards", () => {
     });
   });
 
-  test("a part beside one that is repeated goes beside the repeat", () => {
+  test("a part goes beside a repeat, or beside the part in it", () => {
     const each = { $each: "lights", as: "light", render: button };
     const draft = { render: { type: "group", cards: [each] } };
-    expect(inList(["cards", 0, "render"])).toEqual(["cards", 0]);
-    expect(inList(["render"])).toEqual([]);
-    const out = addBeside(draft, ["cards", 0, "render"], { type: "heading" }, true);
-    expect(out.draft.render).toEqual({ type: "group", cards: [each, { type: "heading" }] });
+    expect(inList(draft.render, ["cards", 0, "render"])).toEqual(["cards", 0, "render"]);
+    expect(inList(each, ["render"])).toEqual([]);
+    const heading = { type: "heading" };
+    const out = addBeside(draft, ["cards", 0], heading, true);
+    expect(out.draft.render).toEqual({ type: "group", cards: [each, heading] });
+    const within = addBeside(draft, ["cards", 0, "render"], heading, false);
+    expect(within.path).toEqual(["cards", 0, "render", 0]);
+    expect(within.draft.render).toEqual({
+      type: "group",
+      cards: [{ ...each, render: [heading, button] }],
+    });
   });
 });
 

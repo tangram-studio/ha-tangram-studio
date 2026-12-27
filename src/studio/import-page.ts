@@ -13,11 +13,10 @@ import { parseBundle, prepare, saveOrder, statusOf, unfilled, type Parsed } from
 import { namesWithVariants } from "./named";
 import { reachOf } from "./reach";
 import { namesIn } from "./usage";
-import { diffLines } from "./yaml-text";
+import { diffStyles, diffView } from "./diff";
 import { PACKED, unpacked } from "./from-link";
 import { note, panel, toggle, ui } from "./ui";
 
-const MARK = { same: "  ", added: "+ ", removed: "- " };
 const yamlOf = (value: unknown): string =>
   new Document(value, { version: "1.1" }).toString({ lineWidth: 0 });
 
@@ -54,6 +53,7 @@ class ImportPage extends LitElement {
 
   static override styles = [
     ui,
+    diffStyles,
     css`
       :host {
         display: block;
@@ -83,19 +83,6 @@ class ImportPage extends LitElement {
       }
       .tangram ha-input {
         width: 240px;
-      }
-      .diff {
-        max-height: 40vh;
-        overflow: auto;
-        margin: 8px 0;
-        font-size: 12px;
-        line-height: 1.5;
-      }
-      .diff .added {
-        background: color-mix(in srgb, var(--success-color, #43a047) 25%, transparent);
-      }
-      .diff .removed {
-        background: color-mix(in srgb, var(--error-color) 22%, transparent);
       }
       .reach {
         overflow-wrap: anywhere;
@@ -449,7 +436,7 @@ class ImportPage extends LitElement {
                     : nothing
                 }
               </div>
-              ${replacing && this.showing === id ? this.diff(here?.definition, final) : nothing}`
+              ${replacing && this.showing === id ? diffView(yamlOf(here?.definition), yamlOf(final)) : nothing}`
           : nothing
       }
       ${status === "same" ? nothing : this.reach(final)}
@@ -509,16 +496,6 @@ class ImportPage extends LitElement {
           : nothing
       }
     </div>`;
-  }
-
-  private diff(from: unknown, to: Node) {
-    const lines = diffLines(yamlOf(from), yamlOf(to));
-    return html`<pre class="diff" dir="ltr">
-${lines.map((line) =>
-        line === "gap"
-          ? html`<span class="dim"> …</span> `
-          : html`<span class=${line.kind}>${MARK[line.kind]}${line.text}</span> `,
-      )}</pre>`;
   }
 
   private async store(definitions: Node[], first: string): Promise<void> {

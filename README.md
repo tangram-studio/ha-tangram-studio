@@ -41,11 +41,11 @@ blueprint with a name.
 
 - **Say it once.** A tangram is a card shape with a name, inputs and slots. Use it everywhere;
   change it in one place.
-- **Ready to use.** Over twenty standard tangrams ship with it, one for each common kind of device:
-  `light`, `climate`, `media`, `cover`, `vacuum`, a whole `room` and more, and some for the home as a
-  whole, such as `active`, which lists what is on. Use them as they are, or
-  change one in the Studio: every card made from it follows, and what you did not change still gets
-  better with each release.
+- **Ready to use.** Over thirty standard tangrams ship with it, one for each common kind of device:
+  `light`, `climate`, `media`, `cover`, `vacuum`, a whole `room` and more. Some are for the home as a
+  whole: `active` lists what is on, and `area_devices` fills itself with everything in an area, by
+  kind. Use them as they are, or change one in the Studio: every card made from it follows, and what
+  you did not change still gets better with each release.
 - **Built from parts.** Buttons, sub-buttons, rows, lists, badges, headings, pictures, groups, tabs,
   stacks, sliders, steppers, a forecast, pop-ups and a nav bar, each a card or a part of one, each
   with an editor in Home Assistant's dashboard editor. Lists, badges and groups can show every

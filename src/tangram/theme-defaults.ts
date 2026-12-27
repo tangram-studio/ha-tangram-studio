@@ -142,7 +142,7 @@ export const THEME_DEFAULTS: Readonly<Record<string, string | readonly [string, 
   "nav-bar-background": "--card-background-color",
   "nav-bar-shadow": "0 2px 12px at 20% black",
   "tabs-background": "--disabled-color",
-  "tabs-selected-color": "--primary-color",
+  "tabs-selected-color": "--tangram-active-color, then --primary-color",
   "tabs-height": "42px",
   "tabs-radius": "12px",
 };

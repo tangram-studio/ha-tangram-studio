@@ -73,6 +73,18 @@ const each = (render: unknown, from = {}, rest = {}) => ({
 const button = { type: "button" };
 
 describe("a part repeated over a filter", () => {
+  test("has its heading over it only while something fits", () => {
+    const heading = { type: "heading", title: { text: "Lit" } };
+    const config = { type: "group", cards: [each(button, {}, { heading, empty: "None" })] };
+    expect(now(lit, config).map((part) => (part as Node).type)).toEqual([
+      "heading",
+      "button",
+      "button",
+    ]);
+    expect(now(house(), config)).toHaveLength(1);
+    expect(now(house(), config)).not.toMatchObject([{ type: "heading" }]);
+  });
+
   test("is drawn for each entity that fits, among the list's others", () => {
     const cards = [
       { type: "button", entity: "light.c" },

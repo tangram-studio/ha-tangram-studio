@@ -2,11 +2,12 @@
 // own, so its `visibility` and `hidden` are worked out as any part's; its cards are a group's. A
 // tab's cards are drawn the first time it is shown, then kept, so a view opens as fast as with its
 // first tab alone. The bar follows the WAI-ARIA tabs pattern: arrows, Home and End move along it.
-import { css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, unsafeCSS, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
 import type { TabConfig, TabsConfig } from "../schema/components";
 import { Part, shared } from "./base";
+import { legibleOn } from "./near-colour";
 import { cssColor } from "./style";
 import {
   SHOW_TABS,
@@ -165,8 +166,10 @@ export class TangramTabs extends Part<TabsConfig> {
       .segmented [role="tab"]:hover::before {
         opacity: 0.2;
       }
+      /* White, as Home Assistant's, and dark on a light colour. */
       .segmented [role="tab"][aria-selected="true"] {
         color: #fff;
+        color: ${unsafeCSS(legibleOn("var(--tgs-tab-color)", undefined, "0.6"))};
       }
       .segmented [role="tab"][aria-selected="true"]::before {
         opacity: 1;
@@ -419,7 +422,7 @@ export class TangramTabs extends Part<TabsConfig> {
               style=${styleMap({
                 "--tgs-tab-color": tab.color
                   ? cssColor(tab.color)
-                  : "var(--tangram-tabs-selected-color, var(--primary-color))",
+                  : "var(--tangram-tabs-selected-color, var(--tangram-active-color, var(--primary-color)))",
               })}
               .hass=${this.hass}
               .config=${tab}

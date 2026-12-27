@@ -1,5 +1,4 @@
 import { LitElement, html, nothing, type TemplateResult } from "lit";
-import { live } from "lit/directives/live.js";
 import {
   PLACE,
   TABS,
@@ -26,17 +25,29 @@ import {
   type Target,
 } from "../editor/conditions-model";
 import "../editor/features-editor";
-import "../editor/repeat-editor";
+import "../editor/part-editor";
+import { headingLines } from "../editor/repeat-editor";
 import { entitiesThatFit } from "../ha/entity-filter";
 import "../editor/list-param-editor";
+import type { DragList } from "../editor/drag";
 import { domainChoices } from "../editor/filter-model";
 import { kindsOf, type Kinds } from "../editor/kinds";
 import "../editor/params-editor";
 import "../editor/value-editors";
 import { isLine, optionLine, valueEditor } from "../editor/values";
 import { sizeLine, sizeOf } from "../editor/size";
-import { JOINED } from "../editor/option-layout";
-import { lineOf, optionsPanel, type Extra, type Host } from "../editor/options-panel";
+import { CONTROLS, JOINED, SHOWN, layoutOf } from "../editor/option-layout";
+import {
+  drawBox,
+  lineOf,
+  optionsPanel,
+  type Added,
+  type Box,
+  type Extra,
+  type Host,
+  type Listing,
+  type More,
+} from "../editor/options-panel";
 import { listControl, optionRow } from "../editor/rows";
 import { labelFor, styleField, type Field } from "../editor/forms";
 import type { Links } from "../editor/form-element";
@@ -62,19 +73,20 @@ import { addRule, dropRule, ruleText, rulesOf, setIn, viewOf, withSet, type Rule
 import { CHILDREN, kindName } from "../editor/parts-model";
 import { findNode, trail } from "./builder-model";
 import { themesOf, type Look } from "./themes";
-import { hasSetting, type Listed } from "./settings-list";
+import { hasSetting } from "./settings-list";
 import { asStyleValue, styleAsTheme, styleProblem, themeOfModes, styledAs } from "./style-values";
-import { themeSample } from "./theme-sample";
+import { themeBox } from "./theme-box";
 import {
   addMenu,
   iconButton,
   listHead,
+  listing,
   moreMenu,
   note,
   panel,
   segments,
-  switchByName,
   searchBox,
+  type Listed,
   type MenuItem,
 } from "./ui";
 import {
@@ -95,12 +107,9 @@ import {
 
 import {
   globalThemes,
-  splitTheme,
   themeChoices,
   themeList,
   themeOn,
-  withAddOns,
-  withLook,
   type Theme,
   type ThemeChoice,
 } from "../tangram/themes";
@@ -118,8 +127,7 @@ const NOT_IN_RULES = ({ name }: Field): boolean => name === "visibility" || name
 const THEMES = ["theme", "add_ons"];
 type MenuOf = (items: readonly MenuItem[], pick: (value: string) => void) => TemplateResult;
 
-/** What is open of the theme: the looks to choose from, and the list of Home Assistant's own. */
-const THEME_FOLD = "theme:looks";
+/** Whether the list of Home Assistant's own themes is open. */
 const THEIRS_FOLD = "theme:theirs";
 /** Whether a part is shown as its YAML, in place of its options. */
 const YAML = "yaml";
@@ -213,6 +221,8 @@ export abstract class EditorInspector extends LitElement {
     layout: { type: String, reflect: true },
     pane: { state: true },
     tab: { state: true },
+    listed: { state: true },
+    boxes: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -222,6 +232,10 @@ export abstract class EditorInspector extends LitElement {
   declare selection: Selection;
   /** Of a part's options. */
   declare tab: Tab;
+  /** Which lines every box of options lists, once that was chosen for them all. */
+  declare listed: Listed | undefined;
+  /** The boxes that list others than the rest; they stay so from part to part. */
+  declare boxes: Readonly<Record<string, Listed>>;
   declare samples: Node;
   declare width: number;
   /** The rule whose options are shown, and the part it is of (`rules.ts`); none is always. */
@@ -293,6 +307,7 @@ export abstract class EditorInspector extends LitElement {
   /** What repeats a part or shows it only sometimes, in a few words. */
   protected abstract aroundText(item: TreeNode): string;
   /** A part's row, as the list of parts has it. */
+  protected abstract dragListOf(group: Group): DragList;
   protected abstract partRow(row: TreeNode, marked: Path | undefined): TemplateResult;
   /** Opens the tangram used at `path`, with a way back here. */
   protected abstract openUsed(path: Path): void;
@@ -314,12 +329,18 @@ export abstract class EditorInspector extends LitElement {
   protected abstract listsFor(node: TreeNode): { label: string; go: () => void }[];
   /** A part as one step of where another sits: its type, and its number in a list. */
   protected abstract stepOf(node: TreeNode): string;
+  /** What is done with the part selected, beside its name. */
+  protected abstract acts(item: TreeNode): unknown;
   protected abstract showView(view: "build" | "about" | "yaml"): void;
 
   /** The inspector's title: where the part sits, from the top, the part itself last. */
   private where(steps: TreeNode[]): TemplateResult {
     const shown = steps.slice(-3);
-    return html`<h2 class="where" title=${steps.map((step) => this.stepOf(step)).join(" › ")}>
+    return html`<h2
+      class="where"
+      tabindex="-1"
+      title=${steps.map((step) => this.stepOf(step)).join(" › ")}
+    >
       ${steps.length > shown.length ? html`<span class="dim">…</span><span class="dim">›</span>` : nothing}
       ${shown.map((step, at) =>
         at === shown.length - 1
@@ -366,26 +387,28 @@ export abstract class EditorInspector extends LitElement {
     const around: TreeNode[] = [];
     while (steps.at(-2 - around.length)?.inner) around.unshift(steps.at(-2 - around.length)!);
     const way = steps.filter((step) => !step.inner || step === item);
-    // A part with a handful of options shows them all.
-    const searched =
-      kind === "component" &&
-      optionGroups(type, undefined, this.themeChoices).flatMap(({ fields }) => fields).length > 20;
-    const head = html`<div class="bar head">
-      ${this.where(way)}
-      ${around.map(
-        (one) =>
-          html`<button class="tag label" title="Go to it" @click=${() => void this.toAround(one)}>
-            ${this.aroundText(one)}
-          </button>`,
-      )}
-      <span class="grow"></span>
-      ${searched ? this.finder() : nothing} ${this.editable ? this.nodeMenu(item) : nothing}
+    const key = path.join(".");
+    if (key !== this.keptOf) {
+      this.keptOf = key;
+      this.keeps.clear();
+    }
+    const head = html`<div class="bar head named">
+      <div class="bar grow">
+        ${this.where(way)}
+        ${around.map(
+          (one) =>
+            html`<button class="tag label" title="Go to it" @click=${() => void this.toAround(one)}>
+              ${this.aroundText(one)}
+            </button>`,
+        )}
+      </div>
+      ${this.editable ? html`<div class="acts">${this.acts(item)} ${this.nodeMenu(item)}</div>` : nothing}
     </div>`;
-    const last = this.repeatLines(path, around);
+    const after = this.aroundBoxes(path, this.holders(path));
     if (kind === "slot") {
       // The part stays selected when the slot is given another name.
       return html`${head}${this.slotForm(type, () => {})}
-      ${inColumn(html`${last}${this.showIfLines(path)}`)}`;
+      ${after.map((box) => drawBox(this.lists, box))}`;
     }
     if (this.unfolded.includes(YAML) && kind !== "other")
       return html`${head}
@@ -403,59 +426,129 @@ export abstract class EditorInspector extends LitElement {
     if (kind === "each" || kind === "find" || kind === "if") {
       const node = item.node as Node;
       return html`${head}
-      ${inColumn(
-        kind === "if"
-          ? this.dependsLine(path, node)
-          : html`${this.repeatLine(path, node)} ${this.repeats(path, node)}`,
-      )}
-      ${sideLists(item).map(
-        (group) =>
-          html`<h3>${labelFor(group.label)}</h3>
-            ${this.listed(group)}`,
+      ${drawBox(this.lists, {
+        title: kind === "if" ? SHOWN : "Repeat",
+        own: 1,
+        open: true,
+        content: () =>
+          kind === "if"
+            ? this.dependsLine(path, node)
+            : html`<div class="lines">
+                ${this.repeatLine(path, node)} ${this.repeats(path, node)}
+              </div>`,
+      })}
+      ${sideLists(item).map((group) =>
+        drawBox(this.lists, {
+          title: labelFor(group.label),
+          said: String(group.items.length),
+          own: group.items.length,
+          open: true,
+          content: () => this.partsIn(group),
+        }),
       )}`;
     }
     if (kind === "other")
-      return html`${head}${inColumn(html`${last}${this.showIfLines(path)}`)}
+      return html`${head}${after.map((box) => drawBox(this.lists, box))}
       ${this.rawNode(path, item.node)}`;
     const node = item.node as Node;
     return html`${head}${
       kind === "tangram"
-        ? this.instanceOptions(item, node, last)
-        : this.tabbed(item, node, list === "cards", last)
+        ? this.instanceOptions(item, node, after)
+        : this.tabbed(item, node, list === "cards", after)
     }`;
   }
 
-  /** The last lines of a part's first tab: how often it is drawn. */
+  private keptOf = "";
+  private readonly keeps = new Set<string>();
+  /** Which lines the boxes of options list. */
+  private readonly lists: Listing = {
+    listedIn: (title) => this.boxes[title] ?? this.listed,
+    list: (title, listed) => (this.boxes = { ...this.boxes, [title]: listed }),
+    kept: this.keeps,
+  };
+
+  /** What goes over the boxes: their two tabs, what they are searched for, and what they list. */
+  private optionsBar(tabs: readonly Tab[], tab: Tab): TemplateResult {
+    const alike = !Object.keys(this.boxes).length && !Object.keys(this.styleFolds).length;
+    return html`<div class="bar options-bar">
+      ${
+        tabs.length > 1
+          ? segments(
+              "Options",
+              tabs.map((one) => ({ value: one, label: TAB_LABELS[one] })),
+              tab,
+              (one) => (this.tab = one),
+            )
+          : html`<span class="grow"></span>`
+      }
+      ${searchBox("Find an option", this.finding, (text) => (this.finding = text))}
+      ${listing(
+        alike ? this.listed : undefined,
+        (listed) => {
+          this.listed = listed === "usual" ? undefined : listed;
+          this.boxes = {};
+          this.styleFolds = {};
+          this.keeps.clear();
+        },
+        "usual",
+      )}
+    </div>`;
+  }
+
+  /** What repeats a part, as a box after its options. */
+  private aroundBoxes(path: Path, around: readonly TreeNode[]): Box[] {
+    const loops = around.filter(({ kind }) => kind !== "if");
+    const lines = this.repeatLines(path, around);
+    if (lines === nothing) return [];
+    return [
+      {
+        title: "Repeat",
+        said: loops.map((one) => this.aroundText(one)).join(", ") || "Drawn once",
+        own: loops.length,
+        ...(loops.length && { open: true }),
+        content: () => lines,
+      },
+    ];
+  }
+
+  /** How often a part is drawn. */
   private repeatLines(path: Path, around: readonly TreeNode[]) {
     const loops = around.filter(({ kind }) => kind !== "if");
-    const inner = loops.at(-1);
-    const next = inner
-      ? this.repeatLine([...inner.path, "render"], undefined, true)
-      : this.repeatLine(around[0]?.path ?? path, undefined);
+    const next = this.repeatLine(path, undefined, loops.length > 0);
     if (!loops.length && next === nothing) return nothing;
     return html`${loops.map(
       (one) =>
-        html`<div data-around=${one.path.join(".")}>
+        html`<div class="lines" data-around=${one.path.join(".")}>
           ${this.repeatLine(one.path, one.node as Node)} ${this.repeats(one.path, one.node as Node)}
         </div>`,
     )}
     ${next}`;
   }
 
+  /** The repeats and conditions that the part at `path` is right in, the outermost first. */
+  private holders(path: Path): TreeNode[] {
+    const steps = trail(d.outline(this.draft?.render, this.tangrams), path).slice(0, -1);
+    const other = steps.findLastIndex(({ kind }) => !["each", "find", "if"].includes(kind));
+    return steps.slice(other + 1);
+  }
+
   /** What a use must give for the part at `path` to be there, for one in a list. */
-  private showIfLines(path: Path) {
-    const ifs: Path[] = [];
-    for (let at = path; at.at(-1) === "render";) {
-      at = at.slice(0, -1);
-      const node = d.getAt(this.draft?.render, at);
-      if (isNode(node) && "$if" in node) ifs.unshift(at);
-    }
+  private showIfLines(path: Path): { added: Added[]; said?: string } {
+    const ifs = this.holders(path).filter(({ kind }) => kind === "if");
     if (ifs.length)
-      return ifs.map((at) => this.dependsLine(at, d.getAt(this.draft?.render, at) as Node));
-    if (!inList(path).length) return nothing;
+      return {
+        added: ifs.map(({ path, node }) => ({
+          content: this.dependsLine(path, node as Node),
+          set: true,
+        })),
+        said: ifs
+          .map(({ path, node }) => `If ${this.conditionText((node as Node).$if, path)}`)
+          .join(", "),
+      };
+    if (!inList(this.draft?.render, path).length) return { added: [] };
     const node = d.getAt(this.draft?.render, path);
     const what = isNode(node) ? stringOf(node.tangram) || stringOf(node.type) : "";
-    return this.dependsLine(path, undefined, what || "it");
+    return { added: [{ content: this.dependsLine(path, undefined, what || "it") }] };
   }
 
   /** To the lines of what repeats a part, or to those that show it only sometimes. */
@@ -463,7 +556,8 @@ export abstract class EditorInspector extends LitElement {
     this.unfold(YAML, false);
     this.finding = "";
     this.ruled = undefined;
-    this.tab = kind === "if" ? "conditions" : "general";
+    this.tab = "general";
+    this.lists.list(kind === "if" ? SHOWN : "Repeat", "usual");
     await this.updateComplete;
     const lines = [...this.renderRoot.querySelectorAll<HTMLElement>("[data-around]")];
     const there = lines.find((one) => one.dataset.around === path.join("."));
@@ -471,31 +565,23 @@ export abstract class EditorInspector extends LitElement {
     there?.querySelector<HTMLElement>("ha-select")?.focus();
   }
 
-  /** What of a part is looked for by name, in all of its tabs. */
-  private finder() {
-    return searchBox("Find an option", this.finding, (text) => (this.finding = text));
-  }
-
   /** What can be done with a part of a list, as the rows of the card editors have it. */
   private nodeMenu(item: TreeNode) {
     const { path, kind, type } = item;
     // With what repeats it: that is what stands in the list.
-    const own = inList(path);
-    const at = own.at(-1);
-    const listed = typeof at === "number";
+    const own = inList(this.draft?.render, path);
+    const { list, index: at } = d.placeIn(own);
+    const listed = own.length > 0;
+    const holds = kind === "each" || kind === "if";
     const lists = listed ? this.listsFor(item) : [];
     const adders = this.adders(item);
-    const items = d.getAt(this.draft?.render, own.slice(0, -1));
-    const end = Array.isArray(items) ? items.length - 1 : 0;
+    const end = d.itemsIn(this.draft?.render, list).length - 1;
     const entries = [
       ...adders,
       ...(listed
         ? [
             { value: "up", label: "Move up", icon: "mdi:arrow-up", disabled: at === 0 },
             { value: "down", label: "Move down", icon: "mdi:arrow-down", disabled: at === end },
-            ...(kind === "slot"
-              ? []
-              : [{ value: "copy", label: "Duplicate", icon: "mdi:content-duplicate" }]),
           ]
         : []),
       ...lists.map(({ label }, index) => ({
@@ -503,11 +589,18 @@ export abstract class EditorInspector extends LitElement {
         label: `Move to ${label}`,
         icon: "mdi:file-move-outline",
       })),
-      ...(kind === "component" && path.length
-        ? [{ value: "own", label: "Make it a tangram", icon: "mdi:puzzle-plus-outline" }]
+      ...(holds
+        ? [
+            {
+              value: "unwrap",
+              label: `Take the ${kind === "if" ? "condition" : "repeat"} away, keep what is in it`,
+              icon: "mdi:arrow-expand-all",
+            },
+          ]
         : []),
-      ...(listed
-        ? [{ value: "remove", label: "Remove", icon: "mdi:delete-outline", danger: true }]
+      ...((kind === "component" && path.length) ||
+      (holds && item.groups.some(({ accepts }) => accepts === "card"))
+        ? [{ value: "own", label: "Make it a tangram", icon: "mdi:puzzle-plus-outline" }]
         : []),
     ];
     if (kind !== "other" && kind !== "slot")
@@ -521,16 +614,20 @@ export abstract class EditorInspector extends LitElement {
         else if (what === "up") this.moveBy(own, -1);
         else if (what === "down") this.moveBy(own, 1);
         else if (what.startsWith("to ")) lists[Number(what.slice(3))]?.go();
-        else if (what === "copy") this.duplicatePart(path);
         else if (what === "yaml") this.unfold(YAML, true);
-        else if (what === "own") {
+        else if (what === "unwrap") {
+          const node = item.node as Node;
+          this.unwrap(
+            path,
+            kind === "if" ? undefined : this.itemsOf(node, this.itemsAround(path))[0],
+          );
+        } else
           this.naming = {
             what: "part",
             path,
             type,
             id: d.unique(`${this.tangram}_${type}`, namesIn(this.tangrams)),
           };
-        } else this.removePart(path);
       },
       "Actions",
     );
@@ -538,15 +635,15 @@ export abstract class EditorInspector extends LitElement {
 
   /** The same part again, right after it, with what repeats it. */
   protected duplicatePart(path: Path): void {
-    const own = inList(path);
-    const next = Number(own.at(-1)) + 1;
+    const own = inList(this.draft?.render, path);
+    const { list, index } = d.placeIn(own);
     const node = d.getAt(this.draft?.render, own);
-    this.edit(d.insert(this.draft!, own.slice(0, -1), node, next));
-    this.selection = { kind: "node", path: [...own.slice(0, -1), next] };
+    this.edit(d.insert(this.draft!, list, node, index + 1));
+    this.selection = { kind: "node", path: [...list, index + 1] };
   }
 
   protected removePart(path: Path): void {
-    const own = inList(path);
+    const own = inList(this.draft?.render, path);
     const holder = trail(d.outline(this.draft?.render, this.tangrams), own).at(-2);
     const { selection } = this;
     this.edit(d.remove(this.draft!, own));
@@ -559,10 +656,8 @@ export abstract class EditorInspector extends LitElement {
       return;
     }
     // The one that takes its place is next, else the last one left.
-    const list = own.slice(0, -1);
-    const left = d.getAt(this.draft?.render, list);
-    const next =
-      Array.isArray(left) && left.length ? Math.min(Number(own.at(-1)), left.length - 1) : -1;
+    const { list, index } = d.placeIn(own);
+    const next = Math.min(index, d.itemsIn(this.draft?.render, list).length - 1);
     this.selection = { kind: "node", path: next < 0 ? (holder?.path ?? []) : [...list, next] };
   }
 
@@ -570,7 +665,9 @@ export abstract class EditorInspector extends LitElement {
   private itemsAround(path: Path): Node {
     const values: Node = {};
     if (!this.draft) return values;
-    for (const loop of d.loopsAt(this.draft, path)) {
+    for (const loop of d.loopsAt(this.draft, path, this.tangrams)) {
+      // The tangram whose slot it is in has that repeat, and its items.
+      if (loop.given) continue;
       const node = d.getAt(this.draft.render, loop.path) as Node;
       values[loop.name] = this.itemsOf(node, values)[0];
     }
@@ -603,7 +700,9 @@ export abstract class EditorInspector extends LitElement {
   protected conditionText(asked: unknown, path: Path): string {
     const item = d.itemOf(asked);
     if (item === undefined) return givenText(String(asked), this.params[String(asked)]);
-    const kind = this.draft && d.itemsAt(this.draft, path).find((one) => one.item === item)?.kind;
+    const kind =
+      this.draft &&
+      d.itemsAt(this.draft, path, this.tangrams).find((one) => one.item === item)?.kind;
     return givenText(item.replace(".", "'s ").replaceAll("_", " "), kind);
   }
 
@@ -632,7 +731,7 @@ export abstract class EditorInspector extends LitElement {
     const givers = [
       ...scalars.map(([name]) => ({ value: JSON.stringify({ $param: name }), label: name })),
       ...d
-        .itemsAt(draft, path)
+        .itemsAt(draft, path, this.tangrams)
         .filter(({ kind }) => d.fieldsOf({ kind })[0] !== undefined)
         .map(({ item }) => ({ value: JSON.stringify({ $item: item }), label: eachText(item) })),
     ];
@@ -800,7 +899,7 @@ export abstract class EditorInspector extends LitElement {
       const [name, ...fields] = (d.itemOf(list) ?? String(list)).split(".");
       return `${name}${fields.map((field) => `'s ${field.replaceAll("_", " ")}`).join("")}`;
     };
-    const inAList = inList(at).length > 0;
+    const inAList = inList(this.draft?.render, at).length > 0;
     const key = this.listName(at);
     const parts = Object.hasOwn(LISTS, key) || at.includes("slots");
     const lists = inAList ? d.listsAt(draft, at) : [];
@@ -829,19 +928,20 @@ export abstract class EditorInspector extends LitElement {
         : []),
     ];
     if (!node && !options.length) return nothing;
-    const title = again ? "And repeat" : "Repeat";
+    const title = again ? "And drawn" : "Drawn";
     return optionRow({
       name: title,
       about: again
         ? "Once more for each item of a list that the item has."
         : "Draws it once for each item of a list or each entity that fits a filter, or for the one item of a list that an input names.",
       under: again,
+      classes: node ? "set" : "",
       control: listControl(
         title,
         options,
         node ? (d.liveKind(node) ?? keyOf(finds ? "find" : "each", source)) : undefined,
         (to) => this.setRepeat(at, node, to as string | undefined),
-        again ? "Nothing more" : "Drawn once",
+        "Once",
       ),
       end: node ? this.toInput(source) : undefined,
     });
@@ -898,9 +998,24 @@ export abstract class EditorInspector extends LitElement {
     }
     const once = node ? d.unwrap(draft, path, items[0]) : draft;
     if (kind === "find") return this.findOneOf(path, source as string, once);
-    if (source === undefined) return this.repeatOverNew(path, undefined, once);
+    if (source === undefined) {
+      this.repeatOverNew(path, undefined, once);
+      if (!node) this.goInside(path);
+      return;
+    }
     this.edit(d.repeat(once, path, source, tangrams));
+    if (!node) this.goInside(path);
   }
+
+  /** With what is around it now, the part that was selected still is, and its options stay. */
+  private goInside(path: Path): void {
+    const { selection } = this;
+    if (selection.kind !== "node" || selection.path.length !== path.length) return;
+    this.selection = { kind: "node", path: [...path, "render"] };
+    this.samePart = true;
+  }
+  /** The selected part is the one it was, at another path: its options stay where they are scrolled. */
+  protected samePart = false;
 
   /** Under the Repeat line: which items, what each is called, and what stands there for none. */
   private repeats(path: Path, node: Node) {
@@ -938,6 +1053,18 @@ export abstract class EditorInspector extends LitElement {
         ></tgs-repeat-editor>`;
     return html`${this.wheres(path, node)} ${finds ? this.ifNone(path, node) : nothing} ${callIt}
     ${
+      finds || LISTS[this.listName(path)] !== undefined
+        ? nothing
+        : headingLines({ node, hass: this.hass, links: this.links, path }, (heading) => {
+            const { render, ...rest } = without(node, "heading");
+            this.setNode(
+              path,
+              { ...rest, ...(heading && { heading }), render },
+              `${path.join(".")}.heading`,
+            );
+          })
+    }
+    ${
       items.length
         ? nothing
         : note(
@@ -966,9 +1093,10 @@ export abstract class EditorInspector extends LitElement {
     const off =
       node !== undefined &&
       (value === undefined || value === false || (Array.isArray(value) && value.length === 0));
-    return html`<div data-around=${at.join(".")}>
+    return html`<div class="lines" data-around=${at.join(".")}>
       ${optionRow({
         name: "Show if",
+        classes: node ? "set" : "",
         about: "It is left out where a use does not give this, or has the switch off.",
         control: listControl(
           "Show if",
@@ -980,10 +1108,16 @@ export abstract class EditorInspector extends LitElement {
           (to) => {
             if (to === undefined) return this.unwrap(at);
             const asked = asks.find((one) => keyOf(one) === to) as string | { $item: string };
-            if (asked && !node) return this.edit(d.showIf(draft, at, asked));
+            if (asked && !node) {
+              this.edit(d.showIf(draft, at, asked));
+              return this.goInside(at);
+            }
             if (asked) return this.setNode(at, { ...node, $if: asked }, `${at.join(".")}.$if`);
             const made = d.addSwitch(draft, what);
-            if (!node) return this.edit(d.showIf(made.draft, at, made.name));
+            if (!node) {
+              this.edit(d.showIf(made.draft, at, made.name));
+              return this.goInside(at);
+            }
             this.edit({
               ...made.draft,
               render: d.setAt(made.draft.render, at, { ...node, $if: made.name }),
@@ -1020,13 +1154,20 @@ export abstract class EditorInspector extends LitElement {
   /** Takes a repeat or a condition away and keeps the part, with what `item` gave it. */
   private unwrap(path: Path, item?: unknown): void {
     const { selection } = this;
+    const node = d.getAt(this.draft?.render, path);
+    const several = isNode(node) && Array.isArray(node.render);
     this.edit(d.unwrap(this.draft!, path, item));
-    // The part inside is where this was, with whatever is in it.
-    if (selection.kind === "node" && path.every((key, i) => selection.path[i] === key))
-      this.selection = {
-        kind: "node",
-        path: [...path, ...selection.path.slice(path.length + 1)],
-      };
+    if (selection.kind !== "node" || !path.every((key, i) => selection.path[i] === key)) return;
+    // The part inside is where this was, with whatever is in it; of several, each after the last.
+    const { list, index } = d.placeIn(path);
+    const [at = 0, ...rest] = selection.path.slice(path.length + 1);
+    this.samePart = selection.path.length > path.length;
+    this.selection = {
+      kind: "node",
+      path: several
+        ? [...list, index + Number(at), ...rest]
+        : [...path, ...selection.path.slice(path.length + 1)],
+    };
   }
 
   /** Repeats what is at `path`, or has the repeat there go, over a list declared for it. */
@@ -1121,53 +1262,79 @@ export abstract class EditorInspector extends LitElement {
     return themeChoices(this.hass, this.snapshot);
   }
 
-  /**
-   * A part's options in the four tabs. In each, the common ones are open, and the rest folds under
-   * them; `last` goes under them all, in the first tab.
-   */
-  private tabbed(item: TreeNode, base: Node, inSection: boolean, last: unknown) {
+  /** A part's options in the two tabs, in boxes; `after` are the last ones of the first tab. */
+  private tabbed(item: TreeNode, base: Node, inSection: boolean, after: readonly Box[]) {
     const { path, type } = item;
     const rule = this.ruleAt(path);
     const node = rule ? viewOf(base, rule.index, (value) => this.resolve(value, path)) : base;
     const all = optionGroups(type, this.entityOf(node), this.themeChoices);
-    const can = all.some(({ fields }) => fields.some(({ name }) => name === "when"));
-    const rules = can ? this.rulesRow(path, base, rule) : nothing;
+    const rules = this.rulesRow(path, base, rule);
     // A rule changes options: its own conditions are in place of when the part is shown.
     const groups: (OptionGroup | typeof PLACE)[] = rule
       ? all
           .map((group) => ({ ...group, fields: group.fields.filter((one) => !NOT_IN_RULES(one)) }))
-          .filter((group) => group.fields.length || group.tab === "conditions")
+          .filter((group) => group.fields.length)
       : all;
     if (!rule && inSection && type !== "popup" && type !== "nav_bar")
       groups.push({ ...PLACE, tab: "look" });
-    if (this.finding.trim()) return html`${rules}${this.foundIn(path, node, groups, type)}`;
+    const ifs = rule ? { added: [] } : this.showIfLines(path);
+    const lists = rule ? [] : this.listLines(item);
+    return this.boxed(path, node, groups, type, rules, {
+      added: { [CONTROLS]: lists, [SHOWN]: ifs.added },
+      ...(ifs.said && { said: { [SHOWN]: ifs.said } }),
+      before: rule
+        ? [
+            {
+              title: "This rule applies when",
+              said: this.ruleName(rule).replace(/^When /, ""),
+              own: 1,
+              open: true,
+              content: () => this.ruleForm(path, base, rule),
+            },
+          ]
+        : [],
+      after: rule ? [] : after,
+    });
+  }
+
+  /** The tabs with their boxes, or what was found in all of them. */
+  private boxed(
+    path: Path,
+    node: Node,
+    groups: (OptionGroup | typeof PLACE)[],
+    type: string,
+    rules: unknown,
+    first: More,
+  ) {
     const tabOf = (group: OptionGroup) => group.tab ?? "general";
-    const more = !rule && (sideLists(item).length > 0 || last !== nothing);
+    const more = [first.before, first.after, ...Object.values(first.added ?? {})];
     const tabs = TABS.filter(
-      (tab) => groups.some((group) => tabOf(group) === tab) || (tab === "general" && more),
+      (tab) =>
+        groups.some((group) => tabOf(group) === tab) ||
+        (tab === "general" && more.some((some) => some?.length)),
     );
-    const tab = tabs.includes(this.tab) ? this.tab : tabs[0];
+    const tab = tabs.includes(this.tab) ? this.tab : tabs[0]!;
     const shown = groups.filter((group) => tabOf(group) === tab);
-    const own = tab === "conditions" && rule ? this.ruleForm(path, base, rule) : undefined;
-    return html`${rules}${segments(
-      "Options",
-      tabs.map((one) => ({
-        value: one,
-        label: TAB_LABELS[one],
-      })),
-      tab!,
-      (one) => (this.tab = one),
-    )}
-    ${own ?? this.tabOf(tab!, path, node, shown, tab === "general" && !rule ? { item, last } : undefined, type)}`;
+    // One template, whether it is searched or not: the search box stays, and keeps what is typed.
+    return html`${rules}${this.optionsBar(tabs, tab)}
+    ${
+      this.finding.trim()
+        ? html`${first.before?.map((box) => drawBox(this.lists, box))}
+          ${this.foundIn(path, node, groups, type)}`
+        : this.tabOf(tab, path, node, shown, tab === "general" ? first : {}, type)
+    }`;
   }
 
   /** What the lines of a part's options need to know and to do. */
   private host(path: Path, node: Node, type = String(node.type)): Host {
     const resolved = this.resolve(node, path);
     const holder = d.getAt(this.draft?.render, path.slice(0, -2));
+    const rule = this.ruleAt(path);
     return {
+      ...this.lists,
       type,
       node,
+      ...(rule && { own: rule.set as Node }),
       resolved: { ...(isNode(resolved) ? resolved : node), type },
       around: {
         entity: this.entityOf(node),
@@ -1197,17 +1364,16 @@ export abstract class EditorInspector extends LitElement {
     this.setOption(path, next, block ? [block] : names, "");
   }
 
-  /** One tab of a part's options, in groups by what they mean. */
+  /** One tab of a part's options. */
   private tabOf(
     tab: Tab,
     path: Path,
     node: Node,
     groups: (OptionGroup | typeof PLACE)[],
-    first: { item: TreeNode; last: unknown } | undefined,
+    more: More,
     type = String(node.type),
   ) {
     const styled = groups.some((group) => (group as OptionGroup).block === "style");
-    const sized = groups.some(({ title }) => title === PLACE.title);
     const plain = (groups as OptionGroup[])
       .filter(({ title, block }) => title !== PLACE.title && block !== "style")
       .map((group) => ({
@@ -1215,21 +1381,26 @@ export abstract class EditorInspector extends LitElement {
         fields: group.fields.filter(({ name }) => !THEMES.includes(name)),
       }));
     const host = this.host(path, node, type);
-    const size = sized
+    const sized = isNode(node.grid_options) ? node.grid_options : {};
+    const size: Box[] = groups.some(({ title }) => title === PLACE.title)
       ? [
           {
             title: PLACE.title,
-            side: "end" as const,
-            content: PLACE.fields.map((field) => host.row(field, "grid_options", {})),
+            own: PLACE.fields.filter(({ name }) => sized[name] !== undefined).length,
+            total: PLACE.fields.length,
+            content: () =>
+              PLACE.fields.map((field) =>
+                host.row(field, "grid_options", { set: sized[field.name] !== undefined }),
+              ),
           },
         ]
       : [];
     return html`${optionsPanel(host, tab, plain, {
-      onCard: first ? this.listLines(first.item) : [],
-      sections: size,
-      last: first?.last,
+      ...more,
+      before: [...(more.before ?? []), ...(styled ? [this.themePicker(path, node)] : [])],
+      after: [...size, ...(more.after ?? [])],
     })}
-    ${styled ? html`${this.themePicker(path, node)}${this.styleSettings(path, node, type)}` : nothing}`;
+    ${styled ? this.styleSettings(path, node, type) : nothing}`;
   }
 
   /** The rule whose options are shown for the part at `path`, while there is one. */
@@ -1248,7 +1419,7 @@ export abstract class EditorInspector extends LitElement {
   /** Which options are shown: those the part always has, or what one of its rules changes. */
   private rulesRow(path: Path, node: Node, shown: Rule | undefined) {
     const rules = rulesOf(node);
-    if (!rules.length && !this.editable) return nothing;
+    if (!rules.length) return nothing;
     const pick = (index: number | undefined) =>
       (this.ruled = index === undefined ? undefined : { path, index });
     const chip = (text: string, on: boolean, go: () => void) =>
@@ -1256,36 +1427,23 @@ export abstract class EditorInspector extends LitElement {
         ${text}
       </button>`;
     return html`<div class="rules" role="group" aria-label="When these options apply">
+      ${chip("Always", !shown, () => pick(undefined))}
+      ${rules.map((rule) =>
+        chip(this.ruleName(rule), rule.index === shown?.index, () => pick(rule.index)),
+      )}
       ${
-        rules.length
-          ? html`${chip("Always", !shown, () => pick(undefined))}
-            ${rules.map((rule) =>
-              chip(this.ruleName(rule), rule.index === shown?.index, () => pick(rule.index)),
-            )}`
+        this.editable
+          ? html`<span class="rules-end"
+              >${this.addRuleMenu(path, node, null)}
+              ${iconButton(
+                "mdi:delete-outline",
+                "Remove this rule",
+                () => shown && this.removeRule(path, node, shown.index),
+                !shown,
+              )}</span
+            >`
           : nothing
       }
-      <span class="rules-end"
-        >${this.editable ? this.addRuleMenu(path, node, rules.length ? null : "Change when") : nothing}
-        ${
-          shown && this.editable
-            ? moreMenu(
-                [
-                  { value: "when", label: "Edit when it applies", icon: "mdi:pencil" },
-                  { value: "drop", label: "Remove this rule", icon: "mdi:delete", danger: true },
-                ],
-                (value) => {
-                  if (value === "when") {
-                    this.finding = "";
-                    this.tab = "conditions";
-                    return;
-                  }
-                  this.removeRule(path, node, shown.index);
-                },
-                `More for ${this.ruleName(shown)}`,
-              )
-            : nothing
-        }</span
-      >
     </div>`;
   }
 
@@ -1296,10 +1454,11 @@ export abstract class EditorInspector extends LitElement {
 
   /** A rule for a card narrower or wider than the one shown, or for any other condition. */
   private addRuleMenu(path: Path, node: Node, text: string | null) {
+    if (!this.editable) return nothing;
     const wide = Math.round(this.cardWidth(path));
     const others = CONDITION_KINDS.filter((kind) => kind !== "width");
     return addMenu(
-      "Change when",
+      "Add a rule",
       [
         {
           value: "below",
@@ -1323,9 +1482,12 @@ export abstract class EditorInspector extends LitElement {
         const made = addRule(node, condition);
         this.setNode(path, made.node, "");
         this.ruled = { path, index: made.index };
-        // What it was made for is looked at first, and can be changed there.
         this.finding = "";
-        this.tab = "conditions";
+        // What it asks is at the top of the options.
+        void this.updateComplete.then(() => {
+          const aside = this.renderRoot.querySelector("aside");
+          if (aside) aside.scrollTop = 0;
+        });
       },
       text,
     );
@@ -1348,7 +1510,7 @@ export abstract class EditorInspector extends LitElement {
       };
       this.setNode(path, { ...node, when }, at.join("."));
     };
-    return html`${listHead("These options apply while", undefined, link)}
+    return html`${listHead("Conditions", "The changes below apply while these hold.", link)}
     ${
       d.isGiven(rule.if)
         ? this.bound(rule.if, "Conditions")
@@ -1374,6 +1536,25 @@ export abstract class EditorInspector extends LitElement {
   ) {
     const { first, holds } = styledAs(type);
     const styled = groups.some((group) => (group as OptionGroup).block === "style");
+    // Each under the title of the box that has it.
+    const boxes = new Map(
+      TABS.flatMap((tab) =>
+        layoutOf(
+          type,
+          tab,
+          (groups as OptionGroup[]).filter((group) => group.tab === tab && group.block !== "style"),
+          node,
+        ),
+      ).flatMap(({ title, items, rare }) =>
+        [...items, ...rare].flatMap((item) =>
+          item.kind === "field"
+            ? (JOINED[item.field.name]?.parts ?? [item.field.name]).map(
+                (name) => [name, title] as const,
+              )
+            : [],
+        ),
+      ),
+    );
     const found = groups.flatMap((group) => {
       if (styled && (group as OptionGroup).block === "style") return [];
       const block = group.title === PLACE.title ? "grid_options" : (group as OptionGroup).block;
@@ -1386,28 +1567,26 @@ export abstract class EditorInspector extends LitElement {
           OPTION_WORDS,
         ),
       );
-      const title = group.tab
-        ? group.title === TAB_LABELS[group.tab]
-          ? group.title
-          : `${TAB_LABELS[group.tab]} › ${group.title.replace(/^Content$/, "Options")}`
-        : group.title;
-      return fields.length ? [{ title, block, fields }] : [];
+      return fields.map((field) => ({
+        title: block ? group.title : (boxes.get(field.name) ?? group.title),
+        block,
+        field,
+      }));
     });
+    const titles = [...new Set(found.map(({ title }) => title))];
     const settings = styled && hasSetting(this.finding, holds ? undefined : first);
     if (!found.length && !settings) return html`<p class="dim">No option does that.</p>`;
     const host = this.host(path, node, type);
-    return html`<div class="sections">
-        <div class="column">
-          ${found.map(
-            ({ title, block, fields }) =>
-              html`<section class="section">
-                <div class="title"><h3>${title}</h3></div>
-                ${fields.map((field) => lineOf(host, field, block, [], true))}
-              </section>`,
-          )}
-        </div>
-      </div>
-      ${settings ? this.styleSettings(path, node, type) : nothing}`;
+    return html`${titles.map((title) =>
+      panel(
+        title,
+        found
+          .filter((one) => one.title === title)
+          .map(({ field, block }) => lineOf(host, field, block, [], true)),
+        { open: true },
+      ),
+    )}
+    ${settings ? this.styleSettings(path, node, type) : nothing}`;
   }
 
   /** What a part is drawn with before its own style, in light mode or in dark: every theme around it. */
@@ -1431,7 +1610,7 @@ export abstract class EditorInspector extends LitElement {
   }
 
   /** The groups of settings that are open, for whichever part is selected. */
-  private styleFolds: Readonly<Record<string, Listed>> = {};
+  protected styleFolds: Readonly<Record<string, Listed>> = {};
 
   /** A part's style, as the settings of a theme: what it sets over the theme it is drawn in. */
   private styleSettings(path: Path, node: Node, type: string) {
@@ -1442,7 +1621,7 @@ export abstract class EditorInspector extends LitElement {
     const holder = node.style;
     const whole = rule ? nothing : this.link(at, { type: "style" }, holder);
     const head = html`<div class="theme-head">
-      <h3>Style</h3>
+      <h3>Theme values, for this part</h3>
       ${whole}
     </div>`;
     if (d.isGiven(holder)) return html`${head}${this.bound(holder, "Style")}`;
@@ -1465,6 +1644,7 @@ export abstract class EditorInspector extends LitElement {
         .first=${first}
         .holds=${holds}
         .search=${this.finding}
+        .listed=${this.listed ?? "none"}
         .cards=${this.styleFolds}
         @setting-folds=${(event: CustomEvent<Readonly<Record<string, Listed>>>) => {
           this.styleFolds = event.detail;
@@ -1499,107 +1679,36 @@ export abstract class EditorInspector extends LitElement {
   }
 
   /** The look a part has, and the add-ons on top of it, as the Themes page has them. */
-  private themePicker(path: Path, node: Node) {
-    const rule = this.ruleAt(path);
+  private themePicker(path: Path, node: Node): Box {
     const raw = node.theme;
     const at: Path = [...this.placeOf(path), "theme"];
     const [field] = this.themeFieldsOf();
     const kind = field && paramFor(field, raw);
-    const link = rule || !kind ? nothing : this.link(at, kind, raw);
+    const link = this.ruleAt(path) || !kind ? nothing : this.link(at, kind, raw);
     if (d.isGiven(raw))
-      return this.fold(
-        THEME_FOLD,
-        () => html`<div class="option">${this.bound(raw, "Theme")} ${link}</div>`,
-        { title: "Theme", said: `Set by ${d.paramOf(raw) ?? eachText(d.itemOf(raw) ?? "")}` },
-      );
-    const { themes } = this.snapshot;
-    const choices = this.themeChoices.filter(({ value }) => themes?.[value]);
-    const ids = choices.filter(({ addOn }) => addOn).map(({ value }) => value);
-    const { look, addOns } = splitTheme(raw, ids);
-    const global = globalThemes(this.snapshot);
-    const dark = this.look.dark ?? themesOf(this.hass).darkMode === true;
-    const set = (theme: unknown) => {
-      const next = { ...node, theme };
-      if (theme === undefined) delete (next as Node).theme;
-      this.setOption(path, next, "theme", at.join("."));
-    };
-    const tile = (value: string | undefined, name: string) =>
-      html`<button
-        class="look-tile"
-        aria-pressed=${(look || undefined) === value ? "true" : "false"}
-        @click=${() => set(withLook(raw, value, ids))}
-      >
-        <span>${name}</span>
-        ${themeSample(this.hass, this.snapshot, [value ?? global.look, ...global.addOns, ...addOns], dark, 1)}
-      </button>`;
-    // Home Assistant's own have no picture of their own: they are in a list.
-    const theirs = field && {
-      ...field,
-      title: "Home Assistant theme",
-      selector: {
-        select: {
-          mode: "dropdown",
-          custom_value: true,
-          options: this.themeChoices
-            .filter(({ value }) => !themes?.[value])
-            .map(({ value, label }) => ({ value, label })),
-        },
+      return {
+        title: "Theme",
+        said: `Set by ${d.paramOf(raw) ?? eachText(d.itemOf(raw) ?? "")}`,
+        own: 1,
+        content: () => html`<div class="option">${this.bound(raw, "Theme")} ${link}</div>`,
+      };
+    return themeBox({
+      hass: this.hass,
+      snapshot: this.snapshot,
+      choices: this.themeChoices,
+      raw,
+      dark: this.look.dark ?? themesOf(this.hass).darkMode === true,
+      set: (theme) => {
+        const next = { ...node, theme };
+        if (theme === undefined) delete (next as Node).theme;
+        this.setOption(path, next, "theme", at.join("."));
       },
-    };
-    const other = look !== undefined && !themes?.[String(look)];
-    const some = theirs && (other || theirs.selector.select.options.length > 0);
-    const named = (value: unknown) =>
-      this.themeChoices.find((one) => one.value === value)?.label ?? String(value);
-    const now = [look ? named(look) : "As the dashboard", ...addOns.map(named)].join(" + ");
-    const listed = other || this.unfolded.includes(THEIRS_FOLD);
-    const content = () =>
-      html`<div class="bar whole">
-          <span class="grow dim">Look</span>
-          ${link}
-        </div>
-        <div class="looks" role="group" aria-label="Look">
-          ${tile(undefined, "As the dashboard")}
-          ${choices.filter(({ addOn }) => !addOn).map(({ value, label }) => tile(value, label))}
-        </div>
-        ${
-          some
-            ? !listed
-              ? html`<ha-button
-                  size="s"
-                  appearance="plain"
-                  @click=${() => this.unfold(THEIRS_FOLD, true)}
-                  >Use a Home Assistant theme</ha-button
-                >`
-              : html`<div class="option">
-                  ${this.form(theirs, other ? look : undefined, (value) => set(withLook(raw, value, ids)))}
-                </div>`
-            : nothing
-        }
-        <div class="on-top" role="group" aria-label="Add-ons on top">
-          ${choices
-            .filter(({ addOn }) => addOn)
-            .map(({ value, label }) => {
-              // One used everywhere is on every card, whatever look the card has.
-              const always = global.addOns.includes(value) && !addOns.includes(value);
-              return html`<label
-                @click=${switchByName}
-                title=${always ? "On all your tangram cards" : ""}
-              >
-                <ha-switch
-                  .checked=${live(always || addOns.includes(value))}
-                  ?disabled=${always}
-                  @change=${(event: Event) => {
-                    const on = (event.target as HTMLInputElement).checked;
-                    const next = on ? [...addOns, value] : addOns.filter((one) => one !== value);
-                    set(withAddOns(raw, next, ids));
-                  }}
-                ></ha-switch>
-                ${label}
-              </label>`;
-            })}
-        </div>`;
-    // Most parts have the dashboard's: one line says so, and opens to choose another.
-    return this.fold(THEME_FOLD, content, { title: "Theme", said: now });
+      field,
+      form: (theirs, value, set) => this.form(theirs, value, set),
+      listed: this.unfolded.includes(THEIRS_FOLD),
+      list: () => this.unfold(THEIRS_FOLD, true),
+      link,
+    });
   }
 
   private themeFieldsOf(): Field[] {
@@ -1607,18 +1716,18 @@ export abstract class EditorInspector extends LitElement {
   }
 
   /** The small parts a part holds, such as a button's sub-buttons, a line for each of its lists. */
-  private listLines(item: TreeNode): TemplateResult[] {
+  private listLines(item: TreeNode): Added[] {
     return sideLists(item).map((group) => {
       const key = `list:${group.label}`;
       const count = group.items.length;
-      return html`<div class="option row whole on-card">
+      const content = html`<div class="option row whole on-card ${count ? "set" : ""}">
         <div class="control" role="group" aria-label=${labelFor(group.label)}>
           <tgs-fold-row
             .name=${labelFor(group.label)}
             .said=${count ? String(count) : ""}
             .add=${!count && this.editable}
             .open=${count > 0 && this.unfolded.includes(key)}
-            .content=${() => this.listed(group)}
+            .content=${() => this.partsIn(group)}
             @fold-toggled=${(event: CustomEvent<boolean>) => {
               event.stopPropagation();
               this.unfold(key, event.detail);
@@ -1629,13 +1738,14 @@ export abstract class EditorInspector extends LitElement {
         </div>
         <span class="end"></span>
       </div>`;
+      return { content, set: count > 0 };
     });
   }
 
   /** The small parts in a list, to press or drag, and a way to add one. */
-  private listed(group: Group & { items: TreeNode[] }): TemplateResult {
+  private partsIn(group: Group & { items: TreeNode[] }): TemplateResult {
     return html`<div class="parts">
-        <div .dragList=${{ path: group.key, kind: group.accepts }}>
+        <div .dragList=${this.dragListOf(group)}>
           ${group.items.map(
             (row) =>
               html`<div data-drag-item data-drag-label=${this.titleOf(partOf(row).item)}>
@@ -1668,10 +1778,8 @@ export abstract class EditorInspector extends LitElement {
     const moved = d.move(this.draft!, path, by);
     if (moved === this.draft) return;
     this.edit(moved);
-    this.selection = {
-      kind: "node",
-      path: [...path.slice(0, -1), Number(path.at(-1)) + by],
-    };
+    const { list, index } = d.placeIn(path);
+    this.selection = { kind: "node", path: [...list, index + by] };
   }
 
   private rawNode(path: Path, node: unknown) {
@@ -1683,21 +1791,6 @@ export abstract class EditorInspector extends LitElement {
   private unfold(key: string, open: boolean): void {
     if (open === this.unfolded.includes(key)) return;
     this.unfolded = open ? [...this.unfolded, key] : this.unfolded.filter((other) => other !== key);
-  }
-
-  /** Drawn only while open: the fields of everything at once would be slow. */
-  private fold(
-    key: string,
-    content: () => TemplateResult,
-    { title = key, icon, said }: { title?: string; icon?: string; said?: string | undefined } = {},
-  ) {
-    const open = this.unfolded.includes(key);
-    return panel(title, open ? content() : nothing, {
-      icon,
-      said,
-      open,
-      toggled: (now) => this.unfold(key, now),
-    });
   }
 
   /** For the editors of values, which are elements of their own. */
@@ -1790,7 +1883,8 @@ export abstract class EditorInspector extends LitElement {
     const item = d.itemOf(value);
     const kind =
       name === undefined
-        ? this.draft && d.itemsAt(this.draft, at).find((one) => one.item === item)?.kind
+        ? this.draft &&
+          d.itemsAt(this.draft, at, this.tangrams).find((one) => one.item === item)?.kind
         : this.params[name];
     return isNode(kind) ? { type: kind.type } : { type: "string" };
   }
@@ -1842,27 +1936,17 @@ export abstract class EditorInspector extends LitElement {
       this.setNode(path, d.setAt(node, [name], empty ? undefined : value), at.join("."));
     };
     if (name === "when") {
-      // The row above the tabs adds the first; here is their order, and any it cannot show.
-      if (node.when === undefined) return nothing;
-      const type = String(root.type);
       return html`<div class="across">
-        ${listHead("Change when", undefined, nothing)}
-        <tgs-when-editor
-          .hass=${this.hass}
-          .value=${node.when}
-          .entity=${this.entityOf(node)}
-          .links=${this.links}
-          .path=${at}
-          .node=${root}
-          .groups=${optionGroups(type, this.entityOf(node), this.themeChoices)}
-          .fixed=${true}
-          @value-changed=${set}
-        ></tgs-when-editor>
+        <p class="dim">
+          Other options while something holds, such as on a narrow card or while it is on.
+        </p>
+        ${node.when === undefined ? nothing : this.whenEditor(at, node, root, set)}
+        ${this.addRuleMenu(path, node, "Add a rule")}
       </div>`;
     }
     const given = d.isGiven(node.visibility);
     return html`<div class="across">
-      ${listHead("Show when", undefined, this.link(at, { type: "conditions" }, node.visibility))}
+      ${listHead("Conditions", undefined, this.link(at, { type: "conditions" }, node.visibility))}
       ${
         given
           ? this.bound(node.visibility, labelFor(name))
@@ -1878,6 +1962,21 @@ export abstract class EditorInspector extends LitElement {
     </div>`;
   }
 
+  /** The rules in their order, and any that the row over the options cannot show. */
+  private whenEditor(at: Path, node: Node, root: Node, set: (event: Change) => void) {
+    return html`<tgs-when-editor
+      .hass=${this.hass}
+      .value=${node.when}
+      .entity=${this.entityOf(node)}
+      .links=${this.links}
+      .path=${at}
+      .node=${root}
+      .groups=${optionGroups(String(root.type), this.entityOf(node), this.themeChoices)}
+      .fixed=${true}
+      @value-changed=${set}
+    ></tgs-when-editor>`;
+  }
+
   /** One option: its field, and whether a parameter sets it. */
   private option(
     path: Path,
@@ -1889,11 +1988,15 @@ export abstract class EditorInspector extends LitElement {
   ) {
     if (!block && (field.name === "visibility" || field.name === "when")) {
       // Conditions are the component's own at every width, never the view at one.
-      return this.conditional(path, d.getAt(this.draft?.render, path) as Node, field.name);
+      const own = d.getAt(this.draft?.render, path) as Node;
+      // The rules of a tangram change the options of the part it draws.
+      return this.conditional(
+        path,
+        own,
+        field.name,
+        own.type === "tangram" ? { ...own, type } : own,
+      );
     }
-    // What a use gives, between hidden for good and what Home Assistant has now.
-    if (!block && field.name === "hidden" && !this.ruleAt(path) && !this.finding.trim())
-      return html`${this.optionOfPart(path, node, field, block, extra, type)}${this.showIfLines(path)}`;
     return this.optionOfPart(path, node, field, block, extra, type);
   }
 
@@ -1941,7 +2044,7 @@ export abstract class EditorInspector extends LitElement {
           value: joined.read(node),
           raw: undefined,
           about: joined.about,
-          classes: altered ? "changed" : "",
+          classes: (rule ? altered : extra.set) ? "set" : "",
           set: (value) =>
             this.setOption(
               path,
@@ -1977,7 +2080,7 @@ export abstract class EditorInspector extends LitElement {
             ? this.leaveOut(path, node, field, block)
             : set(next),
         about: size?.about ?? helpText(type, field.name, block),
-        classes: changed ? "changed" : "",
+        classes: (rule ? changed : extra.set) ? "set" : "",
         end:
           rule && (changed || !(kind || kinds))
             ? this.asAlways(path, rule, [target], changed)
@@ -2061,7 +2164,7 @@ export abstract class EditorInspector extends LitElement {
       event.preventDefault();
       if (name !== undefined) this.selection = { kind: "param", name };
       else {
-        const loops = d.loopsAt(this.draft!, this.selectedPath);
+        const loops = d.loopsAt(this.draft!, this.selectedPath, this.tangrams);
         const loop = loops.findLast((one) => one.name === item.split(".")[0]);
         if (loop) this.selection = { kind: "node", path: loop.path };
       }
@@ -2081,7 +2184,7 @@ export abstract class EditorInspector extends LitElement {
   private otherwise(at: Path, field: Field, value: unknown) {
     const item = d.itemOf(value);
     if (item === undefined || !isNode(value)) return nothing;
-    const kind = d.itemsAt(this.draft!, at).find((one) => one.item === item)?.kind;
+    const kind = d.itemsAt(this.draft!, at, this.tangrams).find((one) => one.item === item)?.kind;
     const sure = !item.includes(".") || kind?.required === true || kind?.default !== undefined;
     if (sure && value.default === undefined) return nothing;
     return optionLine(
@@ -2131,7 +2234,7 @@ export abstract class EditorInspector extends LitElement {
         label: `Set by ${name}`,
         on: name === bound,
       })),
-      ...(this.draft ? d.itemsAt(this.draft, at) : [])
+      ...(this.draft ? d.itemsAt(this.draft, at, this.tangrams) : [])
         .filter((one) => one.item === item || fit(one.kind))
         .map((one) => ({
           value: `@${one.item}`,
@@ -2197,7 +2300,7 @@ export abstract class EditorInspector extends LitElement {
       return true;
     }
     if (value.startsWith("@")) {
-      const found = d.itemsAt(draft, at).find((one) => one.item === name);
+      const found = d.itemsAt(draft, at, this.tangrams).find((one) => one.item === name);
       if (found?.kind.type !== "string") return false;
       if (d.itemOf(text?.value) !== name) put({ $item: name });
       return true;
@@ -2218,7 +2321,7 @@ export abstract class EditorInspector extends LitElement {
   }
 
   /** A tangram inside this one: which, and what it declares. */
-  private instanceOptions(item: TreeNode, node: Node, last: unknown) {
+  private instanceOptions(item: TreeNode, node: Node, after: readonly Box[]) {
     const { path } = item;
     const { tangrams } = this;
     // Set by a parameter, it is shown as the one the preview has.
@@ -2228,7 +2331,7 @@ export abstract class EditorInspector extends LitElement {
       return html`<p class="dim">
           ${by ? html`<strong>${by}</strong> sets which tangram this is.` : "No tangram is chosen."}
         </p>
-        ${this.useTabs(item, node, undefined, last)}`;
+        ${this.useTabs(item, node, undefined, after)}`;
     const id = idOf(named, tangrams) ?? named;
     const parsed = definitionSchema.safeParse(tangrams[id]?.definition);
     const at = [...path, "params"];
@@ -2268,7 +2371,8 @@ export abstract class EditorInspector extends LitElement {
         item,
         node,
         parsed.success ? rootPart(parsed.data.render) : undefined,
-        last,
+        after,
+        parsed.success ? Object.keys(parsed.data.params ?? {}) : [],
         () =>
           html`<tgs-params-editor
             .hass=${this.hass}
@@ -2291,40 +2395,38 @@ export abstract class EditorInspector extends LitElement {
     item: TreeNode,
     node: Node,
     root: Node | undefined,
-    last: unknown,
+    after: readonly Box[],
+    params: readonly string[] = [],
     options?: () => TemplateResult,
   ) {
     const { path } = item;
-    const conditions = { title: "Conditions", fields: USE_CONDITIONS };
-    const type = typeof root?.type === "string" ? root.type : undefined;
-    if (this.finding.trim())
-      return html`${options ? inColumn(options()) : nothing}
-      ${this.foundIn(path, node, [conditions, ...lookGroups(this.themeChoices)], type)}`;
-    const tabs = [
-      ...(options ? [{ value: "general" as const, label: "Options" }] : []),
-      { value: "conditions" as const, label: "Conditions" },
-      { value: "look" as const, label: "Appearance" },
-    ];
-    const tab = tabs.find(({ value }) => value === this.tab)?.value ?? tabs[0]!.value;
-    const inSection = d.listOf(path).at(-1) === "cards";
-    const looks: (OptionGroup | typeof PLACE)[] = [
+    const type = typeof root?.type === "string" ? root.type : "tangram";
+    const rules: Field[] = Object.hasOwn(COMPONENT_LEVEL, type)
+      ? [{ name: "when", selector: { object: {} } }]
+      : [];
+    const groups: (OptionGroup | typeof PLACE)[] = [
+      { title: "Conditions", tab: "general", fields: [...USE_CONDITIONS, ...rules] },
       ...lookGroups(this.themeChoices),
-      ...(inSection ? [PLACE] : []),
+      ...(d.listOf(path).at(-1) === "cards" ? [{ ...PLACE, tab: "look" as const }] : []),
     ];
-    return html`${segments("Options", tabs, tab, (one) => (this.tab = one))}
-    ${
-      tab === "general"
-        ? inColumn(html`${options?.()} ${this.listLines(item)} ${last}`)
-        : tab === "conditions"
-          ? html`${this.tabOf("conditions", path, node, [conditions], undefined, type)}
-            ${
-              root && type && Object.hasOwn(COMPONENT_LEVEL, type)
-                ? this.conditional(path, node, "when", { ...root, type })
-                : nothing
-            }`
-          : this.tabOf("look", path, node, looks, undefined, type)
-    }
-    ${options || tab !== tabs[0]!.value ? nothing : inColumn(last)}`;
+    const given = isNode(node.params) ? node.params : {};
+    const lists = this.listLines(item);
+    const ifs = this.showIfLines(path);
+    const inputs: Box = {
+      title: "Inputs",
+      own:
+        params.filter((name) => given[name] !== undefined).length +
+        lists.filter(({ set }) => set).length,
+      total: params.length + lists.length,
+      open: true,
+      content: () => html`${options?.()}${lists.map(({ content }) => content)}`,
+    };
+    return this.boxed(path, node, groups, type, nothing, {
+      added: { [SHOWN]: ifs.added },
+      ...(ifs.said && { said: { [SHOWN]: ifs.said } }),
+      before: inputs.total ? [inputs] : [],
+      after,
+    });
   }
 
   private paramInspector(name: string) {
@@ -2499,8 +2601,9 @@ export abstract class EditorInspector extends LitElement {
         at.length > 1
           ? nothing
           : html`<p class="dim">
-              To draw a part for each item, select it and choose this list in its Repeat line. The
-              link beside an option of the part then sets it by the item.
+              To draw a part for each item, select it and choose this list in its Repeat box, or
+              press Add and choose Repeat over a list. The link beside an option of the part then
+              sets it by the item.
             </p>`
       }`,
     );

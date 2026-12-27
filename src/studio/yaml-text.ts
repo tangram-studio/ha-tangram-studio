@@ -72,7 +72,7 @@ function inline(value: unknown): string | undefined {
 /**
  * The text changed to say `to`, or undefined if that can't be done without rewriting it all.
  * A changed value is replaced in place, with every other character left alone; added and removed
- * parts need the file to be laid out again, which keeps its comments but may change its spacing.
+ * parts need the file to be laid out again, where each line that says the same stays as it was.
  */
 export function patchText(text: string, to: Node): string | undefined {
   const parsed = parseText(text);
@@ -80,7 +80,7 @@ export function patchText(text: string, to: Node): string | undefined {
   if (same(parsed.value, to)) return text;
   const changes: Edit[] = [];
   edits(parsed.value, to, [], changes);
-  for (const attempt of [inPlace, laidOut]) {
+  for (const attempt of [inPlace, linesKept, laidOut]) {
     const result = attempt(text, changes);
     if (result === undefined) continue;
     const check = parseText(result);
@@ -139,6 +139,17 @@ function laidOut(text: string, changes: Edit[]): string | undefined {
   const indentSeq = !/^( *)[^\s#-][^\n]*:[^\S\n]*\n\1- /m.test(text);
   const printed = document.toString({ ...PRINT, indentSeq, directives: false });
   return text.includes("\r\n") ? printed.replaceAll("\n", "\r\n") : printed;
+}
+
+const spaceless = (line: string): string => /^\s*/.exec(line)![0] + line.replace(/\s+/g, "");
+
+/** Laid out again, with the lines that only have other spaces as they were: `[a]` is not `[ a ]`. */
+function linesKept(text: string, changes: Edit[]): string | undefined {
+  const before = new Map(text.split("\n").map((line) => [spaceless(line), line]));
+  return laidOut(text, changes)
+    ?.split("\n")
+    .map((line) => before.get(spaceless(line)) ?? line)
+    .join("\n");
 }
 
 export interface Line {

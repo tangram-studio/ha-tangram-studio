@@ -45,28 +45,30 @@ list of tangrams and on the Themes page.
 
 ## Above the card
 
-- The **variant** menu shows the tangram with **No variant**, one of its
-  [variants](#variants-the-cases-to-check), or **All at once**, side by side. **Add a variant**
-  saves what the preview shows now as a variant, the values of the first use included; **Update** and **Remove** change the one shown.
 - The width menu: **Half**, **Section** and **Wide** set the width it is drawn at.
   Options that change with the width are the part's
   [rules](/ha-tangram-studio/studio/editor/#rules-options-that-change).
-- **Theme** opens the Home Assistant theme, the tangram theme, the add-ons on top of it, and
-  **Light** and **Dark**, which
+- The sun or the moon opens **Light** and **Dark**, the Home Assistant theme, the tangram theme and the
+  add-ons on top of it, which
   change how the preview is drawn, not the dashboard's. Where every view the tangram is on has the
   same Home Assistant theme (`theme:` on the view), the preview starts in it, **Its views' theme**,
   as the dashboard draws it; **This page's theme** shows it in the Studio's own.
+- **Variants**, under them, has a button for each of the tangram's
+  [variants](#variants-the-cases-to-check). **Your home** is the card with the entities you have, and
+  **All** every variant, one under the other.
 - **Test** is described above.
 
 ## Variants: the cases to check
 
 A variant is a named case kept with the tangram: values for its inputs and slots, and made-up
 states, such as "Off" or "Unavailable". To make one, set the card up as you want it (its **Inputs**,
-and the states under **Test**), pick **Add a variant** in the variant menu and name it. The variant menu then shows it
-again at any time.
+and the states under **Test**), press the **+** at the end of **Variants** and name it. Its button then
+shows it again at any time.
 
-**All at once** shows every variant side by side across the page, to check a change against all of
-them in one look:
+With a variant shown, the buttons after them keep what you changed in it, and remove it.
+
+**All** shows every variant in the preview, one under the other, beside the options: change an option or
+an input and see it in all of them:
 
 ![Every variant of a light card at once: Dimmed, White, Colour, On or off only, Off](/ha-tangram-studio/studio/variants.png)
 

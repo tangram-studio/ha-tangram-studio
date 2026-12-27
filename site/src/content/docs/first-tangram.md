@@ -38,29 +38,29 @@ like, and your real light stays as it is. Press **Test** again to go on.
 
 Press the card to select it. In the options on the right:
 
-- **General**: turn on **Slider**, so a swipe dims the light. Opening it shows how it slides.
-- **Actions**: **Tap action** is already **Toggle**. Change it if you want something else.
-- **Appearance**: try other corners or colours.
+- **Controls**: turn on **Slider**, so a swipe dims the light. Opening it shows how it slides.
+- **When pressed**: **Tap action** is already **Toggle**. Change it if you want something else.
+- **Style**, the tab beside **Options**: try other corners or colours.
 
 **Undo** takes back a step.
 
 ## 4. Let each card choose its name
 
-In the options, under **General**, point at **Name**. A link appears beside it: press it and pick **Let each use set it
+In the options, under **Text**, point at **Name**. A link appears beside it: press it and pick **Let each use set it
 (a new input)**. Each card can now
 be given a name, and one that is not keeps the light's own.
 
 ## 5. Leave room for extras
 
-In the options, under **General**, press **Add** beside **Sub-buttons** and pick **Slot, filled in by
+In the options, under **Controls**, press **Add** beside **Sub-buttons** and pick **Slot, filled in by
 each use**. It is named `extra`. A card can now add a sub-button of its own, such as a timer in the kitchen only.
 
 ## 6. Check it when the light is off
 
 Press **Test**. Under the card, set the light's **State** to **Off**.
-Now open the menu above the card that says **No variant**, pick **Add a variant…** and name it
-"Off". It is kept with the tangram, so you can look at that case again after every change. **All at
-once**, in the same menu, shows every variant side by side.
+Now press the **+** of **Variants**, above the card, and name it "Off". It is kept with the tangram,
+so you can look at that case again after every change. **All**, at the end of the row, shows every
+variant, one under the other.
 
 Press **Save**.
 

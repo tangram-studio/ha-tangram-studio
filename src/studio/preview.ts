@@ -17,6 +17,7 @@ import { note, ui } from "./ui";
 /** An instance, drawn as a dashboard draws it. */
 export class StudioPreview extends LitElement {
   static override properties = {
+    explain: { attribute: false },
     hass: { attribute: false },
     tangrams: { attribute: false },
     instance: { attribute: false },
@@ -39,6 +40,8 @@ export class StudioPreview extends LitElement {
   declare builder: boolean;
   /** Always a demo, whatever the Studio's switch says, as a variant is. */
   declare demo: boolean;
+  /** An error in the words of the page it is on, such as with a way to the part it is about. */
+  declare explain: ((error: string) => unknown) | undefined;
   private readonly switch = new LiveController(this);
   /** Whether presses stay in the preview: a demo, unless the Studio is live and this may be. */
   get demoing(): boolean {
@@ -162,8 +165,8 @@ export class StudioPreview extends LitElement {
           : note(
               "error",
               html`${this.good ? "Showing the last version that works." : nothing}
-                <ul>
-                  ${errors.map((error) => html`<li>${error}</li>`)}
+                <ul class="errors">
+                  ${errors.map((error) => html`<li>${this.explain?.(error) ?? error}</li>`)}
                 </ul>`,
             )
     }

@@ -146,12 +146,6 @@ export const STYLE_GROUPS: { label: string; fields: Field[] }[] = THEME_GROUPS.m
 /** The same, as one form, each group a section of it. */
 export const STYLE_FORM: Field[] = STYLE_GROUPS.map(({ label, fields }) => section(label, fields));
 
-/** A part's or a tangram use's theme and style, as one form: `{ theme, style: { ... } }`. */
-export const lookForm = (themes: readonly ThemeChoice[]): Field[] => [
-  ...themeFields(themes),
-  { name: "style", type: "expandable", title: "Style", schema: STYLE_FORM },
-];
-
 /**
  * A part's `theme:` as two fields: its look, of this library's or of Home Assistant's, or any name
  * typed in; and the add-ons on top of it, each on or off.

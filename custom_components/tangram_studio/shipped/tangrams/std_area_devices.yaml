@@ -1,0 +1,74 @@
+tangram: std_area_devices
+description: "Everything in an area, by kind: its lights, then its heating, then the rest, each under a heading. Kinds the area has none of are left out."
+params:
+  area: { type: area, required: true, description: "The area" }
+  kinds:
+    type: list
+    min: 1
+    description: "What to show, in this order"
+    of:
+      title: { type: string, required: true, description: "The heading" }
+      icon: { type: icon, description: "The heading's icon" }
+      domains: { type: list, of: { type: string }, min: 1, required: true, description: "The kinds of entity, as Home Assistant's domains" }
+      card: { type: enum, options: [std_light, std_climate, std_cover, std_media, std_fan, std_lock, std_vacuum, std_switch, std_sensor], default: std_switch, description: "The card for each; it has to take these domains" }
+    default:
+      - { title: Lights, icon: mdi:lightbulb-group, domains: [light], card: std_light }
+      - { title: Heating, icon: mdi:radiator, domains: [climate], card: std_climate }
+      - { title: Blinds, icon: mdi:blinds, domains: [cover], card: std_cover }
+      - { title: Media, icon: mdi:speaker, domains: [media_player], card: std_media }
+      - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch, fan, humidifier], card: std_switch }
+  columns: { type: number, default: 6, min: 3, max: 12, description: "The width of each card, of the section's 12 columns" }
+  exclude:
+    type: list
+    of: { type: entity }
+    description: "Entities to leave out"
+slots:
+  more: { accepts: card, description: "Cards of your own, after the rest" }
+render:
+  type: group
+  cards:
+    - $each: kinds
+      as: kind
+      render:
+        - $each:
+            filter:
+              area: { $param: area }
+              domain: { $item: kind.domains }
+              exclude: { $param: exclude }
+          as: device
+          heading:
+            type: tangram
+            tangram: std_heading
+            params: { name: { $item: kind.title }, icon: { $item: kind.icon } }
+            grid_options: { columns: 12 }
+          render:
+            type: tangram
+            tangram: { $item: kind.card }
+            params: { entity: { $item: device } }
+            grid_options: { columns: { $param: columns } }
+    - { $slot: more }
+variants:
+  Living room:
+    params: { area: living_room }
+    states: &living_room
+      light.ceiling_lights: { state: "on", attributes: { brightness: 180, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Ceiling } }
+      light.living_room_rgbww_lights: { state: "off", attributes: { supported_color_modes: [brightness], friendly_name: Corner lamp } }
+      climate.heatpump: { state: heat, attributes: { hvac_action: heating, hvac_modes: [heat, "off"], current_temperature: 20.5, temperature: 21.5, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385, friendly_name: Radiator } }
+      cover.living_room_window: { state: open, attributes: { device_class: blind, current_position: 60, supported_features: 15, friendly_name: Blind } }
+      switch.decorative_lights: { state: "on", attributes: { friendly_name: Fireplace } }
+      fan.living_room_fan: { state: "off", attributes: { friendly_name: Fan } }
+  Appliances first:
+    params:
+      area: living_room
+      kinds:
+        - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch, fan] }
+        - { title: Lights, icon: mdi:lightbulb-group, domains: [light], card: std_light }
+    states: *living_room
+  Another room:
+    params: { area: kitchen }
+    states:
+      light.kitchen_lights: { state: "on", attributes: { brightness: 180, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Counter } }
+      cover.kitchen_window: { state: open, attributes: { device_class: window, current_position: 60, supported_features: 15, friendly_name: Window } }
+      fan.ceiling_fan: { state: "on", attributes: { friendly_name: Hood } }
+  Nothing in it:
+    params: { area: no_such_area }

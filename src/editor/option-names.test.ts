@@ -6,8 +6,8 @@ import { inStudio } from "./option-names";
 
 describe("an option in the documentation", () => {
   test("has the name and the tab the Studio has it under", () => {
-    expect(inStudio("button", "wrap")).toEqual({ name: "Long text", tab: "Appearance" });
-    expect(inStudio("button", "tap_action")).toEqual({ name: "Tap action", tab: "Actions" });
+    expect(inStudio("button", "wrap")).toEqual({ name: "Long text", tab: "Style" });
+    expect(inStudio("button", "tap_action")).toEqual({ name: "Tap action", tab: "Options" });
     expect(inStudio("list", "rows")).toEqual({ name: "Rows", tab: "On the card" });
     expect(inStudio("", "stops", "slider")).toEqual({ name: "Stops" });
   });
@@ -20,7 +20,7 @@ describe("an option in the documentation", () => {
 
   test("is in a table for each tab, with what people call it for the search", () => {
     const { button } = optionTables(inStudio, alsoCalled);
-    expect(button).toMatch(/^### Actions$/m);
+    expect(button).toMatch(/^### Options$/m);
     expect(button).toMatch(/^\| Tap action<br>`tap_action`<span data-also="press click"/m);
   });
 });

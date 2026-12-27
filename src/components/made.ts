@@ -146,7 +146,8 @@ export function partsNow(hass: Hass, key: string, list: readonly unknown[]): unk
     );
   return each.flatMap((parts, index) => {
     const item = list[index];
-    if (!isLive(item) || parts.length) return parts;
+    if (!isLive(item)) return parts;
+    if (parts.length) return item.heading ? [item.heading, ...parts] : parts;
     const empty = item.empty ?? (bare ? NOTHING : undefined);
     bare = false;
     if (typeof empty !== "string") return empty ? [empty] : [];

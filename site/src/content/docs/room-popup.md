@@ -43,11 +43,11 @@ A pop-up is a card as any other, so it needs no tangram:
 1. Add a **Tangram pop-up** to the view, and write its **Hash**, such as `kitchen`. While the dashboard
    is edited it is drawn in its place, with its cards in it; afterwards it takes no place at all.
 2. Add its cards with the **+** in it.
-3. Add a **Tangram button**, and under **Actions** set **Tap action** to open the pop-up `kitchen`.
+3. Add a **Tangram button**, and under **When pressed** set **Tap action** to open the pop-up `kitchen`.
 
 ## More
 
-- **Open it by itself**: under **Conditions**, a pop-up's **Trigger** opens it when something happens,
+- **Open it by itself**: under **Opens by itself**, a pop-up's **Trigger** opens it when something happens,
   such as the doorbell. [Pop-up](/ha-tangram-studio/components/pop-up/) has its other options.
 - **Move between rooms**: a [nav bar](/ha-tangram-studio/components/nav-bar/) at the bottom of the
   screen can open the same pop-ups.

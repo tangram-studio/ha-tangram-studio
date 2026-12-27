@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { compare } from "./compare.mjs";
 import { BASE, login } from "./login.mjs";
-import { more, pick, testing } from "./studio-menus.mjs";
+import { more, testing, variant } from "./studio-menus.mjs";
 
 const OUT = join(dirname(dirname(fileURLToPath(import.meta.url))), "site/public/studio");
 /** The tangram the editor pictures show. */
@@ -169,7 +169,10 @@ try {
   await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
   await page.waitForTimeout(1500);
   // What the outermost part can grow into.
-  await page.locator('tgs-editor-page ha-button[title^="Put it in something: "]').click();
+  await page
+    .getByRole("button", { name: /^Put it in/ })
+    .first()
+    .click();
   await page.waitForTimeout(500);
   await shoot(panel(page), "grow");
   await page.keyboard.press("Escape");
@@ -243,8 +246,6 @@ try {
   // The editor: the card and its options, then each closer.
   await editor(page);
   await shoot(panel(page), "editor");
-  await page.locator("tgs-editor-page").getByRole("tab", { name: "Actions", exact: true }).click();
-  await page.waitForTimeout(500);
   await top(page.locator('tgs-editor-page aside[aria-label="Options"]'), "inspector", 580);
 
   // Made-up states: the light unavailable, in the preview only.
@@ -259,7 +260,7 @@ try {
 
   // Every variant at once.
   await editor(page);
-  await pick(page, "Variant", "All at once");
+  await variant(page, "All");
   await page.waitForTimeout(1500);
   await top(page.locator("tgs-editor-page .stage"), "variants", 640);
 
@@ -276,7 +277,20 @@ try {
   await page.mouse.click(light.x - 60, light.y + 12);
   await page.waitForTimeout(500);
   await shoot(panel(page), "arrange");
-  await top(page.locator("tgs-editor-page .stage"), "parts", 720);
+  // Tall enough for what is under the card.
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.waitForTimeout(500);
+  await top(page.locator("tgs-editor-page .stage"), "parts", 1080);
+
+  // Repeats, one in the other, in the list of parts.
+  await page.goto(`${BASE}/tangram-studio/area_devices`);
+  const repeat = page.locator("nav.parts button.item").nth(2);
+  await repeat.waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1500);
+  await repeat.click();
+  await page.waitForTimeout(500);
+  await shoot(panel(page), "repeats");
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Export.
   await editor(page);

@@ -1,7 +1,7 @@
 import { css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
-import { hasFields, type ListParam, type Param } from "../schema/tangram";
+import { asFields, hasFields, type ListParam, type Param } from "../schema/tangram";
 import { isAround, isGiven, type Path } from "../studio/draft";
 import { dropped, moved, replaced } from "./conditions-model";
 import { transfer, type DropDetail } from "./drag";
@@ -114,7 +114,7 @@ class ListParamEditor extends FormElement {
         html`<ha-button
           size="s"
           appearance="plain"
-          aria-label=${`Add to ${title.toLowerCase()}`}
+          aria-label=${`Add to ${(title || labelFor(this.name)).toLowerCase()}`}
           ?disabled=${full}
           @click=${() => {
             this.open = items.length;
@@ -125,7 +125,7 @@ class ListParamEditor extends FormElement {
         </ha-button>`,
       )}
       <div .dragList=${{ path: [], kind: "list" }}>
-        ${items.map((item, index) => this.item(items, item, index))}
+        ${items.map((item, index) => this.item(items, hasFields(param.of) ? asFields(param.of, item) : item, index))}
       </div>
       ${this.links?.each(this.path, passedTo(param) ?? { type: "list" }) ?? nothing}
       ${this.short(items)}`;
@@ -271,7 +271,7 @@ class ListParamEditor extends FormElement {
       name === undefined ? at : [...at, name],
       passedTo(param),
       name === undefined
-        ? { ...field, title: `${this.heading ?? labelFor(this.name)} ${Number(at[0]) + 1}` }
+        ? { ...field, title: `${this.heading || labelFor(this.name)} ${Number(at[0]) + 1}` }
         : field,
       value,
       set,

@@ -123,7 +123,9 @@ const FIELDS =
 /** Types in up to `most` fields of a page and says which lose it. */
 async function typeIn(page, where, most = 8) {
   const count = await page.evaluate((selector) => {
-    window.useFields = window.useAll(selector).filter((field) => {
+    // Only an editor that is laid over the page: a press on a field behind it lands on the editor.
+    const [over] = window.useGiven ?? [];
+    window.useFields = window.useAll(selector, over?.shadowRoot).filter((field) => {
       const { width, height } = field.getBoundingClientRect();
       const locked = field.readonly || field.disabled;
       const code = field.matches(".cm-content");
@@ -353,6 +355,13 @@ const standard = async () => {
   );
   await page.close();
   return ids;
+};
+
+/** Opens every group of settings: the button closes them first where some are open. */
+const expandAll = async (page) => {
+  const collapse = page.getByRole("button", { name: "Collapse all" }).first();
+  if (await collapse.isVisible()) await collapse.click();
+  await press(page, "Expand all");
 };
 
 const tapped = async (id, variants) => {
@@ -646,7 +655,7 @@ const flow = async () => {
     `saving: flow, the button's input is one of the new tangram: ${JSON.stringify(carried)}`,
   );
   await select();
-  await choose(page, /^Put it in something/, "A section");
+  await choose(page, /^Put it in/, "A section");
   is = await now();
   say(
     is.render.type === "section" && is.render.cards.length === 2,
@@ -743,7 +752,7 @@ const variants = async () => {
     before.params.text === "Zed",
     `saving: the preview starts with the first use's values, not ${JSON.stringify(before.params)}`,
   );
-  await choose(page, /^Variant/, "Add a variant");
+  await press(page, "Add a variant");
   await page.keyboard.type("Evening", { delay: 20 });
   await page.keyboard.press("Enter");
   const made = await becomes(page, () => window.useEditor().draft.variants?.Evening);
@@ -849,6 +858,7 @@ const cardSize = async () => {
     }),
   );
   await settle(page, 1000);
+  await unfold(page, /^\s*Size in the section/);
   const pick = async (name, text) => {
     await fromSelect(page.locator(ASIDE), name, text);
     return size();
@@ -1116,16 +1126,17 @@ const addOns = async () => {
     await settle(page);
     return lines();
   };
-  const [all, none, some] = [
-    await linesWith("Expand all"),
+  // One button closes and opens them all; it starts with only what is set, so with some open.
+  const [none, all, some] = [
     await linesWith("Collapse all"),
+    await linesWith("Expand all"),
     await linesWith("Only what is set"),
   ];
   say(
     all > 100 && none === 0 && some > 0 && some < 40,
     `saving: a look's settings are all listed, none, or those set: ${all}, ${none}, ${some}`,
   );
-  await press(page, "Expand all");
+  await expandAll(page);
   await settle(page);
   const read = await starts();
   await press(page, /^Edit$/);
@@ -1242,7 +1253,7 @@ const addOns = async () => {
       }),
     );
   await press(page, /^Edit$/);
-  await press(page, "Expand all");
+  await expandAll(page);
   await settle(page);
   const together = await fields();
   await plain.getByRole("button", { name: "light and dark apart" }).click();
@@ -1907,19 +1918,16 @@ const partStyle = async () => {
     const editor = window.useEditor();
     Object.assign(editor, { selection: { kind: "node", path: [] }, tab: "look" });
   });
-  // Each group is whole in one of the columns, and no option waits behind another press.
-  const columns = await page.evaluate(() =>
-    window
-      .useAll(".sections .column")
-      .map((column) => window.useAll(".section h3", column).map((title) => title.textContent)),
-  );
+  await settle(page);
+  await unfold(page, /^\s*Text and movement/);
+  const titles = (await page.locator(`${ASIDE} summary:visible`).allInnerTexts())
+    .slice(0, 4)
+    .map((title) => title.trim().split("\n")[0].trim());
   const names = await page.locator(`${ASIDE} .option.row > .name`).allInnerTexts();
   say(
-    same(columns, [
-      ["Colour", "Text"],
-      ["Layout", "Movement"],
-    ]) && ["Tint", "Long text", "Layout"].every((name) => names.includes(name)),
-    `saving: looks are in groups, two columns: ${JSON.stringify(columns)}, ${names}`,
+    same(titles, ["Theme", "Colour", "Layout", "Text and movement"]) &&
+      ["Tint", "Long text", "Layout"].every((name) => names.includes(name)),
+    `saving: looks are in boxes: ${titles}: ${names}`,
   );
   const list = page.locator("tgs-settings");
   await list.locator("summary", { hasText: "Icon" }).click();
@@ -2166,8 +2174,7 @@ const repeats = async () => {
     );
   const options = page.locator('aside[aria-label="Options"]');
 
-  await page.locator('nav[aria-label="Parts"] button.item', { hasText: "for each" }).click();
-  await settle(page);
+  await select("cards", 1, "render");
   say(
     (await options.getByTitle("Name: set by each one").count()) > 0,
     "saving: repeats, an option says that each item sets it",
@@ -2183,14 +2190,15 @@ const repeats = async () => {
   await settle(page);
   const person = { type: "button", name: { $item: "person" } };
   await is(1, { $each: "names", as: "person", render: person }, "the item has another name");
-  await fromSelect(options, "Repeat", "Drawn once");
+  await fromSelect(options, "Drawn", "Once");
   await is(1, { type: "button", name: "Ann" }, "the part is left when it is not repeated");
 
   await select("cards", 5);
-  const line = options.locator(".option.row", { hasText: /^\s*Repeat/ }).first();
+  await unfold(page, /^\s*Repeat/);
+  const line = options.locator(".option.row", { hasText: /^\s*Drawn/ }).first();
   const top = async () => (await line.boundingBox())?.y ?? NaN;
   const pressed = await top();
-  await fromSelect(options, "Repeat", "For each of a new list");
+  await fromSelect(options, "Drawn", "For each of a new list");
   const opened = await top();
   say(
     Math.abs(opened - pressed) < 2,
@@ -2200,8 +2208,7 @@ const repeats = async () => {
   await is(5, { $each: "items", as: "item", render: last }, "over a new list");
   say((await drawn("Last")) === 2, `saving: repeats, drawn for each: ${await drawn("Last")}`);
   await select("cards", 0);
-  await options.getByRole("tab", { name: "Conditions" }).click();
-  await settle(page);
+  await unfold(page, /^\s*Shown when/);
   await fromSelect(options, "Show if", "none is given");
   await is(0, { $if: "none", render: { type: "button", name: "First" } }, "shown only if");
   say(
@@ -2213,7 +2220,7 @@ const repeats = async () => {
   say((await card(0)).render.type === "heading", "saving: repeats, another part takes its place");
   await select();
   await part(page, "Add to cards");
-  await fromList(page, "Only if an input is given");
+  await fromList(page, "Only if something is given");
   say((await card(6))?.$if !== undefined, "saving: repeats, Add has a condition");
 
   const { middle, selected } = builder(page);
@@ -2234,6 +2241,118 @@ const repeats = async () => {
   say(
     (await rows.count()) === count - 1 && same(await selected(), ["cards", 2, "render"]),
     `saving: repeats, a part is removed from the list and the selected one stays: ${await selected()}`,
+  );
+  await page.close();
+};
+
+/**
+ * A repeat and a condition are parts that hold others: added from "Add", with parts put in and
+ * dragged in and out, taken away again, and made a tangram of their own.
+ */
+const holders = async () => {
+  const page = await open("/tangram-studio/zz_use_room", editorReady);
+  await settle(page, 1000);
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    editor.draft = {
+      tangram: "zz_use_room",
+      render: { type: "section", cards: [{ type: "heading", title: { text: "Top" } }] },
+    };
+    editor.selection = { kind: "node", path: [] };
+  });
+  await settle(page);
+  const cards = () => page.evaluate(() => window.useEditor().draft.render.cards);
+  const says = (ok, what, now) => say(ok, `saving: holders, ${what}: ${JSON.stringify(now)}`);
+  const { selected } = builder(page);
+  const add = async (button, what) => {
+    await page.locator(".under ha-button", { hasText: button }).click();
+    await fromList(page, what);
+  };
+  await add("Add", "Repeat by a filter");
+  let now = await cards();
+  says(
+    now[1]?.$each?.filter?.domain === "light" && same(await selected(), ["cards", 1]),
+    "Add has a filter, which is then selected",
+    now,
+  );
+  await page.locator(ASIDE).getByRole("textbox", { name: "Heading", exact: true }).fill("Lamps");
+  await settle(page);
+  const heading = await page.evaluate(() =>
+    window
+      .useAll("*", window.useAll("tgs-studio-preview")[0].shadowRoot)
+      .some((one) => !one.children.length && one.textContent.trim() === "Lamps"),
+  );
+  says(heading, "its heading is drawn over what it finds", (await cards())[1].heading);
+  await add("Add to the repeat", "Slider");
+  now = (await cards())[1].render;
+  says(
+    now.length === 2 && now[1].type === "slider" && now[1].entity.$item === "light",
+    "a part added to it is about each one",
+    now,
+  );
+
+  // A row by its handle, to just over another.
+  const drag = async (from, to) => {
+    const row = (text) => page.locator('nav[aria-label="Parts"] .movable', { hasText: text });
+    await row("Section").evaluate((one) => one.scrollIntoView({ block: "start" }));
+    await settle(page);
+    const grip = await row(from).locator(".drag").boundingBox();
+    const goal = await row(to).boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(goal.x + 80, goal.y + 20, { steps: 4 });
+    await page.mouse.move(goal.x + 80, goal.y + 4, { steps: 4 });
+    await page.mouse.up();
+    await settle(page);
+  };
+  await drag("Heading: Top", "Slider: each light");
+  now = await cards();
+  says(
+    now.length === 1 &&
+      same(
+        now[0].render.map(({ type }) => type),
+        ["button", "heading", "slider"],
+      ),
+    "a part is dragged into it",
+    now,
+  );
+  await drag("Heading: Top", "For each light");
+  now = await cards();
+  says(now.length === 2 && now[0].type === "heading", "and out of it", now);
+  await drag("Slider: each light", "Heading: Top");
+  says(same(await cards(), now), "one that needs its item stays", (await cards()).length);
+
+  await page.evaluate(() => {
+    window.useEditor().selection = { kind: "node", path: ["cards", 1] };
+  });
+  await settle(page);
+  await part(page, "Take the repeat away");
+  const apart = await cards();
+  says(
+    same(
+      apart.map(({ type }) => type),
+      ["heading", "button", "slider"],
+    ) && /^light\./.test(apart[2].entity),
+    "taken away, its parts are left with the first one's values",
+    apart,
+  );
+  await press(page, "Undo");
+  await settle(page);
+  await page.evaluate(() => {
+    window.useEditor().selection = { kind: "node", path: ["cards", 1] };
+  });
+  await settle(page);
+  await part(page, "Make it a tangram");
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("zz_use_lamps", { delay: 20 });
+  await page.keyboard.press("Enter");
+  await settle(page, 1500);
+  now = (await cards())[1];
+  const kept = (await snapshot(page, "tangrams")).zz_use_lamps?.definition;
+  says(
+    now.tangram === "zz_use_lamps" && kept?.render.cards[0].$each !== undefined,
+    "it is a tangram of its own",
+    [now, kept],
   );
   await page.close();
 };
@@ -2261,7 +2380,7 @@ const finds = async () => {
   say(await drawn(), "saving: finds, the item is drawn in the preview");
   await options.locator("button.tag.label").click();
   await settle(page);
-  const labels = ["Repeat", "Only where", "is", "If none is found"];
+  const labels = ["Drawn", "Only where", "is", "If none is found"];
   const there = await page.evaluate(() =>
     window.useAll("ha-select").map((one) => one.label ?? one.getAttribute("label")),
   );
@@ -2269,14 +2388,14 @@ const finds = async () => {
     labels.every((one) => there.includes(one)),
     `saving: finds, its form has a field for each: ${there}`,
   );
-  await fromSelect(options, "Repeat", "Drawn once");
+  await fromSelect(options, "Drawn", "Once");
   await settle(page);
   const left = await render();
   say(
     left.type === "button" && left.name === "Lights",
     `saving: finds, the part is left with what the item gave: ${JSON.stringify(left)}`,
   );
-  await fromSelect(options, "Repeat", "One of sections");
+  await fromSelect(options, "Drawn", "One of sections");
   const again = await render();
   say(
     again.$find === was.$find && same(again.where, was.where) && again.as === was.as,
@@ -2352,7 +2471,8 @@ const inFields = async () => {
   const is = (now, expected, what) =>
     say(same(now, expected), `saving: in fields, ${what}: ${JSON.stringify(now)}`);
 
-  await select("Actions", "cards", 0);
+  await select("Options", "cards", 0);
+  await unfold(page, /^\s*When pressed/);
   say((await boxes()) === 0, "saving: in fields, an action with a parameter in it has no YAML");
   await options.getByText("Each value").click();
   await settle(page);
@@ -2362,7 +2482,7 @@ const inFields = async () => {
   is(confirmation, { text: { $param: name } }, "a text in an action is a parameter");
   is(target, { entity_id: { $param: "lamp" } }, "and its target is still the other one");
 
-  await select("General", "cards", 0);
+  await select("Options", "cards", 0);
   await into(page, "Subtitle", "Hello", ASIDE);
   await page.keyboard.press("Tab");
   await settle(page);
@@ -2397,7 +2517,7 @@ const inFields = async () => {
     "a tangram in the slot of another",
   );
 
-  await select("General", "cards", 2);
+  await select("Options", "cards", 2);
   await page.waitForFunction(() => window.useAll("hui-markdown-card-editor").length > 0);
   say((await boxes()) <= 1, "saving: in fields, another card has Home Assistant's editor for it");
 
@@ -2502,7 +2622,8 @@ const building = async () => {
   await card.getByRole("button", { name: "Add to sub-buttons", exact: true }).click();
   await fromList(card, "Sub-button");
   say((await subs()) === 2, `saving: building, a sub-button from the options: ${await subs()}`);
-  await choose(card, "Variant", "All at once");
+  await card.locator(".variants button.rule", { hasText: /^\s*All\s*$/ }).click();
+  await settle(card);
   say(same(await views(), [0, 2]), `saving: all at once is looked at: ${await views()}`);
   await card.getByRole("button", { name: "Test", exact: true }).click();
   await settle(card);
@@ -2638,11 +2759,11 @@ const ruleRow = async () => {
       const [preview] = window.useAll("tgs-studio-preview");
       return {
         shown: window
-          .useAll(".rule")
+          .useAll("aside .rule")
           .find((one) => one.ariaPressed === "true")
           ?.textContent.trim(),
         layout: window.useAll("tgs-button", preview.shadowRoot)[0]?.config.layout,
-        marked: window.useAll(".option.changed").length,
+        marked: window.useAll("aside .option.row.set").length,
         when: editor.draft.render.parts[0].render.when,
         wrap: editor.draft.render.parts[0].render.wrap,
       };
@@ -2652,13 +2773,14 @@ const ruleRow = async () => {
     await settle(page);
   };
   await rule("Narrower than 60 px");
-  await page.getByRole("tab", { name: "Appearance" }).click();
+  await page.getByRole("tab", { name: "Style" }).click();
   await settle(page);
   const tiny = await state();
   say(
     tiny.layout === "icon" && tiny.marked === 1,
     `saving: a rule's options, drawn as if it held: ${tiny.shown}, ${tiny.layout}, ${tiny.marked} marked`,
   );
+  await unfold(page, /^\s*Text and movement/);
   await page.getByRole("radio", { name: "Wrap" }).click();
   await settle(page);
   const wrapped = await state();
@@ -2687,6 +2809,8 @@ const ruleRow = async () => {
     `saving: a rule for a narrower card is added in its place: ${added.when.map((one) => one.if.below)}, ${added.shown}`,
   );
   // Its only condition removed, the rule goes with it: without one it would always apply.
+  await page.getByRole("tab", { name: "Options" }).click();
+  await settle(page);
   await page.evaluate(() => {
     const [conditions] = window.useAll("tgs-conditions-editor");
     window.useAll("ha-dropdown > [slot=trigger]", conditions.shadowRoot)[0].click();
@@ -3392,6 +3516,7 @@ const saving = async () => {
       partStyle,
       popupLeaves,
       catalog,
+      holders,
       building,
       buildingSpread,
       chosenTangram,

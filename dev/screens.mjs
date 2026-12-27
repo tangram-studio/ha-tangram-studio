@@ -19,10 +19,10 @@ import { availableParallelism } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { fillKitchen } from "./kitchen.mjs";
+import { fillAreas } from "./areas.mjs";
 import { compare } from "./compare.mjs";
 import { login, withoutGlobalTheme } from "./login.mjs";
-import { testing, look, pick } from "./studio-menus.mjs";
+import { testing, look, variant } from "./studio-menus.mjs";
 import { ALWAYS_RUN, PREVIEW, filesOf, lastPassed } from "./unchanged.mjs";
 
 const DEV = dirname(fileURLToPath(import.meta.url));
@@ -51,7 +51,7 @@ const last = await lastPassed("screens", {
   draws: [PREVIEW],
   data: ["dev/fonts.conf"],
   script: await Promise.all(
-    ["screens", "compare", "kitchen", "studio-menus"].map((name) =>
+    ["screens", "compare", "areas", "studio-menus"].map((name) =>
       readFile(join(DEV, `${name}.mjs`)),
     ),
   ),
@@ -219,7 +219,7 @@ async function one(page, scheme, name) {
   await open(page, name);
   const folder = scheme === "dark" ? join(SCREENS, name, "dark") : join(SCREENS, name);
   // Every variant side by side; a tangram without variants is pictured as it is previewed.
-  const some = await pick(page, "Variant", "All at once");
+  const some = await variant(page, "All");
   const shots = [];
   if (some) {
     const figures = page.locator("tgs-editor-page .side figure");
@@ -251,7 +251,7 @@ async function one(page, scheme, name) {
   await look(page, "Light");
   // The presets, one at a time, over the first variant.
   if (some) {
-    await pick(page, "Variant", shots[0][0]);
+    await variant(page, shots[0][0]);
   }
   const preview = page.locator("tgs-editor-page tgs-studio-preview").first();
   await testing(page);
@@ -294,9 +294,9 @@ async function worker(queue) {
 }
 
 try {
-  // The kitchen first, on its own page: the pictures of an area rely on it.
+  // The areas first, on its own page: the pictures of an area rely on it.
   const first = await newPage("light");
-  await fillKitchen(first);
+  await fillAreas(first);
   await first.context().close();
   const draw = async (some) => {
     const queue = ["light", "dark"].flatMap((scheme) => some.map((name) => [scheme, name]));

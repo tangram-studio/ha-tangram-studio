@@ -60,9 +60,9 @@ slots:
     - { icon: mdi:timer-outline, tap_action: { action: more-info } }
 ```
 
-Each card has an editor in four tabs: General, Actions, Conditions and Appearance. Parts inside a card
-(sub-buttons, rows, badges, the cards of a section) are edited there as a list, each with the same
-tabs. Every option has a field there, also those of a tangram inside another; YAML is never needed.
+Each card has an editor in two tabs: **Options**, in boxes such as Text, Icon, Controls and When pressed,
+and **Style**. Parts inside a card (sub-buttons, rows, badges, the cards of a section) are edited there
+as a list, each with the same two. Every option has a field there, also those of a tangram inside another; YAML is never needed.
 
 ## Button
 

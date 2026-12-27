@@ -13,16 +13,12 @@ import { choice, labelFor, type Field } from "./forms";
 export type Item =
   { kind: "field"; field: Field; block?: string } | { kind: "block"; group: OptionGroup };
 
+/** A box of options. */
 export interface Section {
   title: string;
-  /** Which column it is in, where there are two. */
-  side: "start" | "end";
   items: Item[];
-}
-export interface Layout {
-  sections: Section[];
-  /** Seldom set: offered by name, and shown once set or asked for. */
-  more: Item[];
+  /** Seldom set: shown once set, or when all of the box is asked for. */
+  rare: Item[];
 }
 
 // --- options that are one question together ---------------------------------------------------------
@@ -73,7 +69,7 @@ const SHOWS_ICON: Field = { name: "shows", selector: choice(["icon", "picture"])
 const LONG_TEXT: Field = { name: "long_text", selector: choice(["cut", "wrap", "scroll"]) };
 
 /** Asked apart where one of them is no plain value: an input, a template, or one for each state. */
-const plain = (node: Node, { parts }: Joined): boolean =>
+const askedPlainly = (node: Node, { parts }: Joined): boolean =>
   parts.every((name) => {
     const value = node[name];
     return !isGiven(value) && !isTemplate(value) && !isMap(value);
@@ -81,12 +77,14 @@ const plain = (node: Node, { parts }: Joined): boolean =>
 
 // --- the groups -------------------------------------------------------------------------------------
 
-type Plan = [title: string, side: Section["side"], names: readonly string[]][];
+type Plan = [title: string, names: readonly string[], rare?: readonly string[]][];
 // The first tab has the same groups in the same order on every part: what it says, its icon, what
-// only this kind of part has, and what is worked on it.
+// only this kind of part has, what is worked on it, what a press does, and when it is there.
 const TEXT = ["entity", "name", "title", "subtitle", "value"];
 const ICON = ["shows", "icon", "picture", "state_color", "icon_badge", "badge"];
 export const CONTROLS = "Controls";
+export const SHOWN = "Shown when";
+export const CHANGES = "Changes when";
 /** What only this kind of part has, the most used first; one that is not here shows all it has. */
 const OWN: Record<string, readonly string[] | undefined> = {
   button: [],
@@ -106,13 +104,18 @@ const SELDOM: Record<string, readonly string[] | undefined> = { heading: ["entit
 
 const firstTab = (type: string, names: readonly string[]): Plan => {
   const seldom = SELDOM[type] ?? [];
-  const common = new Set([...TEXT, ...ICON, ...WORKED, ...seldom]);
+  const common = new Set([
+    ...[...TEXT, ...ICON, ...WORKED, ...seldom],
+    ...[...PRESSES, ...CONDITIONS].flatMap(([, some]) => some),
+  ]);
   const own = OWN[type] ?? BLOCK_FIRST[type] ?? names.filter((name) => !common.has(name));
   return [
-    ["Text", "start", TEXT.filter((name) => !seldom.includes(name))],
-    ["Icon", "start", ICON],
-    [labelFor(type), "start", own],
-    [CONTROLS, "end", WORKED],
+    ["Text", TEXT.filter((name) => !seldom.includes(name)), seldom],
+    ["Icon", ICON],
+    [labelFor(type), own],
+    [CONTROLS, WORKED],
+    ...PRESSES,
+    ...CONDITIONS,
   ];
 };
 /** The slider's and the stepper's own options, as a part and as a block of a button. */
@@ -136,7 +139,6 @@ const BLOCK_FIRST: Record<string, readonly string[] | undefined> = {
 const LOOKS: Plan = [
   [
     "Colour",
-    "start",
     [
       "color",
       "tint",
@@ -148,10 +150,8 @@ const LOOKS: Plan = [
       "artwork",
     ],
   ],
-  ["Text", "start", ["long_text", "wrap", "scroll_text", "subtitle_animation"]],
   [
     "Layout",
-    "end",
     [
       "layout",
       "icon_position",
@@ -166,16 +166,31 @@ const LOOKS: Plan = [
       "sub_rows",
     ],
   ],
-  ["Movement", "end", ["icon_animation", "animation"]],
+  [
+    "Text and movement",
+    ["long_text", "wrap", "scroll_text", "subtitle_animation", "icon_animation", "animation"],
+  ],
 ];
 const PRESSES: Plan = [
-  ["On a press", "start", ["tap_action", "hold_action", "double_tap_action", "ask_code"]],
   [
-    "On a press of the icon",
-    "end",
-    ["icon_tap_action", "icon_hold_action", "icon_double_tap_action"],
+    "When pressed",
+    [
+      "tap_action",
+      "hold_action",
+      "double_tap_action",
+      "icon_tap_action",
+      "icon_hold_action",
+      "icon_double_tap_action",
+      "ask_code",
+      "open_action",
+      "close_action",
+    ],
   ],
-  ["", "start", ["open_action", "close_action"]],
+];
+const CONDITIONS: Plan = [
+  ["Opens by itself", ["trigger", "trigger_close", "close_when"]],
+  [SHOWN, ["hidden", "visibility"]],
+  [CHANGES, ["when"]],
 ];
 
 /** Lines a switch of their own turned off before: the line itself says so now (`LINE_NONE`). */
@@ -193,12 +208,12 @@ export function layoutOf(
   tab: Tab,
   groups: readonly OptionGroup[],
   node: Node,
-): Layout {
+): Section[] {
   const features = groups.find(({ title }) => title === "Card features")?.fields ?? [];
-  const own = groups.filter(({ block, title }) => title !== "Card features" && !block);
+  const plain = groups.filter(({ block, title }) => title !== "Card features" && !block);
   const holders = groups.filter(({ block }) => block && block !== "style");
   const left = new Map(
-    own
+    plain
       .flatMap(({ fields }) => fields)
       .filter(({ name }) => !SWITCHES.has(name))
       .map((field) => [field.name, field]),
@@ -208,42 +223,36 @@ export function layoutOf(
     ...(left.has("scroll_text") ? [LONG_TEXT] : []),
   ]) {
     const joined = JOINED[field.name]!;
-    if (!plain(node, joined)) continue;
+    if (!askedPlainly(node, joined)) continue;
     left.set(field.name, field);
     // The picture's address stays a line of its own, under the choice.
     for (const part of joined.parts) if (part !== "picture") left.delete(part);
   }
-  const plan: Plan =
-    tab === "look"
-      ? LOOKS
-      : tab === "actions"
-        ? PRESSES
-        : tab === "general"
-          ? firstTab(type, [...left.keys()])
-          : [["", "start", [...left.keys()]]];
+  const plan = tab === "look" ? LOOKS : firstTab(type, [...left.keys()]);
   const take = (names: readonly string[]): Item[] =>
     names.flatMap((name): Item[] => {
       const field = left.get(name);
       left.delete(name);
       return field ? [{ kind: "field", field }] : [];
     });
-  const sections = plan
-    .map(([title, side, names]): Section => ({ title, side, items: take(names) }))
-    .filter(({ items }) => items.length);
-  const more = take([...left.keys()]);
-  if (holders.length) {
-    const items: Item[] = [
+  const sections = plan.map(([title, names, rare = []]): Section => ({
+    title,
+    items: take(names),
+    rare: take(rare),
+  }));
+  // What has no place of its own is with what only this kind of part has, or with its layout.
+  const own = sections.find(({ title }) => title === (tab === "look" ? "Layout" : labelFor(type)));
+  own!.rare.push(...take([...left.keys()]));
+  sections
+    .find(({ title }) => title === CONTROLS)
+    ?.items.push(
       ...holders.map((group): Item => ({ kind: "block", group })),
       ...features.map((field): Item => ({
         kind: "field",
         field: field.name === "features" ? { ...field, title: "Card features" } : field,
       })),
-    ];
-    const there = sections.find(({ title }) => title === CONTROLS);
-    if (there) there.items.push(...items);
-    else sections.push({ title: CONTROLS, side: "end", items });
-  }
-  return { sections, more };
+    );
+  return sections.filter(({ items, rare }) => items.length || rare.length);
 }
 
 /** The options of a block, the most used first. */

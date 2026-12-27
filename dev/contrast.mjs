@@ -250,11 +250,15 @@ async function check(scheme) {
     { timeout: 30000 },
   );
   const cards = await page.evaluate(wall, tangrams);
-  // The whole wall at once: a picture of a page taller than the window repaints as it scrolls.
-  const height = await page.evaluate(
-    () => document.getElementById("contrast-wall").getBoundingClientRect().height,
-  );
-  await page.setViewportSize({ width: 1620, height: Math.ceil(height) + 20 });
+  // The whole wall at once: a picture of a page taller than the window repaints as it scrolls. How
+  // tall it is differs by theme.
+  const fit = async () => {
+    const height = await page.evaluate(
+      () => document.getElementById("contrast-wall").getBoundingClientRect().height,
+    );
+    await page.setViewportSize({ width: 1620, height: Math.ceil(height) + 20 });
+  };
+  await fit();
   const out = [];
   for (const theme of themes) {
     const values = { ...theme.values, ...theme.modes?.[scheme] };
@@ -271,7 +275,9 @@ async function check(scheme) {
       },
       [values, theme.picture],
     );
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(400);
+    await fit();
+    await page.waitForTimeout(500);
     const found = await page.evaluate(texts, theme.picture === true);
     const hide = await page.addStyleTag({
       content: "#contrast-wall{-webkit-text-fill-color:transparent}",

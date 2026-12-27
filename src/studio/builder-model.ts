@@ -6,14 +6,19 @@ import { COMPONENT_LEVEL } from "../schema/components";
 import { isLive } from "../schema/found";
 import {
   childrenOf,
+  getAt,
+  holdsParts,
   isAround,
   isLoop,
   paramOf,
+  placeIn,
   slotOf,
+  standsInList,
   type Group,
   type Path,
   type TreeNode,
 } from "./draft";
+import { inList } from "./grow";
 
 /** The key the preview's components carry, in builder mode: their path in what was resolved. */
 export const AT = "$at";
@@ -91,7 +96,7 @@ export function partOf(
     if (Array.isArray(node) && typeof drawn === "number") {
       const from = named && sources.get(named.join("."));
       // Items that may stand for any number of others move every item after them.
-      if (!from && node.some(spreads)) break;
+      if (!from && node.slice(0, drawn + 1).some(spreads)) break;
       key = from?.[drawn] ?? drawn;
     }
     const next: unknown =
@@ -161,14 +166,29 @@ export function pressed(
   let at = hit;
   while (at.length && !findNode(tree, at)) at = parentOf(tree, at);
   // The outermost part is around everything: a press is for it only where nothing else is.
+  // A repeat or a condition is drawn as what is in it: a press is for that, where it is known.
   const chain = trail(tree, at)
     .slice(1)
+    .filter(({ path, kind }) => same(path, at) || (kind !== "each" && kind !== "if"))
     .map((node) => node.path);
   if (!chain.length) return [];
   const now = selected ? chain.findIndex((path) => same(path, selected)) : -1;
   if (now >= 0) return chain[Math.min(now + (deeper ? 1 : 0), chain.length - 1)]!;
   const around = chain.filter((path) => path.every((key, i) => selected?.[i] === key)).length;
   return chain[Math.min(around, chain.length - 1)]!;
+}
+
+/** The outermost repeat or condition right around a part of a list, or the part itself. */
+export function standing(render: unknown, path: Path): Path {
+  const own = inList(render, path);
+  const { list } = placeIn(own);
+  const holder = list.slice(0, -1);
+  return own.length &&
+    list.at(-1) === "render" &&
+    holdsParts(getAt(render, holder)) &&
+    standsInList(render, holder)
+    ? standing(render, holder)
+    : own;
 }
 
 /** The list a part dropped on `over` goes into: its own first, then the one it is in, upwards. */

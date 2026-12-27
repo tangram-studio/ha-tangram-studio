@@ -64,6 +64,49 @@ const EXTRAS: Record<string, { name: string; icon: string; about: string }> = {
 };
 
 /**
+ * What stands over the parts of a repeat, only while it draws some: its text, and the rest of that
+ * part under it. Among cards alone, as elsewhere no part is a heading.
+ */
+export function headingLines(
+  { node, hass, links, path }: { node: Node; hass?: Hass; links: unknown; path: Path },
+  set: (heading: Node | undefined) => void,
+) {
+  const heading = isNode(node.heading) ? node.heading : undefined;
+  const title = isNode(heading?.title) ? heading.title : {};
+  const text = title.text ?? "";
+  const plain = !heading || (heading.type === "heading" && typeof text === "string");
+  return html`${optionRow({
+    name: "Heading",
+    about: "Over them, only while there is something to show.",
+    under: true,
+    classes: heading ? "set" : "",
+    control: plain
+      ? textControl("Heading", String(text), (to) =>
+          set(to ? { type: "heading", ...heading, title: { ...title, text: to } } : undefined),
+        )
+      : nothing,
+    end: heading && iconButton("mdi:close", "Remove heading", () => set(undefined)),
+  })}
+  ${
+    heading
+      ? html`<tgs-parts-editor
+          .hass=${hass}
+          .value=${[heading]}
+          .accepts=${[]}
+          .links=${links}
+          .path=${[...path, "heading"]}
+          .alone=${true}
+          @value-changed=${(event: Change) => {
+            event.stopPropagation();
+            const [value] = [event.detail.value].flat();
+            set(isNode(value) ? value : undefined);
+          }}
+        ></tgs-parts-editor>`
+      : nothing
+  }`;
+}
+
+/**
  * The lines of a part repeated over what Home Assistant has now: `value` is the whole of
  * `{ $each: { filter: ... }, as, empty, render }`. A filter shows only what it asks, each on a line with
  * its own way out, and the rest is in one menu.
@@ -120,7 +163,7 @@ class RepeatEditor extends FormElement {
     this.naming = false;
   }
 
-  private get node(): Node {
+  get node(): Node {
     return isNode(this.value) ? this.value : {};
   }
   private get source(): Node {
@@ -162,12 +205,26 @@ class RepeatEditor extends FormElement {
         .map((key) => ({ value: key, label: EXTRAS[key]!.name, icon: EXTRAS[key]!.icon })),
     ];
     const text = kind === "filter" ? "Add filter" : "Add option";
-    return html`${kind === "filter" ? this.filter(filter) : this.attribute()}
-      ${extras.map((key) => this.extra(key))} ${this.empty()}
+    return html`<div class="lines">
+      ${kind === "filter" ? this.filter(filter) : this.attribute()}
+      ${extras.map((key) => this.extra(key))}
       <div class="foot">
         ${items.length ? addMenu(text, items, (key) => this.ask(key), text) : nothing}
         ${kind === "filter" ? this.count() : nothing}
-      </div>`;
+      </div>
+      ${
+        this.implied === undefined
+          ? headingLines(this, (heading) =>
+              this.emit(
+                heading
+                  ? { ...without(this.node, "render"), heading, render: this.node.render }
+                  : without(this.node, "heading"),
+              ),
+            )
+          : nothing
+      }
+      ${this.empty()}
+    </div>`;
   }
 
   private ask(key: string): void {
@@ -192,6 +249,7 @@ class RepeatEditor extends FormElement {
       name,
       about,
       under: true,
+      classes: "set",
       control: given ? links.bound(raw, name) : control,
       end: html`${links && (kind || given) ? links.link([...this.path, "$each", ...at], kind, raw) : nothing}
       ${drop ? iconButton("mdi:close", `Remove ${name.toLowerCase()}`, drop) : nothing}`,
@@ -485,6 +543,7 @@ class RepeatEditor extends FormElement {
       name: about.name,
       about: about.about,
       under: true,
+      classes: "set",
       control: html`${choiceControl(
         about.name,
         [

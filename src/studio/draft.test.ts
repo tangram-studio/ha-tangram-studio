@@ -637,13 +637,14 @@ describe("repeats and conditions as parts", () => {
   test("the outline has the part inside, with its own lists", () => {
     const tree = d.outline(room.render, {});
     const [each, given] = tree.groups[0]!.items;
-    expect([each!.kind, each!.inner!.type, each!.inner!.path]).toEqual([
+    const [repeated] = each!.groups[0]!.items;
+    expect([each!.kind, repeated!.type, repeated!.path]).toEqual([
       "each",
       "button",
       ["cards", 0, "render"],
     ]);
     expect(given!.kind).toBe("if");
-    expect(given!.inner!.groups[0]!.items[0]!.path).toEqual([
+    expect(given!.groups[0]!.items[0]!.groups[0]!.items[0]!.path).toEqual([
       "cards",
       1,
       "render",
@@ -656,6 +657,47 @@ describe("repeats and conditions as parts", () => {
     expect(group.items.map((item) => item.type)).toEqual(["sub_button", "sub_button"]);
     expect(group.key).toEqual(["sub_buttons", 0, "render"]);
     expect(d.listOf([...group.key, 1])).toEqual(["sub_buttons"]);
+  });
+
+  test("a part goes in and out of a repeat, written as a list only once it is one", () => {
+    const list = ["cards", 0, "render"];
+    const heading = { type: "heading" };
+    const one = d.getAt(room.render, list);
+    const added = d.insert(room, list, heading);
+    expect(d.getAt(added.render, list)).toEqual([one, heading]);
+    expect(d.getAt(d.move(added, [...list, 1], -1).render, list)).toEqual([heading, one]);
+    expect(d.getAt(d.remove(room, list).render, list)).toEqual([]);
+    expect(d.placeIn(list)).toEqual({ list, index: 0 });
+    expect(d.standsInList(room.render, list)).toBe(true);
+    expect(d.standsInList(d.getAt(room.render, ["cards", 0]), ["render"])).toBe(false);
+  });
+
+  test("a part in a slot can take the item of the repeat the slot stands in", () => {
+    const used = {
+      tangram: "each_light",
+      params: { lights: { type: "list", of: { type: "entity" } } },
+      slots: { card: { accepts: "card" } },
+      render: {
+        type: "group",
+        cards: [{ $each: "lights", as: "light", render: { $slot: "card" } }],
+      },
+    };
+    const tangrams = { each_light: { file: "", origin: "studio", definition: used } } as never;
+    const draft = {
+      render: {
+        type: "tangram",
+        tangram: "each_light",
+        slots: { card: [{ type: "button", entity: "light.a" }] },
+      },
+    };
+    const at = ["slots", "card", 0];
+    expect(d.itemsAt(draft, at, tangrams).map(({ item }) => item)).toEqual(["light"]);
+    expect(d.itemsAt(draft, at)).toEqual([]);
+    expect(d.getAt(d.ofItsLoop(draft, at, tangrams).render, at)).toEqual({
+      type: "button",
+      entity: { $item: "light" },
+    });
+    expect(d.leavesLoop(d.ofItsLoop(draft, at, tangrams), at, [], tangrams)).toBe(true);
   });
 
   test("an option can take the item, or a field of it", () => {

@@ -2,7 +2,7 @@ import { layoutStyles } from "../editor/rows";
 import { html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { landing, startDrag, transfer, type DropDetail } from "../editor/drag";
+import { landing, startDrag, transfer, type DragList, type DropDetail } from "../editor/drag";
 import "../editor/conditions-editor";
 import "../editor/features-editor";
 import { provideStates } from "../ha/adapters/states-context";
@@ -67,7 +67,7 @@ import {
 } from "./mock";
 import { LiveController, liveSwitch, setLive } from "./live";
 import { Builder, asDragged, type Dragged } from "./builder";
-import { findNode, findParent } from "./builder-model";
+import { draftPathOf, findNode, findParent } from "./builder-model";
 import { isSide, listToAddTo, mainLists, markedFor, partOf } from "./parts";
 import { dropFresh, freshOf, keepFresh, openFresh } from "./fresh";
 import { keepSeen, seenOf } from "./seen";
@@ -105,11 +105,10 @@ import {
   note,
   toggle,
   ui,
-  type MenuEntry,
   type MenuItem,
 } from "./ui";
 import { headerStyles } from "./header-styles";
-import { sampleStyles } from "./theme-sample";
+import { themeBoxStyles } from "./theme-box";
 import { editorStyles } from "./editor-page-styles";
 import { usesStyles } from "./uses";
 import { EditorInspector } from "./editor-inspector";
@@ -124,7 +123,6 @@ import {
   draftKey,
   eachText,
   same,
-  MARK,
   hasOwnUndo,
   stringOf,
 } from "./editor-helpers";
@@ -150,10 +148,21 @@ import {
   viewThemeOf,
   type Usage,
 } from "./usage";
-import { diffLines, parseText, patchText } from "./yaml-text";
+import { diffStyles, diffView } from "./diff";
+import { parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
 
 /** What a part is put in, where "a" and its noun do not say it. */
+/** What goes around parts and says how often, or whether, they are drawn; `add` and `putIn` take these. */
+const AROUND: MenuItem[] = [
+  {
+    value: "filter:",
+    label: "Repeat by a filter",
+    icon: "mdi:filter-outline",
+  },
+  { value: "each:", label: "Repeat over a list", icon: ICONS.each! },
+  { value: "if:", label: "Only if something is given", icon: ICONS.if! },
+];
 const IN_A: Record<string, string | undefined> = { tabs: "tabs", badges: "a row of badges" };
 
 /** What the page shows: the tangram being built, or one of its views across the page. */
@@ -203,9 +212,10 @@ class EditorPage extends EditorInspector {
     ui,
     linkStyles,
     headerStyles,
-    sampleStyles,
+    ...themeBoxStyles,
     usesStyles,
     layoutStyles,
+    diffStyles,
     editorStyles,
   ];
 
@@ -219,9 +229,7 @@ class EditorPage extends EditorInspector {
       // Lists in the options panel belong to the editors there.
       if (!(event.composedPath()[0] as Element | undefined)?.closest?.(".parts")) return;
       event.stopPropagation();
-      if (!this.draft || this.strays(from, to.slice(0, -1))) return;
-      this.edit({ ...this.draft, render: transfer(this.draft.render, from, to) });
-      this.selection = { kind: "node", path: to };
+      this.carry(from, to);
     });
     this.selection = { kind: "node", path: [] };
     this.tab = "general";
@@ -230,6 +238,8 @@ class EditorPage extends EditorInspector {
     this.ruled = undefined;
     this.busy = false;
     this.unfolded = [];
+    this.listed = undefined;
+    this.boxes = {};
     this.mocks = {};
     this.copies = {};
     this.look = {};
@@ -337,7 +347,8 @@ class EditorPage extends EditorInspector {
     // Another part's options start at their top, with nothing explained.
     if (changed.has("selection") && !sameValue(changed.get("selection"), this.selection)) {
       const options = this.renderRoot.querySelector("aside");
-      if (options) options.scrollTop = 0;
+      if (options && !this.samePart) options.scrollTop = 0;
+      this.samePart = false;
       for (const row of options?.querySelectorAll("[helped]") ?? []) row.removeAttribute("helped");
     }
     // A part selected in a tab shows that tab in the preview.
@@ -348,7 +359,8 @@ class EditorPage extends EditorInspector {
     // What was pressed to come here is gone, and with it the focus: it goes on where the work is.
     if (!this.landed && this.draft) {
       this.landed = true;
-      if (this.layout !== "narrow" && focusLost()) this.toOptions();
+      if (this.layout !== "narrow" && focusLost())
+        this.renderRoot.querySelector<HTMLElement>("aside h2")?.focus();
     }
     const card = this.renderRoot.querySelector(".scroll > .frame");
     if (card !== this.fittedTo) {
@@ -414,6 +426,7 @@ class EditorPage extends EditorInspector {
 
   /** Whether a list of the draft takes this part, as its Add menu would. */
   private takes(group: Group, dragged: Dragged): boolean {
+    if (dragged.holds) return dragged.holds.every((one) => this.takes(group, one));
     if (dragged.tangram !== undefined) {
       return this.goesIn(dragged.tangram) && d.fits(dragged.tangram, group.accepts, this.tangrams);
     }
@@ -421,9 +434,9 @@ class EditorPage extends EditorInspector {
   }
 
   protected override listsFor(node: TreeNode): { label: string; go: () => void }[] {
-    const from = inList(node.path);
+    const from = inList(this.draft?.render, node.path);
     const whole = findNode(this.tree, from) ?? node;
-    const own = JSON.stringify(from.slice(0, -1));
+    const own = JSON.stringify(d.placeIn(from).list);
     const found: { label: string; go: () => void }[] = [];
     const dragged = asDragged(whole, this.titleOf(node));
     if (dragged.stays) return found;
@@ -458,17 +471,24 @@ class EditorPage extends EditorInspector {
   }
 
   private place(dragged: Dragged, list: Path, index: number): void {
+    const { list: own, index: at } = d.placeIn(dragged.from);
+    const from = [...own, at];
+    this.carry(from, landing(from, list, index));
+  }
+
+  /** Moves the part at `from`, in its list, to `to`, where it is once it has been taken out. */
+  private carry(from: Path, to: Path): void {
     const { draft } = this;
-    if (!draft) return;
-    if (this.strays(dragged.from, list)) return;
-    const to = landing(dragged.from, list, index);
-    this.edit({ ...draft, render: transfer(draft.render, dragged.from, to) });
+    if (!draft || this.strays(from, to.slice(0, -1))) return;
+    this.edit({ ...draft, render: transfer(draft.render, from, to) });
     this.selection = { kind: "node", path: to };
   }
 
   /** Whether a part cannot go to a list, as it uses the item of a repeat that is not around it. */
   private strays(from: Path, list: Path): boolean {
-    const does = d.leavesLoop(this.draft!, from, list);
+    const own = from.slice(0, -1);
+    const one = !Array.isArray(d.getAt(this.draft!.render, own));
+    const does = d.leavesLoop(this.draft!, one ? own : from, list, this.tangrams);
     if (does)
       this.message = {
         text: "This part uses the item of the repeat it is in, so it stays there. Move the whole repeat, or give its options values of their own first.",
@@ -513,7 +533,7 @@ class EditorPage extends EditorInspector {
       this.start(entry);
     }
     this.openVariant();
-    // A part is selected, never the repeat or the condition around it.
+    // A part is selected, never what finds the one item it is drawn for.
     if (this.selection.kind === "node") {
       const { path } = this.selection;
       const item = findNode(this.tree, path);
@@ -579,7 +599,7 @@ class EditorPage extends EditorInspector {
     this.copies = {};
     this.variant = undefined;
     this.played = [];
-    this.sideBySide = false;
+    this.together(false);
     this.selection = { kind: "node", path: fresh?.at ?? [] };
     const said = this.nextMessage ?? fresh?.message;
     this.message = said === undefined ? undefined : { text: said };
@@ -853,6 +873,13 @@ class EditorPage extends EditorInspector {
    * value does not come back in its place.
    */
   private tryWith(values: Node): void {
+    if (this.sideBySide) {
+      // In every variant, in place of what it gives itself.
+      const now = this.shown.instance.params as Node;
+      const names = Object.keys(this.params).filter((name) => !sameValue(values[name], now[name]));
+      const tried = Object.fromEntries(names.map((name) => [name, values[name]]));
+      this.tried = { ...this.tried, ...tried };
+    }
     const empty = Object.keys(this.params).map((name) => [name, undefined]);
     this.samples = { ...Object.fromEntries(empty), ...values };
   }
@@ -909,8 +936,7 @@ class EditorPage extends EditorInspector {
     const { tree } = this;
     const view = this.viewOf();
     const together = this.sideBySide && Object.keys(this.variants).length > 0;
-    // Every variant at once is looked at, so it has the page.
-    const both = this.layout !== "narrow" && !together;
+    const both = this.layout !== "narrow";
     const card = html`<div class="stage">${this.stage(tree, together)}</div>`;
     const options = html`<aside aria-label="Options">
       <div class="options">${this.inspector(tree)}</div>
@@ -932,17 +958,17 @@ class EditorPage extends EditorInspector {
                 class=${both ? "panes both" : "panes"}
                 style=${styleMap({ "--card": `${Math.max(CARD, this.width + 84)}px` })}
               >
-                ${both || this.pane === "card" || together ? card : nothing}
+                ${both || this.pane === "card" ? card : nothing}
                 ${
-                  !both && this.pane === "options" && !together
+                  !both && this.pane === "options"
                     ? html`<div class="in-sight" inert>
                         ${this.single(this.shown.tangrams, this.shown.instance)}
                       </div>`
                     : nothing
                 }
-                ${both || (this.pane === "options" && !together) ? options : nothing}
+                ${both || this.pane === "options" ? options : nothing}
               </div>
-              ${this.layout === "narrow" && !together ? this.switcher() : nothing}`
+              ${this.layout === "narrow" ? this.switcher() : nothing}`
       }`;
   }
 
@@ -1380,12 +1406,7 @@ class EditorPage extends EditorInspector {
       files.map(
         ({ file, before, text }) =>
           html`<p>This is what changes in <strong>${file}</strong>:</p>
-            <pre class="diff">
-${diffLines(before, text).map((line) =>
-                line === "gap"
-                  ? html`<span class="dim"> …</span> `
-                  : html`<span class=${line.kind}>${MARK[line.kind]}${line.text}</span> `,
-              )}</pre>`,
+            ${diffView(before, text)}`,
       ),
       {
         label: files.length > 1 ? "Write the files" : "Write the file",
@@ -1604,10 +1625,9 @@ ${diffLines(before, text).map((line) =>
     const { tangrams, instance } = this.shown;
     const parsed = definitionSchema.safeParse(this.draft);
     const testing = this.testing && !together;
-    return html`<div class="bar stage-tools">
-        ${this.variantMenu()}
-        <span class="grow"></span>
+    return html`<div class="bar stage-tools" role="group" aria-label="How the card is shown">
         ${this.widthMenu()} ${this.lookMenu()}
+        <span class="grow"></span>
         ${this.pressable(
           "Test",
           "mdi:flask-outline",
@@ -1615,7 +1635,7 @@ ${diffLines(before, text).map((line) =>
           () => {
             // One preview is tested: every variant at once gives way to the one last shown.
             this.testing = !testing;
-            this.sideBySide = false;
+            this.together(false);
             if (!testing) return;
             // What presses did ends with the test; what was made up stays, and says so.
             setLive(false);
@@ -1627,13 +1647,7 @@ ${diffLines(before, text).map((line) =>
             : "Test: press the card as on a dashboard, and make up the states of its entities",
         )}
       </div>
-      ${
-        together
-          ? nothing
-          : html`<div class="bar acts" role="group" aria-label=${testing ? "Test" : "The part"}>
-              ${testing ? this.testBar() : this.acts(tree)}
-            </div>`
-      }
+      ${this.variantStrip()}
       <div class="scroll">
         ${together ? this.allVariants(tangrams) : this.single(tangrams, instance)}
         ${
@@ -1647,19 +1661,18 @@ ${diffLines(before, text).map((line) =>
               )
         }
         ${
-          together
-            ? nothing
-            : testing
-              ? this.states(instance, tangrams)
-              : html`${this.addUnder(tree)} ${this.partList(tree)}`
+          testing
+            ? this.states(instance, tangrams)
+            : html`${together ? nothing : this.addUnder(tree)} ${this.partList(tree)}`
         }
-        ${together ? nothing : html`${this.inputs()} ${this.changed()}`}
+        ${this.inputs()} ${this.changed()}
       </div>`;
   }
 
   /** Testing: whether presses act, and the way back from what they changed. */
   private testBar() {
-    return html`${liveSwitch(this.studio.live, Object.keys(this.mocks).length > 0)}
+    return html`<div class="bar">
+      ${liveSwitch(this.studio.live, Object.keys(this.mocks).length > 0)}
       <span class="grow"></span>
       <ha-button
         size="s"
@@ -1671,7 +1684,8 @@ ${diffLines(before, text).map((line) =>
           this.played = [];
         }}
         >Back to the real states</ha-button
-      >`;
+      >
+    </div>`;
   }
 
   /** Testing: what the last press did, and the states to make up. */
@@ -1692,6 +1706,7 @@ ${diffLines(before, text).map((line) =>
         </p>
       </div>
       <section class="states">
+        ${this.testBar()}
         <h2 class="small">Entity states</h2>
         <p class="dim">
           Only this preview sees these states.
@@ -1727,12 +1742,39 @@ ${diffLines(before, text).map((line) =>
           .instance=${instance}
           .mocks=${this.shownMocks}
           ?builder=${building}
+          .explain=${this.explain}
           ?demo=${this.variant !== undefined}
           @mock-action=${(event: CustomEvent<MockAction>) => this.play(event.detail)}
         ></tgs-studio-preview>
       </div>
       ${building && this.variant === undefined ? this.shownAs() : nothing}`;
   }
+
+  /** An error about a part of this tangram: the part's name, which selects it, and what is wrong. */
+  private readonly explain = (error: string): unknown => {
+    const file = `${this.base?.file ?? ""}: `;
+    if (!error.startsWith(file)) return error;
+    const [, place, said] = /^([\w$]+(?:\.[\w$]+)*): (.*)$/s.exec(error.slice(file.length)) ?? [];
+    if (!place || !said) return error.slice(file.length);
+    const steps = place.split(".").map((step) => (/^\d+$/.test(step) ? Number(step) : step));
+    // From before the parts were filled in, the way starts at `render`; from after, in what was drawn.
+    const written = steps[0] === "render";
+    const way = written ? steps.slice(1) : steps;
+    let at = written ? way : draftPathOf(this.draft?.render, way);
+    while (at.length && !findNode(this.tree, at)) at = at.slice(0, -1);
+    const item = findNode(this.tree, at);
+    if (!item) return error.slice(file.length);
+    // What is left of the way is an option of that part.
+    const option = way.slice(at.length).join(".");
+    return html`<a
+        href="#"
+        @click=${(event: Event) => {
+          event.preventDefault();
+          this.selection = { kind: "node", path: at };
+        }}
+        >${this.titleOf(item)}</a
+      >: ${option ? `${option}: ` : nothing}${said}`;
+  };
 
   /** What is made up in the card while it is built on, with the way back to what is real. */
   private shownAs() {
@@ -1781,11 +1823,11 @@ ${diffLines(before, text).map((line) =>
   private variantMemo:
     { on: unknown[]; shown: { name: string; instance: Node; mocks: Mocks }[] } | undefined;
   private allVariants(tangrams: Tangrams) {
-    const on = [this.draft, this.snapshot, this.roots, this.hass.states];
+    const on = [this.draft, this.snapshot, this.roots, this.hass.states, this.tried];
     if (!this.variantMemo?.on.every((value, i) => value === on[i])) {
       const shown = Object.entries(this.variants).map(([name, variant]) => {
         const mocks = isNode(variant.states) ? mocksOf(variant.states, this.hass.states) : {};
-        const samples = isNode(variant.params) ? variant.params : {};
+        const samples = { ...(isNode(variant.params) && variant.params), ...this.tried };
         return { name, mocks, instance: this.instanceWith(samples, mocks, variant.slots, false) };
       });
       this.variantMemo = { on, shown };
@@ -1799,7 +1841,7 @@ ${diffLines(before, text).map((line) =>
                 size="s"
                 appearance="plain"
                 @click=${() => {
-                  this.sideBySide = false;
+                  this.together(false);
                   this.showVariant(name);
                 }}
               >
@@ -2072,84 +2114,95 @@ ${diffLines(before, text).map((line) =>
     this.showVariant(undefined);
   }
 
-  /** The variant shown, with what can be done with variants. */
-  private variantMenu() {
+  /** What was tried under Inputs while every variant is shown: they all have it. */
+  private tried: Node = {};
+  private together(on: boolean): void {
+    this.tried = {};
+    this.sideBySide = on;
+  }
+
+  /** The variants by name, to show one or all of them, and what can be done with them. */
+  private variantStrip() {
     const names = Object.keys(this.variants);
-    const current = this.variantOf(this.variant);
+    const { variant, editable, sideBySide } = this;
+    if (!names.length && !editable) return nothing;
+    const current = this.variantOf(variant);
     const changed =
       current !== undefined &&
       JSON.stringify(this.asVariant(current.description)) !== JSON.stringify(current);
     const naming = this.namingVariant;
-    const editing = this.editable && !this.sideBySide;
-    const entries: MenuEntry[] = [
-      {
-        value: "_as",
-        label: "No variant",
-        checked: this.variant === undefined && !this.sideBySide,
-      },
-      ...names.map((name) => ({
-        value: `_v:${name}`,
-        label: name,
-        checked: this.variant === name && !this.sideBySide,
-      })),
-      ...(names.length
-        ? [{ value: "_all", label: "All at once", checked: this.sideBySide, apart: true }]
-        : []),
-      ...(editing
-        ? [
-            {
-              value: "_keep",
-              label: "Add a variant…",
-              icon: "mdi:plus",
-              apart: true,
-            },
-            ...(changed
-              ? [{ value: "_update", label: `Update ${this.variant}`, icon: "mdi:content-save" }]
-              : []),
-            ...(this.variant !== undefined
-              ? [
-                  {
-                    value: "_drop",
-                    label: `Remove ${this.variant}`,
-                    icon: "mdi:delete-outline",
-                    danger: true,
-                  },
-                ]
-              : []),
-          ]
-        : []),
-    ];
-    const text = this.sideBySide ? "All at once" : (this.variant ?? "No variant");
-    return html`${menuButton("Variant", text, 160, entries, (value) => {
-      if (value === "_as" || value.startsWith("_v:")) this.sideBySide = false;
-      if (value === "_as") this.showVariant(undefined);
-      else if (value.startsWith("_v:")) this.showVariant(value.slice(3));
-      else if (value === "_all") {
-        this.sideBySide = !this.sideBySide;
-      } else if (value === "_keep") this.namingVariant = "";
-      else if (value === "_update") this.keepVariant(this.variant!);
-      else if (value === "_drop") this.dropVariant(this.variant!);
-    })}
-    ${this.dialog(
-      naming !== undefined,
-      "Add a variant",
-      html`<ha-input
-        autofocus
-        label="Name"
-        .value=${live(naming ?? "")}
-        @input=${(event: Event) => (this.namingVariant = (event.target as HTMLInputElement).value)}
-        @keydown=${(event: KeyboardEvent) => {
-          if (event.key === "Enter" && naming?.trim()) this.keepVariant(naming.trim());
-        }}
-      ></ha-input>`,
-      {
-        label: naming && Object.hasOwn(this.variants, naming.trim()) ? "Replace" : "Add",
-        disabled: !naming?.trim(),
-        run: () => naming?.trim() && this.keepVariant(naming.trim()),
-      },
-      () => (this.namingVariant = undefined),
-      "small",
-    )}`;
+    const chip = (text: string, on: boolean, title: string, go: () => void) =>
+      html`<button class="rule" aria-pressed=${on ? "true" : "false"} title=${title} @click=${go}>
+        ${text}
+      </button>`;
+    const show = (name: string | undefined) => {
+      this.together(false);
+      this.showVariant(name);
+    };
+    const about = "Named examples of this card, such as Off or a long name, to check it in each.";
+    return html`<div class="rules variants" role="group" aria-label="Variants">
+        <span class="dim" title=${about}
+          >${names.length ? "Variants" : "Variants: cases to check, such as Off or a long name"}</span
+        >
+        ${
+          names.length
+            ? html`${chip("Your home", variant === undefined && !sideBySide, "With the entities you have", () => show(undefined))}
+              ${names.map((name) =>
+                chip(
+                  name,
+                  variant === name && !sideBySide,
+                  String(this.variants[name]?.description ?? name),
+                  () => show(name),
+                ),
+              )}
+              ${chip("All", sideBySide, "Every variant, one under the other", () => {
+                this.showVariant(undefined);
+                this.together(!sideBySide);
+                if (this.sideBySide) this.testing = false;
+              })}`
+            : nothing
+        }
+        ${
+          editable
+            ? html`<span class="rules-end"
+                >${iconButton("mdi:plus", "Add a variant", () => (this.namingVariant = ""))}
+                ${
+                  variant === undefined
+                    ? nothing
+                    : html`${iconButton(
+                        "mdi:content-save-outline",
+                        `Update ${variant} with what is shown`,
+                        () => this.keepVariant(variant),
+                        !changed,
+                      )}
+                      ${iconButton("mdi:delete-outline", `Remove ${variant}`, () =>
+                        this.dropVariant(variant),
+                      )}`
+                }</span
+              >`
+            : nothing
+        }
+      </div>
+      ${this.dialog(
+        naming !== undefined,
+        "Add a variant",
+        html`<ha-input
+          autofocus
+          label="Name"
+          .value=${live(naming ?? "")}
+          @input=${(event: Event) => (this.namingVariant = (event.target as HTMLInputElement).value)}
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === "Enter" && naming?.trim()) this.keepVariant(naming.trim());
+          }}
+        ></ha-input>`,
+        {
+          label: naming && Object.hasOwn(this.variants, naming.trim()) ? "Replace" : "Add",
+          disabled: !naming?.trim(),
+          run: () => naming?.trim() && this.keepVariant(naming.trim()),
+        },
+        () => (this.namingVariant = undefined),
+        "small",
+      )}`;
   }
 
   private play(action: MockAction): void {
@@ -2197,7 +2250,7 @@ ${diffLines(before, text).map((line) =>
 
   // --- structure -------------------------------------------------------------------------------
 
-  /** The parts, each a press away from its options, with what repeats or hides it said beside it. */
+  /** The parts, each a press away from its options, those of a repeat or a condition under it. */
   private partList(tree: TreeNode) {
     const marked =
       this.selection.kind === "node" ? markedFor(tree, this.selection.path) : undefined;
@@ -2426,9 +2479,10 @@ ${diffLines(before, text).map((line) =>
     const rules = kind === "component" && isNode(item.node) ? rulesOf(item.node).length : 0;
     if (rules) labels.push(rules === 1 ? "1 rule" : `${rules} rules`);
     const title = kind === "slot" ? type : this.titleOf(item);
+    const listed = this.editable && d.standsInList(this.draft?.render, row.path);
     return html`<div class="movable">
       ${
-        typeof row.path.at(-1) === "number" && this.editable
+        listed
           ? html`<span
               class="drag"
               aria-hidden="true"
@@ -2456,7 +2510,7 @@ ${diffLines(before, text).map((line) =>
         ${labels.map((one) => html`<span class="tag">${one}</span>`)}
       </button>
       ${
-        typeof row.path.at(-1) === "number" && this.editable
+        listed
           ? html`<span class="remove"
               >${iconButton("mdi:delete-outline", `Remove ${title}`, () => this.removePart(path))}</span
             >`
@@ -2473,7 +2527,7 @@ ${diffLines(before, text).map((line) =>
       (group) =>
         html`<div class="children">
           ${lists.length > 1 ? html`<div class="group">${labelFor(group.label)}</div>` : nothing}
-          <div .dragList=${{ path: group.key, kind: group.accepts }}>
+          <div .dragList=${this.dragListOf(group)}>
             ${group.items.map(
               (child) =>
                 html`<div data-drag-item data-drag-label=${this.titleOf(partOf(child).item)}>
@@ -2520,7 +2574,8 @@ ${diffLines(before, text).map((line) =>
     }
     if (!isNode(node)) return "Something else";
     if (kind === "tangram") {
-      const by = d.paramOf(node.tangram) ?? d.itemOf(node.tangram);
+      const item = d.itemOf(node.tangram);
+      const by = item === undefined ? d.paramOf(node.tangram) : eachText(item);
       return by ? `Tangram set by ${by}` : (stringOf(node.tangram) ?? "Tangram");
     }
     if (type === "ha_card" && isNode(node.card)) {
@@ -2576,7 +2631,8 @@ ${diffLines(before, text).map((line) =>
 
   /** The part or list of parts that a part is in, and which of its lists. */
   private heldBy({ path }: TreeNode) {
-    const key = d.listOf(path);
+    const own = inList(this.draft?.render, path);
+    const key = own.length ? d.placeIn(own).list : [];
     const holder = key.length ? findParent(this.tree, key) : undefined;
     return { holder, group: holder?.groups.find((one) => sameValue(one.key, key)) };
   }
@@ -2589,7 +2645,9 @@ ${diffLines(before, text).map((line) =>
     const known = this.besidesMemo.found.get(key);
     if (known) return known;
     const { group } = this.heldBy(item);
-    const own = inList(item.path).length ? undefined : listToAddTo(this.tree, []);
+    const own = inList(this.draft?.render, item.path).length
+      ? undefined
+      : listToAddTo(this.tree, []);
     const type = typeOf(item.node, this.tangrams);
     const found = group
       ? this.kindsFor(group)
@@ -2604,7 +2662,9 @@ ${diffLines(before, text).map((line) =>
 
   /** Before and after a part, in the words of how its list lies. */
   private sidesOf(item: TreeNode): [string, string] {
-    const { holder } = this.heldBy(item);
+    // A repeat's parts lie as those around it do.
+    let { holder } = this.heldBy(item);
+    while (holder && d.holdsParts(holder.node)) ({ holder } = this.heldBy(holder));
     const across = ["badges", "nav_bar", "button", "row", "tabs"].includes(holder?.type ?? "");
     return across ? ["Add before", "Add after"] : ["Add above", "Add below"];
   }
@@ -2613,9 +2673,9 @@ ${diffLines(before, text).map((line) =>
   private askBeside(item: TreeNode, after: boolean): void {
     const { group } = this.heldBy(item);
     const title = `${this.sidesOf(item)[after ? 1 : 0]} ${this.titleOf(item)}`;
-    const own = inList(item.path);
+    const own = inList(this.draft?.render, item.path);
     if (group && own.length) {
-      this.askFor(group, title, Number(own.at(-1)) + (after ? 1 : 0));
+      this.askFor(group, title, d.placeIn(own).index + (after ? 1 : 0));
       return;
     }
     this.pickPart(title, this.besides(item), (kind, value) =>
@@ -2628,16 +2688,24 @@ ${diffLines(before, text).map((line) =>
     const holder = findParent(this.tree, group.key);
     this.pickPart(
       title ??
-        `Add to ${isSide(group) || !holder ? labelFor(group.label).toLowerCase() : this.titleOf(holder)}`,
+        `Add to ${isSide(group) || !holder ? labelFor(group.label).toLowerCase() : this.holderName(holder)}`,
       this.kindsFor(group),
       (kind, value) => this.add(group, kind, value, index),
       undefined,
-      [
-        { value: "slot:", label: "Slot, filled in by each use", icon: ICONS.slot! },
-        { value: "each:", label: "Repeat, for each item of a list", icon: ICONS.each! },
-        { value: "if:", label: "Only if an input is given", icon: ICONS.if! },
-      ],
+      [...AROUND, { value: "slot:", label: "Slot for each use", icon: ICONS.slot! }],
     );
+  }
+
+  /** What holds others, after "Add to". */
+  private holderName(holder: TreeNode): string {
+    const { kind } = holder;
+    return kind === "each" ? "the repeat" : kind === "if" ? "the condition" : this.titleOf(holder);
+  }
+
+  /** A list of parts, for those dragged in and out of it. */
+  protected override dragListOf({ key, accepts }: Group): DragList {
+    const items = d.getAt(this.draft?.render, key);
+    return { path: key, kind: accepts as string, single: isNode(items) };
   }
 
   /** Under the card: adds to the outermost part, or something under it that holds both. */
@@ -2656,7 +2724,7 @@ ${diffLines(before, text).map((line) =>
         @click=${() => (list && item.kind !== "tangram" ? this.askFor(list) : this.askBeside(item, true))}
       >
         <ha-icon slot="start" icon="mdi:plus"></ha-icon
-        >${holder ? `Add to ${this.titleOf(holder)}` : "Add"}
+        >${holder ? `Add to ${this.holderName(holder)}` : "Add"}
       </ha-button>
     </div>`;
   }
@@ -2671,42 +2739,41 @@ ${diffLines(before, text).map((line) =>
     );
   }
 
-  /** What is done with the part selected, on a row of its own over the card so that nothing moves. */
-  private acts(tree: TreeNode) {
-    if (!this.editable || this.selection.kind !== "node") return nothing;
-    const item = findNode(tree, this.selection.path);
-    if (!item) return nothing;
-    const listed = inList(item.path).length > 0;
+  /** What is done with a part, beside its name over its options. */
+  protected override acts(item: TreeNode) {
+    const listed = inList(this.draft?.render, item.path).length > 0;
     const around = this.aroundOf(item);
-    return html`<span class="grow"></span> ${iconButton(
-        "mdi:swap-horizontal",
-        "Replace with…",
-        () => this.askReplace(item),
-        item.kind === "slot",
-      )}
-      ${iconButton(
-        "mdi:content-duplicate",
-        "Duplicate",
-        () => this.duplicatePart(item.path),
-        !listed || item.kind === "slot",
-      )}
-      ${
-        around.length
-          ? menuButton(
-              "Put it in something",
-              "Put in…",
-              128,
-              around.map((one) => ({
+    return html`${
+      item.kind === "slot" || d.holdsParts(item.node)
+        ? nothing
+        : iconButton("mdi:swap-horizontal", "Replace with…", () => this.askReplace(item))
+    }
+    ${
+      around.length || listed
+        ? moreMenu(
+            [
+              ...around.map((one) => ({
                 value: one,
                 label: capital(IN_A[one] ?? `a ${nounOf(one)}`),
                 icon: ICONS[one]!,
               })),
-              (holder) => this.grow(item.path, { how: "in", holder }),
-              "mdi:card-multiple-outline",
-            )
-          : nothing
-      }
-      ${iconButton("mdi:delete-outline", "Remove", () => this.removePart(item.path), !listed)}`;
+              ...(listed ? AROUND : []),
+            ],
+            (holder) =>
+              holder.endsWith(":")
+                ? this.putIn(item.path, holder.slice(0, -1))
+                : this.grow(item.path, { how: "in", holder }),
+            "Put it in…",
+            "mdi:card-multiple-outline",
+          )
+        : nothing
+    }
+    ${
+      listed && item.kind !== "slot"
+        ? iconButton("mdi:content-duplicate", "Duplicate", () => this.duplicatePart(item.path))
+        : nothing
+    }
+    ${listed ? iconButton("mdi:delete-outline", "Remove", () => this.removePart(item.path)) : nothing}`;
   }
 
   /** What adds beside or inside a part, for the menu of its options. */
@@ -2791,17 +2858,16 @@ ${diffLines(before, text).map((line) =>
   private grow(path: Path, step: Grow): void {
     const { draft } = this;
     if (!draft) return;
-    if (!inList(path).length && this.trail.length) {
+    if (!inList(this.draft?.render, path).length && this.trail.length) {
       const at = this.trail.at(-1)!.path;
       this.goUp(() => this.grow(at, step));
       return;
     }
-    if (!inList(path).length && !this.fresh) {
+    if (!inList(this.draft?.render, path).length && !this.fresh) {
       this.growAround(step);
       return;
     }
-    const key = d.listOf(path);
-    const group = findParent(this.tree, key)?.groups.find((one) => sameValue(one.key, key));
+    const { group } = this.heldBy({ path } as TreeNode);
     const implied = group?.implied ?? impliedType(group?.accepts);
     const made = grown(draft, path, step, this.tangrams, implied);
     if (!made) return;
@@ -2916,7 +2982,7 @@ ${diffLines(before, text).map((line) =>
     this.lastEdit = { key: "", time: 0 };
     this.copies = {};
     this.played = [];
-    this.sideBySide = false;
+    this.together(false);
     this.namingVariant = undefined;
     this.closeDialogs();
     this.message = this.nextMessage === undefined ? undefined : { text: this.nextMessage };
@@ -3043,24 +3109,41 @@ ${diffLines(before, text).map((line) =>
   private add(group: Group, what: string, value: string, index?: number): void {
     const { draft } = this;
     if (!draft) return;
-    const items = d.getAt(draft.render, group.key);
-    const at = index ?? (Array.isArray(items) ? items.length : 0);
+    const at = index ?? d.itemsIn(draft.render, group.key).length;
     const path = [...group.key, at];
     if (what === "slot") this.edit(d.addSlot(draft, group.key, group.accepts, at));
-    else if (what === "each" || what === "if") {
+    else if (AROUND.some((one) => one.value === `${what}:`)) {
+      // With a part in it to start from.
       const kinds = this.kindsFor(group);
       const kind = group.implied ?? (kinds.includes("button") ? "button" : kinds[0]!);
-      const added = d.insert(draft, group.key, this.starting("new", kind), at);
-      if (what === "if") {
-        const name = d.conditionsOf(added)[0];
-        const made = name === undefined ? d.addSwitch(added, kind) : { draft: added, name };
-        this.edit(d.showIf(made.draft, path, made.name));
-      } else {
-        const list = d.listsAt(added, path)[0];
-        if (list === undefined) this.repeatOverNew(path, undefined, added);
-        else this.edit(d.repeat(added, path, list, this.tangrams));
-      }
-    } else this.edit(d.insert(draft, group.key, this.starting(what, value), at));
+      this.putIn(path, what, d.insert(draft, group.key, this.starting("new", kind), at));
+      return;
+    } else {
+      const added = d.insert(draft, group.key, this.starting(what, value), at);
+      // Right in a repeat, or in a slot that stands in one, it is about each item.
+      const loop = d.loopsAt(added, path, this.tangrams).at(-1);
+      const around = [...group.key];
+      const direct = loop && sameValue(loop.given ? around : around.slice(0, -1), loop.path);
+      this.edit(direct ? d.ofItsLoop(added, path, this.tangrams) : added);
+    }
+    this.selection = { kind: "node", path };
+  }
+
+  /** Puts the part at `path` in a repeat or a condition, which is then selected. */
+  private putIn(path: Path, what: string, draft = this.draft!): void {
+    const part = d.getAt(draft.render, path);
+    if (what === "if") {
+      const [asked] = [...d.itemConditionsAt(draft, path), ...d.conditionsOf(draft)];
+      const kind = isNode(part) ? stringOf(part.tangram) || stringOf(part.type) : "";
+      const made = asked === undefined ? d.addSwitch(draft, kind || "it") : { draft, name: asked };
+      this.edit(d.showIf(made.draft, path, made.name));
+    } else if (what === "filter")
+      this.edit(d.repeat(draft, path, d.filterFor(part), this.tangrams));
+    else {
+      const [list] = d.listsAt(draft, path);
+      if (list === undefined) this.repeatOverNew(path, undefined, draft);
+      else this.edit(d.repeat(draft, path, list, this.tangrams));
+    }
     this.selection = { kind: "node", path };
   }
 
@@ -3344,17 +3427,17 @@ ${diffLines(before, text).map((line) =>
   }
 
   /** What would be wrong or look different with a part made a tangram, before anything is saved. */
-  private takenOut(parts: { draft: Draft; definition: Draft }, id: string): string | undefined {
+  private takenOut(
+    parts: { draft: Draft; definition: Draft; same: Draft },
+    id: string,
+  ): string | undefined {
     const { tangrams, instance } = this.shown;
-    const before = resolveInstance(instance, tangrams);
-    const both: Tangrams = {
+    const drawing = (definition: Draft): Tangrams => ({
       ...tangrams,
-      [this.tangram]: {
-        ...(tangrams[this.tangram] ?? { file: "" }),
-        definition: parts.draft,
-      },
-      [id]: { file: id, definition: parts.definition },
-    };
+      [this.tangram]: { ...(tangrams[this.tangram] ?? { file: "" }), definition },
+    });
+    const before = resolveInstance(instance, drawing(parts.same));
+    const both = { ...drawing(parts.draft), [id]: { file: id, definition: parts.definition } };
     const after = resolveInstance(instance, both);
     if (!before.ok) {
       const parsed = definitionSchema.safeParse(parts.definition);

@@ -243,6 +243,9 @@ render:
         params: { entity: { $item: device.switch }, name: { $item: device.name } }
 ```
 
+Where the items have fields and only one is required, a plain value is that field: `switch.fan` is
+`{ switch: switch.fan }` here. So a plain list of entities can be given to such an input.
+
 `{ $item: device.switch }` reads a field, `{ $item: device }` the whole item, `{ $index: device }`
 its place from 1. `{ $item: zone.words, default: { $param: words } }` falls back to the default, here an
 input of the whole list, for items that leave the field out. An item's own list can be repeated inside: `$each: { $item: device.parts }` within a part of the
@@ -251,7 +254,7 @@ list is put in the list around it, one after another.
 What to repeat for can also be what fits [a filter](filters.md) while the card is drawn.
 Errors name the item: `input "devices 2" needs "switch"`. In the dashboard editor and the
 Studio's Inputs, a list is edited as rows that are added, moved and removed;
-`light_row`, `socket_gangs` and `device_group` are examples. Which tangram each item is drawn with can be chosen
+`light_row`, `socket_gangs`, `device_group` and `area_devices` are examples. Which tangram each item is drawn with can be chosen
 too: see [Swapping parts](swapping.md).
 
 An action's `entity_id` can be repeated into as well. This button turns every switch it is given on, or
@@ -307,12 +310,31 @@ Where no item fits, the card says so: `sections has no item with id "lihgts"`. W
 draws that instead, and with `default: null` nothing.
 
 `{ $if: name, render: part }` draws the part only while the input is given (a list: has
-items; a boolean: is on), anywhere a value or a list item stands. The `socket` tangram's second outlet is one, so the
+items; a boolean: is on), anywhere a value or a list item stands. In a list, `render` can be several parts. The `socket` tangram's second outlet is one, so the
 same tangram is a single socket when `right` is left out. `$if: { $item: room.lights }` asks the same of a
 field of the item it is drawn for.
 
-In the Studio, `$each` and `$find` are the **Repeat** line at the end of a part's **General** tab, and
-`$if` is **Show if** on its **Conditions** tab.
+#### A heading for what is there
+
+`heading` is a part that stands before what `$each` makes, and only while it makes something. So one
+loop inside another can fill a whole room by kind, and leave out the kinds it has none of. This is
+the middle of `area_devices`, where each use can change the order of `kinds`:
+
+```yaml
+- $each: kinds
+  as: kind
+  render:
+    - $each: { filter: { area: { $param: area }, domain: { $item: kind.domains } } }
+      as: device
+      heading: { type: heading, title: { text: { $item: kind.title } } }
+      render: { type: tangram, tangram: { $item: kind.card }, params: { entity: { $item: device } } }
+```
+
+A slot can stand in a loop too, and the parts a use puts in it can read the loop's item.
+
+In the Studio, repeats and conditions are in the list of **Parts**, with their parts inside them. They
+are added from **Add**, dragged and removed as any part is, and can be made tangrams of their own; see
+[repeats and conditions](https://tangram-studio.github.io/ha-tangram-studio/studio/editor/#repeats-and-conditions).
 
 ### A different look at each width
 

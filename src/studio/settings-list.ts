@@ -1,5 +1,4 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { live } from "lit/directives/live.js";
 import { labelFor } from "../editor/forms";
 import { THEME_DEFAULTS } from "../tangram/theme-defaults";
 import { THEME_GROUPS, THEME_VARIABLES, styleKey, type Theme } from "../tangram/themes";
@@ -7,15 +6,17 @@ import "./css-value";
 import { recall, remember } from "./remembered";
 import { COLUMNS, namesSet, valueAt, valueProblem, type Column } from "./theme-draft";
 import { styleProblem } from "./style-values";
-import { iconButton, linkStyles, searchBox, ui } from "./ui";
+import {
+  iconButton,
+  linkStyles,
+  listing,
+  moreLines,
+  panel,
+  searchBox,
+  ui,
+  type Listed,
+} from "./ui";
 
-export type Listed = "none" | "all" | "set";
-/** Which settings are listed. */
-const LISTINGS: readonly { value: Listed; label: string }[] = [
-  { value: "none", label: "Collapse all" },
-  { value: "all", label: "Expand all" },
-  { value: "set", label: "Only what is set" },
-];
 const LISTED = "tangram-studio:theme-settings";
 
 /** A variable's name in words. */
@@ -72,7 +73,7 @@ export class SettingsList extends LitElement {
     holds: { type: Boolean },
     parts: { attribute: false },
     search: {},
-    listed: { state: true },
+    listed: { attribute: false },
     cards: { attribute: false },
     apart: { state: true },
     rest: { state: true },
@@ -114,51 +115,7 @@ export class SettingsList extends LitElement {
         display: block;
         container-type: inline-size;
       }
-      /* How much of a group is set, in the colours of the bars before its settings. */
-      summary > .said {
-        display: flex;
-        align-items: center;
-        justify-content: end;
-        gap: 12px;
-      }
-      .meter {
-        display: flex;
-        flex: none;
-        width: 72px;
-        height: 4px;
-        border-radius: 999px;
-        overflow: hidden;
-      }
-      .meter > i {
-        flex: 0 1 0;
-        min-width: 4px;
-        background: var(--primary-color);
-      }
-      .meter > .under {
-        background: color-mix(in srgb, var(--primary-color) 35%, transparent);
-      }
-      .meter > .left {
-        min-width: 0;
-        background: var(--divider-color);
-      }
-      .count {
-        flex: none;
-        width: 48px;
-        font-variant-numeric: tabular-nums;
-      }
-      @media (forced-colors: active) {
-        .meter > i {
-          background: Highlight;
-          forced-color-adjust: none;
-        }
-        .meter > .under {
-          background: GrayText;
-        }
-        .meter > .left {
-          background: Canvas;
-        }
-      }
-      .listing {
+      .listing-bar {
         padding-top: 4px;
       }
       .find {
@@ -220,9 +177,6 @@ export class SettingsList extends LitElement {
       .row:hover {
         background: var(--secondary-background-color);
       }
-      .more {
-        margin-top: 8px;
-      }
       .cells {
         display: flex;
         flex-direction: column;
@@ -231,9 +185,6 @@ export class SettingsList extends LitElement {
         overflow-wrap: anywhere;
       }
       @container (max-width: 480px) {
-        .meter {
-          width: 40px;
-        }
         .row {
           grid-template-columns: minmax(0, 1fr) 40px;
         }
@@ -303,7 +254,7 @@ export class SettingsList extends LitElement {
     this.editable = false;
     this.search = "";
     const listed = recall(LISTED);
-    this.listed = LISTINGS.find(({ value }) => value === listed)?.value ?? "set";
+    this.listed = listed === "none" || listed === "all" ? listed : "set";
     this.cards = {};
     this.apart = {};
     this.rest = false;
@@ -317,8 +268,6 @@ export class SettingsList extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
-    // A part's style is folded until it is asked for, whatever the Themes page lists.
-    if (!this.hasUpdated && this.parts) this.listed = "none";
     if ((changed.has("theme") || changed.has("editable")) && this.editable)
       for (const name of namesSet(this.theme)) this.kept.add(name);
   }
@@ -400,23 +349,11 @@ export class SettingsList extends LitElement {
     const behind = wanted || !this.holds ? 0 : THEME_GROUPS.length - groups.length;
     const alike =
       !wanted && THEME_GROUPS.every(({ label }) => this.listedIn(label) === this.listed);
-    const listing = html`<div class="bar listing">
+    const bar = html`<div class="bar listing-bar">
       ${searchBox("Find a setting", this.search, (text) => (this.search = text))}
-      <div class="bar" role="group" aria-label="Settings listed">
-        ${LISTINGS.map(({ value, label }) => {
-          const on = alike && value === this.listed;
-          return html`<ha-button
-            size="s"
-            appearance=${on ? "filled" : "plain"}
-            variant=${on ? "brand" : "neutral"}
-            aria-pressed=${on ? "true" : "false"}
-            @click=${() => this.list(value)}
-            >${label}</ha-button
-          >`;
-        })}
-      </div>
+      ${listing(alike ? this.listed : undefined, (listed) => this.list(listed), "all")}
     </div>`;
-    return html`${this.parts ? nothing : listing}
+    return html`${this.parts ? nothing : bar}
     ${groups.length ? nothing : html`<p class="dim">No setting has that in its name.</p>`}
     ${groups.map((group) => {
       const { label, variables } = group;
@@ -433,50 +370,30 @@ export class SettingsList extends LitElement {
             : [];
       const own = variables.filter((name) => set.has(name)).length;
       const rests = variables.filter((name) => under.has(name) && !set.has(name)).length;
-      const says = `${own} of ${variables.length} set${rests ? `, ${rests} from ${this.underName}` : ""}`;
       const rest = variables.length - names.length;
       const open = names.length > 0;
-      return html`<details
-        class="fold"
-        .open=${live(open)}
-        @toggle=${(event: Event) => {
-          const now = (event.target as HTMLDetailsElement).open;
-          if (wanted || now === open) return;
-          const opened = this.listed === "all" || !given.length ? "all" : "set";
-          // Closed and opened again, it has what it had.
-          this.fold(label, now ? opened : "none");
-        }}
-      >
-        <summary>
-          <span>${label}</span>
-          <span class="said" title=${says}>
-            <span class="meter" aria-hidden="true"
-              >${own ? html`<i style="flex-grow: ${own}"></i>` : nothing}${
-                rests ? html`<i class="under" style="flex-grow: ${rests}"></i>` : nothing
-              }<i class="left" style="flex-grow: ${variables.length - own - rests}"></i
-            ></span>
-            <span class="count" aria-hidden="true">${own} / ${variables.length}</span>
-            <span class="spoken">${says}</span>
-          </span>
-        </summary>
-        ${names.map((name) => this.row(name))}
+      const more = listed === "set";
+      return panel(
+        label,
+        html`${names.map((name) => this.row(name))}
         ${
-          !open || wanted || (listed === "set" && !rest)
+          !open || wanted || (more && !rest)
             ? nothing
-            : html`<ha-button
-                class="more"
-                size="s"
-                appearance="plain"
-                @click=${() => this.listIn(group, listed === "set" ? "all" : "set")}
-              >
-                <ha-icon
-                  slot="start"
-                  icon=${listed === "set" ? "mdi:chevron-down" : "mdi:chevron-up"}
-                ></ha-icon>
-                ${listed === "set" ? `Show ${rest} more` : "Only what is set"}
-              </ha-button>`
-        }
-      </details>`;
+            : moreLines(more ? `Show ${rest} more` : "Only what is set", more, () =>
+                this.listIn(group, more ? "all" : "set"),
+              )
+        }`,
+        {
+          open,
+          meter: { own, under: rests, total: variables.length, underName: this.underName },
+          toggled: (now) => {
+            if (wanted) return;
+            const opened = this.listed === "all" || !given.length ? "all" : "set";
+            // Closed and opened again, it has what it had.
+            this.fold(label, now ? opened : "none");
+          },
+        },
+      );
     })}
     ${
       behind

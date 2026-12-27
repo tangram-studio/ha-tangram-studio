@@ -14,20 +14,22 @@ const room = {
 };
 
 describe("the list of parts", () => {
-  test("a repeat or a condition is a label on its part", () => {
-    const [, light, fan] = outline(room, {}).groups[0]!.items;
-    expect(partOf(light!).item.path).toEqual(["cards", 1, "render"]);
-    expect(partOf(light!).around.map(({ kind }) => kind)).toEqual(["each"]);
-    expect(partOf(fan!).item.path).toEqual(["cards", 2, "render", "render"]);
-    expect(partOf(fan!).around.map(({ kind }) => kind)).toEqual(["if", "each"]);
-  });
-
-  test("one around several parts at once stays a part", () => {
+  test("a repeat or a condition is a part that holds others, one or several", () => {
+    const [, light, fans] = outline(room, {}).groups[0]!.items;
+    const inside = (node: typeof light) => mainLists(partOf(node!).item)[0]!.items;
+    expect([light!.kind, inside(light)[0]!.path]).toEqual(["each", ["cards", 1, "render"]]);
+    const [repeat] = inside(fans);
+    expect([fans!.kind, repeat!.kind]).toEqual(["if", "each"]);
+    expect(inside(repeat)[0]!.path).toEqual(["cards", 2, "render", "render"]);
     const several = { $each: "lights", as: "light", render: [button, button] };
     const tree = outline({ type: "section", cards: [several] }, {});
-    const part = partOf(tree.groups[0]!.items[0]!);
-    expect([part.item.kind, part.around]).toEqual(["each", []]);
-    expect(mainLists(part.item)).toHaveLength(1);
+    expect(inside(tree.groups[0]!.items[0]).map(({ path }) => path.at(-1))).toEqual([0, 1]);
+  });
+
+  test("what finds the one item of a part is a label on it", () => {
+    const find = { $find: "lights", where: { id: "a" }, as: "light", render: button };
+    const part = partOf(outline({ type: "section", cards: [find] }, {}).groups[0]!.items[0]!);
+    expect([part.item.path, part.around[0]!.kind]).toEqual([["cards", 0, "render"], "find"]);
   });
 
   test("sub-buttons and a pop-up's header are options of what has them", () => {
@@ -59,6 +61,14 @@ describe("the list of parts", () => {
     expect(to("cards", 0, "parts", 0)).toEqual(["cards", 0, "parts"]);
 
     expect(listToAddTo(outline(room, {}), [])?.key).toEqual(["cards"]);
+    const group = { type: "group", cards: [button] };
+    const loop = { $each: "lights", as: "light", render: [button, group] };
+    const looping = outline({ type: "section", cards: [loop] }, {});
+    const inLoop = (...path: (string | number)[]) =>
+      listToAddTo(looping, ["cards", 0, ...path])?.key;
+    expect(inLoop()).toEqual(["cards", 0, "render"]);
+    expect(inLoop("render", 0)).toEqual(["cards"]);
+    expect(inLoop("render", 1, "cards", 0)).toEqual(["cards", 0, "render", 1, "cards"]);
     expect(listToAddTo(outline(button, {}), [])).toBeUndefined();
     const tabs = {
       type: "tabs",

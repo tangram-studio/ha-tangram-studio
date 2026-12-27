@@ -101,7 +101,7 @@ export const editorStyles = css`
   }
   /* The rows over the card stay; the card, its parts and its inputs scroll under them. */
   .stage-tools,
-  .acts {
+  .variants {
     flex: none;
     padding-inline: 16px;
   }
@@ -119,21 +119,25 @@ export const editorStyles = css`
     container-type: inline-size;
   }
   .options {
-    max-width: 1100px;
+    max-width: 760px;
   }
   .options > p.dim {
     margin-block: 0 12px;
   }
-  /* Where the name and the search do not fit one line, the search has its own. */
-  @container (max-width: 480px) {
-    aside .head {
-      flex-wrap: wrap;
-    }
-    .head .find {
-      order: 1;
-      flex: 1 1 100%;
-      margin-bottom: 8px;
-    }
+  /* It starts a line of a box, so its words stand where the line starts. */
+  .across > ha-dropdown > ha-button {
+    margin-inline-start: -12px;
+  }
+  /* The two tabs, the search, and what the boxes under them list. */
+  .options-bar {
+    margin: 4px 0 12px;
+  }
+  .options-bar > .segments {
+    flex: 1 1 200px;
+    margin: 0;
+  }
+  .options-bar > .find {
+    flex: 1 1 160px;
   }
   /* A narrow column: its buttons keep their icons only. */
   @container (max-width: 440px) {
@@ -383,19 +387,6 @@ export const editorStyles = css`
   .inputs .list-head h2 {
     margin: 0;
   }
-  .diff {
-    max-height: 40vh;
-    overflow: auto;
-    margin: 8px 0;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .diff .added {
-    background: color-mix(in srgb, var(--success-color, #43a047) 25%, transparent);
-  }
-  .diff .removed {
-    background: color-mix(in srgb, var(--error-color) 22%, transparent);
-  }
   .check {
     display: flex;
     align-items: center;
@@ -476,9 +467,8 @@ export const editorStyles = css`
   .rules-end {
     display: flex;
     align-items: center;
-  }
-  .rules-end:first-child {
-    margin-inline-start: -12px;
+    /* As tall as the names beside it, whatever its buttons take. */
+    margin-block: -4px;
   }
   .rule {
     max-width: 100%;
@@ -500,68 +490,6 @@ export const editorStyles = css`
   :host([layout="narrow"]) .rule {
     min-height: 44px;
   }
-  /* The themes a part can have, each drawn as it looks. */
-  .looks {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-    gap: 8px;
-  }
-  .look-tile {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px;
-    border: 1px solid var(--divider-color);
-    border-radius: 12px;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-  .look-tile[aria-pressed="true"] {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 1px var(--primary-color);
-  }
-  .look-tile:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
-  }
-  .look-tile .sample {
-    align-self: stretch;
-    padding: 8px;
-  }
-  .theme-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .on-top {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 24px;
-    margin-top: 8px;
-  }
-  .on-top label {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 40px;
-    cursor: pointer;
-  }
-  /* What the rule changes, among what it leaves as it is. */
-  .option.changed {
-    position: relative;
-  }
-  .option.changed::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: -8px;
-    width: 3px;
-    border-radius: 8px;
-    background: var(--primary-color);
-  }
   .as-always {
     flex: none;
     --ha-icon-button-size: 40px;
@@ -576,6 +504,18 @@ export const editorStyles = css`
     align-items: center;
     gap: 4px;
     --mdc-icon-size: 16px;
+  }
+  /* What can be done with a part stays together beside its name, however long that is. */
+  .head.named {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .acts {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
   }
   .head h2 {
     flex: 0 1 auto;
@@ -593,22 +533,17 @@ export const editorStyles = css`
     margin-top: 12px;
     gap: 4px;
   }
-  /* As tall with nothing to do in it, so that the card stays where it is. */
-  .acts {
-    flex-wrap: nowrap;
-    height: 40px;
-    margin-block: 4px 8px;
-    gap: 4px;
-  }
-  .stage-tools > *,
-  .acts > * {
+  .stage-tools > * {
     flex: none;
   }
-  .stage-tools > .grow,
-  .acts > .grow {
+  .stage-tools > .grow {
     flex: 1;
   }
   /* A long trail goes on to a second line, so the part's own name is always whole. */
+  /* It takes the focus when the page opens, to go on from; it is nothing to press. */
+  h2.where:focus {
+    outline: none;
+  }
   h2.where {
     display: flex;
     flex-wrap: wrap;

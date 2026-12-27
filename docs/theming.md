@@ -446,7 +446,7 @@ The nav bar is drawn at the end of the page too, so the same holds for it. A `ba
 | Variable | Changes | Default |
 |---|---|---|
 | `--tangram-tabs-background` | Behind a tabs card's bar, at 20% | `--disabled-color`, as Home Assistant's segmented control |
-| `--tangram-tabs-selected-color` | The tab picked: its fill, or its underline and name; a tab's `color` wins | `--primary-color` |
+| `--tangram-tabs-selected-color` | The tab picked: its fill, or its underline and name; a tab's `color` wins. The name on the fill is white, or dark on a light colour | `--tangram-active-color`, then `--primary-color` |
 | `--tangram-tabs-height` | The bar | 42px, Home Assistant's card feature height (`--feature-height`); 48px with `bar: underline` |
 | `--tangram-tabs-radius` | The bar's corners, and the tab picked | 12px, Home Assistant's card feature radius (`--feature-border-radius`) |
 

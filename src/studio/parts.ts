@@ -3,18 +3,18 @@ import { acceptedTypes } from "../schema/tangram";
 import type { Group, Path, TreeNode } from "./draft";
 
 // What the editor's list of parts shows of a tangram: its parts, and nothing that only stands around
-// one. A repeat or a condition is a label on its part, and the small parts a button holds are among
-// that button's options.
+// one. A repeat or a condition in a list is a part that holds others; what finds the one item a part is
+// drawn for is a label on that part. The small parts a button holds are among that button's options.
 
 type Items = Group & { items: TreeNode[] };
 
-/** A part with the repeats and conditions around it, the outermost first. */
+/** A part with what finds its item, or shows it only sometimes, around it, the outermost first. */
 export interface Part {
   item: TreeNode;
   around: TreeNode[];
 }
 
-/** The part a repeat or a condition is around; one of several parts at once stays a part itself. */
+/** The part that such a thing is around; a repeat or a condition in a list is a part itself. */
 export function partOf(item: TreeNode): Part {
   const around: TreeNode[] = [];
   let at = item;
@@ -48,6 +48,8 @@ export function markedFor(tree: TreeNode, selected: Path): Path {
 
 /**
  * The list that "Add" under the card adds to: that of the part selected, or else the one it is in.
+ * A repeat or a condition is added to only while it is itself selected: next to a card it has made
+ * stands beside the whole repeat, as with the "+" on that card.
  * Undefined where the outermost part holds none, so something goes around it.
  */
 export function listToAddTo(tree: TreeNode, selected: Path): Items | undefined {
@@ -63,7 +65,9 @@ export function listToAddTo(tree: TreeNode, selected: Path): Items | undefined {
       list = lists[0];
       continue;
     }
-    list = lists.at(-1) ?? list;
+    const passed =
+      (item.kind === "each" || item.kind === "if") && selected.length > item.path.length;
+    if (!passed) list = lists.at(-1) ?? list;
     at = lists
       .flatMap(({ items }) => items)
       .find(({ path }) => path.every((key, i) => same(selected[i], key)));

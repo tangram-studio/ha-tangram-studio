@@ -27,6 +27,7 @@ cards:
 | | `sort`: `name` (the default), `state` (numbers from the lowest, then text) or `last_changed` (the latest first) |
 | | `max`: at most this many |
 | `render` | The part, or a list of parts, for each |
+| `heading` | A part that stands before what is found, while anything is: a `heading`, or a tangram |
 | `as` | What the entity found is called in the part; `entity` if left out |
 | `empty` | What stands there while none fit: a text, in italics, or a part of its own, such as `{ type: button, icon: mdi:check, title: { text: All off } }`. Left out, a list with nothing else in it (a heading, a spacer or a divider does not count) says "Nothing to show" |
 
@@ -36,8 +37,8 @@ To hide the card instead, give it a `visibility` that asks the same, such as
 `$each` can also go through [a list the tangram is given](tangrams.md#lists-and-loops), or, for
 rows, [a list in an entity's attribute](components.md#rows-for-what-fits-now).
 
-In the Studio, choose **Each entity that fits a filter** at **Repeat** in a part's options, and add what
-to filter by from **Add filter**.
+In the Studio, press **Add** and pick **Repeat by a filter**, or open the **Repeat** box of a part that is
+there and choose **For each entity that fits**. **Add filter** adds what to filter by, one line each.
 
 ### What a filter asks
 

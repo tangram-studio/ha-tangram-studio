@@ -52,6 +52,8 @@ export interface Line {
   unused?: unknown;
   /** Of a line of text: it can be left out. */
   none?: boolean | undefined;
+  /** Shown at once, not under its name: the line was opened to get here. */
+  open?: boolean | undefined;
   /** Its control, where the field has none of its own. */
   control?: unknown;
 }
@@ -147,6 +149,13 @@ export function optionLine(context: Context, line: Line): TemplateResult {
         .value=${value}
         @value-changed=${taken((next) => set((next as unknown[]).length ? next : undefined))}
       ></tgs-several>`,
+    });
+  if (line.open)
+    return optionRow({
+      ...row,
+      about: undefined,
+      whole: true,
+      control: valueEditor(context, { ...field, title: "" }, value, set, about),
     });
   const said = countOf(value);
   return optionRow({

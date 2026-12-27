@@ -10,21 +10,23 @@ import {
 } from "../schema/tangram";
 import { COMPONENT_LEVEL } from "../schema/components";
 import { helpText } from "../schema/help";
-import { optionGroups } from "./component-form";
-import { isNode } from "../schema/check";
-import { linkStyles, iconButton, note, panel, ui } from "../studio/ui";
+import { TABS, TAB_LABELS, optionGroups, type Tab } from "./component-form";
+import { linkStyles, iconButton, note, segments, ui, type Listed } from "../studio/ui";
 import { offeredIn } from "../tangram/extend";
 import { levelOf } from "../tangram/level";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
-import { splitTheme, themeChoices, withAddOns, withLook } from "../tangram/themes";
+import { themeChoices } from "../tangram/themes";
 import "./conditions-editor";
 import { choiceControl, optionRow } from "./rows";
-import { labelFor, lookForm, type Field } from "./forms";
+import { labelFor, type Field } from "./forms";
 import type { Links } from "./form-element";
 import type { Path } from "../studio/draft";
+import { CHANGES, SHOWN } from "./option-layout";
+import { drawBox, type Box, type Listing } from "./options-panel";
 import "./params-editor";
 import "./part-editor";
+import "./part-look";
 import { givenTo, takerOf, takers } from "./filter-model";
 import { renamedIn, renamedNotice } from "./renamed";
 import { valueEditor } from "./values";
@@ -45,6 +47,8 @@ class TangramCardEditor extends LitElement {
     links: { attribute: false },
     path: { attribute: false },
     snapshot: { state: true },
+    boxes: { state: true },
+    tab: { state: true },
   };
   declare hass: Hass;
   declare config: Config | undefined;
@@ -58,6 +62,9 @@ class TangramCardEditor extends LitElement {
   declare links: Links | undefined;
   declare path: Path | undefined;
   declare snapshot: Snapshot | undefined;
+  declare tab: Tab;
+  /** Which boxes were opened or closed. */
+  declare boxes: Readonly<Record<string, Listed>>;
   private unsubscribe: (() => void) | undefined;
 
   static override styles = [
@@ -81,9 +88,6 @@ class TangramCardEditor extends LitElement {
       .pick > ha-icon-button {
         margin-top: 8px;
       }
-      .folds {
-        margin-top: 24px;
-      }
       ha-alert {
         margin-bottom: 16px;
       }
@@ -95,6 +99,8 @@ class TangramCardEditor extends LitElement {
 
   constructor() {
     super();
+    this.boxes = {};
+    this.tab = "general";
     this.addEventListener("tgs-drop", (event) => {
       const { from, to } = (event as CustomEvent<DropDetail>).detail;
       event.stopPropagation();
@@ -196,92 +202,83 @@ class TangramCardEditor extends LitElement {
             ? note("error", `There is no tangram called ${named}. Pick another one.`)
             : !parsed?.success
               ? note("error", "This tangram has an error. Its options appear once it is fixed.")
-              : html`${this.options(config, parsed.data)}
-                  <div class="folds">
-                    ${this.look(config, snapshot)} ${this.when(config, parsed.data, snapshot)}
-                    ${this.nested ? this.shown(config) : nothing}
-                  </div>`
+              : html`${segments(
+                  "Options",
+                  TABS.map((one) => ({ value: one, label: TAB_LABELS[one] })),
+                  this.tab,
+                  (one) => (this.tab = one),
+                )}
+                ${
+                  this.tab === "look"
+                    ? this.look(config, parsed.data)
+                    : [
+                        this.options(config, parsed.data),
+                        ...(this.nested ? [this.shown(config)] : []),
+                        ...this.when(config, parsed.data, snapshot),
+                      ].map((box) => drawBox(this.lists, box))
+                }`
       }`;
   }
 
+  private get lists(): Listing {
+    return {
+      listedIn: (title) => this.boxes[title],
+      list: (title, listed) => (this.boxes = { ...this.boxes, [title]: listed }),
+      kept: new Set(),
+    };
+  }
+
   /** Its theme and style, laid over the tangram's own. */
-  private look(config: Config, snapshot: Snapshot) {
-    const { theme, style } = config;
-    const choices = themeChoices(this.hass, snapshot);
-    const ids = choices.filter(({ addOn }) => addOn).map(({ value }) => value);
-    const { look, addOns } = splitTheme(theme, ids);
-    const labels = choices
-      .filter(({ value }) => value === look || addOns.includes(value))
-      .map((choice) => choice.label);
-    const styled = isNode(style) ? Object.keys(style).length : 0;
-    return panel(
-      "Appearance",
-      html`<ha-form
-        .hass=${this.hass}
-        .data=${{ theme: look, add_ons: addOns, style: style ?? {} }}
-        .schema=${lookForm(choices)}
-        .computeLabel=${label}
-        @value-changed=${(event: Change) => {
-          event.stopPropagation();
-          const value = event.detail.value as {
-            theme?: unknown;
-            add_ons?: string[];
-            style?: Config;
-          };
-          const next: Config = {
-            ...config,
-            theme: withAddOns(withLook(theme, value.theme, ids), value.add_ons ?? [], ids),
-          };
-          const kept = Object.entries(value.style ?? {}).filter(
-            ([, given]) => given !== undefined && given !== "" && given !== null,
-          );
-          next.style = kept.length ? Object.fromEntries(kept) : undefined;
-          for (const key of ["theme", "style"]) if (next[key] === undefined) delete next[key];
-          this.save(next);
-        }}
-      ></ha-form>`,
-      {
-        icon: "mdi:palette-outline",
-        said: [...labels, styled ? `${styled} of its style set` : ""].filter(Boolean).join(", "),
-      },
-    );
+  private look(config: Config, definition: Definition) {
+    const { type } = rootPart(definition.render);
+    return html`<tgs-part-look
+      .hass=${this.hass}
+      .links=${this.links}
+      .value=${config}
+      .type=${typeof type === "string" ? type : ""}
+      .path=${this.path ?? []}
+      @value-changed=${(event: Change) => {
+        event.stopPropagation();
+        this.save(event.detail.value);
+      }}
+    ></tgs-part-look>`;
   }
 
   /** Options of the tangram's outer part that change here while conditions hold. */
-  private when(config: Config, definition: Definition, snapshot: Snapshot) {
+  private when(config: Config, definition: Definition, snapshot: Snapshot): Box[] {
     const root = rootPart(definition.render);
     const { type } = root;
-    if (typeof type !== "string" || !Object.hasOwn(COMPONENT_LEVEL, type)) return nothing;
+    if (typeof type !== "string" || !Object.hasOwn(COMPONENT_LEVEL, type)) return [];
     const entity = Object.values(config.params ?? {}).find(
       (value): value is string => typeof value === "string" && value.includes("."),
     );
     const rules = Array.isArray(config.when) ? config.when.length : 0;
-    return panel(
-      "Change when",
-      html`<tgs-when-editor
-        .hass=${this.hass}
-        .value=${config.when}
-        .entity=${entity}
-        .links=${this.links}
-        .path=${[...(this.path ?? []), "when"]}
-        .node=${root}
-        .groups=${optionGroups(type, entity, themeChoices(this.hass, snapshot))}
-        @value-changed=${(event: Change) => {
-          event.stopPropagation();
-          const next: Config = { ...config, when: event.detail.value };
-          if (!Array.isArray(next.when) || !next.when.length) delete next.when;
-          this.save(next);
-        }}
-      ></tgs-when-editor>`,
+    return [
       {
-        icon: "mdi:swap-horizontal",
-        said: rules ? `${rules} ${rules === 1 ? "rule" : "rules"}` : undefined,
+        title: CHANGES,
+        said: rules ? `${rules} ${rules === 1 ? "rule" : "rules"}` : "Never",
+        content: () =>
+          html`<tgs-when-editor
+            .hass=${this.hass}
+            .value=${config.when}
+            .entity=${entity}
+            .links=${this.links}
+            .path=${[...(this.path ?? []), "when"]}
+            .node=${root}
+            .groups=${optionGroups(type, entity, themeChoices(this.hass, snapshot))}
+            @value-changed=${(event: Change) => {
+              event.stopPropagation();
+              const next: Config = { ...config, when: event.detail.value };
+              if (!Array.isArray(next.when) || !next.when.length) delete next.when;
+              this.save(next);
+            }}
+          ></tgs-when-editor>`,
       },
-    );
+    ];
   }
 
   /** When it is shown: for a card on a dashboard, Home Assistant asks that itself. */
-  private shown(config: Config) {
+  private shown(config: Config): Box {
     const now = Array.isArray(config.visibility) ? config.visibility.length : 0;
     const put = (key: string, value: unknown) => {
       const next: Config = { ...config, [key]: value };
@@ -290,30 +287,28 @@ class TangramCardEditor extends LitElement {
     };
     const context = { hass: this.hass, entity: this.entity, links: this.links };
     const at = this.path ?? [];
-    return panel(
-      "Show when",
-      html`${valueEditor(
-        { ...context, path: [...at, "visibility"] },
-        { name: "visibility", title: "Conditions", as: "conditions" },
-        config.visibility,
-        (value) => put("visibility", value),
-      )}
-      ${valueEditor(
-        { ...context, path: [...at, "hidden"] },
-        { name: "hidden", selector: { boolean: {} } },
-        config.hidden === true,
-        (value) => put("hidden", value),
-        helpText("tangram", "hidden"),
-      )}`,
-      {
-        icon: "mdi:eye-check-outline",
-        said: config.hidden
-          ? "Hidden"
-          : now
-            ? `${now} ${now === 1 ? "condition" : "conditions"}`
-            : undefined,
-      },
-    );
+    return {
+      title: SHOWN,
+      said: config.hidden
+        ? "Hidden"
+        : now
+          ? `${now} ${now === 1 ? "condition" : "conditions"}`
+          : "Always",
+      content: () =>
+        html`${valueEditor(
+          { ...context, path: [...at, "visibility"] },
+          { name: "visibility", title: "Conditions", as: "conditions" },
+          config.visibility,
+          (value) => put("visibility", value),
+        )}
+        ${valueEditor(
+          { ...context, path: [...at, "hidden"] },
+          { name: "hidden", selector: { boolean: {} } },
+          config.hidden === true,
+          (value) => put("hidden", value),
+          helpText("tangram", "hidden"),
+        )}`,
+    };
   }
 
   /** Which parameter takes the entity found. */
@@ -335,50 +330,61 @@ class TangramCardEditor extends LitElement {
     });
   }
 
-  private options(config: Config, definition: Definition) {
+  private options(config: Config, definition: Definition): Box {
     const params = (config.params ?? {}) as Config;
     const slots = (config.slots ?? {}) as Config;
     const taker = this.finds ? takerOf(params, this.finds) : undefined;
     const at = this.path ?? [];
-    return html`${this.finds ? this.taker(config, taker, takers(definition.params)) : nothing}
-      <tgs-params-editor
-        .hass=${this.hass}
-        .params=${definition.params}
-        .value=${params}
-        .without=${taker}
-        .links=${this.links}
-        .path=${[...at, "params"]}
-        @value-changed=${(event: Change) => {
-          event.stopPropagation();
-          this.save({ ...config, params: event.detail.value });
-        }}
-      ></tgs-params-editor>
-      ${Object.entries(definition.slots ?? {}).map(
-        ([name, slot]) =>
-          html`<tgs-parts-editor
+    const names = Object.keys(definition.params ?? {}).filter((name) => name !== taker);
+    const all = Object.keys(definition.slots ?? {});
+    return {
+      title: "Inputs",
+      own:
+        names.filter((name) => params[name] !== undefined).length +
+        all.filter((name) => slots[name] !== undefined).length,
+      total: names.length + all.length,
+      open: true,
+      content: () =>
+        html`${this.finds ? this.taker(config, taker, takers(definition.params)) : nothing}
+          <tgs-params-editor
             .hass=${this.hass}
-            .heading=${labelFor(name)}
-            .about=${slot.description}
-            .value=${slots[name]}
-            .entity=${typeof params.entity === "string" ? params.entity : undefined}
-            .accepts=${acceptedTypes(slot.accepts)}
-            .implied=${impliedType(slot.accepts)}
-            .sized=${levelOf(definition, this.snapshot?.tangrams ?? {}) === "section"}
+            .params=${definition.params}
+            .value=${params}
+            .without=${taker}
             .links=${this.links}
-            .path=${[...at, "slots", name]}
-            @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+            .path=${[...at, "params"]}
+            @value-changed=${(event: Change) => {
               event.stopPropagation();
-              const { value } = event.detail;
-              const next = { ...slots, [name]: value };
-              if (value == null || (Array.isArray(value) && value.length === 0)) {
-                delete next[name];
-              }
-              const saved: Config = { ...config, slots: next };
-              if (Object.keys(next).length === 0) delete saved.slots;
-              this.save(saved);
+              this.save({ ...config, params: event.detail.value });
             }}
-          ></tgs-parts-editor>`,
-      )}`;
+          ></tgs-params-editor>
+          ${Object.entries(definition.slots ?? {}).map(
+            ([name, slot]) =>
+              html`<tgs-parts-editor
+                .hass=${this.hass}
+                .heading=${labelFor(name)}
+                .about=${slot.description}
+                .value=${slots[name]}
+                .entity=${typeof params.entity === "string" ? params.entity : undefined}
+                .accepts=${acceptedTypes(slot.accepts)}
+                .implied=${impliedType(slot.accepts)}
+                .sized=${levelOf(definition, this.snapshot?.tangrams ?? {}) === "section"}
+                .links=${this.links}
+                .path=${[...at, "slots", name]}
+                @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+                  event.stopPropagation();
+                  const { value } = event.detail;
+                  const next = { ...slots, [name]: value };
+                  if (value == null || (Array.isArray(value) && value.length === 0)) {
+                    delete next[name];
+                  }
+                  const saved: Config = { ...config, slots: next };
+                  if (Object.keys(next).length === 0) delete saved.slots;
+                  this.save(saved);
+                }}
+              ></tgs-parts-editor>`,
+          )}`,
+    };
   }
 
   private save(edited: Config): void {

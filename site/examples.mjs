@@ -108,6 +108,10 @@ export const GROUPS = {
     heading: { title: "Heading", use: "cards that belong together need a title over them." },
     area: { title: "Area", use: "a room should be one card that leads to the rest of it." },
     room: { title: "Room", use: "you want a whole room at once, from the devices you pick." },
+    area_devices: {
+      title: "Everything in an area, by kind",
+      use: "a room should fill itself: its lights first, then the heating, then the rest.",
+    },
     room_popup: {
       title: "Room in a pop-up",
       use: "the dashboard should stay short, with the rest of each room one press away.",

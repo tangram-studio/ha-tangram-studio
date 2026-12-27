@@ -193,15 +193,15 @@ describe.each(Object.keys(COMPONENT_SCHEMA))("the editor of %s", (type) => {
   });
 });
 
-test("how a part looks is under Look, what it does under Actions", () => {
+test("how a part looks is under Style, everything else under Options", () => {
   const groups = optionGroups("button", "light.a");
   const tabOf = (name: string) =>
     groups.find(({ fields, block }) => !block && fields.some((f) => f.name === name))?.tab;
   expect(tabOf("color")).toBe("look");
   expect(tabOf("scroll_text")).toBe("look");
   expect(tabOf("entity")).toBe("general");
-  expect(tabOf("tap_action")).toBe("actions");
-  expect(tabOf("when")).toBe("conditions");
+  expect(tabOf("tap_action")).toBe("general");
+  expect(tabOf("when")).toBe("general");
   expect(groups.find(({ block }) => block === "style")?.tab).toBe("look");
   expect(groups.find(({ block }) => block === "slider")?.tab).toBe("general");
 });

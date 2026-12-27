@@ -33,12 +33,13 @@ import "./conditions-editor";
 import "./features-editor";
 import { transfer, type DropDetail } from "./drag";
 import { FormElement } from "./form-element";
-import { addMenu, listHead, panel, segments } from "../studio/ui";
+import { addMenu, listHead, panel, segments, type Listed } from "../studio/ui";
 import type { Field } from "./forms";
-import { JOINED } from "./option-layout";
-import { optionsPanel, type Extra, type Host } from "./options-panel";
-import { layoutStyles, listControl, optionRow } from "./rows";
+import { CONTROLS, JOINED } from "./option-layout";
+import { optionsPanel, type Added, type Box, type Extra, type Host } from "./options-panel";
+import { listControl, optionRow } from "./rows";
 import "./menu-editor";
+import "./part-look";
 import "./repeat-editor";
 import { kindsOf } from "./kinds";
 import "./value-editors";
@@ -61,6 +62,7 @@ export class PartEditor extends FormElement {
     last: { attribute: false },
     tab: { state: true },
     unfolded: { state: true },
+    boxes: { state: true },
   };
   /** When the value says none. */
   declare type: string | undefined;
@@ -68,15 +70,16 @@ export class PartEditor extends FormElement {
   declare top: boolean | undefined;
   /** Its entity is chosen for it, as the rows of a filter's: there is none to set. */
   declare given: boolean | undefined;
-  /** Lines that go last in its first tab, such as what repeats it. */
-  declare last: unknown;
+  /** The last box of its first tab: what repeats it. */
+  declare last: Box | undefined;
   declare tab: Tab;
-  /** What is open: blocks, and options asked for from More. */
+  /** The blocks that are open. */
   declare unfolded: readonly string[];
+  /** Which lines a box lists, where that is not the usual ones. */
+  declare boxes: Readonly<Record<string, Listed>>;
 
   static override styles = [
     ...FormElement.styles,
-    layoutStyles,
     css`
       .room {
         container-type: inline-size;
@@ -88,6 +91,7 @@ export class PartEditor extends FormElement {
     super();
     this.tab = "general";
     this.unfolded = [];
+    this.boxes = {};
     // A card of its own holds every list inside it, so a part can move from one to another.
     this.addEventListener("tgs-drop", (event) => {
       if (!this.top) return;
@@ -105,6 +109,7 @@ export class PartEditor extends FormElement {
   protected override reset(): void {
     this.tab = "general";
     this.unfolded = [];
+    this.boxes = {};
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -129,7 +134,7 @@ export class PartEditor extends FormElement {
 
   private groups(type: string): OptionGroup[] {
     return optionGroups(type, this.own, this.themes).map((group) =>
-      this.top && group.tab === "conditions"
+      this.top && group.title === "Conditions"
         ? { ...group, fields: group.fields.filter(({ name }) => name !== "visibility") }
         : this.given
           ? { ...group, fields: group.fields.filter(({ name }) => name !== "entity") }
@@ -149,7 +154,9 @@ export class PartEditor extends FormElement {
     );
     const tab = tabs.includes(this.tab) ? this.tab : tabs[0]!;
     const shown = groups.filter((group) => group.tab === tab);
-    const lists = tab === "general" ? children.map((list) => this.partsOf(list)) : [];
+    // What a card is made of has a box each, first; the small parts of a button are among its controls.
+    const small = groups.some(({ block }) => block === "slider");
+    const lists = tab === "general" ? children : [];
     return html`${segments(
         "Options",
         tabs.map((one) => ({ value: one, label: TAB_LABELS[one] })),
@@ -158,15 +165,34 @@ export class PartEditor extends FormElement {
       )}
       <div class="room">
         ${optionsPanel(this.host(type), tab, shown, {
-          last: tab === tabs[0] ? this.last : nothing,
+          before: small ? [] : lists.map((list) => this.boxOf(list)),
+          ...(small && { added: { [CONTROLS]: lists.map((list) => this.lineOf(list)) } }),
+          ...(this.last && tab === tabs[0] && { after: [this.last] }),
         })}
-      </div>
-      ${lists}`;
+        ${
+          tab === "look"
+            ? html`<tgs-part-look
+                .hass=${this.hass}
+                .links=${this.links}
+                .value=${this.node}
+                .type=${type}
+                .path=${this.path}
+                @value-changed=${(event: Change) => {
+                  event.stopPropagation();
+                  this.emit(event.detail.value);
+                }}
+              ></tgs-part-look>`
+            : nothing
+        }
+      </div>`;
   }
 
   private host(type: string): Host {
     const { node } = this;
     return {
+      listedIn: (title) => this.boxes[title],
+      list: (title, listed) => (this.boxes = { ...this.boxes, [title]: listed }),
+      kept: new Set(),
       type,
       node,
       resolved: { ...node, type },
@@ -193,6 +219,8 @@ export class PartEditor extends FormElement {
 
   private option(type: string, field: Field, block: string | undefined, extra: Extra) {
     const { node } = this;
+    const { set: own, ...line } = extra;
+    const shown = { ...line, classes: own ? "set" : "" };
     if (!block && field.name === "visibility") return this.visibility();
     if (!block && field.name === "when") return this.when(type);
     const joined = block ? undefined : JOINED[field.name];
@@ -206,7 +234,7 @@ export class PartEditor extends FormElement {
         joined.about,
         undefined,
         undefined,
-        extra,
+        shown,
       );
     }
     const holder = block ? node[block] : node;
@@ -225,7 +253,7 @@ export class PartEditor extends FormElement {
       helpText(type, field.name, block),
       raw,
       pseudo ? undefined : kindsOf(field, raw, set),
-      extra,
+      shown,
     );
   }
 
@@ -241,7 +269,7 @@ export class PartEditor extends FormElement {
   }
 
   private visibility() {
-    return html`${listHead("Show when", undefined, nothing)}
+    return html`${listHead("Conditions", undefined, nothing)}
       <tgs-conditions-editor
         .hass=${this.hass}
         .links=${this.links}
@@ -256,7 +284,9 @@ export class PartEditor extends FormElement {
   }
 
   private when(type: string) {
-    return html`${listHead("Change when", undefined, nothing)}
+    return html`<p class="dim">
+        Other options while something holds, such as on a narrow card or while it is on.
+      </p>
       <tgs-when-editor
         .hass=${this.hass}
         .links=${this.links}
@@ -286,12 +316,47 @@ export class PartEditor extends FormElement {
     ></tgs-menu-editor>`;
   }
 
+  /** A list of the parts in it, as a box. */
+  private boxOf(list: Children): Box {
+    const now = this.node[list.key];
+    const count = Array.isArray(now) ? now.length : 0;
+    return {
+      title: list.title,
+      said: count ? String(count) : "None",
+      open: true,
+      content: () => this.partsOf(list),
+    };
+  }
+
+  /** The same as a line, where they are small beside the rest. */
+  private lineOf(list: Children): Added {
+    const now = this.node[list.key];
+    const count = Array.isArray(now) ? now.length : 0;
+    const key = `list:${list.key}`;
+    const content = html`<div class="option row whole on-card ${count ? "set" : ""}">
+      <div class="control" role="group" aria-label=${list.title}>
+        <tgs-fold-row
+          .name=${list.title}
+          .said=${count ? String(count) : "None"}
+          .open=${this.unfolded.includes(key)}
+          .content=${() => this.partsOf(list)}
+          @fold-toggled=${(event: CustomEvent<boolean>) => {
+            event.stopPropagation();
+            const others = this.unfolded.filter((one) => one !== key);
+            this.unfolded = event.detail ? [...others, key] : others;
+          }}
+        ></tgs-fold-row>
+      </div>
+      <span class="end"></span>
+    </div>`;
+    return { content, set: count > 0 };
+  }
+
   private partsOf(list: Children) {
     return html`<tgs-parts-editor
       .hass=${this.hass}
       .links=${this.links}
       .value=${this.node[list.key]}
-      .heading=${list.title}
       .entity=${this.own}
       .accepts=${list.accepts}
       .implied=${list.implied}
@@ -367,10 +432,13 @@ export class PartsEditor extends FormElement {
           >
             <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add
           </ha-button>`;
-    return html`${listHead(heading, this.about, add)}
+    // In a box, whose title it has, what adds to it is at its end.
+    const boxed = this.heading === undefined;
+    return html`${boxed ? nothing : listHead(heading, this.about, add)}
       <div .dragList=${{ path: this.path, kind }}>
         ${items.map((item, index) => this.item(items, item, index))}
-      </div>`;
+      </div>
+      ${boxed && !this.alone ? html`<div class="add">${add}</div>` : nothing}`;
   }
 
   private add(items: unknown[], type: string): void {
@@ -405,7 +473,9 @@ export class PartsEditor extends FormElement {
       row.about = [row.about, `for ${repeatWords(item.$each, this.hass)}`]
         .filter(Boolean)
         .join(" · ");
-    const last = this.alone || !isNode(item) ? nothing : this.repeat(items, item, index);
+    const repeats = this.alone || !isNode(item) ? nothing : this.repeat(items, item, index);
+    const said = live ? `For ${repeatWords(item.$each, this.hass)}` : "Drawn once";
+    const last = repeats === nothing ? nothing : panel("Repeat", repeats, { said });
     return html`<div class="card" ?data-drag-item=${!this.alone}>
       <div class="head">
         ${this.alone ? nothing : this.dragHandle()}
@@ -480,7 +550,16 @@ export class PartsEditor extends FormElement {
                           .value=${part}
                           .type=${type}
                           .given=${found && takesEntity(type)}
-                          .last=${last}
+                          .last=${
+                            repeats === nothing
+                              ? undefined
+                              : {
+                                  title: "Repeat",
+                                  said,
+                                  own: live ? 1 : 0,
+                                  content: () => repeats,
+                                }
+                          }
                           .entity=${entity}
                           .path=${inside}
                           @value-changed=${(event: Change) => {
@@ -525,10 +604,10 @@ export class PartsEditor extends FormElement {
     const at = [...this.path, index];
     const put = (next: unknown) => this.emit(replaced(items, index, next));
     return html`${optionRow({
-      name: "Repeat",
+      name: "Drawn",
       about: "Draws it once for each entity that fits a filter, while the card is there.",
       control: listControl(
-        "Repeat",
+        "Drawn",
         [
           { value: "filter", label: "For each entity that fits" },
           ...(this.path.at(-1) === "rows" || kind === "attribute"
@@ -543,7 +622,7 @@ export class PartsEditor extends FormElement {
           const takes = to === "filter" && takesEntity(part.type ?? this.implied);
           put({ $each: source, render: takes ? d.setAt(part, ["entity"], undefined) : part });
         },
-        "Drawn once",
+        "Once",
       ),
     })}
     ${

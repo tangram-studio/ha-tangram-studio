@@ -12,7 +12,7 @@ import {
   insert,
   isAround,
   itemOf,
-  listOf,
+  placeIn,
   paramOf,
   paramsOf,
   removeParam,
@@ -20,6 +20,7 @@ import {
   setAt,
   setParam,
   slotOf,
+  standsInList,
   typeDrawn,
   unique,
   type Draft,
@@ -154,14 +155,20 @@ export function wrapIn(
   };
 }
 
-/** The part of a list that `path` is in: itself, or the repeat or condition around it. */
-export function inList(path: Path): Path {
-  const list = listOf(path);
-  return path.slice(0, list.length && list.length + 1);
+/** The part of a list that `path` is: itself, or what finds its item, around it. Empty for the whole. */
+export function inList(render: unknown, path: Path): Path {
+  let at = path;
+  while (at.length && !standsInList(render, at)) {
+    if (at.at(-1) !== "render") return [];
+    at = at.slice(0, -1);
+  }
+  return at;
 }
 
 /** Where the part at `path` is once the one at `gone` is taken out of its list; nothing if it went too. */
 export function pathAfter(path: Path, gone: Path): Path | undefined {
+  if (typeof gone.at(-1) !== "number")
+    return gone.every((key, i) => path[i] === key) ? undefined : path;
   const last = gone.length - 1;
   if (!gone.slice(0, last).every((key, i) => path[i] === key)) return path;
   const [at, was] = [path[last], gone[last]];
@@ -178,15 +185,9 @@ export function addBeside(
   item: Node,
   after: boolean,
 ): { draft: Draft; path: Path } {
-  const own = inList(path);
-  const list = own.slice(0, -1);
-  const index = Number(own.at(-1)) + (after ? 1 : 0);
-  const items = (getAt(draft.render, list) as unknown[]).slice();
-  items.splice(index, 0, item);
-  return {
-    draft: { ...draft, render: setAt(draft.render, list, items) },
-    path: [...list, index],
-  };
+  const { list, index: own } = placeIn(inList(draft.render, path));
+  const index = own + (after ? 1 : 0);
+  return { draft: insert(draft, list, item, index), path: [...list, index] };
 }
 
 // --- another part in its place -------------------------------------------------------------------
@@ -465,7 +466,7 @@ export function grown(
     return made && { draft: made.draft, path };
   }
   const after = step.how === "after";
-  if (inList(path).length) return addBeside(draft, path, step.item, after);
+  if (inList(draft.render, path).length) return addBeside(draft, path, step.item, after);
   const other = typeOf(step.item, tangrams);
   // One that holds such parts already gets it among them, rather than another one around both.
   const root = getAt(draft.render, []);

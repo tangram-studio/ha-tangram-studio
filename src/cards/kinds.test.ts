@@ -20,10 +20,11 @@ const cards = (entities: string[], tangrams = all) =>
 
 describe("the cards offered in a home", () => {
   it("are those it has something for", () => {
-    expect(cards([])).toEqual(["area", "badges", "heading"]);
+    expect(cards([])).toEqual(["area", "area_devices", "badges", "heading"]);
     expect(cards(["light.a", "input_boolean.b", "scene.c"])).toEqual([
       "active",
       "area",
+      "area_devices",
       "badges",
       "color_light",
       "heading",

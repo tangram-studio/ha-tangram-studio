@@ -107,12 +107,19 @@ export function repeatWords(
   const { domain, state, area, ...rest } = filter;
   const say = (value: unknown, name: (one: string) => string): string =>
     either([value].flat().map((one) => (typeof one === "string" ? name(one) : words(one))));
-  const kind = domain === undefined ? "entity" : say(domain, (one) => one.replaceAll("_", " "));
-  const others = Object.keys(rest).some((key) => key !== "exclude");
+  // What an input or an item gives is not known here.
+  const known = [domain].flat().every((one) => typeof one === "string");
+  const kind = known ? say(domain, (one) => one.replaceAll("_", " ")) : "entity";
+  const others =
+    Object.keys(rest).some((key) => key !== "exclude") || (domain !== undefined && !known);
   return [
     `each ${kind}`,
     state === undefined ? "" : `that is ${say(state, (one) => one.replaceAll("_", " "))}`,
-    area === undefined ? "" : `in ${say(area, (one) => hass?.areas?.[one]?.name ?? one)}`,
+    area === undefined
+      ? ""
+      : isNode(area)
+        ? "in the area given"
+        : `in ${say(area, (one) => hass?.areas?.[one]?.name ?? one)}`,
     others ? (state === undefined ? "that fits" : "and fits") : "",
   ]
     .filter(Boolean)

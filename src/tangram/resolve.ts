@@ -21,6 +21,7 @@ import {
   acceptedTypes,
   acceptsInWords,
   definitionSchema,
+  asFields,
   hasFields,
   impliedType,
   instanceSchema,
@@ -199,15 +200,16 @@ function bindList(
   if (param.max !== undefined && value.length > param.max) {
     errors.push(`input "${name}" takes at most ${param.max}, got ${value.length}`);
   }
-  const items = value.map((item, index) => {
+  const items = value.map((given: unknown, index) => {
     const at = `${name} ${index + 1}`;
     if (!hasFields(param.of)) {
-      const bound = bindValue(param.of, item, at);
+      const bound = bindValue(param.of, given, at);
       errors.push(...bound.errors);
       return bound.value;
     }
+    const item = asFields(param.of, given);
     if (!isNode(item)) {
-      errors.push(`input "${at}" must be a mapping of ${Object.keys(param.of).join(", ")}`);
+      errors.push(`input "${at}" needs its fields: ${Object.keys(param.of).join(", ")}`);
       return item;
     }
     const fields = param.of;
@@ -292,26 +294,37 @@ function bindSlots(
     const implied = impliedType(slot.accepts);
     const types: readonly unknown[] = acceptedTypes(slot.accepts);
     const typed = (item: unknown): unknown =>
-      isLive(item)
-        ? {
-            ...item,
-            render: Array.isArray(item.render) ? item.render.map(typed) : typed(item.render),
-            ...(isNode(item.empty) && { empty: typed(item.empty) }),
-          }
-        : isNode(item) && !own(item, "type") && implied
-          ? { type: implied, ...item }
-          : item;
+      item instanceof Later
+        ? item
+        : isLive(item)
+          ? {
+              ...item,
+              render: Array.isArray(item.render) ? item.render.map(typed) : typed(item.render),
+              ...(isNode(item.heading) && { heading: typed(item.heading) }),
+              ...(isNode(item.empty) && { empty: typed(item.empty) }),
+            }
+          : isNode(item) && !own(item, "type") && implied
+            ? { type: implied, ...item }
+            : item;
     const items = (own(given, name) ? given[name]! : []).map(typed);
     if (slot.required && items.length === 0) errors.push(`${where}: slot "${name}" is required`);
     if (slot.max !== undefined && items.length > slot.max) {
       errors.push(`${where}: slot "${name}" takes at most ${slot.max}, got ${items.length}`);
     }
-    items.forEach((item, index) => {
+    const wrong = (item: unknown, index: number): string[] => {
       const parts = isLive(item) ? partsOfLive(item).map(({ part }) => part) : [item];
-      if (!parts.every((part) => isNode(part) && types.includes(part.type))) {
-        const wanted = acceptsInWords(slot.accepts);
-        errors.push(`${where}: slot "${name}" item ${index + 1} must be a ${wanted}`);
-      }
+      return parts.every((part) => isNode(part) && types.includes(part.type))
+        ? []
+        : [`${where}: slot "${name}" item ${index + 1} must be a ${acceptsInWords(slot.accepts)}`];
+    };
+    items.forEach((item, index) => {
+      if (!(item instanceof Later)) return void errors.push(...wrong(item, index));
+      item.taken = (made) => {
+        const parts = made.map(typed);
+        const problems = parts.flatMap((part) => wrong(part, index));
+        if (problems.length) throw new ResolveError(problems);
+        return parts;
+      };
     });
     bound[name] = items;
   }
@@ -319,17 +332,27 @@ function bindSlots(
   return bound;
 }
 
+/** What may put any number of parts in the list it stands in. */
+const standsForMany = (render: unknown): boolean =>
+  Array.isArray(render) ||
+  (isNode(render) &&
+    (own(render, "$each") ||
+      own(render, "$slot") ||
+      (own(render, "$if") && standsForMany(render.render))));
+
 /** One item of a list, which may be there any number of times. */
 function expandItem(item: unknown, scope: Scope, tangrams: Tangrams, at: string): unknown[] {
   const slot = isNode(item) ? reference(item, "$slot", `${scope.where}: ${at}`) : undefined;
-  if (slot !== undefined) return slotItems(slot, scope, at);
+  if (slot !== undefined) return slotItems(slot, scope, at, tangrams);
   if (isNode(item) && own(item, "$each"))
     return isLive(item) ? live(item, scope, tangrams, at) : each(item, scope, tangrams, at);
-  // A condition around a repeat is asked once, for all of it.
-  if (isNode(item) && own(item, "$if") && isNode(item.render) && own(item.render, "$each"))
-    return expand({ ...item, render: true }, scope, tangrams, at) === undefined
-      ? []
-      : expandItem(item.render, scope, tangrams, at);
+  // A condition around a repeat, or around several parts, is asked once, for all of it.
+  if (isNode(item) && own(item, "$if") && standsForMany(item.render)) {
+    if (expand({ ...item, render: true }, scope, tangrams, at) === undefined) return [];
+    return [item.render]
+      .flat()
+      .flatMap((part: unknown) => expandItem(part, scope, tangrams, `${at}.render`));
+  }
   const expanded = expand(item, scope, tangrams, at);
   if (expanded === undefined) return [];
   const several = isNode(item) && own(item, "$find") && Array.isArray(expanded);
@@ -377,7 +400,7 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
   }
   const slot = reference(value, "$slot", `${scope.where}: ${at}`);
   if (slot !== undefined) {
-    const items = slotItems(slot, scope, at);
+    const items = slotItems(slot, scope, at, tangrams);
     if (items.length > 1) {
       throw new ResolveError([`${scope.where}: ${at}: slot "${slot}" holds one item here`]);
     }
@@ -391,7 +414,9 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
     const expanded =
       (key === "template" || key === "value_template") && typeof child === "string"
         ? withParams(withTexts(child, scope, where), scope)
-        : expand(child, inside, tangrams, where);
+        : key === "slots" && value.type === "tangram"
+          ? expandSlots(value, scope, tangrams, where)
+          : expand(child, inside, tangrams, where);
     if (expanded !== undefined) result[key] = expanded;
   }
   return result.type === "tangram" ? resolveNested(result, scope, tangrams, at) : result;
@@ -405,15 +430,16 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
 function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] {
   const where = `${scope.where}: ${at}`;
   const extra = Object.keys(node).filter(
-    (key) => !["$each", "as", "empty", "render"].includes(key),
+    (key) => !["$each", "as", "heading", "empty", "render"].includes(key),
   );
   if (extra.length)
     throw new ResolveError([
-      `${where}: $each over what Home Assistant has now takes only as, empty and render, not ${extra.join(", ")}`,
+      `${where}: $each over what Home Assistant has now takes only as, heading, empty and render, not ${extra.join(", ")}`,
     ]);
   if (!own(node, "render")) throw new ResolveError([`${where}: $each needs a render`]);
   const from = expand(node.$each, scope, tangrams, `${at}.$each`) as Node;
   const empty = expand(node.empty, scope, tangrams, `${at}.empty`);
+  const heading = expand(node.heading, scope, tangrams, `${at}.heading`);
   const found = isNode(from.filter);
   const domain = isNode(from.filter) ? [from.filter.domain].flat()[0] : undefined;
   const depth = scope.made ?? 0;
@@ -428,38 +454,65 @@ function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] 
       `${where}: $each over what Home Assistant has now repeats a part, not a value`,
     ]);
   const implied = CHILDREN[list];
+  const notAnother = (path: string): string =>
+    `${scope.where}: ${path}: what repeats over a filter has a part here, not another $each`;
+  // A tangram's own part has the entity its inputs give it.
+  const withFound = (part: Node, from: unknown): Node =>
+    found &&
+    part.entity === undefined &&
+    isNode(from) &&
+    from.type !== "tangram" &&
+    !fromTangram.has(part) &&
+    takesEntity(part.type ?? implied ?? "row")
+      ? { entity: value, ...part }
+      : part;
   const one = (given: unknown, path: string): Node[] => {
     if (isLive(given) || (isNode(given) && own(given, "$each")))
-      throw new ResolveError([
-        `${scope.where}: ${path}: what repeats over a filter has a part here, not another $each`,
-      ]);
+      throw new ResolveError([notAnother(path)]);
     const part = expand(given, inner, tangrams, path);
     let from = given;
     while (isNode(from) && own(from, "$if")) from = from.render;
     // Shown only if something is given, and it is not.
     if (part === undefined && from !== given) return [];
     if (!isNode(part)) throw new ResolveError([`${scope.where}: ${path}: needs a part`]);
-    // A tangram's own part has the entity its inputs give it.
-    const bare =
-      found &&
-      part.entity === undefined &&
-      isNode(from) &&
-      from.type !== "tangram" &&
-      takesEntity(part.type ?? implied ?? "row");
-    return [bare ? { entity: value, ...part } : part];
+    return [withFound(part, from)];
   };
   const { render } = node;
-  const parts = Array.isArray(render)
-    ? render.flatMap((part, index) => one(part, `${at}.render.${index}`))
-    : one(render, `${at}.render`);
+  const some = (given: unknown, path: string): Node[] => {
+    if (Array.isArray(given)) return given.flatMap((part, index) => some(part, `${path}.${index}`));
+    if (isNode(given) && own(given, "$if") && standsForMany(given.render))
+      return expand({ ...given, render: true }, inner, tangrams, path) === undefined
+        ? []
+        : some(given.render, `${path}.render`);
+    const slot = isNode(given) ? reference(given, "$slot", `${scope.where}: ${path}`) : undefined;
+    // What was put in the slot, each as if it were written here.
+    if (slot !== undefined)
+      return slotItems(slot, inner, path, tangrams).flatMap((part) => {
+        if (isLive(part)) throw new ResolveError([notAnother(path)]);
+        return isNode(part) ? [withFound(part, part)] : [];
+      });
+    return one(given, path);
+  };
+  const parts = some(render, `${at}.render`);
   if (!parts.length) return [];
   return [
     {
       $each: from,
+      ...(heading !== undefined && { heading }),
       ...(empty !== undefined && { empty }),
-      render: Array.isArray(render) ? parts : parts[0],
+      render: Array.isArray(render) || parts.length > 1 ? parts : parts[0]!,
     },
   ];
+}
+
+/** What a `$each` or a `$find` calls its item; undefined for anything else. */
+function itemName(node: Node): string | undefined {
+  const source = node.$each ?? node.$find;
+  if (source === undefined) return undefined;
+  if (typeof node.as === "string") return node.as;
+  if (isLive(node)) return FOUND;
+  const path = isNode(source) ? source.$item : source;
+  return typeof path === "string" ? path.split(".").at(-1) : undefined;
 }
 
 /** What a loop calls its item. */
@@ -521,7 +574,7 @@ function itemsOf(
   at: string,
 ): Items {
   const where = `${scope.where}: ${at}`;
-  const keys = [kind, "as", "where", "render", ...(kind === "$find" ? ["default"] : [])];
+  const keys = [kind, "as", "where", kind === "$find" ? "default" : "heading", "render"];
   const extra = Object.keys(node).filter((key) => !keys.includes(key));
   if (extra.length) {
     const known = `${keys.slice(1, -1).join(", ")} and ${keys.at(-1)}`;
@@ -588,17 +641,21 @@ const withItem = (scope: Scope, as: string, value: unknown, index: number): Scop
  * `{ $each: list, as: name, render: part }`: the part once for each item of the list, where
  * `{ $item: name }` (or `name.field`) is the item and `{ $index: name }` its place, from 1. The list
  * is a list parameter's name, or `{ $item: ... }` for a list inside an outer loop's item. With
- * `where: { field: value }`, only for the items that have those values.
+ * `where: { field: value }`, only for the items that have those values. `heading` is a part before
+ * them, there only while something is made.
  */
 function each(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown[] {
   const { as, items } = itemsOf(node, "$each", scope, tangrams, at);
-  return items.flatMap((value, index) => {
+  const made = items.flatMap((value, index) => {
     const inner = withItem(scope, as, value, index);
     return [node.render]
       .flat()
       .flatMap((part) => expandItem(part, inner, tangrams, `${at}.${index}`))
       .flat();
   });
+  return made.length && own(node, "heading")
+    ? [...expandItem(node.heading, scope, tangrams, `${at}.heading`), ...made]
+    : made;
 }
 
 /**
@@ -693,12 +750,99 @@ function itemValue(path: string, scope: Scope, at: string): unknown {
   return value;
 }
 
-function slotItems(name: string, scope: Scope, at: string): unknown[] {
+/**
+ * What was put in a slot. What reads the item of a repeat the slot stands in is filled in only here,
+ * as if it were written in the caller with that item.
+ */
+function slotItems(name: string, scope: Scope, at: string, tangrams: Tangrams): unknown[] {
   if (!own(scope.definition?.slots ?? {}, name)) {
     throw new ResolveError([`${scope.where}: ${at}: $slot "${name}" is not declared`]);
   }
-  return scope.slots[name] ?? [];
+  return (scope.slots[name] ?? []).flatMap((item) => {
+    if (!(item instanceof Later)) return [item];
+    const items = { ...item.scope.items };
+    for (const one of item.names) if (scope.items?.[one]) items[one] = scope.items[one];
+    const made = scope.made ?? item.scope.made;
+    const inner: Scope = { ...item.scope, items, ...(made !== undefined && { made }) };
+    return item.taken(expandItem(item.item, inner, tangrams, item.at));
+  });
 }
+
+/** A part put in a slot that reads the item of a repeat the slot stands in, before that is known. */
+class Later {
+  /** Checks what comes of it, as the slot does with any other part. */
+  taken: (items: unknown[]) => unknown[] = (items) => items;
+  constructor(
+    readonly item: unknown,
+    readonly names: readonly string[],
+    readonly scope: Scope,
+    readonly at: string,
+  ) {}
+}
+
+/** The items a tangram's slots stand in, by the slot: what a part put there can read. */
+const givenBySlots = new WeakMap<object, Map<string, readonly string[]>>();
+function itemsOfSlots(definition: Node): Map<string, readonly string[]> {
+  const known = givenBySlots.get(definition);
+  if (known) return known;
+  const found = new Map<string, readonly string[]>();
+  const visit = (value: unknown, items: readonly string[]): void => {
+    if (Array.isArray(value)) return value.forEach((one) => visit(one, items));
+    if (!isNode(value)) return;
+    if (typeof value.$slot === "string") {
+      found.set(value.$slot, [...new Set([...(found.get(value.$slot) ?? []), ...items])]);
+      return;
+    }
+    const name = itemName(value);
+    for (const [key, child] of Object.entries(value))
+      visit(child, name !== undefined && key === "render" ? [...items, name] : items);
+  };
+  visit(definition.render, []);
+  givenBySlots.set(definition, found);
+  return found;
+}
+
+/** Whether something names one of these items: `$item`, `$index` or `${light.name}` in a text. */
+function readsItem(value: unknown, names: readonly string[]): boolean {
+  if (typeof value === "string")
+    return names.some((name) => new RegExp(String.raw`\$\{${name}[.}]`).test(value));
+  if (Array.isArray(value)) return value.some((one) => readsItem(one, names));
+  if (!isNode(value)) return false;
+  const named = value.$item ?? value.$index;
+  return (
+    (typeof named === "string" && names.includes(named.split(".")[0]!)) ||
+    Object.values(value).some((one) => readsItem(one, names))
+  );
+}
+
+/** What a use puts in its slots, with what has to wait for the item of a repeat left for later. */
+function expandSlots(use: Node, scope: Scope, tangrams: Tangrams, at: string): unknown {
+  const { slots } = use;
+  const name = expand(use.tangram, scope, tangrams, `${at}.tangram`);
+  const id = typeof name === "string" ? idOf(name, tangrams) : undefined;
+  const definition = id === undefined ? undefined : tangrams[id]!.definition;
+  const given = isNode(definition) ? itemsOfSlots(definition) : undefined;
+  if (!isNode(slots) || !given) return expand(slots, scope, tangrams, at);
+  return Object.fromEntries(
+    Object.entries(slots).map(([slot, items]) => {
+      const names = given.get(slot) ?? [];
+      const here = `${at}.${slot}`;
+      if (!Array.isArray(items) || !names.length || !readsItem(items, names))
+        return [slot, expand(items, scope, tangrams, here)];
+      return [
+        slot,
+        items.flatMap((item: unknown, index) =>
+          readsItem(item, names)
+            ? [new Later(item, names, scope, `${here}.${index}`)]
+            : expandItem(item, scope, tangrams, `${here}.${index}`),
+        ),
+      ];
+    }),
+  );
+}
+
+/** What tangrams drew, whose parts have the entity their own inputs gave them. */
+const fromTangram = new WeakSet<object>();
 
 /** `node` is a nested reference whose params and slots are already expanded in `scope`. */
 function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown {
@@ -718,6 +862,7 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
     ...(hidden !== undefined && { hidden }),
     ...(when && { when: [...((result.when as unknown[]) ?? []), ...when] }),
   };
+  fromTangram.add(placed);
   // Where it is placed is no part of its own checks; what it changes on the part is.
   if (!theme && !style && hidden === undefined && !when) markChecked(placed);
   return placed;
@@ -744,7 +889,7 @@ function applyTangram(
     throw new ResolveError(issues(parsed.error).map((error) => `${entry.file}: ${error}`));
   }
   const definition = parsed.data;
-  asked?.(id, params, slots);
+  asked?.(id, params, slotsAsWritten(slots));
 
   const scope: Scope = {
     where: entry.file,
@@ -824,6 +969,15 @@ export function resolveInstance(instance: unknown, tangrams: Tangrams): Resolved
     }),
   );
 }
+
+/** Slots with what waits for an item as it was written. */
+const slotsAsWritten = (slots: Record<string, unknown[]>): Record<string, unknown[]> =>
+  Object.fromEntries(
+    Object.entries(slots).map(([name, items]) => [
+      name,
+      items.map((item) => (item instanceof Later ? item.item : item)),
+    ]),
+  );
 
 /** Told of every tangram used while one configuration resolves (`givenIn`). */
 let asked: ((id: string, params: Node, slots: Record<string, unknown[]>) => void) | undefined;

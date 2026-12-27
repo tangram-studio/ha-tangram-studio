@@ -11,6 +11,8 @@ export interface DragList {
   path: Path;
   /** Lists of the same kind take each other's items. */
   kind: string;
+  /** Its only item is written at `path` itself, without a list around it. */
+  single?: boolean;
 }
 
 export interface DropDetail {
@@ -109,7 +111,9 @@ function getIn(value: unknown, path: Path): unknown {
 }
 
 function update<T>(value: T, path: Path, change: (list: unknown[]) => unknown[]): T {
-  if (path.length === 0) return change(Array.isArray(value) ? value : []) as T;
+  // One item written without a list is a list of one.
+  if (path.length === 0)
+    return change(Array.isArray(value) ? value : value == null ? [] : [value]) as T;
   const [key, ...rest] = path as [string | number, ...Path];
   if (Array.isArray(value)) {
     const copy = value.slice();
@@ -145,7 +149,8 @@ export function startDrag(event: PointerEvent): void {
   if (!item || !source?.dragList) return;
   const root = rootOf(source);
   const from = [...source.dragList.path, itemsOf(source).indexOf(item)];
-  const { kind } = source.dragList;
+  const { kind, single } = source.dragList;
+  const own = single ? source.dragList.path : from;
   event.preventDefault();
   handle.setPointerCapture(event.pointerId);
   const x0 = event.clientX;
@@ -201,7 +206,7 @@ export function startDrag(event: PointerEvent): void {
     line.style.display = "none";
     if (!list?.dragList || list.dragList.kind !== kind || rootOf(list) !== root) return;
     // Not into itself.
-    if (isInside(list.dragList.path, from) || pathEquals(list.dragList.path, from)) return;
+    if (isInside(list.dragList.path, own) || pathEquals(list.dragList.path, own)) return;
     const items = itemsOf(list);
     const rects = items.map((one) => one.getBoundingClientRect());
     const index = indexAt(rects, y);

@@ -402,34 +402,71 @@ export function addSlot(draft: Draft, list: Path, accepts: SlotAccepts, index?: 
   return insert(setSlot(draft, name, { accepts }), list, { $slot: name }, index);
 }
 
+/** The parts of a list. What a repeat or a condition holds may be one part, written without a list. */
+export const itemsIn = (render: unknown, list: Path): unknown[] => {
+  const items = getAt(render, list);
+  return Array.isArray(items)
+    ? (items as unknown[])
+    : list.at(-1) === "render" && isNode(items)
+      ? [items]
+      : [];
+};
+
+/** The list a part stands in and its place there; the only part of a repeat is written as its `render`. */
+export const placeIn = (path: Path): { list: Path; index: number } =>
+  typeof path.at(-1) === "number"
+    ? { list: path.slice(0, -1), index: path.at(-1) as number }
+    : { list: path, index: 0 };
+
+/** The same draft with the only part of a repeat or a condition as a list of one, for more beside it. */
+export const asList = (draft: Draft, list: Path): Draft =>
+  Array.isArray(getAt(draft.render, list)) || !itemsIn(draft.render, list).length
+    ? draft
+    : { ...draft, render: setAt(draft.render, list, itemsIn(draft.render, list)) };
+
+/** Where the part at `path` is once `asList` has made a list of what is at `list`. */
+export const inAsList = (draft: Draft, list: Path, path: Path): Path =>
+  asList(draft, list) !== draft && list.every((key, i) => path[i] === key)
+    ? [...list, 0, ...path.slice(list.length)]
+    : path;
+
+/** A repeat (`$each`) or a condition (`$if`) in a list of parts, which holds parts itself. */
+export const holdsParts = (value: unknown): value is Node =>
+  isNode(value) && ("$each" in value || "$if" in value);
+
+/** Whether the part at `path` stands in a list, or is the only one in a repeat or a condition there. */
+export function standsInList(render: unknown, path: Path): boolean {
+  if (typeof path.at(-1) === "number") return true;
+  const holder = path.slice(0, -1);
+  return (
+    path.at(-1) === "render" && holdsParts(getAt(render, holder)) && standsInList(render, holder)
+  );
+}
+
 export function insert(draft: Draft, list: Path, item: unknown, index?: number): Draft {
-  const items = getAt(draft.render, list);
-  const next = Array.isArray(items) ? items.slice() : [];
+  const next = itemsIn(draft.render, list).slice();
   next.splice(index ?? next.length, 0, item);
   return { ...draft, render: setAt(draft.render, list, next) };
 }
 
 export function remove(draft: Draft, path: Path): Draft {
-  const render = setAt(draft.render, path, undefined);
-  const list = path.slice(0, -1);
-  const left = getAt(render, list);
+  const { list, index } = placeIn(path);
+  const left = itemsIn(draft.render, list).filter((_, i) => i !== index);
+  const render = setAt(draft.render, list, left);
   const key = list.at(-1);
   // Lists that a component cannot do without stay, empty.
   const needed = ["rows", "cards", "badges", "render"].includes(String(key));
   return {
     ...draft,
-    render:
-      Array.isArray(left) && !left.length && !needed ? setAt(render, list, undefined) : render,
+    render: !left.length && !needed ? setAt(render, list, undefined) : render,
   };
 }
 
 export function move(draft: Draft, path: Path, by: number): Draft {
-  const list = path.slice(0, -1);
-  const items = getAt(draft.render, list);
-  const from = Number(path.at(-1));
+  const { list, index: from } = placeIn(path);
+  const next = itemsIn(draft.render, list).slice();
   const to = from + by;
-  if (!Array.isArray(items) || to < 0 || to >= items.length) return draft;
-  const next = items.slice() as unknown[];
+  if (to < 0 || to >= next.length) return draft;
   next.splice(to, 0, ...next.splice(from, 1));
   return { ...draft, render: setAt(draft.render, list, next) };
 }
@@ -446,12 +483,12 @@ export interface Group {
 
 export interface TreeNode {
   path: Path;
-  /** `each` is a part that is repeated, `if` one that is shown only if a parameter is given. */
+  /** `each` repeats the parts in it, `if` shows them only if a parameter is given. */
   kind: "component" | "tangram" | "slot" | "each" | "find" | "if" | "other";
   type: string;
   node: unknown;
   groups: (Group & { items: TreeNode[] })[];
-  /** The part that is repeated, or shown on a condition. */
+  /** The one part that is drawn for the item it finds (`find`), or repeated outside any list. */
   inner?: TreeNode;
 }
 
@@ -537,6 +574,7 @@ export function outline(
   implied?: string,
   path: Path = [],
   accepts: SlotAccepts = "card",
+  listed = false,
 ): TreeNode {
   const slot = slotOf(value);
   if (slot !== undefined) return { path, kind: "slot", type: slot, node: value, groups: [] };
@@ -544,19 +582,27 @@ export function outline(
     const kind = "$if" in value ? "if" : "$find" in value ? "find" : "each";
     const at = [...path, "render"];
     const { render } = value;
-    const inside = (item: unknown, to: Path) => outline(item, tangrams, implied, to, accepts);
-    const groups = Array.isArray(render)
-      ? [
-          {
-            key: at,
-            label: "Each time",
-            accepts,
-            ...(implied !== undefined && { implied }),
-            items: render.map((item, i) => inside(item, [...at, i])),
-          },
-        ]
-      : [];
-    const one = render !== undefined && !Array.isArray(render);
+    const inside = (item: unknown, to: Path) =>
+      outline(item, tangrams, implied, to, accepts, holds || Array.isArray(render));
+    // In a list it holds parts, as a group does, however many there are now.
+    const holds = listed && kind !== "find";
+    const groups =
+      holds || Array.isArray(render)
+        ? [
+            {
+              key: at,
+              label: kind === "if" ? "Then" : "Each time",
+              accepts,
+              ...(implied !== undefined && { implied }),
+              items: Array.isArray(render)
+                ? render.map((item, i) => inside(item, [...at, i]))
+                : isNode(render)
+                  ? [inside(render, at)]
+                  : [],
+            },
+          ]
+        : [];
+    const one = !holds && render !== undefined && !Array.isArray(render);
     return {
       path,
       kind,
@@ -583,7 +629,7 @@ export function outline(
         ...group,
         key: at,
         items: (Array.isArray(items) ? items : []).map((item, i) =>
-          outline(item, tangrams, type, [...at, i], group.accepts),
+          outline(item, tangrams, type, [...at, i], group.accepts, true),
         ),
       };
     }),
@@ -623,6 +669,8 @@ export interface Loop {
   name: string;
   /** What each item is, as a list parameter's `of` says it. */
   of: unknown;
+  /** By the tangram whose slot the part is in, which has the repeat. */
+  given?: boolean;
 }
 
 /** What a repeat over what Home Assistant has now has in its list: entities, or an attribute's items. */
@@ -653,7 +701,9 @@ const inRender = (path: Path, depth: number): boolean => path[depth] === "render
 /** The rest of a loop, where its own item is not known: `where`, and what stands for none. */
 const besides = (node: Node, map: (value: unknown) => unknown): Node =>
   Object.fromEntries(
-    ["where", "default", "empty"].filter((key) => key in node).map((key) => [key, map(node[key])]),
+    ["where", "default", "heading", "empty"]
+      .filter((key) => key in node)
+      .map((key) => [key, map(node[key])]),
   );
 
 /** What a name of an item, `light` or `strip.outlets`, is declared as. */
@@ -671,11 +721,26 @@ function ofLive(node: Node): Node | undefined {
 }
 
 /** The loops the part at `path` stands inside, the outermost first. */
-export function loopsAt(draft: Draft, path: Path): Loop[] {
+export function loopsAt(draft: Draft, path: Path, tangrams: Tangrams = {}): Loop[] {
   const loops: Loop[] = [];
-  path.forEach((_, depth) => {
+  path.forEach((key, depth) => {
     const at = path.slice(0, depth);
     const around = getAt(draft.render, at);
+    // In a slot of a tangram, the items of the repeats that the slot stands in there.
+    if (key === "slots" && isNode(around) && around.type === "tangram") {
+      const used = definitionOf(tangrams, around.tangram);
+      const slot = String(path[depth + 1]);
+      const [stands] = used ? usesOfSlot(used, slot) : [];
+      if (stands)
+        loops.push(
+          ...loopsAt(used!, stands, {}).map((loop) => ({
+            ...loop,
+            path: [...at, "slots", slot],
+            given: true,
+          })),
+        );
+      return;
+    }
     if (!isLoop(around) || !inRender(path, depth)) return;
     const source = sourceOf(around);
     const item = itemOf(source);
@@ -692,8 +757,12 @@ export function loopsAt(draft: Draft, path: Path): Loop[] {
 const isSingle = (of: unknown): of is Node => isNode(of) && typeof of.type === "string";
 
 /** What an option at `path` can be given by the loops around it: an item, or a field of one. */
-export function itemsAt(draft: Draft, path: Path): { item: string; kind: Node }[] {
-  const loops = loopsAt(draft, path);
+export function itemsAt(
+  draft: Draft,
+  path: Path,
+  tangrams?: Tangrams,
+): { item: string; kind: Node }[] {
+  const loops = loopsAt(draft, path, tangrams);
   return loops
     .filter(({ name }, i) => loops.findLastIndex((loop) => loop.name === name) === i)
     .flatMap(({ name, of }) => {
@@ -766,7 +835,7 @@ function ofEachItem(node: Node, name: string, of: unknown, tangrams: Tangrams): 
 /** The part at `path`, right inside a `$each`, with each item's entity in place of its own. */
 export function ofItsLoop(draft: Draft, path: Path, tangrams: Tangrams): Draft {
   const node = getAt(draft.render, path);
-  const loop = loopsAt(draft, path).at(-1);
+  const loop = loopsAt(draft, path, tangrams).at(-1);
   if (!isNode(node) || !loop) return draft;
   return {
     ...draft,
@@ -1048,17 +1117,19 @@ export function unwrap(draft: Draft, path: Path, value?: unknown): Draft {
         render = { ...render, entity: value };
     }
   }
-  const list = path.slice(0, -1);
   if (!Array.isArray(render)) return { ...draft, render: setAt(draft.render, path, render) };
-  const items = (getAt(draft.render, list) as unknown[]).slice();
-  items.splice(Number(path.at(-1)), 1, ...(render as unknown[]));
+  const { list, index } = placeIn(path);
+  const items = itemsIn(draft.render, list).slice();
+  items.splice(index, 1, ...(render as unknown[]));
   return { ...draft, render: setAt(draft.render, list, items) };
 }
 
 /** Whether the part at `from` uses the item of a loop that `to`, a list, is not inside. */
-export function leavesLoop(draft: Draft, from: Path, to: Path): boolean {
-  const kept = new Set(loopsAt(draft, [...to, 0]).map((loop) => JSON.stringify(loop.path)));
-  const left = loopsAt(draft, from)
+export function leavesLoop(draft: Draft, from: Path, to: Path, tangrams?: Tangrams): boolean {
+  const kept = new Set(
+    loopsAt(draft, [...to, 0], tangrams).map((loop) => JSON.stringify(loop.path)),
+  );
+  const left = loopsAt(draft, from, tangrams)
     .filter((loop) => !kept.has(JSON.stringify(loop.path)))
     .map((loop) => loop.name);
   return left.length > 0 && find(getAt(draft.render, from), (v) => namesItem(v, left)).length > 0;
@@ -1089,14 +1160,15 @@ export function perEntity(
 /**
  * Makes a part of a component a tangram of its own. The parameters it uses go with it, and this
  * draft passes them on, so nothing changes on screen. Not one with a slot in it, or with the item of
- * a loop it stands in: neither can go along.
+ * a loop it stands in: neither can go along. A repeat or a condition goes in a group, as a tangram
+ * draws one part.
  */
 export function extract(
   draft: Draft,
   path: Path,
   id: string,
   type: string,
-): { draft: Draft; definition: Draft } | undefined {
+): { draft: Draft; definition: Draft; same: Draft } | undefined {
   const node = getAt(draft.render, path);
   const items = itemsAround(draft.render, path);
   const stays = (value: unknown) => slotOf(value) !== undefined || namesItem(value, items);
@@ -1111,7 +1183,7 @@ export function extract(
   );
   // Where it stands stays with the place; what it is goes with the tangram.
   const { grid_options, ...rest } = node;
-  const render = { type, ...rest };
+  const render = holdsParts(node) ? { type: "group", cards: [node] } : { type, ...rest };
   const passed: Node = Object.fromEntries(
     Object.keys(params).map((name) => [name, { $param: name }]),
   );
@@ -1124,6 +1196,8 @@ export function extract(
   return {
     draft: { ...draft, render: setAt(draft.render, path, instance) },
     definition: own?.draft ?? taken,
+    // What it has to look like: as it was, or with the group around a repeat or a condition.
+    same: holdsParts(node) ? { ...draft, render: setAt(draft.render, path, render) } : draft,
   };
 }
 

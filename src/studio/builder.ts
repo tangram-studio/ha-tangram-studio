@@ -20,10 +20,11 @@ import {
   partOf,
   placeAmong,
   pressed,
+  standing,
 } from "./builder-model";
 import type { Sources } from "../tangram/resolve";
 import { inList } from "./grow";
-import { childrenOf, type Group, type Path, type TreeNode } from "./draft";
+import { childrenOf, isAround, placeIn, type Group, type Path, type TreeNode } from "./draft";
 
 /** The part being dragged. */
 export interface Dragged {
@@ -31,12 +32,20 @@ export interface Dragged {
   type: string;
   tangram?: string;
   label: string;
-  /** Repeats, conditions and slots stand for others, so they stay in the list they are in. */
+  /** Slots stand for others, and what holds nothing for anything, so they stay in their list. */
   stays?: boolean;
+  /** What a repeat or a condition holds: it goes where all of that does. */
+  holds?: Dragged[];
 }
 
 /** A part already there, as what moves it takes it. */
-export function asDragged({ node, kind, type, path }: TreeNode, label: string): Dragged {
+export function asDragged(item: TreeNode, label: string): Dragged {
+  const { node, kind, type, path } = item;
+  if (kind === "each" || kind === "find" || kind === "if") {
+    const holds = childrenOf(item).map((one) => asDragged(one, label));
+    const stays = !holds.length || holds.some((one) => one.stays);
+    return { from: path, type, label, holds, ...(stays && { stays }) };
+  }
   const named = (node as { tangram?: unknown }).tangram;
   // One that a parameter sets can be any, so it stays in its own list.
   const known = kind === "tangram" && typeof named === "string";
@@ -104,21 +113,24 @@ function resolvedAt(element: Element | null, stop: Element): Path | undefined {
   return undefined;
 }
 
-/** Every component drawn inside, by resolved path; the outermost element for each. */
-function drawn(root: Element): Map<string, HTMLElement> {
-  const found = new Map<string, HTMLElement>();
-  const visit = (node: ParentNode) => {
+/**
+ * Every component drawn inside, with its resolved path; the outermost element of each, and one for
+ * every time that a filter draws it.
+ */
+function drawn(root: Element): [string, HTMLElement][] {
+  const found: [string, HTMLElement][] = [];
+  const visit = (node: ParentNode, within: readonly string[]) => {
     for (const element of node.children) {
       const config = (element as { config?: Record<string, unknown> }).config;
       const at = config?.[AT];
-      if (typeof at === "string" && !found.has(at) && element instanceof HTMLElement) {
-        found.set(at, element);
-      }
-      if (element.shadowRoot) visit(element.shadowRoot);
-      visit(element);
+      const fresh = typeof at === "string" && !within.includes(at);
+      if (fresh && element instanceof HTMLElement) found.push([at, element]);
+      const now = fresh ? [...within, at] : within;
+      if (element.shadowRoot) visit(element.shadowRoot, now);
+      visit(element, now);
     }
   };
-  visit(root);
+  visit(root, []);
   return found;
 }
 
@@ -278,32 +290,43 @@ export class Builder {
   }
 
   // Presses in the preview select instead of acting; keys that would press a part do nothing.
-  private readonly events: [string, (event: Event) => void][] = [
-    ["pointerdown", (event) => this.down(event as PointerEvent)],
-    ["pointermove", (event) => this.moved(event as PointerEvent)],
+  private readonly events = (
     [
-      "pointerleave",
-      (event) => {
-        // Onto the plus it shows is not away.
-        const to = (event as PointerEvent).relatedTarget;
-        if (this.pluses.some(({ button }) => button === to)) return;
-        this.hover = this.pointer = undefined;
-      },
-    ],
-    // A finger that has taken a part along does not scroll.
-    ["touchmove", (event) => this.dragging && event.cancelable && event.preventDefault()],
-    ["click", (event) => this.stop(event)],
-    ["dblclick", (event) => this.stop(event)],
-    ["contextmenu", (event) => this.stop(event)],
-    ["pointerup", (event) => this.stop(event)],
-    [
-      "keydown",
-      (event) => {
-        const { key } = event as KeyboardEvent;
-        if (key === "Enter" || key === " ") this.stop(event);
-      },
-    ],
-  ];
+      ["pointerdown", (event) => this.down(event as PointerEvent)],
+      ["pointermove", (event) => this.moved(event as PointerEvent)],
+      [
+        "pointerleave",
+        (event) => {
+          // Onto the plus it shows is not away.
+          const to = (event as PointerEvent).relatedTarget;
+          if (this.pluses.some(({ button }) => button === to)) return;
+          this.hover = this.pointer = undefined;
+        },
+      ],
+      // A finger that has taken a part along does not scroll.
+      ["touchmove", (event) => this.dragging && event.cancelable && event.preventDefault()],
+      ["click", (event) => this.stop(event)],
+      ["dblclick", (event) => this.stop(event)],
+      ["contextmenu", (event) => this.stop(event)],
+      ["pointerup", (event) => this.stop(event)],
+      [
+        "keydown",
+        (event) => {
+          const { key } = event as KeyboardEvent;
+          if (key === "Enter" || key === " ") this.stop(event);
+        },
+      ],
+    ] as [string, (event: Event) => void][]
+  ).map(([name, handler]): [string, (event: Event) => void] => [
+    name,
+    // What the preview says under the card is no part of it: its links work as links.
+    (event) => {
+      if (
+        !event.composedPath().some((at) => at instanceof HTMLUListElement && at.matches(".errors"))
+      )
+        handler(event);
+    },
+  ]);
 
   private stop(event: Event): void {
     event.stopPropagation();
@@ -350,11 +373,13 @@ export class Builder {
       const { path, whole } = partOf(render, resolved, sources);
       // What is inside a part that stands for others is no part of the draft.
       if (!whole) continue;
-      // What a repeat or a condition draws is the part in it.
-      for (let at = path; ; at = at.slice(0, -1)) {
+      // What a repeat or a condition draws is all that is in it.
+      for (let at = path; ;) {
         const key = JSON.stringify(at);
         this.map.set(key, [...(this.map.get(key) ?? []), element]);
-        if (at.at(-1) !== "render") break;
+        if (["render", "heading"].includes(String(at.at(-1)))) at = at.slice(0, -1);
+        else if (at.at(-2) === "render") at = at.slice(0, -2);
+        else break;
       }
     }
   }
@@ -485,7 +510,7 @@ export class Builder {
     // Beside one it shares its line with, over or under one that has a line of its own.
     const tree = this.host.tree();
     const node = findNode(tree, path);
-    const own = node && inList(path);
+    const own = node && inList(this.host.render(), path);
     const siblings = own?.length
       ? this.siblings(own).flatMap((one) => this.rectsOf(one).filter(({ width }) => width))
       : [];
@@ -505,7 +530,7 @@ export class Builder {
 
   /** The parts of the list that one is in. */
   private siblings(path: Path): Path[] {
-    const list = JSON.stringify(path.slice(0, -1));
+    const list = JSON.stringify(placeIn(path).list);
     const found: Path[] = [];
     const visit = (node: TreeNode): void => {
       for (const group of node.groups)
@@ -550,7 +575,8 @@ export class Builder {
     const none = !this.host.editable();
     if (this.finger) {
       const path = this.host.selected();
-      const on = !none && path && this.host.adds(path) ? path : undefined;
+      const beside = path && this.beside(path);
+      const on = !none && beside && this.host.adds(beside) ? beside : undefined;
       this.showPlus(first, on && { path: on, after: false });
       this.showPlus(second, on && { path: on, after: true });
       return;
@@ -566,15 +592,22 @@ export class Builder {
       const near = x >= left - NEAR && x <= right + NEAR && y >= top - NEAR && y <= bottom + NEAR;
       if (near && this.host.adds(now.path)) return this.showPlus(first, now);
     }
-    if (!hover || !this.host.adds(hover)) return this.showPlus(first, undefined);
+    const beside = hover && this.beside(hover);
+    if (!hover || !beside || !this.host.adds(beside)) return this.showPlus(first, undefined);
     const rects = this.rectsOf(hover);
     const rect = rects[this.copyAt(hover, x, y)] ?? rects[0];
-    const across = this.edgeOf(hover, true)?.across;
+    const across = this.edgeOf(beside, true)?.across;
     if (!rect || across === undefined) return this.showPlus(first, undefined);
     const after = across
       ? y > rect.top + rect.height / 2
       : x > rect.left + rect.width / 2 !== this.rtl;
-    this.showPlus(first, { path: hover, after });
+    this.showPlus(first, { path: beside, after });
+  }
+
+  /** What is drawn many times is one on the card: what is added there goes beside the repeat. */
+  private beside(path: Path): Path {
+    const own = standing(this.host.render(), path);
+    return own.length ? own : path;
   }
 
   /** How wide a part is drawn. */
@@ -593,7 +626,10 @@ export class Builder {
     const path = part.at(-1) === "render" ? part.slice(0, -1) : part;
     if (typeof path.at(-1) !== "number" || path.at(-2) !== "cards") return false;
     const tree = this.host.tree();
-    if (findNode(tree, path)?.kind === "slot") return false;
+    const item = findNode(tree, path);
+    if (item?.kind === "slot") return false;
+    // Several parts of a repeat or a condition have widths of their own.
+    if (isAround(item?.node) && Array.isArray(item?.node.render)) return false;
     const parent = findNode(tree, path.slice(0, -2));
     return parent?.type === "section" || parent?.type === "popup";
   }
@@ -629,7 +665,7 @@ export class Builder {
       if (Math.hypot(end.clientX - x0, end.clientY - y0) < START) this.choose(end, path);
     };
     // Only a part in a list can be moved: with one that is repeated, the repeat.
-    const own = inList(path);
+    const own = standing(this.host.render(), path);
     const take = (from: PointerEvent) => {
       const whole = node && findNode(this.host.tree(), own);
       if (!whole || !own.length || !this.host.editable() || !this.movable(own)) return;
@@ -649,7 +685,7 @@ export class Builder {
   }
 
   private movable(path: Path): boolean {
-    const list = path.slice(0, -1);
+    const { list } = placeIn(path);
     const tree = this.host.tree();
     const visit = (node: TreeNode): boolean =>
       node.groups.some((group) => JSON.stringify(group.key) === JSON.stringify(list)) ||
@@ -672,8 +708,9 @@ export class Builder {
 
   /** A part may always go elsewhere in its own list. */
   private takes(group: Group, dragged: Dragged): boolean {
-    if (JSON.stringify(group.key) === JSON.stringify(dragged.from.slice(0, -1))) return true;
-    if (dragged.stays) return false;
+    if (JSON.stringify(group.key) === JSON.stringify(placeIn(dragged.from).list)) return true;
+    // On the card a repeat is one thing; its parts are moved in and out in the list of parts.
+    if (dragged.stays || group.key.at(-1) === "render") return false;
     return this.host.takes(group, dragged);
   }
 
@@ -746,8 +783,10 @@ export class Builder {
       for (const mark of this.marks.splice(0)) mark.remove();
       document.documentElement.style.cursor = "";
       if (!drop || !target) return;
-      const to = landing(dragged.from, target.list, target.index);
-      if (JSON.stringify(to) === JSON.stringify(dragged.from)) return;
+      const { list, index } = placeIn(dragged.from);
+      const from = [...list, index];
+      const to = landing(from, target.list, target.index);
+      if (JSON.stringify(to) === JSON.stringify(from)) return;
       this.host.put(dragged, target.list, target.index);
     };
     const release = (up: PointerEvent) => {

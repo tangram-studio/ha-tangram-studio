@@ -209,6 +209,10 @@ const LIVE: Node = some(
       anyOf: [{ type: "string" }, {}],
       description: "What stands there while there are none: a text, or a part.",
     },
+    heading: {
+      anyOf: [ref("part"), {}],
+      description: "A part over what is found, only while something is.",
+    },
     render: { anyOf: [ref("part"), {}] },
   },
   ["$each", "render"],
@@ -252,6 +256,10 @@ function filled(): Node {
           },
           where,
           as,
+          heading: {
+            anyOf: [ref("part"), {}],
+            description: "A part before the first item, only where there is one.",
+          },
           render,
         },
         ["$each", "render"],

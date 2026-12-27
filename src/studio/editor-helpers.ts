@@ -46,8 +46,6 @@ export const same = (a: RegistryEntry, b: RegistryEntry): boolean =>
   // The definition too: it follows the tangram it extends, whose changes give it no new revision.
   a.revision === b.revision && sameValue(a.definition, b.definition);
 
-export const MARK = { same: "  ", added: "+ ", removed: "- " };
-
 /** When a use of a tangram inside this one is shown. */
 export const USE_CONDITIONS: Field[] = [
   { name: "hidden", selector: { boolean: {} } },

@@ -157,6 +157,18 @@ export const rootPart = (render: Record<string, unknown>): Record<string, unknow
 export const hasFields = (of: ListParam["of"]): of is Record<string, Param> =>
   typeof (of as { type?: unknown }).type !== "string";
 
+/**
+ * An item as its fields: a plain value is the one that every item needs, so `light.a` is
+ * `{ entity: light.a }` where only `entity` is required. As it is where that is not clear.
+ */
+export function asFields(fields: Record<string, Param>, item: unknown): unknown {
+  if (item === null || item === undefined || typeof item === "object") return item;
+  const names = Object.keys(fields);
+  const required = names.filter((name) => fields[name]!.required);
+  const [only, ...others] = required.length ? required : names;
+  return only !== undefined && !others.length ? { [only]: item } : item;
+}
+
 /** What a slot can take: a type of component, or `card`, anything that can stand in a section. */
 export const slotKindSchema = z.enum([
   ...(Object.keys(COMPONENT_LEVEL) as ComponentType[]),

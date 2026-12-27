@@ -194,6 +194,7 @@ class LineEditor extends FormElement {
         min-height: 44px;
       }
       .name {
+        color: var(--tgs-name-color, inherit);
         overflow: hidden;
         text-overflow: ellipsis;
         opacity: 1;

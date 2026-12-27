@@ -39,12 +39,12 @@ keeps drawing what it had.
 - **To a standard tangram**: a card that names the original, such as `std_light`, does not follow
   changes to `light`. Name `light` on it.
 - **To a theme**: a card with a theme of its own does not follow the current look. Its theme is
-  in its editor, under **Appearance**. [Which wins](/ha-tangram-studio/theming/#which-wins) has the order.
+  in its editor, under **Style**. [Which wins](/ha-tangram-studio/theming/#which-wins) has the order.
 - **In the Studio**: a change is a draft until **Save**.
 
 ## A card is not there
 
-- It may be hidden by its conditions: its **Visibility** in the dashboard editor, or **Conditions**
+- It may be hidden by its conditions: its **Visibility** in the dashboard editor, or **Shown when**
   inside the tangram. In the Studio it is drawn with dashes and marked **Hidden**, with the reason.
 - A [pop-up](/ha-tangram-studio/components/pop-up/) and a
   [nav bar](/ha-tangram-studio/components/nav-bar/) take no place on the dashboard. They are drawn in

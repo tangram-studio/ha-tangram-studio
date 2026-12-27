@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
-import { fillKitchen } from "./kitchen.mjs";
+import { fillAreas } from "./areas.mjs";
 import { login, withoutGlobalTheme } from "./login.mjs";
 import { pixels } from "./png.mjs";
 import { DASHBOARD, PREVIEW, once } from "./unchanged.mjs";
@@ -867,7 +867,7 @@ async function againstFeatures(context) {
     null,
     { timeout: 30000 },
   );
-  await fillKitchen(page);
+  await fillAreas(page);
   await page.waitForTimeout(1000);
   const measured = await page.evaluate(async () => {
     const app = document.querySelector("home-assistant");

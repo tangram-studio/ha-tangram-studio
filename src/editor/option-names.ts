@@ -9,8 +9,8 @@ import { JOINED, blockLayout, layoutOf } from "./option-layout";
 
 /** What the Studio says for these in place of the option's name. */
 const SAID: Record<string, string | undefined> = {
-  visibility: "Show when",
-  when: "Change when",
+  visibility: "Shown when",
+  when: "Changes when",
   sub_buttons: "Sub-buttons",
   bottom: "Row below the text",
 };
@@ -35,8 +35,8 @@ function namesOf(type: string): Map<string, Named> {
     const groups = optionGroups(type).filter(
       (group) => group.tab === tab && group.block !== "style",
     );
-    const { sections, more } = layoutOf(type, tab, groups, node);
-    for (const item of [...sections.flatMap(({ items }) => items), ...more]) {
+    const sections = layoutOf(type, tab, groups, node);
+    for (const item of sections.flatMap(({ items, rare }) => [...items, ...rare])) {
       if (item.kind === "block") {
         const { block, title } = item.group;
         if (block) out.set(block, { name: title, tab: TAB_LABELS[tab] });

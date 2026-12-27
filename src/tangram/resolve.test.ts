@@ -1,3 +1,4 @@
+import { asFields } from "../schema/tangram";
 import { describe, expect, it } from "vitest";
 import { ALIASES, resolveComponent, resolveInstance, sourcesIn, type Tangrams } from "./resolve";
 
@@ -382,6 +383,17 @@ it("finds a renamed tangram by its old name, and cycles through it", () => {
   expect(!result.ok && result.errors[0]).toContain("cycle");
 });
 
+it("a plain value is the one field that an item needs", () => {
+  const entity = { type: "entity", required: true } as const;
+  const name = { type: "string" } as const;
+  expect(asFields({ entity, name }, "light.a")).toEqual({ entity: "light.a" });
+  expect(asFields({ entity, name }, { name: "A" })).toEqual({ name: "A" });
+  expect(asFields({ name }, "A")).toEqual({ name: "A" });
+  // Two are required, or none of two: which one it is would be a guess.
+  expect(asFields({ entity, other: entity }, "light.a")).toBe("light.a");
+  expect(asFields({ name, other: name }, "A")).toBe("A");
+});
+
 describe("list parameters and $each", () => {
   const socket = {
     tangram: "socket",
@@ -577,7 +589,7 @@ describe("list parameters and $each", () => {
       tangrams({ ...valid, render: { type: "button", sub_buttons: [render] } });
     const each = (extra: object) => ({ $each: "gangs", render: { type: "sub_button" }, ...extra });
     expect(errors(use([{ switch: "switch.a" }]), broken(each({ by: 1 })))).toContain(
-      "$each takes only as, where and render, not by",
+      "$each takes only as, where, heading and render, not by",
     );
     expect(errors(use([{ switch: "switch.a" }]), broken({ $each: "name", render: {} }))).toContain(
       'input "name" is not a list',
@@ -1161,7 +1173,7 @@ describe("where, $find and $if on an item", () => {
     );
     expect(wrong(find({ where: { id: ["a"] } }))).toContain("takes one plain value");
     expect(wrong(find({ by: 1 }))).toContain(
-      "$find takes only as, where, render and default, not by",
+      "$find takes only as, where, default and render, not by",
     );
     expect(wrong(find({ $find: "id" }))).toContain('input "id" is not a list');
     expect(
@@ -1193,5 +1205,155 @@ describe("$if around $each", () => {
     // Over a filter it stays one item until it is drawn.
     const filter = { filter: { domain: "light" } };
     expect([cards(filter), cards(filter, { on: true })]).toEqual([0, 1]);
+  });
+});
+
+describe("loops as something other parts go in", () => {
+  const button = (name: unknown) => ({ type: "button", name });
+  const definition = (
+    id: string,
+    render: Record<string, unknown>,
+    rest: Record<string, unknown> = {},
+  ): Tangrams => ({
+    [id]: { file: `${id}.yaml`, definition: { tangram: id, ...rest, render } },
+  });
+  const cards = (tangrams: Tangrams, use: Record<string, unknown>) => {
+    const result = resolveInstance({ type: "custom:tangram-card", ...use }, tangrams);
+    if (!result.ok) throw new Error(result.errors.join("\n"));
+    return (result.config as unknown as { cards: Record<string, unknown>[] }).cards;
+  };
+  const list = { params: { names: { type: "list", of: { type: "string" } } } };
+
+  it("puts a heading before what a loop makes, and none before nothing", () => {
+    const tangrams = definition(
+      "all",
+      {
+        type: "group",
+        cards: [
+          { $each: "names", as: "name", heading: button("Top"), render: button({ $item: "name" }) },
+        ],
+      },
+      list,
+    );
+    const names = (given: string[]) =>
+      cards(tangrams, { tangram: "all", params: { names: given } }).map(({ name }) => name);
+    expect(names(["a", "b"])).toEqual(["Top", "a", "b"]);
+    expect(names([])).toEqual([]);
+  });
+
+  it("asks a condition once for several parts, with loops and slots among them", () => {
+    const tangrams = definition(
+      "some",
+      {
+        type: "group",
+        cards: [
+          {
+            $if: "on",
+            render: [
+              button("first"),
+              { $each: "names", as: "name", render: button({ $item: "name" }) },
+              { $slot: "more" },
+            ],
+          },
+        ],
+      },
+      {
+        params: { ...list.params, on: { type: "boolean" } },
+        slots: { more: { accepts: "card" } },
+      },
+    );
+    const names = (on: boolean) =>
+      cards(tangrams, {
+        tangram: "some",
+        params: { names: ["a"], on },
+        slots: { more: [button("x"), button("y")] },
+      }).map(({ name }) => name);
+    expect(names(true)).toEqual(["first", "a", "x", "y"]);
+    expect(names(false)).toEqual([]);
+  });
+
+  const middle = definition(
+    "for_all",
+    {
+      type: "group",
+      cards: [{ $each: "names", as: "name", render: [{ $slot: "part" }] }],
+    },
+    { ...list, slots: { part: { accepts: "card" } } },
+  );
+  it("gives a part in a slot the item of the loop the slot stands in", () => {
+    const params = { names: ["a", "b"] };
+    const part = [button({ $item: "name" })];
+    expect(
+      cards(middle, { tangram: "for_all", params, slots: { part } }).map(({ name }) => name),
+    ).toEqual(["a", "b"]);
+    // Its own inputs are still those of where it is written.
+    const outer: Tangrams = {
+      ...middle,
+      ...definition(
+        "outer",
+        {
+          type: "tangram",
+          tangram: "for_all",
+          params: { names: { $param: "names" } },
+          slots: { part: [button("${title}: ${name}")] },
+        },
+        { params: { ...list.params, title: { type: "string" } } },
+      ),
+    };
+    expect(
+      cards(outer, { tangram: "outer", params: { ...params, title: "T" } }).map(({ name }) => name),
+    ).toEqual(["T: a", "T: b"]);
+  });
+
+  it("checks what comes of such a part as the slot does", () => {
+    const use = {
+      tangram: "for_all",
+      params: { names: ["a"] },
+      slots: { part: [{ type: "row", title: { text: { $item: "name" } } }] },
+    };
+    expect(resolveInstance(use, middle)).toEqual({
+      ok: false,
+      errors: [expect.stringContaining('slot "part" item 1 must be a card')],
+    });
+    const unknown = { ...use, slots: { part: [button({ $item: "other" })] } };
+    expect(resolveInstance(unknown, middle)).toEqual({
+      ok: false,
+      errors: [expect.stringContaining('no $each is called "other"')],
+    });
+  });
+
+  it("gives a slot in a filter's repeat the entity found, to a tangram's input too", () => {
+    const tangrams: Tangrams = {
+      ...definition(
+        "found",
+        {
+          type: "group",
+          cards: [
+            {
+              $each: { filter: { domain: "light" } },
+              as: "light",
+              heading: { type: "heading", title: { text: "Lights" } },
+              render: { $slot: "part" },
+            },
+          ],
+        },
+        { slots: { part: { accepts: "card" } } },
+      ),
+      ...definition(
+        "lamp",
+        { type: "button", entity: { $param: "entity" } },
+        { params: { entity: { type: "entity", required: true } } },
+      ),
+    };
+    const lamp = { type: "tangram", tangram: "lamp", params: { entity: { $item: "light" } } };
+    const [made] = cards(tangrams, {
+      tangram: "found",
+      slots: { part: [lamp, { type: "button" }, { type: "button", entity: "light.own" }] },
+    });
+    const entity = "light.tangram_studio_found_0";
+    expect(made).toMatchObject({
+      heading: { type: "heading" },
+      render: [{ entity }, { entity }, { entity: "light.own" }],
+    });
   });
 });

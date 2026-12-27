@@ -50,6 +50,13 @@ describe.each(files)("%s", (_name, text) => {
   });
 });
 
+test("a line added leaves the others as they are, spaces too", () => {
+  const text = "a: { b: [1, 2], c: {d: 1} }  # why\ne:\n  - {f: 1}\n";
+  expect(patchText(text, { a: { b: [1, 2], c: { d: 1 } }, e: [{ f: 1 }], g: true })).toBe(
+    `${text}g: true\n`,
+  );
+});
+
 test("values are written so that Home Assistant reads them back", () => {
   const text = "a: 1 # one\nb: { c: x, d: y }\n";
   for (const value of [

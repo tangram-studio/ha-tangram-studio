@@ -15,8 +15,10 @@ describe("the groups of a part's options", () => {
   test.each(types)("%s: has every option once", (type) => {
     for (const tab of TABS) {
       const groups = inTab(type, tab);
-      const { sections, more } = layoutOf(type, tab, groups, { type });
-      const items = [...sections.flatMap((section) => section.items), ...more];
+      const items = layoutOf(type, tab, groups, { type }).flatMap(({ items, rare }) => [
+        ...items,
+        ...rare,
+      ]);
       const got = items.flatMap((item) =>
         item.kind === "field" ? (JOINED[item.field.name]?.parts ?? [item.field.name]) : [],
       );
@@ -48,7 +50,7 @@ describe("the groups of a part's options", () => {
   test("asks apart what an input gives", () => {
     const names = (node: Node) =>
       layoutOf("button", "look", inTab("button", "look"), node)
-        .sections.flatMap(({ items }) => items)
+        .flatMap(({ items, rare }) => [...items, ...rare])
         .flatMap((item) => (item.kind === "field" ? [item.field.name] : []));
     expect(names({ type: "button" })).toContain("long_text");
     expect(names({ type: "button", wrap: { $param: "wrap" } })).toEqual(
@@ -104,9 +106,18 @@ test("an option left out says what it is then", () => {
 });
 
 test("every part has its groups in the same order", () => {
-  const order = ["Text", "Icon", "own", "Controls"];
+  const order = [
+    "Text",
+    "Icon",
+    "own",
+    "Controls",
+    "When pressed",
+    "Opens by itself",
+    "Shown when",
+    "Changes when",
+  ];
   for (const type of types) {
-    const { sections } = layoutOf(type, "general", inTab(type, "general"), { type });
+    const sections = layoutOf(type, "general", inTab(type, "general"), { type });
     const known = sections.map(({ title }) => (order.includes(title) ? title : "own"));
     expect(known, type).toEqual(order.filter((title) => known.includes(title)));
   }

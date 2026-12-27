@@ -30,14 +30,12 @@ import { splitTheme, withAddOns, withLook, type ThemeChoice } from "../tangram/t
 
 // The options of every component, for the Studio, which shows its children separately.
 
-/** The editor shows options in four tabs. */
-export const TABS = ["general", "actions", "conditions", "look"] as const;
+/** The editor shows options in two tabs: what a part shows and does, and how it looks. */
+export const TABS = ["general", "look"] as const;
 export type Tab = (typeof TABS)[number];
 export const TAB_LABELS: Record<Tab, string> = {
-  general: "General",
-  actions: "Actions",
-  conditions: "Conditions",
-  look: "Appearance",
+  general: "Options",
+  look: "Style",
 };
 
 export interface OptionGroup {
@@ -136,9 +134,10 @@ const LOOK = new Set([
   "sub_position",
 ]);
 
+/** Groups that say nothing of how a part looks. */
+const APART = new Set(["Actions", "Conditions"]);
+
 function tabOf(group: OptionGroup): Tab {
-  if (group.title === "Actions") return "actions";
-  if (group.title === "Conditions") return "conditions";
   if (group.block === "style" || group.title === "Size and layout") return "look";
   return "general";
 }
@@ -154,7 +153,7 @@ export function optionGroups(
   const appearance: OptionGroup = { title: "Appearance", fields: [], tab: "look" };
   for (const group of groupsOf(type, entityId)) {
     const tab = tabOf(group);
-    if (tab !== "general" || group.block) {
+    if (tab !== "general" || group.block || APART.has(group.title)) {
       groups.push({ ...group, tab });
       continue;
     }

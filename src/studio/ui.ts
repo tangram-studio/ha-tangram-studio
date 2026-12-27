@@ -95,6 +95,8 @@ export const ui = css`
   }
   /* A text button that starts a line has its words where the line starts, not its edge. */
   .bar > ha-button[appearance="plain"]:first-child,
+  .add > ha-button,
+  .add > ha-dropdown > ha-button,
   ha-button.flush {
     margin-inline-start: -12px;
   }
@@ -150,6 +152,59 @@ export const ui = css`
   }
   .fold[open] > summary::before {
     rotate: 45deg;
+  }
+  /* How much of a group is set, in the colours of the bars before its settings. */
+  .fold > summary > .said:has(.meter) {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: 12px;
+  }
+  .meter {
+    display: flex;
+    flex: none;
+    width: 72px;
+    height: 4px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .meter > i {
+    flex: 0 1 0;
+    min-width: 4px;
+    background: var(--primary-color);
+  }
+  .meter > .under {
+    background: color-mix(in srgb, var(--primary-color) 35%, transparent);
+  }
+  .meter > .left {
+    min-width: 0;
+    background: var(--divider-color);
+  }
+  .count {
+    flex: none;
+    width: 48px;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (forced-colors: active) {
+    .meter > i {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+    .meter > .under {
+      background: GrayText;
+    }
+    .meter > .left {
+      background: Canvas;
+    }
+  }
+  .listing {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+  }
+  .fold .more {
+    margin-top: 8px;
   }
   /* A few choices in one row that always fit, where a tab bar would be a second one. */
   .segments {
@@ -282,6 +337,9 @@ export const ui = css`
     align-items: center;
     gap: 8px;
   }
+  .bar.end {
+    justify-content: end;
+  }
   .grow {
     flex: 1;
     min-width: 0;
@@ -321,6 +379,33 @@ const rowStyles = css`
   .option.row.whole {
     grid-template-columns: minmax(0, 1fr) 24px;
     align-items: start;
+  }
+  /* In a box, as a setting of a theme: a bar before what is set, and the name of what is not dimmed. */
+  :is(.folded, .lines) > .option.row {
+    --tgs-name-color: var(--secondary-text-color);
+    position: relative;
+    margin: 4px -8px 0;
+    padding: 0 8px;
+    border-radius: 8px;
+  }
+  :is(.folded, .lines) > .option.row.set {
+    --tgs-name-color: var(--primary-text-color);
+  }
+  :is(.folded, .lines) > .option.row:hover {
+    background: var(--secondary-background-color);
+  }
+  :is(.folded, .lines) > .option.row.set::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 4px;
+    border-radius: 999px;
+    background: var(--primary-color);
+  }
+  :is(.folded, .lines) > .option.row > .name,
+  :is(.folded, .lines) > .option.row > .control > * > .fold-line > .opens > span:first-of-type {
+    color: var(--tgs-name-color);
   }
   .row > .name {
     overflow: hidden;
@@ -375,6 +460,8 @@ const rowStyles = css`
     margin-inline-start: 4px;
     padding-inline-start: 12px;
     border-inline-start: 2px solid var(--divider-color);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
   }
   .row .bound {
     --mdc-icon-size: 18px;
@@ -462,6 +549,10 @@ const rowStyles = css`
     --tgs-field-color: var(--secondary-text-color);
   }
   @media (forced-colors: active) {
+    :is(.folded, .lines) > .option.row.set::before {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
     .choices > button[aria-checked="true"] {
       background: Highlight;
       color: HighlightText;
@@ -764,10 +855,61 @@ export const segments = <T extends string>(
   </div>`;
 };
 
+/** How much of a group is set: by itself, by what is under it, and of how many. */
+export interface Meter {
+  own: number;
+  under?: number;
+  total: number;
+  /** What it is under, for "3 from Glass". */
+  underName?: string;
+}
+
+const metered = ({ own, under = 0, total, underName = "" }: Meter): TemplateResult => {
+  const says = `${own} of ${total} set${under ? `, ${under} from ${underName}` : ""}`;
+  return html`<span class="said" title=${says}>
+    <span class="meter" aria-hidden="true"
+      >${own ? html`<i style="flex-grow: ${own}"></i>` : nothing}${
+        under ? html`<i class="under" style="flex-grow: ${under}"></i>` : nothing
+      }<i class="left" style="flex-grow: ${Math.max(0, total - own - under)}"></i
+    ></span>
+    <span class="count" aria-hidden="true">${own} / ${total}</span>
+    <span class="spoken">${says}</span>
+  </span>`;
+};
+
+/** Which lines of the groups are listed: none, all, only what is set, or the common ones too. */
+export type Listed = "none" | "all" | "set" | "usual";
+
+/** Opens or closes every group, and leaves out what is not set. `usual` is without either. */
+export const listing = (
+  listed: Listed | undefined,
+  list: (listed: Listed) => void,
+  usual: Listed,
+): TemplateResult => {
+  const set = listed === "set";
+  const open = listed === "all" || set;
+  return html`<span class="listing" role="group" aria-label="What is listed">
+    ${toggle("Only what is set", set, () => list(set ? usual : "set"), "mdi:filter-variant")}
+    ${iconButton(
+      open ? "mdi:unfold-less-horizontal" : "mdi:unfold-more-horizontal",
+      open ? "Collapse all" : "Expand all",
+      () => list(open ? "none" : "all"),
+    )}
+  </span>`;
+};
+
+/** The button at the end of a group, for the lines it leaves out. */
+export const moreLines = (text: string, more: boolean, run: () => void): TemplateResult =>
+  html`<ha-button class="more flush" size="s" appearance="plain" @click=${run}>
+    <ha-icon slot="start" icon=${more ? "mdi:chevron-down" : "mdi:chevron-up"}></ha-icon>${text}
+  </ha-button>`;
+
 export interface PanelOptions {
   icon?: string | undefined;
   /** What is set in it, said while it is closed too: "2 set". */
   said?: string | undefined;
+  /** The same, as a bar and a count. */
+  meter?: Meter | undefined;
   /** Whether it is open, where the caller keeps that; it then draws the content only when so. */
   open?: boolean;
   toggled?: (open: boolean) => void;
@@ -777,7 +919,7 @@ export interface PanelOptions {
 export const panel = (
   title: string,
   content: unknown,
-  { icon, said, open, toggled }: PanelOptions = {},
+  { icon, said, meter, open, toggled }: PanelOptions = {},
 ): TemplateResult =>
   html`<details
     class="fold"
@@ -789,7 +931,11 @@ export const panel = (
   >
     <summary>
       ${icon ? html`<ha-icon icon=${icon}></ha-icon>` : nothing}<span>${title}</span>
-      <span class="said" title=${said || nothing}>${said ?? ""}</span>
+      ${
+        meter
+          ? metered(meter)
+          : html`<span class="said" title=${said || nothing}>${said ?? ""}</span>`
+      }
     </summary>
     <div class="folded">${content}</div>
   </details>`;
@@ -801,7 +947,7 @@ export const setCount = (count: number): string | undefined => (count ? `${count
 export const listHead = (title: string, about: unknown, add: unknown): TemplateResult =>
   html`<div class="list-head">
     <div class="grow">
-      <h3>${title}</h3>
+      ${title ? html`<h3>${title}</h3>` : nothing}
       ${about ? html`<p class="dim">${about}</p>` : nothing}
     </div>
     ${add}

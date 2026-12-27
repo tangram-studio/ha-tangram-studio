@@ -52,7 +52,7 @@ class ParamsEditor extends FormElement {
     const entity = own === undefined ? undefined : shown[own];
     const about = this.links ? this.links.resolve(entity, this.path) : entity;
     this.entity = typeof about === "string" ? about : undefined;
-    return html`${Object.entries(params).map(([name, param]) => {
+    const lines = Object.entries(params).map(([name, param]) => {
       if (name === this.without || (this.only !== undefined && name !== this.only)) return nothing;
       const field = paramField(name, param);
       const put = (value: unknown) => this.emit(withParam(params, given, name, value));
@@ -65,8 +65,16 @@ class ParamsEditor extends FormElement {
         this.says ? this.says(name) : param.description,
         given[name] ?? shown[name],
         kindsOf(field, shown[name], put),
+        // In a list of them, which ones have a value of their own.
+        this.only === undefined
+          ? {
+              classes: given[name] === undefined ? "" : "set",
+              ...(param.default === undefined && { usual: { words: "Not set" } }),
+            }
+          : { open: true },
       );
-    })}`;
+    });
+    return this.only === undefined ? html`<div class="lines">${lines}</div>` : lines;
   }
 }
 customElements.define("tgs-params-editor", ParamsEditor);

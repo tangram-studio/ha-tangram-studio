@@ -11,6 +11,8 @@ const isNode = (value: unknown): value is Node =>
 export interface Live extends Node {
   $each: Node;
   render: Node | Node[];
+  /** Over what is found, only while something is. */
+  heading?: Node;
   empty?: string | Node;
 }
 
@@ -21,12 +23,13 @@ export const isLive = (value: unknown): value is Live =>
 /** What the entity found is called in the part, unless `as` says otherwise. */
 export const FOUND = "entity";
 
-/** The parts of a live repeat, each with where it is in it: those drawn, and what stands instead. */
+/** The parts of a live repeat, each with where it is in it: those drawn, the heading, and what stands instead. */
 export const partsOfLive = (live: Live): { at: (string | number)[]; part: Node }[] => [
   ...(Array.isArray(live.render)
     ? live.render.map((part, index) => ({ at: ["render", index], part }))
     : [{ at: ["render"], part: live.render }]
   ).filter(({ part }) => isNode(part)),
+  ...(isNode(live.heading) ? [{ at: ["heading"], part: live.heading }] : []),
   ...(isNode(live.empty) ? [{ at: ["empty"], part: live.empty }] : []),
 ];
 

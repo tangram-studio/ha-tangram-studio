@@ -178,8 +178,8 @@ render:
 every `--tangram-*` variable, set inline on it; a theme sets the same ones for every card, and a
 part's `theme:` is a class on it. What each variable takes (`variableKind` in
 `src/tangram/themes.ts`) makes both the block's schema and its fields in the editors. Every card has a visual editor, and so does a section made from a
-tangram (in the section's own dialog): a component's lists its options in four tabs (General,
-Actions, Conditions, Appearance) and the parts it holds (sub-buttons, rows, badges, cards) as lists, each
+tangram (in the section's own dialog): a component's lists its options in two tabs (Options, in
+boxes, and Style) and the parts it holds (sub-buttons, rows, badges, cards) as lists, each
 part with the same editor; an instance's is generated from the parameters its tangram declares, and
 lists what each slot holds the same way (`src/editor/part-editor.ts`). Any option can be
 made a parameter. A `style` or `slider` parameter passes a whole block: given options are laid over
@@ -387,7 +387,8 @@ making one from a component or a copy, or by import (S14); and the editor:
   (`src/editor/conditions-editor.ts`, `menu-editor.ts`), in the Studio and in the dashboard's card
   editors, for each part. Each condition shows whether it holds now, but for templates. In the Studio
   most of their fields can be handed to a parameter.
-- **Options in four tabs:** General, Actions, Conditions and Appearance, in the Studio and on dashboards.
+- **Options in boxes** (2026-12-27; before, four tabs): Options and Style, in the Studio and on
+  dashboards, in the look of the Themes page.
 - **Checks before saving:** every use on every dashboard, and every tangram that contains this one, is
   resolved against the draft. Places that work now and would not any more are listed first.
 - **From a dashboard:** the editor of each of our cards offers *Make it a tangram* (the card becomes its
@@ -430,9 +431,8 @@ making one from a component or a copy, or by import (S14); and the editor:
   phone), watched with `ResizeObserver`; the view gets that height as bottom padding. The first
   footer connected draws; the others only show in the editor. The current badge is found from its
   `navigate` path or `#hash`, or its `popup` action, on every `location-changed`, `popstate` and
-  `hashchange`. The bar sits below pop-ups, which are modal: the page behind them is inert anyway.
-  Proposed `order: { by: last_changed, entity_of: badge }`; built as `sort: last_changed`, on each
-  badge's own entity.
+  `hashchange`.
+  `sort: last_changed` goes by each badge's own entity.
 - **Visual builder (S11):** `src/studio/builder.ts`, with what
   can be tested apart in `builder-model.ts`. While the card is built on (the default; "Test" ends it), the preview resolves as before and
   then marks every component in the result with `$at`, its JSON path there (the Dynamics copy
@@ -603,8 +603,7 @@ differs. The client lays the two together where the registry arrives (`src/tangr
 everything after it sees whole tangrams; the integration stores and sends what was written. `light`
 is made there as a tangram that extends the shipped `std_light`, for as long as nobody has a
 `light` of their own; changing it in the Studio stores a `light` with the difference. Shipped
-tangrams that hold `std_light` hold `light` where it extends it. This replaces a single picker
-entry for all standard tangrams, and duplicating one as the only way to change it.
+tangrams that hold `std_light` hold `light` where it extends it.
 
 Decided 2026-12-23: a theme is a look or, with `add_on: true`, an add-on. A look sets every
 `--tangram-*` variable, those it leaves out to `initial` (so a `var()` takes its fallback), so
@@ -619,5 +618,11 @@ options `cards_from`, `rows_from` and `badges_from`. What fits is known only whi
 so the resolver leaves such an item in its list with its part resolved, a mark standing for the
 entity (`src/schema/found.ts`), and the component that has the list draws the part for each
 (`src/components/made.ts`). So it stands in any list of parts, and the Studio edits it as any repeat.
+
+Decided 2026-12-27: `$each` and `$if` in a list are containers in the Studio's structure: added, dragged,
+filled and made tangrams like a group (`src/studio/draft.ts`). No component was added for them: one
+would draw a box of its own between a section and its cards. `render` may hold several parts, and
+`heading` stands before what is made. A loop saved as a tangram is held in a `group`, whose cards go to
+the section around it.
 
 Open: the shape of that first version (4.1 and 7), until the maintainer has reviewed it.

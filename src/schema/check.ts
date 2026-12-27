@@ -116,6 +116,7 @@ export function normalize(config: Node): Node {
         ? {
             ...item,
             render: Array.isArray(item.render) ? item.render.map(part) : part(item.render),
+            ...(item.heading !== undefined && { heading: part(item.heading) }),
             ...(item.empty !== undefined && { empty: part(item.empty) }),
           }
         : part(item),
@@ -235,6 +236,9 @@ function checkLive(config: Node, at: string): string[] {
             : isNode(item.empty) && !isTemplate(item.empty)
               ? []
               : [`${here}.empty: is a text or a part`]),
+          ...(item.heading === undefined || (isNode(item.heading) && !isTemplate(item.heading))
+            ? []
+            : [`${here}.heading: is a part`]),
           ...(item.$each.filter === undefined &&
           partsOfLive(item).some(
             ({ at: [where], part }) => where === "render" && part.type !== "row",

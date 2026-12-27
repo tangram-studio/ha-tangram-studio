@@ -115,8 +115,8 @@ export class PartPicker extends LitElement {
     const { asking } = this;
     const lists = asking && [
       this.list("Parts", asking.parts),
+      this.list("Repeats, conditions and slots", asking.more ?? []),
       this.list("Your tangrams and the standard ones", asking.tangrams),
-      this.list("By what each use gives", asking.more ?? []),
     ];
     return html`<ha-dialog
       .open=${asking !== undefined}

@@ -27,9 +27,9 @@ import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { fileOf, needsHomeAssistant, serialize } from "./frozen.mjs";
 import { VARIATIONS } from "../site/examples.mjs";
-import { fillKitchen } from "./kitchen.mjs";
+import { fillAreas } from "./areas.mjs";
 import { login } from "./login.mjs";
-import { pick } from "./studio-menus.mjs";
+import { variant } from "./studio-menus.mjs";
 
 // Home Assistant's area controls, as src/live/clones-model.ts lists them.
 const AREA_CONTROLS = [
@@ -132,7 +132,7 @@ try {
   await context.addInitScript((t) => (localStorage.hassTokens = JSON.stringify(t)), tokens);
   const page = await context.newPage();
   await page.goto(`${BASE}/profile`);
-  await fillKitchen(page);
+  await fillAreas(page);
   await page.waitForFunction(() => document.querySelector("home-assistant")?.hass?.states, null, {
     timeout: 30000,
   });
@@ -371,7 +371,7 @@ try {
     await mkdir(dir, { recursive: true });
     await page.goto(`${BASE}/tangram-studio/${tangram.tangram}`);
     await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
-    await pick(page, "Variant", "All at once");
+    await variant(page, "All");
     const figures = page.locator("tgs-editor-page .side figure");
     await figures.first().waitFor();
     // Long enough for templates to come back and icons to load.

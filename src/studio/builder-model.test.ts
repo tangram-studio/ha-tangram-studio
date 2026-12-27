@@ -6,15 +6,15 @@ import {
   draftPathOf,
   partOf,
   edgeStep,
-  findNode,
   trail,
   indexAmong,
   lineAt,
   listFor,
   placeAmong,
   pressed,
+  standing,
 } from "./builder-model";
-import { outline } from "./draft";
+import { outline, type Group } from "./draft";
 
 const section = {
   type: "section",
@@ -146,11 +146,17 @@ describe("listFor", () => {
     expect(listFor(tree, ["cards", 2, "rows", 0], (g) => g.accepts === "badge")).toBeUndefined();
   });
 
-  it("takes a list whose items expand, from the list or an item of it", () => {
-    const each = outline({ type: "section", cards: [{ $each: "x", card: {} }] }, {});
+  it("takes a list around a repeat, and a repeat where it may", () => {
+    const render = { type: "section", cards: [{ $each: "x", render: { type: "button" } }] };
+    const each = outline(render, {});
+    const outside = (g: Group) => cards(g) && g.key.at(-1) !== "render";
+    const inside = ["cards", 0, "render"];
     expect(listFor(each, [], cards)?.key).toEqual(["cards"]);
-    expect(listFor(each, ["cards", 0], cards)?.key).toEqual(["cards"]);
-    expect(findNode(each, ["cards", 0])?.kind).toBe("each");
+    expect(listFor(each, inside, outside)?.key).toEqual(["cards"]);
+    expect(listFor(each, inside, cards)?.key).toEqual(inside);
+    expect(standing(render, inside)).toEqual(["cards", 0]);
+    expect(standing(render, ["cards", 0])).toEqual(["cards", 0]);
+    expect(pressed(each, inside, undefined)).toEqual(inside);
   });
 });
 
