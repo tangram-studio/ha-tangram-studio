@@ -1821,6 +1821,8 @@ const catalog = async () => {
   await search.press("Enter");
   await page.waitForFunction(editorReady);
   say(page.url().endsWith(`/${below.chosen}`), `saving: Enter opens the chosen one: ${page.url()}`);
+  // As if another tab had looked at another one meanwhile.
+  await page.evaluate(() => localStorage.setItem("tangram-studio:list-chosen", "fan"));
   await page.goBack();
   await page.waitForFunction(() => window.useAll(".tile.open").length);
   say(
@@ -3648,7 +3650,10 @@ const stops = async () => {
   expect("a double tap sets nothing", await calls(), []);
   await drag(at(0.1), at(0.43));
   expect("and frees the slider", await set(), [43]);
-  await settle(page, 5200);
+  // Five seconds, or a little longer on a busy computer.
+  const slider = (is) => window.useAll("tgs-slider").some((one) => one.freed) === is;
+  say(await page.evaluate(slider, true), "stops, the slider is free after a double tap");
+  await page.waitForFunction(slider, false, { timeout: 12000 }).catch(() => {});
   await page.mouse.click(...at(0.43));
   expect("for a moment only", await calls(), []);
   await page.mouse.click(...at(0.1));

@@ -33,7 +33,7 @@ import { themesOf } from "./themes";
 import { namesOfTangram } from "./named";
 import { extendersOf, firstUse, instancesOf, namesIn, type Instance, type Root } from "./usage";
 import { literalOf, usesList, usesStyles, valueWords } from "./uses";
-import { CHOSEN, recall, remember } from "./remembered";
+import { lastChosen, recall, remember, rememberChosen } from "./remembered";
 
 /** Every tangram there is: one chosen on the right is shown on the left, before it is opened. */
 class ListPage extends LitElement {
@@ -345,7 +345,7 @@ class ListPage extends LitElement {
     super();
     this.search = "";
     this.only = remembered();
-    this.picked = recall(CHOSEN) ?? undefined;
+    this.picked = lastChosen();
     this.whole = false;
     this.tidying = false;
   }
@@ -429,7 +429,7 @@ class ListPage extends LitElement {
     this.whole = false;
     this.see({});
     this.renderRoot?.querySelector(".look")?.scrollTo({ top: 0 });
-    if (id !== undefined && keep) remember(CHOSEN, id);
+    if (id !== undefined && keep) rememberChosen(id);
   }
 
   /** Previews the chosen one as a variant or as a use has it; as neither, as it is used first. */
