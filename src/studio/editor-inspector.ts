@@ -82,7 +82,6 @@ import {
   type Selection,
   SLOT_TYPES,
   type Layout,
-  short,
   stringOf,
   label,
   USE_CONDITIONS,
@@ -108,16 +107,9 @@ import {
 import { styleVariables } from "../components/style";
 import type { StyleConfig } from "../schema/components";
 import { wholeOf, without, written } from "../tangram/extend";
-import {
-  extendersOf,
-  instancesOf,
-  namesIn,
-  namesOf,
-  type Instance,
-  type Root,
-  type Usage,
-} from "./usage";
+import { extendersOf, instancesOf, namesIn, namesOf, type Root, type Usage } from "./usage";
 import { toUse } from "./levels";
+import { literalOf, usesList, valueWords } from "./uses";
 
 /** The cards a group takes: what can stand in for any other card. */
 const CARDS = CHILDREN.group![0]!.accepts;
@@ -2623,7 +2615,15 @@ export abstract class EditorInspector extends LitElement {
           instances === undefined
             ? html`<p class="dim">Reading the dashboards…</p>`
             : instances.length
-              ? this.uses(instances)
+              ? usesList(
+                  instances,
+                  (value) => this.valueWords(value),
+                  (place) => {
+                    this.showVariant(undefined);
+                    this.samples = literalOf(place);
+                    this.showView("build");
+                  },
+                )
               : html`<p class="dim">Nowhere yet. ${toUse(this.tangram, level)}</p>`
         }
       </section>`;
@@ -2654,88 +2654,8 @@ export abstract class EditorInspector extends LitElement {
     }`;
   }
 
-  /** Where it is used, by view: one row for each use, with what it sets itself. */
-  private uses(instances: Instance[]) {
-    const views = new Map<string, Instance[]>();
-    for (const place of instances)
-      views.set(place.where, [...(views.get(place.where) ?? []), place]);
-    return html`${[...views].map(
-      ([where, places]) =>
-        html`<h3 class="where-used">
-            <a href=${places[0]!.url} target="_blank">${where}</a>
-          </h3>
-          <table class="uses-table">
-            ${places.map((place) => this.use(place))}
-          </table>`,
-    )}`;
-  }
-
-  /** What a use gives, for people: an entity by its name, and what sets it where something does. */
   protected valueWords(value: unknown): string {
-    const param = d.paramOf(value);
-    if (param !== undefined) return `input ${param}`;
-    const item = d.itemOf(value);
-    if (item !== undefined) return `set by ${eachText(item)}`;
-    if (d.isAround(value)) {
-      const source = d.sourceOf(value);
-      const from = d.itemOf(source);
-      if ("$if" in value) return `only if ${this.conditionText(value.$if, this.selectedPath)}`;
-      const list = from === undefined ? String(source) : eachText(from);
-      return "$find" in value ? `one of ${list}` : `each of ${list}`;
-    }
-    if (value === undefined || value === "") return "not set";
-    if (typeof value === "boolean") return value ? "on" : "off";
-    if (
-      Array.isArray(value) &&
-      value.length &&
-      value.every((one) => typeof one === "string" || d.hasReference(one))
-    )
-      return short(value.map((one) => this.valueWords(one)).join(", "));
-    const name = typeof value === "string" && this.hass.states[value]?.attributes.friendly_name;
-    return typeof name === "string" ? name : short(value);
-  }
-
-  /** One use: what it sets itself, and a way to see it so. */
-  private use(place: Instance) {
-    const own = Object.entries(place.params);
-    const literal = Object.fromEntries(own.filter(([, value]) => !d.hasReference(value)));
-    const slots = Object.keys(place.slots);
-    return html`<tr>
-      <td>
-        ${place.as ? html`<span class="dim">as ${place.as}</span>` : nothing}
-        ${
-          place.through
-            ? html`<span class="dim">through an input</span>`
-            : own.length || slots.length
-              ? html`${own.map(
-                  ([name, value]) =>
-                    html`<span class="set"
-                      ><span class="dim">${labelFor(name)}</span> ${this.valueWords(value)}</span
-                    >`,
-                )}
-                ${slots.map(
-                  (name) =>
-                    html`<span class="set"
-                      ><span class="dim">${labelFor(name)}</span>
-                      ${(place.slots[name] as unknown[]).length} in its slot</span
-                    >`,
-                )}`
-              : html`<span class="dim">Everything from the tangram</span>`
-        }
-      </td>
-      <td class="act">
-        ${iconButton(
-          "mdi:eye-outline",
-          "Preview it like this",
-          () => {
-            this.showVariant(undefined);
-            this.samples = literal;
-            this.showView("build");
-          },
-          !Object.keys(literal).length,
-        )}
-      </td>
-    </tr>`;
+    return valueWords(value, this.hass, (asked) => this.conditionText(asked, this.selectedPath));
   }
 
   private yamlInspector() {

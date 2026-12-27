@@ -18,6 +18,7 @@ import { decoded } from "../components/address";
 import { ui } from "./ui";
 import { originOf } from "./levels";
 import { reuseAdvice } from "./reuse";
+import { CHOSEN, remember } from "./remembered";
 import { rootsOf, type Dashboard, type Root } from "./usage";
 
 export interface StudioProps {
@@ -185,6 +186,8 @@ class TangramStudioApp extends LitElement {
         (this.editor?.renderRoot ?? this.renderRoot).querySelector<HTMLElement>("h1")?.focus();
     }
     this.shown = this.pageId;
+    // The list has it chosen on the way back.
+    if (this.snapshot?.tangrams[this.pageId]) remember(CHOSEN, this.pageId);
   }
 
   /** The page last shown. */

@@ -83,20 +83,27 @@ export const alsoCalled = (name: string): string[] =>
 /** Words that say nothing about what is looked for. */
 const EMPTY = new Set(["a", "an", "the", "of", "for", "to", "my", "when", "if", "on", "off", "it"]);
 
-const wordsOf = (text: string): string[] =>
+export const wordsOf = (text: string): string[] =>
   text
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
 
-/** Whether a text has every word typed, or what it stands for. The last may not be typed out yet. */
-export function finds(typed: string, text: string, meaning: Meaning): boolean {
+/** The words of what is typed that say something, or all of them where none does. */
+export const askedIn = (typed: string): string[] => {
   const asked = wordsOf(typed);
   const some = asked.filter((word) => !EMPTY.has(word));
+  return some.length ? some : asked;
+};
+
+/** What a word typed stands for, beside itself. */
+export const meantBy = (word: string, meaning: Meaning): readonly string[] =>
+  Object.hasOwn(meaning, word) ? meaning[word]! : [];
+
+/** Whether a text has every word typed, or what it stands for. The last may not be typed out yet. */
+export function finds(typed: string, text: string, meaning: Meaning): boolean {
   const words = wordsOf(text);
-  return (some.length ? some : asked).every((word) =>
-    [word, ...(Object.hasOwn(meaning, word) ? meaning[word]! : [])].some((one) =>
-      words.some((there) => there.startsWith(one)),
-    ),
+  return askedIn(typed).every((word) =>
+    [word, ...meantBy(word, meaning)].some((one) => words.some((there) => there.startsWith(one))),
   );
 }

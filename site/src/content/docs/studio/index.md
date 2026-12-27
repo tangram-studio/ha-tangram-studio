@@ -19,28 +19,38 @@ the [glossary](/ha-tangram-studio/glossary/).
 
 ## The list of tangrams
 
-![The Studio's list of tangrams: tabs for Tangrams and Themes, a search box, New tangram, filters by level, and a card per tangram drawn as it looks](/ha-tangram-studio/studio/list.png)
+![The Studio's list of tangrams: on the left the chosen one, with its preview, inputs and uses; on the right a search box and a tile per tangram drawn as it looks](/ha-tangram-studio/studio/list.png)
 
-The Studio opens on every tangram it knows, each drawn as it looks, with the file it is in and how
-many times it is used. Each is drawn with what its first use gives it, slots too; one used nowhere, with its
-first variant, or else with entities the Studio picks from this house. The tabs at the top (at the
-bottom on a phone) are **Tangrams** and [**Themes**](/ha-tangram-studio/studio/themes/). Above the list:
+The Studio opens on every tangram it knows. As in the editor, what you look at is on the left and what
+you choose from is on the right. The tabs at the top (at the bottom on a phone) are **Tangrams** and
+[**Themes**](/ha-tangram-studio/studio/themes/).
 
-- **Search** finds a tangram by its name, file or description, and by what it is about: `lamp` finds
-  `light`. **All**, **Sections**, **Cards** and **Parts**
-  show one [level](/ha-tangram-studio/glossary/) at a time.
+**On the right**, each tangram is drawn as it looks: with what its first use gives it, slots too; one used
+nowhere, with its first variant, or else with entities the Studio picks from this house. Yours come first,
+then the standard ones (`light`, `climate`, ...). Press one to see it on the left.
+
+- **Search** finds a tangram by its name first, then by its description, the entities and rooms it is used
+  for, its parts, its inputs, the dashboards it is on and its file. What people call things works too: `lamp`
+  finds `light`. Where the name does not show why a tangram was found, its tile says so: "Entity: Kitchen
+  lamp". A word with a slip in it finds what is close when nothing matches.
+- The best match is shown on the left as you type. The up and down arrow keys go through what was found, and
+  Enter opens it.
+- **All**, **Sections**, **Cards** and **Parts** show one [level](/ha-tangram-studio/glossary/) at a time.
 - **New tangram** starts one (below).
 - The **⋮** menu has **Import**, which reads a tangram someone shared, from pasted YAML or a file
   (see [Sharing](#sharing)), **Reload files**, which reads `config/tangram/` again after its
   files were changed by hand, **Repeated cards** when there are some, and **Check compatibility**
   (both below).
-- **Standard** shows or hides the tangrams that ship with Tangram Studio (`light`, `climate`, ...),
-  each at its level and marked **Standard** until you
-  [change it](#changing-a-standard-tangram).
 
-Pressing a tangram opens it in the editor. The **⋮** on it has **Use on a dashboard**, **Duplicate**,
-**Export**, and for one you made **Rename** and **Delete**, as in
-[the editor](/ha-tangram-studio/studio/editor/#the-bar-above).
+**On the left** is the chosen one, before you open it:
+
+- **Edit** opens it in the editor, as a double press on its tile does. The **⋮** beside it has **Use on a
+  dashboard**, **Duplicate**, **Export**, and for one you made **Rename** and **Delete**, as in
+  [the editor](/ha-tangram-studio/studio/editor/#the-bar-above).
+- The preview is as you use it, or as one of its variants: choose which above it, and **Light** or **Dark**.
+  Presses on it change made-up states only.
+- Under it is what the tangram is for, its inputs and slots, what it is made of, and every place that uses it
+  with what each one sets. The eye beside a use previews the tangram like that.
 
 **Check compatibility** checks, on your Home Assistant, the parts of its frontend Tangram Studio relies on
 that Home Assistant does not promise to custom cards (its card helpers, card features, forms and

@@ -70,13 +70,6 @@ export const editorStyles = css`
     font-weight: 400;
     color: var(--secondary-text-color);
   }
-  h3.where-used {
-    letter-spacing: normal;
-    text-transform: none;
-    margin: 16px 0 4px;
-    font-size: 14px;
-    font-weight: 500;
-  }
   /* The file as text takes what the page has left. */
   .whole-file {
     --code-mirror-height: 100%;
@@ -700,23 +693,6 @@ export const editorStyles = css`
   }
   .uses li {
     margin-bottom: 12px;
-  }
-  .uses-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  .uses-table td {
-    padding: 4px 0;
-    border-bottom: 1px solid var(--divider-color);
-    vertical-align: middle;
-    font-size: 14px;
-  }
-  .uses-table td.act {
-    width: 40px;
-  }
-  .uses-table .set {
-    margin-inline-end: 16px;
-    overflow-wrap: anywhere;
   }
   /* The last press in a demo, on a line kept for it, so nothing moves when one comes. */
   .played {

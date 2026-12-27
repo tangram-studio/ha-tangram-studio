@@ -1743,6 +1743,93 @@ const popupLeaves = async () => {
   await page.close();
 };
 
+/** The list: what is looked for is found and shown, one chosen is told about before it is opened. */
+const catalog = async () => {
+  const page = await open("/tangram-studio", listed);
+  await call(page, {
+    type: "tangram_studio/save",
+    definition: {
+      tangram: "zz_use_listed",
+      description: "Only for the check of the list",
+      params: { shine: { type: "string", description: "How it shines" } },
+      render: { type: "button", name: { $param: "shine" }, entity: "sun.sun" },
+      variants: { Dull: { params: { shine: "Dull" } }, Bright: { params: { shine: "Bright" } } },
+    },
+  });
+  await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_listed);
+  const search = page.locator("tgs-list-page input[type=search]");
+  const now = () =>
+    page.evaluate(() => {
+      const [list] = window.useAll("tgs-list-page");
+      const root = list.renderRoot;
+      const ids = [...root.querySelectorAll("button.name")].map((one) => one.dataset.id);
+      return {
+        ids,
+        chosen: root.querySelector(".tile.open button.name")?.dataset.id,
+        heading: root.querySelector(".stage h2").textContent.trim(),
+        why: root.querySelector(".tile.open .about")?.textContent.trim(),
+        told: root.querySelector(".look").textContent,
+        shown: root.querySelector(".shown tgs-studio-preview")?.instance.params.shine,
+        drawn: root.querySelectorAll(".drawn tgs-studio-preview").length,
+        waiting: root.querySelectorAll(".drawn .waiting").length,
+      };
+    });
+  const find = async (text) => {
+    await search.fill(text);
+    await settle(page, 400);
+    return now();
+  };
+  const all = await now();
+  say(all.drawn > 20 && !all.waiting, `saving: the list draws its tangrams: ${all.drawn}`);
+  const named = await find("zz use listed");
+  say(
+    named.ids[0] === "zz_use_listed" &&
+      named.chosen === named.heading &&
+      named.heading === "zz_use_listed",
+    `saving: what is looked for is shown: ${named.ids.slice(0, 3)}, ${named.chosen}, ${named.heading}`,
+  );
+  say(
+    ["Only for the check", "How it shines", "Nowhere yet"].every((one) => named.told.includes(one)),
+    "saving: one chosen in the list says what it is, its inputs and its uses",
+  );
+  const input = await find("shine");
+  say(
+    input.ids.includes("zz_use_listed") && input.why === "Input: shine",
+    `saving: a tangram is found by its input, and says so: ${input.why}`,
+  );
+  const slipped = await find("zz use lsited");
+  say(slipped.ids[0] === "zz_use_listed", `saving: a slip still finds it: ${slipped.ids[0]}`);
+  const none = await find("qqqqqq");
+  say(
+    !none.ids.length && none.heading === "zz_use_listed",
+    `saving: nothing found keeps what was chosen: ${none.ids.length}, ${none.heading}`,
+  );
+  await find("zz use listed");
+  await page.locator("tgs-list-page .modes ha-dropdown ha-button").click();
+  await page.locator("tgs-list-page .modes ha-dropdown-item", { hasText: "Bright" }).click();
+  await settle(page, 300);
+  say((await now()).shown === "Bright", `saving: the list shows a variant: ${(await now()).shown}`);
+  // The keys: down from the search goes to the row below, Enter opens what is chosen.
+  const many = await find("light");
+  await search.press("ArrowDown");
+  await settle(page, 200);
+  const below = await now();
+  say(
+    below.chosen !== many.chosen && below.heading === below.chosen,
+    `saving: the arrow keys go through what was found: ${many.chosen} to ${below.chosen}`,
+  );
+  await search.press("Enter");
+  await page.waitForFunction(editorReady);
+  say(page.url().endsWith(`/${below.chosen}`), `saving: Enter opens the chosen one: ${page.url()}`);
+  await page.goBack();
+  await page.waitForFunction(() => window.useAll(".tile.open").length);
+  say(
+    (await now()).chosen === below.chosen,
+    "saving: back in the list, it is still the chosen one",
+  );
+  await page.close();
+};
+
 /** The Theme menu is whole over the panes around it, and what is picked in it is shown. */
 const lookMenu = async () => {
   const page = await open("/tangram-studio/fan", editorReady);
@@ -2619,7 +2706,7 @@ const ruleRow = async () => {
 
 /** The selected part's outline goes with it while a drag scrolls the preview. */
 /**
- * Use on a dashboard: from a tangram's menu in the list, a dashboard opens for editing with the card
+ * Use on a dashboard: from the menu of the tangram chosen in the list, a dashboard opens for editing with the card
  * ready to paste. Nothing is saved: the card is only offered.
  */
 const pastes = async () => {
@@ -2655,6 +2742,8 @@ const pastes = async () => {
 };
 const pasted = async (page) => {
   await settle(page, 2000);
+  // Pressed first: the menu is that of the chosen one.
+  await page.locator('tgs-list-page button.name[data-id="zz_use_lamp"]').click();
   await choose(page, "More for zz_use_lamp", "Use on a dashboard");
   const button = page.getByRole("button", { name: "Open the dashboard" });
   await button.waitFor();
@@ -3300,6 +3389,7 @@ const saving = async () => {
       lookMenu,
       partStyle,
       popupLeaves,
+      catalog,
       building,
       buildingSpread,
       chosenTangram,

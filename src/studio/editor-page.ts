@@ -111,6 +111,7 @@ import {
 import { headerStyles } from "./header-styles";
 import { sampleStyles } from "./theme-sample";
 import { editorStyles } from "./editor-page-styles";
+import { usesStyles } from "./uses";
 import { EditorInspector } from "./editor-inspector";
 import {
   type Change,
@@ -198,7 +199,15 @@ class EditorPage extends EditorInspector {
   private future: Draft[] = [];
   private lastEdit = { key: "", time: 0 };
 
-  static override styles = [ui, linkStyles, headerStyles, sampleStyles, layoutStyles, editorStyles];
+  static override styles = [
+    ui,
+    linkStyles,
+    headerStyles,
+    sampleStyles,
+    usesStyles,
+    layoutStyles,
+    editorStyles,
+  ];
 
   /** Parts dragged in the structure land here, as one change. */
   readonly dragRoot = true;

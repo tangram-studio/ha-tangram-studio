@@ -128,8 +128,9 @@ try {
       ([, one]) => one.origin !== "studio",
     );
     app.snapshot = { ...app.snapshot, tangrams: Object.fromEntries(listed) };
+    app.renderRoot.querySelector("tgs-list-page").choose("light", false);
   });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1000);
   await shoot(panel(page), "list");
   await page.getByRole("button", { name: "New tangram" }).click();
   await page.waitForTimeout(800);
