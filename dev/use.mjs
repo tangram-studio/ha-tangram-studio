@@ -2196,6 +2196,8 @@ const repeats = async () => {
   await select("cards", 5);
   await unfold(page, /^\s*Repeat/);
   const line = options.locator(".option.row", { hasText: /^\s*Drawn/ }).first();
+  // In the middle: a line at the edge of the window is scrolled to by the press itself.
+  await line.evaluate((one) => one.scrollIntoView({ block: "center" }));
   const top = async () => (await line.boundingBox())?.y ?? NaN;
   const pressed = await top();
   await fromSelect(options, "Drawn", "For each of a new list");
