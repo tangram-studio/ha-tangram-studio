@@ -36,6 +36,7 @@ export const menuStyles = css`
     color: var(--primary-text-color);
     box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
     backdrop-filter: var(--tangram-backdrop-filter, none);
+    filter: var(--tangram-filter, none);
     pointer-events: auto;
     text-align: start;
   }

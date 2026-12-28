@@ -165,6 +165,10 @@ it("makes an add-on a look that draws the same, and back again with what it had 
   const apart = takenApart(look, { tile: TILE, pill: PILL });
   expect(apart?.look).toBe("pill");
   expect(drawn(apart!.theme, PILL)).toEqual(drawn(look));
+  // A description of its own goes with it, both ways.
+  const described = joined({ ...addOn, description: "For the hall" }, PILL);
+  expect(described.description).toBe("For the hall");
+  expect(takenApart(described, { pill: PILL })?.theme.description).toBe("For the hall");
   // One value for both modes is in place of the look's for dark.
   const whole = joined({ ...addOn, modes: undefined } as Theme, PILL);
   expect(whole.modes).toBeUndefined();

@@ -40,6 +40,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
         font: inherit;
         cursor: pointer;
         touch-action: manipulation;
+        filter: var(--tangram-filter, none);
         --tgs-icon-size: 18px;
       }
       button:disabled {

@@ -41,11 +41,15 @@ async def test_shipped_tangrams_and_themes_load(hass: HomeAssistant, client) -> 
     assert {e["origin"] for e in snapshot["tangrams"].values()} == {"shipped"}
     assert not any(e["writable"] for e in snapshot["tangrams"].values())
     assert sorted(snapshot["themes"]) == [
-        "bubble",
+        "dusk",
         "glass",
+        "glow",
         "high_contrast",
+        "midnight",
+        "paper",
         "pill",
         "small_corners",
+        "soft",
         "tile",
     ]
     assert snapshot["errors"] == []
@@ -188,3 +192,51 @@ async def test_theme_admin_only(
     assert reply["error"]["code"] == "unauthorized"
     reply = await _call(user, "global_theme", theme=None)
     assert reply["error"]["code"] == "unauthorized"
+    reply = await _call(user, "theme_people", theme="high_contrast", users=[])
+    assert reply["error"]["code"] == "unauthorized"
+
+
+async def _first_snapshot(client) -> dict:
+    """What a subscription sends first to this user."""
+    await client.send_json_auto_id({"type": "tangram_studio/subscribe"})
+    assert (await client.receive_json())["success"]
+    return (await client.receive_json())["event"]
+
+
+async def test_add_on_of_some_people(
+    hass: HomeAssistant, client, hass_ws_client, hass_read_only_access_token, hass_storage
+) -> None:
+    """An add-on for one user reaches that user alone; only an administrator sees whose it is."""
+    token = hass.auth.async_validate_access_token(hass_read_only_access_token)
+    user = token.user.id
+    strong = {"theme": "strong", "add_on": True}
+    saved = await _call(client, "save_theme", definition=strong)
+    assert (await _call(client, "save_theme", definition=BLUE))["success"]
+    assert (await _call(client, "global_theme", theme=["mine", "strong"]))["success"]
+    assert (await _call(client, "theme_people", theme="strong", users=[user, user]))["success"]
+
+    # No longer everyone's.
+    assert _snapshot(hass)["theme"] == "mine"
+    assert hass_storage[THEME_STORAGE_KEY]["data"]["people"] == {"strong": [user]}
+    theirs = await _first_snapshot(await hass_ws_client(hass, hass_read_only_access_token))
+    assert theirs["own_add_ons"] == ["strong"]
+    assert "theme_people" not in theirs
+    admins = await _first_snapshot(await hass_ws_client(hass))
+    assert admins["own_add_ons"] == []
+    assert admins["theme_people"] == {"strong": [user]}
+
+    # A look is everyone's, and so is an add-on once it is chosen for everyone.
+    for theme, users in (("mine", [user]), ("none_such", [user]), ("strong", ["nobody"])):
+        reply = await _call(client, "theme_people", theme=theme, users=users)
+        assert reply["error"]["code"] == "invalid"
+    assert (await _call(client, "global_theme", theme=["mine", "strong"]))["success"]
+    assert hass_storage[THEME_STORAGE_KEY]["data"]["people"] == {}
+
+    # Deleting another theme leaves it, deleting the add-on takes it along.
+    assert (await _call(client, "theme_people", theme="strong", users=[user]))["success"]
+    revision = _snapshot(hass)["themes"]["mine"]["revision"]
+    assert (await _call(client, "delete_theme", theme="mine", revision=revision))["success"]
+    assert hass_storage[THEME_STORAGE_KEY]["data"]["people"] == {"strong": [user]}
+    revision = saved["result"]["revision"]
+    assert (await _call(client, "delete_theme", theme="strong", revision=revision))["success"]
+    assert hass_storage[THEME_STORAGE_KEY]["data"]["people"] == {}

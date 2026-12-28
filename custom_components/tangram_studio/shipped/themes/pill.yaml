@@ -18,11 +18,20 @@ values:
   badge-tinted-icon-color: var(--primary-text-color)
   slider-opacity: 70%
   slider-tint-opacity: 0%
+  # One blue for every sub-button that is on but a light, and for what has no colour of its own.
+  sub-active-color: rgb(0 145 255)
+  plain-active-color: rgb(0 145 255)
   # The ring of the keyboard: Home Assistant's blue is lost on a blue fill.
   focus-color: var(--primary-text-color)
 modes:
   dark:
-    # Weaker, so that light text over yellow and cyan stays legible (dev/contrast.mjs).
-    tint-opacity: 33%
-    badge-tint-opacity: 33%
-    slider-opacity: 33%
+    # Strong colours, with white text on them. A light is weaker: its colour may be close to white.
+    title-color: "#fff"
+    tint-opacity: 75%
+    light-tint-opacity: 70%
+    badge-tint-opacity: 75%
+    slider-opacity: 75%
+    light-slider-opacity: 70%
+    slider-colors-opacity: 90%
+    # A light with no colour of its own: Home Assistant's amber, a shade deeper.
+    plain-light-fill-color: rgb(225 165 0)

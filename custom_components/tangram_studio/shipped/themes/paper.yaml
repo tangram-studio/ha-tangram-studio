@@ -1,0 +1,95 @@
+# Shipped with Tangram Studio, read-only: change it in the Studio to make your own.
+# An add-on: over any of the looks, whose corners and sizes it keeps. Ink is the title's colour and
+# paper the value's background, both set below for each mode.
+theme: paper
+name: Paper
+description: "Ink on paper: black lines on white, no colour and no shadow. For e-ink screens and calm walls."
+add_on: true
+values:
+  # What no value here reaches, as a colour given to a part, a picture or a thermostat's heating.
+  filter: grayscale(1)
+  box-shadow: none
+  on-shadow: none
+  backdrop-filter: none
+  border-width: 2px
+  border-color: var(--tangram-title-color)
+  tint-opacity: 0%
+  light-tint-opacity: 0%
+  artwork-opacity: 0%
+  active-color: var(--tangram-title-color)
+  plain-active-color: var(--tangram-title-color)
+  light-color: var(--tangram-title-color)
+  plain-light-color: var(--tangram-title-color)
+  plain-light-fill-color: var(--tangram-title-color)
+  sub-active-color: var(--tangram-title-color)
+  sub-light-color: var(--tangram-title-color)
+  # Ink stays ink, however bright the light.
+  light-icon-factor: "1"
+  light-fill-factor: "1"
+  error-text-color: var(--tangram-title-color)
+  focus-color: var(--tangram-title-color)
+  surface-color: var(--tangram-value-background)
+  icon-background: var(--tangram-value-background)
+  icon-tint-opacity: 0%
+  # On is a filled circle, and off an empty one.
+  icon-on-tint-opacity: 100%
+  icon-on-color: var(--tangram-value-background)
+  tinted-icon-color: initial
+  icon-off-color: var(--tangram-title-color)
+  icon-off-opacity: 100%
+  icon-color: var(--tangram-title-color)
+  plain-icon-color: var(--tangram-title-color)
+  subtitle-color: var(--tangram-title-color)
+  heading-title-color: var(--tangram-title-color)
+  heading-subtitle-color: var(--tangram-title-color)
+  line-color: var(--tangram-title-color)
+  line-opacity: 100%
+  sub-background: var(--tangram-value-background)
+  sub-border-width: 2px
+  sub-tint-opacity: 100%
+  sub-color: var(--tangram-title-color)
+  sub-icon-color: var(--tangram-title-color)
+  # Black or white, whichever reads better on the fill.
+  sub-tinted-color: initial
+  sub-tinted-icon-color: initial
+  sub-brightness-factor: "0.46"
+  arrow-background: transparent
+  main-command-background: var(--tangram-title-color)
+  main-command-color: var(--tangram-value-background)
+  media-command-background: transparent
+  media-power-on-color: var(--tangram-title-color)
+  volume-background: var(--tangram-value-background)
+  volume-color: var(--tangram-title-color)
+  slider-color: var(--tangram-title-color)
+  number-slider-color: var(--tangram-title-color)
+  slider-opacity: 18%
+  light-slider-opacity: 18%
+  slider-tint-opacity: 0%
+  slider-handle-color: var(--tangram-title-color)
+  slider-edge-width: 4px
+  menu-background: var(--tangram-value-background)
+  menu-border-color: var(--tangram-title-color)
+  menu-selected-color: color-mix(in srgb, var(--tangram-title-color) 18%, transparent)
+  press-color: var(--tangram-title-color)
+  bullet-color: var(--tangram-title-color)
+  input-background: var(--tangram-value-background)
+  input-border-color: var(--tangram-title-color)
+  badge-background: var(--tangram-value-background)
+  badge-border-color: var(--tangram-title-color)
+  badge-tint-opacity: 18%
+  badge-tinted-icon-color: var(--tangram-title-color)
+  divider-color: var(--tangram-title-color)
+  popup-background: var(--tangram-value-background)
+  nav-bar-background: var(--tangram-value-background)
+  nav-bar-shadow: 0 0 0 2px var(--tangram-title-color)
+  tabs-background: var(--tangram-value-background)
+  tabs-selected-color: var(--tangram-title-color)
+modes:
+  light:
+    title-color: "#000"
+    background: "#fff"
+    value-background: "#fff"
+  dark:
+    title-color: "#fff"
+    background: "#000"
+    value-background: "#000"

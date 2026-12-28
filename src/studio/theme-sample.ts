@@ -4,10 +4,20 @@ import type { Hass } from "../ha/types";
 import type { Snapshot } from "../tangram/registry-client";
 import type { Tangrams } from "../tangram/resolve";
 import { DEFAULT_LOOK } from "../tangram/theme-order";
-import { isAddOn, readTheme, themeLayer, variablesOf } from "../tangram/themes";
+import {
+  DARK_DEFAULTS,
+  isAddOn,
+  readTheme,
+  themeLayer,
+  themeVariables,
+  variablesOf,
+  type Theme,
+} from "../tangram/themes";
 import "./preview";
-import { GALLERY_STATES, galleryTangrams } from "./theme-gallery";
+import type { MockAction, Mocks } from "./mock";
+import { GALLERY, GALLERY_STATES, galleryTangrams } from "./theme-gallery";
 import { baseVariables, lookVariables, pageVariables, themesOf } from "./themes";
+import { toggle } from "./ui";
 
 const drawn = new WeakMap<Tangrams, ReturnType<typeof galleryTangrams>>();
 /** The gallery's parts, as tangrams beside the registry's (they may use its tangrams). */
@@ -17,6 +27,12 @@ export function galleryOf(tangrams: Tangrams): ReturnType<typeof galleryTangrams
   return gallery;
 }
 
+/** Behind a see-through look: as dark or as pale as a background picture for the mode would be. */
+const PICTURE = {
+  light: "linear-gradient(160deg, #a8c6ee, #f3bcc4 55%, #ffe3ac)",
+  dark: "linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b)",
+};
+
 /** What stands around a preview: the page's own colours for the mode, under the theme's. */
 export const surroundings = (
   hass: Hass,
@@ -24,10 +40,98 @@ export const surroundings = (
   dark: boolean,
 ): Record<string, string> => ({
   ...lookVariables({ dark }, themesOf(hass), baseVariables(), pageVariables()),
+  // The mode's own defaults, whatever the page's mode is.
+  ...Object.fromEntries(
+    Object.entries(DARK_DEFAULTS).map(([name, value]) => [name, dark ? value : "initial"]),
+  ),
   ...layers,
   background: "var(--primary-background-color)",
   color: "var(--primary-text-color)",
+  "--tgs-picture": PICTURE[dark ? "dark" : "light"],
 });
+
+/**
+ * What a theme looks like on its own page: a look with these add-ons on top, or an add-on over a look
+ * and them. What a look leaves out goes back to its default, not to the global theme's.
+ */
+export function themeLook(
+  hass: Hass,
+  snapshot: Snapshot,
+  theme: Theme,
+  over: string,
+  addOns: readonly string[],
+  dark: boolean,
+): { style: Record<string, string>; picture: boolean } {
+  const layers = {
+    ...themeLayer({ theme: DEFAULT_LOOK }, dark),
+    ...(theme.add_on ? variablesOf(snapshot, over, dark) : themeVariables(theme, dark)),
+    ...variablesOf(snapshot, addOns, dark),
+    ...(theme.add_on && themeVariables(theme, dark)),
+  };
+  const look = theme.add_on ? readTheme(snapshot, over).theme : theme;
+  return {
+    style: surroundings(hass, layers, dark),
+    // A see-through look is for a dashboard with a picture, so it is shown on one.
+    picture: look?.values?.["backdrop-filter"] !== undefined,
+  };
+}
+
+/** The left pane of a page: its heading, light and dark, and what is drawn under them. */
+export const previewPane = (pane: {
+  /** The line under the heading. */
+  said: string;
+  dark: boolean;
+  setDark: (dark: boolean) => void;
+  /** Beside the heading, before light and dark. */
+  more?: unknown;
+  look: { style: Record<string, string>; picture: boolean };
+  drawn: unknown;
+}) =>
+  html`<div class="stage">
+    <div class="top">
+      <div class="grow">
+        <h2>Preview</h2>
+        <div class="dim" title=${pane.said}>${pane.said}</div>
+      </div>
+      ${pane.more}
+      ${(["light", "dark"] as const).map((mode) =>
+        toggle(mode === "dark" ? "Dark" : "Light", pane.dark === (mode === "dark"), () =>
+          pane.setDark(mode === "dark"),
+        ),
+      )}
+    </div>
+    <div
+      class="scroll previews ${pane.look.picture ? "picture" : ""}"
+      style=${styleMap(pane.look.style)}
+    >
+      ${pane.drawn}
+    </div>
+  </div>`;
+
+/** Parts that show every theme variable, in made-up states that presses change. */
+export const galleryView = (
+  hass: Hass,
+  snapshot: Snapshot,
+  states: Mocks,
+  play: (action: MockAction) => void,
+) =>
+  galleryOf(snapshot.tangrams).instances.map(
+    (instance, index) =>
+      html`<figure>
+        <figcaption class="dim">
+          ${GALLERY[index]!.title}${GALLERY[index]!.note ? `. ${GALLERY[index]!.note}` : ""}
+        </figcaption>
+        <tgs-studio-preview
+          quiet
+          demo
+          .hass=${hass}
+          .tangrams=${galleryOf(snapshot.tangrams).tangrams}
+          .instance=${instance}
+          .mocks=${states}
+          @mock-action=${(event: CustomEvent<MockAction>) => play(event.detail)}
+        ></tgs-studio-preview>
+      </figure>`,
+  );
 
 /** Small cards drawn in these themes, each over those before it. */
 export function themeSample(
@@ -80,6 +184,6 @@ export const sampleStyles = css`
     border-radius: 8px;
   }
   .sample.picture {
-    background: linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b) !important;
+    background: var(--tgs-picture) !important;
   }
 `;

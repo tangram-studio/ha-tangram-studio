@@ -929,7 +929,14 @@ export const panel = (
       if (now !== open) toggled?.(now);
     }}
   >
-    <summary>
+    <summary
+      @click=${(event: Event) => {
+        // The browser says that it opened only later: drawn again before that, it would close.
+        if (!toggled || open === undefined) return;
+        event.preventDefault();
+        toggled(!open);
+      }}
+    >
       ${icon ? html`<ha-icon icon=${icon}></ha-icon>` : nothing}<span>${title}</span>
       ${
         meter

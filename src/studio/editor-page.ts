@@ -139,6 +139,7 @@ import {
   themeLabel,
   THEME_VARIABLES,
   variablesOf,
+  splitTheme,
 } from "../tangram/themes";
 import { typed } from "./typed";
 import {
@@ -1262,6 +1263,7 @@ class EditorPage extends EditorInspector {
       <tgs-export-dialog
         .hass=${this.hass}
         .tangrams=${this.exportable()}
+        .themes=${this.snapshot.themes}
         .tangram=${this.tangram}
       ></tgs-export-dialog>
       <tgs-use-dialog
@@ -1990,13 +1992,8 @@ class EditorPage extends EditorInspector {
     );
   }
 
-  /** How the previews look: Home Assistant's theme, the tangram theme, and light or dark. */
+  /** How the previews look: the tangram theme, and the add-ons on top of it. */
   private lookMenu() {
-    const themes = themesOf(this.hass);
-    const viewTheme = this.viewTheme();
-    const names = Object.keys(themes.themes ?? {})
-      .filter((name) => name !== viewTheme)
-      .sort((a, b) => a.localeCompare(b));
     return html`<span class="look">
       <ha-button
         size="s"
@@ -2015,21 +2012,7 @@ class EditorPage extends EditorInspector {
       ${
         this.over === "look"
           ? html`<div class="popover" popover="manual" role="dialog" aria-label="Theme">
-              ${choose(
-                "Home Assistant theme",
-                this.look.theme ?? "",
-                [
-                  {
-                    value: "",
-                    label: viewTheme ? `Its views' theme: ${viewTheme}` : "This page's theme",
-                  },
-                  ...(viewTheme ? [{ value: "_page", label: "This page's theme" }] : []),
-                  { value: "default", label: "Home Assistant" },
-                  ...names.map((name) => ({ value: name, label: name })),
-                ],
-                (value) => (this.look = { ...this.look, theme: value === "" ? undefined : value }),
-              )}
-              ${this.tangramThemes()} ${this.lookAddOns()}
+              ${this.ownThemes()} ${this.tangramThemes()} ${this.lookAddOns()}
             </div>`
           : nothing
       }
@@ -2078,22 +2061,48 @@ class EditorPage extends EditorInspector {
     const themes = this.snapshot.themes ?? {};
     const addOns = themeIds(themes).filter((id) => isAddOn(themes[id]));
     if (!addOns.length) return nothing;
-    const on = this.look.addOns ?? globalThemes(this.snapshot).addOns;
-    return html`<div class="bar add-ons" role="group" aria-label="Add-ons">
-      ${addOns.map((id) =>
-        toggle(themeLabel(themes, id), on.includes(id), () => {
-          this.look = {
-            ...this.look,
-            addOns: on.includes(id) ? on.filter((one) => one !== id) : [...on, id],
-          };
-        }),
-      )}
-    </div>`;
+    return html`<tgs-add-ons
+      .choices=${this.themeChoices.filter(({ addOn }) => addOn)}
+      .on=${this.look.addOns ?? globalThemes(this.snapshot).addOns}
+      @add-ons-changed=${(event: CustomEvent<string[]>) =>
+        (this.look = { ...this.look, addOns: event.detail })}
+    ></tgs-add-ons>`;
+  }
+
+  /** The parts with a look of their own, which the one chosen here does not change: a way to each. */
+  private ownThemes() {
+    const themes = this.snapshot.themes ?? {};
+    const addOns = themeIds(themes).filter((id) => isAddOn(themes[id]));
+    const own: { item: TreeNode; look: string }[] = [];
+    const visit = (item: TreeNode): void => {
+      const raw = isNode(item.node) ? this.resolve(item.node.theme, item.path) : undefined;
+      const { look } = splitTheme(raw, addOns);
+      if (typeof look === "string") own.push({ item, look: themeLabel(themes, look) });
+      else d.childrenOf(item).forEach(visit);
+    };
+    visit(this.tree);
+    return own.map(
+      ({ item, look }) =>
+        html`<button
+          class="own-theme"
+          title="It keeps this look, whichever is chosen here. Press to change it"
+          @click=${() => {
+            this.closePopover();
+            this.selection = { kind: "node", path: item.path };
+            this.tab = "look";
+            this.boxes = { ...this.boxes, Theme: "usual" };
+          }}
+        >
+          <ha-icon icon="mdi:palette-swatch-outline"></ha-icon>
+          <span>${this.titleOf(item)} has its own theme: <b>${look}</b></span>
+          <ha-icon icon="mdi:chevron-right"></ha-icon>
+        </button>`,
+    );
   }
 
   /**
    * The Home Assistant theme of the views this tangram is on, when they share one that this Home
-   * Assistant has: the previews show it unless another is chosen, as the dashboard shows the cards.
+   * Assistant has: the previews show it, as the dashboard shows the cards.
    */
   private viewTheme(): string | undefined {
     if (!this.roots) return undefined;
@@ -2104,8 +2113,8 @@ class EditorPage extends EditorInspector {
   /** The look as shown: a theme with one mode only is always shown in that mode. */
   private shownLook(): { theme: string | undefined; dark: boolean; modes: string[] } {
     const themes = themesOf(this.hass);
-    const theme = this.look.theme === "_page" ? undefined : (this.look.theme ?? this.viewTheme());
-    const own = theme && theme !== "default" ? themes.themes?.[theme] : undefined;
+    const theme = this.viewTheme();
+    const own = theme ? themes.themes?.[theme] : undefined;
     const modes: string[] = own ? modesOf(own) : ["light", "dark"];
     let dark = this.look.dark ?? Boolean(themes.darkMode);
     if (!modes.includes(dark ? "dark" : "light")) dark = modes[0] === "dark";

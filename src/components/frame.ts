@@ -5,8 +5,9 @@ import type {
   GroupConfig,
   SectionConfig,
   StackPartConfig,
+  StyleConfig,
 } from "../schema/components";
-import { availability } from "../ha/types";
+import { availability, isActive, stateColor, type Hass } from "../ha/types";
 import { inner, Part, shared } from "./base";
 import { keysOf } from "./made";
 import "./nav-bar";
@@ -15,6 +16,7 @@ import "./picture";
 import "./popup";
 import "./tabs";
 import { renderComponent } from "./render";
+import { cssColor } from "./style";
 
 /** One component as a card: its background, border and design options. */
 export class TangramFrame extends Part<ComponentConfig> {
@@ -96,12 +98,34 @@ export class TangramFrame extends Part<ComponentConfig> {
         );
         box-shadow: var(--tangram-box-shadow, var(--ha-card-box-shadow, none));
         backdrop-filter: var(--tangram-backdrop-filter, var(--ha-card-backdrop-filter, none));
+        filter: var(--tangram-filter, none);
         position: relative;
         box-sizing: border-box;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         height: 100%;
         overflow: hidden;
+      }
+      /* Without a fill and a border there is no card to see: no shadow of one, and no blur. */
+      ha-card.bare {
+        box-shadow: none;
+        backdrop-filter: none;
+      }
+      /* While it is on, its colour is this element's own, for the shadow alone to take. */
+      ha-card.on {
+        color: var(--tgs-on-color);
+        box-shadow: var(
+          --tangram-on-shadow,
+          var(--tangram-box-shadow, var(--ha-card-box-shadow, none))
+        );
+      }
+      ha-card.on > * {
+        color: var(--primary-text-color);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        ha-card {
+          transition: box-shadow 180ms ease-in-out;
+        }
       }
       /* Without a fill to meet the border, what is inside keeps clear of it, where it stands on
          Home Assistant's cards. */
@@ -127,6 +151,7 @@ export class TangramFrame extends Part<ComponentConfig> {
         background: none;
         box-shadow: none;
         backdrop-filter: none;
+        filter: none;
         overflow: visible;
       }
       ha-card:has(> tgs-stack[apart])::after {
@@ -259,8 +284,11 @@ export class TangramFrame extends Part<ComponentConfig> {
       now.type === "button" &&
       ["unavailable", "unknown", "missing"].includes(availability(hass, now.entity));
     const drawn = filled ? content : html`<div class="plain">${content}</div>`;
+    const bare = isBare(this.now.style);
+    const on = bare ? undefined : onColor(hass, now);
     return html`<ha-card
-      class="${gone ? "unavailable" : ""} ${fills(now) ? "" : "clear"}"
+      class="${gone ? "unavailable" : ""} ${fills(now) ? "" : "clear"} ${on ? "on" : ""} ${bare ? "bare" : ""}"
+      style=${on ? `--tgs-on-color: ${on}` : nothing}
       @tgs-hidden=${now.type === "stack" ? this.groupHidden : nothing}
     >
       ${gone ? html`<div class="inside">${drawn}</div>` : drawn}
@@ -268,6 +296,36 @@ export class TangramFrame extends Part<ComponentConfig> {
   }
 }
 customElements.define("tgs-frame", TangramFrame);
+
+/**
+ * The colour of what is on in a card: its entity's, or that of the first of its parts that is on. A
+ * part with conditions of its own may not show, so it does not count.
+ */
+function onColor(hass: Hass, config: ComponentConfig | StackPartConfig): string | undefined {
+  if (config.type === "stack") {
+    for (const part of config.parts) {
+      const { hidden, visibility, frame } = part as Partial<
+        Record<"hidden" | "visibility" | "frame", unknown>
+      >;
+      const color = hidden || visibility || frame ? undefined : onColor(hass, part);
+      if (color) return color;
+    }
+    return undefined;
+  }
+  if ((config.type !== "button" && config.type !== "slider") || !config.entity) return undefined;
+  const entity = hass.states[config.entity];
+  const action = entity?.attributes.hvac_action;
+  // A thermostat that waits is on, but does nothing.
+  if (!isActive(entity) || action === "idle" || action === "off") return undefined;
+  const color = "color" in config ? config.color : undefined;
+  return typeof color === "string" ? cssColor(color) : stateColor(entity);
+}
+
+/** Whether a style takes away all that makes a card one, and gives it no shadow of its own. */
+const isBare = (style: StyleConfig | undefined): boolean =>
+  (style?.background === "transparent" || style?.background === "none") &&
+  parseFloat(String(style.border_width)) === 0 &&
+  style.box_shadow === undefined;
 
 /** Whether it, or a part of it, can colour the card up to its edges. */
 const fills = (config: ComponentConfig | StackPartConfig): boolean =>

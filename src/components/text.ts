@@ -4,7 +4,7 @@ import { availability, isStateless, type Hass, type HassEntity } from "../ha/typ
 import type { TextItem, TextLine } from "../schema/components";
 import { Part, shared } from "./base";
 import { TemplateSubscriptions } from "./templates";
-import { asDate, formatTime, relativeTime, type TimeFormat } from "./time";
+import { asDate, changesIn, formatTime, type TimeFormat } from "./time";
 
 export interface TextLineConfig {
   entity?: string | undefined;
@@ -95,9 +95,20 @@ export class TangramLine extends Part<TextLineConfig> {
   ];
 
   private resizes?: ResizeObserver;
+  /** In how many ms a time in the line will read differently. */
+  private changes: number | undefined;
+  private clock: ReturnType<typeof setTimeout> | undefined;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Its times stood still while it was away.
+    if (this.changes !== undefined) this.requestUpdate();
+  }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    clearTimeout(this.clock);
+    this.clock = undefined;
     this.resizes?.disconnect();
     this.resizes = undefined;
   }
@@ -120,6 +131,7 @@ export class TangramLine extends Part<TextLineConfig> {
   override render() {
     if (!this.hass || !this.now) return nothing;
     const line = items(this.now.line);
+    this.changes = undefined;
     // A missing entity is said once, however many items read from it.
     let parts = line
       .map((item) => ({
@@ -162,6 +174,7 @@ export class TangramLine extends Part<TextLineConfig> {
 
   override updated(): void {
     this.direct();
+    this.tick();
     if (this.now?.scroll === true) {
       this.resizes ??= new ResizeObserver(() => this.measure());
       this.resizes.observe(this);
@@ -189,8 +202,22 @@ export class TangramLine extends Part<TextLineConfig> {
     const stateObj = entity ? hass.states[entity] : undefined;
     if (!stateObj) return availability(hass, entity) === "missing" ? NOT_FOUND : "";
     if (item === "state") return hass.formatEntityState(stateObj);
-    if (item === "last_changed") return relativeTime(hass, stateObj.last_changed);
-    return relativeTime(hass, stateObj.last_updated);
+    return this.moment(new Date(stateObj[item]), "relative");
+  }
+
+  /** A moment as text, noting when that text will next be another. */
+  private moment(when: Date, format: TimeFormat): string {
+    const wait = changesIn(when, format);
+    if (wait !== undefined) this.changes = Math.min(wait, this.changes ?? wait);
+    return formatTime(this.hass, when, format);
+  }
+
+  /** Draws the line again when a time in it reads differently, though no entity has changed. */
+  private tick(): void {
+    clearTimeout(this.clock);
+    this.clock = undefined;
+    if (this.changes === undefined || !this.isConnected) return;
+    this.clock = setTimeout(() => this.requestUpdate(), this.changes + 20);
   }
 
   private objectText(
@@ -213,7 +240,7 @@ export class TangramLine extends Part<TextLineConfig> {
     const time = (value: unknown, format: TimeFormat | undefined, fallback: () => string) => {
       if (!format) return fallback();
       const date = asDate(value);
-      return date ? formatTime(hass, date, format) : fallback();
+      return date ? this.moment(date, format) : fallback();
     };
     if ("name" in item) {
       const at = id(item.name);
@@ -238,7 +265,7 @@ export class TangramLine extends Part<TextLineConfig> {
     const target = "last_changed" in item ? item.last_changed : item.last_updated;
     const stateObj = pick(target);
     if (!stateObj) return missing(target);
-    return formatTime(hass, new Date(stateObj[key]), item.format ?? "relative");
+    return this.moment(new Date(stateObj[key]), item.format ?? "relative");
   }
 }
 customElements.define("tgs-line", TangramLine);

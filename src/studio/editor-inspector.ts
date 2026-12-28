@@ -1306,7 +1306,7 @@ export abstract class EditorInspector extends LitElement {
   }
 
   /** The themes a part's `theme` can name. */
-  private get themeChoices(): ThemeChoice[] {
+  protected get themeChoices(): ThemeChoice[] {
     return themeChoices(this.hass, this.snapshot);
   }
 
@@ -1896,7 +1896,7 @@ export abstract class EditorInspector extends LitElement {
   };
 
   /** A value as the preview has it: with what parameters and items give, and every item of a list. */
-  private resolve(value: unknown, at: Path = this.selectedPath): unknown {
+  protected resolve(value: unknown, at: Path = this.selectedPath): unknown {
     return this.filled(value, this.itemsAround(at));
   }
   private filled(value: unknown, items: Node): unknown {

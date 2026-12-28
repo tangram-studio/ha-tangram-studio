@@ -8,12 +8,12 @@ sidebar:
 ![The Themes page: the looks, with Pill shown, and the add-ons under them](/ha-tangram-studio/studio/themes.png)
 
 The **Themes** tab opens the themes: named sets of colours, sizes and corners for
-every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Six ship with Tangram
-Studio: **Tile** (Home Assistant's tile look, and the default), **Pill** (grey
-pill cards, filled with each entity's own colour), **Glass** (see-through
-cards, for a dashboard with a background picture) and **Bubble** (modelled on Bubble Card's look, with
-its blue accent), and two add-ons that go on top of any of them, **High contrast** and
-**Small corners**.
+every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Ten ship with Tangram
+Studio: **Tile** (Home Assistant's tile look, and the default), **Soft** (raised
+out of the page by light and shadow, with no lines), **Pill** (grey pill cards, filled with each
+entity's own colour), **Glass** (see-through cards, for a dashboard with a background picture),
+**Midnight** (thin lines, and pure black in dark mode) and **Dusk** (deep blue cards), and four add-ons that go on top of
+any of them, **Glow** (what is on glows), **High contrast**, **Paper** (black on white, with no colour) and **Small corners**.
 
 The preview is on the left, and the options on the right, as in [the editor](/ha-tangram-studio/studio/editor/).
 **Themes** has the looks and the add-ons to choose from, and **Values** the settings of the one pressed
@@ -29,6 +29,11 @@ last. On a phone the preview is above them.
   until you choose another. A card's own `theme:` replaces it on that card.
 - **Applied** on an add-on switches it on or off for every tangram card. It stays on when you switch
   to another look, and is on top of a card's own look too.
+- The menu beside **Applied** says whose cards have the add-on: **Everyone**, or the people you pick
+  from those who can log in to this Home Assistant. Each has it on every device where they are logged
+  in as themselves, so a wall tablet shows what its own user has. Nobody else sees a change, and only
+  administrators see who has what. It is for tangram cards: Home Assistant's own cards and menus
+  stay as they are. The menu is there once there is more than one person.
 - Each of these offers **Undo** for a few seconds.
 - **Collapse all**, **Expand all** and **Only what is set** choose which settings are listed, for a
   theme you look at and one you change; each group has how many of its settings are set, such as **7 / 22**, and a bar in the colours below. The choice is kept in your browser. Each group can differ:
@@ -59,10 +64,16 @@ Press any value, or **Edit** in the heading above. **Cancel** and **Save** take 
 - **Find a setting** finds one by its name. Each is named with the
   [variable](/ha-tangram-studio/theming/) it sets.
 
+## Name and description
+
+They are the first two lines under **Values**, for a theme and an add-on alike. A press on either
+starts changing it, as on any value, so you can name your theme before you save it. The description
+is shown on its tile, under the name. The id, which cards name in YAML, stays as it is.
+
 ## Saving
 
 A theme that ships with Tangram Studio, or is in a file in `config/tangram/themes/`, is not changed
-itself. The first **Save** asks for a name, and what your changes are to be:
+itself. The first **Save** shows the name once more, and asks what your changes are to be:
 
 - **Keep them on top of any look**: an [add-on](/ha-tangram-studio/theming/#how-they-combine), with
   only what you changed. It stays when you switch to another look.
@@ -72,19 +83,32 @@ itself. The first **Save** asks for a name, and what your changes are to be:
 **Apply it now**, or **Switch to it now** for a look, uses it for all your tangram cards at once.
 Changes to an add-on that ships, such as High contrast, are kept in a copy of it.
 
-Your own themes are kept in Home Assistant's storage. **Edit**, in the heading or in the **⋮** menu, changes them, and **Save** saves without
-asking. The **⋮** menu on the tile of each has:
+Your own themes are kept in Home Assistant's storage. **Edit**, in the heading or in the **⋮** menu, changes them, and **Save** says what
+is about to change, and on whose cards, before it does. The **⋮** menu on the tile of each has:
 
-- **Rename**: the id, which cards name in YAML, stays as it is.
+- **Rename**: the same as **Edit**, with the name ready to be typed.
 - **Make it a look of its own**, or **Put it on top of any look** for a look: that keeps only what
   differs from the look it is closest to.
 - **Copy the id for YAML**.
 - **Delete**, which asks first, and says so if the theme is in use. Your cards then go without it.
 
+One from a file has **Copy the id for YAML**: it is changed in its file.
+
 The preview shows every variable: parts in made-up states that draw each one, a few once a menu, the
 volume panel or the pop-up is opened, or the Press button pointed at, as their captions say.
+
+## Sharing
+
+**Export**, the arrow in the heading, gives the theme shown as YAML, to **Copy** or **Download**. It works
+for every theme, those that ship too, and while you change one: what you export is what you see,
+saved or not. Changes to a look, and any add-on, go **As an add-on**, with only what it changes, or **As a full
+look**, with the rest of the look under it too.
+
+**Import**, over the list of themes, reads one, from a file or pasted: the
+[Bubble theme](/ha-tangram-studio/compare/bubble-card/#the-bubble-theme), for one. See
+[Sharing](/ha-tangram-studio/studio/#sharing).
 
 ## In the editor
 
 **Theme** above the preview shows it in another theme of this library's, which changes no
-dashboard. Each add-on is a button there, on or off on top of any of them; one that is applied to every card starts on.
+dashboard. The add-ons that are on are under it, those applied to every card to begin with: the **×** takes one off, and **Add** lists the others.

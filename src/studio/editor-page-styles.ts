@@ -652,6 +652,26 @@ export const editorStyles = css`
     background: var(--card-background-color);
     box-shadow: var(--ha-card-box-shadow, 0 4px 16px rgb(0 0 0 / 0.16));
   }
+  .own-theme {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+    font-size: 14px;
+    --mdc-icon-size: 20px;
+  }
+  .own-theme > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .own-theme:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
   .look .popover.list {
     display: block;
     width: min(360px, calc(100vw - 16px));

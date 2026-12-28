@@ -80,26 +80,25 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
   a little larger, borders on every card and button, weaker fills and nothing faded. The standard
   tangrams' text then has at least 7:1 contrast (WCAG AAA) in light and dark mode. For every card,
   turn on **Applied** on it in the Studio's **Themes** page: it stays on top of whichever
-  look is used, a card's own too. For one section or card, name it there:
+  look is used, a card's own too. The menu beside it gives it to some people only, on whatever they
+  log in with. For one section or card, name it there:
   `theme: [pill, high_contrast]`. A
   slider's fill ends in a line. An icon that is on keeps its state's colour behind it, which can be
   faint; the state is in the text too. See
   [looks and add-ons](/ha-tangram-studio/theming/#how-they-combine).
 - Text and controls use your theme's colours. With Home Assistant's default themes, light and dark,
   the names, states and values of the standard tangrams have at least 4.5:1 contrast in every
-  shipped theme but Bubble, and Glass over a picture. These have less: text in or on Home Assistant's primary colour (a
+  shipped theme but Pill in dark mode, and Glass over a picture. These have less: text in or on Home Assistant's primary colour (a
   selected tab, an icon's badge, **Press**), which is 3.26:1 with its blue; white in a tinted
-  sub-button, which is 3:1 or more on Home Assistant's blue, red and teal; what is unavailable or
-  disabled, which fades; and the Bubble theme, which keeps Bubble Card's own colours: in dark
-  mode the second line of a light that is on, or of a media player with a picture behind it, is
-  under 2:1. A theme of your own can change each, and a button's
+  sub-button, which is 3:1 or more on Home Assistant's blue, red and teal, and on Pill's blue; what is unavailable or
+  disabled, which fades; and Pill in dark mode, whose strong colours leave its white text 3:1 or more. A theme of your own can change each, and a button's
   [`contrast`](/ha-tangram-studio/components/button/) turns its text dark or light over a tint, as a
   tinted sub-button's is by itself. `--tangram-sub-brightness-factor: 0.46` picks whichever reads
   better there, as High contrast does. Error messages use
   `--tangram-error-text-color`, which can be set if a theme's error colour is too light (see
   [Theming](/ha-tangram-studio/theming/)).
 - **The ring around what has the focus** is Home Assistant's primary colour, or the text colour in the
-  Pill, Glass, Bubble and High contrast themes. `--tangram-focus-color` changes it.
+  Soft, Pill, Glass, Midnight, Dusk, High contrast and Paper themes. `--tangram-focus-color` changes it.
 - With the system's own **forced colours** (Windows' contrast themes), cards, sub-buttons, badges and
   steppers are outlined, a slider's fill and what is on are in the system's highlight, and a fill
   ends in a line.

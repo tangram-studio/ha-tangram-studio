@@ -69,5 +69,10 @@ div.examples p {
   cursor: pointer;
 }
 .keeps tangram-live.over-picture {
-  --behind: linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b);
+  --behind: linear-gradient(
+    160deg,
+    light-dark(#a8c6ee, #1d3b72),
+    light-dark(#f3bcc4, #e0708a) 55%,
+    light-dark(#ffe3ac, #ffc76b)
+  );
 }

@@ -17,6 +17,10 @@ export interface Snapshot {
   themes?: Record<string, ThemeEntry>;
   /** The global theme, if one is chosen: a look, add-ons, or a look with add-ons on top. */
   theme?: ThemeNames | null;
+  /** The add-ons this user has on every card, beside everyone's. */
+  own_add_ons?: string[];
+  /** Whose each such add-on is, by user id: only an administrator is told. */
+  theme_people?: Record<string, string[]>;
   /** Chosen for every card, but there is no such theme any more. */
   missing_themes?: string[];
   /** The integration's version: another than this frontend's after an update. */

@@ -1,0 +1,26 @@
+# Shipped with Tangram Studio, read-only: change it in the Studio to make your own.
+theme: soft
+name: Soft
+description: Raised out of the page by light and shadow, with no lines.
+values:
+  # The page's own colour: in light mode only the shadow says where a card is.
+  background: var(--primary-background-color)
+  border-width: 0px
+  border-radius: 22px
+  picture-radius: 22px
+  tabs-radius: 22px
+  tint-opacity: 0%
+  sub-icon-color: var(--primary-text-color)
+  focus-color: var(--primary-text-color)
+modes:
+  light:
+    box-shadow: 6px 6px 14px rgb(0 0 0 / 14%), -6px -6px 14px rgb(255 255 255 / 90%)
+    surface-color: rgb(0 0 0 / 5%)
+    slider-opacity: 32%
+  dark:
+    # A shadow is hardly seen on a dark page: the card is a little lighter, and its edge catches light.
+    background: color-mix(in srgb, white 8%, var(--primary-background-color))
+    box-shadow: -1px -1px 1px rgb(255 255 255 / 16%), 6px 8px 18px rgb(0 0 0 / 70%)
+    surface-color: rgb(255 255 255 / 9%)
+    slider-opacity: 36%
+    light-slider-opacity: 33%

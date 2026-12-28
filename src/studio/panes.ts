@@ -100,7 +100,7 @@ export const panes = css`
   .previews.picture tgs-studio-preview {
     padding: 12px;
     border-radius: 12px;
-    background: linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b);
+    background: var(--tgs-picture);
   }
   .previews figure {
     display: flex;

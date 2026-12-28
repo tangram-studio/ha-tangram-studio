@@ -1,7 +1,7 @@
 import { isNode, type Node } from "../schema/check";
 
 // What a tangram someone else made would do here besides showing entities: told before it is
-// imported, since nothing of it is drawn until then.
+// imported, and before anything that loads or reads more than states is drawn in its preview.
 
 export interface Reach {
   /** Actions it calls by name, such as `light.turn_on`. */

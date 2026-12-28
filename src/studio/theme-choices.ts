@@ -65,6 +65,14 @@ const SHADOWS = list(
 export function choicesFor(name: string): readonly ValueChoice[] {
   if (name === "backdrop-filter")
     return list(["None", "none"], ["Light blur", "blur(8px)"], ["Strong blur", "blur(20px)"]);
+  if (name === "filter")
+    return list(["None", "none"], ["No colour", "grayscale(1)"], ["Muted", "saturate(0.6)"]);
+  if (name === "on-shadow")
+    return list(
+      ["None", "none"],
+      ["Line", "0 0 0 1px currentcolor"],
+      ["Glow", "0 0 14px color-mix(in srgb, currentcolor 50%, transparent)"],
+    );
   if (name.endsWith("shadow")) return SHADOWS;
   if (name === "icon-radius")
     return list(["Square", "0px"], ["Slight", "6px"], ["Round", "12px"], ["Circle", "50%"]);

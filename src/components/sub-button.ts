@@ -46,6 +46,8 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         --tgs-radius: var(--tangram-sub-radius, 18px);
         /* A theme's colour for the lights of sub-buttons; unset, the light's own (stateColor). */
         --tgs-light-color: var(--tangram-sub-light-color);
+        /* And one for everything else that is on, for the button to take. */
+        --tgs-sub-active: var(--tangram-sub-active-color, var(--tangram-active-color));
       }
       :host([fill]) {
         flex: 1 1 0;
@@ -56,6 +58,15 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       tgs-slider {
         position: absolute;
         inset: 0;
+      }
+      /* Colours to pick from say what they are, and need no icon under them. Text put there is still
+         to be read: the colours are fainter, as over a card's. */
+      button:not(.says):has(~ tgs-slider[colours]) > tgs-icon {
+        visibility: hidden;
+      }
+      button.says ~ tgs-slider {
+        --tgs-gradient-opacity: max(35%, var(--tangram-slider-opacity, 35%));
+        --tgs-blocks-opacity: max(60%, var(--tangram-slider-opacity, 60%));
       }
       /* Its border, over a slider's fill too; drawn inside, so that it moves nothing. */
       :host::after {
@@ -265,8 +276,9 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
           : undefined;
     const showIcon = config.show_icon ?? true;
     return html`<button
-        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.icon_position ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${tinted ? "tinted" : ""}"
+        class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.icon_position ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${content === undefined ? "" : "says"} ${tinted ? "tinted" : ""}"
         style=${styleMap({
+          ...(domain !== "light" && { "--tangram-active-color": "var(--tgs-sub-active)" }),
           ...(tinted && { ...CARD_COLOR, "--tgs-plain-active-color": PLAIN_FILL }),
           background,
           color: tinted ? onFill : undefined,

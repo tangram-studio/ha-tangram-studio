@@ -1,4 +1,5 @@
 import type { StyleConfig } from "../schema/components";
+import { drawable } from "../tangram/themes";
 
 // Colour names that Home Assistant's colour picker saves. Themes define them as --<name>-color.
 const HA_COLORS = new Set(
@@ -36,7 +37,7 @@ export function styleVariables(style: StyleConfig | undefined): Record<string, s
               .trim()
               .replace(/(\d)(?=\s|$)/g, "$1px")
               .replace(/\s+/g, " ")
-          : cssColor(String(value));
+          : drawable(key.replaceAll("_", "-"), cssColor(String(value)));
   }
   // What works out a length from the padding takes one side of it, as a shorthand cannot be.
   const padding = variables["--tangram-padding"];

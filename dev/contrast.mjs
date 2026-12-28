@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 // Text contrast: every line of text of every standard tangram's variants, in each shipped theme, in
 // light and dark, against what is painted behind it. Each must reach 4.5:1 (WCAG AA), and 7:1 (AAA)
-// with high_contrast, which is checked over every look. Not the Bubble
-// Card theme, which is measured against Bubble Card itself (dev/parity.mjs), nor a card that is
-// unavailable or disabled, which is meant to fade.
+// with high_contrast, which is checked over every look. Pill in dark mode, whose colours are strong
+// on purpose, must reach 3:1. Not a card that is unavailable or disabled, which is meant to fade.
 //
 //   node dev/contrast.mjs            check, and list what is too faint (exit 1 if anything is)
-//   node dev/contrast.mjs bubble     only what has this theme in it, the Bubble Card one too
+//   node dev/contrast.mjs pill       only what has this theme in it
 //
 // The tangrams and themes are read from the repository, not from the instance. It needs what
 // dev/screens.mjs needs: the dev Home Assistant running with a fresh build, the login in
@@ -20,6 +19,10 @@ import { BASE, login, withoutGlobalTheme } from "./login.mjs";
 import { PREVIEW, once } from "./unchanged.mjs";
 
 const LEAST = 4.5;
+/** Pill in dark mode: strong colours were chosen over the text on them. */
+const STRONG = { "pill, dark": 3 };
+/** White in a sub-button tinted with Pill's own blue: 3:1, as on Home Assistant's blue. */
+const ON_BLUE = { "pill, light": 3 };
 const SHIPPED = fileURLToPath(
   new URL("../custom_components/tangram_studio/shipped", import.meta.url),
 );
@@ -64,15 +67,15 @@ tangrams.push({
     ]),
   ),
 });
-/** The looks, and each add-on over each look, the Bubble Card one too: an add-on decides its text. */
+/** The looks, and each add-on over each look: an add-on decides its text. */
 const shipped = await read("themes");
 const looks = shipped.filter(({ add_on }) => !add_on);
-/** The add-ons that can change how text reads: not one of corners only. */
+/** The add-ons that can change how text reads: not one of corners or shadows only. */
 const addOns = shipped.filter(
   ({ add_on, values = {}, modes = {} }) =>
     add_on &&
     [values, ...Object.values(modes)].some((set) =>
-      Object.keys(set).some((name) => !name.endsWith("-radius")),
+      Object.keys(set).some((name) => !/-(radius|shadow)$/.test(name)),
     ),
 );
 if (!addOns.length) throw new Error("no add-on found: high_contrast is one");
@@ -93,9 +96,7 @@ const over = (look, addOn) => ({
 const themes = [
   ...looks,
   ...addOns.flatMap((addOn) => looks.map((look) => over(look, addOn))),
-].filter(({ theme }) =>
-  only.length ? only.some((name) => theme.split(" + ").includes(name)) : theme !== "bubble",
-);
+].filter(({ theme }) => !only.length || only.some((name) => theme.split(" + ").includes(name)));
 if (!themes.length) throw new Error(`no theme named ${only.join(", ")}`);
 
 /** In the page: every variant of every tangram, one under another, 400 px wide in columns. */
@@ -186,8 +187,15 @@ function texts(onPicture) {
           right: Math.min(r.right, clip?.right ?? Infinity),
         };
       }
-      // On a picture, a heading has no card to be read on: it stands on the page itself.
-      if (onPicture && node.localName === "tgs-heading") continue;
+      // On a picture, a heading, or a title made of a button, has no card to be read on: it stands
+      // on the page itself.
+      const bare =
+        node.localName === "tgs-heading" ||
+        (node.localName === "ha-card" &&
+          rgba(style.backgroundColor)[3] === 0 &&
+          style.backgroundImage === "none" &&
+          style.backdropFilter === "none");
+      if (onPicture && bare) continue;
       const name = node.dataset?.name ?? card;
       if (node.shadowRoot) walk(node.shadowRoot, name, { clip });
       walk(node, name, { clip });
@@ -278,17 +286,35 @@ async function check(scheme) {
     await page.waitForTimeout(400);
     await fit();
     await page.waitForTimeout(500);
-    const found = await page.evaluate(texts, theme.picture === true);
-    const hide = await page.addStyleTag({
-      content: "#contrast-wall{-webkit-text-fill-color:transparent}",
-    });
-    const shot = await page.screenshot({ animations: "disabled" });
-    await hide.evaluate((e) => e.remove());
+    // Parts that choose their place by their width can still move: the picture is of texts that are
+    // where they were found, before it and after it.
+    let found = await page.evaluate(texts, theme.picture === true);
+    let shot;
+    for (let tries = 0; ; tries++) {
+      const hide = await page.addStyleTag({
+        content: "#contrast-wall{-webkit-text-fill-color:transparent}",
+      });
+      shot = await page.screenshot({ animations: "disabled" });
+      await hide.evaluate((e) => e.remove());
+      const after = await page.evaluate(texts, theme.picture === true);
+      const places = (all) => JSON.stringify(all.map(({ box }) => box));
+      if (places(after) === places(found)) break;
+      if (tries === 9) throw new Error(`${theme.theme}, ${scheme}: its texts keep moving`);
+      found = after;
+      await fit();
+      await page.waitForTimeout(300);
+    }
     const rows = await page.evaluate(contrasts, {
       shot: `data:image/png;base64,${shot.toString("base64")}`,
       found,
     });
-    out.push({ scheme, theme: theme.theme, least: theme.least ?? LEAST, cards, rows });
+    out.push({
+      scheme,
+      theme: theme.theme,
+      least: theme.least ?? STRONG[`${theme.theme}, ${scheme}`] ?? LEAST,
+      cards,
+      rows,
+    });
   }
   await context.close();
   return out;
@@ -299,7 +325,10 @@ try {
   for (const { scheme, theme, least, cards, rows } of (
     await Promise.all(["light", "dark"].map(check))
   ).flat()) {
-    const faint = rows.filter(({ ratio }) => ratio < least).sort((a, b) => a.ratio - b.ratio);
+    const onBlue = ON_BLUE[`${theme}, ${scheme}`] ?? least;
+    const faint = rows
+      .filter(({ ratio, text }) => ratio < (text === "Sub-button" ? onBlue : least))
+      .sort((a, b) => a.ratio - b.ratio);
     console.log(
       `${faint.length ? "FAIL" : "ok  "} ${theme}, ${scheme}: ${rows.length} texts on ${cards} cards, ${faint.length} under ${least}:1`,
     );

@@ -195,7 +195,9 @@ describe("users", () => {
 describe("import", () => {
   it("says what is wrong with a text", () => {
     expect(parseBundle("a: [")).toHaveProperty("error");
-    expect(parseBundle("- 1")).toEqual({ error: "a tangram starts with tangram: and its id." });
+    expect(parseBundle("- 1")).toEqual({
+      error: "a tangram starts with tangram: and its id, a theme with theme: and its id.",
+    });
     expect(parseBundle("tangram: a\n---\ntangram: a\n")).toEqual({
       error: "Part 2: a is in it twice.",
     });

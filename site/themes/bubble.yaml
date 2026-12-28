@@ -1,8 +1,7 @@
-# Shipped with Tangram Studio, read-only: change it in the Studio to make your own.
-# Measured against Bubble Card 3.4.3 on Home Assistant 2026.12 (dev/parity.mjs draws with it).
+# The look of Bubble Card 3.4.3, for Tangram Studio. Measured on Home Assistant 2026.12.
 theme: bubble
 name: Bubble
-description: Modelled on Bubble Card's look. Grey pill cards, its blue accent for everything that is on, and solid state backgrounds.
+description: Bubble Card's look. Grey pill cards, its blue accent for everything that is on, and solid state backgrounds.
 values:
   background: var(--secondary-background-color)
   border-width: 0px
@@ -62,3 +61,4 @@ modes:
   dark:
     plain-light-color: rgb(225 225 210)
     plain-light-fill-color: rgb(189 189 176)
+    slider-colors-opacity: 90%

@@ -5,7 +5,7 @@ import type { Hass } from "../ha/types";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { loadHaElements } from "../ha/adapters/forms";
-import { loadDashboards, navigate } from "./backend";
+import { backFrom, loadDashboards, navigate } from "./backend";
 import { freshOf } from "./fresh";
 import "./editor-page";
 import "./list-page";
@@ -226,16 +226,10 @@ class TangramStudioApp extends LitElement {
         tab
           ? html`<ha-menu-button .hass=${hass} .narrow=${this.narrow ?? false}></ha-menu-button>`
           : html`<ha-icon-button
-              .label=${
-                trail.length
-                  ? `Back to ${this.named(trail.at(-1)!)}`
-                  : page === "_from"
-                    ? "Back to New tangram"
-                    : "Back to all tangrams"
-              }
+              .label=${trail.length ? `Back to ${this.named(trail.at(-1)!)}` : backFrom(page).label}
               @click=${() => {
                 const { editor } = this;
-                if (!editor) navigate(`/tangram-studio${page === "_from" ? "/_new" : ""}`);
+                if (!editor) navigate(backFrom(page).path);
                 else if (trail.length) editor.goUp();
                 else editor.leave();
               }}
@@ -363,7 +357,7 @@ const TABS = [
 const TITLES: Record<string, string> = {
   _new: "New tangram",
   _from: "Start from a card on a dashboard",
-  _import: "Import tangrams",
+  _import: "Import",
   _compatibility: "Compatibility",
 };
 

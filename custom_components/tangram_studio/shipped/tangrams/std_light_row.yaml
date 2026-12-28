@@ -36,12 +36,6 @@ render:
           - if: { condition: width, below: 60 }
             set: { layout: icon, style: { icon_size: 16 } }
 variants:
-  Three:
-    params: { lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }, { entity: light.demo_shelf }] }
-    states:
-      light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
-      light.demo_lamp: { state: "on", attributes: { friendly_name: Lamp, brightness: 110, color_mode: brightness, supported_color_modes: [brightness] } }
-      light.demo_shelf: { state: "off", attributes: { friendly_name: Shelf, supported_color_modes: [brightness] } }
   One:
     params: { lights: [{ entity: light.demo_ceiling }] }
     states:
@@ -51,6 +45,12 @@ variants:
     states:
       light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
       light.demo_lamp: { state: "on", attributes: { friendly_name: Lamp, brightness: 110, color_mode: brightness, supported_color_modes: [brightness] } }
+  Three:
+    params: { lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }, { entity: light.demo_shelf }] }
+    states:
+      light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
+      light.demo_lamp: { state: "on", attributes: { friendly_name: Lamp, brightness: 110, color_mode: brightness, supported_color_modes: [brightness] } }
+      light.demo_shelf: { state: "off", attributes: { friendly_name: Shelf, supported_color_modes: [brightness] } }
   Four:
     params: { lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }, { entity: light.demo_shelf }, { entity: light.demo_desk }] }
     states:

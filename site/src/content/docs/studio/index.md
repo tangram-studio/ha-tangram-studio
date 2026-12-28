@@ -122,21 +122,26 @@ tangram called `light` already, yours keeps the name, and the standard one is li
 
 ![The Export dialog: the tangram as YAML, without this house's entity ids, with Copy and Download](/ha-tangram-studio/studio/export.png)
 
-**Export** gives the tangram, and every tangram it uses, as YAML to **Copy** or **Download**. It
+**Export** gives the tangram, with every tangram it uses and every theme of your own it names, as YAML to **Copy** or **Download**. It
 leaves out the entity ids of your house: each one becomes an input or a placeholder, and the
 variants get made-up entities such as `light.example_1`.
 
-**Import**, on the list of tangrams, reads such YAML: paste it, open its file or drop the file there.
+A theme is shared on its own too, saved or not: **Export** in the heading, on the
+[Themes page](/ha-tangram-studio/studio/themes/). It holds nothing of your house.
+
+**Import**, on the list of tangrams and on the Themes page, reads such YAML: paste it, open its file or drop the file there.
 **Add to my Studio**, on the [examples](/ha-tangram-studio/examples/) of this site, opens it with the example
 filled in. Whoever imports it picks their own entities
-for the placeholders; tangrams they already have unchanged are skipped, and one that differs is
-replaced or renamed, as they choose. A card's YAML is not a tangram, and Import says so; a tangram
+for the placeholders; tangrams and themes they already have unchanged are skipped, and one that differs is
+replaced or kept beside it, as they choose. Press a name to change it. The preview beside the YAML shows what it holds before you import it: a theme on every kind of part, as on the
+Themes page, and a tangram in each of its variants. A card's YAML is not a tangram, and Import says so; a tangram
 whose cards would show an error says which before it is imported.
 
 A tangram from someone else can call actions, such as unlocking a door, load pictures from another
 address, and read your entities in its templates. Import lists the actions it calls, the addresses
-it names, its templates, and the cards in it that are not Tangram Studio's. Nothing of it is drawn
-or runs until you press **Import**, so read that list first.
+it names, its templates, and the cards in it that are not Tangram Studio's. One with an address, a template
+or such a card is not drawn in the preview until you press **Show it**, so read that list first. A press in the
+preview only changes its made-up state: it calls no action.
 
 ## On a phone
 

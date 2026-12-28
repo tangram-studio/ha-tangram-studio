@@ -4,7 +4,8 @@
 //   and tangrams.md, swapping.md, filters.md and tabs.md its Tangrams, Swapping parts, Filters and Tabs pages;
 // - in all of these, `<!-- options: button -->` becomes the table of a button's options, made by
 //   dev/schema.mjs (`npm run build:live`), and what is between `<!-- repository -->` marks is left out;
-// - theming.md becomes Theming;
+// - theming.md becomes Theming, and bubble-card.md the comparison with Bubble Card, with the theme in
+//   `site/themes/` to add where it says `<!-- theme: bubble -->`;
 // - the standard tangrams and those in `dev/config/tangram/` become the Examples pages
 //   (site/examples.mjs says which, and which share one), with their variants' pictures from
 //   `dev/screens/` and their YAML; `<!-- example: tile_light -->` in a docs file is one of them
@@ -13,7 +14,7 @@
 //   in the repository), which draws the variant instead when it can do without Home Assistant;
 //   the tangrams it draws from are written to `public/live/tangrams.json`, and the shipped themes
 //   a reader can pick for the examples to `public/live/themes.json`.
-// What it writes is git-ignored: `src/content/docs/{components,theming.md,examples}`,
+// What it writes is git-ignored: `src/content/docs/{components,theming.md,compare/bubble-card.md,examples}`,
 // `public/screens/`, `public/live/tangrams.json` and `public/live/themes.json`.
 import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -207,10 +208,11 @@ async function shippedThemes() {
   return themes.sort((a, b) => place(a) - place(b));
 }
 
-const PICTURE = "linear-gradient(160deg, #1d3b72, #e0708a 55%, #ffc76b)";
+// Pale on a light page, as a background picture for one is.
+const PICTURE =
+  "linear-gradient(160deg, light-dark(#a8c6ee, #1d3b72), light-dark(#f3bcc4, #e0708a) 55%, light-dark(#ffe3ac, #ffc76b))";
 /** The same cards in each shipped look, or with each add-on, live. */
-async function themed(addOns) {
-  const themes = (await shippedThemes()).filter(({ add_on }) => (add_on === true) === addOns);
+async function themed(themes) {
   const states = {};
   const cards = [];
   for (const [tangram, variant] of THEMED) {
@@ -252,13 +254,16 @@ async function theming() {
   let shown = text;
   for (const [mark, addOns] of Object.entries(marks)) {
     if (!text.includes(mark)) throw new Error(`docs/theming.md has no ${mark}`);
-    const live = await themed(addOns);
+    const live = await themed(
+      (await shippedThemes()).filter(({ add_on }) => (add_on === true) === addOns),
+    );
     shown = shown.replace(mark, () => live);
   }
   const body = shown
     .replace(/^# Theming\n/, "")
     .replace(/\]\(components\.md#([^)]+)\)/g, (_, id) => `](${BASE}/components/${id}/)`)
     .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`)
+    .replace(/\]\(bubble-card\.md#/g, `](${BASE}/compare/bubble-card/#`)
     .replace(
       /\]\((common|tangrams|swapping|filters|tabs)\.md(#[^)]*)?\)/g,
       (_, name, hash = "") => `](${BASE}/components/${name}/${hash})`,
@@ -267,6 +272,28 @@ async function theming() {
     join(DOCS, "theming.md"),
     front({ title: "Theming", editUrl: `${EDIT}/docs/theming.md` }) +
       `<script type="module" src="${BASE}/live/live.js"></script>\n\n${body.trim()}\n`,
+  );
+}
+
+// --- bubble-card.md -------------------------------------------------------------------------------
+
+/** The comparison with Bubble Card, with its look as a theme to add. */
+async function bubbleCard() {
+  const text = await readFile(join(ROOT, "docs/bubble-card.md"), "utf8");
+  const yaml = (await readFile(join(SITE, "themes/bubble.yaml"), "utf8")).trim();
+  const mark = "<!-- theme: bubble -->";
+  if (!text.includes(mark)) throw new Error(`docs/bubble-card.md has no ${mark}`);
+  const offered = [
+    `<script type="module" src="${BASE}/live/live.js"></script>`,
+    await themed([parse(yaml)]),
+    addsYaml(yaml),
+    folded("Its YAML", fenced(yaml)),
+  ].join("\n\n");
+  await writeFile(
+    join(DOCS, "compare/bubble-card.md"),
+    text
+      .replace("---\n", () => `---\neditUrl: ${EDIT}/docs/bubble-card.md\n`)
+      .replace(mark, () => offered),
   );
 }
 
@@ -538,7 +565,11 @@ function addButton(one, all) {
       const other = all.find(({ id, name }) => id === used || name === used);
       if (other && !other.standard && !bundle.includes(other)) bundle.push(other);
     }
-  const yaml = bundle.map(({ text }) => text.trim()).join("\n---\n");
+  return addsYaml(bundle.map(({ text }) => text.trim()).join("\n---\n"));
+}
+
+/** The button that opens Import with this YAML. */
+function addsYaml(yaml) {
   return `<div><tangram-add yaml="${deflateRawSync(`${yaml}\n`, { level: 9 }).toString("base64url")}"></tangram-add></div>`;
 }
 
@@ -753,4 +784,5 @@ async function examples() {
 
 const counts = { components: await components(), examples: await examples() };
 await theming();
+await bubbleCard();
 console.log(`gathered ${counts.components} component pages, theming, ${counts.examples} examples`);

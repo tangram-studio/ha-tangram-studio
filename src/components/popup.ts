@@ -76,6 +76,7 @@ class PopupBody extends Part<PopupConfig> {
         align-items: center;
         gap: 4px;
         padding: 8px 8px 4px;
+        filter: var(--tangram-filter, none);
       }
       header tgs-stack {
         flex: 1;

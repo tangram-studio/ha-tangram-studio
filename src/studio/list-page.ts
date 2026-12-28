@@ -1124,6 +1124,7 @@ class ListPage extends LitElement {
     return html`<tgs-export-dialog
         .hass=${this.hass}
         .tangrams=${tangrams}
+        .themes=${this.snapshot.themes}
         .tangram=${id}
       ></tgs-export-dialog>
       <tgs-use-dialog

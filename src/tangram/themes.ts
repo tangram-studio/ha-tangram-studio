@@ -20,7 +20,9 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "border-width",
       "border-radius",
       "box-shadow",
+      "on-shadow",
       "backdrop-filter",
+      "filter",
       "padding",
       "min-height",
       "gap",
@@ -57,6 +59,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "light-color",
       "plain-light-color",
       "plain-light-fill-color",
+      "sub-active-color",
       "sub-light-color",
       "light-icon-factor",
     ],
@@ -125,6 +128,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
       "slider-color",
       "slider-opacity",
       "light-slider-opacity",
+      "slider-colors-opacity",
       "slider-tint-opacity",
       "number-slider-color",
       "slider-handle-color",
@@ -186,7 +190,13 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
   { label: "Nav bar", variables: ["nav-bar-background", "nav-bar-shadow"] },
   {
     label: "Tabs",
-    variables: ["tabs-background", "tabs-selected-color", "tabs-height", "tabs-radius"],
+    variables: [
+      "tabs-background",
+      "tabs-selected-color",
+      "tabs-height",
+      "tabs-radius",
+      "tabs-border-width",
+    ],
   },
 ];
 
@@ -251,12 +261,19 @@ export interface ThemeEntry {
   writable?: boolean;
 }
 
+/**
+ * No shadow as one that is not seen: `none` cannot stand in a list of shadows, where an add-on such
+ * as Glow has the card's own beside another.
+ */
+export const drawable = (name: string, text: string): string =>
+  name === "box-shadow" && text.trim() === "none" ? "0 0 transparent" : text;
+
 /** The variables a theme sets in a mode, ready for a style: `--tangram-slider-color` and so on. */
 export function themeVariables(theme: Theme, dark: boolean): Record<string, string> {
   const result: Record<string, string> = {};
   const mode = dark ? theme.modes?.dark : theme.modes?.light;
   for (const [name, text] of Object.entries({ ...theme.values, ...mode })) {
-    result[`--tangram-${name}`] = text;
+    result[`--tangram-${name}`] = drawable(name, text);
   }
   return result;
 }
@@ -330,9 +347,24 @@ export function readTheme(
 
 const isDark = (hass: Hass | undefined): boolean => hass?.themes?.darkMode === true;
 
-/** The global theme's two kinds: the look, Tile until another is chosen, and the add-ons on top. */
-export function globalThemes(snapshot: Snapshot | undefined): { look: string; addOns: string[] } {
-  const names = themeList(snapshot?.theme);
+/** The themes on every card of this user: everyone's, and the add-ons that are theirs alone. */
+const themesHere = (snapshot: Snapshot | undefined): string[] => [
+  ...new Set([...themeList(snapshot?.theme), ...(snapshot?.own_add_ons ?? [])]),
+];
+
+/** What this user's cards have: the look, Tile until another is chosen, and the add-ons on top. */
+export const globalThemes = (snapshot: Snapshot | undefined): GlobalThemes =>
+  splitGlobal(snapshot, themesHere(snapshot));
+
+/** What everyone's cards have: the global theme, as it is chosen and saved. */
+export const everyonesThemes = (snapshot: Snapshot | undefined): GlobalThemes =>
+  splitGlobal(snapshot, themeList(snapshot?.theme));
+
+interface GlobalThemes {
+  look: string;
+  addOns: string[];
+}
+function splitGlobal(snapshot: Snapshot | undefined, names: string[]): GlobalThemes {
   const look = names.findLast((name) => !isAddOn(snapshot?.themes?.[name]));
   return {
     look: look ?? DEFAULT_LOOK,
@@ -496,6 +528,8 @@ export interface ThemeChoice {
   label: string;
   /** Goes on top of a look, so it is chosen beside one and not in place of it. */
   addOn?: boolean;
+  /** What it says about itself. */
+  about?: string | undefined;
 }
 
 /** Whether a theme goes over another one, rather than being a whole look. */
@@ -532,7 +566,10 @@ export function themeChoices(
   const own = themeIds(themes).map((id) => ({
     value: id,
     label: themeLabel(themes, id),
-    ...(isAddOn(themes![id]) && { addOn: true }),
+    ...(isAddOn(themes![id]) && {
+      addOn: true,
+      about: (themes![id]!.definition as { description?: string }).description,
+    }),
   }));
   const taken = new Set(own.map(({ value }) => value));
   const theirs = Object.keys(hass?.themes?.themes ?? {})
@@ -569,12 +606,13 @@ export function globalThemeShown(): boolean {
 /**
  * Defaults that belong to the mode, whatever the theme; none in light. The blue of what has no
  * colour of its own, lighter, except behind a sub-button's text; and Bubble Card's light shade: the
- * icon at the light's colour, the fill darker.
+ * icon at the light's colour, the fill darker. A slider's colours to pick from, which glare there.
  */
 export const DARK_DEFAULTS: Readonly<Record<string, string>> = {
   "--tgs-plain-active-color": "#3d8fe8",
   "--tgs-light-icon-factor": "1",
   "--tgs-light-fill-factor": "0.84",
+  "--tgs-slider-colors-opacity": "80%",
 };
 
 /**
@@ -589,7 +627,7 @@ export function applyGlobalTheme(snapshot: Snapshot | undefined, hass: Hass | un
   if (applied.snapshot === snapshot && applied.dark === dark) return;
   applied = { snapshot, dark };
   writeSheet(MODE_ID, dark ? DARK_DEFAULTS : {});
-  writeSheet(GLOBAL_ID, variablesOf(snapshot, snapshot.theme, dark));
+  writeSheet(GLOBAL_ID, variablesOf(snapshot, themesHere(snapshot), dark));
 }
 let applied: { snapshot?: Snapshot; dark?: boolean } = {};
 

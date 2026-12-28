@@ -22,9 +22,9 @@ def ws_subscribe(
     version = hass.data.get(DATA_VERSION)
 
     @callback
-    def forward(snapshot: Snapshot) -> None:
+    def forward(_snapshot: Snapshot) -> None:
         # With the version, so a page still running an older frontend knows to load the new one.
-        event = {**snapshot, "version": version}
+        event = {**registry.async_snapshot_for(connection.user), "version": version}
         connection.send_message(websocket_api.event_message(msg["id"], event))
 
     connection.subscriptions[msg["id"]] = registry.async_subscribe(forward)
@@ -202,6 +202,27 @@ async def ws_global_theme(
     """Choose the theme of every tangram card, or none: a name, or a list as a card's."""
     try:
         await hass.data[DATA_REGISTRY].async_set_global_theme(msg["theme"])
+    except TangramError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+    else:
+        connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): "tangram_studio/theme_people",
+        probatio.Required("theme"): str,
+        probatio.Required("users"): [str],
+    }
+)
+@websocket_api.async_response
+async def ws_theme_people(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Choose the users whose tangram cards have an add-on, in place of everyone."""
+    try:
+        await hass.data[DATA_REGISTRY].async_set_theme_people(msg["theme"], msg["users"])
     except TangramError as err:
         connection.send_error(msg["id"], err.code, str(err))
     else:

@@ -165,12 +165,17 @@ export class TangramSlider extends Part<SliderPartConfig> {
       .gradient {
         position: absolute;
         inset: 0;
-        /* Its colours are what is picked from, so a theme's faint fill does not wash them out. */
-        opacity: max(35%, var(--tangram-slider-opacity, 35%));
+        /* Its colours are what is picked from: a card's text over them has its own (button.ts). */
+        opacity: var(
+          --tgs-gradient-opacity,
+          var(--tangram-slider-colors-opacity, var(--tgs-slider-colors-opacity, 100%))
+        );
       }
-      /* A few colours to pick from have to be told apart, not only seen to run into each other. */
       .gradient.blocks {
-        opacity: max(60%, var(--tangram-slider-opacity, 60%));
+        opacity: var(
+          --tgs-blocks-opacity,
+          var(--tangram-slider-colors-opacity, var(--tgs-slider-colors-opacity, 100%))
+        );
       }
       .fill {
         position: absolute;
@@ -381,6 +386,8 @@ export class TangramSlider extends Part<SliderPartConfig> {
 
   override updated(): void {
     if (this.reports) this.reportValue();
+    // For the sub-button under it, whose icon its colours would half cover.
+    this.toggleAttribute("colours", this.renderRoot.querySelector(".gradient") !== null);
     // A slider that can't be set lets every press through to what it lies over.
     this.style.pointerEvents = this.model()?.write ? "" : "none";
   }

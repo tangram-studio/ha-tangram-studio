@@ -1,7 +1,7 @@
 // Parity check: sizes and colours of our cards against Bubble Card 3.4.3, as measured
 // on a real dashboard at 400 px, in Home Assistant's default theme, in light and
-// dark mode (2026-12-06). Our cards are drawn in the shipped
-// Bubble Card theme (shipped/themes/bubble.yaml), so this also checks that theme.
+// dark mode (2026-12-06). Our cards are drawn in the Bubble
+// theme the documentation offers (site/themes/bubble.yaml), so this also checks that theme.
 //
 //   node dev/parity.mjs        exit 1 if any value is off; nothing to do where nothing it draws
 //                              with changed since it passed here (--all runs it anyway)
@@ -20,7 +20,12 @@ const BASE = process.env.HA_URL ?? "http://127.0.0.1:8123";
 const passed = await once("parity", {
   ...DASHBOARD,
   draws: [...DASHBOARD.draws, PREVIEW],
-  data: ["custom_components/tangram_studio/shipped", "dev/config/dashboards", "dev/config/tangram"],
+  data: [
+    "custom_components/tangram_studio/shipped",
+    "site/themes",
+    "dev/config/dashboards",
+    "dev/config/tangram",
+  ],
 });
 
 /**
@@ -42,12 +47,9 @@ async function painted(page, [x, y, width, height]) {
   return { background, ink };
 }
 
-// The shipped Bubble Card theme, so that its values are what is checked.
+// The Bubble theme, so that its values are what is checked.
 const BUBBLE = parse(
-  fs.readFileSync(
-    new URL("../custom_components/tangram_studio/shipped/themes/bubble.yaml", import.meta.url),
-    "utf8",
-  ),
+  fs.readFileSync(new URL("../site/themes/bubble.yaml", import.meta.url), "utf8"),
 );
 const themeIn = (mode) =>
   Object.fromEntries(

@@ -49,6 +49,7 @@ export interface User {
   id: string;
   name: string;
   system_generated?: boolean;
+  is_active?: boolean;
 }
 let users: Promise<User[]> | undefined;
 /** Only admins may ask; for anyone else the ids stay as they are. */

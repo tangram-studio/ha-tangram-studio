@@ -12,9 +12,11 @@ Try it. The add-on here has small corners, bold names and one purple colour for 
 <div class="example keeps">
   <p class="looks">
     <button type="button" data-look="tile" aria-pressed="true">Tile</button>
+    <button type="button" data-look="soft" aria-pressed="false">Soft</button>
     <button type="button" data-look="pill" aria-pressed="false">Pill</button>
     <button type="button" data-look="glass" aria-pressed="false">Glass</button>
-    <button type="button" data-look="bubble" aria-pressed="false">Bubble</button>
+    <button type="button" data-look="midnight" aria-pressed="false">Midnight</button>
+    <button type="button" data-look="dusk" aria-pressed="false">Dusk</button>
     <label><input type="checkbox" checked /> The add-on</label>
   </p>
   <tangram-live
@@ -84,7 +86,7 @@ each release.
 ## 3. Switch looks, and keep your changes
 
 Press **Switch to** under another look. Your add-on stays on top of it. Any number of add-ons can be
-applied at once: **High contrast** and **Small corners** come with Tangram Studio.
+applied at once: **Glow**, **High contrast**, **Paper** and **Small corners** come with Tangram Studio.
 
 To have a whole look of your own instead, choose **Make a look of its own** when you save, or later in
 the **⋮** menu of your add-on. It does not change when the look it came from does.

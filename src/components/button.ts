@@ -116,6 +116,12 @@ export class TangramButton extends Part<ButtonConfig> {
         inset: 0;
         border-radius: inherit;
       }
+      /* Colours to pick from, with the card's text over them: fainter, yet never washed out, and a
+         few of them still told apart. */
+      .card > tgs-slider {
+        --tgs-gradient-opacity: max(35%, var(--tangram-slider-opacity, 35%));
+        --tgs-blocks-opacity: max(60%, var(--tangram-slider-opacity, 60%));
+      }
       .card {
         --tgs-tint-opacity: var(--tangram-tint-opacity, 0%);
       }
@@ -130,7 +136,11 @@ export class TangramButton extends Part<ButtonConfig> {
       /* Over a colour, Home Assistant's grey second line is too faint: the text colour, a little lighter. */
       .card.tinted,
       .card.filled {
-        --tgs-over-color: color-mix(in srgb, var(--primary-text-color) 92%, transparent);
+        --tgs-over-color: color-mix(
+          in srgb,
+          var(--tangram-title-color, var(--primary-text-color)) 92%,
+          transparent
+        );
       }
       .tint {
         opacity: var(--tgs-tint-opacity);
@@ -272,6 +282,11 @@ export class TangramButton extends Part<ButtonConfig> {
         font-size: var(--tangram-value-size, 13px);
         font-weight: 600;
         font-variant-numeric: tabular-nums;
+      }
+      /* Over a colour, as the title that is over it too. */
+      .card.tinted .value,
+      .card.filled .value {
+        color: var(--tangram-title-color, inherit);
       }
       /* Bubble Card's menu arrow on the card: 24px, in a 36px circle like the icon's. */
       .arrow {

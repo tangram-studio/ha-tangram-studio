@@ -15,6 +15,20 @@ export function relativeTime(hass: Hass, iso: string): string {
   return format.format(Math.trunc(Math.min(0, seconds)), "second");
 }
 
+const MINUTE = 60_000;
+
+/** How long a moment's text stays as it is, in ms; undefined for one that never changes. */
+export function changesIn(when: Date, format: TimeFormat, now = Date.now()): number | undefined {
+  if (format === "time") return undefined;
+  // At a new day or year, which begins on a quarter of an hour in every time zone.
+  if (format !== "relative") return 15 * MINUTE - (now % (15 * MINUTE));
+  const away = when.getTime() - now;
+  const size = [24 * 60 * MINUTE, 60 * MINUTE, MINUTE].find((unit) => Math.abs(away) >= unit);
+  if (!size) return 1000 - (Math.abs(away) % 1000);
+  // What is past counts up to the next whole one, what is to come down below this one.
+  return away < 0 ? size - (-away % size) : (away % size) + 1;
+}
+
 export type TimeFormat = (typeof TIME_FORMATS)[number];
 
 /** Home Assistant's time zone when the user has times shown in it; undefined for the browser's. */

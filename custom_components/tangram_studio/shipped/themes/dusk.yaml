@@ -1,0 +1,50 @@
+# Shipped with Tangram Studio, read-only: change it in the Studio to make your own.
+theme: dusk
+name: Dusk
+description: Deep blue cards with warm, clear colours for what is on. Pale blue in light mode.
+values:
+  border-width: 1px
+  border-radius: 16px
+  picture-radius: 16px
+  tabs-radius: 16px
+  # Strong enough to say what is on, without a glow.
+  tint-opacity: 32%
+  icon-tint-opacity: 26%
+  slider-tint-opacity: 0%
+  sub-icon-color: var(--primary-text-color)
+  # The ring of the keyboard: no colour but what is on.
+  focus-color: var(--primary-text-color)
+  sub-brightness-factor: "0.46"
+modes:
+  light:
+    background: "#eaeefb"
+    border-color: rgb(50 70 160 / 12%)
+    surface-color: rgb(50 70 160 / 9%)
+    slider-opacity: 48%
+    plain-active-color: "#3d5bd6"
+    value-background: "#eaeefb"
+    badge-background: "#eaeefb"
+    popup-background: "#f3f5fd"
+    menu-background: "#f7f8fe"
+    nav-bar-background: "#f3f5fd"
+    tabs-background: "#eaeefb"
+    tabs-selected-color: "#c9d3fb"
+  dark:
+    background: "#171b33"
+    border-color: rgb(150 165 255 / 14%)
+    surface-color: rgb(150 165 255 / 13%)
+    title-color: "#ffffff"
+    # Close to white, so that it reads over a bright fill.
+    subtitle-color: "#e4e7f7"
+    slider-opacity: 45%
+    light-slider-opacity: 40%
+    light-tint-opacity: 28%
+    plain-active-color: "#7f9dff"
+    plain-light-color: "#ffc53d"
+    value-background: "#171b33"
+    badge-background: "#171b33"
+    popup-background: "#12152a"
+    menu-background: "#1e2342"
+    nav-bar-background: "#1e2342"
+    tabs-background: "#171b33"
+    tabs-selected-color: "#38427a"

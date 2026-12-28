@@ -82,9 +82,13 @@ export function withValueOver(
  * and it does not set. The other way round is `takenApart`.
  */
 export function joined(theme: Theme, look: Theme): Theme {
-  let next: Theme = { ...look, theme: theme.theme, name: theme.name };
-  // Not its description: it is the look's.
-  delete next.description;
+  // Its own description, not the look's.
+  let next: Theme = {
+    ...look,
+    theme: theme.theme,
+    name: theme.name,
+    description: theme.description,
+  };
   for (const name of namesSet(theme)) {
     const own = COLUMNS.map(({ column }) => [column, valueAt(theme, column, name)] as const);
     // One value for both modes is in place of all that the look has.
@@ -136,8 +140,9 @@ export function differing(theme: Theme, look: Theme): Theme {
   return withAddOn(
     {
       theme: theme.theme,
-      // Not its description: a copy still has the one of the whole look it was made from.
       name: theme.name,
+      // Not one that is still the look's.
+      description: theme.description === look.description ? undefined : theme.description,
       values: some(values) ? values : undefined,
       modes:
         some(light) || some(dark)
@@ -168,7 +173,9 @@ const PROPERTY: Record<string, string> = {
   "picture-overlay": "background",
   "nav-bar-shadow": "box-shadow",
   "box-shadow": "box-shadow",
+  "on-shadow": "box-shadow",
   "backdrop-filter": "backdrop-filter",
+  filter: "filter",
   "row-line-height": "line-height",
 };
 

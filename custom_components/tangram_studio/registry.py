@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from homeassistant.auth.models import User
 from homeassistant.components.lovelace.const import EVENT_LOVELACE_UPDATED
 from homeassistant.core import CALLBACK_TYPE, CoreState, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -50,6 +51,16 @@ def _theme_names(theme: str | list[str] | None) -> list[str]:
     """Return a theme as its names, each once: a card's `theme:` is one name or several."""
     names = [theme] if isinstance(theme, str) else theme or []
     return list(dict.fromkeys(names))
+
+
+def _is_add_on(entry: dict[str, Any]) -> bool:
+    """Whether a theme goes on top of a look, as against being one."""
+    return entry["definition"].get("add_on") is True
+
+
+def _without(people: dict[str, list[str]] | None, themes: list[str]) -> dict[str, list[str]]:
+    """Who has which add-on, without these add-ons."""
+    return {theme: users for theme, users in (people or {}).items() if theme not in themes}
 
 
 def _as_theme(names: list[str]) -> str | list[str] | None:
@@ -252,7 +263,8 @@ class TangramRegistry:
         self._shipped: dict[str, dict[str, Any]] = {"tangrams": {}, "themes": {}}
         self._theme_files: dict[str, Any] = {"themes": {}, "errors": []}
         self._theme_store: Store[dict[str, Any]] = Store(hass, 1, THEME_STORAGE_KEY)
-        # Made in the Studio, and the global theme: {"themes": {id: {...}}, "global": id | None}
+        # Made in the Studio, the global theme, and the add-ons of some people only:
+        # {"themes": {id: {...}}, "global": id | None, "people": {id: [user id, ...]}}
         self._themes: dict[str, Any] | None = None
         self._store: Store[dict[str, dict[str, Any]]] = Store(hass, 1, STORAGE_KEY)
         self._lock = asyncio.Lock()
@@ -682,7 +694,11 @@ class TangramRegistry:
             if revision is not None and (current is None or current["revision"] != revision):
                 raise TangramError("conflict", f"'{theme_id}' was changed or deleted meanwhile")
             made[theme_id] = {"revision": ulid_now(), "definition": definition}
-            await self._write_themes({**state, "themes": made})
+            state = {**state, "themes": made}
+            if definition.get("add_on") is not True:
+                # A look is everyone's.
+                state["people"] = _without(state.get("people"), [theme_id])
+            await self._write_themes(state)
             return made[theme_id]["revision"]
 
     async def async_delete_theme(self, theme_id: str, revision: str) -> None:
@@ -694,7 +710,13 @@ class TangramRegistry:
                 raise TangramError("conflict", f"'{theme_id}' was changed or deleted meanwhile")
             del made[theme_id]
             chosen = [name for name in _theme_names(state.get("global")) if name != theme_id]
-            await self._write_themes({"themes": made, "global": _as_theme(chosen)})
+            await self._write_themes(
+                {
+                    "themes": made,
+                    "global": _as_theme(chosen),
+                    "people": _without(state.get("people"), [theme_id]),
+                }
+            )
 
     async def async_set_global_theme(self, theme: str | list[str] | None) -> None:
         """Choose the theme of every tangram card, or none: a name, or a list as a card's."""
@@ -704,7 +726,25 @@ class TangramRegistry:
                 if name not in self.snapshot["themes"]:
                     raise TangramError("invalid", f"there is no theme '{name}'")
             state = self._themes or {"themes": {}, "global": None}
-            await self._write_themes({**state, "global": _as_theme(names)})
+            # What everyone has is no longer for some people only.
+            people = _without(state.get("people"), names)
+            await self._write_themes({**state, "global": _as_theme(names), "people": people})
+
+    async def async_set_theme_people(self, theme: str, users: list[str]) -> None:
+        """Put an add-on on every tangram card of these users only; with none, of nobody."""
+        async with self._lock:
+            entry = self.snapshot["themes"].get(theme)
+            if entry is None or not _is_add_on(entry):
+                raise TangramError("invalid", f"there is no add-on '{theme}'")
+            for user in users:
+                if await self._hass.auth.async_get_user(user) is None:
+                    raise TangramError("invalid", "there is no such user")
+            state = self._themes or {"themes": {}, "global": None}
+            chosen = [name for name in _theme_names(state.get("global")) if name != theme]
+            people = _without(state.get("people"), [theme])
+            if users:
+                people[theme] = list(dict.fromkeys(users))
+            await self._write_themes({**state, "global": _as_theme(chosen), "people": people})
 
     async def _write_themes(self, state: dict[str, Any]) -> None:
         await self._keep(self._theme_store, state)
@@ -760,6 +800,23 @@ class TangramRegistry:
         }
         for listener in list(self._listeners):
             listener(self.snapshot)
+
+    @callback
+    def async_snapshot_for(self, user: User) -> Snapshot:
+        """The snapshot as one user gets it: with their own add-ons, and only an administrator is
+        told who else has which."""
+        themes = self.snapshot["themes"]
+        people = {
+            theme: users
+            for theme, users in ((self._themes or {}).get("people") or {}).items()
+            if theme in themes and _is_add_on(themes[theme])
+        }
+        own = [theme for theme, users in people.items() if user.id in users]
+        return {
+            **self.snapshot,
+            "own_add_ons": own,
+            **({"theme_people": people} if user.is_admin else {}),
+        }
 
     @callback
     def async_subscribe(self, listener: Callable[[Snapshot], None]) -> Callable[[], None]:

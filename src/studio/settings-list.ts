@@ -101,7 +101,7 @@ export class SettingsList extends LitElement {
   /** The groups that list other ones than the rest. */
   declare cards: Readonly<Record<string, Listed>>;
   /** The variables shown with fields for light and dark of their own, beside those that have some. */
-  declare apart: Readonly<Record<string, readonly Column[]>>;
+  declare apart: Readonly<Record<string, boolean>>;
   /** Whether the groups behind the button are shown. */
   declare rest: boolean;
   /** Settings that had a value while they could be changed: one emptied stays in the list. */
@@ -422,8 +422,9 @@ export class SettingsList extends LitElement {
   }
 
   /**
-   * A setting with its values: one for both modes, and those of a mode that has its own. The same
-   * lines whether they can be changed here or not, so nothing moves when a change is started.
+   * A setting with its values: one for both modes, or one for light and one for dark, each saying
+   * which it is. The same lines whether they can be changed here or not, so nothing moves when a
+   * change is started.
    */
   private row(name: string) {
     if (this.parts) return this.line(this.parts, name);
@@ -431,40 +432,39 @@ export class SettingsList extends LitElement {
     const problem = editable
       ? COLUMNS.map(({ column }) => valueProblem(name, valueAt(theme, column, name))).find(Boolean)
       : undefined;
+    const forBoth = valueAt(theme, "values", name);
     // One value for both modes is in place of all that the look has.
-    const givenAt = (column: Column) =>
-      (look &&
-        (column === "values" || !valueAt(theme, "values", name)) &&
-        valueAt(look, column, name)) ||
-      "";
-    const has = (column: Column) =>
-      Boolean(valueAt(theme, column, name) || (look && valueAt(look, column, name)));
-    const kept = this.apart[name] ?? [];
-    const own = (column: Column) => has(column) || kept.includes(column);
-    // With a line for each mode, one for both would say nothing.
-    const lines = COLUMNS.filter(({ column }) =>
-      column === "values" ? !(own("light") && own("dark")) : own(column),
-    );
+    const givenAt = (column: Column) => (look && !forBoth && valueAt(look, column, name)) || "";
+    const has = (column: Column) => Boolean(valueAt(theme, column, name) || givenAt(column));
+    const own = has("light") || has("dark");
+    const modes = own || Boolean(this.apart[name]);
+    const lines = COLUMNS.filter(({ column }) => (column === "values") !== modes);
+    // Beside a mode with its own value, the one for both is the other mode's.
+    const setIn = (column: Column): Column => {
+      if (column === "values" || !forBoth || valueAt(theme, column, name)) return column;
+      return valueAt(theme, column === "light" ? "dark" : "light", name) ? "values" : column;
+    };
     const usual = THEME_DEFAULTS[name]!;
     const cells = COLUMNS.map((line) => {
       if (!lines.includes(line)) return nothing;
       const { column, label } = line;
       const both = column === "values";
-      const value = valueAt(theme, column, name);
+      const at = setIn(column);
+      const value = valueAt(theme, at, name);
       return html`<tgs-css-value
         ?fixed=${!editable}
         .name=${name}
         .label=${labelOf(name)}
         .value=${value}
-        .given=${givenAt(column) || (both ? "" : valueAt(theme, "values", name) || givenAt("values"))}
+        .given=${givenAt(column) || (at === "values" ? "" : forBoth || givenAt("values"))}
         .usual=${typeof usual === "string" ? usual : usual[column === "dark" ? 1 : 0]}
         .modes=${both && typeof usual !== "string" ? usual : undefined}
         .mode=${both ? "" : label}
         .invalid=${editable && valueProblem(name, value) !== undefined}
         @value-set=${(event: CustomEvent<string>) => {
-          // A line does not go while its values are changed.
-          this.apart = { ...this.apart, [name]: lines.map((one) => one.column) };
-          this.say("setting-set", { name, column, text: event.detail });
+          // The lines stay as they are while their values are changed.
+          this.apart = { ...this.apart, [name]: modes };
+          this.say("setting-set", { name, column: at, text: event.detail });
         }}
       ></tgs-css-value>`;
     });
@@ -473,7 +473,6 @@ export class SettingsList extends LitElement {
       : look && namesSet(look).has(name)
         ? ["under", `from ${this.underName}`]
         : ["usual", "default"];
-    const modes = lines.filter(({ column }) => column !== "values").length === 2;
     return html`<div
       class="row ${kind} ${editable ? "" : "fixed"}"
       @click=${
@@ -493,10 +492,10 @@ export class SettingsList extends LitElement {
               "mdi:theme-light-dark",
               modes ? "One for light and dark" : "Light and dark apart",
               () => {
-                this.apart = { ...this.apart, [name]: modes ? [] : ["light", "dark"] };
+                this.apart = { ...this.apart, [name]: !modes };
               },
               // Values for one mode are taken away in their fields, not by folding them.
-              modes && has("light") && has("dark"),
+              own,
               `${labelOf(name)}: ${modes ? "one for light and dark" : "light and dark apart"}`,
             )
           : // For the keyboard, and to say what a press on the line does.

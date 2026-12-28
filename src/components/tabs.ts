@@ -137,6 +137,9 @@ export class TangramTabs extends Part<TabsConfig> {
         position: relative;
         height: var(--tangram-tabs-height, var(--feature-height, 42px));
         border-radius: var(--tangram-tabs-radius, var(--feature-border-radius, 12px));
+        box-sizing: border-box;
+        border: var(--tangram-tabs-border-width, 0px) solid
+          var(--tangram-border-color, var(--divider-color));
         isolation: isolate;
       }
       .segmented::before {
@@ -149,7 +152,13 @@ export class TangramTabs extends Part<TabsConfig> {
         opacity: 0.2;
       }
       .segmented [role="tab"] {
-        border-radius: var(--tangram-tabs-radius, var(--feature-border-radius, 12px));
+        /* Even with the bar's own corners, inside its line. */
+        border-radius: calc(
+          var(--tangram-tabs-radius, var(--feature-border-radius, 12px)) - var(
+              --tangram-tabs-border-width,
+              0px
+            )
+        );
       }
       .segmented [role="tab"]::before {
         content: "";

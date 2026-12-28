@@ -65,7 +65,9 @@ it("has every shipped look in the order of the lists, Tile first", () => {
   expect(themeIds({ mine, ...themes })).toEqual([
     ...THEME_ORDER,
     "mine",
+    "glow",
     "high_contrast",
+    "paper",
     "small_corners",
   ]);
 });
@@ -74,17 +76,34 @@ it("reads every shipped theme", () => {
   const folder = join(root, "custom_components", "tangram_studio", "shipped", "themes");
   const files = readdirSync(folder).filter((file) => file.endsWith(".yaml"));
   expect(files.sort()).toEqual([
-    "bubble.yaml",
+    "dusk.yaml",
     "glass.yaml",
+    "glow.yaml",
     "high_contrast.yaml",
+    "midnight.yaml",
+    "paper.yaml",
     "pill.yaml",
     "small_corners.yaml",
+    "soft.yaml",
     "tile.yaml",
   ]);
   for (const file of files) {
     const definition: unknown = parse(readFileSync(join(folder, file), "utf8"));
     expect(themeSchema.safeParse(definition).success, file).toBe(true);
   }
+});
+
+it("has no shadow as one that can stand beside another", () => {
+  const theme = { theme: "a", values: { "box-shadow": "none", "on-shadow": "none" } };
+  expect(themeVariables(theme, false)).toEqual({
+    "--tangram-box-shadow": "0 0 transparent",
+    "--tangram-on-shadow": "none",
+  });
+});
+
+it("reads the Bubble theme the documentation offers", () => {
+  const text = readFileSync(join(root, "site", "themes", "bubble.yaml"), "utf8");
+  expect(themeSchema.safeParse(parse(text)).success).toBe(true);
 });
 
 describe("themeSchema", () => {

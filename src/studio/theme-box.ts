@@ -1,5 +1,4 @@
 import { css, html, nothing } from "lit";
-import { live } from "lit/directives/live.js";
 import type { Hass } from "../ha/types";
 import type { Field } from "../editor/forms";
 import type { Box } from "../editor/options-panel";
@@ -12,7 +11,7 @@ import {
   type ThemeChoice,
 } from "../tangram/themes";
 import { sampleStyles, themeSample } from "./theme-sample";
-import { switchByName } from "./ui";
+import "./add-ons";
 
 // The box in which a part gets a theme of its own: in the Studio, and in the card editors.
 
@@ -87,29 +86,13 @@ export function themeBox(of: ThemeOf): Box {
               </div>`
           : nothing
       }
-      <div class="on-top" role="group" aria-label="Add-ons on top">
-        ${choices
-          .filter(({ addOn }) => addOn)
-          .map(({ value, label }) => {
-            // One used everywhere is on every card, whatever look the card has.
-            const always = global.addOns.includes(value) && !addOns.includes(value);
-            return html`<label
-              @click=${switchByName}
-              title=${always ? "On all your tangram cards" : ""}
-            >
-              <ha-switch
-                .checked=${live(always || addOns.includes(value))}
-                ?disabled=${always}
-                @change=${(event: Event) => {
-                  const on = (event.target as HTMLInputElement).checked;
-                  const next = on ? [...addOns, value] : addOns.filter((one) => one !== value);
-                  set(withAddOns(raw, next, ids));
-                }}
-              ></ha-switch>
-              ${label}
-            </label>`;
-          })}
-      </div>`;
+      <tgs-add-ons
+        .choices=${choices.filter(({ addOn }) => addOn)}
+        .on=${addOns}
+        .always=${global.addOns}
+        @add-ons-changed=${(event: CustomEvent<string[]>) =>
+          set(withAddOns(raw, event.detail, ids))}
+      ></tgs-add-ons>`;
   // Most parts have the dashboard's: the closed box says so.
   return { title: "Theme", said: now, own: raw === undefined ? 0 : 1, content };
 }
@@ -153,18 +136,8 @@ export const themeBoxStyles = [
       align-items: center;
       justify-content: space-between;
     }
-    .on-top {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 24px;
-      margin-top: 8px;
-    }
-    .on-top label {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 40px;
-      cursor: pointer;
+    .looks ~ tgs-add-ons {
+      margin-top: 12px;
     }
   `,
 ];

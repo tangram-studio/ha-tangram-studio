@@ -17,6 +17,8 @@ import { BASE, login, withoutGlobalTheme } from "./login.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const PAGES = at("../site/src/content/docs/compare");
+/** The one page made from a file in docs/ (site/scripts/gather.mjs). */
+const BUBBLE_CARD = at("../docs/bubble-card.md");
 const OUT = at("../site/public/together");
 const KEPT = at("config/www/together");
 /** Each page's card: its repository, the release drawn with, and the element it defines. */
@@ -46,7 +48,10 @@ async function source(page) {
 
 /** A page's example: the tangram, the card that uses it, its states, and the page's templates. */
 async function example(page) {
-  const text = await readFile(join(PAGES, `${page}.md`), "utf8");
+  const text = await readFile(
+    page === "bubble-card" ? BUBBLE_CARD : join(PAGES, `${page}.md`),
+    "utf8",
+  );
   const section = text.split("\n## Using them together\n")[1]?.split("\n## ")[0];
   if (!section) throw new Error(`${page}.md has no "Using them together"`);
   const blocks = [...section.matchAll(/```yaml\n([\s\S]*?)```/g)].map(([, yaml]) => parse(yaml));

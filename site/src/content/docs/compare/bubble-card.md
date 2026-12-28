@@ -1,4 +1,5 @@
 ---
+editUrl: https://github.com/tangram-studio/ha-tangram-studio/edit/main/docs/bubble-card.md
 title: Bubble Card
 description: How Tangram Studio compares with Bubble Card, and how to move Bubble Card's cards to Tangram Studio's components.
 sidebar:
@@ -6,8 +7,8 @@ sidebar:
 ---
 
 [Bubble Card](https://github.com/Clooos/Bubble-Card) was the starting point for Tangram Studio's
-look: the shipped `bubble` [theme](/ha-tangram-studio/theming/#themes) draws its components as
-Bubble Card does, measured against Bubble Card 3.4.3. What is said here about Bubble Card is from
+look, and has gone its own way since. To have Bubble Card's look, add the
+[Bubble theme](#the-bubble-theme). What is said here about Bubble Card is from
 its README, read on 2026-12-09.
 
 ## How they compare
@@ -25,6 +26,110 @@ its README, read on 2026-12-09.
 **Where Bubble Card is the better fit:** card types Tangram Studio has no counterpart for (its
 calendar), its pop-up styles, the modules others have shared, support for older Home Assistant
 releases, and the maturity of a widely used card.
+
+## The Bubble theme
+
+This theme draws Tangram Studio's cards as Bubble Card does: grey pill cards, its blue accent for
+everything that is on, solid backgrounds, and its sizes. It is measured against Bubble Card 3.4.3. It
+does not come with Tangram Studio, so add it once:
+
+<script type="module" src="/ha-tangram-studio/live/live.js"></script>
+
+<div class="examples">
+<section>
+<h4>Bubble</h4>
+<tangram-live component="{&quot;type&quot;:&quot;section&quot;,&quot;cards&quot;:[{&quot;type&quot;:&quot;tangram&quot;,&quot;tangram&quot;:&quot;light&quot;,&quot;params&quot;:{&quot;entity&quot;:&quot;light.demo_lamp&quot;,&quot;name&quot;:&quot;Lamp&quot;},&quot;grid_options&quot;:{&quot;columns&quot;:12}},{&quot;type&quot;:&quot;tangram&quot;,&quot;tangram&quot;:&quot;cover&quot;,&quot;params&quot;:{&quot;entity&quot;:&quot;cover.demo_blind&quot;,&quot;name&quot;:&quot;Blind&quot;},&quot;grid_options&quot;:{&quot;columns&quot;:12}},{&quot;type&quot;:&quot;tangram&quot;,&quot;tangram&quot;:&quot;lock&quot;,&quot;params&quot;:{&quot;entity&quot;:&quot;lock.demo_door&quot;,&quot;name&quot;:&quot;Front door&quot;},&quot;grid_options&quot;:{&quot;columns&quot;:12}},{&quot;type&quot;:&quot;tangram&quot;,&quot;tangram&quot;:&quot;climate&quot;,&quot;params&quot;:{&quot;entity&quot;:&quot;climate.demo_thermostat&quot;,&quot;name&quot;:&quot;Thermostat&quot;},&quot;grid_options&quot;:{&quot;columns&quot;:12}}]}" states="{&quot;light.demo_lamp&quot;:{&quot;state&quot;:&quot;on&quot;,&quot;attributes&quot;:{&quot;brightness&quot;:230,&quot;color_mode&quot;:&quot;color_temp&quot;,&quot;color_temp_kelvin&quot;:2700,&quot;min_color_temp_kelvin&quot;:2000,&quot;max_color_temp_kelvin&quot;:6500,&quot;rgb_color&quot;:[255,167,87],&quot;supported_color_modes&quot;:[&quot;color_temp&quot;]}},&quot;cover.demo_blind&quot;:{&quot;state&quot;:&quot;open&quot;,&quot;attributes&quot;:{&quot;current_position&quot;:50,&quot;supported_features&quot;:15,&quot;device_class&quot;:&quot;blind&quot;}},&quot;lock.demo_door&quot;:{&quot;state&quot;:&quot;locked&quot;,&quot;attributes&quot;:{&quot;supported_features&quot;:1}},&quot;climate.demo_thermostat&quot;:{&quot;state&quot;:&quot;heat&quot;,&quot;attributes&quot;:{&quot;hvac_modes&quot;:[&quot;off&quot;,&quot;heat&quot;,&quot;cool&quot;],&quot;hvac_action&quot;:&quot;heating&quot;,&quot;current_temperature&quot;:19.5,&quot;temperature&quot;:21,&quot;min_temp&quot;:7,&quot;max_temp&quot;:30,&quot;target_temp_step&quot;:0.5,&quot;supported_features&quot;:385}}}" look="{&quot;values&quot;:{&quot;background&quot;:&quot;var(--secondary-background-color)&quot;,&quot;border-width&quot;:&quot;0px&quot;,&quot;border-radius&quot;:&quot;28px&quot;,&quot;picture-radius&quot;:&quot;28px&quot;,&quot;tabs-radius&quot;:&quot;28px&quot;,&quot;padding&quot;:&quot;8px&quot;,&quot;tint-opacity&quot;:&quot;100%&quot;,&quot;sub-tint-opacity&quot;:&quot;100%&quot;,&quot;badge-tint-opacity&quot;:&quot;100%&quot;,&quot;light-tint-opacity&quot;:&quot;70%&quot;,&quot;accent-color&quot;:&quot;color-mix(in srgb, rgb(0 145 255) 70%, var(--primary-background-color))&quot;,&quot;active-color&quot;:&quot;var(--tangram-accent-color)&quot;,&quot;surface-color&quot;:&quot;var(--card-background-color)&quot;,&quot;icon-background&quot;:&quot;var(--card-background-color)&quot;,&quot;icon-tint-opacity&quot;:&quot;0%&quot;,&quot;title-size&quot;:&quot;13px&quot;,&quot;title-weight&quot;:&quot;600&quot;,&quot;subtitle-size&quot;:&quot;12px&quot;,&quot;subtitle-color&quot;:&quot;color-mix(in srgb, var(--primary-text-color) 70%, transparent)&quot;,&quot;value-size&quot;:&quot;12px&quot;,&quot;line-color&quot;:&quot;var(--ha-card-background-color, var(--card-background-color, var(--secondary-background-color)))&quot;,&quot;line-opacity&quot;:&quot;60%&quot;,&quot;sub-background&quot;:&quot;var(--card-background-color)&quot;,&quot;sub-icon-size&quot;:&quot;20px&quot;,&quot;sub-text-size&quot;:&quot;12px&quot;,&quot;sub-tinted-color&quot;:&quot;var(--primary-text-color)&quot;,&quot;badge-tinted-icon-color&quot;:&quot;var(--primary-text-color)&quot;,&quot;sub-icon-color&quot;:&quot;var(--primary-text-color)&quot;,&quot;main-command-background&quot;:&quot;var(--tangram-accent-color)&quot;,&quot;volume-color&quot;:&quot;var(--tangram-accent-color)&quot;,&quot;icon-off-color&quot;:&quot;var(--primary-text-color)&quot;,&quot;icon-off-opacity&quot;:&quot;60%&quot;,&quot;plain-icon-color&quot;:&quot;var(--primary-text-color)&quot;,&quot;icon-color&quot;:&quot;var(--primary-text-color)&quot;,&quot;slider-opacity&quot;:&quot;100%&quot;,&quot;light-slider-opacity&quot;:&quot;70%&quot;,&quot;slider-tint-opacity&quot;:&quot;0%&quot;,&quot;focus-color&quot;:&quot;var(--primary-text-color)&quot;},&quot;modes&quot;:{&quot;light&quot;:{&quot;plain-light-color&quot;:&quot;rgb(180 180 168)&quot;,&quot;plain-light-fill-color&quot;:&quot;rgb(209 209 195)&quot;},&quot;dark&quot;:{&quot;plain-light-color&quot;:&quot;rgb(225 225 210)&quot;,&quot;plain-light-fill-color&quot;:&quot;rgb(189 189 176)&quot;,&quot;slider-colors-opacity&quot;:&quot;90%&quot;}}}" bare tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live>
+</section>
+</div>
+
+<div><tangram-add yaml="lVbLbus4DN3nK4hbFGkB23DS27T1rjOLmc2s5v4AbdG2EFkyJDlp5usHlPJ03DZ3YbShaT7OOaR0B79aAmXMGkwNfwxlqQj-RCvgKfuZPSVQGwu_UDcWO_jXD0KaDP4hdIMlAUbD36YjeHdOOo_awzJfrrLFMpv5ljoqoAwRZxr5Rww_E-QqK3svjS7OU85dKCSDvyztoJdKQYVWuASkd1CqgQCrirQPRdGG7M63UjfgW_QgHRidAGoBzigpwHn0BCVW68aaQQuXzTaoBnLFDM7MBWzQPqSpo8pogXaXnt6llVHGPrK_sYJsupXCtwXk_cfJZlHIwRWwfA3WXlZ-sDQ2eyzdlSsKIXVTwN5Fap-aHivpdwUs8vx-BuCGMp18UaJoaPrVHbyDkk3rQeqAndlq4FYGmwC6C5qFxa0D6bMZxG9GIV_2ES95ijwUR2IS9gOzIQu-Jeixobk7AzkBZ0AycUqZrQtOnRHEWWOsCHURyrRpJz8epAZnmzIB25QPOSx-PsPy-fmRMyV7znoru0nGHkNcLzd0iBs_8FHJ6XnOx4CyrbEaObP4JsUgK6PTawV97X8Ja0DVS68odfI_KmDxtNcAm7bETBTwY5XnP6IILnyXwfdo_Ry6S5g8fRx6jih6i9r1aEl7rjOMx2WOMfGOerToOR1zWEVr1Bagh1V-H5WkR2C2OI1P8hV4yfezGagO6Y7Yro6D8xscsXvgKba_zA8QR9TGwAc6SVz2OIHzfhrDsEL8hmGqB6XAeUu64X3CY8TJeV4ZVg5wHFhjeXKEdNj3hNaB1N4Et1oqlV2sAhKxiZvKGjHLeA3ecxWV0Q7Q0kQ9sG3R02HQw47NzuH73cz7BYTQkZAIvcId2bmD3mzJcv7LA2Yel1mc3wS08ccdlE00xeHCkdDj4CieDuy_MWroeE9pUnMXgExiw_6w3D5ptEPJTXYdajGhr88WTEx42zK6g3cNpL30u9PRVtcJIChTrUmEP-CNGW_zuSuu9VOjIJEd1pCp61s4OvqOpuoC4IIr4k21h5CVnWcvDPMOjG8prIRFhF2boH8YtGA7OCUF2ezQb5D_VvrWDJHSeHzHJorJwRj3zrF6xfzcrsR3cKSdsXPH8OqhK4P6DFcYp2EeRzMBTTK0ZDRoY5mR4raabq0mInJ1msdTefwynst768TZchcudpavR6YOda5pV5rA2tVIhbuV5OuX89wfRsthv9SmGtz3HZyuHUG1lnpjvWPiP0OHBbRF20FjaRdeh1lrURBL_kxHIW424ztDuL-F3_zPgfKI0r5GvjEsXnMIz-r18cqPOzt3XuZvwM_i7ZmdBdr1l8GXy2cIzyL_Pvji9Q3C87KKznvWgos78faW38_-Bw"></tangram-add></div>
+
+<details>
+<summary>Its YAML</summary>
+
+```yaml
+# The look of Bubble Card 3.4.3, for Tangram Studio. Measured on Home Assistant 2026.12.
+theme: bubble
+name: Bubble
+description: Bubble Card's look. Grey pill cards, its blue accent for everything that is on, and solid state backgrounds.
+values:
+  background: var(--secondary-background-color)
+  border-width: 0px
+  border-radius: 28px
+  picture-radius: 28px
+  tabs-radius: 28px
+  padding: 8px
+  tint-opacity: 100%
+  sub-tint-opacity: 100%
+  badge-tint-opacity: 100%
+  # A light in its own colour, as Bubble Card draws it.
+  light-tint-opacity: 70%
+  # Bubble Card's accent: its blue, 70% over the page's background, so it follows the mode.
+  accent-color: color-mix(in srgb, rgb(0 145 255) 70%, var(--primary-background-color))
+  active-color: var(--tangram-accent-color)
+  surface-color: var(--card-background-color)
+  icon-background: var(--card-background-color)
+  icon-tint-opacity: 0%
+  title-size: 13px
+  title-weight: "600"
+  subtitle-size: 12px
+  subtitle-color: color-mix(in srgb, var(--primary-text-color) 70%, transparent)
+  value-size: 12px
+  # Bubble Card's separator: the card's colour at 60%.
+  line-color: var(--ha-card-background-color, var(--card-background-color, var(--secondary-background-color)))
+  line-opacity: 60%
+  sub-background: var(--card-background-color)
+  sub-icon-size: 20px
+  sub-text-size: 12px
+  sub-tinted-color: var(--primary-text-color)
+  # A badge tinted at full strength: its icon in the text colour, or it disappears into the fill.
+  badge-tinted-icon-color: var(--primary-text-color)
+  # Bubble Card's sub-button icons are in the text colour whatever the state.
+  sub-icon-color: var(--primary-text-color)
+  # Bubble Card draws a media player's power in Home Assistant's own accent, not its blue.
+  # Bubble Card's play and pause, and its volume panel's fill, are its accent whatever the state.
+  main-command-background: var(--tangram-accent-color)
+  volume-color: var(--tangram-accent-color)
+  # An entity that is off, a locked lock too, as Bubble Card's: the text colour, faded.
+  icon-off-color: var(--primary-text-color)
+  icon-off-opacity: 60%
+  # Bubble Card: a light's fill at 0.7, any other at 1, and no tint under a slider.
+  # An icon without its state colour: in the text colour, as Bubble Card's.
+  plain-icon-color: var(--primary-text-color)
+  # A sensor's, a number's or a button's icon, neither on nor off: the text colour, as Bubble Card's.
+  icon-color: var(--primary-text-color)
+  slider-opacity: 100%
+  light-slider-opacity: 70%
+  slider-tint-opacity: 0%
+  # The ring of the keyboard: Home Assistant's blue is lost on a blue fill.
+  focus-color: var(--primary-text-color)
+# A light that reports no colour, as Bubble Card's: a warm grey, as the shades of any other light.
+modes:
+  light:
+    plain-light-color: rgb(180 180 168)
+    plain-light-fill-color: rgb(209 209 195)
+  dark:
+    plain-light-color: rgb(225 225 210)
+    plain-light-fill-color: rgb(189 189 176)
+    slider-colors-opacity: 90%
+```
+
+</details>
+
+1. Press **Add to my Studio**. It opens the Studio's **Import** page in your Home Assistant, with the
+   theme filled in. Or copy the YAML above, press **Import** on the
+   [Themes page](/ha-tangram-studio/studio/themes/), and paste it.
+2. Press **Import it**. The theme is saved, and opens on the Themes page.
+3. Press **Switch to Bubble** to use it for every tangram card. For some cards only, leave the
+   global theme and put `theme: bubble` on each.
+
+It is then a theme of your own: change any of its values, or delete it, on the Themes page. A new release of
+Tangram Studio does not change it. Without the Studio, save the YAML as
+`config/tangram/themes/bubble.yaml` and call the action `tangram_studio.reload`.
+
+Its text over a colour is as faint as Bubble Card's: in dark mode the second line of a light that is
+on, or of a media player with a picture behind it, is under 2:1. The **High contrast** add-on on top,
+or a button's [`contrast`](/ha-tangram-studio/components/button/), changes that.
 
 ## Using them together
 
@@ -109,7 +214,7 @@ the cards under it.
 ![Home Assistant's card editor open on that card: fields for the name and icon, pickers for the lights and the temperature, a row for each lamp, and the finished card beside them](/ha-tangram-studio/together/bubble-card-editor.png)
 
 - **The Bubble Card stays a Bubble Card**: its `styles` and modules work as before, and
-  its own look is set as it always was. `theme: bubble`, the [Bubble theme](/ha-tangram-studio/theming/#themes) makes
+  its own look is set as it always was. `theme: bubble`, the [Bubble theme](#the-bubble-theme) once added, makes
   the player under it match.
 - **One change reaches every room.** Give the lamps a slider each (`sub_button_type: slider`) in the
   tangram, and every room has them.
@@ -120,8 +225,7 @@ Start with the [standard tangrams](/ha-tangram-studio/examples/): each is a card
 entity, much like a Bubble Card type, and needs only the entity. Where a card needs more, write it
 with the components below, and once two cards share a shape, make the shape a tangram.
 
-For the look, put `theme: bubble` on a card, or choose **Bubble** as the global theme in the
-Studio's Themes page, for every card.
+For the look, add the [Bubble theme](#the-bubble-theme).
 
 ### Card types
 
@@ -154,7 +258,7 @@ What the same card does differently here when nothing is said:
   move from the icon to the whole card.
 - **Text that does not fit** ends in "...". Bubble Card slides it: `scroll_text: true`.
 - **`tint: true` colours the card as strongly as the theme says**, which in Tile, the default, is not
-  at all: Tile colours the circle behind the icon. In Bubble and Pill it fills the card, or for
+  at all: Tile colours the circle behind the icon. In Pill, and in the Bubble theme, it fills the card, or for
   one card set `style: { tint_opacity: 30 }`.
 
 ### A button's options
@@ -255,7 +359,7 @@ entity: light.kitchen
 name: Kitchen
 subtitle: [state, last_changed]
 slider: { min: 1, step: 5 }
-theme: bubble
+theme: bubble # once added, as above
 sub_buttons:
   - entity: light.kitchen
     icon: mdi:thermometer

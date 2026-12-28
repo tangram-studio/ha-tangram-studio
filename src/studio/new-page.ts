@@ -6,7 +6,7 @@ import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL } from "../schema/components";
 import { offeredIn, without } from "../tangram/extend";
 import type { Snapshot } from "../tangram/registry-client";
-import { navigate } from "./backend";
+import { importFrom, navigate } from "./backend";
 import { perEntity, starter, typeDrawn } from "./draft";
 import { dropFresh, freshIds, freshOf, openFresh } from "./fresh";
 import { mocksOf, ownStates, type Mocks } from "./mock";
@@ -120,10 +120,10 @@ class NewPage extends LitElement {
         <span class="dim"
           >Shared by someone?
           <a
-            href="/tangram-studio/_import"
+            href=${importFrom("_new")}
             @click=${(event: Event) => {
               event.preventDefault();
-              navigate("/tangram-studio/_import");
+              navigate(importFrom("_new"));
             }}
             >Import it</a
           ></span

@@ -1,0 +1,11 @@
+# Shipped with Tangram Studio, read-only: change it in the Studio to make your own.
+theme: glow
+name: Glow
+description: Whatever is on has a soft glow around its card, in its own colour.
+add_on: true
+# In a shadow, currentcolor is the colour of what is on. The look's own shadow stays under the glow.
+modes:
+  light:
+    on-shadow: 0 0 0 1px color-mix(in srgb, currentcolor 45%, transparent), 0 2px 16px color-mix(in srgb, currentcolor 45%, transparent), var(--tangram-box-shadow, 0 0 transparent)
+  dark:
+    on-shadow: 0 0 0 1px color-mix(in srgb, currentcolor 75%, transparent), 0 0 18px color-mix(in srgb, currentcolor 50%, transparent), var(--tangram-box-shadow, 0 0 transparent)

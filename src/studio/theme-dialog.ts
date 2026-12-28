@@ -11,17 +11,16 @@ export interface Answer {
 }
 
 export interface Asked {
-  title: string;
   name: string;
   /** The look the changes are to: asks whether they stay on top of any, or become a copy of it. */
   look?: string;
-  /** Offers to use it for every tangram card, with what that does to the ones in use. */
-  use?: string;
+  /** What using it for every tangram card does to the ones in use. */
+  use: string;
   /** Saves it; why it could not, when it could not. The dialog stays open then. */
   save: (answer: Answer) => Promise<string | undefined>;
 }
 
-/** Names a theme, and asks what a new one is to be: opened by `askTheme`. */
+/** Names a new theme, and asks what it is to be: opened by `askTheme`. */
 class ThemeDialog extends LitElement {
   static override properties = {
     asked: { attribute: false },
@@ -102,7 +101,7 @@ class ThemeDialog extends LitElement {
     const { asked } = this;
     return html`<ha-dialog
       .open=${this.opened}
-      .headerTitle=${asked.title}
+      headerTitle="Save your changes"
       width="small"
       @closed=${() => this.dispatchEvent(new CustomEvent("done"))}
     >
@@ -131,20 +130,14 @@ class ThemeDialog extends LitElement {
               )}
             </fieldset>`
       }
-      ${
-        asked.use === undefined
-          ? nothing
-          : html`<label>
-              <ha-switch
-                .checked=${this.use}
-                @change=${(event: Event) => (this.use = (event.target as HTMLInputElement).checked)}
-              ></ha-switch>
-              <span
-                >${this.whole || asked.look === undefined ? "Switch to it now" : "Apply it now"}</span
-              >
-              <span class="dim">${asked.use}</span>
-            </label>`
-      }
+      <label>
+        <ha-switch
+          .checked=${this.use}
+          @change=${(event: Event) => (this.use = (event.target as HTMLInputElement).checked)}
+        ></ha-switch>
+        <span>${this.whole || asked.look === undefined ? "Switch to it now" : "Apply it now"}</span>
+        <span class="dim">${asked.use}</span>
+      </label>
       ${this.problem ? note("error", this.problem) : nothing}
       <ha-dialog-footer slot="footer">
         <ha-button slot="secondaryAction" appearance="plain" @click=${() => (this.opened = false)}
@@ -174,7 +167,7 @@ class ThemeDialog extends LitElement {
 }
 customElements.define("tgs-theme-dialog", ThemeDialog);
 
-/** Asks for a theme's name and what else is wanted, and saves it; whether it was saved. */
+/** Asks for a new theme's name and what it is to be, and saves it; whether it was saved. */
 export function askTheme(asked: Asked): Promise<boolean> {
   return new Promise((resolve) => {
     const dialog = document.createElement("tgs-theme-dialog") as ThemeDialog;

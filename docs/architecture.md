@@ -593,7 +593,7 @@ site carries their texts and a Credits page.
 
 Decided 2026-12-04, for themes (S19): a tangram theme is the
 library's own, a named set of `--tangram-*` values with light and dark modes, shipped (Tile,
-Pill, Glass and Bubble, and High contrast and Small corners over any of them), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
+Soft, Pill, Glass, Midnight and Dusk, and add-ons over any of them), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
 strongest: the defaults, the global tangram theme, a Home Assistant theme setting `--tangram-*`
 (the user's or the view's), the card's `theme:`, the part's `style`. The `std_*` tangrams ship
 read-only and update with the integration.
@@ -611,7 +611,8 @@ nothing of an outer theme shows through; an add-on sets only its own. A `theme:`
 list, laid in order into one class, since the order of separate classes' rules would follow the
 style sheet instead of the list. A tangram's use adds its `theme` after the tangram's own.
 The global theme is a name or a list too: one look, and add-ons that stay over every look, a card's
-own included, since an add-on such as High contrast is for the person and not for one card.
+own included, since an add-on such as High contrast is for the person and not for one card. It can
+be for some users only: each connection's snapshot holds that user's.
 
 Decided 2026-12-26: `$each` also takes `{ filter }` or `{ entity, attribute }`, in place of the
 options `cards_from`, `rows_from` and `badges_from`. What fits is known only while the card is drawn,

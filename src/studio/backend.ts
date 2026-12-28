@@ -110,6 +110,23 @@ export async function saveTheme(hass: Hass, definition: Node, revision?: string)
 export const deleteTheme = (hass: Hass, theme: string, revision: string): Promise<unknown> =>
   hass.connection.sendMessagePromise({ type: "tangram_studio/delete_theme", theme, revision });
 
+/** Puts an add-on on the cards of these users only, in place of everyone's; of nobody with none. */
+export const setThemePeople = (hass: Hass, theme: string, users: string[]): Promise<unknown> =>
+  hass.connection.sendMessagePromise({ type: "tangram_studio/theme_people", theme, users });
+
 /** The theme of every tangram card, or none. */
 export const setGlobalTheme = (hass: Hass, theme: ThemeNames | null): Promise<unknown> =>
   hass.connection.sendMessagePromise({ type: "tangram_studio/global_theme", theme });
+
+/** The Import page, which goes back to the page it was opened from. */
+export const importFrom = (page: "_themes" | "_new"): string =>
+  `/tangram-studio/_import?from=${page}`;
+
+/** Where the arrow of a page that is under another one goes. */
+export function backFrom(page: string): { path: string; label: string } {
+  const from = page === "_import" ? new URLSearchParams(location.search).get("from") : undefined;
+  if (from === "_themes") return { path: "/tangram-studio/_themes", label: "Back to Themes" };
+  if (from === "_new" || page === "_from")
+    return { path: "/tangram-studio/_new", label: "Back to New tangram" };
+  return { path: "/tangram-studio", label: "Back to all tangrams" };
+}

@@ -62,7 +62,7 @@ of items shown joined by ` · `. `false` shows no line, also where one would com
 | `{ map: { "on": Open, "off": Shut }, default: "?" }` | a word picked by the state |
 
 Items that read a time take `format`, as `last_changed` does, also an `attribute` or a `state` that is
-one. Items that read a value also take `prefix` and `suffix`, and any item takes `italic: true`. A missing entity reads "Entity not found"
+one. A relative time counts on by itself. Items that read a value also take `prefix` and `suffix`, and any item takes `italic: true`. A missing entity reads "Entity not found"
 once, however many items read from it. Each item keeps its own text direction, so a reading such as
 "21.5 °C" stays the right way round in a right-to-left language.
 

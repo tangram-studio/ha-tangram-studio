@@ -398,6 +398,8 @@ export interface Imported {
 
 export interface Parsed {
   tangrams: Imported[];
+  /** Themes, on their own or with the tangrams that name them. */
+  themes: Imported[];
   /** Placeholders to fill in, and what each one wants. */
   fills: Record<string, Fill>;
 }
@@ -412,6 +414,7 @@ export function parseBundle(text: string): Parsed | { error: string } {
   }
   if (!Array.isArray(documents)) return { error: "There is nothing to import." };
   const tangrams: Imported[] = [];
+  const themes: Imported[] = [];
   const fills: Record<string, Fill> = {};
   for (const [index, document] of documents.entries()) {
     const where = documents.length > 1 ? `Part ${index + 1}: ` : "";
@@ -425,8 +428,16 @@ export function parseBundle(text: string): Parsed | { error: string } {
         error: `${where}${uses ? "this is a card that uses a tangram, not a tangram. Ask for what the Studio's Export gives" : "this is a card, not a tangram"}. A card is pasted in the dashboard's own editor.`,
       };
     }
+    if (isNode(value) && typeof value.theme === "string" && value.tangram === undefined) {
+      if (themes.some((one) => one.id === value.theme))
+        return { error: `${where}the theme ${value.theme} is in it twice.` };
+      themes.push({ id: value.theme, definition: value });
+      continue;
+    }
     if (!isNode(value) || typeof value.tangram !== "string") {
-      return { error: `${where}a tangram starts with tangram: and its id.` };
+      return {
+        error: `${where}a tangram starts with tangram: and its id, a theme with theme: and its id.`,
+      };
     }
     const { fill, ...definition } = value;
     if (tangrams.some((one) => one.id === value.tangram)) {
@@ -446,7 +457,7 @@ export function parseBundle(text: string): Parsed | { error: string } {
     }
     tangrams.push({ id: value.tangram, definition });
   }
-  if (!tangrams.length) return { error: "There is nothing to import." };
+  if (!tangrams.length && !themes.length) return { error: "There is nothing to import." };
   // A placeholder used but not listed still has to be filled in.
   walk(
     tangrams.map((one) => one.definition),
@@ -455,7 +466,7 @@ export function parseBundle(text: string): Parsed | { error: string } {
       for (const [, name] of value.matchAll(FILL)) fills[name!] ??= { kind: "entity", domain: "" };
     },
   );
-  return { tangrams, fills };
+  return { tangrams, themes, fills };
 }
 
 /**

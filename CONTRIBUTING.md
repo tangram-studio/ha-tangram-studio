@@ -70,6 +70,8 @@ same pull request:
 - [`docs/filters.md`](docs/filters.md): rows, badges and cards for the entities that fit a filter.
 - [`docs/tabs.md`](docs/tabs.md): the tabs card.
 - [`docs/theming.md`](docs/theming.md): every `--tangram-*` variable, with its default.
+- [`docs/bubble-card.md`](docs/bubble-card.md): the comparison with Bubble Card, and its look as a
+  theme to add (`site/themes/bubble.yaml`).
 - [`site/src/content/docs/`](site/src/content/docs/): the site's other pages.
 
 [`docs/consistency.md`](docs/consistency.md) lists what must stay consistent, and which check

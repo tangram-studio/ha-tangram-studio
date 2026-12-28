@@ -41,6 +41,7 @@ from .websocket import (
     ws_save_file,
     ws_save_theme,
     ws_subscribe,
+    ws_theme_people,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -78,6 +79,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_save_theme,
             ws_delete_theme,
             ws_global_theme,
+            ws_theme_people,
         ):
             websocket_api.async_register_command(hass, command)
     else:
