@@ -2126,7 +2126,12 @@ const buildingSpread = async () => {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(view.x, view.y, { steps: 8 });
-  await settle(page, 1500);
+  // As long as it takes: a slow computer draws fewer steps of it in the same time.
+  await becomes(page, () => {
+    const box = window.useAll(".canvas")[0];
+    return box.scrollTop + box.clientHeight > box.scrollHeight - 2;
+  });
+  await settle(page);
   await page.mouse.up();
   await settle(page);
   say(
@@ -2207,10 +2212,14 @@ const repeats = async () => {
   await select("cards", 0, "render");
   await swap(page, "Replace with…", "Heading");
   say((await card(0)).render.type === "heading", "saving: repeats, another part takes its place");
-  await select();
-  await part(page, "Add to cards");
-  await fromList(page, "Only if something is given");
-  say((await card(6))?.$if !== undefined, "saving: repeats, Add has a condition");
+  const row = page.locator('nav[aria-label="Parts"] .movable', { hasText: "if none is given" });
+  await select("cards", 5);
+  await row.first().locator(".tag").click();
+  await settle(page);
+  say(
+    (await options.getByText("it is not drawn").count()) > 0,
+    "saving: repeats, the label on a part opens its condition",
+  );
 
   const { middle, selected } = builder(page);
   await page.mouse.click(...(await middle("Some")));
@@ -2235,8 +2244,8 @@ const repeats = async () => {
 };
 
 /**
- * A repeat and a condition are parts that hold others: added from "Add", with parts put in and
- * dragged in and out, taken away again, and made a tangram of their own.
+ * A repeat is a part that holds others: added from "Add", with parts put in and dragged in and out,
+ * taken away again, and made a tangram of its own. A condition goes wherever its part does.
  */
 const holders = async () => {
   const page = await open("/tangram-studio/zz_use_room", editorReady);
@@ -2270,9 +2279,10 @@ const holders = async () => {
     "Add has a filter, which is then selected",
     now,
   );
+  // Its own options are there, and not still those of the section.
+  await page.locator(ASIDE).getByRole("textbox", { name: "Call each one" }).waitFor();
   await page.locator(ASIDE).getByRole("textbox", { name: "Heading", exact: true }).fill("Lamps");
-  await settle(page);
-  const heading = await page.evaluate(() =>
+  const heading = await becomes(page, () =>
     window
       .useAll("*", window.useAll("tgs-studio-preview")[0].shadowRoot)
       .some((one) => !one.children.length && one.textContent.trim() === "Lamps"),
@@ -2311,9 +2321,28 @@ const holders = async () => {
     "a part is dragged into it",
     now,
   );
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    const { draft } = editor;
+    const [each] = draft.render.cards;
+    const render = each.render.map((one) =>
+      one.type === "heading" ? { $if: "more", render: one } : one,
+    );
+    editor.draft = {
+      ...draft,
+      params: { ...draft.params, more: { type: "boolean", default: true } },
+      render: { ...draft.render, cards: [{ ...each, render }] },
+    };
+  });
+  await settle(page);
   await drag("Heading: Top", "For each light");
   now = await cards();
-  says(now.length === 2 && now[0].type === "heading", "and out of it", now);
+  says(
+    now.length === 2 && now[0].$if === "more" && now[0].render.type === "heading",
+    "and out of it, with its condition",
+    now,
+  );
+  says(same(await selected(), ["cards", 0, "render"]), "and it stays selected", await selected());
   await drag("Slider: each light", "Heading: Top");
   says(same(await cards(), now), "one that needs its item stays", (await cards()).length);
 
@@ -2325,7 +2354,7 @@ const holders = async () => {
   const apart = await cards();
   says(
     same(
-      apart.map(({ type }) => type),
+      apart.map(({ type, render }) => type ?? render.type),
       ["heading", "button", "slider"],
     ) && /^light\./.test(apart[2].entity),
     "taken away, its parts are left with the first one's values",

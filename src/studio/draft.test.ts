@@ -643,8 +643,8 @@ describe("repeats and conditions as parts", () => {
       "button",
       ["cards", 0, "render"],
     ]);
-    expect(given!.kind).toBe("if");
-    expect(given!.groups[0]!.items[0]!.groups[0]!.items[0]!.path).toEqual([
+    expect([given!.kind, given!.groups]).toEqual(["if", []]);
+    expect(given!.inner!.groups[0]!.items[0]!.path).toEqual([
       "cards",
       1,
       "render",
@@ -670,6 +670,36 @@ describe("repeats and conditions as parts", () => {
     expect(d.placeIn(list)).toEqual({ list, index: 0 });
     expect(d.standsInList(room.render, list)).toBe(true);
     expect(d.standsInList(d.getAt(room.render, ["cards", 0]), ["render"])).toBe(false);
+  });
+
+  test("a condition is on one part, or holds several as a group does", () => {
+    const part = { type: "button" };
+    const loop = { $each: "fans", render: { $if: "on", render: part } };
+    const render = {
+      type: "section",
+      cards: [
+        { $if: "a", render: loop },
+        { $if: "a", render: [part, part] },
+        { $if: "a", render: [part] },
+      ],
+    };
+    const [one, two] = d.outline(render, {}).groups[0]!.items;
+    expect([one!.inner!.kind, one!.groups]).toEqual(["each", []]);
+    const [inLoop] = one!.inner!.groups[0]!.items;
+    expect([inLoop!.kind, inLoop!.inner!.type]).toEqual(["if", "button"]);
+    expect([two!.inner, two!.groups[0]!.items.length]).toEqual([undefined, 2]);
+
+    // The repeat with a condition stands in the list, and what it repeats in the repeat.
+    const each = ["cards", 0, "render"];
+    const inside = [...each, "render"];
+    expect(d.standsInList(render, each)).toBe(false);
+    expect(d.standsInList(render, inside)).toBe(true);
+    expect(d.standsInList(render, [...inside, "render"])).toBe(false);
+
+    // Out of its list, a part takes a condition along that is on nothing else.
+    expect(d.withCondition(render, inside)).toEqual(inside);
+    expect(d.withCondition(render, ["cards", 1, "render", 0])).toEqual(["cards", 1, "render", 0]);
+    expect(d.withCondition(render, ["cards", 2, "render", 0])).toEqual(["cards", 2]);
   });
 
   test("a part in a slot can take the item of the repeat the slot stands in", () => {

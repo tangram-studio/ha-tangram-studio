@@ -3,8 +3,8 @@ import { acceptedTypes } from "../schema/tangram";
 import type { Group, Path, TreeNode } from "./draft";
 
 // What the editor's list of parts shows of a tangram: its parts, and nothing that only stands around
-// one. A repeat or a condition in a list is a part that holds others; what finds the one item a part is
-// drawn for is a label on that part. The small parts a button holds are among that button's options.
+// one. A repeat in a list is a part that holds others; a condition, and what finds the one item a part is
+// drawn for, are labels on that part. A condition written for several is shown as a group of them. The small parts a button holds are among that button's options.
 
 type Items = Group & { items: TreeNode[] };
 
@@ -14,7 +14,7 @@ export interface Part {
   around: TreeNode[];
 }
 
-/** The part that such a thing is around; a repeat or a condition in a list is a part itself. */
+/** The part that such a thing is around; a repeat in a list is a part itself. */
 export function partOf(item: TreeNode): Part {
   const around: TreeNode[] = [];
   let at = item;
@@ -48,8 +48,8 @@ export function markedFor(tree: TreeNode, selected: Path): Path {
 
 /**
  * The list that "Add" under the card adds to: that of the part selected, or else the one it is in.
- * A repeat or a condition is added to only while it is itself selected: next to a card it has made
- * stands beside the whole repeat, as with the "+" on that card.
+ * A repeat is added to only while it is itself selected: next to a card it has made stands beside the
+ * whole repeat, as with the "+" on that card.
  * Undefined where the outermost part holds none, so something goes around it.
  */
 export function listToAddTo(tree: TreeNode, selected: Path): Items | undefined {
@@ -65,8 +65,7 @@ export function listToAddTo(tree: TreeNode, selected: Path): Items | undefined {
       list = lists[0];
       continue;
     }
-    const passed =
-      (item.kind === "each" || item.kind === "if") && selected.length > item.path.length;
+    const passed = item.kind === "each" && selected.length > item.path.length;
     if (!passed) list = lists.at(-1) ?? list;
     at = lists
       .flatMap(({ items }) => items)

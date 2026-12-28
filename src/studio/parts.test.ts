@@ -14,16 +14,24 @@ const room = {
 };
 
 describe("the list of parts", () => {
-  test("a repeat or a condition is a part that holds others, one or several", () => {
+  test("a repeat is a part that holds others, one or several, and a condition a label", () => {
     const [, light, fans] = outline(room, {}).groups[0]!.items;
     const inside = (node: typeof light) => mainLists(partOf(node!).item)[0]!.items;
     expect([light!.kind, inside(light)[0]!.path]).toEqual(["each", ["cards", 1, "render"]]);
-    const [repeat] = inside(fans);
-    expect([fans!.kind, repeat!.kind]).toEqual(["if", "each"]);
-    expect(inside(repeat)[0]!.path).toEqual(["cards", 2, "render", "render"]);
+    const repeat = partOf(fans!);
+    expect([repeat.around[0]!.kind, repeat.item.kind]).toEqual(["if", "each"]);
+    expect(inside(repeat.item)[0]!.path).toEqual(["cards", 2, "render", "render"]);
     const several = { $each: "lights", as: "light", render: [button, button] };
     const tree = outline({ type: "section", cards: [several] }, {});
     expect(inside(tree.groups[0]!.items[0]).map(({ path }) => path.at(-1))).toEqual([0, 1]);
+  });
+
+  test("a condition on several is a group of them, added to as one", () => {
+    const render = { type: "section", cards: [{ $if: "more", render: [button, button] }] };
+    const tree = outline(render, {});
+    const [group] = mainLists(tree)[0]!.items;
+    expect([group!.kind, mainLists(group!)[0]!.items.length]).toEqual(["if", 2]);
+    expect(listToAddTo(tree, ["cards", 0, "render", 1])?.key).toEqual(["cards", 0, "render"]);
   });
 
   test("what finds the one item of a part is a label on it", () => {

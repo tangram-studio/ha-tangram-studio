@@ -173,7 +173,6 @@ export const ICONS: Record<string, string | undefined> = {
   tangram: "mdi:puzzle-outline",
   slot: "mdi:tray-arrow-down",
   each: "mdi:repeat",
-  if: "mdi:eye-check-outline",
   other: "mdi:code-braces",
 };
 

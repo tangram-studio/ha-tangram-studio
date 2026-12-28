@@ -155,8 +155,7 @@ import { diffStyles, diffView } from "./diff";
 import { parseText, patchText } from "./yaml-text";
 import { SHOW_TABS, tabsOnPath } from "../components/tabs-model";
 
-/** What a part is put in, where "a" and its noun do not say it. */
-/** What goes around parts and says how often, or whether, they are drawn; `add` and `putIn` take these. */
+/** What goes around parts and says how often they are drawn; `add` and `putIn` take these. */
 const AROUND: MenuItem[] = [
   {
     value: "filter:",
@@ -164,8 +163,8 @@ const AROUND: MenuItem[] = [
     icon: "mdi:filter-outline",
   },
   { value: "each:", label: "Repeat over a list", icon: ICONS.each! },
-  { value: "if:", label: "Only if something is given", icon: ICONS.if! },
 ];
+/** What a part is put in, where "a" and its noun do not say it. */
 const IN_A: Record<string, string | undefined> = { tabs: "tabs", badges: "a row of badges" };
 
 /** What the page shows: the tangram being built, or one of its views across the page. */
@@ -483,9 +482,17 @@ class EditorPage extends EditorInspector {
   }
 
   /** Moves the part at `from`, in its list, to `to`, where it is once it has been taken out. */
-  private carry(from: Path, to: Path): void {
+  private carry(part: Path, goal: Path): void {
     const { draft } = this;
-    if (!draft || this.strays(from, to.slice(0, -1))) return;
+    if (!draft) return;
+    let [from, to] = [part, goal];
+    const whole = d.withCondition(draft.render, part);
+    if (whole.length < part.length) {
+      const { list, index } = d.placeIn(whole);
+      from = [...list, index];
+      to = landing(from, goal.slice(0, -1), Number(goal.at(-1)));
+    }
+    if (this.strays(from, to.slice(0, -1))) return;
     this.edit({ ...draft, render: transfer(draft.render, from, to) });
     this.selection = { kind: "node", path: to };
   }
@@ -2581,7 +2588,8 @@ class EditorPage extends EditorInspector {
   protected override partRow(row: TreeNode, marked: Path | undefined): TemplateResult {
     const { item, around } = partOf(row);
     const { path, kind, type } = item;
-    const labels = around.map((one) => this.aroundText(one));
+    const settings = kind === "if" ? [...around, item] : around;
+    const labels = settings.map((one) => this.aroundText(one));
     if (kind === "slot") labels.push("filled in by each use");
     const rules = kind === "component" && isNode(item.node) ? rulesOf(item.node).length : 0;
     if (rules) labels.push(rules === 1 ? "1 rule" : `${rules} rules`);
@@ -2606,13 +2614,15 @@ class EditorPage extends EditorInspector {
         title=${[title, ...labels].join(", ")}
         @click=${(event: Event) => {
           this.selection = { kind: "node", path };
-          // A press on what repeats it goes to the lines of that.
+          // A press on a label goes to the lines of that.
           const tags = [...(event.currentTarget as Element).querySelectorAll(".tag")];
           const at = tags.indexOf(event.target as Element);
-          if (around[at]) void this.toAround(around[at]);
+          if (settings[at]) void this.toAround(settings[at]);
         }}
       >
-        <ha-icon icon=${ICONS[kind === "component" ? type : kind] ?? ICONS.other!}></ha-icon>
+        <ha-icon
+          icon=${ICONS[kind === "component" ? type : kind === "if" ? "group" : kind] ?? ICONS.other!}
+        ></ha-icon>
         <span class="name">${title}</span>
         ${labels.map((one) => html`<span class="tag">${one}</span>`)}
       </button>
@@ -2674,8 +2684,10 @@ class EditorPage extends EditorInspector {
   protected override titleOf(item: TreeNode): string {
     const { kind, type, node, path } = item;
     if (kind === "slot") return `Slot: ${type}`;
+    // On several parts at once, a condition is that of a group of them.
+    if (kind === "if") return "Group";
     // Around several parts at once, as around one it is a label on that.
-    if (kind === "each" || kind === "find" || kind === "if") {
+    if (kind === "each" || kind === "find") {
       const text = this.aroundText(item);
       return text.charAt(0).toUpperCase() + text.slice(1);
     }
@@ -2806,7 +2818,7 @@ class EditorPage extends EditorInspector {
   /** What holds others, after "Add to". */
   private holderName(holder: TreeNode): string {
     const { kind } = holder;
-    return kind === "each" ? "the repeat" : kind === "if" ? "the condition" : this.titleOf(holder);
+    return kind === "each" ? "the repeat" : this.titleOf(holder);
   }
 
   /** A list of parts, for those dragged in and out of it. */
@@ -2841,7 +2853,7 @@ class EditorPage extends EditorInspector {
   }
 
   /**
-   * What a part that is in no list is put in, for it to be repeated or left out there. One that holds
+   * What a part that is in no list is put in, for it to be repeated there. One that holds
    * others has lists of its own for that.
    */
   private listAround(item: TreeNode): string | undefined {
@@ -3279,15 +3291,10 @@ class EditorPage extends EditorInspector {
     this.selection = { kind: "node", path };
   }
 
-  /** Puts the part at `path` in a repeat or a condition, which is then selected. */
+  /** Puts the part at `path` in a repeat, which is then selected. */
   private putIn(path: Path, what: string, draft = this.draft!): void {
     const part = d.getAt(draft.render, path);
-    if (what === "if") {
-      const [asked] = [...d.itemConditionsAt(draft, path), ...d.conditionsOf(draft)];
-      const kind = isNode(part) ? stringOf(part.tangram) || stringOf(part.type) : "";
-      const made = asked === undefined ? d.addSwitch(draft, kind || "it") : { draft, name: asked };
-      this.edit(d.showIf(made.draft, path, made.name));
-    } else if (what === "filter")
+    if (what === "filter")
       this.edit(
         d.repeat(draft, path, d.filterFor(part, this.entityShown(part, path)), this.tangrams),
       );

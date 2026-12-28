@@ -7,13 +7,11 @@ import { isLive } from "../schema/found";
 import {
   childrenOf,
   getAt,
-  holdsParts,
   isAround,
   isLoop,
   paramOf,
   placeIn,
   slotOf,
-  standsInList,
   type Group,
   type Path,
   type TreeNode,
@@ -178,15 +176,17 @@ export function pressed(
   return chain[Math.min(around, chain.length - 1)]!;
 }
 
-/** The outermost repeat or condition right around a part of a list, or the part itself. */
+/** The outermost repeat right around a part of a list, or the part itself. */
 export function standing(render: unknown, path: Path): Path {
   const own = inList(render, path);
   const { list } = placeIn(own);
   const holder = list.slice(0, -1);
+  const repeat = getAt(render, holder);
   return own.length &&
     list.at(-1) === "render" &&
-    holdsParts(getAt(render, holder)) &&
-    standsInList(render, holder)
+    isNode(repeat) &&
+    "$each" in repeat &&
+    inList(render, holder).length
     ? standing(render, holder)
     : own;
 }

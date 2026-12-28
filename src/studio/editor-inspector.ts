@@ -396,6 +396,7 @@ export abstract class EditorInspector extends LitElement {
     // What is right around it is said beside its name; the rest on the way is a step.
     const around: TreeNode[] = [];
     while (steps.at(-2 - around.length)?.inner) around.unshift(steps.at(-2 - around.length)!);
+    if (kind === "if") around.push(item);
     const way = steps.filter((step) => !step.inner || step === item);
     const key = path.join(".");
     if (key !== this.keptOf) {
@@ -418,7 +419,7 @@ export abstract class EditorInspector extends LitElement {
     if (kind === "slot") {
       // The part stays selected when the slot is given another name.
       return html`${head}${this.slotForm(type, () => {})}
-      ${after.map((box) => drawBox(this.lists, box))}`;
+      ${[...this.shownBox(path), ...after].map((box) => drawBox(this.lists, box))}`;
     }
     if (this.unfolded.includes(YAML) && kind !== "other")
       return html`${head}
@@ -435,22 +436,22 @@ export abstract class EditorInspector extends LitElement {
         ${this.rawNode(path, item.node)}`;
     if (kind === "each" || kind === "find" || kind === "if") {
       const node = item.node as Node;
-      return html`${head}
-      ${drawBox(this.lists, {
-        title: kind === "if" ? SHOWN : "Repeat",
+      const repeat: Box = {
+        title: "Repeat",
         own: 1,
         open: true,
         content: () =>
-          kind === "if"
-            ? this.dependsLine(path, node)
-            : html`<div class="lines">
-                ${this.repeatLine(path, node)} ${this.repeats(path, node)}
-              </div>`,
-      })}
-      ${item.groups.map((group) => drawBox(this.lists, this.partsBox(group, item.groups.length > 1)))}`;
+          html`<div class="lines">${this.repeatLine(path, node)} ${this.repeats(path, node)}</div>`,
+      };
+      return html`${head}
+      ${[
+        ...(kind === "if" ? [] : [repeat]),
+        ...item.groups.map((group) => this.partsBox(group, item.groups.length > 1)),
+        ...this.shownBox(path),
+      ].map((box) => drawBox(this.lists, box))}`;
     }
     if (kind === "other")
-      return html`${head}${after.map((box) => drawBox(this.lists, box))}
+      return html`${head}${[...this.shownBox(path), ...after].map((box) => drawBox(this.lists, box))}
       ${this.rawNode(path, item.node)}`;
     const node = item.node as Node;
     return html`${head}${
@@ -534,9 +535,31 @@ export abstract class EditorInspector extends LitElement {
     return steps.slice(other + 1);
   }
 
+  /** The conditions of the part at `path` itself, the outermost first; not those of what it is in. */
+  private conditionsOn(path: Path): TreeNode[] {
+    const steps = trail(d.outline(this.draft?.render, this.tangrams), path);
+    const other = steps.findLastIndex((step, i) => i < steps.length - 1 && !step.inner);
+    return steps.slice(other + 1).filter(({ kind }) => kind === "if");
+  }
+
+  /** The same as a box, for what has no other options of when it is shown. */
+  private shownBox(path: Path): Box[] {
+    const { added, said } = this.showIfLines(path);
+    if (!added.length) return [];
+    return [
+      {
+        title: SHOWN,
+        said: said ?? "Always",
+        own: said === undefined ? 0 : 1,
+        ...(said !== undefined && { open: true }),
+        content: () => html`${added.map(({ content }) => content)}`,
+      },
+    ];
+  }
+
   /** What a use must give for the part at `path` to be there, for one in a list. */
   private showIfLines(path: Path): { added: Added[]; said?: string } {
-    const ifs = this.holders(path).filter(({ kind }) => kind === "if");
+    const ifs = this.conditionsOn(path);
     if (ifs.length)
       return {
         added: ifs.map(({ path, node }) => ({
@@ -574,7 +597,10 @@ export abstract class EditorInspector extends LitElement {
     const own = inList(this.draft?.render, path);
     const { list, index: at } = d.placeIn(own);
     const listed = own.length > 0;
-    const holds = kind === "each" || kind === "if";
+    // Made a tangram, a card takes its condition along, unless that asks the item of a repeat.
+    const placed = d.getAt(this.draft?.render, own);
+    const conditional = isNode(placed) && "$if" in placed && d.itemOf(placed.$if) === undefined;
+    const whole = conditional && d.listOf(path).at(-1) === "cards" ? own : path;
     const lists = listed ? this.listsFor(item) : [];
     const adders = this.adders(item);
     const end = d.itemsIn(this.draft?.render, list).length - 1;
@@ -591,17 +617,17 @@ export abstract class EditorInspector extends LitElement {
         label: `Move to ${label}`,
         icon: "mdi:file-move-outline",
       })),
-      ...(holds
+      ...(kind === "each"
         ? [
             {
               value: "unwrap",
-              label: `Take the ${kind === "if" ? "condition" : "repeat"} away, keep what is in it`,
+              label: "Take the repeat away, keep what is in it",
               icon: "mdi:arrow-expand-all",
             },
           ]
         : []),
       ...((kind === "component" && path.length) ||
-      (holds && item.groups.some(({ accepts }) => accepts === "card"))
+      ((kind === "each" || kind === "if") && item.groups.some(({ accepts }) => accepts === "card"))
         ? [{ value: "own", label: "Make it a tangram", icon: "mdi:puzzle-plus-outline" }]
         : []),
     ];
@@ -619,14 +645,11 @@ export abstract class EditorInspector extends LitElement {
         else if (what === "yaml") this.unfold(YAML, true);
         else if (what === "unwrap") {
           const node = item.node as Node;
-          this.unwrap(
-            path,
-            kind === "if" ? undefined : this.itemsOf(node, this.itemsAround(path))[0],
-          );
+          this.unwrap(path, this.itemsOf(node, this.itemsAround(path))[0]);
         } else
           this.naming = {
             what: "part",
-            path,
+            path: whole,
             type,
             id: d.unique(`${this.tangram}_${type}`, namesIn(this.tangrams)),
           };
@@ -635,7 +658,7 @@ export abstract class EditorInspector extends LitElement {
     );
   }
 
-  /** The same part again, right after it, with what repeats it. */
+  /** The same part again, right after it, with its condition. */
   protected duplicatePart(path: Path): void {
     const own = inList(this.draft?.render, path);
     const { list, index } = d.placeIn(own);
@@ -645,7 +668,7 @@ export abstract class EditorInspector extends LitElement {
   }
 
   protected removePart(path: Path): void {
-    const own = inList(this.draft?.render, path);
+    const own = d.withCondition(this.draft?.render, inList(this.draft?.render, path));
     const holder = trail(d.outline(this.draft?.render, this.tangrams), own).at(-2);
     const { selection } = this;
     this.edit(d.remove(this.draft!, own));

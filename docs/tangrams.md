@@ -332,8 +332,9 @@ the middle of `area_devices`, where each use can change the order of `kinds`:
 
 A slot can stand in a loop too, and the parts a use puts in it can read the loop's item.
 
-In the Studio, repeats and conditions are in the list of **Parts**, with their parts inside them. They
-are added from **Add**, dragged and removed as any part is, and can be made tangrams of their own; see
+In the Studio, a repeat is in the list of **Parts**, with its parts inside it. It is added from **Add**,
+dragged and removed as any part is, and can be made a tangram of its own. A condition is a setting of
+the part it is on, **Show if**; see
 [repeats and conditions](https://tangram-studio.github.io/ha-tangram-studio/studio/editor/#repeats-and-conditions).
 
 ### A different look at each width

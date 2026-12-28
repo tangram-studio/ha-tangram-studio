@@ -67,7 +67,7 @@ A press on the card selects a part and opens its options, instead of doing what 
   (see [growing](#growing-a-tangram)), **Duplicate** and **Remove**.
 
 What is asked is always the same list, with a search: the parts; then
-[repeats, conditions](#repeats-and-conditions) and [slots](#slots-letting-each-use-add-its-own-parts);
+[repeats](#repeats-and-conditions) and [slots](#slots-letting-each-use-add-its-own-parts);
 then your tangrams and the standard ones.
 
 Parts go into lists (a section's cards, a button's sub-buttons, a slot); there is no free
@@ -83,8 +83,10 @@ before it drags it, and the bin after it removes it; **Undo** brings it back. Wh
 beside the title of the options adds before, after and inside the part, moves it, duplicates it and
 removes it.
 
-- A repeat or a condition is a line of its own, such as **For each of lights**, with its parts under it
-  (see [repeats and conditions](#repeats-and-conditions)).
+- A repeat is a line of its own, such as **For each of lights**, with its parts under it (see
+  [repeats and conditions](#repeats-and-conditions)).
+- A part that is there only on some uses says so beside its name, such as **if climate is given**. Press
+  that to change it.
 - A place that each use fills is labelled **filled in by each use** (see
   [slots](#slots-letting-each-use-add-its-own-parts)).
 - Small parts that belong to one card, such as a button's sub-buttons, are in that card's options.
@@ -111,7 +113,7 @@ A tangram grows from any of its parts, the outermost one too:
 - the **+** above or below it puts something next to it. If nothing holds the two yet, a group is
   made around them;
 - **Put it in…** puts it in a group, a stack, a section, tabs or a pop-up, whichever can hold it, or in
-  a repeat or a condition.
+  a repeat.
   A plain group gives its cards to the section or the stack around it, so nothing is held twice;
 - **Replace with…** puts another part or one of your tangrams in its place, and keeps the entity,
   the texts and the parts inside where the new one takes them.
@@ -231,16 +233,19 @@ params: { entity: light.kitchen, name: Kitchen }
 ## Repeats and conditions
 
 A part can be drawn once for each light, or only if an input is given, such as a tab for the heating
-where there is some. Repeats and conditions are parts like any other. They have a line of their own under
-**Parts**, hold one or more parts, and can stand inside each other.
+where there is some.
+
+### Repeats
+
+A repeat is a part like any other. It has a line of its own under **Parts**, holds one or more parts, and
+can stand inside another.
 
 ![A tangram that fills itself with what is in an area: a repeat over the kinds, and in it a repeat over the entities of each kind](/ha-tangram-studio/studio/repeats.png)
 
-**Add** starts one empty: **Repeat by a filter**, **Repeat over a list** or **Only if something is
-given**. **Put it in…** puts one around a part that is there, and the **Repeat** box of any part does
-the same. **Add**, in the options of the repeat, adds
-the next part inside it, and in the list of parts anything can be dragged in or out. A part added to a
-repeat is about the entity or item it is drawn for from the start.
+**Add** starts one empty: **Repeat by a filter** or **Repeat over a list**. **Put it in…** puts one
+around a part that is there, and the **Repeat** box of any part does the same. **Add**, in the options of
+the repeat, adds the next part inside it, and in the list of parts anything can be dragged in or out. A
+part added to a repeat is about the entity or item it is drawn for from the start.
 
 The **Repeat** box says what it is drawn for:
 
@@ -268,13 +273,21 @@ A part alone in a repeat has the same **Repeat** box among its own options. **On
 repeat and keeps the part. **Take the repeat away, keep what is in it**, in the **⋮** of the repeat, does so
 for several.
 
-**Show if** takes an input, or **A new switch is on**. What is in the condition is left out
-where a use does not give it, or has the switch off. In a repeat it can ask for a field of the
-item too, such as a room's lights.
-
-**Make it a tangram** works on a repeat or a condition as on any part. What it uses from outside, such as
+**Make it a tangram** works on a repeat as on any part. What it uses from outside, such as
 the list or the area, becomes the new tangram's inputs. So a repeat made once, such as "the lights
 that are on in an area", can be used wherever you like, with an area of its own.
+
+### Conditions
+
+A condition is a setting of the part it is on: **Show if**, in the part's **Shown when** box. It takes an
+input, or **A new switch is on**. The part is left out where a use does not give the input, or has the
+switch off. In a repeat it can ask for a field of the item too, such as a room's lights.
+
+The condition is a label beside the part under **Parts**, and goes wherever the part does: dragged,
+duplicated, removed, or made a tangram. For several parts under one condition, put them in a group and
+set it on the group. A repeat and a slot can have one too.
+
+### Inside an option
 
 The same can be done inside an option. A condition has **Repeat for each** and **Show if** in its own
 form, for a card shown while every light of a list is on, and an action's targets have **Each of a

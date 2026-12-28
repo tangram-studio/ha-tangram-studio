@@ -156,6 +156,11 @@ describe("listFor", () => {
     expect(listFor(each, inside, cards)?.key).toEqual(inside);
     expect(standing(render, inside)).toEqual(["cards", 0]);
     expect(standing(render, ["cards", 0])).toEqual(["cards", 0]);
+    // A condition around the repeat goes with it; one on several parts is a list of theirs.
+    const conditional = { type: "section", cards: [{ $if: "a", render: render.cards[0] }] };
+    expect(standing(conditional, ["cards", 0, "render", "render"])).toEqual(["cards", 0]);
+    const several = { type: "section", cards: [{ $if: "a", render: [{}, {}] }] };
+    expect(standing(several, ["cards", 0, "render", 1])).toEqual(["cards", 0, "render", 1]);
     expect(pressed(each, inside, undefined)).toEqual(inside);
   });
 });

@@ -461,8 +461,8 @@ making one from a component or a copy, or by import (S14); and the editor:
   window): both columns from 760 px, below that one at a time, with Card and Options in a bar at the
   bottom. The options are in two columns where 620 px fit (a container query); the tools above the
   card keep only their icons below 440 px (their names stay as `aria-label`). A card that takes less
-  than 45% of its column stays in sight while what is under it scrolls. A repeat, a condition and a
-  slot are labels on a part, not levels of the list, and sub-buttons are in their card's options.
+  than 45% of its column stays in sight while what is under it scrolls. A condition is a
+  label on its part, not a level of the list, and sub-buttons are in their card's options.
 - **Export and import (decided 2026-11-28, S14):** to share templates with other people, not to
   back up a house (`src/studio/share.ts`). Export gives the tangram and every tangram it uses, at any
   depth, as YAML documents separated by `---`; one that uses none is a plain tangram file. No entity id
@@ -619,9 +619,9 @@ so the resolver leaves such an item in its list with its part resolved, a mark s
 entity (`src/schema/found.ts`), and the component that has the list draws the part for each
 (`src/components/made.ts`). So it stands in any list of parts, and the Studio edits it as any repeat.
 
-Decided 2026-12-27: `$each` and `$if` in a list are containers in the Studio's structure: added, dragged,
-filled and made tangrams like a group (`src/studio/draft.ts`). No component was added for them: one
-would draw a box of its own between a section and its cards. `render` may hold several parts, and
+Decided 2026-12-27: `$each` in a list is a container in the Studio's structure: added, dragged, filled
+and made a tangram like a group (`src/studio/draft.ts`). `$if` is a setting of the part in it. No
+component was added for them: it would draw a box between a section and its cards. `render` may hold several parts, and
 `heading` stands before what is made. A loop saved as a tangram is held in a `group`, whose cards go to
 the section around it.
 

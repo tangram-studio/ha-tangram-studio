@@ -430,17 +430,36 @@ export const inAsList = (draft: Draft, list: Path, path: Path): Path =>
     ? [...list, 0, ...path.slice(list.length)]
     : path;
 
-/** A repeat (`$each`) or a condition (`$if`) in a list of parts, which holds parts itself. */
-export const holdsParts = (value: unknown): value is Node =>
-  isNode(value) && ("$each" in value || "$if" in value);
+const isCondition = (value: unknown): value is Node => isNode(value) && "$if" in value;
 
-/** Whether the part at `path` stands in a list, or is the only one in a repeat or a condition there. */
+/** What holds parts itself in a list of them: a repeat (`$each`), or a condition (`$if`) on several. */
+export const holdsParts = (value: unknown): value is Node =>
+  isNode(value) && ("$each" in value || (isCondition(value) && Array.isArray(value.render)));
+
+/** Whether the part at `path` stands in a list, or is the only one in a repeat there. */
 export function standsInList(render: unknown, path: Path): boolean {
   if (typeof path.at(-1) === "number") return true;
   const holder = path.slice(0, -1);
-  return (
-    path.at(-1) === "render" && holdsParts(getAt(render, holder)) && standsInList(render, holder)
-  );
+  return path.at(-1) === "render" && holdsParts(getAt(render, holder)) && isListed(render, holder);
+}
+
+/** The same for what has a condition around it, which is a setting of the part and no place. */
+const isListed = (render: unknown, path: Path): boolean =>
+  standsInList(render, path) ||
+  (path.at(-1) === "render" &&
+    isCondition(getAt(render, path.slice(0, -1))) &&
+    isListed(render, path.slice(0, -1)));
+
+/** What goes where the part at `path`, in its list, does: a condition on nothing else goes with it. */
+export function withCondition(render: unknown, path: Path): Path {
+  const { list } = placeIn(path);
+  const holder = list.slice(0, -1);
+  return list.at(-1) === "render" &&
+    isCondition(getAt(render, holder)) &&
+    itemsIn(render, list).length < 2 &&
+    isListed(render, holder)
+    ? withCondition(render, holder)
+    : path;
 }
 
 export function insert(draft: Draft, list: Path, item: unknown, index?: number): Draft {
@@ -483,12 +502,12 @@ export interface Group {
 
 export interface TreeNode {
   path: Path;
-  /** `each` repeats the parts in it, `if` shows them only if a parameter is given. */
+  /** `each` repeats the parts in it, `if` shows what is in it only if a parameter is given. */
   kind: "component" | "tangram" | "slot" | "each" | "find" | "if" | "other";
   type: string;
   node: unknown;
   groups: (Group & { items: TreeNode[] })[];
-  /** The one part that is drawn for the item it finds (`find`), or repeated outside any list. */
+  /** The one part that has a condition, is drawn for the item it finds, or repeats outside any list. */
   inner?: TreeNode;
 }
 
@@ -583,15 +602,23 @@ export function outline(
     const at = [...path, "render"];
     const { render } = value;
     const inside = (item: unknown, to: Path) =>
-      outline(item, tangrams, implied, to, accepts, holds || Array.isArray(render));
-    // In a list it holds parts, as a group does, however many there are now.
-    const holds = listed && kind !== "find";
+      outline(
+        item,
+        tangrams,
+        implied,
+        to,
+        accepts,
+        holds || Array.isArray(render) || (listed && kind === "if"),
+      );
+    // In a list a repeat holds parts, as a group does, however many there are now. A condition is a
+    // setting of the one part it is on, and only one written for several holds them.
+    const holds = listed && kind === "each";
     const groups =
       holds || Array.isArray(render)
         ? [
             {
               key: at,
-              label: kind === "if" ? "Then" : "Each time",
+              label: kind === "if" ? "Parts" : "Each time",
               accepts,
               ...(implied !== undefined && { implied }),
               items: Array.isArray(render)
@@ -1212,7 +1239,8 @@ export function extract(
   );
   // Where it stands stays with the place; what it is goes with the tangram.
   const { grid_options, ...rest } = node;
-  const render = holdsParts(node) ? { type: "group", cards: [node] } : { type, ...rest };
+  const held = "$each" in node || "$if" in node;
+  const render = held ? { type: "group", cards: [node] } : { type, ...rest };
   const passed: Node = Object.fromEntries(
     Object.keys(params).map((name) => [name, { $param: name }]),
   );
@@ -1226,7 +1254,7 @@ export function extract(
     draft: { ...draft, render: setAt(draft.render, path, instance) },
     definition: own?.draft ?? taken,
     // What it has to look like: as it was, or with the group around a repeat or a condition.
-    same: holdsParts(node) ? { ...draft, render: setAt(draft.render, path, render) } : draft,
+    same: held ? { ...draft, render: setAt(draft.render, path, render) } : draft,
   };
 }
 
