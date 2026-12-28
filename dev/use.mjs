@@ -2901,6 +2901,14 @@ const outlineScrolls = async () => {
   const page = await open("/tangram-studio/zz_use_spread", editorReady);
   await page.setViewportSize({ width: 1440, height: 520 });
   await settle(page);
+  // With 50 px to scroll, so that the part stays in view however slow the computer is; the card has
+  // 9/20 of the height.
+  const longer = await page.evaluate(() => {
+    const [box] = window.useAll(".canvas");
+    return box.scrollHeight - box.clientHeight;
+  });
+  await page.setViewportSize({ width: 1440, height: Math.round(520 + ((longer - 50) * 20) / 9) });
+  await settle(page);
   const { middle } = builder(page);
   const [x, y] = await middle("First");
   await page.mouse.click(x, y);
