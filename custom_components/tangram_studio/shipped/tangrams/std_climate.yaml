@@ -14,7 +14,8 @@ render:
   tint: true
   subtitle: [state, { attribute: current_temperature }]
   tap_action: { action: more-info }
-  stepper: { position: bottom }
+  # Beside the name where there is room for both, or else on a line of its own.
+  stepper: { position: auto }
   sub_buttons:
     - type: sub_button
       entity: { $param: entity }
@@ -31,20 +32,20 @@ variants:
     states:
       climate.demo_thermostat:
         state: heat
-        attributes: { hvac_modes: ["off", heat, cool, heat_cool], hvac_action: heating, current_temperature: 19.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387 }
+        attributes: { hvac_modes: ["off", heat, cool], hvac_action: heating, current_temperature: 19.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385 }
   Idle:
     description: On, but not heating now, so not coloured.
     params: { entity: climate.demo_thermostat, name: Thermostat }
     states:
       climate.demo_thermostat:
         state: heat
-        attributes: { hvac_modes: ["off", heat, cool, heat_cool], hvac_action: idle, current_temperature: 21.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387 }
+        attributes: { hvac_modes: ["off", heat, cool], hvac_action: idle, current_temperature: 21.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385 }
   Cooling:
     params: { entity: climate.demo_thermostat, name: Thermostat }
     states:
       climate.demo_thermostat:
         state: cool
-        attributes: { hvac_modes: ["off", heat, cool, heat_cool], hvac_action: cooling, current_temperature: 26, temperature: 23, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387 }
+        attributes: { hvac_modes: ["off", heat, cool], hvac_action: cooling, current_temperature: 26, temperature: 23, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385 }
   Range:
     description: Heat and cool, with a low and a high target.
     params: { entity: climate.demo_thermostat, name: Thermostat }
@@ -57,7 +58,7 @@ variants:
     states:
       climate.demo_thermostat:
         state: "off"
-        attributes: { hvac_modes: ["off", heat, cool, heat_cool], hvac_action: "off", current_temperature: 18, min_temp: 7, max_temp: 30, supported_features: 387 }
+        attributes: { hvac_modes: ["off", heat, cool], hvac_action: "off", current_temperature: 18, min_temp: 7, max_temp: 30, supported_features: 385 }
   Unavailable:
     params: { entity: climate.demo_thermostat, name: Thermostat }
-    states: { climate.demo_thermostat: { state: unavailable, attributes: { hvac_modes: ["off", heat, cool, heat_cool], min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387 } } }
+    states: { climate.demo_thermostat: { state: unavailable, attributes: { hvac_modes: ["off", heat, cool], min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385 } } }

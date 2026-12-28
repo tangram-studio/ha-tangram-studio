@@ -209,7 +209,7 @@ export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Opti
     position: o(
       "Beside the text, after the sub-buttons, or on a line of its own.",
       "`side`",
-      "`side` is before the sub-buttons, `end` after them, `bottom` a line below",
+      "`side` is before the sub-buttons, `end` after them, `bottom` a line below; `auto` is `side` where the card is wide enough for it, and else `bottom`",
     ),
     ...STEPPER,
   },

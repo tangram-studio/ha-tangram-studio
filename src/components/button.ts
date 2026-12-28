@@ -543,6 +543,7 @@ export class TangramButton extends Part<ButtonConfig> {
     sliderValue: { state: true },
     panel: { state: true },
     crowded: { state: true },
+    stepperDown: { state: true },
   };
   /** What the slider says it is at, while that is to be shown. */
   declare sliderValue: string;
@@ -550,6 +551,8 @@ export class TangramButton extends Part<ButtonConfig> {
   declare panel: string | undefined;
   /** The sub-buttons beside the text would leave it too little room, so they are in the row below. */
   declare crowded: boolean;
+  /** With `position: auto`: the card has no room for the stepper beside the text. */
+  declare stepperDown: boolean;
   /** The artwork shown, and the one fading out under it. */
   private artworkNow: string | undefined;
   private artworkBefore: string | undefined;
@@ -559,6 +562,7 @@ export class TangramButton extends Part<ButtonConfig> {
     this.sliderValue = "";
     this.panel = undefined;
     this.crowded = false;
+    this.stepperDown = true;
     this.addEventListener("tgs-panel", (event) => {
       event.stopPropagation();
       this.panel = (event as CustomEvent<string>).detail;
@@ -621,8 +625,12 @@ export class TangramButton extends Part<ButtonConfig> {
     const centred = config.slider?.value_position === "center";
     const commands = commandButtons(config, stateObj);
     const commandsBelow = config.commands?.position === "bottom";
+    const steps = config.stepper && config.stepper.enabled !== false && config.entity;
+    const fits = !!steps && config.stepper?.position === "auto" && !vertical;
     const stepperBelow =
-      config.stepper?.position === "bottom" && config.stepper.enabled !== false && !!config.entity;
+      !!steps &&
+      (config.stepper?.position === "bottom" ||
+        (config.stepper?.position === "auto" && (vertical || this.stepperDown)));
     const beside = [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])];
     // As many as there can be beside the text in any one state, so that where they go does not
     // change with the state. Two that never show together need room once.
@@ -709,9 +717,7 @@ export class TangramButton extends Part<ButtonConfig> {
             ? html`<span class="value centre"><bdi>${this.sliderValue}</bdi></span>`
             : nothing
         }
-        <div
-          class="row ${config.stepper && config.stepper.position !== "bottom" ? "steps" : ""} ${lined ? "lined" : ""}"
-        >
+        <div class="row ${config.stepper && !stepperBelow ? "steps" : ""} ${lined ? "lined" : ""}">
           ${(config.show_icon ?? true) && (config.entity || config.icon || typeof config.picture === "string") ? this.icon(state !== "missing") : nothing}
           ${config.slider?.value_position === "start" ? value : nothing}
           <div class="text ${config.wrap ? "wrap" : ""}">
@@ -745,9 +751,9 @@ export class TangramButton extends Part<ButtonConfig> {
             }
           </div>
           ${lined ? html`<span class="line" aria-hidden="true"></span>` : nothing}
-          ${movable ? html`<span class="least" aria-hidden="true"></span>` : nothing}
+          ${movable || fits ? html`<span class="least" aria-hidden="true"></span>` : nothing}
           ${config.slider?.value_position === "start" ? nothing : value}
-          ${config.stepper?.position === "bottom" || config.stepper?.position === "end" ? nothing : this.stepper()}
+          ${stepperBelow || config.stepper?.position === "end" ? nothing : this.stepper()}
           ${featureRow(features.inline, "inline")}
           ${below ? nothing : this.subs(beside, "", config.sub_rows)}
           ${config.stepper?.position === "end" ? this.stepper() : nothing}
@@ -1040,7 +1046,7 @@ export class TangramButton extends Part<ButtonConfig> {
     super.updated(changed);
     placeSubDividers(this.renderRoot);
     this.sized.disconnect();
-    // Only a button whose sub-buttons may move is watched; it is measured when the observer
+    // Only a button whose sub-buttons or stepper may move is watched; it is measured when the observer
     // reports, after layout, so that measuring forces none.
     const least = this.renderRoot.querySelector(".least");
     if (!least) {
@@ -1050,7 +1056,8 @@ export class TangramButton extends Part<ButtonConfig> {
     this.sized.observe(least);
     const row = this.renderRoot.querySelector(".row");
     if (row) this.sized.observe(row);
-    for (const subs of this.renderRoot.querySelectorAll(".subs")) this.sized.observe(subs);
+    for (const part of this.renderRoot.querySelectorAll(".subs, tgs-stepper"))
+      this.sized.observe(part);
   }
 
   override disconnectedCallback(): void {
@@ -1059,7 +1066,76 @@ export class TangramButton extends Part<ButtonConfig> {
   }
 
   /** Measures again when the card's width, a sub-button's text or the least room changes. */
-  private readonly sized = new ResizeObserver(() => this.fitSubs());
+  private readonly sized = new ResizeObserver(() => {
+    // Moving the stepper changes the room there is: the sub-buttons are looked at after that.
+    if (!this.fitStepper()) this.fitSubs();
+  });
+
+  /**
+   * With `position: auto`, the stepper is beside the text where that leaves the text half as much
+   * again as its least room, and below it elsewhere. What is there is added up rather than looked
+   * at where it stands, so the answer is the same from either place. True if it moves.
+   */
+  private fitStepper(): boolean {
+    const { stepper, entity } = this.now ?? {};
+    const row = this.renderRoot.querySelector<HTMLElement>(".row");
+    const least = row?.querySelector<HTMLElement>(".least");
+    const one = this.renderRoot.querySelector<HTMLElement>("tgs-stepper");
+    if (stepper?.position !== "auto" || !entity || !row || !least || !one?.offsetWidth)
+      return false;
+    const style = getComputedStyle(row);
+    const gap = parseFloat(style.columnGap) || 0;
+    const others = [...row.children].filter(
+      (item): item is HTMLElement =>
+        item instanceof HTMLElement &&
+        !item.matches(".text, .line, .least, .subs, tgs-stepper") &&
+        item.offsetWidth > 0,
+    );
+    const subs = this.subsWidth().most;
+    // Both ends of a range count wherever the thermostat has one, so that another mode moves nothing.
+    const { supported_features } = this.hass.states[entity]?.attributes ?? {};
+    const range =
+      entity.startsWith("climate.") && !stepper.control && (Number(supported_features) & 2) !== 0;
+    const widths = [
+      ...others.map((item) => item.offsetWidth),
+      ...(range ? [one.offsetWidth, one.offsetWidth] : [one.offsetWidth]),
+      ...(subs ? [subs] : []),
+      1.5 * least.offsetWidth,
+    ];
+    const needed = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1);
+    const room = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const down = needed > room;
+    if (down === this.stepperDown) return false;
+    const at = `${row.clientWidth} ${least.offsetWidth}`;
+    if (at !== this.steppedAt) [this.steppedAt, this.steps] = [at, 0];
+    if (this.steps >= 2) return false;
+    this.steps++;
+    this.stepperDown = down;
+    return true;
+  }
+  private steppedAt = "";
+  private steps = 0;
+
+  /** How wide the sub-buttons beside the text are, and are at most in any state. */
+  private subsWidth(): { shown: number; most: number } {
+    const subs = this.renderRoot.querySelector<HTMLElement>(
+      this.crowded ? ".subs.bottom" : ".row > .subs",
+    );
+    if (!subs) return { shown: 0, most: 0 };
+    const gap = parseFloat(getComputedStyle(subs).columnGap) || 0;
+    const shown = [...subs.children]
+      .filter((item) => item.localName !== "tgs-stepper")
+      .slice(0, this.crowded ? this.movedCount : undefined)
+      .filter((item) => (item as HTMLElement).offsetWidth > 0);
+    // Those not there now count as wide as the shown ones on average: one that comes with a state
+    // (a player's previous and next) then does not move the group, nor change the card's height.
+    const count = Math.max(shown.length, this.mostBeside);
+    const each = shown.reduce((sum, item) => sum + (item as HTMLElement).offsetWidth, 0);
+    return {
+      shown: each + gap * Math.max(0, shown.length - 1),
+      most: (shown.length ? (each / shown.length) * count : 0) + gap * Math.max(0, count - 1),
+    };
+  }
 
   /**
    * Whether the sub-buttons beside the text may move below on their own: one line of plain ones
@@ -1090,22 +1166,12 @@ export class TangramButton extends Part<ButtonConfig> {
         this.crowded = false;
       return;
     }
-    const gap = parseFloat(getComputedStyle(subs).columnGap) || 0;
-    const items = [...subs.children]
-      .filter((item) => item.localName !== "tgs-stepper")
-      .slice(0, this.crowded ? this.movedCount : undefined);
-    const shown = items.filter((item) => (item as HTMLElement).offsetWidth > 0);
-    // Those not there now count as wide as the shown ones on average: one that comes with a state
-    // (a player's previous and next) then does not move the group, nor change the card's height.
-    const count = Math.max(shown.length, this.mostBeside);
-    const each = shown.reduce((sum, item) => sum + (item as HTMLElement).offsetWidth, 0);
-    const width = (shown.length ? (each / shown.length) * count : 0) + gap * Math.max(0, count - 1);
+    const { shown: shownWidth, most: width } = this.subsWidth();
     const rowGap = parseFloat(getComputedStyle(text.parentElement!).columnGap) || 0;
     // With a line, the text is as wide as it needs and the line gives way first.
     const line = this.renderRoot.querySelector<HTMLElement>(".row > .line");
     const textRoom = text.clientWidth + (line ? line.offsetWidth : 0);
     // Beside the text, those not there now still take their room from it.
-    const shownWidth = each + gap * Math.max(0, shown.length - 1);
     const room = this.crowded ? textRoom - width - rowGap : textRoom - (width - shownWidth);
     const crowded = room < least.offsetWidth - 0.5;
     if (crowded === this.crowded) return;

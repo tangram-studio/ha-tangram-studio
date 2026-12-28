@@ -234,8 +234,11 @@ const stepperFields = {
 };
 export const stepperOptionsSchema = z.strictObject({
   enabled: z.boolean().optional(),
-  /** side: beside the text, before its sub-buttons; end: after them; bottom: a line of its own. */
-  position: z.enum(["side", "end", "bottom"]).optional(),
+  /**
+   * side: beside the text, before its sub-buttons; end: after them; bottom: a line of its own;
+   * auto: beside the text where the card is wide enough, or else a line of its own.
+   */
+  position: z.enum(["side", "end", "bottom", "auto"]).optional(),
   ...stepperFields,
 });
 

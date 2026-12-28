@@ -4598,8 +4598,65 @@ const picker = async () => {
   await page.close();
 };
 
+/** A stepper that finds its own place is beside the text where there is room, whatever the mode. */
+const stepperPlace = async () => {
+  const page = await open("/tangram-studio");
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const entity = "climate.zz_use";
+    const RANGE = 2;
+    const made = (state, features, targets) => ({
+      ...hass,
+      states: {
+        ...hass.states,
+        [entity]: {
+          ...Object.values(hass.states)[0],
+          entity_id: entity,
+          state,
+          attributes: {
+            hvac_modes: ["off", "heat", "heat_cool"],
+            current_temperature: 19.5,
+            min_temp: 7,
+            max_temp: 30,
+            supported_features: features,
+            ...targets,
+          },
+        },
+      },
+    });
+    const heat = ["heat", 1, { temperature: 21 }];
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;z-index:9999";
+    const card = document.createElement("tangram-card");
+    card.setConfig({ type: "custom:tangram-card", tangram: "std_climate", params: { entity } });
+    box.append(card);
+    document.body.append(box);
+    const places = [];
+    for (const [width, state] of [
+      [300, heat],
+      [400, heat],
+      [300, heat],
+      [400, ["heat", 1 + RANGE, { temperature: 21 }]],
+      [400, ["heat_cool", 1 + RANGE, { target_temp_low: 20, target_temp_high: 24 }]],
+      [500, ["heat_cool", 1 + RANGE, { target_temp_low: 20, target_temp_high: 24 }]],
+    ]) {
+      box.style.width = `${width}px`;
+      card.hass = made(...state);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const [stepper] = window.useAll("tgs-stepper", box);
+      places.push(stepper.parentElement.matches(".row") ? "beside" : "below");
+    }
+    box.remove();
+    return places;
+  });
+  const wanted = ["below", "beside", "below", "below", "below", "beside"];
+  say(same(got, wanted), `taps: a stepper that finds its own place: ${got}`);
+  await page.close();
+};
+
 const jobs = [
   ["taps menus", menus],
+  ["taps stepper's place", stepperPlace],
   ["taps menus by keys", byKeys],
   ["taps lock codes", lockCodes],
   ["saving", saving],

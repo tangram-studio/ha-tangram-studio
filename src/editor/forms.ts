@@ -244,7 +244,7 @@ const stepperSelectors = (domain: string | undefined): Record<string, Record<str
   control: choice(
     STEPPER_CONTROLS.filter((one) => domain === undefined || controlsOf(domain).includes(one)),
   ),
-  position: choice(["side", "end", "bottom"]),
+  position: choice(["side", "end", "bottom", "auto"]),
   min: { number: { mode: "box", step: "any" } },
   max: { number: { mode: "box", step: "any" } },
   step: { number: { mode: "box", step: "any", min: 0 } },
