@@ -1969,6 +1969,12 @@ const partStyle = async () => {
   });
   await settle(page);
   await unfold(page, /^\s*Text and movement/);
+  // A slow machine draws the box's options later; without them the check below says so.
+  await page
+    .locator(`${ASIDE} .option.row > .name`, { hasText: "Long text" })
+    .first()
+    .waitFor({ timeout: 6000 })
+    .catch(() => {});
   const titles = (await page.locator(`${ASIDE} summary:visible`).allInnerTexts())
     .slice(0, 4)
     .map((title) => title.trim().split("\n")[0].trim());
@@ -4037,16 +4043,15 @@ const byKeys = async () => {
       touch("touchMove", [{ x, y: y + 13 }]),
       touch("touchEnd", []),
     ]);
-    await settle(page, 600);
+    await settle(page, 100);
   };
-  // A menu that has just closed does not open again at once.
-  await settle(page, 400);
   const seen = [];
-  for (let i = 0; i < 4; i++) {
+  // One right after the other, the first right after the menu was closed.
+  for (let i = 0; i < 6; i++) {
     await slip(250, 35);
     seen.push(await isOpen());
   }
-  say(same(seen, [1, 0, 1, 0]), `taps: a finger that slips opens and closes a menu: ${seen}`);
+  say(same(seen, [1, 0, 1, 0, 1, 0]), `taps: every quick, slipping tap turns a menu: ${seen}`);
   await page.evaluate(async () => {
     const { hass } = document.querySelector("home-assistant");
     const entity = "light.zz_use";
@@ -4113,12 +4118,14 @@ const byKeys = async () => {
     ["Move down", "Two Three One, One, Actions, Moved to 3 of 3"],
     ["Move up", "Two One Three, One, Actions, Moved to 2 of 3"],
   ]) {
+    const item = page
+      .locator("tgs-parts-editor ha-dropdown-item", { hasText: way })
+      .filter({ visible: true });
+    // The menu of the move before closes first: a slow machine still shows it for a while.
+    for (let tries = 0; tries < 30 && (await item.count()); tries++) await settle(page, 200);
     await page.keyboard.press("Enter");
     await settle(page, 400);
-    await page
-      .locator("tgs-parts-editor ha-dropdown-item", { hasText: way })
-      .filter({ visible: true })
-      .click();
+    await item.click();
     let got;
     for (let tries = 0; tries < 20 && got !== wanted; tries++) {
       await settle(page, 200);

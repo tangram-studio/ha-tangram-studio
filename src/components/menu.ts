@@ -152,6 +152,16 @@ export function focusLeftOn(element: Element): boolean {
   return false;
 }
 
+/** When the last press began, anywhere on the page. */
+let pressedAt = -Infinity;
+for (const type of ["pointerdown", "keydown"])
+  globalThis.addEventListener?.(type, () => (pressedAt = Date.now()), {
+    capture: true,
+    passive: true,
+  });
+/** How long after a press what it does may still come: a tap waits to see if it is a double one. */
+const PRESS_MS = 700;
+
 /** A list to choose from, shown above everything else next to what opened it. */
 export class TangramMenu extends Part<{
   entity?: string | undefined;
@@ -169,16 +179,20 @@ export class TangramMenu extends Part<{
     return this.renderRoot.querySelector<HTMLElement>("[popover]");
   }
 
+  /** The press going on closed the list, as any press outside it does: it does not open it again. */
+  private get justClosed(): boolean {
+    return this.closedAt >= pressedAt && Date.now() - this.closedAt < PRESS_MS;
+  }
+
   /** Opens next to `anchor`; a second press on it closes the list again. */
   open(anchor: HTMLElement): void {
-    if (Date.now() - this.closedAt < 300) return;
+    if (this.justClosed) return;
     this.opener = anchor;
     this.returnTo = focusedIn(this);
     // After the press has ended, or the browser would count it as a press outside the list.
     window.setTimeout(() => {
       const { popup } = this;
-      // The same press may just have closed it.
-      if (Date.now() - this.closedAt < 300) return;
+      if (this.justClosed) return;
       if (!popup?.isConnected || popup.matches(":popover-open") || !this.items().length) return;
       popup.showPopover();
       placeNear(popup, anchor.getBoundingClientRect());
