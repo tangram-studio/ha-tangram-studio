@@ -4031,13 +4031,16 @@ const byKeys = async () => {
   const slip = async (x, y) => {
     const touch = (type, touchPoints) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
-    await touch("touchStart", [{ x, y }]);
-    await settle(page, 30);
-    await touch("touchMove", [{ x, y: y + 13 }]);
-    await settle(page, 30);
-    await touch("touchEnd", []);
+    // Sent together: on a slow computer, a wait between them makes it a hold.
+    await Promise.all([
+      touch("touchStart", [{ x, y }]),
+      touch("touchMove", [{ x, y: y + 13 }]),
+      touch("touchEnd", []),
+    ]);
     await settle(page, 600);
   };
+  // A menu that has just closed does not open again at once.
+  await settle(page, 400);
   const seen = [];
   for (let i = 0; i < 4; i++) {
     await slip(250, 35);
