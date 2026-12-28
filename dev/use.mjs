@@ -4025,6 +4025,55 @@ const byKeys = async () => {
   await settle(page, 200);
   say((await isOpen()) === 0, "taps: Tab closes the menu");
 
+  // A finger that slips 13px is still a tap for the browser: every one opens or closes the menu.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  const slip = async (x, y) => {
+    const touch = (type, touchPoints) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    await touch("touchStart", [{ x, y }]);
+    await settle(page, 30);
+    await touch("touchMove", [{ x, y: y + 13 }]);
+    await settle(page, 30);
+    await touch("touchEnd", []);
+    await settle(page, 600);
+  };
+  const seen = [];
+  for (let i = 0; i < 4; i++) {
+    await slip(250, 35);
+    seen.push(await isOpen());
+  }
+  say(same(seen, [1, 0, 1, 0]), `taps: a finger that slips opens and closes a menu: ${seen}`);
+  await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const entity = "light.zz_use";
+    const light = {
+      ...hass.states["input_select.region"],
+      entity_id: entity,
+      state: "on",
+      attributes: { brightness: 128, supported_color_modes: ["brightness"] },
+    };
+    const card = document.createElement("tangram-button");
+    card.setConfig({ type: "custom:tangram-button", entity, slider: {} });
+    card.hass = { ...hass, states: { ...hass.states, [entity]: light } };
+    window.useMenuBox.replaceChildren(card);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    window.usePresses = [];
+    window
+      .useAll("tgs-slider", window.useMenuBox)[0]
+      .addEventListener("tgs-press", (event) => window.usePresses.push(event.detail));
+  });
+  await slip(300, 35);
+  const presses = await page.evaluate(() => window.usePresses);
+  say(same(presses, ["tap"]), `taps: a finger that slips on a slider taps: ${presses}`);
+  await page.evaluate(() =>
+    document
+      .querySelector("home-assistant")
+      .shadowRoot.querySelectorAll("ha-more-info-dialog")
+      .forEach((dialog) => dialog.closeDialog?.()),
+  );
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+
   const at = await page.evaluate(async () => {
     window.useMenuBox.remove();
     // Loads the editors.

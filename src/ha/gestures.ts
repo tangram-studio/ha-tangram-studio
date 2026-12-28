@@ -3,6 +3,7 @@ import { doesSomething, runAction, withDefaults, type ActionHost } from "./actio
 
 const HOLD_MS = 500;
 const DOUBLE_MS = 250;
+/** A press that moves further is no longer a hold; whether it is still a tap, the browser says. */
 const MOVE_PX = 10;
 /** How long after a press or a key the browser may still send its click. */
 const CLICK_MS = 700;
@@ -13,6 +14,7 @@ export class Gestures {
   private holdTimer = 0;
   private tapTimer = 0;
   private held = false;
+  private moved = false;
   /** The key being held down, Enter or Space. */
   private pressedKey: string | undefined;
   /** When a pointer or a key last did something here: the click that follows it says nothing new. */
@@ -25,7 +27,9 @@ export class Gestures {
 
   /**
    * A click with no press before it, as a screen reader or voice control sends to what it found by
-   * its name: a tap. The browser's own click after a press or a key is left alone.
+   * its name: a tap. So is the one after a press that moved: a finger slips a little, and the
+   * browser knows how far is still a tap on this screen. Its click after any other press or key says
+   * nothing new.
    */
   readonly click = (event: Event): void => {
     if (event.timeStamp - this.handled < CLICK_MS) return;
@@ -37,6 +41,7 @@ export class Gestures {
     if (event.button !== 0) return;
     this.cancel();
     this.held = false;
+    this.moved = false;
     this.start = { x: event.clientX, y: event.clientY };
     this.holdTimer = window.setTimeout(() => {
       this.held = true;
@@ -48,12 +53,14 @@ export class Gestures {
     if (!this.start) return;
     if (Math.hypot(event.clientX - this.start.x, event.clientY - this.start.y) > MOVE_PX) {
       this.cancel();
+      this.moved = true;
     }
   };
 
   readonly up = (event: PointerEvent): void => {
     this.handled = event.timeStamp;
     const tapped = this.start !== undefined && !this.held;
+    if (this.moved && !this.held) this.handled = -Infinity;
     this.cancel();
     if (tapped) this.tap();
   };

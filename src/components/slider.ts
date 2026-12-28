@@ -412,6 +412,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
       @pointermove=${this.move}
       @pointerup=${this.up}
       @pointercancel=${this.cancel}
+      @click=${this.clicked}
       @keydown=${this.key}
       @contextmenu=${(event: Event) => event.preventDefault()}
     >
@@ -549,8 +550,17 @@ export class TangramSlider extends Part<SliderPartConfig> {
     this.haptic("light");
   }
 
+  /** A press that moved without sliding: still a tap where the browser sends a click for it. */
+  private slipped = false;
+  private readonly clicked = (): void => {
+    if (!this.slipped) return;
+    this.slipped = false;
+    this.report("tap");
+  };
+
   private readonly down = (event: PointerEvent): void => {
     if (event.button !== 0 || this.press) return;
+    this.slipped = false;
     this.press = {
       x: event.clientX,
       y: event.clientY,
@@ -599,7 +609,10 @@ export class TangramSlider extends Part<SliderPartConfig> {
     window.clearTimeout(this.holdTimer);
     const drags = this.activation === "swipe" || press.frees;
     if (drags && along && !press.used) this.begin(event);
-    else this.release();
+    else {
+      this.slipped = !press.used && !press.frees && this.activation !== "tap";
+      this.release();
+    }
   };
 
   private readonly up = (event: PointerEvent): void => {
