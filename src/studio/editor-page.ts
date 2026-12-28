@@ -2214,19 +2214,11 @@ class EditorPage extends EditorInspector {
     this.sideBySide = on;
   }
 
-  /** The variants of what it extends: they come first, in its order. */
-  private get givenVariants(): number {
-    const given = isNode(this.parent?.variants) ? this.parent.variants : {};
-    const other = Object.keys(this.variants).findIndex((name) => !Object.hasOwn(given, name));
-    return other < 0 ? Object.keys(this.variants).length : other;
-  }
-
   /** Puts a variant at another place in their order, which is also that of all of them at once. */
   private moveVariant(from: number, to: number): void {
     const all = Object.entries(this.variants);
-    const first = this.givenVariants;
-    const at = Math.min(Math.max(to, first), all.length - 1);
-    if (from < first || at === from) return;
+    const at = Math.min(Math.max(to, 0), all.length - 1);
+    if (at === from) return;
     all.splice(at, 0, ...all.splice(from, 1));
     this.edit({ ...this.draft, variants: Object.fromEntries(all) });
   }
@@ -2253,7 +2245,6 @@ class EditorPage extends EditorInspector {
   /** The list of variants: a press shows one, a drag gives it another place. */
   private variantList() {
     const names = Object.keys(this.variants);
-    const first = this.givenVariants;
     const row = (name: string | undefined, text: string, about: string) =>
       html`<button
         class="item"
@@ -2285,10 +2276,10 @@ class EditorPage extends EditorInspector {
       </div>
       <div .dragList=${{ path: ["variants"], kind: "variant" }}>
         ${names.map(
-          (name, index) =>
+          (name) =>
             html`<div class="movable" data-drag-item data-drag-label=${name}>
               ${
-                this.editable && index >= first && names.length - first > 1
+                this.editable && names.length > 1
                   ? html`<span
                       class="drag"
                       aria-hidden="true"
@@ -2317,7 +2308,6 @@ class EditorPage extends EditorInspector {
       JSON.stringify(this.asVariant(current.description)) !== JSON.stringify(current);
     const naming = this.namingVariant;
     const at = variant === undefined ? -1 : names.indexOf(variant);
-    const first = this.givenVariants;
     const shown = sideBySide ? `All ${names.length}` : (variant ?? "Your home");
     const open = this.over === "variants";
     return html`<div class="variants" role="group" aria-label="Variants">
@@ -2361,13 +2351,13 @@ class EditorPage extends EditorInspector {
                               value: "up",
                               label: "Move up",
                               icon: "mdi:arrow-up",
-                              disabled: at <= first,
+                              disabled: at <= 0,
                             },
                             {
                               value: "down",
                               label: "Move down",
                               icon: "mdi:arrow-down",
-                              disabled: at < first || at === names.length - 1,
+                              disabled: at < 0 || at === names.length - 1,
                             },
                             {
                               value: "drop",

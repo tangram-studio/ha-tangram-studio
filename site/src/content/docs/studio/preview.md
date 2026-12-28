@@ -67,7 +67,6 @@ from the list, it is shown again at any time.
 
 With a variant shown, the **⋮** at the end of the line keeps what you changed in it, moves it, or removes
 it. In the list, drag a variant by its handle to put it elsewhere. The order is saved with the tangram.
-Those of a tangram that this one extends come first, in the order they have there.
 
 **Show all** shows every variant at once, beside the options: change an option or an input and see it in
 all of them. They have most of the height, and two columns where the window is wide enough. Pressed

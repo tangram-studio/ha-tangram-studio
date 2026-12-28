@@ -157,6 +157,8 @@ render:
   laid over option by option too, so `slider: { step: 10 }` keeps the rest of the other's slider.
   Everything else is replaced whole: a list of `sub_buttons` takes the place of the other's. Leave out `type`, or repeat it; another `type` replaces the whole `render`.
 - `null` takes an input, a slot, a variant or an option away, one in a block too.
+- `variant_order` is a list of the variants' names, for another order than the other's:
+  `variant_order: [Off, White]` puts these two first, and the rest after them.
 - A tangram that extends one that extends another gets both. One that ends up extending itself, or
   a tangram that is not there, is an error that names it.
 

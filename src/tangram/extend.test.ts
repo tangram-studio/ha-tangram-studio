@@ -305,3 +305,44 @@ describe("a change of one that others extend", () => {
     expect(baseOf("std_room", all)).toEqual({ ...room, tangram: "std_room", extends: undefined });
   });
 });
+
+describe("the variants in another order than what is extended", () => {
+  const base = { ...LIGHT, variants: { A: {}, B: {}, C: { description: "c" } } };
+  const own = { tangram: "light", extends: "std_light" };
+  const names = (whole: Node) => Object.keys(whole.variants as Node);
+  const ordered = (whole: Node, order: string[]): Node => ({
+    ...whole,
+    variants: Object.fromEntries(order.map((name) => [name, (whole.variants as Node)[name] ?? {}])),
+  });
+
+  it("is written as names alone, and read back", () => {
+    const whole = ordered(merge(base, own), ["C", "A", "B"]);
+    const file = difference(whole, base);
+    expect(file).toEqual({ ...own, variant_order: ["C", "A", "B"] });
+    expect(names(merge(base, file))).toEqual(["C", "A", "B"]);
+    expect(merge(base, file)).not.toHaveProperty("variant_order");
+  });
+  it("puts one of its own among the others, and needs no order at their end", () => {
+    const among = ordered(merge(base, own), ["A", "Mine", "B", "C"]);
+    expect(names(merge(base, difference(among, base)))).toEqual(["A", "Mine", "B", "C"]);
+    const last = ordered(merge(base, own), ["A", "B", "C", "Mine"]);
+    expect(difference(last, base)).toEqual({ ...own, variants: { Mine: {} } });
+  });
+  it("keeps the order as someone wrote it, passes over what is gone and adds what is new", () => {
+    const file = { ...own, variant_order: ["C", "Gone"] };
+    const whole = merge(base, file);
+    expect(names(whole)).toEqual(["C", "A", "B"]);
+    expect(difference(whole, base, file)).toEqual(file);
+    const later = { ...base, variants: { ...base.variants, D: {} } };
+    expect(names(merge(later, file))).toEqual(["C", "A", "B", "D"]);
+  });
+  it("is one change, which can be taken back", () => {
+    const whole = ordered(merge(base, own), ["B", "A", "C"]);
+    expect(changesOf(whole, base)).toEqual([{ in: "top", name: "variant_order", how: "changed" }]);
+    expect(names(putBack(whole, base, { in: "top", name: "variant_order" }))).toEqual([
+      "A",
+      "B",
+      "C",
+    ]);
+  });
+});

@@ -376,6 +376,12 @@ export function tangramFile(): Node {
   say("slots", "Places for parts given where it is used, each with what it accepts.");
   say("render", "The component it draws, with inputs and slots in it.");
   say("variants", "Ways to show it in the Studio, each with a name.");
+  // Gone once it is laid over the other, so the check of a whole tangram does not know it.
+  definition.properties.variant_order = {
+    type: "array",
+    items: { type: "string" },
+    description: "With `extends`: the names of the variants in the order to show them in.",
+  };
   return document(
     "tangram.json",
     {

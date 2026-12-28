@@ -14,6 +14,8 @@ const PREFIX = "std_";
 /** Laid over the other's name by name. */
 const NAMED = ["params", "slots", "variants"];
 const OWN = ["tangram", "extends"];
+/** The variants in another order than the other's: names, those left out after them. */
+const ORDER = "variant_order";
 
 /** A copy of a mapping with one key left out. */
 export const without = (node: Node, key: string): Node =>
@@ -27,6 +29,18 @@ function laid(base: unknown, own: Node): Node {
     else out[key] = value;
   }
   return out;
+}
+
+/** The names of the variants, in the order they are shown in. */
+const namesOf = (variants: unknown): string[] => (isNode(variants) ? Object.keys(variants) : []);
+
+/** Variants with the names in `order` first; a name that is gone is passed over. */
+function inOrder(variants: Node, order: unknown): Node {
+  if (!Array.isArray(order)) return variants;
+  const first = order.map(String).filter((name) => Object.hasOwn(variants, name));
+  return Object.fromEntries(
+    [...new Set([...first, ...Object.keys(variants)])].map((name) => [name, variants[name]]),
+  );
 }
 
 /** Whether two `render`s are the same component, so that one can change options of the other. */
@@ -53,7 +67,7 @@ function laidOptions(base: Node, own: Node): Node {
 
 /** The whole tangram: what `own` says, over the whole one it extends. */
 export function merge(base: Node, own: Node): Node {
-  const { tangram, extends: from, ...rest } = own;
+  const { tangram, extends: from, [ORDER]: order, ...rest } = own;
   const out = laid({ ...base, tangram, extends: from }, rest);
   for (const key of NAMED) {
     if (!isNode(rest[key])) continue;
@@ -61,6 +75,7 @@ export function merge(base: Node, own: Node): Node {
     if (Object.keys(named).length) out[key] = named;
     else delete out[key];
   }
+  if (isNode(out.variants)) out.variants = inOrder(out.variants, order);
   if (alike(base.render, rest.render)) out.render = laidOptions(base.render, rest.render as Node);
   return out;
 }
@@ -91,13 +106,20 @@ export function difference(whole: Node, base: Node, keep?: Node): Node {
   const out: Node = { tangram, extends: from };
   const top = (node: Node | undefined): Node =>
     Object.fromEntries(
-      Object.entries(node ?? {}).filter(([key]) => ![...OWN, ...NAMED, "render"].includes(key)),
+      Object.entries(node ?? {}).filter(
+        ([key]) => ![...OWN, ...NAMED, ORDER, "render"].includes(key),
+      ),
     );
   Object.assign(out, apart(top(rest), top(base), top(keep)));
   for (const key of NAMED) {
     const named = apart(rest[key], base[key], keep?.[key]);
     if (Object.keys(named).length) out[key] = named;
   }
+  const names = namesOf(rest.variants);
+  const laidOut = laid(base.variants, isNode(out.variants) ? out.variants : {});
+  const said = keep?.[ORDER];
+  if (said !== undefined && same(namesOf(inOrder(laidOut, said)), names)) out[ORDER] = said;
+  else if (!same(namesOf(laidOut), names)) out[ORDER] = names;
   if (!alike(base.render, rest.render)) out.render = rest.render;
   else {
     const said = isNode(keep?.render) ? keep.render : {};
@@ -139,7 +161,11 @@ export function changesOf(whole: Node, base: Node): Change[] {
     ...Object.keys(own)
       .filter((name) => !OWN.includes(name) && !(PLACES as readonly string[]).includes(name))
       .concat(swapped ? ["render"] : [])
-      .map((name) => ({ in: "top" as const, name, how: how(name, own, base) })),
+      .map((name) => ({
+        in: "top" as const,
+        name,
+        how: name === ORDER ? "changed" : how(name, own, base),
+      })),
   ];
 }
 
@@ -149,6 +175,8 @@ export function putBack(whole: Node, base: Node, change: Pick<Change, "in" | "na
     if (Object.hasOwn(from, name)) return { ...to, [name]: from[name] };
     return without(to, name);
   };
+  if (change.name === ORDER && change.in === "top" && isNode(whole.variants))
+    return { ...whole, variants: inOrder(whole.variants, namesOf(base.variants)) };
   if (change.in === "top") return back(whole, base, change.name);
   const [to, from] = [whole, base].map((node) => (isNode(node[change.in]) ? node[change.in] : {}));
   const next = back(to as Node, from as Node, change.name);

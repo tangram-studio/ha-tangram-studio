@@ -840,6 +840,20 @@ const variants = async () => {
     await page.keyboard.press("Escape");
     await settle(page);
   }
+  // Those of a tangram that it extends are moved too: only their order is written.
+  const standard = { tangram: "zz_use_lights", extends: "std_light" };
+  await call(page, { type: "tangram_studio/save", definition: standard });
+  await page.goto(`${BASE}/tangram-studio/zz_use_lights`);
+  await page.waitForFunction(editorReady);
+  const [one, two] = await order();
+  await showVariant(page, two);
+  await choose(page, "This variant", "Move up");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await becomes(page, () => !window.useEditor().dirty);
+  await page.reload();
+  await page.waitForFunction(editorReady);
+  const now = (await order()).slice(0, 2);
+  say(same(now, [two, one]), `saving: variants, those of what it extends are moved too: ${now}`);
   await page.close();
 };
 
