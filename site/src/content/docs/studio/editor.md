@@ -54,8 +54,9 @@ A press on the card selects a part and opens its options, instead of doing what 
 [**Test**](/ha-tangram-studio/studio/preview/#testing) is for that.
 
 - **Add**: point at a part, and a **+** is on its nearer edge; it asks what to add there. On a touch
-  screen the selected part has one on each side. **Add** under the card adds at the end, or at the end
-  of the selected part where that holds others: the button then says which, such as **Add to Group**.
+  screen the selected part has one on each side. **Add**, beside **Parts**, adds at the end, or at
+  the end of the selected part where that holds others: the button then says which, such as **Add to
+  Group**. Such a part also lists what it holds in its options, with an **Add** there.
 - **Move**: drag a part to another place that takes it, with a line where it lands (Escape
   cancels). On a touch screen, hold it first.
 - **Go in**: a press selects a whole card, and a double press the part inside it, such as a
@@ -77,7 +78,7 @@ the whole repeat moves as one. So does what a slot makes.
 
 ![The card, with its parts under it as a short list and the inputs below them](/ha-tangram-studio/studio/parts.png)
 
-**Parts**, under the card, lists what the card is made of. Pressing one selects it, the handle
+**Parts**, under the card, always in the same place, lists what the card is made of. Pressing one selects it, the handle
 before it drags it, and the bin after it removes it; **Undo** brings it back. Whatever is done on the card can be done from here with the keyboard: the **⋮**
 beside the title of the options adds before, after and inside the part, moves it, duplicates it and
 removes it.
@@ -90,14 +91,16 @@ removes it.
 
 ## Inputs
 
-**Inputs** lists what each use fills in: the tangram's inputs and slots. The value beside one is
-what the card above is drawn with; press it to try another. It is for the preview only. A tangram
+**Inputs**, under the parts, lists what each use fills in: the tangram's inputs and slots. The value
+beside one is what the card above is drawn with. Press an input to open it on the right: **In the
+preview** tries another value, for the preview only, and under it are its name, type, default and
+whether it is required, the options it sets, and **Remove**. **Add** makes a new one.
+
+The outermost part, such as the section of a room, has all the inputs in one form at the top of its
+options, to try several together. A tangram
 opens with what its first use gives it, also where that use is inside another tangram; one used
 nowhere, or for an entity that is not in this house, opens on its first variant. What nothing gives,
 the Studio picks. Where nothing in this house fits, it asks you to pick one.
-
-Pressing an input's name opens it on the right: its name, type, default and whether it is required,
-the options it sets, and **Remove**. The **+** makes a new one.
 
 ## Growing a tangram
 
@@ -118,7 +121,8 @@ section made around it.
 
 **A saved tangram stays as it is when you go on around it.** Add a heading above a button you have
 saved, and the editor continues in a new tangram, with the saved button used in it. Dashboards that
-use the button do not change, and the new one gets its own name when you save it.
+use the button do not change, and the new one gets its own name when you save it. Beside its title is
+what it was made from, and **Undo** goes back there.
 
 **Any part can be used again.** In the **⋮** menu of a part, **Make it a tangram** gives it a name of
 its own. A tangram that is used here says so above its options: **Open it** goes into it, to change it
@@ -233,7 +237,8 @@ where there is some. Repeats and conditions are parts like any other. They have 
 ![A tangram that fills itself with what is in an area: a repeat over the kinds, and in it a repeat over the entities of each kind](/ha-tangram-studio/studio/repeats.png)
 
 **Add** starts one empty: **Repeat by a filter**, **Repeat over a list** or **Only if something is
-given**. **Put it in…** puts one around a part that is there. **Add to the repeat**, under the card, adds
+given**. **Put it in…** puts one around a part that is there, and the **Repeat** box of any part does
+the same. **Add**, in the options of the repeat, adds
 the next part inside it, and in the list of parts anything can be dragged in or out. A part added to a
 repeat is about the entity or item it is drawn for from the start.
 
@@ -254,6 +259,10 @@ The **Repeat** box says what it is drawn for:
 
 **Heading** is a part before what the repeat makes, there only while it makes something, and **If there
 are none** is what stands there otherwise.
+
+A repeat stands in a list. For a card that is one part, such as a single button, the group around it is
+made for you. The part then shows the entity it is drawn for, and an input that only gave it one is
+removed.
 
 A part alone in a repeat has the same **Repeat** box among its own options. **Once** there ends the
 repeat and keeps the part. **Take the repeat away, keep what is in it**, in the **⋮** of the repeat, does so

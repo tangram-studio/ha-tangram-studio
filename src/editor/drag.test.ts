@@ -45,5 +45,11 @@ describe("drag", () => {
     expect(transfer(cards, from, landing(from, ["cards", 2, "subs"], 1))).toEqual({
       cards: [{ subs: [] }, { subs: ["z", "y"] }],
     });
+    // The one item of a list written without one, as a condition around a single part has it.
+    const alone = { cards: [{ $if: "x", render: { a: 1 } }] };
+    expect(transfer(alone, ["cards", 0, "render", 0], ["cards", 0])).toEqual({
+      cards: [{ a: 1 }, { $if: "x", render: [] }],
+    });
+    expect(transfer(alone, ["cards", 5], ["cards", 0])).toBe(alone);
   });
 });

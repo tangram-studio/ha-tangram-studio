@@ -90,6 +90,9 @@ export const editorStyles = css`
   .panes.both {
     grid-template-columns: minmax(0, min(var(--card, 470px), 58%)) minmax(0, 1fr);
   }
+  :host([layout="medium"]) .panes.both {
+    grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+  }
   .stage {
     display: flex;
     flex-direction: column;
@@ -99,14 +102,29 @@ export const editorStyles = css`
   .both > .stage {
     border-inline-end: 1px solid var(--divider-color);
   }
-  /* The rows over the card stay; the card, its parts and its inputs scroll under them. */
+  /* The rows over the card stay. The card has a part of the column to itself, and its parts and inputs
+     the rest: each scrolls by itself, so neither moves the other. */
   .stage-tools,
   .variants {
     flex: none;
     padding-inline: 16px;
   }
+  .canvas,
+  .scroll,
+  aside {
+    /* What is placed in them, such as words for screen readers alone, scrolls with them. */
+    position: relative;
+    overscroll-behavior: contain;
+  }
+  .canvas {
+    flex: 9 1 0;
+    min-height: 0;
+    overflow: auto;
+    padding: 8px 16px 16px;
+    border-bottom: 1px solid var(--divider-color);
+  }
   .scroll {
-    flex: 1;
+    flex: 11 1 0;
     min-height: 0;
     overflow: auto;
     padding: 0 16px 32px;
@@ -342,34 +360,15 @@ export const editorStyles = css`
   .children {
     margin-inline-start: 16px;
   }
-  /* An input: its name, a press from what it is, and what it is worth in the preview. */
-  .input {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-  }
-  .input > .item {
-    flex: 1 1 45%;
-    min-width: 0;
-  }
-  .input > ha-switch {
-    margin-inline-end: 8px;
-  }
+  /* What an input is worth in the preview, at the end of its row. */
   .worth {
     display: flex;
-    align-items: center;
-    justify-content: flex-end;
     flex: 0 1 auto;
+    align-items: center;
     gap: 8px;
     min-width: 0;
-    min-height: 40px;
-    padding: 0 8px;
-    border-radius: 8px;
-    --mdc-icon-size: 18px;
-  }
-  .worth:hover {
-    background: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
+    margin-inline-start: auto;
+    color: var(--secondary-text-color);
   }
   .worth > span {
     min-width: 0;
@@ -377,20 +376,36 @@ export const editorStyles = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .worth > ha-icon {
-    flex: none;
-    color: var(--secondary-text-color);
+  .stage .list-head {
+    align-items: center;
+    min-height: 40px;
+    margin-top: 8px;
   }
-  .input > .tag {
-    margin-inline-end: 8px;
+  .adds-to {
+    min-width: 0;
+    max-width: 75%;
+    margin-inline-end: -8px;
   }
-  .inputs .list-head h2 {
+  .stage .list-head > .adds-to {
+    margin-top: 0;
+  }
+  .adds-to::part(label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stage .list-head h2 {
     margin: 0;
   }
   .check {
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  .check > span,
+  ha-dialog p {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .check input {
     height: 18px;
@@ -411,11 +426,6 @@ export const editorStyles = css`
     border: 1px dashed var(--divider-color);
     border-radius: 12px;
   }
-  .live-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
   .shown-as {
     display: flex;
     align-items: center;
@@ -432,21 +442,10 @@ export const editorStyles = css`
   .shown-as > :not(.as) {
     flex: none;
   }
-  .short > .frame {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--primary-background-color);
-  }
   .frame.building {
     cursor: default;
     touch-action: pan-y;
     user-select: none;
-  }
-  .under {
-    display: flex;
-    justify-content: center;
-    padding-block: 4px;
   }
   .center {
     text-align: center;
@@ -463,6 +462,46 @@ export const editorStyles = css`
     min-height: 40px;
     margin: 0 0 8px;
     --ha-icon-button-size: 40px;
+  }
+  /* The variants in one line, whatever their number: the names go along under what follows them. */
+  .variants {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    --ha-icon-button-size: 40px;
+  }
+  .variants > * {
+    flex: none;
+  }
+  .variants > .names {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+    padding-block: 4px;
+    padding-inline-end: 24px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .variants > .names:dir(rtl) {
+    mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent);
+  }
+  .names > .rule {
+    flex: none;
+    max-width: 240px;
+    scroll-margin-inline: 24px;
+  }
+  /* The names say what they are where they have little room. */
+  :host([layout="medium"]) .variants > .said {
+    display: none;
+  }
+  .for-one.off {
+    visibility: hidden;
+  }
+  .variants > .rules-end {
+    margin-inline-end: -8px;
   }
   .rules-end {
     display: flex;
@@ -550,6 +589,9 @@ export const editorStyles = css`
     gap: 0 4px;
     min-width: 0;
   }
+  .head h2.grow {
+    flex: 1;
+  }
   h2.where > span {
     flex: none;
     max-width: 100%;
@@ -579,8 +621,7 @@ export const editorStyles = css`
     box-sizing: border-box;
     display: grid;
     gap: 12px;
-    /* Light, dark and the two shipped add-ons in one line. */
-    width: min(420px, calc(100vw - 16px));
+    width: min(320px, calc(100vw - 16px));
     overflow: auto;
     color: var(--primary-text-color);
     padding: 16px;
@@ -589,15 +630,9 @@ export const editorStyles = css`
     background: var(--card-background-color);
     box-shadow: var(--ha-card-box-shadow, 0 4px 16px rgb(0 0 0 / 0.16));
   }
-  /* Light or dark, a line, then the add-ons. */
   .modes {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .modes .add-ons {
-    padding-inline-start: 8px;
-    border-inline-start: 1px solid var(--divider-color);
+    gap: 4px;
   }
   /* All at once: as many columns of the preview's width as fit, each variant named above it. */
   .side {
@@ -629,27 +664,13 @@ export const editorStyles = css`
   .uses li {
     margin-bottom: 12px;
   }
-  /* The last press in a demo, on a line kept for it, so nothing moves when one comes. */
+  /* The last press, on a line that is always there. */
   .played {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    box-sizing: border-box;
-    max-width: 760px;
-    height: 36px;
-    margin: 4px auto 0;
-    color: var(--secondary-text-color);
-  }
-  .played > p {
     margin: 0;
-    min-width: 0;
     overflow: hidden;
+    line-height: 36px;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  .played > ha-button {
-    flex: none;
   }
   label {
     display: grid;

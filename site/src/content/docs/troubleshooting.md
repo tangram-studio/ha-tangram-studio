@@ -52,7 +52,7 @@ keeps drawing what it had.
 
 ## A press does nothing
 
-- **In the Studio** the preview is a **Demo** unless you turned **Live** on: a line under it says what
+- **In the Studio** the preview is a **Demo** unless you turned **Live** on: **Last press**, on the right, says what
   would have been done. See [Demo and Live](/ha-tangram-studio/studio/preview/#demo-and-live).
 - **A pop-up does not open**: it opens on the page it is on, and the link to it must end in its name:
   `#kitchen` for the hash `kitchen`, capitals included.

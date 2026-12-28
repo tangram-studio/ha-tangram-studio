@@ -810,7 +810,18 @@ function singular(list: string): string {
   return /[^s]s$/.test(last) ? last.slice(0, -1) : "item";
 }
 
-const isLiteral = (value: unknown): boolean => value === undefined || typeof value === "string";
+/** Whether an entity here is one and the same for every item: none, one of the house, or an input. */
+const isOne = (value: unknown): boolean =>
+  value === undefined || typeof value === "string" || paramOf(value) !== undefined;
+
+/** Without the name and the icon that inputs give it: they were for the one entity it had. */
+function unnamed(options: Node): Node {
+  return Object.fromEntries(
+    Object.entries(options).filter(
+      ([key, value]) => !["name", "icon"].includes(key) || paramOf(value) === undefined,
+    ),
+  );
+}
 
 /** A part with each item's entity in place of its own, where the items have one. */
 function ofEachItem(node: Node, name: string, of: unknown, tangrams: Tangrams): Node {
@@ -824,23 +835,41 @@ function ofEachItem(node: Node, name: string, of: unknown, tangrams: Tangrams): 
   if (field === undefined) return node;
   const item = { $item: field };
   if (node.type !== "tangram") {
-    return typeof node.entity === "string" ? { ...node, entity: item } : node;
+    if (node.entity === undefined || !isOne(node.entity)) return node;
+    return { ...(typeof node.entity === "string" ? node : unnamed(node)), entity: item };
   }
-  const params = Object.entries(paramsOf(definitionOf(tangrams, node.tangram) ?? {}));
-  const entity = params.find(([, param]) => isNode(param) && param.type === "entity")?.[0];
-  if (entity === undefined || !isLiteral(getAt(node, ["params", entity]))) return node;
-  return setAt(node, ["params", entity], item);
+  const declared = Object.entries(paramsOf(definitionOf(tangrams, node.tangram) ?? {}));
+  const entity = declared.find(([, param]) => isNode(param) && param.type === "entity")?.[0];
+  const now = entity === undefined ? undefined : getAt(node, ["params", entity]);
+  if (entity === undefined || !isOne(now)) return node;
+  const params = isNode(node.params) ? node.params : {};
+  return {
+    ...node,
+    params: { ...(paramOf(now) === undefined ? params : unnamed(params)), [entity]: item },
+  };
 }
 
-/** The part at `path`, right inside a `$each`, with each item's entity in place of its own. */
+/**
+ * The part at `path`, right inside a `$each`, with each item's entity in place of its own. An input
+ * that gave it that one, and gives nothing else, goes.
+ */
 export function ofItsLoop(draft: Draft, path: Path, tangrams: Tangrams): Draft {
   const node = getAt(draft.render, path);
   const loop = loopsAt(draft, path, tangrams).at(-1);
   if (!isNode(node) || !loop) return draft;
-  return {
-    ...draft,
-    render: setAt(draft.render, path, ofEachItem(node, loop.name, loop.of, tangrams)),
-  };
+  const next = ofEachItem(node, loop.name, loop.of, tangrams);
+  const made: Draft = { ...draft, render: setAt(draft.render, path, next) };
+  const inputs = (one: Node) =>
+    Object.values({ ...(isNode(one.params) && one.params), ...one }).flatMap(
+      (value) => paramOf(value) ?? [],
+    );
+  const left = inputs(next);
+  return inputs(node)
+    .filter((name) => !left.includes(name) && Object.hasOwn(paramsOf(made), name))
+    .reduce<Draft>(
+      (now, name) => (usesOfParam(now, name).length ? now : removeParam(now, name)),
+      made,
+    );
 }
 
 /** The part's own entity, or the one a tangram there is given. */
@@ -852,8 +881,8 @@ const entityIn = (node: unknown): string | undefined =>
     : undefined;
 
 /** A filter to start from, for a part like this one: every entity of its domain. */
-export const filterFor = (node: unknown): Node => ({
-  filter: { domain: entityIn([node].flat()[0])?.split(".")[0] ?? "light" },
+export const filterFor = (node: unknown, entity = entityIn([node].flat()[0])): Node => ({
+  filter: { domain: entity?.split(".")[0] ?? "light" },
 });
 
 /**

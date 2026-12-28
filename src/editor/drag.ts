@@ -97,15 +97,21 @@ const isInside = (path: Path, of: Path): boolean =>
 /** Moves the item at `from` to `to` (as `landing` gives it) in what a root edits. */
 export function transfer<T>(root: T, from: Path, to: Path): T {
   const item = getIn(root, from);
+  if (item === undefined) return root;
   return insertIn(removeIn(root, from), to, item);
 }
 
 function getIn(value: unknown, path: Path): unknown {
   return path.reduce<unknown>(
     (at, key) =>
-      at !== null && typeof at === "object"
-        ? (at as Record<string | number, unknown>)[key]
-        : undefined,
+      at === null || typeof at !== "object"
+        ? undefined
+        : // One item written without a list is a list of one.
+          typeof key === "number" && !Array.isArray(at)
+          ? key === 0
+            ? at
+            : undefined
+          : (at as Record<string | number, unknown>)[key],
     value,
   );
 }

@@ -11,10 +11,11 @@ states you make up.
 ## Testing
 
 While you build, a press on the card selects a part. **Test**, above the card, makes it a card
-again: a press does what it would on a dashboard, in a [demo](#demo-and-live). Under the card are
-**Live** and the states of its entities, to make up others. Press **Test** again to go on building.
+again: a press does what it would on a dashboard, in a [demo](#demo-and-live). On the right are then
+**Live**, what the last press did, and the states of its entities, to make up others. **Done**, or
+**Test** again, goes back to building; so does picking a part from the list.
 
-![The card while it is tested, with the light shown as unavailable and the entity states under it](/ha-tangram-studio/studio/states.png)
+![The card while it is tested, with the light shown as unavailable and the entity states on the right](/ha-tangram-studio/studio/states.png)
 
 **Entity states** shows any entity the card uses in another of its own states, such as **Off** for a
 light, as unavailable, unknown or missing, with a long name or value, or **Made up**: any state you
@@ -29,9 +30,9 @@ entity's own name, not where an input gives it one.
 What a press does depends on **Demo** and **Live**, a switch that is there while you test:
 
 - **Demo**, the default: the preview works on its own copies of the entities. Pressing a light
-  turns the copy on, and a line under the card says what Home Assistant would have been asked to
+  turns the copy on, and **Last press** says what Home Assistant would have been asked to
   do. Nothing reaches Home Assistant: no action, no page change, no link. **Back to the real
-  states**, above the card, drops the copies.
+  states**, under it, drops the copies.
 - **Live**: pressing really does what it says, and the light turns on. The preview is outlined in
   red and marked **Live**. Entities with a made-up state still stay in the preview.
   It goes back to **Demo** when you stop testing.
@@ -48,12 +49,11 @@ list of tangrams and on the Themes page.
 - The width menu: **Half**, **Section** and **Wide** set the width it is drawn at.
   Options that change with the width are the part's
   [rules](/ha-tangram-studio/studio/editor/#rules-options-that-change).
-- The sun or the moon opens **Light** and **Dark**, the Home Assistant theme, the tangram theme and the
-  add-ons on top of it, which
-  change how the preview is drawn, not the dashboard's. Where every view the tangram is on has the
+- The palette opens the Home Assistant theme, the tangram theme and the add-ons on top of it, and
+  **Light** and **Dark** are beside it. They change how the preview is drawn, not the dashboard's. Where every view the tangram is on has the
   same Home Assistant theme (`theme:` on the view), the preview starts in it, **Its views' theme**,
   as the dashboard draws it; **This page's theme** shows it in the Studio's own.
-- **Variants**, under them, has a button for each of the tangram's
+- **Variants**, the line under them, has a button for each of the tangram's
   [variants](#variants-the-cases-to-check). **Your home** is the card with the entities you have, and
   **All** every variant, one under the other.
 - **Test** is described above.
@@ -65,12 +65,12 @@ states, such as "Off" or "Unavailable". To make one, set the card up as you want
 and the states under **Test**), press the **+** at the end of **Variants** and name it. Its button then
 shows it again at any time.
 
-With a variant shown, the buttons after them keep what you changed in it, and remove it.
+With a variant shown, the **⋮** at the end of the line keeps what you changed in it, or removes it.
 
 **All** shows every variant in the preview, one under the other, beside the options: change an option or
 an input and see it in all of them:
 
-![Every variant of a light card at once: Dimmed, White, Colour, On or off only, Off](/ha-tangram-studio/studio/variants.png)
+![Every variant of a light card at once: White, Dimmed, Colour, On or off only](/ha-tangram-studio/studio/variants.png)
 
 The [examples](/ha-tangram-studio/examples/) on this site are drawn from the variants of the
 tangrams they show.

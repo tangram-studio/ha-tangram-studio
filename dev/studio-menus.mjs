@@ -1,5 +1,5 @@
 // The Studio editor's menus, as the dev scripts reach them: the variants over the card, the
-// Theme menu and the page's "More actions" menu.
+// toolbar and the page's "More actions" menu.
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -26,13 +26,12 @@ export async function more(page, item) {
     .click();
 }
 
-/** Sets the preview's mode ("Light" or "Dark") in the Look popover, then closes it. */
+/** Shows the card in "Light" or "Dark". */
 export async function look(page, mode) {
-  const popover = page.locator("tgs-editor-page .look .popover");
-  await page.locator("tgs-editor-page .look > ha-button").click();
-  await popover.getByRole("button", { name: mode, exact: true }).click();
-  await page.keyboard.press("Escape");
-  await popover.waitFor({ state: "detached" });
+  await page
+    .locator("tgs-editor-page .stage-tools")
+    .getByRole("button", { name: mode, exact: true })
+    .click();
 }
 
 /** Tests the card, where its entities' states are made up, or goes on building it. */

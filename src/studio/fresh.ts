@@ -17,6 +17,8 @@ export interface Fresh {
   touched: boolean;
   /** What is selected when it opens. */
   at?: Path;
+  /** The saved one it was made around: undoing that goes back to it. */
+  from?: string;
   /** Said when it opens. */
   message?: string;
 }
@@ -33,7 +35,8 @@ export function freshOf(id: string): Fresh | undefined {
     if (!kept?.fresh || !isNode(kept.draft)) return undefined;
     const samples = isNode(kept.samples) ? kept.samples : {};
     const mocks = isNode(kept.mocks) ? (kept.mocks as Mocks) : {};
-    return { definition: kept.draft, samples, mocks, touched: true };
+    const from = typeof kept.from === "string" ? { from: kept.from } : {};
+    return { definition: kept.draft, samples, mocks, touched: true, ...from };
   } catch {
     return undefined;
   }
@@ -43,8 +46,9 @@ export function keepFresh(id: string, fresh: Fresh): void {
   here.set(id, fresh);
   if (!fresh.touched) return;
   try {
-    const { definition: draft, samples, mocks } = fresh;
-    sessionStorage.setItem(draftKey(id), JSON.stringify({ fresh: true, draft, samples, mocks }));
+    const { definition: draft, samples, mocks, from } = fresh;
+    const kept = { fresh: true, draft, samples, mocks, from };
+    sessionStorage.setItem(draftKey(id), JSON.stringify(kept));
   } catch {
     // Kept for as long as the page is open, then.
   }

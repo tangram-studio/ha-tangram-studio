@@ -256,13 +256,15 @@ try {
   await page.waitForTimeout(400);
   await state.getByText("Unavailable", { exact: true }).last().click();
   await page.waitForTimeout(800);
-  await top(page.locator("tgs-editor-page .stage"), "states", 740);
+  await shoot(panel(page), "states");
 
   // Every variant at once.
   await editor(page);
+  await page.setViewportSize({ width: 1440, height: 1600 });
   await variant(page, "All");
   await page.waitForTimeout(1500);
-  await top(page.locator("tgs-editor-page .stage"), "variants", 640);
+  await top(page.locator("tgs-editor-page .stage"), "variants", 680);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Building on the card: a part of the room is selected, with the + on its nearer edge.
   await page.goto(`${BASE}/tangram-studio/room`);
@@ -277,7 +279,7 @@ try {
   await page.mouse.click(light.x - 60, light.y + 12);
   await page.waitForTimeout(500);
   await shoot(panel(page), "arrange");
-  // Tall enough for what is under the card.
+  // Tall enough for every part and input under the card.
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.waitForTimeout(500);
   await top(page.locator("tgs-editor-page .stage"), "parts", 1080);

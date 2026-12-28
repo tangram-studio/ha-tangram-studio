@@ -8,7 +8,9 @@ import "../editor/features-editor";
 import { provideStates } from "../ha/adapters/states-context";
 import "../editor/list-param-editor";
 import "../editor/params-editor";
-import { withDefaults, withParam } from "../editor/defaults";
+import { withDefaults } from "../editor/defaults";
+import { drawBox } from "../editor/options-panel";
+import { optionRow } from "../editor/rows";
 import { labelFor } from "../editor/forms";
 import type { Hass } from "../ha/types";
 import { isLive } from "../schema/found";
@@ -65,7 +67,7 @@ import {
   type MockAction,
   type Mocks,
 } from "./mock";
-import { LiveController, liveSwitch, setLive } from "./live";
+import { LiveController, setLive } from "./live";
 import { Builder, asDragged, type Dragged } from "./builder";
 import { draftPathOf, findNode, findParent } from "./builder-model";
 import { isSide, listToAddTo, mainLists, markedFor, partOf } from "./parts";
@@ -82,6 +84,7 @@ import {
   replaced,
   separate,
   typeOf,
+  wrapIn,
   type Grow,
 } from "./grow";
 import "./part-picker";
@@ -187,16 +190,6 @@ class EditorPage extends EditorInspector {
     const layout = width >= WIDE ? "wide" : width >= MEDIUM ? "medium" : "narrow";
     if (layout !== this.layout) this.layout = layout;
   });
-  /**
-   * The card stays in sight while what is under it scrolls, unless it is too tall to leave room.
-   */
-  private readonly fitted = new ResizeObserver(() => {
-    const frame = this.renderRoot.querySelector<HTMLElement>(".scroll > .frame");
-    const scroll = frame?.parentElement;
-    if (frame && scroll)
-      scroll.classList.toggle("short", frame.offsetHeight <= scroll.clientHeight * 0.45);
-  });
-  private fittedTo: Element | null = null;
   protected baseText: string | undefined;
   /** The last text that said something. */
   protected goodText: string | undefined;
@@ -246,7 +239,6 @@ class EditorPage extends EditorInspector {
     this.played = [];
     this.testing = false;
     this.finding = "";
-    this.input = undefined;
     this.layout = "wide";
     this.pane = "card";
     this.trail = [];
@@ -264,18 +256,19 @@ class EditorPage extends EditorInspector {
     window.addEventListener("resize", this.placeLook);
     window.addEventListener("scroll", this.placeLook, true);
     this.sized.observe(this);
+    // The pickers of the inputs read the made-up states too.
+    this.sampled = provideStates(this, () => this.formHass.states);
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener("pointerdown", this.outside, true);
     setLive(false);
     this.sized.disconnect();
-    this.fitted.disconnect();
-    this.fittedTo = null;
+    this.lookingFor.forEach(clearTimeout);
     this.builder?.dispose();
     this.builder = undefined;
-    this.samplesStates?.dispose();
-    this.samplesStates = undefined;
+    this.sampled?.dispose();
+    this.sampled = undefined;
     window.removeEventListener("beforeunload", this.leaving);
     window.removeEventListener("keydown", this.keyed);
     window.removeEventListener("resize", this.placeLook);
@@ -327,8 +320,8 @@ class EditorPage extends EditorInspector {
     // A field undoes its own typing, and a dialog is not the draft.
     if ((!redo && key !== "z") || hasOwnUndo(event.composedPath())) return;
     event.preventDefault();
-    if (redo) this.step(this.future, this.past);
-    else this.step(this.past, this.future);
+    if (redo) this.redo();
+    else this.undo();
   };
 
   protected override updated(changed: PropertyValues): void {
@@ -362,25 +355,38 @@ class EditorPage extends EditorInspector {
       if (this.layout !== "narrow" && focusLost())
         this.renderRoot.querySelector<HTMLElement>("aside h2")?.focus();
     }
-    const card = this.renderRoot.querySelector(".scroll > .frame");
-    if (card !== this.fittedTo) {
-      this.fitted.disconnect();
-      this.fittedTo = card;
-      if (card) for (const one of [card, card.parentElement!]) this.fitted.observe(one);
-    }
+    // What stands in the way of the focus is gone with some changes: a row, a button, a menu.
+    else if (["draft", "selection", "busy", "testing"].some((key) => changed.has(key)))
+      this.refocus();
+    if (this.draft && changed.has("draft") && !this.selectedAfter.has(this.draft))
+      this.selectedAfter.set(this.draft, this.selection);
+    if (changed.has("variant") || changed.has("layout"))
+      this.renderRoot
+        .querySelector('.variants [aria-pressed="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     const frame = this.renderRoot.querySelector<HTMLElement>(".stage .frame.building");
     if (frame && !this.builder) this.builder = new Builder(this.builderHost);
     this.builder?.attach(frame ?? undefined);
-    // The pickers of the inputs read the made-up states too.
-    const samples = this.renderRoot.querySelector(".inputs") as HTMLElement | null;
-    if (samples !== this.samplesStates?.host) {
-      this.samplesStates?.dispose();
-      this.samplesStates = samples
-        ? { host: samples, ...provideStates(samples, () => this.formHass.states) }
-        : undefined;
-    } else this.samplesStates?.update();
+    const { states } = this.formHass;
+    if (states !== this.sampledOf) this.sampled?.update();
+    this.sampledOf = states;
   }
-  private samplesStates?: { host: HTMLElement; update(): void; dispose(): void };
+  private sampled: { update(): void; dispose(): void } | undefined;
+  private sampledOf: Hass["states"] | undefined;
+
+  private lookingFor: ReturnType<typeof setTimeout>[] = [];
+  /** By keyboard one goes on from the options, where what had the focus went with the change. */
+  private refocus(): void {
+    this.lookingFor.forEach(clearTimeout);
+    if (this.layout === "narrow") return;
+    // At once, and again after a menu or a dialog has closed.
+    this.lookingFor = [100, 500].map((wait) =>
+      setTimeout(() => {
+        if (focusLost())
+          this.renderRoot.querySelector<HTMLElement>("aside h2")?.focus({ preventScroll: true });
+      }, wait),
+    );
+  }
 
   // --- the visual builder (S11) ----------------------------------------------------------------
 
@@ -533,6 +539,8 @@ class EditorPage extends EditorInspector {
       this.start(entry);
     }
     this.openVariant();
+    // Choosing a part or an input goes on building.
+    if (changed.has("selection") && !changed.has("testing")) this.testing = false;
     // A part is selected, never what finds the one item it is drawn for.
     if (this.selection.kind === "node") {
       const { path } = this.selection;
@@ -716,6 +724,7 @@ class EditorPage extends EditorInspector {
       this.past = [...this.past, this.draft].slice(-MAX_UNDO);
     }
     this.lastEdit = { key, time: now };
+    this.selectedBefore.set(this.draft, this.selection);
     this.future = [];
     if (key !== "text") this.dropBrokenText();
     this.put(draft);
@@ -736,7 +745,9 @@ class EditorPage extends EditorInspector {
       // Those of a variant come from it again.
       const samples = this.variant === undefined ? this.samples : {};
       const mocks = this.variant === undefined ? this.mocks : {};
-      keepFresh(this.tangram, { definition: draft, samples, mocks, touched });
+      const { from } = this;
+      const kept = { definition: draft, samples, mocks, touched, ...(from && { from }) };
+      keepFresh(this.tangram, kept);
       return;
     }
     try {
@@ -750,14 +761,39 @@ class EditorPage extends EditorInspector {
       // Not being able to keep the draft does not stop the editing.
     }
   }
+  /** What was selected when a draft was changed into the next, and once it had been made. */
+  private readonly selectedBefore = new WeakMap<Draft, Selection>();
+  private readonly selectedAfter = new WeakMap<Draft, Selection>();
+
+  /** What a new tangram was made around, which undoing its first step goes back to. */
+  private get from(): string | undefined {
+    return this.fresh ? freshOf(this.tangram)?.from : undefined;
+  }
+  private get undoable(): boolean {
+    return this.past.length > 0 || this.from !== undefined;
+  }
+  private undo(): void {
+    const { from } = this;
+    if (this.past.length) this.step(this.past, this.future);
+    else if (from !== undefined) {
+      dropFresh(this.tangram);
+      this.draft = undefined;
+      navigate(`/tangram-studio/${from}`);
+    }
+  }
+  private redo(): void {
+    this.step(this.future, this.past);
+  }
   private step(from: Draft[], to: Draft[]): void {
     const next = from.at(-1);
     if (!next || !this.draft) return;
+    const selected = (from === this.past ? this.selectedBefore : this.selectedAfter).get(next);
     to.push(this.draft);
     from.pop();
     this.lastEdit = { key: "", time: 0 };
     this.dropBrokenText();
     this.put(next);
+    if (selected && !this.testing && this.viewOf() === "build") this.selection = selected;
   }
 
   private discard(): void {
@@ -908,6 +944,9 @@ class EditorPage extends EditorInspector {
       Object.entries(values).filter(([name]) => Object.hasOwn(this.params, name)),
     );
   }
+  protected override get shownParams(): Node {
+    return (this.shown.instance.params ?? {}) as Node;
+  }
   /** What a parameter is worth in the preview: what it is given there, else its default. */
   protected override sample(name: string | undefined): unknown {
     if (name === undefined) return undefined;
@@ -1028,8 +1067,8 @@ class EditorPage extends EditorInspector {
         ? `${this.tangram} is the original that ${plain} starts from, and stays as it ships. Change ${plain} instead.`
         : `${this.tangram} ships with Tangram Studio and is updated with it, so the Studio does not change it. Duplicate it to make your own.`
       : `${this.base?.file ?? "Its file"} is a link to a file elsewhere, so the Studio does not change it. Try things out here, and keep them by duplicating it.`;
-    const undo = () => this.step(this.past, this.future);
-    const redo = () => this.step(this.future, this.past);
+    const undo = () => this.undo();
+    const redo = () => this.redo();
     const leave = () => (fresh ? this.leave() : this.discard());
     return html`<div class="bar tools">
       ${
@@ -1058,7 +1097,7 @@ class EditorPage extends EditorInspector {
       ${
         phone
           ? nothing
-          : html`${iconButton("mdi:undo", "Undo", undo, !this.past.length)}
+          : html`${iconButton("mdi:undo", "Undo", undo, !this.undoable)}
             ${iconButton("mdi:redo", "Redo", redo, !this.future.length)}`
       }
       ${
@@ -1086,7 +1125,7 @@ class EditorPage extends EditorInspector {
           // On a phone the row has the name and Save, and all the rest is here.
           ...(phone
             ? [
-                { value: "undo", label: "Undo", icon: "mdi:undo", disabled: !this.past.length },
+                { value: "undo", label: "Undo", icon: "mdi:undo", disabled: !this.undoable },
                 { value: "redo", label: "Redo", icon: "mdi:redo", disabled: !this.future.length },
                 ...(editable
                   ? [
@@ -1620,7 +1659,10 @@ class EditorPage extends EditorInspector {
     </ha-button>`;
   }
 
-  /** The left column: the card, built on or tested, its parts and what each use fills in. */
+  /**
+   * The left column: the card, built on or tested, in a place of its own, and under it its parts and
+   * what each use fills in. Each keeps its place, whatever the card is and whatever is done with it.
+   */
   private stage(tree: TreeNode, together: boolean) {
     const { tangrams, instance } = this.shown;
     const parsed = definitionSchema.safeParse(this.draft);
@@ -1628,27 +1670,19 @@ class EditorPage extends EditorInspector {
     return html`<div class="bar stage-tools" role="group" aria-label="How the card is shown">
         ${this.widthMenu()} ${this.lookMenu()}
         <span class="grow"></span>
+        ${this.modes()}
         ${this.pressable(
           "Test",
           "mdi:flask-outline",
           testing,
-          () => {
-            // One preview is tested: every variant at once gives way to the one last shown.
-            this.testing = !testing;
-            this.together(false);
-            if (!testing) return;
-            // What presses did ends with the test; what was made up stays, and says so.
-            setLive(false);
-            this.copies = {};
-            this.played = [];
-          },
+          () => this.test(!testing),
           testing
             ? "Go on building"
             : "Test: press the card as on a dashboard, and make up the states of its entities",
         )}
       </div>
       ${this.variantStrip()}
-      <div class="scroll">
+      <div class="canvas">
         ${together ? this.allVariants(tangrams) : this.single(tangrams, instance)}
         ${
           parsed.success
@@ -1660,65 +1694,95 @@ class EditorPage extends EditorInspector {
                 </ul>`,
               )
         }
-        ${
-          testing
-            ? this.states(instance, tangrams)
-            : html`${together ? nothing : this.addUnder(tree)} ${this.partList(tree)}`
-        }
-        ${this.inputs()} ${this.changed()}
-      </div>`;
+      </div>
+      <div class="scroll">${this.partList(tree)} ${this.inputs()} ${this.changed()}</div>`;
   }
 
-  /** Testing: whether presses act, and the way back from what they changed. */
-  private testBar() {
-    return html`<div class="bar">
-      ${liveSwitch(this.studio.live, Object.keys(this.mocks).length > 0)}
-      <span class="grow"></span>
-      <ha-button
-        size="s"
-        appearance="plain"
-        title="Forget what presses changed in this demo"
-        ?disabled=${!Object.keys(this.copies).length || this.studio.live || this.variant !== undefined}
-        @click=${() => {
-          this.copies = {};
-          this.played = [];
-        }}
-        >Back to the real states</ha-button
-      >
-    </div>`;
+  protected override test(on: boolean): void {
+    // One preview is tested: every variant at once gives way to the one last shown.
+    this.testing = on;
+    this.together(false);
+    if (on) return;
+    // What presses did ends with the test; what was made up stays, and says so.
+    setLive(false);
+    this.copies = {};
+    this.played = [];
   }
 
-  /** Testing: what the last press did, and the states to make up. */
-  private states(instance: Node, tangrams: Tangrams) {
+  /** Testing, in place of the options: what presses do, and the states to make up. */
+  protected override testPanel(): TemplateResult {
+    const { tangrams, instance } = this.shown;
+    const { live } = this.studio;
     const resolved = resolveInstance(instance, tangrams);
     const last = this.played[0];
-    return html`<div class="played">
-        <p
-          aria-live="polite"
-          title=${this.played.map((action) => `${action.entity ?? ""} ${action.text}`.trim()).join("\n")}
-        >
-          ${
-            last
-              ? html`${last.entity ? html`<strong>${last.entity}</strong>` : nothing}
-                ${last.text}${last.after || !last.entity ? "" : ", which changes nothing here"}`
-              : nothing
-          }
-        </p>
+    const demo = this.variant !== undefined;
+    const said = last
+      ? `${last.text}${last.after || !last.entity ? "" : ", which changes nothing here"}`
+      : "Nothing pressed yet";
+    const made = Object.keys(this.mocks).length;
+    const none = !Object.keys(this.copies).length || live || demo;
+    return html`<div class="bar head">
+        <h2 class="where grow" tabindex="-1">Test</h2>
+        <ha-button size="s" appearance="plain" @click=${() => this.test(false)}>Done</ha-button>
       </div>
-      <section class="states">
-        ${this.testBar()}
-        <h2 class="small">Entity states</h2>
-        <p class="dim">
-          Only this preview sees these states.
-          ${docsLink("studio/preview/#demo-and-live", "How they work")}
-        </p>
-        <tgs-states-panel
-          .hass=${this.hass}
-          .entities=${resolved.ok ? entitiesIn(resolved.config) : []}
-          .mocks=${this.mocks}
-          @mocks-changed=${(event: CustomEvent<Mocks>) => (this.mocks = event.detail)}
-        ></tgs-states-panel>
-      </section>`;
+      <p class="dim">
+        Press the card as on a dashboard.
+        ${docsLink("studio/preview/#demo-and-live", "How it works")}
+      </p>
+      ${drawBox(this.lists, {
+        title: "Presses",
+        own: 1,
+        said: live && !demo ? "Live" : "Only in this preview",
+        open: true,
+        content: () =>
+          html`${optionRow({
+              name: "Live",
+              about: `Presses really act in Home Assistant${made ? ", except on made-up states" : ""}. Off, they change only the preview's copies of the entities.`,
+              classes: live && !demo ? "set" : "",
+              control: html`<ha-switch
+                aria-label="Live"
+                .checked=${live && !demo}
+                ?disabled=${demo}
+                @change=${(event: Event) => setLive((event.target as HTMLInputElement).checked)}
+              ></ha-switch>`,
+            })}
+            ${optionRow({
+              name: "Last press",
+              control: html`<p
+                class="played ${last ? "" : "dim"}"
+                aria-live="polite"
+                title=${this.played.map((action) => `${action.entity ?? ""} ${action.text}`.trim()).join("\n")}
+              >
+                ${last?.entity ? html`<strong>${last.entity}</strong>` : nothing} ${said}
+              </p>`,
+            })}
+            <ha-button
+              class="flush"
+              size="s"
+              appearance="plain"
+              title="Forget what presses changed in this preview"
+              ?disabled=${none}
+              @click=${() => {
+                this.copies = {};
+                this.played = [];
+              }}
+              >Back to the real states</ha-button
+            >`,
+      })}
+      ${drawBox(this.lists, {
+        title: "Entity states",
+        own: 1,
+        said: made ? `${made} made up` : "All real",
+        open: true,
+        content: () =>
+          html`<p class="dim">Only this preview sees what you make up here.</p>
+            <tgs-states-panel
+              .hass=${this.hass}
+              .entities=${resolved.ok ? entitiesIn(resolved.config) : []}
+              .mocks=${this.mocks}
+              @mocks-changed=${(event: CustomEvent<Mocks>) => (this.mocks = event.detail)}
+            ></tgs-states-panel>`,
+      })}`;
   }
 
   // --- look and variants -------------------------------------------------------------------------
@@ -1898,7 +1962,6 @@ class EditorPage extends EditorInspector {
     const names = Object.keys(themes.themes ?? {})
       .filter((name) => name !== viewTheme)
       .sort((a, b) => a.localeCompare(b));
-    const { dark, modes } = this.shownLook();
     return html`<span class="look">
       <ha-button
         size="s"
@@ -1915,10 +1978,7 @@ class EditorPage extends EditorInspector {
           this.requestUpdate();
         }}
       >
-        <ha-icon
-          slot="start"
-          icon=${dark ? "mdi:weather-night" : "mdi:white-balance-sunny"}
-        ></ha-icon>
+        <ha-icon slot="start" icon="mdi:palette-outline"></ha-icon>
       </ha-button>
       ${
         this.lookOpen
@@ -1937,29 +1997,30 @@ class EditorPage extends EditorInspector {
                 ],
                 (value) => (this.look = { ...this.look, theme: value === "" ? undefined : value }),
               )}
-              ${this.tangramThemes()}
-              <div class="modes">
-                <div class="bar" role="group" aria-label="Mode">
-                  ${(["light", "dark"] as const).map(
-                    (mode) =>
-                      html`<span
-                        title=${modes.includes(mode) ? "" : "This theme has no " + mode + " mode"}
-                        >${toggle(
-                          mode === "dark" ? "Dark" : "Light",
-                          dark === (mode === "dark"),
-                          () => (this.look = { ...this.look, dark: mode === "dark" }),
-                          undefined,
-                          !modes.includes(mode),
-                        )}</span
-                      >`,
-                  )}
-                </div>
-                ${this.lookAddOns()}
-              </div>
+              ${this.tangramThemes()} ${this.lookAddOns()}
             </div>`
           : nothing
       }
     </span>`;
+  }
+
+  /** Light or dark, as on the Studio's other pages. */
+  private modes() {
+    const { dark, modes } = this.shownLook();
+    return html`<div class="modes" role="group" aria-label="Mode">
+      ${(["light", "dark"] as const).map(
+        (mode) =>
+          html`<span title=${modes.includes(mode) ? "" : `This theme has no ${mode} mode`}
+            >${toggle(
+              mode === "dark" ? "Dark" : "Light",
+              dark === (mode === "dark"),
+              () => (this.look = { ...this.look, dark: mode === "dark" }),
+              undefined,
+              !modes.includes(mode),
+            )}</span
+          >`,
+      )}
+    </div>`;
   }
 
   /** Which look the previews show: the one used everywhere unless another is chosen. */
@@ -1980,7 +2041,7 @@ class EditorPage extends EditorInspector {
     );
   }
 
-  /** Which add-ons go on top, beside light and dark: those on everywhere unless others are chosen. */
+  /** Which add-ons go on top: those on everywhere unless others are chosen. */
   private lookAddOns() {
     const themes = this.snapshot.themes ?? {};
     const addOns = themeIds(themes).filter((id) => isAddOn(themes[id]));
@@ -2140,26 +2201,42 @@ class EditorPage extends EditorInspector {
       this.showVariant(name);
     };
     const about = "Named examples of this card, such as Off or a long name, to check it in each.";
-    return html`<div class="rules variants" role="group" aria-label="Variants">
-        <span class="dim" title=${about}
+    return html`<div class="variants" role="group" aria-label="Variants">
+        <span class=${names.length ? "said dim" : "dim"} title=${about}
           >${names.length ? "Variants" : "Variants: cases to check, such as Off or a long name"}</span
         >
+        <div
+          class="names"
+          @wheel=${(event: WheelEvent) => {
+            // A wheel without a sideways one goes along the names.
+            const line = event.currentTarget as HTMLElement;
+            if (event.deltaX || line.scrollWidth <= line.clientWidth) return;
+            event.preventDefault();
+            const rtl = getComputedStyle(line).direction === "rtl";
+            line.scrollLeft += rtl ? -event.deltaY : event.deltaY;
+          }}
+        >
+          ${
+            names.length
+              ? html`${chip("Your home", variant === undefined && !sideBySide, "With the entities you have", () => show(undefined))}
+                ${names.map((name) =>
+                  chip(
+                    name,
+                    variant === name && !sideBySide,
+                    String(this.variants[name]?.description ?? name),
+                    () => show(name),
+                  ),
+                )}`
+              : nothing
+          }
+        </div>
         ${
           names.length
-            ? html`${chip("Your home", variant === undefined && !sideBySide, "With the entities you have", () => show(undefined))}
-              ${names.map((name) =>
-                chip(
-                  name,
-                  variant === name && !sideBySide,
-                  String(this.variants[name]?.description ?? name),
-                  () => show(name),
-                ),
-              )}
-              ${chip("All", sideBySide, "Every variant, one under the other", () => {
+            ? chip("All", sideBySide, "Every variant, one under the other", () => {
                 this.showVariant(undefined);
                 this.together(!sideBySide);
                 if (this.sideBySide) this.testing = false;
-              })}`
+              })
             : nothing
         }
         ${
@@ -2167,17 +2244,32 @@ class EditorPage extends EditorInspector {
             ? html`<span class="rules-end"
                 >${iconButton("mdi:plus", "Add a variant", () => (this.namingVariant = ""))}
                 ${
-                  variant === undefined
-                    ? nothing
-                    : html`${iconButton(
-                        "mdi:content-save-outline",
-                        `Update ${variant} with what is shown`,
-                        () => this.keepVariant(variant),
-                        !changed,
-                      )}
-                      ${iconButton("mdi:delete-outline", `Remove ${variant}`, () =>
-                        this.dropVariant(variant),
-                      )}`
+                  names.length
+                    ? html`<span class=${variant === undefined ? "for-one off" : "for-one"}
+                        >${moreMenu(
+                          [
+                            {
+                              value: "keep",
+                              label: `Update ${variant ?? ""} with what is shown`,
+                              icon: "mdi:content-save-outline",
+                              disabled: !changed,
+                            },
+                            {
+                              value: "drop",
+                              label: `Remove ${variant ?? ""}`,
+                              icon: "mdi:delete-outline",
+                              danger: true,
+                            },
+                          ],
+                          (what) => {
+                            if (variant === undefined) return;
+                            if (what === "keep") this.keepVariant(variant);
+                            else this.dropVariant(variant);
+                          },
+                          "This variant",
+                        )}</span
+                      >`
+                    : nothing
                 }</span
               >`
             : nothing
@@ -2252,120 +2344,132 @@ class EditorPage extends EditorInspector {
 
   /** The parts, each a press away from its options, those of a repeat or a condition under it. */
   private partList(tree: TreeNode) {
+    // While the card is tested, the options are not a part's.
     const marked =
-      this.selection.kind === "node" ? markedFor(tree, this.selection.path) : undefined;
+      this.selection.kind === "node" && !this.testing
+        ? markedFor(tree, this.selection.path)
+        : undefined;
     return html`<nav class="parts" aria-label="Parts" @click=${this.picked}>
-      <h2 class="small">Parts</h2>
+      <div class="list-head">
+        <h2 class="small grow">Parts</h2>
+        ${this.addTo(tree)}
+      </div>
       ${this.branch(tree, marked)}
     </nav>`;
   }
 
   /** What each use fills in: the parameters, with what the preview has for them, and the slots. */
   private inputs() {
-    const parsed = definitionSchema.safeParse(this.draft);
-    const declared = parsed.success ? (parsed.data.params ?? {}) : {};
-    const given = (this.shown.instance.params ?? {}) as Node;
+    const given = this.shownParams;
     const params = Object.entries(this.params);
     const slots = Object.entries(this.slots);
-    const what = (
+    const row = (
       kind: "param" | "slot",
       name: string,
+      one: unknown,
       icon: string,
-      unused: boolean,
-      need: boolean,
+      uses: number,
+      end: unknown,
+      said: string,
     ) => {
-      const said = [need ? "required" : "", unused ? "not used" : ""].filter(Boolean).join(", ");
+      // Most are optional, as a default stands in for what is left out; only the others say so.
+      const need = isNode(one) && one.required === true && one.default === undefined;
+      const notes = [need ? "required" : "", uses ? "" : "not used"].filter(Boolean).join(", ");
       const { selection } = this;
+      const current = !this.testing && selection.kind === kind && selection.name === name;
       return html`<button
         class="item"
-        aria-current=${selection.kind === kind && selection.name === name ? "true" : "false"}
-        aria-label=${`${name}${said ? `, ${said}` : ""}`}
-        title="What it is, its default and what it sets"
+        aria-current=${current ? "true" : "false"}
+        aria-label=${[name, notes, said].filter(Boolean).join(", ")}
+        title="What it is, and what the preview has for it"
         @click=${() => (this.selection = { kind, name })}
       >
         <ha-icon icon=${icon}></ha-icon
         ><span class="name">${name}</span
-        >${said ? html`<span class="dim need">· ${said}</span>` : nothing}
+        >${notes ? html`<span class="dim need">· ${notes}</span>` : nothing}${end}
       </button>`;
     };
-    // Most are optional, as a default stands in for what is left out; only the others say so.
-    const need = (one: unknown) =>
-      isNode(one) && one.required === true && one.default === undefined;
     return html`<section class="inputs" aria-label="Inputs" @click=${this.picked}>
       <div class="list-head">
-        <div class="grow">
-          <h2 class="small">Inputs</h2>
-          <p class="dim">
-            ${
-              params.length || slots.length
-                ? "What each use fills in. The value here is what you see above."
-                : "None: every use is the same. Use the link beside an option to let each use set it."
-            }
-          </p>
-        </div>
-        ${this.editable ? iconButton("mdi:plus", "Add an input", () => this.addParam()) : nothing}
+        <h2 class="small grow" title="What each use fills in">Inputs</h2>
+        ${this.editable ? this.adds("Add", "Add an input", () => this.addParam()) : nothing}
       </div>
+      ${
+        params.length || slots.length
+          ? nothing
+          : html`<p class="dim">
+              None: every use is the same. Use the link beside an option to let each use set it.
+            </p>`
+      }
       ${params.map(([name, param]) => {
-        const kind = declared[name];
         const value = given[name] ?? (isNode(param) ? param.default : undefined);
-        const open = this.input === name;
-        const put = (to: unknown) => this.tryWith(withParam(declared, given, name, to));
-        return html`<div class="input">
-            ${what("param", name, "mdi:link-variant", !d.usesOfParam(this.draft!, name).length, need(param))}
-            ${
-              kind === undefined
-                ? nothing
-                : kind.type === "boolean"
-                  ? html`<ha-switch
-                      aria-label=${name}
-                      .checked=${value === true}
-                      @change=${(event: Event) => put((event.target as HTMLInputElement).checked)}
-                    ></ha-switch>`
-                  : html`<button
-                      class="worth"
-                      aria-expanded=${open ? "true" : "false"}
-                      aria-label=${`Value of ${name}: ${this.worth(value)}`}
-                      @click=${() => (this.input = open ? undefined : name)}
-                    >
-                      ${
-                        kind.type === "icon" && typeof value === "string"
-                          ? html`<ha-icon icon=${value}></ha-icon>`
-                          : nothing
-                      }
-                      <span class=${value === undefined ? "dim" : ""}>${this.worth(value)}</span>
-                      <ha-icon icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-                    </button>`
-            }
-          </div>
-          ${
-            open && kind !== undefined
-              ? html`<tgs-params-editor
-                  .hass=${this.formHass}
-                  .params=${this.anyKind(declared, name)}
-                  .only=${name}
-                  .value=${given}
-                  .says=${(one: string) => this.saysOf(one, declared, given)}
-                  @value-changed=${(event: Change) => {
-                    event.stopPropagation();
-                    this.tryWith(event.detail.value);
-                    this.followKind(name, event.detail.value[name]);
-                  }}
-                ></tgs-params-editor>`
-              : nothing
-          }`;
+        const words = this.worth(value);
+        const icon = isNode(param) && param.type === "icon" && typeof value === "string";
+        return row(
+          "param",
+          name,
+          param,
+          "mdi:link-variant",
+          d.usesOfParam(this.draft!, name).length,
+          html`<span class="worth"
+            >${icon ? html`<ha-icon icon=${value}></ha-icon>` : nothing}<span>${words}</span></span
+          >`,
+          words,
+        );
       })}
-      ${slots.map(
-        ([name, slot]) =>
-          html`<div class="input">
-            ${what("slot", name, ICONS.slot!, !d.usesOfSlot(this.draft!, name).length, need(slot))}
-            <span class="tag">${isNode(slot) ? kindsInWords(slot.accepts) : "parts"}</span>
-          </div>`,
-      )}
+      ${slots.map(([name, slot]) => {
+        const kinds = isNode(slot) ? kindsInWords(slot.accepts) : "parts";
+        return row(
+          "slot",
+          name,
+          slot,
+          ICONS.slot!,
+          d.usesOfSlot(this.draft!, name).length,
+          html`<span class="worth"><span>${kinds}</span></span>`,
+          kinds,
+        );
+      })}
     </section>`;
   }
 
+  /** What adds to a list, at the end of its title. */
+  private adds(text: string, label: string, run: () => void) {
+    return html`<ha-button
+      class="adds-to"
+      size="s"
+      appearance="plain"
+      title=${label}
+      aria-label=${label}
+      @click=${run}
+    >
+      <ha-icon slot="start" icon="mdi:plus"></ha-icon>${text}
+    </ha-button>`;
+  }
+
+  /** What the preview has for the inputs, to change: for one of them, or for all. */
+  protected override valueForm(only?: string): TemplateResult {
+    const parsed = definitionSchema.safeParse(this.draft);
+    const declared = parsed.success ? (parsed.data.params ?? {}) : {};
+    const given = this.shownParams;
+    const asked = Object.keys(declared).reduce((all, name) => this.anyKind(all, name), declared);
+    return html`<tgs-params-editor
+      .hass=${this.formHass}
+      .params=${asked}
+      .only=${only}
+      .value=${given}
+      .says=${(name: string) => this.saysOf(name, declared, given)}
+      @value-changed=${(event: Change) => {
+        event.stopPropagation();
+        const { value } = event.detail;
+        this.tryWith(value);
+        for (const name of Object.keys(declared))
+          if (!sameValue(value[name], given[name])) this.followKind(name, value[name]);
+      }}
+    ></tgs-params-editor>`;
+  }
+
   /** What an input is worth, in a few words: several of one kind are counted. */
-  private worth(value: unknown): string {
+  protected override worth(value: unknown): string {
     if (Array.isArray(value) && value.length > 1) {
       const domains = value.map((one) =>
         typeof one === "string" && Object.hasOwn(this.hass.states, one) ? one.split(".")[0] : "",
@@ -2375,8 +2479,11 @@ class EditorPage extends EditorInspector {
         first && domains.every((one) => one === first) ? `${first.replaceAll("_", " ")}s` : "items";
       return `${value.length} ${word}`;
     }
-    const mocked = typeof value === "string" ? this.formHass.states[value] : undefined;
-    const name = mocked?.attributes.friendly_name;
+    const id = typeof value === "string" ? value : undefined;
+    const name =
+      id &&
+      (this.shownMocks[id]?.attributes?.friendly_name ??
+        this.formHass.states[id]?.attributes.friendly_name);
     if (typeof name === "string") return name;
     return isNode(value) || (Array.isArray(value) && value.length && isNode(value[0]))
       ? Array.isArray(value)
@@ -2708,8 +2815,8 @@ class EditorPage extends EditorInspector {
     return { path: key, kind: accepts as string, single: isNode(items) };
   }
 
-  /** Under the card: adds to the outermost part, or something under it that holds both. */
-  private addUnder(tree: TreeNode) {
+  /** Adds to the outermost part, or something under it that holds both. */
+  private addTo(tree: TreeNode) {
     if (!this.editable) return nothing;
     const { item } = partOf(tree);
     const list = listToAddTo(tree, this.selection.kind === "node" ? this.selection.path : []);
@@ -2717,16 +2824,10 @@ class EditorPage extends EditorInspector {
     if (!list && !this.besides(item).length) return nothing;
     // Into a part of the card, it says which.
     const holder = list && list.key.length > 1 ? findParent(tree, list.key) : undefined;
-    return html`<div class="under">
-      <ha-button
-        size="s"
-        appearance="plain"
-        @click=${() => (list && item.kind !== "tangram" ? this.askFor(list) : this.askBeside(item, true))}
-      >
-        <ha-icon slot="start" icon="mdi:plus"></ha-icon
-        >${holder ? `Add to ${this.holderName(holder)}` : "Add"}
-      </ha-button>
-    </div>`;
+    const text = holder ? `Add to ${this.holderName(holder)}` : "Add";
+    return this.adds(text, holder ? text : "Add a part", () =>
+      list && item.kind !== "tangram" ? this.askFor(list) : this.askBeside(item, true),
+    );
   }
 
   /** What a part can be put in. */
@@ -2737,6 +2838,51 @@ class EditorPage extends EditorInspector {
     return holdersOf(type, group && this.kindsFor(group)).filter(
       (one) => !(one === "group" && type === "group"),
     );
+  }
+
+  /**
+   * What a part that is in no list is put in, for it to be repeated or left out there. One that holds
+   * others has lists of its own for that.
+   */
+  private listAround(item: TreeNode): string | undefined {
+    if (item.path.length || mainLists(item).length || item.kind === "slot") return undefined;
+    const around = this.aroundOf(item);
+    return ["group", "list", "badges", "stack", "section"].find((one) => around.includes(one));
+  }
+  protected override canList(path: Path): boolean {
+    if (inList(this.draft?.render, path).length) return true;
+    const item = findNode(this.tree, path);
+    return item !== undefined && this.listAround(item) !== undefined;
+  }
+
+  /**
+   * Has `then` go on with the part at `path` in a list, as one step to undo: where it is in none, it
+   * is put in one first, where the outermost part of a saved tangram grows.
+   */
+  protected override inAList(path: Path, then: (path: Path, draft: Draft) => void): void {
+    const { draft } = this;
+    if (!draft) return;
+    if (inList(draft.render, path).length) return then(path, draft);
+    if (this.trail.length) {
+      const at = this.trail.at(-1)!.path;
+      this.goUp(() => this.inAList(at, then));
+      return;
+    }
+    const item = findNode(this.tree, path);
+    const holder = item && this.listAround(item);
+    if (!item || holder === undefined) return;
+    if (!this.fresh) {
+      this.growAround({ how: "in", holder }, () => {
+        const [first] = this.tree.groups.flatMap(({ items }) => items);
+        if (!first) return;
+        then(first.path, this.draft!);
+        // It is one step, and undoing it goes back to the saved one.
+        this.past = [];
+      });
+      return;
+    }
+    const made = wrapIn(draft, path, holder, typeOf(item.node, this.tangrams)!);
+    if (made) then(made.path, made.draft);
   }
 
   /** What is done with a part, beside its name over its options. */
@@ -2757,11 +2903,13 @@ class EditorPage extends EditorInspector {
                 label: capital(IN_A[one] ?? `a ${nounOf(one)}`),
                 icon: ICONS[one]!,
               })),
-              ...(listed ? AROUND : []),
+              ...(this.canList(item.path) ? AROUND : []),
             ],
             (holder) =>
               holder.endsWith(":")
-                ? this.putIn(item.path, holder.slice(0, -1))
+                ? this.inAList(item.path, (path, draft) =>
+                    this.putIn(path, holder.slice(0, -1), draft),
+                  )
                 : this.grow(item.path, { how: "in", holder }),
             "Put it in…",
             "mdi:card-multiple-outline",
@@ -2876,7 +3024,7 @@ class EditorPage extends EditorInspector {
   }
 
   /** A new tangram around this one, which is used in it as it is saved. */
-  private growAround(step: Grow): void {
+  private growAround(step: Grow, then?: () => void): void {
     const { tangram: id } = this;
     const given = this.toUse as { params: Node; slots: Node };
     const { use, params, slots, samples } = passedOn(
@@ -2893,13 +3041,15 @@ class EditorPage extends EditorInspector {
     };
     const made = grown(draft, [], step, this.tangrams);
     if (!made) return;
+    if (then) this.going = { trail: [], then };
     openFresh(namesIn(this.tangrams), {
       definition: made.draft,
       samples,
       mocks: this.mocks,
       touched: true,
       at: made.path,
-      message: `This is a new tangram, with ${id} in it. ${id} stays as it is.${
+      from: id,
+      message: `This is a new tangram, with ${id} in it. ${id} stays as it is, and Undo goes back to it.${
         inputs.length ? ` Its inputs are inputs here too: ${inputs.join(", ")}.` : ""
       }`,
     });
@@ -3138,7 +3288,9 @@ class EditorPage extends EditorInspector {
       const made = asked === undefined ? d.addSwitch(draft, kind || "it") : { draft, name: asked };
       this.edit(d.showIf(made.draft, path, made.name));
     } else if (what === "filter")
-      this.edit(d.repeat(draft, path, d.filterFor(part), this.tangrams));
+      this.edit(
+        d.repeat(draft, path, d.filterFor(part, this.entityShown(part, path)), this.tangrams),
+      );
     else {
       const [list] = d.listsAt(draft, path);
       if (list === undefined) this.repeatOverNew(path, undefined, draft);

@@ -9,6 +9,7 @@ export const panes = css`
   :host {
     display: grid;
     grid-template-columns: minmax(0, min(470px, 45%)) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     height: 100%;
   }
   .stage,
@@ -36,6 +37,7 @@ export const panes = css`
   }
   /* What is under the heading and the tabs scrolls by itself, so both stay in sight. */
   .scroll {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow: auto;

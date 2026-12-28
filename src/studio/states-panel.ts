@@ -16,10 +16,11 @@ import {
   type Preset,
 } from "./mock";
 import { labelFor, type Field } from "../editor/forms";
-import { valueEditor } from "../editor/values";
+import { listControl, optionRow } from "../editor/rows";
+import { isLine, optionLine, valueEditor } from "../editor/values";
 import { attributeField, shownIn, takenFrom } from "./attributes-model";
 import { typed } from "./typed";
-import { choose, iconButton, ui } from "./ui";
+import { iconButton, linkStyles, ui } from "./ui";
 
 /** One of the entity's own states is `own:` and that state. */
 type Choice = Preset | "real" | "custom" | `own:${string}`;
@@ -50,24 +51,17 @@ export class StatesPanel extends LitElement {
 
   static override styles = [
     ui,
+    linkStyles,
     css`
       :host {
         display: block;
-      }
-      .entity {
-        display: grid;
-        /* The last column keeps the X's width when there is none, so the select never moves. */
-        grid-template-columns: minmax(0, 1fr) 176px 40px;
-        align-items: center;
-        gap: 4px 8px;
-        padding: 8px 0;
-        border-bottom: 1px solid var(--divider-color);
       }
       .who {
         display: flex;
         align-items: center;
         gap: 12px;
         min-width: 0;
+        padding-block: 4px;
         --mdc-icon-size: 20px;
         color: var(--secondary-text-color);
       }
@@ -77,31 +71,21 @@ export class StatesPanel extends LitElement {
       .who > :first-child {
         flex: none;
       }
-      .made {
-        grid-column: 1 / -1;
-        display: grid;
-        gap: 8px;
-      }
-      .attribute {
-        display: flex;
-        align-items: flex-start;
-        gap: 4px;
-      }
-      .attribute > .value {
-        flex: 1;
-        min-width: 0;
-      }
-      .attribute > ha-icon-button {
-        margin-top: 8px;
+      .entry[aria-invalid="true"] {
+        border-color: var(--error-color);
       }
       .add {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin-top: 16px;
+        margin-top: 12px;
       }
-      .add ha-input {
+      .add .entry {
         flex: 1;
+        min-width: 0;
+      }
+      .add ha-button {
+        flex: none;
       }
     `,
   ];
@@ -166,18 +150,21 @@ export class StatesPanel extends LitElement {
 
   override render() {
     const ids = [...new Set([...this.entities, ...Object.keys(this.mocks)])];
-    return html`${ids.map((id) => this.entity(id))}
+    return html`<div class="lines">${ids.map((id) => this.entity(id))}</div>
       <div class="add">
-        <ha-input
-          label="Entity id"
+        <input
+          class="entry"
+          type="text"
+          aria-label="Entity id"
           placeholder="light.made_up"
           .value=${live(this.adding)}
           @input=${(event: Event) => (this.adding = (event.target as HTMLInputElement).value)}
           @keydown=${(event: KeyboardEvent) => {
             if (event.key === "Enter") this.add();
           }}
-        ></ha-input>
+        />
         <ha-button
+          size="s"
           appearance="plain"
           ?disabled=${!isEntityId(this.adding.trim())}
           @click=${() => this.add()}
@@ -214,38 +201,45 @@ export class StatesPanel extends LitElement {
       })),
       ...[...PRESETS, "custom" as const].map((value) => ({ value, label: PRESET_LABELS[value] })),
     ];
-    return html`<div class="entity">
-      <div class="who" title=${id}>
-        ${
-          real
-            ? html`<ha-state-icon .hass=${this.hass} .stateObj=${real}></ha-state-icon>`
-            : html`<ha-icon icon="mdi:flask-outline"></ha-icon>`
-        }
-        <span class="words"
-          ><span>${typeof name === "string" ? name : id}</span
-          ><span class="dim"
-            >${[
-              typeof name === "string" ? id : "",
-              real ? `really ${real.state}` : "not in Home Assistant",
-            ]
-              .filter(Boolean)
-              .join(" · ")}</span
-          ></span
+    return html`<div class="option row ${mock ? "set" : ""}">
+        <div class="who" title=${id}>
+          ${
+            real
+              ? html`<ha-state-icon .hass=${this.hass} .stateObj=${real}></ha-state-icon>`
+              : html`<ha-icon icon="mdi:flask-outline"></ha-icon>`
+          }
+          <span class="words"
+            ><span>${typeof name === "string" ? name : id}</span
+            ><span class="dim"
+              >${[
+                typeof name === "string" ? id : "",
+                real ? `really ${real.state}` : "not in Home Assistant",
+              ]
+                .filter(Boolean)
+                .join(" · ")}</span
+            ></span
+          >
+        </div>
+        <div class="control">
+          ${listControl(
+            `State of ${typeof name === "string" ? name : id}`,
+            choices,
+            choice === "real" && !real ? "custom" : choice,
+            (value) => this.choose(id, value as Choice),
+          )}
+        </div>
+        <span class="end"
+          >${
+            mock
+              ? iconButton("mdi:close", `Show ${id} as it really is`, () => {
+                  this.refuse(id, undefined);
+                  this.put(id, undefined);
+                })
+              : nothing
+          }</span
         >
       </div>
-      ${choose("State", choice === "real" && !real ? "custom" : choice, choices, (value) =>
-        this.choose(id, value as Choice),
-      )}
-      ${
-        mock
-          ? iconButton("mdi:close", `Show ${id} as it really is`, () => {
-              this.refuse(id, undefined);
-              this.put(id, undefined);
-            })
-          : html`<span></span>`
-      }
-      ${choice === "custom" && mock ? this.made(id, mock) : nothing}
-    </div>`;
+      ${choice === "custom" && mock ? this.made(id, mock) : nothing}`;
   }
 
   private refuse(id: string, text: string | undefined): void {
@@ -257,38 +251,56 @@ export class StatesPanel extends LitElement {
 
   private made(id: string, mock: Mock) {
     const refused = this.refused[id];
-    return html`<div class="made">
-      <ha-input
-        label="State"
-        .value=${typed(mock.state ?? "")}
-        @change=${(event: Event) => {
-          const state = (event.target as HTMLInputElement).value;
-          const rest = { ...mock };
-          delete rest.state;
-          this.edit(id, state === "" ? rest : { ...rest, state });
-        }}
-      ></ha-input>
-      <ha-input
-        label="Changed"
-        hint=${
-          refused === undefined
-            ? "How long ago, such as 15m, 2h or 3d, or a time. Empty: now"
-            : "Not a time. Write how long ago, such as 15m, 2h or 3d, or 2026-12-31 18:30"
-        }
-        .invalid=${refused !== undefined}
-        .value=${typed(refused ?? mock.last_changed ?? "")}
-        @change=${(event: Event) => {
-          const value = (event.target as HTMLInputElement).value.trim();
+    const text = (
+      name: string,
+      value: string,
+      set: (text: string) => void,
+      wrong = false,
+      none = "",
+    ) =>
+      html`<input
+        class="entry"
+        type="text"
+        aria-label=${name}
+        placeholder=${none}
+        aria-invalid=${wrong ? "true" : "false"}
+        .value=${typed(value)}
+        @change=${(event: Event) => set((event.target as HTMLInputElement).value)}
+      />`;
+    return html`${optionRow({
+      name: "State",
+      under: true,
+      control: text("State", mock.state ?? "", (state) => {
+        const rest = { ...mock };
+        delete rest.state;
+        this.edit(id, state === "" ? rest : { ...rest, state });
+      }),
+    })}
+    ${optionRow({
+      name: "Changed",
+      about: "How long ago, such as 15m, 2h or 3d, or a time. Empty: now",
+      under: true,
+      unused:
+        refused === undefined
+          ? undefined
+          : "Not a time. Write how long ago, such as 15m, 2h or 3d, or 2026-12-31 18:30",
+      control: text(
+        "Changed",
+        refused ?? mock.last_changed ?? "",
+        (written) => {
+          const value = written.trim();
           const wrong = value !== "" && timeOf(value) === undefined;
           this.refuse(id, wrong ? value : undefined);
           if (wrong) return;
           const rest = { ...mock };
           delete rest.last_changed;
           this.edit(id, value ? { ...rest, last_changed: value } : rest);
-        }}
-      ></ha-input>
-      ${this.attributeRows(id, mock)}
-    </div>`;
+        },
+        refused !== undefined,
+        "Now",
+      ),
+    })}
+    ${this.attributeRows(id, mock)}`;
   }
 
   /** Attributes laid over the real ones, a row each. */
@@ -306,29 +318,37 @@ export class StatesPanel extends LitElement {
     const add = (name: string) => {
       if (name && !Object.hasOwn(made, name)) put({ ...made, [name]: real[name] ?? "" });
     };
-    const form = (field: Field, value: unknown, set: (value: unknown) => void) =>
-      valueEditor({ hass: this.hass, path: [] }, field, value, set);
+    const context = { hass: this.hass, path: [] };
     return html`${Object.entries(made).map(([name, value]) => {
       const like = value === "" || value == null ? real[name] : value;
       const title = labelFor(name);
-      return html`<div class="attribute">
-        ${form({ ...attributeField(like), title }, shownIn(value), (next) =>
-          put({ ...made, [name]: takenFrom(next, real[name]) }),
-        )}
-        ${iconButton("mdi:close", `Remove ${title}`, () =>
-          put(Object.fromEntries(Object.entries(made).filter(([key]) => key !== name))),
-        )}
-      </div>`;
+      const field: Field = { ...attributeField(like), title };
+      const set = (next: unknown) => put({ ...made, [name]: takenFrom(next, real[name]) });
+      const end = iconButton("mdi:close", `Remove ${title}`, () =>
+        put(Object.fromEntries(Object.entries(made).filter(([key]) => key !== name))),
+      );
+      return isLine(field)
+        ? optionLine(context, { field, value: shownIn(value), raw: value, set, end, under: true })
+        : optionRow({
+            name: title,
+            under: true,
+            whole: true,
+            end,
+            control: valueEditor(context, field, shownIn(value), set),
+          });
     })}
-    ${form(
-      {
+    ${optionLine(context, {
+      field: {
         name: "attribute",
-        title: "Add an attribute",
+        title: "Attribute",
         selector: { select: { mode: "dropdown", custom_value: true, options: left } },
       },
-      undefined,
-      (name) => add(String(name ?? "").trim()),
-    )}`;
+      value: undefined,
+      raw: undefined,
+      set: (name) => add(String(name ?? "").trim()),
+      usual: { words: "Add one" },
+      under: true,
+    })}`;
   }
 }
 customElements.define("tgs-states-panel", StatesPanel);

@@ -54,7 +54,7 @@ export function provideStates(
 export const adapter = {
   name: NAME,
   relies: [`the "${CONTEXT}" context, asked for with context-request by ha-entity-picker`],
-  used: "the entity pickers of the Studio's Try it with, for entities that are only made up",
+  used: "the entity pickers of the Studio's editor, for entities that are only made up",
   fallback: "the picker shows an entity that is only made up as unknown",
   check(): string | undefined {
     // Provided by home-assistant-main, inside the home-assistant element.

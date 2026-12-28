@@ -82,7 +82,7 @@ A tangram of your own is designed once, and every card made from it follows when
 
 1. Open **Tangram Studio** in the sidebar and press **New tangram**.
 2. Under **Start empty**, press **Button**.
-3. Under **Inputs**, pick a light for `entity`. The card is drawn with it.
+3. Under **Inputs**, press `entity` and pick a light for it on the right. The card is drawn with it.
 4. Change what you like in the options on the right.
 5. Press **Save…** and name it `my_light`.
 

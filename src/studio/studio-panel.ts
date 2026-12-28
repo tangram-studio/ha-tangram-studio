@@ -282,6 +282,8 @@ class TangramStudioApp extends LitElement {
   /** Where the tangram being edited is kept, small beside its name. */
   private where(page: string) {
     const entry = this.snapshot?.tangrams[page];
+    const from = entry ? undefined : freshOf(page)?.from;
+    if (from) return html`<span class="origin">from ${from}</span>`;
     if (!entry) return nothing;
     return html`<span class="origin">${originOf(page, entry)}</span>`;
   }

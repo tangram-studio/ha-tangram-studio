@@ -733,6 +733,34 @@ describe("repeats and conditions as parts", () => {
     });
   });
 
+  test("an input that gave a repeated part its one entity goes, with what else it gave", () => {
+    const one: d.Draft = {
+      params: { entity: { type: "entity" }, name: {}, tall: { type: "boolean" } },
+      render: {
+        type: "group",
+        cards: [
+          {
+            type: "button",
+            entity: { $param: "entity" },
+            name: { $param: "name" },
+            large: { $param: "tall" },
+          },
+        ],
+      },
+    };
+    const over = d.repeat(one, ["cards", 0], { filter: { domain: "light" } }, {});
+    expect(cards(over)[0]).toMatchObject({
+      render: { type: "button", entity: { $item: expect.any(String) }, large: { $param: "tall" } },
+    });
+    expect(d.getAt(over.render, ["cards", 0, "render"])).not.toHaveProperty("name");
+    expect(over.params).toEqual({ tall: { type: "boolean" } });
+    // One that something else uses as well stays.
+    const both = d.setAt(one, ["render", "name"], { $param: "entity" }) as d.Draft;
+    expect(d.repeat(both, ["cards", 0], { filter: { domain: "light" } }, {}).params).toHaveProperty(
+      "entity",
+    );
+  });
+
   test("the item can be renamed, in options and in texts", () => {
     expect(cards(d.renameItem(room, ["cards", 0], "lamp"))[0]).toEqual({
       $each: "lights",

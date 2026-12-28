@@ -24,15 +24,15 @@ Press **Save…**, name it `my_light` and press **Save**. You could also do so a
 
 ## 2. Give it a light to show
 
-Under the card, **Inputs** has `entity`, with the light the card is drawn with. Press the light to pick
-another. This is only for the preview: the card has no light of its own. Its entity is a
-**input**, which each card made from the tangram fills in.
+Under the card, **Inputs** has `entity`, with the light the card is drawn with. Press it, and pick
+another on the right, under **In the preview**. This is only for the preview: the card has no light of
+its own. Its entity is an **input**, which each card made from the tangram fills in.
 
-Now press the name, `entity`, and on the right add `light` to **Only these domains**. A
+Below, add `light` to **Only these domains**. A
 card made from the tangram can then only be given a light.
 
 **Test**, above the card, lets you press it as on a dashboard. It is a **Demo**: press as much as you
-like, and your real light stays as it is. Press **Test** again to go on.
+like, and your real light stays as it is. Press **Done** to go on.
 
 ## 3. Shape it
 
@@ -57,7 +57,7 @@ each use**. It is named `extra`. A card can now add a sub-button of its own, suc
 
 ## 6. Check it when the light is off
 
-Press **Test**. Under the card, set the light's **State** to **Off**.
+Press **Test**. On the right, under **Entity states**, set the light to **Off**.
 Now press the **+** of **Variants**, above the card, and name it "Off". It is kept with the tangram,
 so you can look at that case again after every change. **All**, at the end of the row, shows every
 variant, one under the other.

@@ -1,7 +1,7 @@
 // Demo or Live, for the whole Studio. In a demo, the default, the preview works on its own copies
 // of the entities: a press changes the copy and nothing reaches Home Assistant. Live, a press
 // really does what it says, until testing ends. A variant is always a demo.
-import { html, type ReactiveController, type ReactiveControllerHost } from "lit";
+import type { ReactiveController, ReactiveControllerHost } from "lit";
 
 const KEY = "tangram-studio-live";
 const CHANGED = "tgs-live-changed";
@@ -40,21 +40,4 @@ export class LiveController implements ReactiveController {
   hostDisconnected(): void {
     window.removeEventListener(CHANGED, this.changed);
   }
-}
-
-/** The switch: on, presses really act. */
-export function liveSwitch(live: boolean, mocked = false) {
-  return html`<label
-    class="live-switch"
-    title=${
-      live
-        ? `Live: presses in the preview really act${mocked ? ", except on made-up states" : ""}.`
-        : "Demo: presses in the preview change only its copies of the entities, never Home Assistant."
-    }
-    ><ha-switch
-      .checked=${live}
-      @change=${(event: Event) => setLive((event.target as HTMLInputElement).checked)}
-    ></ha-switch
-    >Live</label
-  >`;
 }

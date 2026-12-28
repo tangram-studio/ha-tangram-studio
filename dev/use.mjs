@@ -229,7 +229,7 @@ const typing = [
     "Inputs",
     "/tangram-studio/device_group",
     editorReady,
-    (page) => page.locator(".input .worth").first().click(),
+    (page) => page.locator('nav[aria-label="Parts"] .item').first().click(),
   ],
   [
     "Duplicate",
@@ -1883,19 +1883,6 @@ const lookMenu = async () => {
   });
   say(!listed, "saving: the Theme menu's themes have no add-on among them");
   const button = page.locator(".look .popover").getByRole("button", { name: "High contrast" });
-  const at = (name) =>
-    page.locator(".look .popover").getByRole("button", { name, exact: true }).boundingBox();
-  const [light, night, high] = await Promise.all(["Light", "Dark", "High contrast"].map(at));
-  // With add-ons of one's own there, the row may take a second line.
-  const { themes } = await page.evaluate(() => window.useAll("tangram-studio-app")[0].snapshot);
-  const own = Object.values(themes).some(
-    ({ origin, definition }) => origin !== "shipped" && definition?.add_on,
-  );
-  const inLine = light.y === night.y && (night.y === high.y || (own && high.y > night.y));
-  say(
-    inLine && light.x < night.x && (night.x < high.x || high.y > night.y),
-    `saving: Light, Dark and the add-ons in one line: ${JSON.stringify([light, night, high])}`,
-  );
   const style = () =>
     page.evaluate(() => {
       const vars = window.useEditor().lookStyle();
@@ -2129,7 +2116,7 @@ const buildingSpread = async () => {
   await page.setViewportSize({ width: 1440, height: 520 });
   await settle(page);
   const view = await page.evaluate(() => {
-    const box = window.useAll(".scroll")[0];
+    const box = window.useAll(".canvas")[0];
     box.scrollTop = 0;
     const { left, bottom, width } = box.getBoundingClientRect();
     return { x: left + width / 2, y: bottom - 4, longer: box.scrollHeight > box.clientHeight };
@@ -2266,11 +2253,17 @@ const holders = async () => {
   const cards = () => page.evaluate(() => window.useEditor().draft.render.cards);
   const says = (ok, what, now) => say(ok, `saving: holders, ${what}: ${JSON.stringify(now)}`);
   const { selected } = builder(page);
-  const add = async (button, what) => {
-    await page.locator(".under ha-button", { hasText: button }).click();
+  // The first is over the parts, on the left; the other is with what the repeat holds.
+  const add = async (within, what) => {
+    await page
+      .locator(within)
+      .getByRole("button", { name: /^Add (to|a part)/ })
+      .first()
+      .click();
     await fromList(page, what);
   };
-  await add("Add", "Repeat by a filter");
+  const parts = 'nav[aria-label="Parts"]';
+  await add(parts, "Repeat by a filter");
   let now = await cards();
   says(
     now[1]?.$each?.filter?.domain === "light" && same(await selected(), ["cards", 1]),
@@ -2285,7 +2278,7 @@ const holders = async () => {
       .some((one) => !one.children.length && one.textContent.trim() === "Lamps"),
   );
   says(heading, "its heading is drawn over what it finds", (await cards())[1].heading);
-  await add("Add to the repeat", "Slider");
+  await add(ASIDE, "Slider");
   now = (await cards())[1].render;
   says(
     now.length === 2 && now[1].type === "slider" && now[1].entity.$item === "light",
@@ -3608,9 +3601,8 @@ const clearing = async () => {
   await settle(page);
   const climate = () => page.evaluate(() => window.useEditor().shown.instance.params.climate);
   const before = await climate();
-  const worth = (name) =>
-    page.locator(".input").filter({ hasText: name }).locator(".worth").first().click();
-  await worth("climate");
+  // Its options start with its inputs, as a form.
+  await page.locator('nav[aria-label="Parts"] .item').first().click();
   await settle(page);
   const at = await page.evaluate(() => {
     const picker = window.useAll("ha-entity-picker").find((p) => /^climate\./.test(p.value ?? ""));
@@ -3622,9 +3614,7 @@ const clearing = async () => {
   if (at) await page.mouse.click(...at);
   await settle(page);
   const cleared = await climate();
-  await worth("name");
-  await settle(page);
-  await into(page, "Name", "Other", ".inputs");
+  await into(page, "Name", "Other", ASIDE);
   await settle(page);
   const [after, name] = [
     await climate(),
@@ -3644,7 +3634,10 @@ const switching = async () => {
   await page.evaluate(() => window.useEditor().showVariant(undefined));
   await settle(page);
   await page.evaluate(() => {
-    window.useSwitches = () => window.useAll("ha-switch", window.useAll(".inputs")[0]);
+    window.useSwitches = () =>
+      window
+        .useAll("tgs-params-editor")
+        .flatMap((one) => window.useAll("ha-switch", one.shadowRoot));
   });
   const drawn = () =>
     page.evaluate(() => {
@@ -3653,6 +3646,8 @@ const switching = async () => {
       const badges = list?.querySelectorAll("tgs-badge").length;
       return `${bar?.className.trim() ?? "no bar"}, ${badges} badges`;
     });
+  await page.locator('nav[aria-label="Parts"] .item').first().click();
+  await settle(page);
   const count = await page.evaluate(() => window.useSwitches().length);
   say(count === 3, `typing, switches: ${count} of 3 shown`);
   for (let index = 0; index < count; index++) {
