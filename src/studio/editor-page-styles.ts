@@ -123,6 +123,10 @@ export const editorStyles = css`
     padding: 8px 16px 16px;
     border-bottom: 1px solid var(--divider-color);
   }
+  /* All variants are there to be looked at together, so they have most of the height. */
+  .canvas.all {
+    flex-grow: 33;
+  }
   .scroll {
     flex: 11 1 0;
     min-height: 0;
@@ -463,45 +467,62 @@ export const editorStyles = css`
     margin: 0 0 8px;
     --ha-icon-button-size: 40px;
   }
-  /* The variants in one line, whatever their number: the names go along under what follows them. */
+  /* The variant shown, picked from a list, and all of them. */
   .variants {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 40px;
+    min-height: 48px;
     --ha-icon-button-size: 40px;
   }
   .variants > * {
     flex: none;
   }
-  .variants > .names {
-    display: flex;
+  .variants > .look,
+  .variants > .grow {
     flex: 1;
-    gap: 8px;
     min-width: 0;
-    padding-block: 4px;
-    padding-inline-end: 24px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
-  .variants > .names:dir(rtl) {
-    mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent);
+  .variants > .look {
+    max-width: 360px;
   }
-  .names > .rule {
+  .picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--divider-color);
+    border-radius: 8px;
+    text-align: start;
+    background: var(--card-background-color);
+  }
+  .picker > .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .picker > ha-icon {
     flex: none;
-    max-width: 240px;
-    scroll-margin-inline: 24px;
+    color: var(--secondary-text-color);
   }
-  /* The names say what they are where they have little room. */
-  :host([layout="medium"]) .variants > .said {
+  :host([layout="medium"]) .picker > .dim,
+  :host([layout="narrow"]) .picker > .dim {
     display: none;
+  }
+  .drag.none {
+    width: 16px;
+    cursor: default;
   }
   .for-one.off {
     visibility: hidden;
   }
   .variants > .rules-end {
-    margin-inline-end: -8px;
+    margin-inline: auto -8px;
   }
   .rules-end {
     display: flex;
@@ -526,6 +547,7 @@ export const editorStyles = css`
     border-color: var(--primary-color);
     background: color-mix(in srgb, var(--primary-color) 14%, transparent);
   }
+  :host([layout="narrow"]) .picker,
   :host([layout="narrow"]) .rule {
     min-height: 44px;
   }
@@ -630,6 +652,22 @@ export const editorStyles = css`
     background: var(--card-background-color);
     box-shadow: var(--ha-card-box-shadow, 0 4px 16px rgb(0 0 0 / 0.16));
   }
+  .look .popover.list {
+    display: block;
+    width: min(360px, calc(100vw - 16px));
+    padding: 8px;
+  }
+  /* A name is whole before anything is said about it. */
+  .popover.list .name {
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+  .popover.list .kind {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .modes {
     display: flex;
     gap: 4px;
@@ -640,7 +678,7 @@ export const editorStyles = css`
     grid-template-columns: repeat(auto-fill, min(100%, var(--column)));
     justify-content: center;
     align-items: start;
-    gap: 16px 24px;
+    gap: 8px 24px;
   }
   .side figure {
     margin: 0;
@@ -653,7 +691,6 @@ export const editorStyles = css`
     display: flex;
     align-items: baseline;
     gap: 8px;
-    margin-bottom: 8px;
     min-width: 0;
     white-space: nowrap;
   }

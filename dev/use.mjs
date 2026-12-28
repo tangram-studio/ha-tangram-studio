@@ -20,6 +20,7 @@
 import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright-core";
 import { BASE, login, withoutGlobalTheme } from "./login.mjs";
+import { variant as showVariant } from "./studio-menus.mjs";
 import { ALWAYS_RUN, PREVIEW, filesOf, lastPassed } from "./unchanged.mjs";
 
 const only = process.argv[2];
@@ -737,6 +738,14 @@ const notSaved = async () => {
   await page.close();
 };
 
+/** The open dialog's field takes the focus by itself: on a slow computer, a moment after the press. */
+const inField = (page) =>
+  becomes(page, () => {
+    let on = document.activeElement;
+    while (on?.shadowRoot?.activeElement) on = on.shadowRoot.activeElement;
+    return on?.localName === "input";
+  });
+
 /** A variant holds what was shown when it was made; the name is typed without a click. */
 const variants = async () => {
   const page = await open("/tangram-studio/zz_use_lamp", editorReady);
@@ -753,10 +762,11 @@ const variants = async () => {
     `saving: the preview starts with the first use's values, not ${JSON.stringify(before.params)}`,
   );
   await press(page, "Add a variant");
+  await inField(page);
   await page.keyboard.type("Evening", { delay: 20 });
   await page.keyboard.press("Enter");
   const made = await becomes(page, () => window.useEditor().draft.variants?.Evening);
-  say(made, "saving: Add a variant takes the name typed at once");
+  say(made, "saving: Add a variant takes the name typed without a click");
   if (made) {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await becomes(
@@ -774,11 +784,49 @@ const variants = async () => {
       `saving: a variant opened again shows what it was made from: ${JSON.stringify(before)}, now ${JSON.stringify(after)}`,
     );
   }
+  // Another one, dragged before the first in the list; the order is saved.
+  await press(page, "Add a variant");
+  await inField(page);
+  await page.keyboard.type("Morning", { delay: 20 });
+  await page.keyboard.press("Enter");
+  await settle(page);
+  const row = (name) => page.locator(".variants .list .movable", { hasText: name });
+  await page.locator(".variants .picker").click();
+  await settle(page);
+  const grip = await row("Morning").locator(".drag").boundingBox();
+  const goal = await row("Evening").boundingBox();
+  await page.mouse.move(grip.x + 8, grip.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(goal.x + 60, goal.y + 20, { steps: 4 });
+  await page.mouse.move(goal.x + 60, goal.y + 4, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+  await settle(page);
+  const order = () => page.evaluate(() => Object.keys(window.useEditor().draft.variants));
+  say(
+    same(await order(), ["Morning", "Evening"]),
+    `saving: variants, one is dragged before the other: ${await order()}`,
+  );
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await becomes(page, () => !window.useEditor().dirty);
+  await page.reload();
+  await page.waitForFunction(editorReady);
+  say(
+    same(await order(), ["Morning", "Evening"]),
+    `saving: variants, their order is saved: ${await order()}`,
+  );
+  await showVariant(page, "Evening");
+  await showVariant(page, "All");
+  const all = await becomes(page, () => window.useAll(".side figure").length === 2);
+  await page.locator(".variants ha-button.toggle").click();
+  const back = await becomes(page, () => window.useEditor().variant === "Evening");
+  say(all && back, `saving: variants, all are shown, and then the last one: ${all}, ${back}`);
   for (const [button, says] of [
     ["Duplicate", "Create"],
     ["Rename", "Rename"],
   ]) {
     await choose(page, "More actions", button).catch(() => press(page, button));
+    await inField(page);
     await page.keyboard.press("Control+A");
     await page.keyboard.type("zz_use_other", { delay: 20 });
     const typed = await page.evaluate(() => {
@@ -787,7 +835,7 @@ const variants = async () => {
     });
     say(
       typed === "zz_use_other",
-      `saving: ${says}'s dialog takes the name typed at once, not ${JSON.stringify(typed)}`,
+      `saving: ${says}'s dialog takes the name typed without a click, not ${JSON.stringify(typed)}`,
     );
     await page.keyboard.press("Escape");
     await settle(page);
@@ -2646,7 +2694,7 @@ const building = async () => {
   await card.getByRole("button", { name: "Add to sub-buttons", exact: true }).click();
   await fromList(card, "Sub-button");
   say((await subs()) === 2, `saving: building, a sub-button from the options: ${await subs()}`);
-  await card.locator(".variants button.rule", { hasText: /^\s*All\s*$/ }).click();
+  await showVariant(card, "All");
   await settle(card);
   say(same(await views(), [0, 2]), `saving: all at once is looked at: ${await views()}`);
   await card.getByRole("button", { name: "Test", exact: true }).click();

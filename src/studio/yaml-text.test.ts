@@ -111,3 +111,14 @@ test("the diff shows the change and its surroundings", () => {
   ).toEqual(["sc", "rd", "aD", "se"]);
   expect(same({ a: 1, b: [1] }, { b: [1], a: 1 })).toBe(true);
 });
+
+test("variants take another order, each with its comment", () => {
+  const text = "tangram: a\nvariants:\n  One: { params: { x: 1 } }\n  # The second\n  Two: {}\n";
+  const { variants, ...rest } = read(text) as { variants: Node };
+  const to = { ...rest, variants: { Two: variants.Two, One: variants.One } };
+  const out = patchText(text, to)!;
+  expect(Object.keys(read(out).variants as Node)).toEqual(["Two", "One"]);
+  expect(out).toContain("  # The second\n  Two: {}\n");
+  expect(out).toContain("  One: { params: { x: 1 } }\n");
+  expect(patchText(out, read(out))).toBe(out);
+});

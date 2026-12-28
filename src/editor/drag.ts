@@ -173,7 +173,9 @@ export function startDrag(event: PointerEvent): void {
     started = true;
     Object.assign(ghost.style, {
       position: "fixed",
-      zIndex: "10000",
+      inset: "auto",
+      margin: "0",
+      border: "0",
       pointerEvents: "none",
       padding: "6px 12px",
       borderRadius: "8px",
@@ -191,7 +193,10 @@ export function startDrag(event: PointerEvent): void {
       .replace(/\s+/g, " ");
     Object.assign(line.style, {
       position: "fixed",
-      zIndex: "10000",
+      inset: "auto",
+      margin: "0",
+      border: "0",
+      padding: "0",
       pointerEvents: "none",
       height: "3px",
       borderRadius: "2px",
@@ -199,6 +204,11 @@ export function startDrag(event: PointerEvent): void {
       display: "none",
     });
     document.body.append(ghost, line);
+    // Over a list that is itself in the browser's top layer.
+    for (const one of [ghost, line]) {
+      one.popover = "manual";
+      one.showPopover();
+    }
     item.style.opacity = "0.4";
     document.documentElement.style.cursor = "grabbing";
     frame = requestAnimationFrame(scroll);

@@ -53,22 +53,25 @@ list of tangrams and on the Themes page.
   **Light** and **Dark** are beside it. They change how the preview is drawn, not the dashboard's. Where every view the tangram is on has the
   same Home Assistant theme (`theme:` on the view), the preview starts in it, **Its views' theme**,
   as the dashboard draws it; **This page's theme** shows it in the Studio's own.
-- **Variants**, the line under them, has a button for each of the tangram's
-  [variants](#variants-the-cases-to-check). **Your home** is the card with the entities you have, and
-  **All** every variant, one under the other.
+- **Variant**, on the line under them, is a list of the tangram's
+  [variants](#variants-the-cases-to-check). **Your home** is the card with the entities you have.
+  **Show all** beside it shows every variant at once.
 - **Test** is described above.
 
 ## Variants: the cases to check
 
 A variant is a named case kept with the tangram: values for its inputs and slots, and made-up
 states, such as "Off" or "Unavailable". To make one, set the card up as you want it (its **Inputs**,
-and the states under **Test**), press the **+** at the end of **Variants** and name it. Its button then
-shows it again at any time.
+and the states under **Test**), press the **+** at the end of the **Variant** line and name it. Picked
+from the list, it is shown again at any time.
 
-With a variant shown, the **⋮** at the end of the line keeps what you changed in it, or removes it.
+With a variant shown, the **⋮** at the end of the line keeps what you changed in it, moves it, or removes
+it. In the list, drag a variant by its handle to put it elsewhere. The order is saved with the tangram.
+Those of a tangram that this one extends come first, in the order they have there.
 
-**All** shows every variant in the preview, one under the other, beside the options: change an option or
-an input and see it in all of them:
+**Show all** shows every variant at once, beside the options: change an option or an input and see it in
+all of them. They have most of the height, and two columns where the window is wide enough. Pressed
+again, it goes back to the one shown before:
 
 ![Every variant of a light card at once: White, Dimmed, Colour, On or off only](/ha-tangram-studio/studio/variants.png)
 

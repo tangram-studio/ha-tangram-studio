@@ -62,6 +62,13 @@ function edits(from: unknown, to: unknown, path: Path, out: Edit[]): void {
   out.push({ path, kind: "set", value: to });
 }
 
+/** The names of the variants in their order, which is that of the pictures of them. */
+const variantsOf = (value: Node): string[] =>
+  isNode(value.variants) ? Object.keys(value.variants) : [];
+
+/** Whether two files say the same, their variants in the same order too. */
+const alike = (a: Node, b: Node): boolean => same(a, b) && same(variantsOf(a), variantsOf(b));
+
 /** One line of YAML for a value that fits in one. */
 function inline(value: unknown): string | undefined {
   if (typeof value === "string" && value.includes("\n")) return undefined;
@@ -77,14 +84,14 @@ function inline(value: unknown): string | undefined {
 export function patchText(text: string, to: Node): string | undefined {
   const parsed = parseText(text);
   if ("error" in parsed) return undefined;
-  if (same(parsed.value, to)) return text;
+  if (alike(parsed.value, to)) return text;
   const changes: Edit[] = [];
   edits(parsed.value, to, [], changes);
   for (const attempt of [inPlace, linesKept, laidOut]) {
-    const result = attempt(text, changes);
+    const result = attempt(text, changes, variantsOf(to));
     if (result === undefined) continue;
     const check = parseText(result);
-    if ("value" in check && same(check.value, to)) return result;
+    if ("value" in check && alike(check.value, to)) return result;
   }
   return undefined;
 }
@@ -113,7 +120,7 @@ function inPlace(text: string, changes: Edit[]): string | undefined {
     );
 }
 
-function laidOut(text: string, changes: Edit[]): string | undefined {
+function laidOut(text: string, changes: Edit[], variants: string[]): string | undefined {
   const document = parseDocument(text, OPTIONS);
   for (const { path, kind, value } of changes) {
     if (kind === "remove") {
@@ -135,6 +142,12 @@ function laidOut(text: string, changes: Edit[]): string | undefined {
       else parent.set(path.at(-1), node);
     }
   }
+  const named = document.get("variants", true);
+  if (isMap(named)) {
+    const place = ({ key }: { key: unknown }) =>
+      variants.indexOf(String(isScalar(key) ? key.value : key));
+    named.items.sort((a, b) => place(a) - place(b));
+  }
   // `- a` under its key, or one step further in: as the file does it already.
   const indentSeq = !/^( *)[^\s#-][^\n]*:[^\S\n]*\n\1- /m.test(text);
   const printed = document.toString({ ...PRINT, indentSeq, directives: false });
@@ -144,9 +157,9 @@ function laidOut(text: string, changes: Edit[]): string | undefined {
 const spaceless = (line: string): string => /^\s*/.exec(line)![0] + line.replace(/\s+/g, "");
 
 /** Laid out again, with the lines that only have other spaces as they were: `[a]` is not `[ a ]`. */
-function linesKept(text: string, changes: Edit[]): string | undefined {
+function linesKept(text: string, changes: Edit[], variants: string[]): string | undefined {
   const before = new Map(text.split("\n").map((line) => [spaceless(line), line]));
-  return laidOut(text, changes)
+  return laidOut(text, changes, variants)
     ?.split("\n")
     .map((line) => before.get(spaceless(line)) ?? line)
     .join("\n");

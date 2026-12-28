@@ -167,6 +167,10 @@ const AROUND: MenuItem[] = [
 /** What a part is put in, where "a" and its noun do not say it. */
 const IN_A: Record<string, string | undefined> = { tabs: "tabs", badges: "a row of badges" };
 
+/** What stands around a card among all the variants, and what the options need beside two columns. */
+const ROUND = 34;
+const OPTIONS = 660;
+
 /** What the page shows: the tangram being built, or one of its views across the page. */
 type View = "build" | "about" | "yaml";
 
@@ -184,8 +188,12 @@ const focusLost = (): boolean => {
 class EditorPage extends EditorInspector {
   private readonly studio = new LiveController(this);
   private builder: Builder | undefined;
+  /** How wide the page is. */
+  private across = 0;
   private readonly sized = new ResizeObserver(([entry]) => {
     const width = entry?.contentRect.width ?? 0;
+    this.across = width;
+    if (this.sideBySide) this.requestUpdate();
     const layout = width >= WIDE ? "wide" : width >= MEDIUM ? "medium" : "narrow";
     if (layout !== this.layout) this.layout = layout;
   });
@@ -218,8 +226,14 @@ class EditorPage extends EditorInspector {
     super();
     this.addEventListener("tgs-drop", (event) => {
       const { from, to } = (event as CustomEvent<DropDetail>).detail;
+      const list = event.composedPath()[0] as Element | undefined;
+      if (list?.closest?.(".variants")) {
+        event.stopPropagation();
+        this.moveVariant(Number(from[1]), Number(to[1]));
+        return;
+      }
       // Lists in the options panel belong to the editors there.
-      if (!(event.composedPath()[0] as Element | undefined)?.closest?.(".parts")) return;
+      if (!list?.closest?.(".parts")) return;
       event.stopPropagation();
       this.carry(from, to);
     });
@@ -244,8 +258,25 @@ class EditorPage extends EditorInspector {
     this.askLeave = false;
   }
 
-  /** Whether the Look popover is open. */
-  private lookOpen = false;
+  /** Which popover over the card is open: how it looks, or its variants. */
+  private over?: "look" | "variants" | undefined;
+  private openPopover(which: "look" | "variants"): void {
+    this.over = this.over === which ? undefined : which;
+    this.requestUpdate();
+    if (this.over === "variants")
+      void this.updateComplete.then(() =>
+        this.renderRoot.querySelector<HTMLElement>('.list .item[aria-current="true"]')?.focus(),
+      );
+  }
+  /** Closed by a choice or a key, the focus goes back to its button. */
+  private closePopover(): void {
+    const button = this.renderRoot.querySelector<HTMLElement>(
+      ".look:has(> .popover) > :first-child",
+    );
+    this.over = undefined;
+    this.requestUpdate();
+    button?.focus();
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -274,7 +305,7 @@ class EditorPage extends EditorInspector {
     window.removeEventListener("scroll", this.placeLook, true);
   }
 
-  /** Shows the Look popover under its button, inside the window. */
+  /** Shows the open popover under its button, inside the window. */
   private readonly placeLook = (): void => {
     const popover = this.renderRoot.querySelector<HTMLElement>(".look > .popover");
     if (!popover) return;
@@ -288,13 +319,13 @@ class EditorPage extends EditorInspector {
     popover.style.maxHeight = `${window.innerHeight - top - 8}px`;
   };
 
-  /** A press outside the Look popover closes it. */
+  /** A press outside the open popover closes it. */
   private readonly outside = (event: PointerEvent): void => {
-    const look = this.renderRoot.querySelector(".look");
-    if (!this.lookOpen || !look || event.composedPath().includes(look)) return;
+    const look = this.renderRoot.querySelector(".look > .popover")?.parentElement;
+    if (!look || event.composedPath().includes(look)) return;
     // Its selects open their lists outside it.
     if (event.composedPath().some((el) => (el as Element).localName === "ha-select")) return;
-    this.lookOpen = false;
+    this.over = undefined;
     this.requestUpdate();
   };
 
@@ -302,10 +333,8 @@ class EditorPage extends EditorInspector {
     if ((this.fresh ? this.touched : this.dirty) || this.others.length) event.preventDefault();
   };
   private readonly keyed = (event: KeyboardEvent): void => {
-    if (event.key === "Escape" && this.lookOpen) {
-      this.lookOpen = false;
-      this.requestUpdate();
-      (this.renderRoot.querySelector(".look > ha-button") as HTMLElement | null)?.focus();
+    if (event.key === "Escape" && this.over) {
+      this.closePopover();
       return;
     }
     const key = event.key.toLowerCase();
@@ -359,10 +388,6 @@ class EditorPage extends EditorInspector {
       this.refocus();
     if (this.draft && changed.has("draft") && !this.selectedAfter.has(this.draft))
       this.selectedAfter.set(this.draft, this.selection);
-    if (changed.has("variant") || changed.has("layout"))
-      this.renderRoot
-        .querySelector('.variants [aria-pressed="true"]')
-        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     const frame = this.renderRoot.querySelector<HTMLElement>(".stage .frame.building");
     if (frame && !this.builder) this.builder = new Builder(this.builderHost);
     this.builder?.attach(frame ?? undefined);
@@ -1002,7 +1027,7 @@ class EditorPage extends EditorInspector {
             </div>`
           : html`<div
                 class=${both ? "panes both" : "panes"}
-                style=${styleMap({ "--card": `${Math.max(CARD, this.width + 84)}px` })}
+                style=${styleMap({ "--card": `${this.columnWidth(together)}px` })}
               >
                 ${both || this.pane === "card" ? card : nothing}
                 ${
@@ -1650,6 +1675,16 @@ class EditorPage extends EditorInspector {
     }
   }
 
+  /**
+   * The left column: as wide as the card needs, or as two where all variants and the options fit. One
+   * more pixel for the line beside it, or a card in the middle starts at half a pixel and is blurred.
+   */
+  private columnWidth(together: boolean): number {
+    const two = 2 * (this.width + ROUND) + 24 + 48 + 1;
+    if (together && this.across - two >= OPTIONS) return two;
+    return Math.max(CARD, this.width + 84) + 1;
+  }
+
   /** A button that stays pressed, with an icon and a label that a narrow preview leaves out. */
   private pressable(label: string, icon: string, pressed: boolean, run: () => void, title: string) {
     return html`<ha-button
@@ -1689,7 +1724,7 @@ class EditorPage extends EditorInspector {
         )}
       </div>
       ${this.variantStrip()}
-      <div class="canvas">
+      <div class=${together ? "canvas all" : "canvas"}>
         ${together ? this.allVariants(tangrams) : this.single(tangrams, instance)}
         ${
           parsed.success
@@ -1903,26 +1938,19 @@ class EditorPage extends EditorInspector {
       });
       this.variantMemo = { on, shown };
     }
-    return html`<div class="side" style=${styleMap({ "--column": `${this.width + 34}px` })}>
+    return html`<div class="side" style=${styleMap({ "--column": `${this.width + ROUND}px` })}>
       ${this.variantMemo.shown.map(
         ({ name, instance, mocks }) =>
           html`<figure>
             <figcaption>
-              <ha-button
-                size="s"
-                appearance="plain"
-                @click=${() => {
-                  this.together(false);
-                  this.showVariant(name);
-                }}
-              >
+              <ha-button size="s" appearance="plain" @click=${() => this.pickVariant(name)}>
                 ${name}
               </ha-button>
               <span class="dim">${String(this.variants[name]?.description ?? "")}</span>
             </figcaption>
             <div
               class="frame"
-              style=${styleMap({ width: `${this.width + 34}px`, ...this.lookStyle() })}
+              style=${styleMap({ width: `${this.width + ROUND}px`, ...this.lookStyle() })}
             >
               <tgs-studio-preview
                 .hass=${this.hass}
@@ -1979,16 +2007,13 @@ class EditorPage extends EditorInspector {
         aria-label="Theme"
         title="Theme"
         aria-haspopup="dialog"
-        aria-expanded=${this.lookOpen ? "true" : "false"}
-        @click=${() => {
-          this.lookOpen = !this.lookOpen;
-          this.requestUpdate();
-        }}
+        aria-expanded=${this.over === "look" ? "true" : "false"}
+        @click=${() => this.openPopover("look")}
       >
         <ha-icon slot="start" icon="mdi:palette-outline"></ha-icon>
       </ha-button>
       ${
-        this.lookOpen
+        this.over === "look"
           ? html`<div class="popover" popover="manual" role="dialog" aria-label="Theme">
               ${choose(
                 "Home Assistant theme",
@@ -2189,7 +2214,99 @@ class EditorPage extends EditorInspector {
     this.sideBySide = on;
   }
 
-  /** The variants by name, to show one or all of them, and what can be done with them. */
+  /** The variants of what it extends: they come first, in its order. */
+  private get givenVariants(): number {
+    const given = isNode(this.parent?.variants) ? this.parent.variants : {};
+    const other = Object.keys(this.variants).findIndex((name) => !Object.hasOwn(given, name));
+    return other < 0 ? Object.keys(this.variants).length : other;
+  }
+
+  /** Puts a variant at another place in their order, which is also that of all of them at once. */
+  private moveVariant(from: number, to: number): void {
+    const all = Object.entries(this.variants);
+    const first = this.givenVariants;
+    const at = Math.min(Math.max(to, first), all.length - 1);
+    if (from < first || at === from) return;
+    all.splice(at, 0, ...all.splice(from, 1));
+    this.edit({ ...this.draft, variants: Object.fromEntries(all) });
+  }
+
+  /** Shows this variant, or the card with the entities there are. */
+  private pickVariant(name: string | undefined): void {
+    this.together(false);
+    this.showVariant(name);
+  }
+
+  /** The one that was shown before all of them were. */
+  private lastShown: string | undefined;
+  private showAll(): void {
+    if (this.sideBySide) {
+      this.pickVariant(this.variantOf(this.lastShown) && this.lastShown);
+      return;
+    }
+    this.lastShown = this.variant;
+    this.showVariant(undefined);
+    this.together(true);
+    this.testing = false;
+  }
+
+  /** The list of variants: a press shows one, a drag gives it another place. */
+  private variantList() {
+    const names = Object.keys(this.variants);
+    const first = this.givenVariants;
+    const row = (name: string | undefined, text: string, about: string) =>
+      html`<button
+        class="item"
+        aria-current=${!this.sideBySide && this.variant === name ? "true" : "false"}
+        @click=${() => {
+          this.pickVariant(name);
+          this.closePopover();
+        }}
+      >
+        <span class="name">${text}</span><span class="dim kind" title=${about}>${about}</span>
+      </button>`;
+    return html`<div
+      class="popover list"
+      popover="manual"
+      role="dialog"
+      aria-label="Variants"
+      @keydown=${(event: KeyboardEvent) => {
+        const by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (!by) return;
+        event.preventDefault();
+        const rows = [
+          ...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(".item"),
+        ];
+        rows[rows.indexOf(event.target as HTMLElement) + by]?.focus();
+      }}
+    >
+      <div class="movable">
+        <span class="drag none"></span>${row(undefined, "Your home", "With the entities you have")}
+      </div>
+      <div .dragList=${{ path: ["variants"], kind: "variant" }}>
+        ${names.map(
+          (name, index) =>
+            html`<div class="movable" data-drag-item data-drag-label=${name}>
+              ${
+                this.editable && index >= first && names.length - first > 1
+                  ? html`<span
+                      class="drag"
+                      aria-hidden="true"
+                      title="Drag to move"
+                      @pointerdown=${startDrag}
+                    >
+                      <ha-icon icon="mdi:drag"></ha-icon>
+                    </span>`
+                  : html`<span class="drag none"></span>`
+              }
+              ${row(name, name, String(this.variants[name]?.description ?? ""))}
+            </div>`,
+        )}
+      </div>
+    </div>`;
+  }
+
+  /** Which variant is shown, from a list of them, or all at once; and what can be done with them. */
   private variantStrip() {
     const names = Object.keys(this.variants);
     const { variant, editable, sideBySide } = this;
@@ -2199,52 +2316,31 @@ class EditorPage extends EditorInspector {
       current !== undefined &&
       JSON.stringify(this.asVariant(current.description)) !== JSON.stringify(current);
     const naming = this.namingVariant;
-    const chip = (text: string, on: boolean, title: string, go: () => void) =>
-      html`<button class="rule" aria-pressed=${on ? "true" : "false"} title=${title} @click=${go}>
-        ${text}
-      </button>`;
-    const show = (name: string | undefined) => {
-      this.together(false);
-      this.showVariant(name);
-    };
-    const about = "Named examples of this card, such as Off or a long name, to check it in each.";
+    const at = variant === undefined ? -1 : names.indexOf(variant);
+    const first = this.givenVariants;
+    const shown = sideBySide ? `All ${names.length}` : (variant ?? "Your home");
+    const open = this.over === "variants";
     return html`<div class="variants" role="group" aria-label="Variants">
-        <span class=${names.length ? "said dim" : "dim"} title=${about}
-          >${names.length ? "Variants" : "Variants: cases to check, such as Off or a long name"}</span
-        >
-        <div
-          class="names"
-          @wheel=${(event: WheelEvent) => {
-            // A wheel without a sideways one goes along the names.
-            const line = event.currentTarget as HTMLElement;
-            if (event.deltaX || line.scrollWidth <= line.clientWidth) return;
-            event.preventDefault();
-            const rtl = getComputedStyle(line).direction === "rtl";
-            line.scrollLeft += rtl ? -event.deltaY : event.deltaY;
-          }}
-        >
-          ${
-            names.length
-              ? html`${chip("Your home", variant === undefined && !sideBySide, "With the entities you have", () => show(undefined))}
-                ${names.map((name) =>
-                  chip(
-                    name,
-                    variant === name && !sideBySide,
-                    String(this.variants[name]?.description ?? name),
-                    () => show(name),
-                  ),
-                )}`
-              : nothing
-          }
-        </div>
         ${
           names.length
-            ? chip("All", sideBySide, "Every variant, one under the other", () => {
-                this.showVariant(undefined);
-                this.together(!sideBySide);
-                if (this.sideBySide) this.testing = false;
-              })
-            : nothing
+            ? html`<span class="look">
+                  <button
+                    class="picker"
+                    title=${`Variant: ${shown}`}
+                    aria-label=${`Variant: ${shown}`}
+                    aria-haspopup="dialog"
+                    aria-expanded=${open ? "true" : "false"}
+                    @click=${() => this.openPopover("variants")}
+                  >
+                    <span class="dim">Variant</span><span class="name">${shown}</span>
+                    <ha-icon icon="mdi:menu-down"></ha-icon>
+                  </button>
+                  ${open ? this.variantList() : nothing}
+                </span>
+                ${toggle(`Show all ${names.length}`, sideBySide, () => this.showAll())}`
+            : html`<span class="dim grow"
+                >Variants: cases to check, such as Off or a long name</span
+              >`
         }
         ${
           editable
@@ -2262,6 +2358,18 @@ class EditorPage extends EditorInspector {
                               disabled: !changed,
                             },
                             {
+                              value: "up",
+                              label: "Move up",
+                              icon: "mdi:arrow-up",
+                              disabled: at <= first,
+                            },
+                            {
+                              value: "down",
+                              label: "Move down",
+                              icon: "mdi:arrow-down",
+                              disabled: at < first || at === names.length - 1,
+                            },
+                            {
                               value: "drop",
                               label: `Remove ${variant ?? ""}`,
                               icon: "mdi:delete-outline",
@@ -2271,7 +2379,8 @@ class EditorPage extends EditorInspector {
                           (what) => {
                             if (variant === undefined) return;
                             if (what === "keep") this.keepVariant(variant);
-                            else this.dropVariant(variant);
+                            else if (what === "drop") this.dropVariant(variant);
+                            else this.moveVariant(at, at + (what === "up" ? -1 : 1));
                           },
                           "This variant",
                         )}</span
