@@ -105,6 +105,8 @@ interface Press {
   x: number;
   y: number;
   id: number;
+  /** When it began, as its event says. */
+  at: number;
   /** Where the value was when the drag began, for relative dragging and for cancelling. */
   from: number;
   position: number;
@@ -592,6 +594,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
       x: event.clientX,
       y: event.clientY,
       id: event.pointerId,
+      at: event.timeStamp,
       from: 0,
       position: this.position(event),
       used: false,
@@ -642,6 +645,9 @@ export class TangramSlider extends Part<SliderPartConfig> {
       return;
     }
     if (!press.moved) return;
+    // By when the finger moved, not by the timer: a busy page runs that late, or hears of the finger
+    // late, and would take a scroll for a hold.
+    if (press.waits) this.ready = event.timeStamp - press.at >= HOLD_MS;
     const vertical = this.upright;
     const along = vertical ? dy > dx : dx > dy;
     window.clearTimeout(this.holdTimer);

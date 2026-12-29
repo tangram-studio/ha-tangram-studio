@@ -4695,39 +4695,57 @@ const noHarm = async () => {
     `taps: an open garage door is open: ${strip}`,
   );
 
-  // A finger that scrolls the page over lights standing upright.
+  // A finger that scrolls the page over lights standing upright, at times of its own, so that a busy
+  // computer cannot turn it into a hold. `late`: the page hears of it only after a while.
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
-  const swipe = async (wait) => {
+  const swipe = async (wait, late = false) => {
     const place = await page.evaluate(() => {
       const { left, bottom, width } = window
         .useAll("tgs-button", window.useBox)[0]
         .getBoundingClientRect();
       return { x: left + width / 2, y: bottom - 12 };
     });
-    const at = (type, y) =>
+    const start = Date.now();
+    const at = (type, y, ms) =>
       cdp.send("Input.dispatchTouchEvent", {
         type,
         touchPoints: type === "touchEnd" ? [] : [{ x: place.x, y }],
+        timestamp: (start + ms) / 1000,
       });
     const before = await page.evaluate(() => window.useBox.scrollTop);
-    await at("touchStart", place.y);
+    await at("touchStart", place.y, 0);
+    if (late)
+      await page.evaluate(() => {
+        setTimeout(() => {
+          const end = performance.now() + 400;
+          while (performance.now() < end);
+        });
+      });
     await page.waitForTimeout(wait);
     for (let step = 1; step <= 10; step++) {
-      await at("touchMove", place.y - step * 6);
+      await at("touchMove", place.y - step * 6, wait + step * 12);
       await page.waitForTimeout(12);
     }
-    await at("touchEnd");
+    await at("touchEnd", 0, wait + 140);
     await page.waitForTimeout(500);
-    return [(await page.evaluate(() => window.useBox.scrollTop)) - before, (await sent()).length];
+    return [(await page.evaluate(() => window.useBox.scrollTop)) - before, await sent()];
   };
   const row = { lights: Object.keys(lights) };
-  await show("lights", row, lights);
-  const [scrolled, set] = await swipe(0);
-  say(scrolled > 20 && !set, `taps: scrolling over lights dims none: ${scrolled} px, ${set} sent`);
+  for (const late of [false, true]) {
+    await show("lights", row, lights);
+    const [scrolled, set] = await swipe(0, late);
+    say(
+      scrolled > 20 && !set.length,
+      `taps: scrolling over lights dims none${late ? ", heard of late" : ""}: ${scrolled} px, ${JSON.stringify(set)}`,
+    );
+  }
   await show("lights", row, lights);
   const [moved, dimmed] = await swipe(350);
-  say(!moved && dimmed > 0, `taps: held first, a light is dimmed: ${moved} px, ${dimmed} sent`);
+  say(
+    !moved && dimmed[0]?.service === "light.turn_on",
+    `taps: held first, a light is dimmed: ${moved} px, ${JSON.stringify(dimmed)}`,
+  );
 
   await show("rooms", {}, lights, 170);
   const wide = await page.evaluate(() =>
@@ -5396,7 +5414,6 @@ const jobs = [
   ["taps heading ends", headingEnds],
   ["taps menus by keys", byKeys],
   ["taps lock codes", lockCodes],
-  ["taps no harm", noHarm],
   ["saving", saving],
   ["loading", lateApp],
   ["loading pictures", pictures],
@@ -5421,6 +5438,14 @@ if (!only || "saving standard".includes(only)) {
     await told();
   } catch (error) {
     say(false, `saving standard: ${String(error.message).split("\n")[0]}`);
+  }
+}
+// On its own too: a hold is a matter of time, which other pages at work would take from it.
+if (!only || "taps no harm".includes(only)) {
+  try {
+    await noHarm();
+  } catch (error) {
+    say(false, `taps no harm: ${String(error.message).split("\n")[0]}`);
   }
 }
 await some(
