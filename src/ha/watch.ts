@@ -81,6 +81,12 @@ export function filtersIn(config: unknown): EntityFilter[] {
       const counts = value.condition === "count" ? value.filter : undefined;
       for (const filter of [each.filter, areas.with, value.count, value.combine, counts])
         if (isNode(filter)) found.push(known(filter));
+      // An area's temperature: its thermostats' or a sensor's, which its settings can take from anywhere.
+      if (typeof value.temperature === "string")
+        found.push(
+          { domain: "sensor", device_class: "temperature" },
+          known({ domain: "climate", area: value.temperature }),
+        );
       Object.values(value).forEach(visit);
     }
   };

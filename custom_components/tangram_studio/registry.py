@@ -16,10 +16,12 @@ from typing import Any
 import yaml
 from homeassistant.auth.models import User
 from homeassistant.components.lovelace.const import EVENT_LOVELACE_UPDATED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CALLBACK_TYPE, CoreState, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.ulid import ulid_now
 from homeassistant.util.yaml import parse_yaml
@@ -277,6 +279,12 @@ class TangramRegistry:
         self._cancel_check: CALLBACK_TYPE | None = None
         self._stop_listening: CALLBACK_TYPE | None = None
         self._listeners: set[Callable[[Snapshot], None]] = set()
+        # When Home Assistant started, after which every state counts as new. Not known where the
+        # integration was added to one that runs already.
+        self._started: str | None = None
+        if hass.state is not CoreState.running:
+            self._started = dt_util.utcnow().isoformat()
+            hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, self._async_started)
         self.snapshot: Snapshot = {
             "tangrams": {},
             "errors": [],
@@ -752,6 +760,12 @@ class TangramRegistry:
         self._publish()
 
     @callback
+    @callback
+    def _async_started(self, _event: Event) -> None:
+        """Note when everything was set up, and say so to the pages that are open."""
+        self._started = dt_util.utcnow().isoformat()
+        self._publish()
+
     def _publish(self) -> None:
         """Put files and the Studio's tangrams together. A file wins; nothing is lost."""
         tangrams = {
@@ -795,6 +809,7 @@ class TangramRegistry:
             "aliases": aliases,
             "themes": themes,
             "theme": _as_theme([name for name in chosen if name in themes]),
+            **({"started": self._started} if self._started else {}),
             # Chosen for every card, and gone since: with an update, or with its file.
             "missing_themes": [name for name in chosen if name not in themes],
         }

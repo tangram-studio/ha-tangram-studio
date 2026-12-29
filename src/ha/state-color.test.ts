@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAIN_LIGHT_COLOR, lightVariables, offIcon, stateColor } from "./types";
+import { PLAIN_LIGHT_COLOR, asItWorks, lightVariables, offIcon, stateColor } from "./types";
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({
   entity_id,
@@ -70,6 +70,14 @@ describe("stateColor", () => {
     expect(names(stateColor(entity("climate.c", "heat_cool")))[0]).toBe(
       "--state-climate-heat_cool-color",
     );
+  });
+  it("gives a card no colour for a thermostat that does not say what it is doing", () => {
+    const card = (attributes = {}, state = "auto") =>
+      names(stateColor(asItWorks(entity("climate.c", state, attributes))))[0];
+    expect(card()).toBe("--state-climate-off-color");
+    expect(card({ hvac_action: "heating" })).toBe("--state-climate-heat-color");
+    const light = entity("light.l", "on");
+    expect(asItWorks(light)).toBe(light);
   });
   it("shows a light's own colour, and Home Assistant's without one", () => {
     const wrapped = stateColor(entity("light.l", "on", { rgb_color: [1, 2, 3] }));

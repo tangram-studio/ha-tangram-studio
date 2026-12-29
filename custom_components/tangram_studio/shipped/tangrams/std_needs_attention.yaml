@@ -4,6 +4,7 @@ params:
   title: { type: string, default: Needs attention, description: "The heading" }
   battery: { type: number, default: 20, min: 1, max: 100, description: "A battery below this, in percent, is low" }
   max: { type: number, default: 5, min: 1, description: "At most this many of each kind" }
+  others: { type: string, default: "and {count} more", description: "After those of a kind, while there are more: {count} is how many" }
   exclude:
     type: list
     of: { type: entity }
@@ -26,6 +27,7 @@ render:
               state: "on"
               exclude: { $param: exclude }
             max: { $param: max }
+          more: { $param: others }
           render: { type: row, color: red, subtitle: { last_changed: true } }
         - $each:
             filter:
@@ -35,23 +37,29 @@ render:
               exclude: { $param: exclude }
             sort: last_changed
             max: { $param: max }
+          more: { $param: others }
           render: { type: row, color: orange, subtitle: { last_changed: true } }
         - $each:
             filter: { domain: lock, state: [unlocked, open, jammed], exclude: { $param: exclude } }
             max: { $param: max }
+          more: { $param: others }
           render: { type: row, color: orange, subtitle: { last_changed: true } }
         - $each:
             filter: { domain: sensor, device_class: battery, below: { $param: battery }, exclude: { $param: exclude } }
             sort: state
             max: { $param: max }
+          more: { $param: others }
           render: { type: row, color: red }
         - $each:
             filter:
               domain: [light, switch, fan, climate, cover, lock, vacuum, alarm_control_panel, camera]
               state: unavailable
               exclude: { $param: exclude }
+            # A device that is away takes all it has with it: it is there once, by its own name.
+            per: device
             max: { $param: max }
-          render: { type: row, color: disabled, subtitle: { last_changed: true } }
+          more: { $param: others }
+          render: { type: row, color: disabled, title: device, subtitle: { last_changed: true } }
         - { $slot: more }
 variants:
   A few things:
@@ -62,6 +70,14 @@ variants:
       sensor.demo_remote_battery: { state: "15", area: living_room, attributes: { friendly_name: Remote, unit_of_measurement: "%", device_class: battery } }
       sensor.demo_door_battery: { state: "76", area: hallway, attributes: { friendly_name: Door sensor, unit_of_measurement: "%", device_class: battery } }
       light.demo_garden: { state: unavailable, area: garden, attributes: { friendly_name: Garden light, supported_color_modes: [onoff] }, last_changed: 3h }
+  More than fit:
+    params: { max: 2 }
+    states:
+      sensor.demo_hall_battery: { state: "8", area: hallway, attributes: { friendly_name: Hall sensor, unit_of_measurement: "%", device_class: battery } }
+      light.demo_garden: { state: unavailable, area: garden, attributes: { friendly_name: Garden light, supported_color_modes: [onoff] }, last_changed: 3h }
+      light.demo_shed: { state: unavailable, area: garden, attributes: { friendly_name: Shed light, supported_color_modes: [onoff] }, last_changed: 3h }
+      switch.demo_pump: { state: unavailable, area: garden, attributes: { friendly_name: Pump }, last_changed: 3h }
+      cover.demo_gate: { state: unavailable, area: garden, attributes: { friendly_name: Gate, device_class: gate }, last_changed: 1h }
   Water:
     states:
       binary_sensor.demo_leak: { state: "on", area: kitchen, attributes: { friendly_name: Under the sink, device_class: moisture }, last_changed: 2m }

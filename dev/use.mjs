@@ -5075,6 +5075,40 @@ const picker = async () => {
   await page.close();
 };
 
+/** A number's value stays beside its name, however narrow the card: it has no buttons to make room for. */
+const narrowNumber = async () => {
+  const page = await open("/tangram-studio");
+  const heights = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const entity = "number.zz_use";
+    const [some] = Object.values(hass.states);
+    const attributes = { friendly_name: "Volume", min: 0, max: 100, unit_of_measurement: "%" };
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;z-index:9999";
+    const card = document.createElement("tangram-card");
+    card.setConfig({ type: "custom:tangram-card", tangram: "std_number", params: { entity } });
+    card.hass = {
+      ...hass,
+      states: { ...hass.states, [entity]: { ...some, entity_id: entity, state: "42", attributes } },
+    };
+    box.append(card);
+    document.body.append(box);
+    const found = [];
+    for (const width of [400, 220, 180]) {
+      box.style.width = `${width}px`;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      found.push(card.getBoundingClientRect().height);
+    }
+    box.remove();
+    return found;
+  });
+  say(
+    heights[0] > 0 && heights.every((one) => one === heights[0]),
+    `taps: a number on a narrow card is one line high: ${heights}`,
+  );
+  await page.close();
+};
+
 /** A stepper that finds its own place is beside the text where there is room, whatever the mode. */
 const stepperPlace = async () => {
   const page = await open("/tangram-studio");
@@ -5082,6 +5116,7 @@ const stepperPlace = async () => {
     const { hass } = document.querySelector("home-assistant");
     const entity = "climate.zz_use";
     const RANGE = 2;
+    const SHORT = { friendly_name: "Hall", hvac_modes: ["off", "heat"], preset_modes: ["eco"] };
     const made = (state, features, targets) => ({
       ...hass,
       states: {
@@ -5116,6 +5151,9 @@ const stepperPlace = async () => {
       [400, ["heat", 1 + RANGE, { temperature: 21 }]],
       [400, ["heat_cool", 1 + RANGE, { target_temp_low: 20, target_temp_high: 24 }]],
       [500, ["heat_cool", 1 + RANGE, { target_temp_low: 20, target_temp_high: 24 }]],
+      // Two buttons more, and still all of its name and state in full.
+      [384, ["heat", 17, { ...SHORT, temperature: 21 }]],
+      [384, ["off", 17, { ...SHORT, temperature: 21 }]],
     ]) {
       box.style.width = `${width}px`;
       card.hass = made(...state);
@@ -5126,7 +5164,7 @@ const stepperPlace = async () => {
     box.remove();
     return places;
   });
-  const wanted = ["below", "beside", "below", "below", "below", "beside"];
+  const wanted = ["below", "beside", "below", "below", "below", "beside", "beside", "beside"];
   say(same(got, wanted), `taps: a stepper that finds its own place: ${got}`);
   await page.close();
 };
@@ -5134,6 +5172,7 @@ const stepperPlace = async () => {
 const jobs = [
   ["taps menus", menus],
   ["taps stepper's place", stepperPlace],
+  ["taps narrow number", narrowNumber],
   ["taps menus by keys", byKeys],
   ["taps lock codes", lockCodes],
   ["saving", saving],

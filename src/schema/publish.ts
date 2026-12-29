@@ -224,6 +224,11 @@ const LIVE: Node = some(
       anyOf: [{ type: "string" }, {}],
       description: "What stands there while there are none: a text, or a part.",
     },
+    more: {
+      anyOf: [{ type: "string" }, {}],
+      description:
+        "With max: a text after them while there are others, with their number as {count}.",
+    },
     heading: {
       anyOf: [ref("part"), {}],
       description: "A part over what is found, only while something is.",

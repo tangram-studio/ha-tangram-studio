@@ -123,6 +123,12 @@ describe("what is counted", () => {
       filtersIn({ type: "group", cards: [{ $each: { areas: { with: filter } }, render: {} }] }),
     ).toEqual([filter]);
   });
+  it("as an area's temperature: any sensor of one, which its settings may name", () => {
+    expect(filtersIn({ type: "badge", title: { temperature: "kitchen" } })).toEqual([
+      { domain: "sensor", device_class: "temperature" },
+      { domain: "climate", area: "kitchen" },
+    ]);
+  });
   it("by an area that a repeat finds: in any area, out here", () => {
     const area = "area.tangram_studio_found_0";
     const inside = { type: "button", title: { count: { ...filter, area } } };

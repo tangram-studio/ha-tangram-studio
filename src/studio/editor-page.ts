@@ -18,7 +18,7 @@ import { repeatWords } from "../editor/filter-model";
 import { isNode, type Node } from "../schema/check";
 import { same as sameValue } from "../schema/same";
 import { COMPONENT_LEVEL, issues } from "../schema/components";
-import { ICONS, capital, kindName, kindsInWords, nounOf } from "../editor/parts-model";
+import { ICONS, capital, kindName, kindsInWords, nounOf, severalOf } from "../editor/parts-model";
 import { acceptedTypes, definitionSchema, impliedType, type Param } from "../schema/tangram";
 import {
   idOf,
@@ -2610,8 +2610,7 @@ class EditorPage extends EditorInspector {
         typeof one === "string" && Object.hasOwn(this.hass.states, one) ? one.split(".")[0] : "",
       );
       const [first] = domains;
-      const word =
-        first && domains.every((one) => one === first) ? `${first.replaceAll("_", " ")}s` : "items";
+      const word = first && domains.every((one) => one === first) ? severalOf(first) : "items";
       return `${value.length} ${word}`;
     }
     const id = typeof value === "string" ? value : undefined;

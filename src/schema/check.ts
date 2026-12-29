@@ -236,6 +236,13 @@ function checkLive(config: Node, at: string): string[] {
             : isNode(item.empty) && !isTemplate(item.empty)
               ? []
               : [`${here}.empty: is a text or a part`]),
+          ...(item.more === undefined
+            ? []
+            : typeof item.more !== "string" || item.more === ""
+              ? [`${here}.more: is a text`]
+              : item.$each.max === undefined
+                ? [`${here}.more: needs a max, as it says how many more there are`]
+                : []),
           ...(item.heading === undefined || (isNode(item.heading) && !isTemplate(item.heading))
             ? []
             : [`${here}.heading: is a part`]),

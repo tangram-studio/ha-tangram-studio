@@ -440,15 +440,17 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
 function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] {
   const where = `${scope.where}: ${at}`;
   const extra = Object.keys(node).filter(
-    (key) => !["$each", "split", "rest_first", "as", "heading", "empty", "render"].includes(key),
+    (key) =>
+      !["$each", "split", "rest_first", "as", "heading", "empty", "more", "render"].includes(key),
   );
   if (extra.length)
     throw new ResolveError([
-      `${where}: $each over what Home Assistant has now takes only split, rest_first, as, heading, empty and render, not ${extra.join(", ")}`,
+      `${where}: $each over what Home Assistant has now takes only split, rest_first, as, heading, empty, more and render, not ${extra.join(", ")}`,
     ]);
   if (!own(node, "render")) throw new ResolveError([`${where}: $each needs a render`]);
   const from = expand(node.$each, scope, tangrams, `${at}.$each`) as Node;
   const empty = expand(node.empty, scope, tangrams, `${at}.empty`);
+  const more = expand(node.more, scope, tangrams, `${at}.more`);
   const heading = expand(node.heading, scope, tangrams, `${at}.heading`);
   const kind = kindOfLive({ ...(node as Live), $each: from });
   const found = kind !== "attribute";
@@ -522,6 +524,7 @@ function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] 
       ...(restFirst && { rest_first: true }),
       ...(heading !== undefined && { heading }),
       ...(empty !== undefined && { empty }),
+      ...(more !== undefined && { more }),
       render: Array.isArray(render) || parts.length > 1 ? parts : parts[0]!,
     },
   ];

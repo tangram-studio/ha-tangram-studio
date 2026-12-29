@@ -36,7 +36,7 @@ export const COMBINED = ["average", "lowest", "highest", "sum"] as const;
 const whose = z.union([entityId, z.literal(true)]);
 
 export const textItemSchema = z.union([
-  z.enum(["name", "state", "last_changed", "last_updated"]),
+  z.enum(["name", "device", "state", "last_changed", "last_updated"]),
   z.strictObject({
     attribute: z.string(),
     entity: entityId.optional(),
@@ -47,6 +47,8 @@ export const textItemSchema = z.union([
   z.strictObject({ template: z.string(), italic: z.boolean().optional() }),
   z.strictObject({ state: whose, format: timeFormat, ...affixes }),
   z.strictObject({ name: whose, ...affixes }),
+  /** The name of the device an entity belongs to; its own where it has none. */
+  z.strictObject({ device: whose, ...affixes }),
   z.strictObject({ last_changed: whose, format: timeFormat, ...affixes }),
   z.strictObject({ last_updated: whose, format: timeFormat, ...affixes }),
   z.strictObject({
@@ -74,6 +76,8 @@ export const textItemSchema = z.union([
   /** An area's or a floor's name, by its id. */
   z.strictObject({ area: z.string(), ...affixes }),
   z.strictObject({ floor: z.string(), ...affixes }),
+  /** An area's temperature: its own sensor's, or else its thermostats', or else its sensors'. */
+  z.strictObject({ temperature: z.string(), ...affixes }),
 ]);
 
 export const textLineSchema = z.union([textItemSchema, z.array(textItemSchema)]);
@@ -642,6 +646,8 @@ export const liveSourceSchema = z
     /** For items that are mappings: the fields each row's title and subtitle show. */
     title: z.string().optional(),
     subtitle: z.string().optional(),
+    /** `device`: one entity of each device, the first; one that belongs to none is by itself. */
+    per: z.enum(["device"]).optional(),
     /** At most this many, from the first. */
     max: z.number().int().positive().optional(),
   })
@@ -651,6 +657,7 @@ export const liveSourceSchema = z
     const [source, other] = (["filter", "areas", "floors"] as const).filter(
       (key) => from[key] !== undefined,
     );
+    if (from.per !== undefined && source !== "filter") problem(["per"], "is for a filter");
     if (other) return problem([other], `does not go with ${source}`);
     if (!source) {
       if (from.entity === undefined || from.attribute === undefined)

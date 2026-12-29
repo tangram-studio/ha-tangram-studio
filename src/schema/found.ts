@@ -18,6 +18,8 @@ export interface Live extends Node {
   /** Over what is found, only while something is. */
   heading?: Node;
   empty?: string | Node;
+  /** After those `max` lets through, while there are others: a text, with their number as `{count}`. */
+  more?: string;
 }
 
 /** Whether it repeats over what Home Assistant has now, not over a list written in the tangram. */

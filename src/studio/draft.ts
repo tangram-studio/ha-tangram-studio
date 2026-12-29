@@ -19,6 +19,7 @@ import {
   type Live,
   type LiveKind,
 } from "../schema/found";
+import { severalOf } from "../editor/parts-model";
 import { fillText, namesInText } from "../tangram/texts";
 
 // What the Studio does to a tangram while it is being edited. Every function returns a new draft,
@@ -744,7 +745,7 @@ const inRender = (path: Path, depth: number): boolean => path[depth] === "render
 /** The rest of a loop, where its own item is not known: `where`, and what stands for none. */
 const besides = (node: Node, map: (value: unknown) => unknown): Node =>
   Object.fromEntries(
-    ["where", "split", "rest_first", "default", "heading", "empty"]
+    ["where", "split", "rest_first", "default", "heading", "empty", "more"]
       .filter((key) => key in node)
       .map((key) => [key, map(node[key])]),
   );
@@ -1180,7 +1181,10 @@ export const kept = (
 
 /** Declares a list of entities, for something to repeat over. */
 export function addList(draft: Draft, domain?: string): { draft: Draft; name: string } {
-  const name = unique(domain ? `${domain}s` : "items", Object.keys(paramsOf(draft)));
+  const name = unique(
+    domain ? severalOf(domain).replaceAll(" ", "_") : "items",
+    Object.keys(paramsOf(draft)),
+  );
   const of = { type: "entity", ...(domain && { domain }) };
   return { draft: setParam(draft, name, { type: "list", of }), name };
 }

@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
 import {
+  asItWorks,
   availability,
   domainOf,
   isActive,
@@ -615,7 +616,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const on = !config.entity || isActive(stateObj);
     if (on || this.lastTint === undefined) {
       // A light is shaded as a slider's fill, as Bubble Card shades its background.
-      const tint = `var(--tangram-tint-color, ${config.color ? cssColor(config.color) : stateColor(stateObj, "fill")})`;
+      const tint = `var(--tangram-tint-color, ${config.color ? cssColor(config.color) : stateColor(asItWorks(stateObj), "fill")})`;
       if (!on) return tint;
       this.lastTint = tint;
     }
@@ -984,7 +985,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const stateObj = entity ? this.hass.states[entity] : undefined;
     if (entity && state_color !== false && isOff(stateObj) && !isLocked(stateObj)) return undefined;
     if (color) return cssColor(color);
-    return entity && state_color !== false ? stateColor(stateObj) : undefined;
+    return entity && state_color !== false ? stateColor(asItWorks(stateObj)) : undefined;
   }
 
   private icon(exists: boolean) {
@@ -998,7 +999,13 @@ export class TangramButton extends Part<ButtonConfig> {
     const tint = pictured ? undefined : this.iconTint();
     const on = tint && isActive(config.entity ? hass.states[config.entity] : undefined);
     const classes = `${pictured ? "picture" : ""} ${tint ? "colored" : ""} ${on ? "on" : ""}`;
-    const style = styleMap({ "--tgs-icon-tint": tint });
+    // A thermostat that does not say what it is doing: its icon has no colour of its own either.
+    const stateObj = config.entity ? hass.states[config.entity] : undefined;
+    const works = asItWorks(stateObj);
+    const style = styleMap({
+      "--tgs-icon-tint": tint,
+      "--tgs-own-icon": works === stateObj ? undefined : stateColor(works),
+    });
     const { tap_action, hold_action, double_tap_action } = this.iconHost();
     const actions = [tap_action, hold_action, double_tap_action];
     if (!actions.some((action) => action !== undefined)) {
@@ -1091,8 +1098,8 @@ export class TangramButton extends Part<ButtonConfig> {
   });
 
   /**
-   * With `position: auto`, the stepper is beside the text where that leaves the text half as much
-   * again as its least room, and below it elsewhere. What is there is added up rather than looked
+   * With `position: auto`, the stepper is beside the text where the text still has all the room it
+   * wants, or half as much again as its least, and below it elsewhere. What is there is added up rather than looked
    * at where it stands, so the answer is the same from either place. True if it moves.
    */
   private fitStepper(): boolean {
@@ -1119,7 +1126,7 @@ export class TangramButton extends Part<ButtonConfig> {
       ...others.map((item) => item.offsetWidth),
       ...(range ? [one.offsetWidth, one.offsetWidth] : [one.offsetWidth]),
       ...(subs ? [subs] : []),
-      1.5 * least.offsetWidth,
+      Math.min(1.5 * least.offsetWidth, Math.max(least.offsetWidth, this.wantedByText(entity))),
     ];
     const needed = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1);
     const room = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -1131,6 +1138,34 @@ export class TangramButton extends Part<ButtonConfig> {
     this.steps++;
     this.stepperDown = down;
     return true;
+  }
+  /**
+   * How wide the name and the line under it are, uncut. The line counts as it is at its longest, with
+   * any mode there is and any number, so that another state or temperature does not move the stepper.
+   */
+  private wantedByText(entity: string): number {
+    const { hass } = this;
+    const stateObj = hass.states[entity];
+    const context = document.createElement("canvas").getContext("2d");
+    if (!stateObj || !context) return Infinity;
+    const now = hass.formatEntityState(stateObj);
+    const { hvac_modes } = stateObj.attributes;
+    const modes = Array.isArray(hvac_modes)
+      ? hvac_modes.map((mode) => hass.formatEntityState(stateObj, String(mode)))
+      : [];
+    const lines = [...this.renderRoot.querySelectorAll<HTMLElement>(".row > .text tgs-line")];
+    const widths = lines.flatMap((line) => {
+      const style = getComputedStyle(line);
+      context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const said = line.shadowRoot?.textContent?.trim() ?? "";
+      return [now, ...modes].map((mode) =>
+        Math.ceil(
+          context.measureText(said.replace(now, mode).replace(/\d+([.,]\d+)?/g, "88.8")).width,
+        ),
+      );
+    });
+    // Before its texts are there, it cannot be told.
+    return widths.length ? Math.max(...widths) : Infinity;
   }
   private steppedAt = "";
   private steps = 0;

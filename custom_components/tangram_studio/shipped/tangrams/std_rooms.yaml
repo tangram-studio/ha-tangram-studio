@@ -5,6 +5,10 @@ params:
     type: list
     of: { type: area }
     description: "Rooms to leave out"
+  exclude_lights:
+    type: list
+    of: { type: entity, domain: light }
+    description: "Lights not to count, such as a group of lights that are counted themselves"
   columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4" }
 slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
@@ -28,7 +32,7 @@ render:
             render: &room
               type: tangram
               tangram: std_room_summary
-              params: { area: { $item: area } }
+              params: { area: { $item: area }, exclude: { $param: exclude_lights } }
     # Those on no floor, which is every room of a home without floors.
     - $each: { areas: { floor: false, with: *something, exclude: { $param: exclude } } }
       render: *room

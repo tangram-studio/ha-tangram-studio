@@ -317,7 +317,8 @@ const named = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1).r
 
 /** The Home Assistant that is shown: with the mocks laid over it, or the house they make. */
 export function mockedHome(hass: Hass, mocks: Mocks, now = new Date().toISOString()): Hass {
-  if (!isHouse(mocks)) return { ...hass, states: mockedStates(hass.states, mocks, now) };
+  const madeUp = (id: string) => mocks[id] !== undefined;
+  if (!isHouse(mocks)) return { ...hass, states: mockedStates(hass.states, mocks, now), madeUp };
   const areas: NonNullable<Hass["areas"]> = {};
   const floors: NonNullable<Hass["floors"]> = {};
   const entities: NonNullable<Hass["entities"]> = {};
@@ -328,7 +329,15 @@ export function mockedHome(hass: Hass, mocks: Mocks, now = new Date().toISOStrin
     areas[area] = { name: named(area), icon, ...areas[area], ...(floor && { floor_id: floor }) };
     if (floor !== undefined) floors[floor] = { name: named(floor) };
   }
-  return { ...hass, states: mockedStates({}, mocks, now), entities, devices: {}, areas, floors };
+  return {
+    ...hass,
+    madeUp,
+    states: mockedStates({}, mocks, now),
+    entities,
+    devices: {},
+    areas,
+    floors,
+  };
 }
 
 type Home = Pick<Hass, "states" | "entities" | "devices">;

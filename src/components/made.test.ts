@@ -113,6 +113,21 @@ describe("a part repeated over a filter", () => {
     expect(now(lit, { type: "stack", parts: [each(button)] }, "parts")).toHaveLength(2);
   });
 
+  test("says how many more there are than its most", () => {
+    const some = (max: number, more: unknown = "and {count} more") => ({
+      type: "list",
+      rows: [each({}, { max }, { more })],
+    });
+    expect(now(lit, some(1))).toMatchObject([
+      { entity: "light.a" },
+      { type: "row", title: { text: "and 1 more" } },
+    ]);
+    expect(now(lit, some(2))).toHaveLength(2);
+    expect(now(house(), some(1))).toMatchObject([{ title: { text: "Nothing to show" } }]);
+    const without = { type: "list", rows: [each({}, {}, { more: "and {count} more" })] };
+    expect(errors(without)).toContain("more: needs a max");
+  });
+
   test("can be several parts for each", () => {
     const cards = [each([button, { type: "slider" }])];
     expect(now(lit, { type: "group", cards }).map(({ type, entity }) => [type, entity])).toEqual([

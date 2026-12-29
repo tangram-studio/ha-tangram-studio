@@ -13,12 +13,14 @@ export const LINE_KINDS = [
   "state",
   "attribute",
   "name",
+  "device",
   "last_changed",
   "last_updated",
   "count",
   "combine",
   "area",
   "floor",
+  "temperature",
   "map",
   "template",
 ] as const;
@@ -29,12 +31,14 @@ export const LINE_LABELS: Record<LineKind, string> = {
   state: "State",
   attribute: "Attribute",
   name: "Name",
+  device: "Device's name",
   last_changed: "Time of the last change",
   last_updated: "Time of the last update",
   count: "How many fit",
   combine: "Average, lowest, highest or sum",
   area: "Area's name",
   floor: "Floor's name",
+  temperature: "Area's temperature",
   map: "Words for each state",
   template: "Template",
 };
@@ -52,6 +56,7 @@ export const LINE_OPTIONS: Record<LineKind, readonly string[]> = {
   text: ["italic"],
   template: ["italic"],
   name: ["entity", "prefix", "suffix", "italic"],
+  device: ["entity", "prefix", "suffix", "italic"],
   state: ["entity", "format", "prefix", "suffix", "italic"],
   last_changed: ["entity", "format", "prefix", "suffix", "italic"],
   last_updated: ["entity", "format", "prefix", "suffix", "italic"],
@@ -60,12 +65,13 @@ export const LINE_OPTIONS: Record<LineKind, readonly string[]> = {
   combine: ["to", "attribute", "none", "prefix", "suffix", "italic"],
   area: ["prefix", "suffix", "italic"],
   floor: ["prefix", "suffix", "italic"],
+  temperature: ["prefix", "suffix", "italic"],
   map: ["default", "entity", "attribute", "prefix", "suffix", "italic"],
 };
 export { TIME_FORMATS };
 
 /** Kinds that read an entity by their own name: `{ state: sensor.x }`, or `true` for its own. */
-const NAMED = new Set<LineKind>(["name", "state", "last_changed", "last_updated"]);
+const NAMED = new Set<LineKind>(["name", "device", "state", "last_changed", "last_updated"]);
 
 export const itemsOfLine = (line: unknown): unknown[] =>
   line === undefined || line === null || line === false ? [] : ([line].flat() as unknown[]);

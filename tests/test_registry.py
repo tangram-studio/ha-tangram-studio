@@ -3,11 +3,12 @@
 from pathlib import Path
 
 import pytest
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import Context, CoreState, HomeAssistant
 from homeassistant.exceptions import Unauthorized
 
 from custom_components.tangram_studio.const import DOMAIN
-from custom_components.tangram_studio.registry import load_folder
+from custom_components.tangram_studio.registry import TangramRegistry, load_folder
 
 from .test_init import _add_entry
 
@@ -98,3 +99,21 @@ async def test_reload_pushes_to_subscribers(
         await hass.services.async_call(
             DOMAIN, "reload", blocking=True, context=Context(user_id=hass_read_only_user.id)
         )
+
+
+async def test_says_when_home_assistant_started(hass: HomeAssistant, tmp_path: Path) -> None:
+    """Every state counts as new after a start, so pages are told when it was."""
+    running = TangramRegistry(hass, tmp_path)
+    await running.async_reload()
+    assert "started" not in running.snapshot
+
+    hass.set_state(CoreState.not_running)
+    registry = TangramRegistry(hass, tmp_path)
+    await registry.async_reload()
+    before = registry.snapshot["started"]
+    sent: list[dict] = []
+    registry.async_subscribe(sent.append)
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    assert sent[-1]["started"] > before

@@ -1,4 +1,4 @@
-import { idsFound } from "../ha/entity-filter";
+import { allFound } from "../ha/entity-filter";
 import type { Hass } from "../ha/types";
 import type { LiveSource } from "../schema/components";
 import {
@@ -105,7 +105,7 @@ function withItem(value: unknown, prefix: string): unknown {
 function rowsOfAttribute(hass: Hass, from: LiveSource, row: Node): Node[] {
   const items: unknown = hass.states[from.entity!]?.attributes[from.attribute!];
   if (!Array.isArray(items)) return [];
-  return items.slice(0, from.max).map((item: unknown, index) => {
+  return items.map((item: unknown, index) => {
     const field = (name: string | undefined) =>
       name !== undefined && isNode(item) ? asText(item[name]) : undefined;
     const title = isNode(item) ? field(from.title) : asText(item);
@@ -119,16 +119,29 @@ function rowsOfAttribute(hass: Hass, from: LiveSource, row: Node): Node[] {
   });
 }
 
-function drawn(hass: Hass, live: Live): Node[] {
+/** What a repeat draws now, and how many more there are than its `max`. */
+function drawn(hass: Hass, live: Live): { parts: Node[]; more: number } {
   const from = live.$each as LiveSource;
   const parts = [live.render].flat();
-  if (kindOfLive(live) === "attribute")
-    return parts.flatMap((part) => rowsOfAttribute(hass, from, part));
+  const over = (count: number) => Math.max(0, count - (from.max ?? count));
+  if (kindOfLive(live) === "attribute") {
+    const all = parts.map((part) => rowsOfAttribute(hass, from, part));
+    return {
+      parts: all.flatMap((rows) => rows.slice(0, from.max)),
+      more: over(all[0]?.length ?? 0),
+    };
+  }
+  const all = allFound(hass, from);
+  const ids = all.slice(0, from.max);
+  const more = over(all.length);
   if (live.split !== undefined)
-    return inGroups(idsFound(hass, from), live.split, live.rest_first).flatMap((group, place) =>
-      parts.map((part) => forGroup(part, group, place)),
-    );
-  return idsFound(hass, from).flatMap((id) => parts.map((part) => forEntity(part, id)));
+    return {
+      parts: inGroups(ids, live.split, live.rest_first).flatMap((group, place) =>
+        parts.map((part) => forGroup(part, group, place)),
+      ),
+      more,
+    };
+  return { parts: ids.flatMap((id) => parts.map((part) => forEntity(part, id))), more };
 }
 
 const line = (text: string): Node => ({
@@ -153,6 +166,17 @@ const TEXT: Record<string, ((text: string) => Node) | undefined> = {
 };
 TEXT.bottom = TEXT.sub_buttons;
 
+/** How many more there are: among rows in line with their titles, so with an icon where they have one. */
+const others = (key: string, text: string, like: Node): Node | undefined =>
+  key === "rows"
+    ? {
+        ...line(text),
+        title: { text },
+        color: "disabled",
+        ...(like.show_icon === false ? { show_icon: false } : { icon: "mdi:dots-horizontal" }),
+      }
+    : TEXT[key]?.(text);
+
 /** Lists that say so when nothing at all is in them. */
 const LISTS = ["rows", "parts", "cards", "badges"];
 const SAYS_SO = new Set(LISTS);
@@ -163,7 +187,7 @@ const SETTING = new Set(["heading", "spacer", "divider"]);
 export function hasNothing(hass: Hass, config: Node): boolean {
   const lists = LISTS.map((key) => config[key]).filter(Array.isArray) as unknown[][];
   return lists.flat().every((item) => {
-    if (isLive(item)) return !drawn(hass, item).length;
+    if (isLive(item)) return !drawn(hass, item).parts.length;
     if (!isNode(item)) return true;
     return SETTING.has(String(item.type)) || (item.hide_empty === true && hasNothing(hass, item));
   });
@@ -175,7 +199,8 @@ export function hasNothing(hass: Hass, config: Node): boolean {
  */
 export function partsNow(hass: Hass, key: string, list: readonly unknown[]): unknown[] {
   if (!list.some(isLive)) return list as unknown[];
-  const each = list.map((item) => (isLive(item) ? drawn(hass, item) : [item]));
+  const found = list.map((item) => (isLive(item) ? drawn(hass, item) : undefined));
+  const each = list.map((item, index) => found[index]?.parts ?? [item]);
   let bare =
     SAYS_SO.has(key) &&
     each.every((parts, index) =>
@@ -186,7 +211,15 @@ export function partsNow(hass: Hass, key: string, list: readonly unknown[]): unk
   return each.flatMap((parts, index) => {
     const item = list[index];
     if (!isLive(item)) return parts;
-    if (parts.length) return item.heading ? [item.heading, ...parts] : parts;
+    if (parts.length) {
+      const more = found[index]!.more;
+      const count = new Intl.NumberFormat(hass.locale?.language).format(more);
+      const said =
+        more && item.more
+          ? others(key, item.more.replaceAll("{count}", count), parts[0] as Node)
+          : undefined;
+      return [...(item.heading ? [item.heading] : []), ...parts, ...(said ? [said] : [])];
+    }
     const empty = item.empty ?? (bare ? NOTHING : undefined);
     bare = false;
     if (typeof empty !== "string") return empty ? [empty] : [];

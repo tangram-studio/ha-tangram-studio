@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { EntityFilter } from "../schema/components";
 import {
+  allFound,
+  areaTemperature,
   areasThatFit,
   combined,
   entitiesThatFit,
@@ -183,5 +185,64 @@ describe("areas and floors that fit", () => {
   it("counts", () => {
     expect(howManyFit(house, { domain: "light" })).toBe(3);
     expect(howManyFit(house, { domain: "fan" })).toBe(0);
+  });
+});
+
+describe("one of each device", () => {
+  const entry = (device_id?: string) => ({ device_id });
+  const away = {
+    states: Object.fromEntries(
+      ["light.a", "light.b", "switch.c", "fan.d", "fan.e"].map((id) => [
+        id,
+        entity(id, "unavailable", id),
+      ]),
+    ),
+    entities: { "light.a": entry("x"), "light.b": entry("x"), "switch.c": entry("x") },
+  } as unknown as Hass;
+  it("is the first, and what has no device is by itself", () => {
+    const filter = { state: "unavailable" };
+    expect(allFound(away, { filter })).toHaveLength(5);
+    expect(allFound(away, { filter, per: "device", max: 1 })).toEqual([
+      "fan.d",
+      "fan.e",
+      "light.a",
+    ]);
+  });
+});
+
+describe("an area's temperature", () => {
+  const sensor = (id: string, state: string) => entity(id, state, id, 0, "temperature");
+  const room = (given: { chosen?: string; thermostat?: number } = {}) =>
+    ({
+      states: {
+        "sensor.fridge": sensor("sensor.fridge", "4"),
+        "sensor.air": sensor("sensor.air", "20"),
+        "sensor.chip": sensor("sensor.chip", "60"),
+        "sensor.gone": sensor("sensor.gone", "unavailable"),
+        ...(given.thermostat && {
+          "climate.a": {
+            ...entity("climate.a", "heat", "A"),
+            attributes: { current_temperature: given.thermostat },
+          },
+        }),
+      },
+      entities: {
+        "sensor.fridge": { area_id: "kitchen" },
+        "sensor.air": { area_id: "kitchen" },
+        "sensor.chip": { area_id: "kitchen", entity_category: "diagnostic" },
+        "climate.a": { area_id: "kitchen" },
+      },
+      areas: { kitchen: { temperature_entity_id: given.chosen ?? null } },
+      formatEntityState: (one: { state: string }, state?: string) => state ?? one.state,
+      formatEntityAttributeValue: (_: unknown, __: string, value: unknown) => String(value),
+    }) as unknown as Hass;
+  it("is that of the sensor chosen for it, then its thermostats', then its sensors'", () => {
+    expect(areaTemperature(room({ chosen: "sensor.air", thermostat: 21.5 }), "kitchen")).toBe("20");
+    expect(areaTemperature(room({ chosen: "sensor.gone", thermostat: 21.5 }), "kitchen")).toBe(
+      "21.5",
+    );
+    // Not what a device says of itself.
+    expect(areaTemperature(room(), "kitchen")).toBe("12");
+    expect(areaTemperature(room(), "hall")).toBeUndefined();
   });
 });

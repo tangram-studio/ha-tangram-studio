@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { Hass } from "../ha/types";
 import { acceptedTypes, impliedType } from "../schema/tangram";
-import { kindsInWords, partRow, typeOfPart } from "./parts-model";
+import { kindsInWords, partRow, severalOf, typeOfPart } from "./parts-model";
 
 const hass = {
   states: { "light.a": { attributes: { friendly_name: "Lamp" } } },
@@ -52,4 +52,13 @@ it("a slot for cards takes anything that can stand in a section", () => {
   expect(impliedType(["row", "badge"])).toBeUndefined();
   expect(impliedType("divider")).toBe("divider");
   expect(impliedType("card")).toBeUndefined();
+});
+
+it("has words for several entities of a domain", () => {
+  expect(["switch", "media_player", "person", "climate"].map(severalOf)).toEqual([
+    "switches",
+    "media players",
+    "people",
+    "thermostats",
+  ]);
 });

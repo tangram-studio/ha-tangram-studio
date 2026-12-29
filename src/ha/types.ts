@@ -25,6 +25,8 @@ export interface HassRegistryEntry {
   device_id?: string | null;
   labels?: string[];
   hidden?: boolean;
+  /** `diagnostic` or `config`: about the device, not what it is there for. */
+  entity_category?: string | null;
 }
 
 export interface Hass {
@@ -32,11 +34,30 @@ export interface Hass {
   connection: HassConnection;
   /** In the Studio's preview: a day or so of values for an entity made up there, oldest first. */
   madeUpHistory?: (entity: string) => number[] | undefined;
+  /** In the Studio's preview: whether an entity's state, and since when it has it, is made up. */
+  madeUp?: (entity: string) => boolean;
   entities?: Record<string, HassRegistryEntry | undefined>;
-  devices?: Record<string, { area_id?: string | null; labels?: string[] } | undefined>;
+  devices?: Record<
+    string,
+    | {
+        area_id?: string | null;
+        labels?: string[];
+        name?: string | null;
+        name_by_user?: string | null;
+      }
+    | undefined
+  >;
   areas?: Record<
     string,
-    { name?: string; icon?: string | null; floor_id?: string | null; labels?: string[] } | undefined
+    | {
+        name?: string;
+        icon?: string | null;
+        floor_id?: string | null;
+        labels?: string[];
+        /** The sensor chosen for its temperature, in the area's own settings. */
+        temperature_entity_id?: string | null;
+      }
+    | undefined
   >;
   floors?: Record<string, { name?: string; icon?: string | null } | undefined>;
   /** `time_zone` is "server" or "local": whose clock times are read on. */
@@ -143,6 +164,16 @@ export function isOff(entity: HassEntity | undefined): boolean {
   if (entity.state === "unknown" && USED_AT.has(domainOf(entity.entity_id))) return false;
   if (entity.state === "unavailable" || entity.state === "unknown") return true;
   return !STATELESS.has(domainOf(entity.entity_id)) && INACTIVE.has(entity.state);
+}
+
+/**
+ * What a card about an entity goes by for its colour. A thermostat whose integration does not say
+ * what it is doing (`hvac_action`) is on, but may well be waiting: as one that waits, it has none.
+ */
+export function asItWorks(entity: HassEntity | undefined): HassEntity | undefined {
+  if (!entity || domainOf(entity.entity_id) !== "climate" || !isActive(entity)) return entity;
+  if (typeof entity.attributes.hvac_action === "string") return entity;
+  return { ...entity, attributes: { ...entity.attributes, hvac_action: "idle" } };
 }
 
 /** Neither on nor off: an entity with a state but no on and off (a sensor, a number, a button). */

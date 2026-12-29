@@ -53,6 +53,7 @@ of items shown joined by ` · `. `false` shows no line, also where one would com
 | Item | Shows |
 |---|---|
 | `name`, `state`, `last_changed`, `last_updated` | that of the component's own entity, as Home Assistant formats it |
+| `device` | the name of the device the entity belongs to, or its own where it has none; `{ device: sensor.outside }` for another entity's |
 | `{ attribute: brightness }` | an attribute, formatted as Home Assistant shows it, with its unit where it has one (so a `suffix` is not for the unit); `entity:` for another entity's |
 | `{ state: sensor.outside }` | another entity's state (`true`: the component's own) |
 | `{ name: sensor.outside }` | another entity's name |
@@ -62,10 +63,13 @@ of items shown joined by ` · `. `false` shows no line, also where one would com
 | `{ count: { domain: light, state: "on" } }` | how many entities fit a [filter](filters.md#counting-what-fits); `one` and `none` are what it says for one and for none, whole, and `none: ""` leaves the item out |
 | `{ combine: { domain: sensor, device_class: temperature }, to: average }` | the `average` (the default), `lowest`, `highest` or `sum` of the numbers that fit, with their unit; `attribute:` for that of an attribute, `none` for when there are none |
 | `{ area: living_room }`, `{ floor: ground }` | the name of an area or a floor |
+| `{ temperature: living_room }` | an area's temperature: that of the sensor chosen in the area's settings in Home Assistant, or else its thermostats', or else the average of its temperature sensors, without diagnostic ones |
 | `{ map: { "on": Open, "off": Shut }, default: "?" }` | a word picked by the state |
 
 Items that read a time take `format`, as `last_changed` does, also an `attribute` or a `state` that is
-one. A relative time counts on by itself. Items that read a value also take `prefix` and `suffix`, and any item takes `italic: true`. A missing entity reads "Entity not found"
+one. A relative time counts on by itself. Every state counts as new when Home Assistant starts, so
+`last_changed` and `last_updated` show nothing for what has not changed since: how long it has been so is
+not known. Items that read a value also take `prefix` and `suffix`, and any item takes `italic: true`. A missing entity reads "Entity not found"
 once, however many items read from it. Each item keeps its own text direction, so a reading such as
 "21.5 °C" stays the right way round in a right-to-left language.
 

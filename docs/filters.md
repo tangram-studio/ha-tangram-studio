@@ -27,11 +27,13 @@ cards:
 | `split` | How many go in one part, given as a list: `split: 4` for [rows of four](tangrams.md#so-many-at-a-time). One each unless set |
 | `rest_first` | `true`: with `split`, the smaller group comes first, not last |
 | | `sort`: `name` (the default), `state` (numbers from the lowest, then text) or `last_changed` (the latest first) |
+| | `per: device`: only the first of each device, so that one that is away is there once, not once for all it has. With a filter |
 | | `max`: at most this many |
 | `render` | The part, or a list of parts, for each |
 | `heading` | A part that stands before what is found, while anything is: a `heading`, or a tangram |
 | `as` | What the entity found is called in the part; `entity` if left out |
 | `empty` | What stands there while none fit: a text, in italics, or a part of its own, such as `{ type: button, icon: mdi:check, title: { text: All off } }`. Left out, a list with nothing else in it (a heading, a spacer or a divider does not count) says "Nothing to show" |
+| `more` | With `max`, a text after them while there are others, with their number as `{count}`: `and {count} more` |
 
 To hide the whole card while it finds nothing, set `hide_empty: true` on the group, list, badges or
 stack it is in. In a tangram, any part can go by how many fit with the

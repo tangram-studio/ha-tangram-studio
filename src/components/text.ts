@@ -1,8 +1,9 @@
 import { css, html, nothing } from "lit";
 import { isMap, mapValue } from "../ha/maps";
-import { combined, howManyFit } from "../ha/entity-filter";
+import { areaTemperature, combined, howManyFit } from "../ha/entity-filter";
 import { availability, isStateless, type Hass, type HassEntity } from "../ha/types";
 import type { TextItem, TextLine } from "../schema/components";
+import { registry } from "../tangram/registry-client";
 import { Part, shared } from "./base";
 import { TemplateSubscriptions } from "./templates";
 import { asDate, changesIn, formatTime, type TimeFormat } from "./time";
@@ -28,6 +29,25 @@ const readsOwnState = (item: TextItem): boolean =>
 export function entityName(hass: Hass, entity?: string, name?: string): string {
   const friendly = entity ? hass.states[entity]?.attributes.friendly_name : undefined;
   return name ?? (typeof friendly === "string" ? friendly : (entity ?? ""));
+}
+
+/** The name of the device an entity belongs to; the entity's own where it has none. */
+export function deviceName(hass: Hass, entity: string): string {
+  const id = hass.entities?.[entity]?.device_id;
+  const device = id ? hass.devices?.[id] : undefined;
+  return device?.name_by_user || device?.name || entityName(hass, entity);
+}
+
+/** Entities still get their first state for so long after Home Assistant has started. */
+const SETTLES_MS = 60_000;
+
+/**
+ * Whether the time an entity has had its state is no more than the time since Home Assistant started,
+ * when every state counts as new: how long it has really been so is not known.
+ */
+function sinceStart(hass: Hass, entity: HassEntity, when: string): boolean {
+  const started = Date.parse(registry.current?.started ?? "");
+  return Date.parse(when) < started + SETTLES_MS && !hass.madeUp?.(entity.entity_id);
 }
 
 /** An entity's state in words, for a part that shows it by its colour alone; none if it has none. */
@@ -205,6 +225,8 @@ export class TangramLine extends Part<TextLineConfig> {
     const stateObj = entity ? hass.states[entity] : undefined;
     if (!stateObj) return availability(hass, entity) === "missing" ? NOT_FOUND : "";
     if (item === "state") return hass.formatEntityState(stateObj);
+    if (item === "device") return deviceName(hass, stateObj.entity_id);
+    if (sinceStart(hass, stateObj, stateObj[item])) return "";
     return this.moment(new Date(stateObj[item]), "relative");
   }
 
@@ -245,6 +267,7 @@ export class TangramLine extends Part<TextLineConfig> {
     }
     if ("area" in item) return hass.areas?.[item.area]?.name ?? item.area;
     if ("floor" in item) return hass.floors?.[item.floor]?.name ?? item.floor;
+    if ("temperature" in item) return areaTemperature(hass, item.temperature) ?? "";
     const id = (target: string | true | undefined) =>
       target === true || target === undefined ? own : target;
     const pick = (target: string | true | undefined): HassEntity | undefined => {
@@ -261,6 +284,10 @@ export class TangramLine extends Part<TextLineConfig> {
     if ("name" in item) {
       const at = id(item.name);
       return at && !hass.states[at] ? missing(item.name) : entityName(hass, at);
+    }
+    if ("device" in item) {
+      const at = id(item.device);
+      return at && hass.states[at] ? deviceName(hass, at) : missing(item.device);
     }
     if ("attribute" in item) {
       const stateObj = pick(item.entity);
@@ -281,6 +308,7 @@ export class TangramLine extends Part<TextLineConfig> {
     const target = "last_changed" in item ? item.last_changed : item.last_updated;
     const stateObj = pick(target);
     if (!stateObj) return missing(target);
+    if (sinceStart(hass, stateObj, stateObj[key])) return "";
     return this.moment(new Date(stateObj[key]), item.format ?? "relative");
   }
 }

@@ -9,6 +9,10 @@ params:
       name: { type: string, description: "The light's own name unless set" }
       icon: { type: icon, description: "The light's own icon unless set" }
   area: { type: area, description: "Every light of it, after those of the list" }
+  exclude:
+    type: list
+    of: { type: entity, domain: light }
+    description: "Lights of the area to leave out, such as a group of lights that are there themselves"
   columns: { type: number, default: 4, min: 1, max: 5, description: "How many lights stand side by side, 1 to 5" }
   rest_first: { type: boolean, default: false, description: "A shorter row comes first, not last" }
 slots:
@@ -27,7 +31,7 @@ render:
         grid_options: { columns: 12 }
     - $if: area
       render:
-        $each: { filter: { domain: light, area: { $param: area } } }
+        $each: { filter: { domain: light, area: { $param: area }, exclude: { $param: exclude } } }
         split: { $param: columns }
         rest_first: { $param: rest_first }
         as: row

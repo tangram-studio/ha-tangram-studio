@@ -57,12 +57,14 @@ const ITEM_ICONS: Record<LineKind, string> = {
   state: "mdi:information-outline",
   attribute: "mdi:tag-outline",
   name: "mdi:label-outline",
+  device: "mdi:devices",
   last_changed: "mdi:clock-outline",
   last_updated: "mdi:clock-check-outline",
   count: "mdi:counter",
   combine: "mdi:sigma",
   area: "mdi:sofa-outline",
   floor: "mdi:floor-plan",
+  temperature: "mdi:thermometer",
   map: "mdi:swap-horizontal",
   template: "mdi:code-braces",
 };
@@ -300,9 +302,9 @@ class LineEditor extends FormElement {
         /^each /,
         "",
       );
-    if (kind === "area" || kind === "floor") {
+    if (kind === "area" || kind === "floor" || kind === "temperature") {
       const id = (item as Node)[kind];
-      const from = kind === "area" ? this.hass.areas : this.hass.floors;
+      const from = kind === "floor" ? this.hass.floors : this.hass.areas;
       return typeof id === "string" ? (from?.[id]?.name ?? id) : words(id);
     }
     const own = ["text", "template", "attribute"].includes(kind) ? words((item as Node)[kind]) : "";
@@ -426,17 +428,22 @@ class LineEditor extends FormElement {
               ></tgs-repeat-editor>`
             : kind === "area" || kind === "floor"
               ? option({ name: kind, selector: { [kind]: {} } })
-              : kind === "attribute"
-                ? option(attribute)
-                : kind === "map"
-                  ? this.form(
-                      states,
-                      (item as Node).map,
-                      (next) => put(withItemOption(item, "map", next)),
-                      undefined,
-                      [...at, "map"],
-                    )
-                  : nothing;
+              : kind === "temperature"
+                ? option(
+                    { name: kind, title: "Area", selector: { area: {} } },
+                    "Its own sensor's, or else its thermostats' or its other sensors'",
+                  )
+                : kind === "attribute"
+                  ? option(attribute)
+                  : kind === "map"
+                    ? this.form(
+                        states,
+                        (item as Node).map,
+                        (next) => put(withItemOption(item, "map", next)),
+                        undefined,
+                        [...at, "map"],
+                      )
+                    : nothing;
     return html`${optionRow({
       name: "Shows",
       control: listControl(

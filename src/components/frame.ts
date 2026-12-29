@@ -7,7 +7,7 @@ import type {
   StackPartConfig,
   StyleConfig,
 } from "../schema/components";
-import { availability, isActive, stateColor, type Hass } from "../ha/types";
+import { asItWorks, availability, isActive, stateColor, type Hass } from "../ha/types";
 import { inner, Part, shared } from "./base";
 import { usualColumns } from "./columns";
 import { keysOf } from "./made";
@@ -314,7 +314,7 @@ function onColor(hass: Hass, config: ComponentConfig | StackPartConfig): string 
     return undefined;
   }
   if ((config.type !== "button" && config.type !== "slider") || !config.entity) return undefined;
-  const entity = hass.states[config.entity];
+  const entity = asItWorks(hass.states[config.entity]);
   const action = entity?.attributes.hvac_action;
   // A thermostat that waits is on, but does nothing.
   if (!isActive(entity) || action === "idle" || action === "off") return undefined;

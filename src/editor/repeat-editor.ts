@@ -86,7 +86,13 @@ const EXTRAS: Record<string, { name: string; icon: string; about: string }> = {
     about: "The field of an item its row's subtitle shows.",
   },
   sort: { name: "Order", icon: "mdi:sort", about: "By name unless set." },
+  per: { name: "One per device", icon: "mdi:devices", about: "Only the first of each device." },
   max: { name: "At most", icon: "mdi:numeric", about: "Only this many, from the first." },
+  more: {
+    name: "If there are more",
+    icon: "mdi:dots-horizontal",
+    about: "A text after them. {count} is how many are left out.",
+  },
   empty: {
     name: "If there are none",
     icon: "mdi:circle-off-outline",
@@ -234,7 +240,9 @@ class RepeatEditor extends FormElement {
       ? []
       : kind === "attribute"
         ? ["title", "subtitle", "max"]
-        : ["sort", "max"];
+        : kind === "filter"
+          ? ["sort", "per", "max"]
+          : ["sort", "max"];
     const items: MenuItem[] = [
       ...(isNode(filter) && !isGiven(filter)
         ? ASKS.filter(
@@ -251,11 +259,17 @@ class RepeatEditor extends FormElement {
                 : []),
             ])
         : []),
-      ...[...extras, ...(this.bare ? [] : ["empty"])]
+      ...[
+        ...extras,
+        ...(this.bare ? [] : ["empty"]),
+        // It says how many `max` leaves out.
+        ...(this.bare || source.max === undefined ? [] : ["more"]),
+      ]
         .filter(
           (key) =>
             !(
-              (key === "empty" ? this.node : source)[key] !== undefined || this.asked.includes(key)
+              (key === "empty" || key === "more" ? this.node : source)[key] !== undefined ||
+              this.asked.includes(key)
             ),
         )
         .map((key) => ({ value: key, label: EXTRAS[key]!.name, icon: EXTRAS[key]!.icon })),
@@ -279,13 +293,15 @@ class RepeatEditor extends FormElement {
             )
           : nothing
       }
-      ${this.empty()}
+      ${this.empty()} ${this.more()}
     </div>`;
   }
 
   private ask(key: string): void {
     if (key === "attributes") this.naming = true;
     else if (key === "empty") this.emit({ ...this.node, empty: "None" });
+    else if (key === "more") this.emit({ ...this.node, more: "and {count} more" });
+    else if (key === "per") this.put({ ...this.source, per: "device" });
     else if (key === "sort")
       this.put({
         ...this.source,
@@ -652,6 +668,10 @@ class RepeatEditor extends FormElement {
         : key === "max"
           ? { type: "number", min: 1 }
           : { type: "string" };
+    if (key === "per")
+      return this.line(about, [key], source[key], undefined, nothing, () =>
+        this.put(put(source, key, undefined)),
+      );
     const control =
       key === "sort"
         ? listControl(
@@ -667,7 +687,32 @@ class RepeatEditor extends FormElement {
             );
     return this.line(about, [key], source[key], kind, control, () => {
       this.forget(key);
-      if (source[key] !== undefined) this.put(put(source, key, undefined));
+      if (source[key] === undefined) return;
+      const left = put(source, key, undefined);
+      // Without a most, there are never more.
+      if (key === "max") this.emit({ ...without(this.node, "more"), $each: left });
+      else this.put(left);
+    });
+  }
+
+  /** What is said after them while there are more than `max`. */
+  private more() {
+    const { node, links } = this;
+    const { more } = node;
+    if (more === undefined || this.bare) return nothing;
+    const { name, about } = EXTRAS.more!;
+    const given = links !== undefined && isGiven(more);
+    const set = (value: string) => this.emit({ ...node, more: value || "and {count} more" });
+    return optionRow({
+      name,
+      about,
+      under: true,
+      classes: "set",
+      control: given ? links.bound(more, name) : textControl(name, String(more), set),
+      end: html`${links ? links.link([...this.path, "more"], { type: "string" }, more) : nothing}
+      ${iconButton("mdi:close", `Remove ${name.toLowerCase()}`, () =>
+        this.emit(without(node, "more")),
+      )}`,
     });
   }
 

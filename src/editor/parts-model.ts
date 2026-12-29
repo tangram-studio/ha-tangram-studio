@@ -185,6 +185,18 @@ const NOUNS: Record<string, string | undefined> = {
 /** What a part of a type is called in a sentence. */
 export const nounOf = (type: string): string => NOUNS[type] ?? labelFor(type).toLowerCase();
 
+const SEVERAL: Record<string, string> = {
+  person: "people",
+  climate: "thermostats",
+  weather: "weather entities",
+};
+/** Several entities of a domain, in words: "switches", "media players". */
+export function severalOf(domain: string): string {
+  const word = domain.replaceAll("_", " ");
+  if (SEVERAL[domain]) return SEVERAL[domain];
+  return /(s|x|ch|sh)$/.test(word) ? `${word}es` : `${word}s`;
+}
+
 /** What a part of a type is called on its own: "Sub-button". */
 export const kindName = (type: string): string => capital(nounOf(type));
 

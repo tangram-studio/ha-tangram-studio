@@ -23,6 +23,8 @@ export interface Snapshot {
   theme_people?: Record<string, string[]>;
   /** Chosen for every card, but there is no such theme any more. */
   missing_themes?: string[];
+  /** When Home Assistant last started, if the integration was there to see it. */
+  started?: string;
   /** The integration's version: another than this frontend's after an update. */
   version?: string;
 }

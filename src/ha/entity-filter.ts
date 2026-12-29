@@ -80,6 +80,15 @@ export function entitiesThatFit(
   return fitting(hass, filter).sort((a, b) => first(a, b) || byName(a, b));
 }
 
+/** The first of each device's, so that a device with many entities is there once. */
+function onePerDevice(hass: Hass, entities: HassEntity[]): HassEntity[] {
+  const seen = new Set<string>();
+  return entities.filter(({ entity_id }) => {
+    const device = hass.entities?.[entity_id]?.device_id ?? entity_id;
+    return !seen.has(device) && seen.add(device);
+  });
+}
+
 /** The entities that fit, in no order. */
 const fitting = (hass: Hass, filter: EntityFilter): HassEntity[] =>
   Object.values(hass.states).filter((entity): entity is HassEntity => fits(hass, entity, filter));
@@ -88,19 +97,45 @@ export const howManyFit = (hass: Hass, filter: EntityFilter): number =>
   fitting(hass, filter).length;
 
 /**
+ * An area's temperature: its own sensor's, chosen in its settings in Home Assistant; else that of
+ * its thermostats; else the average of its sensors, without those about a device itself.
+ */
+export function areaTemperature(hass: Hass, area: string): string | undefined {
+  const chosen = hass.areas?.[area]?.temperature_entity_id;
+  const own = chosen ? hass.states[chosen] : undefined;
+  if (own && own.state.trim() !== "" && Number.isFinite(Number(own.state)))
+    return hass.formatEntityState(own);
+  const thermostats = { area, domain: "climate" };
+  const sensors = fitting(hass, {
+    area,
+    domain: "sensor",
+    device_class: "temperature",
+  }).filter(({ entity_id }) => !hass.entities?.[entity_id]?.entity_category);
+  return combined(hass, thermostats, "average", "current_temperature") ?? combinedOf(hass, sensors);
+}
+
+/**
  * One number of all that fit, as Home Assistant writes the first one's: its unit, its precision.
  * Without a number, or with another unit than the first's, an entity is left out; undefined for none.
  */
-export function combined(
+export const combined = (
   hass: Hass,
   filter: EntityFilter,
-  to: "average" | "lowest" | "highest" | "sum" = "average",
+  to?: Combined,
+  attribute?: string,
+): string | undefined => combinedOf(hass, fitting(hass, filter), to, attribute);
+
+type Combined = "average" | "lowest" | "highest" | "sum";
+function combinedOf(
+  hass: Hass,
+  entities: HassEntity[],
+  to: Combined = "average",
   attribute?: string,
 ): string | undefined {
   const read = (entity: HassEntity): unknown =>
     attribute === undefined ? entity.state : entity.attributes[attribute];
   const unit = (entity: HassEntity) => entity.attributes.unit_of_measurement;
-  const numbers = fitting(hass, filter)
+  const numbers = entities
     .map((entity) => ({ entity, text: String(read(entity) ?? "").trim() }))
     .filter(({ text }) => text !== "" && Number.isFinite(Number(text)));
   const [first] = numbers;
@@ -176,13 +211,17 @@ export function floorsThatFit(hass: Hass, source: FloorsSource, sort?: string): 
 }
 
 /** What a live repeat goes through now, as the ids of what it finds; none for an attribute's list. */
-export function idsFound(hass: Hass, { filter, areas, floors, sort, max }: LiveSource): string[] {
-  const ids = filter
-    ? entitiesThatFit(hass, filter, sort).map((entity) => entity.entity_id)
+export const idsFound = (hass: Hass, source: LiveSource): string[] =>
+  allFound(hass, source).slice(0, source.max);
+
+/** The same with those that `max` leaves out. */
+export function allFound(hass: Hass, { filter, areas, floors, sort, per }: LiveSource): string[] {
+  const entities = filter ? entitiesThatFit(hass, filter, sort) : [];
+  return filter
+    ? (per === "device" ? onePerDevice(hass, entities) : entities).map((one) => one.entity_id)
     : areas
       ? areasThatFit(hass, areas, sort)
       : floors
         ? floorsThatFit(hass, floors, sort)
         : [];
-  return ids.slice(0, max);
 }
