@@ -22,7 +22,7 @@ said here about streamline-card is from its README, read on 2026-12-09.
 | Templates in templates | Not documented | Tangrams use tangrams; `$each` repeats parts for each item of a list, `$if` draws a part only when an input is given |
 | Sizes | A card, a badge, an element of picture-elements | A part, a card, a section (with `strategy: custom:tangram`), a badge |
 | Trying it | Its card editor | The [Studio](/ha-tangram-studio/studio/): built on the card itself, with every option beside it, three widths, and variants with made-up states such as "unavailable" |
-| The cards themselves | None of its own: it wraps other cards | A [component library](/ha-tangram-studio/components/) with [themes](/ha-tangram-studio/theming/) |
+| The cards themselves | None of its own: it wraps other cards | A [component library](/ha-tangram-studio/components/) with [themes](/ha-tangram-studio/themes/) |
 
 **Where streamline-card is the better fit:** you want a template around a card from another library
 with no change to it, or logic that needs JavaScript. Tangram Studio can hold any card too (below),
@@ -188,7 +188,7 @@ params: { entity: light.kitchen, name: Kitchen }
 ### 3. Rebuilt from components, where it pays off
 
 A tangram whose render is made of this library's components is checked when it is saved, previewed
-in the Studio in every state you give it, and follows the [themes](/ha-tangram-studio/theming/).
+in the Studio in every state you give it, and follows the [themes](/ha-tangram-studio/themes/).
 The template above, rebuilt:
 
 ```yaml

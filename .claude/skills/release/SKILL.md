@@ -29,8 +29,14 @@ Until 1.0.0, versions are 0.MAJOR.MINOR, with no patch number: 0.2.3 is MAJOR 2,
 
 From 1.0.0: MAJOR.MINOR.PATCH, and what is on its way out is deprecated first.
 
+A new major version from 1.0.0 on (1.0.0 itself too): raise `MAJOR` in `src/names.test.ts` and write
+`dev/names.txt` again (`npx vitest run src/names.test.ts -u`); the release stops where they differ. For
+2.0.0 and later, take what the last major version retired or renamed out of `shipped/history.yaml` first.
+
 ## The release note
 
+- `npx vitest run src/names.test.ts` lists every name of the library, option and theme variable gone since
+  the last release: each one is in the note.
 - The first line says whether anything in YAML has to change: "Nothing to change in YAML: every
   0.2.2 configuration stays valid", or what to change, with before and after.
 - Sections as needed: **New**, **Changed look**, **Fixed**, **Changed** (breaking, 0.MAJOR only). Every new

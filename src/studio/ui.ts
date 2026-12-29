@@ -1184,6 +1184,24 @@ export const note = (
     >${content}</ha-alert
   >`;
 
+/** What to do with one that the library offers no more, or that is made from it. */
+export const retiredNote = (
+  { name, instead }: { name: string; instead: string | undefined },
+  keep?: () => void,
+): TemplateResult =>
+  note(
+    "info",
+    html`The library no longer offers ${name}. It works until the next major
+    version.${instead ? html` <strong>${instead}</strong> is there in its place.` : nothing}
+    ${
+      keep
+        ? html`<div style="margin-block-start: 8px">
+            <ha-button size="s" appearance="filled" @click=${keep}>Keep as my own</ha-button>
+          </div>`
+        : nothing
+    }`,
+  );
+
 /** The Studio's search, as high as the buttons beside it. */
 export const searchBox = (label: string, value: string, search: (text: string) => void) =>
   html`<span class="find">

@@ -13,5 +13,6 @@ site/public/screens/
 site/public/live/
 site/public/schema/
 site/options.json
+site/src/gathered/
 src/live/snapshot.json
 src/live/frozen/

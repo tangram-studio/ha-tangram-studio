@@ -28,9 +28,15 @@ Version numbers follow [semantic versioning](https://semver.org/), shifted one p
   command renamed or removed, a configuration that worked no longer valid, or a change in behaviour.
   Its notes say what to change.
 
-From 1.0 it is MAJOR.MINOR.PATCH, and nothing is removed without warning: an option on its way out
-keeps working, with a warning in the card editor and the browser's console, for at least one more
-major version.
+From 1.0 it is MAJOR.MINOR.PATCH, and what works keeps working at least until the next major version:
+
+- **An option on its way out** still does what it did, with a warning in the card editor and the
+  browser's console.
+- **A new name in the library**, of a tangram, an input, a slot or a variant, changes nothing for you:
+  your dashboards and your own tangrams follow it by themselves.
+- **A tangram the library offers no more** leaves the Library page and still works. Where you use it, the
+  Studio says so, names what to use instead, and has **Keep as my own**: a whole copy under the same
+  name, which no longer needs the library's.
 
 ## When Home Assistant updates
 

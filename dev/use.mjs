@@ -3778,8 +3778,8 @@ const fromCards = async () => {
 
 /**
  * A standard tangram changed in the Studio: only the change is stored, what uses it follows (here
- * `room`, which holds `heading`), a copy that extends it follows too, and putting the change back
- * leaves nothing behind.
+ * `room`, which holds `heading`), a copy that extends it follows too, and with the change put back
+ * it is the library's again, and still one of yours.
  */
 const standards = async () => {
   const page = await open("/tangram-studio/heading", editorReady);
@@ -3893,12 +3893,109 @@ const standards = async () => {
     await page.locator(".change ha-icon-button, .change button:not(.item)").first().click();
     await settle(page);
     await save();
-    say(await origin("standard"), "saving: with its change put back it is the standard one again");
+    const back = await becomes(page, () => {
+      const editor = window.useEditor();
+      return editor.base.origin === "studio" && !editor.dirty && !editor.changes.length;
+    });
+    say(back, "saving: with its change put back it is the library's again, and still yours");
   } finally {
     await reset();
     await clear(page);
   }
   await page.close();
+};
+
+/**
+ * The library is picked from, and yours are what was picked: one is added, renamed and deleted, and
+ * the library's is there as before. With none of yours the list says where to begin.
+ */
+const picked = async () => {
+  const id = "valve";
+  const page = await open("/tangram-studio");
+  const names = ["valve", "zz_use_valve"];
+  const kept = () =>
+    page.evaluate(
+      (names) =>
+        names.map((name) => {
+          const [app] = window.useAll("tangram-studio-app");
+          return app.snapshot.tangrams[name];
+        }),
+      names,
+    );
+  const reset = async () => {
+    for (const [index, entry] of (await kept()).entries())
+      if (entry?.origin === "studio")
+        await call(page, {
+          type: "tangram_studio/delete",
+          tangram: names[index],
+          revision: entry.revision,
+        });
+  };
+  const button = (name) =>
+    page.getByRole("button", { name, exact: true }).filter({ visible: true });
+  const tile = (name) => page.locator(`tgs-list-page button.name[data-id="${name}"]`);
+  const counts = () => page.locator("tgs-list-page .sides ha-button").allInnerTexts();
+  try {
+    await settle(page, 1500);
+    if ((await kept())[0].origin !== "standard")
+      return say(false, "saving: valve was added already, so adding it was not tried");
+    await page.getByRole("button", { name: /^Library \d+/ }).click();
+    await tile(`std_${id}`).click();
+    const before = await counts();
+    await button("Add to yours").click();
+    await button("Edit yours").waitFor({ timeout: 6000 });
+    const after = await counts();
+    const many = (texts) => texts.map((text) => Number(text.match(/\d+/)[0]));
+    const [[yours, library], [now, still]] = [many(before), many(after)];
+    say(now === yours + 1 && still === library, `saving: one more is yours: ${before} ${after}`);
+    await page.getByRole("button", { name: /^Yours \d+/ }).click();
+    await tile(id).click();
+    const edit = page.locator("tgs-list-page .stage ha-button.edit", { hasText: /^\s*Edit\s*$/ });
+    say(await edit.isVisible(), "saving: one that was added is among yours, to edit");
+    await choose(page, "More for valve", "Rename");
+    await page.keyboard.press("Control+A");
+    await page.keyboard.type("zz_use_valve", { delay: 20 });
+    await page.keyboard.press("Enter");
+    const renamed = await becomes(
+      page,
+      () => window.useEditor()?.draft?.tangram === "zz_use_valve",
+    );
+    say(renamed, "saving: one that was added takes another name");
+    await settle(page, 900);
+    await choose(page, "More actions", "Delete");
+    await button("Delete").last().click();
+    const gone = await becomes(page, () => {
+      const [app] = window.useAll("tangram-studio-app");
+      return !app.snapshot.tangrams.zz_use_valve && app.snapshot.tangrams.std_valve;
+    });
+    say(gone, "saving: one deleted leaves the library as it was");
+    const empty = await page.goto(`${BASE}/tangram-studio`).then(async () => {
+      await page.waitForFunction(() => window.useAll("tgs-list-page")[0]?.roots);
+      return page.evaluate(async () => {
+        const [list] = window.useAll("tgs-list-page");
+        const { tangrams } = list.snapshot;
+        const shipped = Object.entries(tangrams).filter(([, { origin }]) =>
+          ["shipped", "standard"].includes(origin),
+        );
+        list.roots = [];
+        list.snapshot = { ...list.snapshot, tangrams: Object.fromEntries(shipped) };
+        list.side = "yours";
+        await list.updateComplete;
+        await list.updateComplete;
+        const said = list.renderRoot.querySelector(".empty")?.textContent ?? "";
+        list.side = list.picked = undefined;
+        await list.updateComplete;
+        return [said.includes("Open the library"), list.side];
+      });
+    });
+    say(
+      same(empty, [true, "library"]),
+      `saving: with none of yours the library is shown: ${empty}`,
+    );
+  } finally {
+    await reset();
+    await page.close();
+  }
 };
 
 /**
@@ -5455,8 +5552,111 @@ const stepperPlace = async () => {
   await page.close();
 };
 
+/**
+ * What a new version of the library does to what people have: a tangram and an input renamed, one
+ * retired, and one that is not there at all. The history is put into what this page is sent.
+ */
+const newVersion = async () => {
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.on("pageerror", (error) => say(false, `new version: ${error.message} ${where(error)}`));
+  const history = {
+    tangrams: { zz_use_old: "fan" },
+    retired: { cover: "curtain" },
+    params: { fan: { zz_fan: "entity" } },
+  };
+  await page.routeWebSocket(/\/api\/websocket/, (socket) => {
+    const server = socket.connectToServer();
+    server.onMessage((message) => {
+      const all = [JSON.parse(message)].flat();
+      const sent = all.filter((one) => one.type === "event" && one.event?.tangrams);
+      for (const one of sent) one.event.history = history;
+      socket.send(sent.length ? JSON.stringify(all) : message);
+    });
+  });
+  await page.goto(`${BASE}/tangram-studio`);
+  await page.waitForFunction(listed, null, { timeout: 60000 });
+  const cover = { type: "entity", required: true };
+  for (const definition of [
+    { tangram: "zz_use_renamed", extends: "std_zz_use_old", render: { theme: "pill" } },
+    { tangram: "zz_use_retired", extends: "std_cover", params: { entity: cover } },
+    { tangram: "zz_use_orphan", extends: "std_zz_use_gone" },
+  ])
+    await call(page, { type: "tangram_studio/save", definition });
+  const has = (id) => window.useAll("tangram-studio-app")[0].snapshot.tangrams[id];
+  await becomes(page, has, "zz_use_orphan");
+  await cardEditor(page, {
+    type: "custom:tangram-card",
+    tangram: "zz_use_old",
+    params: { zz_fan: "sun.sun" },
+  });
+  const got = await page.evaluate(() => {
+    const { tangrams } = window.useAll("tangram-studio-app")[0].snapshot;
+    const [editor] = window.useGiven;
+    const root = editor.shadowRoot ?? editor;
+    const found = {
+      renamed: tangrams.zz_use_renamed.problem ?? "",
+      orphan: tangrams.zz_use_orphan.problem ?? "",
+      said: window
+        .useAll("[role=status]", root)
+        .map((one) => one.textContent.trim().replace(/\s+/g, " "))
+        .join(" "),
+      tangram: window.useAll("ha-form", root)[0]?.data?.tangram,
+    };
+    editor.parentElement.remove();
+    window.useGiven = [];
+    return found;
+  });
+  say(!got.renamed, `saving: what extends an old name follows it: ${got.renamed}`);
+  say(Boolean(got.orphan), "saving: what extends nothing is said to");
+  say(
+    got.tangram === "fan" && got.said.includes("zz_fan is now entity"),
+    `saving: a card's editor shows the names of now: ${got.tangram}, ${got.said}`,
+  );
+  const list = page.locator("tgs-list-page");
+  const search = list.locator("input[type=search]");
+  const choose = async (id) => {
+    await search.fill(id.replaceAll("_", " "));
+    await list.locator(`button.name[data-id="${id}"]`).click();
+    await settle(page, 300);
+  };
+  await choose("zz_use_retired");
+  await list.getByRole("button", { name: "Keep as my own" }).click();
+  await page.waitForFunction(editorReady);
+  const alone = await becomes(
+    page,
+    (id) => {
+      const { definition } = window.useAll("tangram-studio-app")[0].snapshot.tangrams[id];
+      return !definition.extends && definition.render?.type;
+    },
+    "zz_use_retired",
+  );
+  say(alone, "saving: a retired one kept is whole, and extends nothing");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kept.png` });
+  await page.goto(`${BASE}/tangram-studio`);
+  await page.waitForFunction(listed, null, { timeout: 60000 });
+  await choose("zz_use_orphan");
+  await list.getByRole("button", { name: "Base it on" }).click();
+  await list
+    .locator("ha-dropdown-item", { hasText: /^\s*fan\s*$/ })
+    .first()
+    .click();
+  const based = await becomes(
+    page,
+    (id) => {
+      const { definition, problem } = window.useAll("tangram-studio-app")[0].snapshot.tangrams[id];
+      return definition.extends?.endsWith("fan") && !problem;
+    },
+    "zz_use_orphan",
+  );
+  say(based, "saving: one whose original is gone can be based on another");
+  await clear(page);
+  await page.close();
+};
+
 const jobs = [
   ["taps menus", menus],
+  ["new version", newVersion],
   ["taps stepper's place", stepperPlace],
   ["taps narrow number", narrowNumber],
   ["taps heading ends", headingEnds],
@@ -5484,6 +5684,7 @@ const todo = jobs.filter(([name]) => !only || name.includes(only));
 if (!only || "saving standard".includes(only)) {
   try {
     await standards();
+    await picked();
     await told();
   } catch (error) {
     say(false, `saving standard: ${String(error.message).split("\n")[0]}`);

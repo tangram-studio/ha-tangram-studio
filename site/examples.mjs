@@ -283,7 +283,7 @@ slots:
     {
       title: "Another look, on this card only",
       about:
-        "A `style` changes one place that uses the tangram. For a look that many cards share, make a [theme](/ha-tangram-studio/theming/).",
+        "A `style` changes one place that uses the tangram. For a look that many cards share, make a [theme](/ha-tangram-studio/themes/).",
       states: LAMP,
       yaml: `type: custom:tangram-card
 tangram: light
@@ -293,7 +293,7 @@ style: { border_radius: 0 }`,
     {
       title: "Brightness beside the state",
       about:
-        "What the tangram has no input for is a change to the tangram: [make it in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram), for every light or for a copy, or write the [button](/ha-tangram-studio/components/button/) yourself.",
+        "What the tangram has no input for is a change to the tangram: [make it in the Studio](/ha-tangram-studio/studio/#changing-one-from-the-library), for every light or for a copy, or write the [button](/ha-tangram-studio/components/button/) yourself.",
       states: LAMP,
       yaml: `type: custom:tangram-button
 entity: light.lamp

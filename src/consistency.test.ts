@@ -115,7 +115,13 @@ it("draws every standard tangram in dev/screens", () => {
 });
 
 it("has every shipped tangram on one shelf of the library", () => {
-  const ids = names(join(shipped, "tangrams")).map((name) => name.replace(/^std_/, ""));
+  const { retired = {} } = (parse(readFileSync(join(shipped, "history.yaml"), "utf8")) ?? {}) as {
+    retired?: Record<string, unknown>;
+  };
+  const ids = names(join(shipped, "tangrams"))
+    .map((name) => name.replace(/^std_/, ""))
+    // Offered no more, so in none.
+    .filter((name) => !Object.hasOwn(retired, name));
   expect(SHELVES.flatMap((shelf) => shelf.ids).toSorted()).toEqual(ids.toSorted());
 });
 

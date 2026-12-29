@@ -6,6 +6,7 @@ import { isNode, type Node } from "../schema/check";
 import { definitionSchema, type Definition } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
 import { complete, isStandard } from "../tangram/extend";
+import { HISTORY } from "../tangram/history";
 import { ALIASES, idOf, resolveInstance, type Tangrams } from "../tangram/resolve";
 import {
   globalThemes,
@@ -575,7 +576,7 @@ class ImportPage extends LitElement {
       }),
     );
     // One that extends another, here or beside it, is checked and drawn whole.
-    const together = complete({ ...tangrams, ...own }, tangrams[ALIASES]);
+    const together = complete({ ...tangrams, ...own }, tangrams[ALIASES], [], tangrams[HISTORY]);
     const rows = parsed.tangrams.map(({ id, definition }, index) => {
       const status = this.statusOf(definition);
       const final = finals[index]!;

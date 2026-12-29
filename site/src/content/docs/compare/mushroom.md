@@ -17,7 +17,7 @@ documentation, read on 2026-12-09.
 | Changing a card | Its options. Its README says deep customisation is not its aim | Any card can be changed part by part in the Studio, standard ones included, for every place that uses it or as a copy |
 | Reuse | None of its own | [Tangrams](/ha-tangram-studio/components/tangrams/) with typed inputs and slots, used on any dashboard |
 | Logic | The template card, with Home Assistant's templates | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
-| Look | Home Assistant's, with Mushroom themes, which its newer template card does not take | Home Assistant's by default, with `--tangram-*` [variables](/ha-tangram-studio/theming/) and themes for every card or for one |
+| Look | Home Assistant's, with Mushroom themes, which its newer template card does not take | Home Assistant's by default, with `--tangram-*` [variables](/ha-tangram-studio/theme-variables/) and themes for every card or for one |
 | Age | Years, with a large community | New, at 0.x |
 
 **Where Mushroom is the better fit:** you want polished cards for each kind of entity and no

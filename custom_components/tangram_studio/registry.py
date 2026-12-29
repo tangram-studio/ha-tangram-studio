@@ -42,6 +42,7 @@ type Snapshot = dict[str, Any]
 ID_PATTERN = re.compile(r"[a-z][a-z0-9_]*")
 # The tangrams and themes that ship with the integration, read-only.
 SHIPPED_FOLDER = Path(__file__).parent / "shipped"
+HISTORY_FILE = "history.yaml"
 THEMES_FOLDER = "themes"
 # Names of the tangrams that ship; nothing else may take one.
 SHIPPED_PREFIX = "std_"
@@ -250,7 +251,19 @@ def _load_shipped(folder: Path) -> dict[str, dict[str, Any]]:
     for entry in (*tangrams.values(), *themes.values()):
         entry["file"] = f"Shipped: {entry['file']}"
         entry["writable"] = False
-    return {"tangrams": tangrams, "themes": themes}
+    return {"tangrams": tangrams, "themes": themes, "history": _load_history(folder)}
+
+
+def _load_history(folder: Path) -> dict[str, Any]:
+    """The old names of the shipped tangrams and of what is in them; the frontend reads it."""
+    try:
+        history = yaml.safe_load((folder / HISTORY_FILE).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as err:
+        _LOGGER.error("shipped %s: %s", HISTORY_FILE, err)
+        return {}
+    return history if isinstance(history, dict) else {}
 
 
 class TangramRegistry:
@@ -261,7 +274,7 @@ class TangramRegistry:
         self._hass = hass
         self._folder = folder
         self._shipped_folder = shipped or SHIPPED_FOLDER
-        # What ships with the integration: {"tangrams": {...}, "themes": {...}}
+        # What ships with the integration: {"tangrams": {...}, "themes": {...}, "history": {...}}
         self._shipped: dict[str, dict[str, Any]] = {"tangrams": {}, "themes": {}}
         self._theme_files: dict[str, Any] = {"themes": {}, "errors": []}
         self._theme_store: Store[dict[str, Any]] = Store(hass, 1, THEME_STORAGE_KEY)
@@ -807,6 +820,7 @@ class TangramRegistry:
             "errors": errors + theme_errors,
             "shadowed": shadowed,
             "aliases": aliases,
+            "history": self._shipped.get("history", {}),
             "themes": themes,
             "theme": _as_theme([name for name in chosen if name in themes]),
             **({"started": self._started} if self._started else {}),

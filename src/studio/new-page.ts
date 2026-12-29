@@ -16,7 +16,7 @@ import type { PartPicker } from "./part-picker";
 import { GALLERY_STATES } from "./theme-gallery";
 import { startStyles, startTile } from "./start-tile";
 import { Fitter, iconButton, ui } from "./ui";
-import { namesIn } from "./usage";
+import { namesIn, type Root } from "./usage";
 
 /** What to start empty with, as most do. */
 const STARTS: { type: string; about: string }[] = [
@@ -27,7 +27,7 @@ const STARTS: { type: string; about: string }[] = [
   { type: "tabs", about: "Cards in tabs, one tab's at a time" },
   { type: "picture", about: "A camera or an image, with parts over it" },
 ];
-/** Standard tangrams to start from a copy of. */
+/** The library's to start from a copy of. */
 const READY = ["light", "climate", "room"];
 
 /** What a new tangram starts from: a press opens it in the editor, with nothing saved yet. */
@@ -35,9 +35,11 @@ class NewPage extends LitElement {
   static override properties = {
     hass: { attribute: false },
     snapshot: { attribute: false },
+    roots: { attribute: false },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
+  declare roots: readonly Root[] | undefined;
 
   static override styles = [
     ui,
@@ -145,7 +147,11 @@ class NewPage extends LitElement {
           ></span
         >
       </div>
-      <tgs-part-picker .hass=${this.hass} .tangrams=${tangrams}></tgs-part-picker>`;
+      <tgs-part-picker
+        .hass=${this.hass}
+        .tangrams=${tangrams}
+        .roots=${this.roots}
+      ></tgs-part-picker>`;
   }
 
   /** Beside a heading: opens all there is of what is under it. */

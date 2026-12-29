@@ -7,13 +7,14 @@ import { labelFor } from "../editor/forms";
 import { ICONS, kindName, kindsInWords, nounOf } from "../editor/parts-model";
 import { isNode, type Node } from "../schema/check";
 import { definitionSchema } from "../schema/tangram";
-import { isStandard, offeredIn } from "../tangram/extend";
+import { extendsOf, isRetired, offeredIn, plainName } from "../tangram/extend";
+import { retiredIn } from "../tangram/history";
 import type { Snapshot } from "../tangram/registry-client";
-import { resolveInstance, type RegistryEntry } from "../tangram/resolve";
+import { idOf, resolveInstance, type RegistryEntry } from "../tangram/resolve";
 import { DEFAULT_LOOK } from "../tangram/theme-order";
 import { globalThemes, readTheme, themeLayer, variablesOf } from "../tangram/themes";
 import { marked, rank, type Found, type Kind, type Texts } from "./catalog";
-import { deleteTangram, messageOf, navigate } from "./backend";
+import { deleteTangram, messageOf, navigate, saveTangram } from "./backend";
 import { sampleInstance, typeDrawn } from "./draft";
 import { typeWord } from "./editor-helpers";
 import { after, entitiesIn, mocksOf, type MockAction, type Mocks } from "./mock";
@@ -24,20 +25,30 @@ import { openAsking } from "./pending";
 import { ask } from "./dialog";
 import { openFresh } from "./fresh";
 import { panes } from "./panes";
-import { Fitter, menuButton, moreMenu, note, searchBox, toggle, ui, type MenuEntry } from "./ui";
+import {
+  Fitter,
+  menuButton,
+  moreMenu,
+  note,
+  retiredNote,
+  searchBox,
+  toggle,
+  ui,
+  type MenuEntry,
+} from "./ui";
 import { levelOf } from "../tangram/level";
 import { GROUPS, groupOf, originOf, toUse, type Group } from "./levels";
 import type { Advice } from "./reuse";
-import { shelved } from "./library";
+import { addToYours, nameToUse, shelved, usesOf, yoursIn, yoursOf } from "./library";
 import { sampleOf, tileStyles, type Sample } from "./tangram-tile";
 import { surroundings } from "./theme-sample";
 import { themesOf } from "./themes";
 import { namesOfTangram } from "./named";
-import { extendersOf, firstUse, instancesOf, namesIn, type Instance, type Root } from "./usage";
+import { extendersOf, firstUse, namesIn, type Instance, type Root } from "./usage";
 import { literalOf, usesList, usesStyles, valueWords } from "./uses";
 import { lastChosen, recall, remember, rememberChosen } from "./remembered";
 
-/** Every tangram there is: one chosen on the right is shown on the left, before it is opened. */
+/** Yours, and the library to add from: one chosen on the right is shown on the left. */
 class ListPage extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -46,6 +57,8 @@ class ListPage extends LitElement {
     advice: { attribute: false },
     search: { state: true },
     only: { state: true },
+    side: { state: true },
+    busy: { state: true },
     picked: { state: true },
     shot: { state: true },
     whole: { state: true },
@@ -63,6 +76,9 @@ class ListPage extends LitElement {
   declare search: string;
   /** The one group shown, or all of them. */
   declare only: Group | "";
+  /** What is listed; undefined until it is known where tangrams are used. */
+  declare side: Side | undefined;
+  declare busy: boolean;
   /** The tangram chosen last, which may be gone since. */
   declare picked: string | undefined;
   /** The variant the chosen one is previewed as; none for as it is used. */
@@ -136,7 +152,8 @@ class ListPage extends LitElement {
           max-height: 240px;
         }
       }
-      .levels {
+      .levels,
+      .sides {
         margin-inline-start: -12px;
       }
       h2.kind {
@@ -236,6 +253,9 @@ class ListPage extends LitElement {
         opacity: 0.4;
         animation: appear 1s ease-out 1.2s backwards;
       }
+      .waiting.tall {
+        height: 174px;
+      }
       @keyframes appear {
         from {
           opacity: 0;
@@ -273,6 +293,7 @@ class ListPage extends LitElement {
     this.picked = lastChosen();
     this.whole = false;
     this.tidying = false;
+    this.busy = false;
   }
 
   /** Makes each drawing small enough to fit its tile. */
@@ -314,46 +335,87 @@ class ListPage extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     const { tangrams } = this.snapshot;
-    const ids = offeredIn(tangrams);
+    this.mine = yoursIn(tangrams, this.roots);
+    const { mine } = this;
+    // The library is shown as it ships, whatever yours made from it look like.
     const { yours, library } = shelved(
-      ids.map((id) => ({ id })),
-      tangrams,
+      Object.keys(tangrams)
+        .filter((id) => mine.has(id) || (this.shipped(id) && !isRetired(id, tangrams)))
+        .sort()
+        .map((id) => ({ id })),
+      mine,
     );
-    // One's own come first, also among those found equally well.
-    const all = [...yours, ...library.flatMap(({ of }) => of)].map(({ id }) => id);
-    let found: Found[] = all.map((id) => ({ id }));
+    const shelf = library.flatMap(({ of }) => of);
+    if (this.side === undefined) {
+      if (this.picked && this.shipped(this.picked)) this.side = "library";
+      else if (this.picked && mine.has(this.picked)) this.side = "yours";
+      else if (yours.length) this.side = "yours";
+      // One used on a dashboard may still be found to be yours.
+      else if (this.roots) this.side = "library";
+    }
+    this.many = { yours: yours.length, library: shelf.length };
+    const groupsOf = new Map(
+      yours.map(({ id }) => [id, groupOf(tangrams[id]!.definition, tangrams)]),
+    );
+    this.groups = GROUPS.map((one) => ({
+      ...one,
+      many: yours.filter(({ id }) => groupsOf.get(id) === one.group).length,
+    })).filter(({ many }) => many);
     this.loose = false;
     if (this.search.trim()) {
-      const texts = all.map((id) => this.texts(id));
-      found = rank(this.search, texts);
+      const texts = [...yours, ...shelf].map(({ id }) => this.texts(id));
+      let found = rank(this.search, texts);
       if (!found.length) {
         found = rank(this.search, texts, true);
         this.loose = found.length > 0;
       }
+      this.order = [
+        ...found.filter(({ id }) => mine.has(id)),
+        ...found.filter(({ id }) => !mine.has(id)),
+      ];
+      // What is looked for is shown as it is typed: the best of what was found.
+      if (changed.has("search") && found.length) this.choose(found[0]!.id);
+      return;
     }
-    const groupsOf = new Map(ids.map((id) => [id, groupOf(tangrams[id]!.definition, tangrams)]));
-    const count = (group: Group) => found.filter(({ id }) => groupsOf.get(id) === group).length;
-    this.groups = GROUPS.map((one) => ({ ...one, many: count(one.group) })).filter(
-      ({ many }) => many,
-    );
     const only = this.groups.some(({ group }) => group === this.only) ? this.only : "";
-    this.total = found.length;
-    this.order = found.filter(({ id }) => !only || groupsOf.get(id) === only);
-    // What is looked for is shown as it is typed: the best of what was found.
-    if (changed.has("search") && this.search.trim() && this.order.length)
-      this.choose(this.order[0]!.id);
-    if (!this.picked || !ids.includes(this.picked)) this.choose(this.order[0]?.id ?? all[0], false);
+    this.order =
+      this.side === "library"
+        ? shelf
+        : yours.filter(({ id }) => !only || groupsOf.get(id) === only);
+    // One used on a dashboard is not known to be yours until those are read.
+    const all = this.side === "library" ? shelf : yours;
+    if (this.side && this.roots && !all.some(({ id }) => id === this.picked))
+      this.choose(this.order[0]?.id, false);
   }
-  private total = 0;
+  private many = { yours: 0, library: 0 };
+  /** Yours, by id. */
+  private mine: ReadonlySet<string> = new Set();
 
-  private standard(id: string): boolean {
-    return isStandard(id, this.snapshot.tangrams[id]!.definition);
+  private shipped(id: string): boolean {
+    return this.snapshot.tangrams[id]?.origin === "shipped";
+  }
+  /** What one is called here: the library's by the name that it is used by. */
+  private called(id: string): string {
+    return this.shipped(id) ? plainName(id) : id;
+  }
+
+  /** Lists yours or the library, with the first of it chosen. */
+  private turn(side: Side): void {
+    this.search = "";
+    if (side === this.side) return;
+    this.side = side;
+    this.picked = undefined;
+    void this.updateComplete.then(() => {
+      this.renderRoot.querySelector("aside > .scroll")?.scrollTo({ top: 0 });
+      if (this.picked) rememberChosen(this.picked);
+    });
   }
 
   /** Shows a tangram on the left. */
   private choose(id: string | undefined, keep = true): void {
     if (id === this.picked) return;
     this.picked = id;
+    if (id !== undefined) this.side = this.shipped(id) ? "library" : "yours";
     this.whole = false;
     this.see({});
     this.renderRoot?.querySelector(".look")?.scrollTo({ top: 0 });
@@ -465,9 +527,14 @@ class ListPage extends LitElement {
     return html`${this.look(id, entry)}
       <aside aria-label="Tangrams">
         <div class="top">
-          <div class="grow">
-            <h2>Tangrams</h2>
-            <div class="dim">Choose one to see it</div>
+          <div class="grow bar sides" role="group" aria-label="Show">
+            ${(["yours", "library"] as const).map((side) =>
+              toggle(
+                `${side === "yours" ? "Yours" : "Library"} ${this.many[side]}`,
+                this.side === side && !this.search.trim(),
+                () => this.turn(side),
+              ),
+            )}
           </div>
           ${this.making()}
         </div>
@@ -478,7 +545,17 @@ class ListPage extends LitElement {
                   "error",
                   html`<ul>
                       ${errors.map(
-                        ({ file, message }) => html`<li><strong>${file}</strong>: ${message}</li>`,
+                        ({ file, message, tangram }) =>
+                          html`<li>
+                            ${
+                              tangram && this.mine.has(tangram)
+                                ? html`<button class="link" @click=${() => this.choose(tangram)}>
+                                    ${file}
+                                  </button>`
+                                : html`<strong>${file}</strong>`
+                            }:
+                            ${message}
+                          </li>`,
                       )}
                     </ul>
                     ${Object.entries(shadowed).map(
@@ -509,29 +586,70 @@ class ListPage extends LitElement {
     if (!id || !entry) return html`<div class="top"><h2>Tangrams</h2></div>`;
     const about = this.said(id, entry);
     const url = `/tangram-studio/${id}`;
+    const name = this.called(id);
     return html`<div class="top">
       <div class="grow">
-        <h2 title=${id}>${id}</h2>
+        <h2 title=${name}>${name}</h2>
         <div class="dim" title=${about}>${about}</div>
       </div>
-      ${moreMenu(this.actions(id, entry), (what) => void this.act(id, what), `More for ${id}`)}
-      <ha-button
-        class="edit"
-        href=${url}
-        @click=${(event: MouseEvent) => {
-          if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-          event.preventDefault();
-          this.edit();
-        }}
-        >Edit</ha-button
-      >
+      ${
+        // What can be done about one that cannot be put together is said with its error.
+        entry.problem
+          ? nothing
+          : moreMenu(this.actions(id, entry), (what) => void this.act(id, what), `More for ${name}`)
+      }
+      ${
+        this.shipped(id)
+          ? this.adding(id)
+          : entry.problem
+            ? nothing
+            : html`<ha-button
+                class="edit"
+                href=${url}
+                @click=${(event: MouseEvent) => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                  event.preventDefault();
+                  this.edit();
+                }}
+                >Edit</ha-button
+              >`
+      }
     </div>`;
+  }
+
+  /** What the library's are for: a press makes one yours, and it is there from then on. */
+  private adding(id: string) {
+    const own = yoursOf(id, this.snapshot.tangrams, this.mine);
+    return html`<ha-button
+      class="edit"
+      ?disabled=${this.busy}
+      title=${own ? `Open ${own} in the editor` : "Yours to change; the library's stays as it is"}
+      @click=${(event: MouseEvent) => {
+        // The second press of a double one is not for what the first made of it.
+        if (event.detail > 1) return;
+        if (own) navigate(`/tangram-studio/${own}`);
+        else void this.add(id);
+      }}
+      >${own ? "Edit yours" : "Add to yours"}</ha-button
+    >`;
+  }
+
+  private async add(id: string): Promise<void> {
+    this.busy = true;
+    try {
+      await addToYours(this.hass, id, this.snapshot.tangrams);
+      this.problem = undefined;
+    } catch (error) {
+      this.problem = messageOf(error);
+    } finally {
+      this.busy = false;
+    }
   }
 
   /** What it is in a line: its level, where it is kept and how much it is used. */
   private said(id: string, entry: RegistryEntry): string {
     const group = groupOf(entry.definition, this.snapshot.tangrams);
-    const uses = this.uses(id);
+    const uses = this.shipped(id) ? undefined : this.uses(id);
     return [
       LEVEL_WORDS[group],
       originOf(id, entry) === "Studio" ? "Made by you" : originOf(id, entry),
@@ -554,7 +672,7 @@ class ListPage extends LitElement {
     if (!kept || this.countedFor !== roots) this.counted.set(tangrams, (kept = new Map()));
     this.countedFor = roots;
     let found = kept.get(id);
-    if (!found) kept.set(id, (found = instancesOf(id, roots, tangrams)));
+    if (!found) kept.set(id, (found = usesOf(id, roots, tangrams)));
     return found;
   }
   private countedFor: unknown;
@@ -588,18 +706,29 @@ class ListPage extends LitElement {
       </ha-button>`;
   }
 
-  /** The tangrams to choose from: one's own, then the standard ones; the best first when looked for. */
+  /** Yours or the library, and both with the best first when something is looked for. */
   private list() {
     const { order } = this;
     const wanted = this.search.trim();
     const only = this.groups.some(({ group }) => group === this.only) ? this.only : "";
-    if (!order.length)
+    if (wanted && !order.length)
       return html`<div class="empty">
         <ha-icon icon="mdi:magnify-close"></ha-icon>
         <p>Nothing matches "${wanted}".</p>
         <ha-button appearance="plain" @click=${() => (this.search = "")}>Clear search</ha-button>
       </div>`;
-    const { yours, library } = shelved(order, this.snapshot.tangrams);
+    if (!order.length)
+      return this.side
+        ? html`<div class="empty">
+            <ha-icon icon="mdi:puzzle-outline"></ha-icon>
+            <p>Nothing of yours yet. Add one from the library, or make a new one.</p>
+            <ha-button @click=${() => this.turn("library")}>Open the library</ha-button>
+          </div>`
+        : // Which of the two opens is not known until the dashboards are read.
+          html`<div class="tiles" aria-busy="true">
+            ${[1, 2, 3, 4].map(() => html`<div class="waiting tall"></div>`)}
+          </div>`;
+    const { yours, library } = shelved(order, this.mine);
     const tiles = (title: string, of: readonly Found[]) =>
       html`<div class="tiles" role="list" aria-label=${title}>
         ${repeat(
@@ -608,31 +737,40 @@ class ListPage extends LitElement {
           (found) => this.tile(found),
         )}
       </div>`;
-    const heading = (title: string, many: number) =>
-      html`<h2 class="kind" aria-live=${wanted ? "polite" : nothing}>
-        ${title}<span class="count">${many}</span>
-      </h2>`;
-    const found = this.loose ? `Nothing matches "${wanted}". Close to it` : "Found";
-    return html`<div role="group" aria-label="Show" class="bar levels">
-        ${[{ group: "" as const, title: "All", many: this.total }, ...this.groups].map(
-          ({ group, title, many }) =>
-            toggle(`${title} ${many}`, only === group, () => {
-              this.only = group;
-              remember(SHOWN, group);
-            }),
-        )}
-      </div>
+    const found = (title: string, of: readonly Found[]) =>
+      of.length
+        ? html`<h2 class="kind">${title}<span class="count">${of.length}</span></h2>
+            ${tiles(title, of)}`
+        : nothing;
+    const levels = [{ group: "" as const, title: "All", many: this.many.yours }, ...this.groups];
+    return html`${
+        !wanted && this.side === "yours" && this.groups.length > 1
+          ? html`<div role="group" aria-label="Show" class="bar levels">
+              ${levels.map(({ group, title, many }) =>
+                toggle(`${title} ${many}`, only === group, () => {
+                  this.only = group;
+                  remember(SHOWN, group);
+                }),
+              )}
+            </div>`
+          : nothing
+      }
       <div @keydown=${(event: KeyboardEvent) => void this.keyed(event, true)}>
         ${
           wanted
-            ? html`${heading(found, order.length)}${tiles(found, order)}`
-            : html`${yours.length ? html`${heading("Yours", yours.length)}${tiles("Yours", yours)}` : nothing}
-              ${library.length ? heading("Library", order.length - yours.length) : nothing}
-              ${library.map(
-                ({ title, of }) =>
-                  html`<h3 class="shelf">${title}</h3>
-                    ${tiles(title, of)}`,
+            ? html`${this.loose ? html`<p class="dim">Nothing matches "${wanted}". Close to it:</p>` : nothing}
+              ${found("Yours", yours)}
+              ${found(
+                "Library",
+                order.filter(({ id }) => !this.mine.has(id)),
               )}`
+            : this.side === "yours"
+              ? tiles("Yours", yours)
+              : library.map(
+                  ({ title, of }) =>
+                    html`<h3 class="shelf">${title}</h3>
+                      ${tiles(title, of)}`,
+                )
         }
       </div>`;
   }
@@ -649,7 +787,8 @@ class ListPage extends LitElement {
         : type
           ? kindName(type)
           : "");
-    const uses = this.uses(id);
+    const uses = this.shipped(id) ? 0 : this.uses(id);
+    const added = this.shipped(id) && yoursOf(id, this.snapshot.tangrams, this.mine);
     const chosen = id === this.picked;
     // One of them is in the tab order, or none could be reached with Tab.
     const reached = chosen || (this.order[0]?.id === id && !this.shows(this.picked));
@@ -659,15 +798,15 @@ class ListPage extends LitElement {
         <button
           class="name grow"
           data-id=${id}
-          title=${id}
+          title=${this.called(id)}
           aria-pressed=${chosen ? "true" : "false"}
           tabindex=${reached ? 0 : -1}
           @click=${() => this.choose(id)}
           @dblclick=${() => this.edit()}
         >
-          ${this.mark(id)}
+          ${this.mark(this.called(id))}
         </button>
-        <span class="uses dim">${uses ? times(uses) : ""}</span>
+        <span class="uses dim">${added ? "In yours" : uses ? times(uses) : ""}</span>
       </span>
       <span class="about dim" title=${about}>${this.mark(about)}</span>
     </div>`;
@@ -709,7 +848,11 @@ class ListPage extends LitElement {
     return html`<section class="stage" aria-label="The chosen tangram">
       ${this.top(id, entry)}
       <div class="scroll look">
-        ${id && entry ? html`${this.preview(id, entry)}${this.details(id, entry)}` : nothing}
+        ${
+          id && entry
+            ? html`${this.preview(id, entry)}${entry.problem ? nothing : this.details(id, entry)}`
+            : nothing
+        }
       </div>
     </section>`;
   }
@@ -725,6 +868,7 @@ class ListPage extends LitElement {
     // A see-through look is for a dashboard with a picture, so it is shown on one.
     const seeThrough =
       readTheme(this.snapshot, look).theme?.values?.["backdrop-filter"] !== undefined;
+    if (entry.problem) return this.mending(id, entry);
     const wrong = problemsOf(entry.definition);
     if (wrong) return note("error", wrong, "This tangram has an error");
     const shots = this.roots ? this.shotsOf(id, entry) : [];
@@ -851,6 +995,57 @@ class ListPage extends LitElement {
     return shots;
   }
 
+  /** One that cannot be put together, with what can be done about it. */
+  private mending(id: string, entry: RegistryEntry) {
+    const { tangrams } = this.snapshot;
+    const from = extendsOf(entry);
+    const gone = typeof from === "string" && idOf(from, tangrams) === undefined;
+    const others = offeredIn(tangrams).filter((one) => one !== id && !tangrams[one]!.problem);
+    return html`${note(
+      "error",
+      `${entry.problem}.`.replace(/^./, (first) => first.toUpperCase()),
+      "This tangram has an error",
+    )}
+    ${
+      !gone
+        ? nothing
+        : entry.origin === "studio"
+          ? html`<p class="about">
+                It holds only what differs from ${from}. Choose another to hold that against, or
+                delete it.
+              </p>
+              <div class="bar">
+                ${menuButton(
+                  "Base it on",
+                  "Base it on",
+                  120,
+                  others.map((one) => ({ value: one, label: one })),
+                  (one) => void this.base(entry, one),
+                )}
+                <ha-button
+                  size="s"
+                  appearance="plain"
+                  variant="danger"
+                  @click=${() => void this.drop(id, entry, "It cannot be shown as it is. This cannot be undone.")}
+                  >Delete</ha-button
+                >
+              </div>`
+          : html`<p class="about">
+              Name another tangram after <code>extends</code> in ${entry.file}, then reload the
+              files.
+            </p>`
+    }`;
+  }
+
+  private async base(entry: RegistryEntry, on: string): Promise<void> {
+    try {
+      await saveTangram(this.hass, { ...(entry.definition as Node), extends: on }, entry.revision);
+      this.problem = undefined;
+    } catch (error) {
+      this.problem = messageOf(error);
+    }
+  }
+
   /** What there is to know of the chosen one, without opening it. */
   private details(id: string, entry: RegistryEntry) {
     const { tangrams } = this.snapshot;
@@ -859,22 +1054,31 @@ class ListPage extends LitElement {
     const slots = Object.entries(isNode(definition.slots) ? definition.slots : {});
     const inside = [...namesOfTangram(id, tangrams)].filter((one) => tangrams[one]);
     const parts = typesIn(definition.render);
-    // What a standard one extends is its own original, which is nothing to know.
-    const base =
-      typeof definition.extends === "string" && !this.standard(id) ? definition.extends : undefined;
-    const by = extendersOf(id, tangrams);
+    const library = this.shipped(id);
+    const base = typeof definition.extends === "string" ? definition.extends : undefined;
+    const by = library
+      ? [...this.mine].filter((one) => extendsOf(tangrams[one]) === id)
+      : extendersOf(id, tangrams);
     const instances = this.roots && this.instances(id);
-    const link = (to: string) =>
-      offeredIn(tangrams).includes(to)
-        ? html`<button class="link" @click=${() => this.choose(to)}>${to}</button>`
-        : to;
+    const link = (to: string, called = this.called(to)) => {
+      // One of the library's that is not among yours is shown as it is there.
+      const from = extendsOf(tangrams[to]);
+      const there = this.mine.has(to) || this.shipped(to) ? to : String(from);
+      return this.mine.has(there) || this.shipped(there)
+        ? html`<button class="link" @click=${() => this.choose(there)}>${called}</button>`
+        : called;
+    };
     const links = (all: string[]) =>
       all.map((one, index) => html`${index ? ", " : ""}${link(one)}`);
     const need = (one: unknown) =>
       isNode(one) && one.required === true && one.default === undefined ? " · required" : "";
     const says = (one: unknown) =>
       isNode(one) && typeof one.description === "string" ? one.description : "";
-    return html`<p class="about">
+    const retired = retiredIn(id, tangrams);
+    return html`${
+        retired ? retiredNote(retired, library ? undefined : () => openAsking(id, "keep")) : nothing
+      }
+      <p class="about">
         ${
           typeof definition.description === "string"
             ? definition.description
@@ -931,34 +1135,39 @@ class ListPage extends LitElement {
       ${
         base
           ? html`<h3>Extends</h3>
-              <p>${link(base)}</p>`
+              <p>${link(base, base)}</p>`
           : nothing
       }
       ${
         by.length
-          ? html`<h3>Extended by</h3>
+          ? html`<h3>${library ? "Yours made from it" : "Extended by"}</h3>
               <p>${links(by)}</p>`
           : nothing
       }
-      <h3>
-        Used in${instances?.length ? html`<span class="count">${instances.length}</span>` : nothing}
-      </h3>
       ${
-        !instances
-          ? html`<p class="dim">Reading the dashboards…</p>`
-          : instances.length
-            ? usesList(
-                instances,
-                (value) => valueWords(value, this.hass),
-                (place) => {
-                  this.see({ place });
-                  this.renderRoot.querySelector(".look")?.scrollTo({ top: 0 });
-                },
-              )
-            : html`<p class="dim">
-                Nowhere yet.
-                ${groupOf(definition, tangrams) === "broken" ? "" : toUse(id, groupOf(definition, tangrams))}
-              </p>`
+        library
+          ? nothing
+          : html`<h3>
+                Used
+                in${instances?.length ? html`<span class="count">${instances.length}</span>` : nothing}
+              </h3>
+              ${
+                !instances
+                  ? html`<p class="dim">Reading the dashboards…</p>`
+                  : instances.length
+                    ? usesList(
+                        instances,
+                        (value) => valueWords(value, this.hass),
+                        (place) => {
+                          this.see({ place });
+                          this.renderRoot.querySelector(".look")?.scrollTo({ top: 0 });
+                        },
+                      )
+                    : html`<p class="dim">
+                        Nowhere yet.
+                        ${groupOf(definition, tangrams) === "broken" ? "" : toUse(id, groupOf(definition, tangrams))}
+                      </p>`
+              }`
       }`;
   }
 
@@ -985,8 +1194,8 @@ class ListPage extends LitElement {
     const add = (kind: Kind, text: unknown) => {
       if (typeof text === "string" && text) all.set(`${kind}:${text}`, { kind, text });
     };
-    add("name", id);
-    add("file", entry.file);
+    add("name", this.called(id));
+    if (!this.shipped(id)) add("file", entry.file);
     const parsed = definitionSchema.safeParse(entry.definition);
     if (parsed.success) {
       const { data } = parsed;
@@ -1018,7 +1227,23 @@ class ListPage extends LitElement {
 
   /** What can be done with a tangram without opening it, as its editor offers it. */
   private actions(id: string, { origin, definition }: RegistryEntry): MenuEntry[] {
-    const own = origin === "studio" && !isStandard(id, definition);
+    const { tangrams } = this.snapshot;
+    if (origin === "shipped")
+      return [
+        { value: "inside", label: "Look inside", icon: "mdi:eye-outline" },
+        // Where yours is changed, it is yours that a dashboard gets.
+        ...(nameToUse(id, tangrams) === id && tangrams[plainName(id)]
+          ? []
+          : [
+              {
+                value: "use",
+                label: "Use on a dashboard",
+                icon: "mdi:view-dashboard-edit-outline",
+              },
+            ]),
+        { value: "copy", label: "Add under another name", icon: "mdi:content-copy" },
+        { value: "export", label: "Export", icon: "mdi:export" },
+      ];
     return [
       ...(groupOf(definition, this.snapshot.tangrams) === "broken"
         ? []
@@ -1031,11 +1256,11 @@ class ListPage extends LitElement {
             { value: "copy", label: "Duplicate", icon: "mdi:content-copy" },
             { value: "export", label: "Export", icon: "mdi:export" },
           ]),
-      ...(own
-        ? [
-            { value: "rename", label: "Rename", icon: "mdi:rename-outline" },
-            { value: "delete", label: "Delete", icon: "mdi:delete-outline", danger: true },
-          ]
+      ...(origin === "studio" || origin === "standard"
+        ? [{ value: "rename", label: "Rename", icon: "mdi:rename-outline" }]
+        : []),
+      ...(origin === "studio"
+        ? [{ value: "delete", label: "Delete", icon: "mdi:delete-outline", danger: true }]
         : []),
     ];
   }
@@ -1043,6 +1268,7 @@ class ListPage extends LitElement {
   /** Whether a dialog was asked for: none is worked out before. */
   private asked = false;
   private async act(id: string, what: string): Promise<void> {
+    if (what === "inside") return this.edit();
     if (what === "copy" || what === "rename" || what === "delete") return openAsking(id, what);
     this.asked = true;
     this.requestUpdate();
@@ -1052,7 +1278,8 @@ class ListPage extends LitElement {
 
   private dialogs() {
     const { tangrams } = this.snapshot;
-    const id = this.picked;
+    const id =
+      this.picked && this.shipped(this.picked) ? nameToUse(this.picked, tangrams) : this.picked;
     const parsed =
       id === undefined ? undefined : definitionSchema.safeParse(tangrams[id]?.definition);
     if (!this.asked || id === undefined || !parsed?.success) return nothing;
@@ -1093,10 +1320,14 @@ class ListPage extends LitElement {
     return sample;
   }
 
-  private async drop(id: string, entry: RegistryEntry): Promise<void> {
+  private async drop(
+    id: string,
+    entry: RegistryEntry,
+    text = "This deletes the Studio's copy. The file is not touched.",
+  ): Promise<void> {
     const sure = await ask({
       title: `Delete ${id}?`,
-      text: "This deletes the Studio's copy. The file is not touched.",
+      text,
       yes: "Delete",
       danger: true,
     });
@@ -1111,6 +1342,7 @@ class ListPage extends LitElement {
 }
 customElements.define("tgs-list-page", ListPage);
 
+type Side = "yours" | "library";
 /** One preview of the chosen tangram. */
 interface Shot {
   title: string;

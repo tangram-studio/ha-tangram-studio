@@ -1,0 +1,10 @@
+---
+// The shipped looks, or the add-ons, each on the same live cards (scripts/gather.mjs writes them).
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+const { of } = Astro.props as { of: "looks" | "add-ons" };
+const drawn = await readFile(join(process.cwd(), "src/gathered", `${of}.html`), "utf8");
+---
+
+<Fragment set:html={drawn} />

@@ -28,7 +28,7 @@ every room by itself, under its floor.
 
 The pop-up is another ready-made tangram, [`room`](/ha-tangram-studio/examples/room/).
 For a change in every room, open it in the Studio and
-[change it](/ha-tangram-studio/studio/#changing-a-standard-tangram): the order of the kinds, what each
+[change it](/ha-tangram-studio/studio/#changing-one-from-the-library): the order of the kinds, what each
 is drawn with, a camera after the rest. Every room follows.
 
 For one room alone, set the card's **Tap action** to open a tangram of your own, or a page.

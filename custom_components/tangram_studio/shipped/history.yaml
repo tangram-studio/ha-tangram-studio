@@ -1,0 +1,13 @@
+# What the library's tangrams were called before, and which it offers no more. From 1.0, nothing that
+# a dashboard or somebody's own tangram can name goes away before the next major version: a new name
+# keeps the old one here, and one we no longer want is retired, not deleted. `src/names.test.ts`
+# compares every name with the last release. Before 1.0 nothing is kept, so it is empty.
+#
+# Names are the plain ones, `light` for `std_light`, and what they are now is never an old name too:
+#
+# tangrams:            # the tangram's old name: its name now
+#   lamp_row: lights
+# retired:             # works, but is not offered: what to use instead, or null
+#   lamp_rows: lights
+# params:              # and `slots` and `variants` the same: by the tangram's name now, old: now
+#   room: { name: title }

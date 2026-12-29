@@ -23,6 +23,8 @@ import {
   type Live,
 } from "../schema/found";
 import { isMap } from "../ha/maps";
+import { warn } from "../schema/deprecated";
+import { byNewNames, oldNames, type History, type HISTORY } from "./history";
 import { fillText } from "./texts";
 import { asThemeNames, themeList } from "./themes";
 import { CHILDREN, checkComponent, isTemplate, markChecked, normalize } from "../schema/check";
@@ -58,7 +60,10 @@ export interface RegistryEntry {
 }
 /** Old names of renamed tangrams. Not a key like the others: lists of tangrams don't show them. */
 export const ALIASES = Symbol("aliases");
-export type Tangrams = Record<string, RegistryEntry> & { [ALIASES]?: Record<string, string> };
+export type Tangrams = Record<string, RegistryEntry> & {
+  [ALIASES]?: Record<string, string>;
+  [HISTORY]?: History;
+};
 
 /** The id a name stands for, which may be an old one; undefined if there is no such tangram. */
 export function idOf(name: string, tangrams: Tangrams): string | undefined {
@@ -105,6 +110,7 @@ const COMPUTABLE = ["string", "icon", "color", "boolean", "number", "enum", "ent
 const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const own = (object: object, key: string): boolean => Object.hasOwn(object, key);
+const plainly = (id: string): string => id.replace(/^std_/, "");
 
 /** The name in `{ $param: name }` or `{ $slot: name }`, or undefined for any other mapping. */
 function reference(
@@ -884,9 +890,10 @@ function expandSlots(use: Node, scope: Scope, tangrams: Tangrams, at: string): u
   const definition = id === undefined ? undefined : tangrams[id]!.definition;
   const given = isNode(definition) ? itemsOfSlots(definition) : undefined;
   if (!isNode(slots) || !given) return expand(slots, scope, tangrams, at);
+  const old: Readonly<Record<string, string | undefined>> = oldNames(id!, tangrams).slots;
   return Object.fromEntries(
     Object.entries(slots).map(([slot, items]) => {
-      const names = given.get(slot) ?? [];
+      const names = given.get(old[slot] ?? slot) ?? [];
       const here = `${at}.${slot}`;
       if (!Array.isArray(items) || !names.length || !readsItem(items, names))
         return [slot, expand(items, scope, tangrams, here)];
@@ -950,6 +957,12 @@ function applyTangram(
     throw new ResolveError(issues(parsed.error).map((error) => `${entry.file}: ${error}`));
   }
   const definition = parsed.data;
+  // Of the library's, one that was renamed is given by its old name still.
+  const old = oldNames(id, tangrams);
+  const said = (what: string) => (from: string, to: string) =>
+    warn(`${plainly(id)}: ${what} ${from} was replaced by ${to}; write ${to} instead`);
+  params = byNewNames(params, old.params, said("input"));
+  slots = byNewNames(slots, old.slots, said("slot"));
   asked?.(id, params, slotsAsWritten(slots));
 
   const scope: Scope = {

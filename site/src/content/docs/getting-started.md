@@ -36,7 +36,7 @@ The integration adds:
 - the action **Tangram Studio: Reload tangrams** (`tangram_studio.reload`), which reads the tangrams again
   after their files are changed by hand;
 - the [standard tangrams](/ha-tangram-studio/examples/), `light` and the rest,
-  ready to use, and six [themes](/ha-tangram-studio/theming/#themes).
+  ready to use, and six [looks](/ha-tangram-studio/themes/).
 
 ## Your first card
 
@@ -47,7 +47,7 @@ It is under **By card** too, as **Tangram: light**.
 
 That is a **tangram**: a card with a name, to use in many places. Over forty come ready-made, one for
 each common kind of device; [Examples](/ha-tangram-studio/examples/) shows them all, live. To have
-every light card another way, [change `light` in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram)
+every light card another way, [change `light` in the Studio](/ha-tangram-studio/studio/#changing-one-from-the-library)
 once.
 
 In YAML, the same card is:

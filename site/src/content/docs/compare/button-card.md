@@ -18,7 +18,7 @@ button-card is from the documentation of its version 7.1.1, read on 2026-12-23.
 | Where templates live | `button_card_templates` in each dashboard, or YAML files at an address, listed in each dashboard | The Studio, or files in `config/tangram/`; every dashboard sees every tangram |
 | Variables | `variables`, untyped, read by JavaScript | Inputs: an entity of given domains, a number between limits, a colour. Checked, with a picker for each in the card editor |
 | Logic | JavaScript in `[[[ ]]]`, in nearly every option | No JavaScript: [`when`](/ha-tangram-studio/components/common/#values-that-change-with-the-state), values that change with the state, conditions, and Home Assistant's templates in any value |
-| Look | CSS for each element, in `styles`, and a CSS grid for the layout | [Themes](/ha-tangram-studio/theming/) for every card or one, and `style` on one part. No CSS rules of your own |
+| Look | CSS for each element, in `styles`, and a CSS grid for the layout | [Themes](/ha-tangram-studio/themes/) for every card or one, and `style` on one part. No CSS rules of your own |
 | Building and trying | Written in YAML | An editor for every card, and the [Studio](/ha-tangram-studio/studio/), with variants in made-up states |
 | Age | Years, with a large community | New, at 0.x |
 
@@ -137,7 +137,7 @@ write a [button](/ha-tangram-studio/components/button/).
 | `custom_fields` | [Sub-buttons](/ha-tangram-studio/components/sub-button/), beside the text or in `bottom`; `icon_badge` for a mark on the icon; a [stack](/ha-tangram-studio/components/stack/) for a card of several parts |
 | `lock` | `disabled` in a `when`, or a `confirmation`. For a real lock's own code, `ask_code: true` |
 | `hidden` | `hidden`, or `visibility` with conditions |
-| `styles` | The theme, or `style` with [theme variables](/ha-tangram-studio/theming/): `style: { border_radius: 28, title_size: 16 }` |
+| `styles` | The theme, or `style` with [theme variables](/ha-tangram-studio/theme-variables/): `style: { border_radius: 28, title_size: 16 }` |
 | `show_live_stream` | A [picture](/ha-tangram-studio/components/picture/) with `camera_view: live` |
 | `[[[ states['sensor.x'].state ]]]` | `{ state: sensor.x }` in a line of text, or a [template](/ha-tangram-studio/components/common/#templates) |
 | `protect`, `press_action`, `release_action`, `multi-actions`, `javascript`, `tooltip`, `spinner`, `update_timer` | No counterpart. For several actions in a row, call a script |

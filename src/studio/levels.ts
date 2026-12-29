@@ -23,10 +23,10 @@ export const groupOf = (definition: unknown, tangrams: Tangrams): Group =>
 
 /** Where it is kept, in a word or two. */
 export function originOf(id: string, { origin, file, definition }: RegistryEntry): string {
-  if (origin === "shipped") return "Standard, original";
-  if (origin === "standard") return "Standard";
+  if (origin === "shipped") return "Library";
+  if (origin === "standard") return "From the library";
   if (isStandard(id, definition))
-    return origin === "studio" ? "Standard, changed" : `Standard, changed in ${file}`;
+    return origin === "studio" ? "From the library" : `From the library, in ${file}`;
   return origin === "studio" ? "Studio" : file;
 }
 

@@ -1,0 +1,191 @@
+// From 1.0, nothing that a dashboard, a theme or somebody's own tangram can name stops working before
+// the next major version. Every such name is written in dev/names.txt, kept as it is now by the first
+// test here, and compared with the one of the last release by the second. A library tangram, input,
+// slot or variant that gets a new name keeps the old one in shipped/history.yaml, which counts; an
+// option of a component does in RENAMED (src/schema/deprecated.ts).
+//
+// After a change of names: `npx vitest run src/names.test.ts -u`, and read the difference.
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { parse } from "yaml";
+import { isNode, type Node } from "./schema/check";
+import { RENAMED } from "./schema/deprecated";
+import { named } from "./schema/publish";
+import { complete } from "./tangram/extend";
+import type { History } from "./tangram/history";
+import type { Tangrams } from "./tangram/resolve";
+import { THEME_GROUPS } from "./tangram/themes";
+
+const ROOT = join(__dirname, "..");
+const SHIPPED = join(ROOT, "custom_components/tangram_studio/shipped");
+const FILE = "dev/names.txt";
+/** The major version these names are for: raised with it, and only then may a name go. */
+const MAJOR = 0;
+
+const read = (path: string): unknown => parse(readFileSync(path, "utf8"), { merge: true });
+const idsIn = (folder: string): string[] =>
+  readdirSync(join(SHIPPED, folder)).map((file) => file.replace(/\.yaml$/, ""));
+const history = (read(join(SHIPPED, "history.yaml")) ?? {}) as History;
+const shipped: Tangrams = complete(
+  Object.fromEntries(
+    idsIn("tangrams").map((id) => [
+      id,
+      { file: id, origin: "shipped", definition: read(join(SHIPPED, "tangrams", `${id}.yaml`)) },
+    ]),
+  ),
+);
+const plain = Object.keys(shipped).filter((id) => shipped[id]!.origin === "standard");
+const mapping = (value: unknown): Node => (isNode(value) ? value : {});
+
+/** What can be given to an input, or to a field of a list's items. */
+function ofInput(at: string, param: Node): string[] {
+  const { type, options, domain, required, of } = param;
+  const fields = isNode(of) && typeof of.type !== "string" ? of : undefined;
+  return [
+    `${at} (${String(type)})`,
+    ...(required ? [] : [`${at} may be left out`]),
+    ...(Array.isArray(options) ? options.map((option) => `${at}: ${String(option)}`) : []),
+    ...(type === "entity" ? [domain ?? "any"].flat().map((one) => `${at} takes ${one}`) : []),
+    ...(fields
+      ? Object.entries(fields).flatMap(([name, field]) => ofInput(`${at}.${name}`, mapping(field)))
+      : isNode(of)
+        ? ofInput(`${at} item`, of)
+        : []),
+  ];
+}
+
+/** Every name of one tangram, and what its inputs take. */
+function ofTangram(id: string): string[] {
+  const { params, slots, variants } = mapping(shipped[id]!.definition);
+  const both = (names: Record<string, string> | undefined, now: string): string[] => [
+    now,
+    ...Object.entries(names ?? {}).flatMap(([old, to]) => (to === now ? [old] : [])),
+  ];
+  return [
+    "",
+    ...Object.entries(mapping(params)).flatMap(([name, param]) =>
+      both(history.params?.[id], name).flatMap((one) => ofInput(` input ${one}`, mapping(param))),
+    ),
+    ...Object.entries(mapping(slots)).flatMap(([name, slot]) =>
+      both(history.slots?.[id], name).flatMap((one) => [
+        ` slot ${one}`,
+        ...(mapping(slot).required ? [] : [` slot ${one} may be left out`]),
+        ...[mapping(slot).accepts].flat().map((type) => ` slot ${one} takes ${String(type)}`),
+      ]),
+    ),
+    ...Object.keys(mapping(variants)).flatMap((name) =>
+      both(history.variants?.[id], name).map((one) => ` variant ${one}`),
+    ),
+  ];
+}
+
+/** The options in a schema, at any depth, and the values each has to choose from. */
+function ofOptions(schema: unknown, at: string): string[] {
+  if (Array.isArray(schema)) return schema.flatMap((one) => ofOptions(one, at));
+  if (!isNode(schema)) return [];
+  const values = [...(Array.isArray(schema.enum) ? schema.enum : []), schema.const];
+  return [
+    ...values.filter((value) => typeof value === "string").map((value) => `${at}: ${value}`),
+    ...Object.entries(mapping(schema.properties)).flatMap(([name, one]) => [
+      `${at}.${name}`,
+      ...ofOptions(one, `${at}.${name}`),
+    ]),
+    ...["anyOf", "oneOf", "allOf", "items"].flatMap((key) => ofOptions(schema[key], at)),
+  ];
+}
+
+const now = (): string[] => {
+  const tangrams = plain.flatMap((id) => {
+    const old = Object.entries(history.tangrams ?? {}).flatMap(([from, to]) =>
+      to === id ? [from] : [],
+    );
+    const names = ofTangram(id);
+    return [id, ...old].flatMap((one) => names.map((name) => `tangram ${one}${name}`));
+  });
+  const options = Object.entries(named()).flatMap(([type, schema]) =>
+    ofOptions(schema, `option ${type}`),
+  );
+  return [
+    ...new Set([
+      ...tangrams,
+      ...idsIn("themes").map((id) => `theme ${id}`),
+      ...THEME_GROUPS.flatMap(({ variables }) => variables).map((name) => `variable ${name}`),
+      ...options,
+      ...RENAMED.map(({ type, from }) => `option ${type}.${from}`),
+    ]),
+  ].sort();
+};
+
+const majorOf = (text: string): number => Number(/^# Major version (\d+)/.exec(text)?.[1]);
+
+/** What worked before and does not now. An input that takes any entity takes each. */
+export function gone(before: string, after: string): string[] {
+  const there = new Set(after.split("\n"));
+  return before
+    .split("\n")
+    .filter((line) => line && !line.startsWith("#") && !there.has(line))
+    .filter((line) => !there.has(line.replace(/( input .+ takes ).+$/, "$1any")));
+}
+
+const text = (): string => `# Major version ${MAJOR}\n${now().join("\n")}\n`;
+
+it("has every name written down, to compare the next release with", async () => {
+  await expect(text()).toMatchFileSnapshot(join(ROOT, FILE));
+});
+
+const git = (...args: string[]): string => {
+  try {
+    return execFileSync("git", ["-C", ROOT, ...args], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 1e8,
+    });
+  } catch {
+    return "";
+  }
+};
+
+it("takes no name away that the last release has, before a major version", () => {
+  const tag = git("tag", "--list", "[0-9]*", "--sort=-v:refname").split("\n")[0];
+  // CI fetches the tags; without them this would pass whatever is gone.
+  if (process.env.NAMES_NEED_TAGS) expect(tag, "a release to compare with").toBeTruthy();
+  const before = tag ? git("show", `${tag}:${FILE}`) : "";
+  const lost = gone(before, text());
+  if (majorOf(before) !== MAJOR || MAJOR === 0) {
+    // Allowed here, and what the release's note has to say.
+    if (lost.length) console.info(`Gone since ${tag}:\n${lost.join("\n")}`);
+    return;
+  }
+  expect(lost, `gone since ${tag}: keep the old name in shipped/history.yaml`).toEqual([]);
+});
+
+it("tells what is gone from what is only more", () => {
+  const before = "# Major version 1\ntangram a input b takes light\ntangram a input c\n";
+  expect(gone(before, "tangram a input b takes any\ntangram a input c\ntheme d")).toEqual([]);
+  expect(gone(before, "tangram a input b takes fan\n")).toEqual([
+    "tangram a input b takes light",
+    "tangram a input c",
+  ]);
+});
+
+it("has a history that names what is there, and nothing old that is there too", () => {
+  const wrong: string[] = [];
+  const check = (names: Record<string, string>, there: Node, where: string): void => {
+    for (const [old, to] of Object.entries(names)) {
+      if (Object.hasOwn(there, old)) wrong.push(`${where}: ${old} is there still`);
+      if (!Object.hasOwn(there, to)) wrong.push(`${where}: there is no ${to}`);
+    }
+  };
+  check(history.tangrams ?? {}, Object.fromEntries(plain.map((id) => [id, id])), "tangrams");
+  for (const [name, instead] of Object.entries(history.retired ?? {}))
+    for (const one of [name, instead])
+      if (one !== null && !plain.includes(one)) wrong.push(`retired: there is no ${one}`);
+  for (const kind of ["params", "slots", "variants"] as const)
+    for (const [id, names] of Object.entries(history[kind] ?? {}))
+      check(names, mapping(mapping(shipped[id]?.definition)[kind]), `${kind} of ${id}`);
+  const known = ["tangrams", "retired", "params", "slots", "variants"];
+  wrong.push(...Object.keys(history).filter((key) => !known.includes(key)));
+  expect(wrong).toEqual([]);
+});

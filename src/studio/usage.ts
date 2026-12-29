@@ -1,6 +1,7 @@
 import { isNode, type Node } from "../schema/check";
 import { definitionSchema } from "../schema/tangram";
 import {
+  idOf,
   ALIASES,
   resolveComponent,
   givenIn,
@@ -8,7 +9,7 @@ import {
   type Resolved,
   type Tangrams,
 } from "../tangram/resolve";
-import { isOriginal } from "../tangram/extend";
+import { isOriginal, isRetired } from "../tangram/extend";
 import { hasReference, sampleInstance } from "./draft";
 import { isInstance, mentions, namesOfTangram } from "./named";
 
@@ -73,7 +74,7 @@ export function rootsOf(dashboards: readonly Dashboard[]): Root[] {
 }
 
 /** What a root holds, without the cards of ours inside it, which are roots of their own. */
-const ownOf = (config: Node): Node =>
+export const ownOf = (config: Node): Node =>
   Object.fromEntries(Object.entries(config).map(([key, value]) => [key, withoutOurs(value)]));
 const withoutOurs = (value: unknown): unknown =>
   Array.isArray(value)
@@ -104,7 +105,10 @@ export const namesIn = (tangrams: Tangrams): string[] => [
 
 /** Every name to choose a tangram by: not `std_light` where `light` stands for it. */
 export const choicesIn = (tangrams: Tangrams): string[] =>
-  namesIn(tangrams).filter((id) => !isOriginal(id, tangrams));
+  namesIn(tangrams).filter((name) => {
+    const id = idOf(name, tangrams);
+    return id !== undefined && !isOriginal(id, tangrams) && !isRetired(id, tangrams);
+  });
 
 /** The tangrams that extend this one, by any of its names; a standard one nobody changed is none. */
 export function extendersOf(id: string, tangrams: Tangrams): string[] {

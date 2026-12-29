@@ -26,8 +26,8 @@ description: The words Tangram Studio uses, such as tangram, part, input, slot a
 - **Variant**: a named case kept with a tangram, such as "Off" or "Unavailable", with made-up states.
   The Studio shows it, and the [examples](/ha-tangram-studio/examples/) on this site are drawn from
   them.
-- **Standard tangram**: one that ships with Tangram Studio, such as `light` or `climate`. It is ready
-  to use, and [can be changed](/ha-tangram-studio/studio/#changing-a-standard-tangram).
+- **Library**: the tangrams that come with Tangram Studio, such as `light` or `climate`, also called the
+  **standard** ones. Each is ready to use, and once you use it, [yours to change](/ha-tangram-studio/studio/#changing-one-from-the-library).
 - **Extend**: to start a tangram from another and write only what differs. The rest
   [follows the other](/ha-tangram-studio/components/tangrams/#extending-a-tangram) when it changes.
 

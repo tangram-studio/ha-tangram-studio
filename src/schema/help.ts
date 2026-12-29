@@ -46,7 +46,7 @@ export const COMMON_HELP: Options = {
   style: o(
     "Sizes and colours for this part and everything in it, over its theme's.",
     undefined,
-    '[Theme variables](theming.md), inline: the name less `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity\'s in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic`',
+    '[Theme variables](theme-variables.md), inline: the name less `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity\'s in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic`',
   ),
   grid_options: o(
     "How many columns and rows it takes in its section.",

@@ -176,10 +176,10 @@ editor, and **One value** to go back.
 picker (`primary`, `amber`...), which follows the theme, or any CSS colour. Left out,
 or empty, an icon's colour follows `state_color`, as on Home Assistant's own cards. On, it is the
 colour Home Assistant gives the entity's state: grey while off, a light's own
-colour while on ([the light shade](theming.md#icon); `light_color: false` draws an on light, and its
+colour while on ([the light shade](theme-variables.md#icon); `light_color: false` draws an on light, and its
 sub-buttons', in Home Assistant's amber, or the theme's one colour). Off, it is `--state-icon-color`, as on the entities card's
 rows. What Home Assistant draws in its one amber, such as a switch, is blue here
-([`--tangram-plain-active-color`](theming.md#card)). It is on for buttons, sub-buttons, badges and icons, and off for a list's rows.
+([`--tangram-plain-active-color`](theme-variables.md#card)). It is on for buttons, sub-buttons, badges and icons, and off for a list's rows.
 
 ### Sliders, menus, steppers and commands
 
@@ -299,4 +299,4 @@ supports are shown, and those that would do nothing are greyed out.
 A command that can do nothing now is faded and takes no press: all but `power` while a media player is
 off. They stay, so nothing moves when it is turned on. A media player's `volume` opens a panel over the
 card with mute, a slider and close; the slider takes the `min`, `max` and `step` of the button's own
-`slider`. Their look is on the [Theming](theming.md) page.
+`slider`. Their look is on the [theme variables](theme-variables.md) page.

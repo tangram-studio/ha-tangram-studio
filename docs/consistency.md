@@ -17,13 +17,15 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | Each standard tangram is a valid tangram named after its file, and each of its variants resolves | `src/tangram/shipped.test.ts` |
 | Each shipped theme (`shipped/themes/`) is in the Themes table of `docs/theming.md` | `src/consistency.test.ts` |
 | The integration's brand images (`brand/icon.png` 256 px and `icon@2x.png` 512 px, which the Marketplace's brands check needs) are there | `src/consistency.test.ts` |
-| `docs/theming.md` lists every `--tangram-*` variable the components read, and no others; "Style" marks exactly the ones a `style` block sets | `src/components/theming.test.ts` |
-| The Studio's theme groups hold exactly the variables `docs/theming.md` lists, under its headings; every shipped theme reads | `src/tangram/themes.test.ts` |
+| `docs/theme-variables.md` lists every `--tangram-*` variable the components read, and no others; "Style" marks exactly the ones a `style` block sets | `src/components/theming.test.ts` |
+| The Studio's theme groups hold exactly the variables `docs/theme-variables.md` lists, under its headings; every shipped theme reads | `src/tangram/themes.test.ts` |
 | The style form offers every style option; the button form every button option | `src/editor/forms.test.ts` |
 | Each component type has options in the editor, each once, and each can be made a parameter | `src/editor/component-form.test.ts` |
 | Each option says what it does (`src/schema/help.ts`), in one short sentence: the text the editors show and the published schema has | `src/schema/help.test.ts` |
 | The published JSON Schemas take every standard and test tangram and every example in the docs, and refuse mistakes | `src/schema/json-schema.test.ts` |
 | From 1.0, a renamed option has an entry in `RENAMED` (`src/schema/deprecated.ts`) until the next major version, from a name the component no longer takes to one it does | `src/schema/deprecated.test.ts` |
+| From 1.0, no tangram, input, slot or variant of the library, theme, theme variable or component option goes away before the next major version: `dev/names.txt` is compared with the last release's | `src/names.test.ts` |
+| What the library renamed (`shipped/history.yaml`) is followed by cards and by people's own tangrams, and names what there is | `src/tangram/history.test.ts`, `src/names.test.ts` |
 
 ## Checked by the Python tests (`.venv/bin/pytest`)
 
@@ -41,7 +43,7 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | A changed picture of a standard or test tangram is looked at before it is accepted | `dev/screens.mjs` |
 | A view of 102 tangram cards, at 4x slower CPU, measured against the same cards as Home Assistant's own in the same run: its first card shown within 1.25 times Home Assistant's time to show all of theirs, never 1.6 times that without drawing, and every card within 3.5 times that | `dev/speed.mjs` |
 | Every line of text of the standard tangrams reaches 4.5:1 in every shipped theme (3:1 in Pill's dark mode, whose colours are strong on purpose, and for white in a sub-button tinted with its blue), and 7:1 with `high_contrast` over every look, Glass over a busy picture too, in light and dark | `dev/contrast.mjs` |
-| Every text field of the Studio and the card editors keeps what is typed while states change; every variant of every standard tangram, tapped on and off, stops moving, keeps its place and comes back the same; a variant, a theme and an import are saved as made, and what is wrong with them is said; a standard tangram changed is changed wherever it is used, and stores only the change | `dev/use.mjs` |
+| Every text field of the Studio and the card editors keeps what is typed while states change; every variant of every standard tangram, tapped on and off, stops moving, keeps its place and comes back the same; a variant, a theme and an import are saved as made, and what is wrong with them is said; a standard tangram changed is changed wherever it is used, and stores only the change; what a new version of the library renamed, retired or dropped still works or can be mended | `dev/use.mjs` |
 | The Themes page's preview shows every theme variable: each one, set alone, changes what it paints, as drawn or with a menu, the volume panel or the pop-up open, or the Press button pointed at; a variable no part reads changes nothing | `dev/theme-gallery.mjs` |
 
 ## By hand, until a check exists

@@ -1,0 +1,156 @@
+---
+title: Themes
+description: Design how every card looks, by pointing at what you want different. Six looks and four add-ons to start from, and a theme editor in Home Assistant.
+sidebar:
+  label: Overview
+---
+
+import Gallery from "../../components/Gallery.astro";
+
+<script type="module" src="/ha-tangram-studio/live/live.js"></script>
+
+Design how your cards look, by pointing at what you want different. Pick a look, press a colour, a corner
+or a text size to change it, and every tangram card on every dashboard follows. There is no CSS to write
+and nothing to restart.
+
+Try it. These cards are live, and what you make is a real theme:
+
+<section class="keeps make" aria-label="Make a theme">
+  <p class="looks">
+    <button type="button" data-look="tile" aria-pressed="false">
+      Tile
+    </button>
+    <button type="button" data-look="soft" aria-pressed="false">
+      Soft
+    </button>
+    <button type="button" data-look="pill" aria-pressed="true">
+      Pill
+    </button>
+    <button type="button" data-look="glass" aria-pressed="false">
+      Glass
+    </button>
+    <button type="button" data-look="midnight" aria-pressed="false">
+      Midnight
+    </button>
+    <button type="button" data-look="dusk" aria-pressed="false">
+      Dusk
+    </button>
+  </p>
+  <div class="bench">
+    <tangram-live
+      component='{"type":"section","cards":[{"type":"button","entity":"light.lamp","slider":{},"tap_action":{"action":"toggle"},"grid_options":{"columns":12}},{"type":"button","entity":"fan.bedroom","tap_action":{"action":"toggle"},"grid_options":{"columns":12},"sub_buttons":[{"entity":"switch.heater","tap_action":{"action":"toggle"}}]},{"type":"tangram","tangram":"climate","params":{"entity":"climate.hall"},"grid_options":{"columns":12}},{"type":"button","entity":"switch.kettle","tap_action":{"action":"toggle"},"grid_options":{"columns":6}},{"type":"button","entity":"lock.door","grid_options":{"columns":6}}]}'
+      states='{"light.lamp":{"state":"on","attributes":{"friendly_name":"Lamp","brightness":150,"color_mode":"brightness","supported_color_modes":["brightness"]}},"fan.bedroom":{"state":"on","attributes":{"friendly_name":"Bedroom fan","percentage":60}},"switch.heater":{"state":"on","attributes":{"friendly_name":"Heater","icon":"mdi:radiator"}},"climate.hall":{"state":"heat","attributes":{"friendly_name":"Hall","current_temperature":19.5,"temperature":21,"hvac_action":"heating","hvac_modes":["off","heat"],"supported_features":385,"min_temp":7,"max_temp":30,"target_temp_step":0.5}},"switch.kettle":{"state":"on","attributes":{"friendly_name":"Kettle","icon":"mdi:kettle"}},"lock.door":{"state":"locked","attributes":{"friendly_name":"Front door"}}}'
+      bare
+      tangrams="/ha-tangram-studio/live/tangrams.json"
+    ></tangram-live>
+    <div class="controls">
+      <label>
+        Corners
+        <input type="range" name="corners" min="0" max="28" value="14" />
+      </label>
+      <label>
+        What is on
+        <input type="color" name="active" value="#8e4ec6" />
+      </label>
+      <label>
+        <span>
+          Cards, in <span data-mode>light</span> mode
+        </span>
+        <input type="color" name="card" value="#ffffff" />
+      </label>
+      <label>
+        Bold names
+        <input type="checkbox" name="bold" />
+      </label>
+      <label>
+        Outlines
+        <input type="checkbox" name="outline" />
+      </label>
+      <label>
+        Glow
+        <input type="checkbox" data-add-on="glow" />
+      </label>
+      <label>
+        High contrast
+        <input type="checkbox" data-add-on="high_contrast" />
+      </label>
+      <p>
+        <button type="button" data-reset>
+          Start again
+        </button>
+      </p>
+    </div>
+  </div>
+  <div class="yours" inert>
+    <tangram-add yaml=""></tangram-add>
+    <details>
+      <summary>What you made, as YAML</summary>
+      <pre>
+        <code></code>
+      </pre>
+    </details>
+  </div>
+</section>
+<script type="module" src="/ha-tangram-studio/make-theme.js"></script>
+
+What you add is your changes, to go on top of whichever look you choose there. Glow and
+High contrast come with Tangram Studio, so they are not part of it. These are five of the 147 settings:
+the rest are in Home Assistant, in the theme editor.
+
+## The theme editor
+
+It is the **Themes** tab of Tangram Studio, in Home Assistant's sidebar. The preview on the left has
+every kind of part, in light or in dark; the settings are on the right, and the preview follows as you
+type.
+
+![The theme editor: a preview of every kind of part in dark mode, and beside it the settings of the Dusk look, with colours for light and dark](/ha-tangram-studio/studio/theme-editor.png)
+
+**Change what you see.** Each setting shows the value it has now and where that is from: yours, the
+look's, or the default. Press it to change it. **Find a setting** finds one by name.
+
+**Pick a value, do not look it up.** A press lists the values that suit: Home Assistant's own colours,
+which follow light and dark by themselves, sizes, weights and shadows. Colours have a picker and an
+opacity slider, percentages a slider. Any CSS value can be typed too, and one that would not work is
+marked before you save.
+
+![A colour being changed: the opacity slider, and under it the list of Home Assistant's colours](/ha-tangram-studio/studio/theme-value.png)
+
+**Light and dark, side by side.** Any value can be one for both modes, or one for each.
+
+**Try it before anybody sees it.** The preview is only yours: no dashboard changes until you save,
+switch or apply, and switching and applying have **Undo**.
+
+**Changes that outlive the look.** What you change is kept as an **add-on**: only your choices, on top of
+whichever look you use. Switch from Pill to Dusk next month and your corners and colours come along,
+while the look under them still gets better with each release.
+
+**For one person, too.** Give High contrast to whoever reads better with it: they have it on their
+devices, and nobody else sees a change.
+
+**Easy to share.** **Export** gives any theme as YAML, and **Import** shows one on real cards before you
+keep it.
+
+[Make your first change](/ha-tangram-studio/change-the-look/) takes a few minutes, step by step.
+
+## Six looks
+
+Start from any of them. They are drawn live here: press a card, or change this page to light or dark.
+
+<Gallery of="looks" />
+
+Coming from Bubble Card? [Its look](/ha-tangram-studio/compare/bubble-card/#the-bubble-theme) can be
+added in one press.
+
+## Four add-ons
+
+Each goes on top of any look, and on top of each other. Here they are over Tile:
+
+<Gallery of="add-ons" />
+
+## Read on
+
+- [Change the look of every card](/ha-tangram-studio/change-the-look/): choose a look and make it yours,
+  step by step.
+- [The theme editor](/ha-tangram-studio/studio/themes/): everything it does.
+- [How themes work](/ha-tangram-studio/theming/): looks and add-ons, which wins, and themes in a file.
+- [Theme variables](/ha-tangram-studio/theme-variables/): every setting, what it changes and its default.

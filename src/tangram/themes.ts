@@ -10,7 +10,7 @@ import type { Snapshot } from "./registry-client";
  * they read only the variables.
  */
 
-/** Every variable a theme can set, grouped as docs/theming.md lists them (a test keeps them equal). */
+/** Every variable a theme can set, grouped as docs/theme-variables.md lists them (a test keeps them equal). */
 export const THEME_GROUPS: { label: string; variables: string[] }[] = [
   {
     label: "Card",

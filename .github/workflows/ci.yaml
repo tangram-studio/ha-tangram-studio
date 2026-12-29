@@ -24,7 +24,11 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # The last release's names, which src/names.test.ts compares with. A fork may have no tags.
+      - run: git fetch --depth=1 origin 'refs/tags/*:refs/tags/*'
       - run: npm test
+        env:
+          NAMES_NEED_TAGS: ${{ github.repository == 'tangram-studio/ha-tangram-studio' && 'yes' || '' }}
       - run: npm run build
       - uses: "actions/upload-artifact@v7"
         with:

@@ -35,7 +35,7 @@ The bar has:
   **Duplicate** (a copy under another name; with **Extend** on, the copy holds
   only what you change and [follows the first](/ha-tangram-studio/components/tangrams/#extending-a-tangram)
   in the rest), **Export** (see
-  [Sharing](/ha-tangram-studio/studio/#sharing)), **Back to standard**, **Rename**, and **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
+  [Sharing](/ha-tangram-studio/studio/#sharing)), **Back to the library's**, **Rename**, and **Delete** for a tangram the Studio made. Deleting one that is used lists the places it would
   leave with an error first.
 - **Discard**, which drops the draft, and **Save**, which writes the tangram; Ctrl+S saves too. If the
   change would break a place that uses it, those places are listed first, and **Save anyway** goes
@@ -68,7 +68,7 @@ A press on the card selects a part and opens its options, instead of doing what 
 
 What is asked is always the same list, with a search: the parts; then
 [repeats](#repeats-and-conditions) and [slots](#slots-letting-each-use-add-its-own-parts);
-then the tangrams as they look, yours first and then the library of standard ones. **Parts**, **Yours**
+then the tangrams as they look, yours first and then the rest of the library. **Parts**, **Yours**
 and **Library** show one of these alone.
 
 Parts go into lists (a section's cards, a button's sub-buttons, a slot); there is no free
@@ -156,7 +156,7 @@ to it), and are in two tabs:
 **Style** is how it looks: colours, layout, animation, sizes. **Theme** says which look the part
 has, and opens to choose another, with the
 [add-ons](/ha-tangram-studio/theming/#how-they-combine) on top of it. Under it are the same
-[settings](/ha-tangram-studio/theming/) as on the Themes page, for this part and everything in it: the
+[settings](/ha-tangram-studio/theme-variables/) as on the Themes page, for this part and everything in it: the
 groups the part draws itself with come first, and **More, for what is inside it** shows the rest. A
 tangram used inside another has its theme and style too. A card in a section also has its **size in
 the section** here: its width, such as **Half**, and its height, which is that of its content until

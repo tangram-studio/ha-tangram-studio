@@ -4,7 +4,7 @@ import { choicesFor, type ValueChoice } from "./theme-choices";
 
 type Supports = (property: string, value: string) => boolean;
 
-/** A default as `docs/theming.md` words it, as CSS: `--a, then 1px` is `var(--a, 1px)`. */
+/** A default as `docs/theme-variables.md` words it, as CSS: `--a, then 1px` is `var(--a, 1px)`. */
 export function asCss(name: string, text: string, supports?: Supports): string | undefined {
   const steps = text.split(", then ");
   const last = steps.pop()!;

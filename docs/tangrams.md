@@ -179,7 +179,7 @@ render:
 The Studio writes this for you: **Duplicate** with **Extend** on. Its editor shows the whole
 tangram, lists what is **Changed**, and saves only that.
 
-**The standard tangrams** use it too. `light` is a tangram that extends `std_light`, the original,
+**The library**, the standard tangrams, uses it too. `light` is a tangram that extends `std_light`, the original,
 and changes nothing until you do. Changing `light`, in the Studio or with a file of your own that
 says `tangram: light` and `extends: std_light`, changes every card made from it, and the standard
 tangrams that hold it, such as `room`. `std_light` stays as it ships. A tangram named `light` that

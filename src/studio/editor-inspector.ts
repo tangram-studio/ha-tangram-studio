@@ -84,6 +84,7 @@ import {
   listing,
   moreMenu,
   note,
+  retiredNote,
   panel,
   segments,
   searchBox,
@@ -116,9 +117,11 @@ import {
 } from "../tangram/themes";
 import { styleVariables } from "../components/style";
 import type { StyleConfig } from "../schema/components";
-import { wholeOf, without, written } from "../tangram/extend";
-import { extendersOf, instancesOf, namesIn, namesOf, type Root, type Usage } from "./usage";
+import { plainName, wholeOf, without, written } from "../tangram/extend";
+import { HISTORY, retiredIn } from "../tangram/history";
+import { extendersOf, namesIn, namesOf, type Root, type Usage } from "./usage";
 import { toUse } from "./levels";
+import { heldIn, usesOf } from "./library";
 import { literalOf, usesList, valueWords } from "./uses";
 
 /** The cards a group takes: what can stand in for any other card. */
@@ -239,7 +242,7 @@ export abstract class EditorInspector extends LitElement {
   declare ruled: { path: Path; index: number } | undefined;
   declare message: { text: string; error?: boolean } | undefined;
   /** What to confirm before saving or deleting. */
-  /** `standard`: once it is deleted, the standard tangram has its name. */
+  /** `standard`: once it is deleted, the library's has its name. */
   declare asking:
     | { what: "save" | "delete"; places: (Usage & { error?: string })[]; standard?: boolean }
     | undefined;
@@ -315,6 +318,10 @@ export abstract class EditorInspector extends LitElement {
   protected abstract get fileText(): string | undefined;
   protected abstract get inFile(): boolean;
   protected abstract get params(): Node;
+  /** Old names of the inputs and slots of what it extends, which mean those still. */
+  protected abstract get held(): readonly string[];
+  /** Makes it a whole tangram of its own, which nothing of the library's is needed for. */
+  protected abstract standAlone(): void;
   /** What the preview gives the inputs. */
   protected abstract get shownParams(): Node;
   protected abstract sample(name: string | undefined): unknown;
@@ -1250,7 +1257,7 @@ export abstract class EditorInspector extends LitElement {
               return this.goInside(at);
             }
             if (asked) return this.setNode(at, { ...node, $if: asked }, `${at.join(".")}.$if`);
-            const made = d.addSwitch(draft, what);
+            const made = d.addSwitch(draft, what, this.held);
             if (!node) {
               this.edit(d.showIf(made.draft, at, made.name));
               return this.goInside(at);
@@ -1311,7 +1318,7 @@ export abstract class EditorInspector extends LitElement {
   protected repeatOverNew(path: Path, node?: Node, from = this.draft!): void {
     const { tangrams } = this;
     const like = this.entityShown(d.getAt(from.render, path), path);
-    const { draft, name } = d.addList(from, like?.split(".")[0]);
+    const { draft, name } = d.addList(from, like?.split(".")[0], this.held);
     this.samples = { ...this.samples, [name]: this.someEntities(like) };
     this.edit(
       node
@@ -1322,7 +1329,7 @@ export abstract class EditorInspector extends LitElement {
 
   /** Draws a part for the item of a list that a parameter names; the preview has the first one. */
   private findOneOf(path: Path, list: string | { $item: string }, from = this.draft!): void {
-    const { draft, param } = d.findIn(from, path, list);
+    const { draft, param } = d.findIn(from, path, list, this.held);
     const node = d.getAt(draft.render, path);
     const first = isNode(node)
       ? this.itemsOf(d.withWhere(node, {}), this.itemsAround(path))[0]
@@ -1395,7 +1402,7 @@ export abstract class EditorInspector extends LitElement {
       ],
       (value) => {
         if (value !== "new") return this.edit(d.showIf(draft, path, asks[Number(value.slice(1))]!));
-        const made = d.addSwitch(draft, what);
+        const made = d.addSwitch(draft, what, this.held);
         this.edit(d.showIf(made.draft, path, made.name));
       },
     );
@@ -2480,7 +2487,7 @@ export abstract class EditorInspector extends LitElement {
     } else if (value === "own") {
       this.edit(d.unbind(draft, at, this.sample(d.paramOf(d.getAt(draft.render, at)))));
     } else if (value === "new") {
-      const { draft: next, name, sample } = d.expose(draft, at, kind);
+      const { draft: next, name, sample } = d.expose(draft, at, kind, undefined, this.held);
       if (sample !== undefined) this.samples = { ...this.samples, [name]: sample };
       this.edit(next);
     } else this.edit(d.bind(draft, at, value.slice(1)));
@@ -2511,7 +2518,13 @@ export abstract class EditorInspector extends LitElement {
       return true;
     }
     if (value === "new" && typeof text.value === "string") {
-      const made = d.expose(draft, [...at, ...text.path], { type: "string" }, String(at.at(-1)));
+      const made = d.expose(
+        draft,
+        [...at, ...text.path],
+        { type: "string" },
+        String(at.at(-1)),
+        this.held,
+      );
       this.samples = { ...this.samples, [made.name]: made.sample };
       this.edit(made.draft);
       return true;
@@ -2926,7 +2939,7 @@ export abstract class EditorInspector extends LitElement {
   }
 
   private nameField(name: string, rename: (to: string) => void) {
-    const taken = [...Object.keys(this.params), ...Object.keys(this.slots)];
+    const taken = [...Object.keys(this.params), ...Object.keys(this.slots), ...this.held];
     return named("Name", name, (to) => !taken.includes(to), rename);
   }
 
@@ -2939,11 +2952,22 @@ export abstract class EditorInspector extends LitElement {
 
   private aboutInspector() {
     const { draft, roots } = this;
-    const instances = roots ? instancesOf(this.tangram, roots, this.tangrams) : undefined;
-    const olds = namesOf(this.tangram, this.tangrams).slice(1);
+    const instances = roots ? usesOf(this.tangram, roots, this.tangrams) : undefined;
+    // Those that the library gave another name are kept by it.
+    const kept = this.tangrams[HISTORY]?.tangrams ?? {};
+    const olds = namesOf(this.tangram, this.tangrams)
+      .slice(1)
+      .filter((old) => !Object.hasOwn(kept, plainName(old)));
+    const retired =
+      typeof draft?.extends === "string" ? retiredIn(draft.extends, this.tangrams) : undefined;
     const level = levelOf(draft, this.tangrams);
     return html`<section class="box">
         <h2>About</h2>
+        ${
+          retired
+            ? retiredNote(retired, this.editable ? () => this.standAlone() : undefined)
+            : nothing
+        }
         ${this.form(
           { name: "description", selector: { text: { multiline: true } } },
           draft?.description ?? "",
@@ -2993,6 +3017,7 @@ export abstract class EditorInspector extends LitElement {
     const { tangrams } = this;
     const from = this.draft?.extends;
     const by = extendersOf(this.tangram, tangrams);
+    const held = heldIn(this.tangram, tangrams);
     const link = (id: string) => html`<a href="/tangram-studio/${id}">${id}</a>`;
     return html`${
       typeof from === "string"
@@ -3008,6 +3033,15 @@ export abstract class EditorInspector extends LitElement {
             <p class="dim">
               ${by.map((id, index) => html`${index ? ", " : ""}${link(id)}`)}: a change here reaches
               what they leave as it is.
+            </p>`
+        : nothing
+    }
+    ${
+      held.length
+        ? html`<h3>Inside these of the library</h3>
+            <p class="dim">
+              ${held.map((id, index) => html`${index ? ", " : ""}${link(id)}`)}: a change here is in
+              them too.
             </p>`
         : nothing
     }`;

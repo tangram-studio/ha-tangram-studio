@@ -38,6 +38,11 @@ jobs:
             echo "::error::The tag $TAG is not a version such as 0.1.0"
             exit 1
           fi
+          # Its names are held to the last release's of the same major version (src/names.test.ts).
+          if ! grep -qx "# Major version ${TAG%%.*}" dev/names.txt; then
+            echo "::error::dev/names.txt is not for major version ${TAG%%.*}: change MAJOR in src/names.test.ts"
+            exit 1
+          fi
           manifest=custom_components/tangram_studio/manifest.json
           jq --arg v "$TAG" '.version = $v' "$manifest" > manifest.tmp && mv manifest.tmp "$manifest"
           npm version "$TAG" --no-git-tag-version
@@ -46,7 +51,10 @@ jobs:
           node-version: "26"
           cache: "npm"
       - run: npm ci
+      - run: git fetch --depth=1 origin 'refs/tags/*:refs/tags/*'
       - run: npm test
+        env:
+          NAMES_NEED_TAGS: "yes"
       - run: npm run build
       - name: Zip the integration
         run: |

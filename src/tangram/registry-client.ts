@@ -1,18 +1,21 @@
 import { notify } from "../ha/adapters/app-root";
 import type { Hass, HassConnection } from "../ha/types";
 import { complete } from "./extend";
+import type { History } from "./history";
 import type { Tangrams } from "./resolve";
 import type { ThemeEntry, ThemeNames } from "./themes";
 import { VERSION } from "../version";
 
 export interface Snapshot {
   tangrams: Tangrams;
-  /** `tangram`: the one a file that could not be read is for. */
+  /** `tangram`: the one it is of, or that a file that could not be read is for. */
   errors: { file: string; message: string; tangram?: string }[];
   /** Studio tangrams not used because a file has the same id. */
   shadowed?: Tangrams;
   /** Old names that still work, and what they stand for now. */
   aliases?: Record<string, string>;
+  /** What the library's tangrams were called before, and which it offers no more. */
+  history?: History;
   /** Shipped, file and Studio themes (S19). */
   themes?: Record<string, ThemeEntry>;
   /** The global theme, if one is chosen: a look, add-ons, or a look with add-ons on top. */
@@ -47,11 +50,11 @@ export function outdated(
 
 /** What was sent, with every tangram whole, and an error for each that cannot be. */
 export function wholeSnapshot(sent: Snapshot): Snapshot {
-  const tangrams = complete(sent.tangrams, sent.aliases, sent.errors);
-  const problems = Object.values(tangrams).flatMap(({ file, problem }) =>
+  const tangrams = complete(sent.tangrams, sent.aliases, sent.errors, sent.history);
+  const problems = Object.entries(tangrams).flatMap(([tangram, { file, problem }]) =>
     // What could not be read is among the errors already.
     problem && !sent.errors.some((error) => error.file === file && error.message === problem)
-      ? [{ file, message: problem }]
+      ? [{ file, message: problem, tangram }]
       : [],
   );
   return { ...sent, tangrams, errors: [...sent.errors, ...problems] };

@@ -20,8 +20,8 @@ import {
 
 const root = join(__dirname, "..", "..");
 
-it("groups exactly the variables docs/theming.md lists, under its headings", () => {
-  const doc = readFileSync(join(root, "docs", "theming.md"), "utf8");
+it("groups exactly the variables docs/theme-variables.md lists, under its headings", () => {
+  const doc = readFileSync(join(root, "docs", "theme-variables.md"), "utf8");
   const listed: { label: string; variables: string[] }[] = [];
   for (const line of doc.split("\n")) {
     const heading = /^## (.+)$/.exec(line);
@@ -32,8 +32,8 @@ it("groups exactly the variables docs/theming.md lists, under its headings", () 
   expect(THEME_GROUPS).toEqual(listed.filter((group) => group.variables.length));
 });
 
-it("knows each variable's default as docs/theming.md gives it, shortened", () => {
-  const doc = readFileSync(join(root, "docs", "theming.md"), "utf8");
+it("knows each variable's default as docs/theme-variables.md gives it, shortened", () => {
+  const doc = readFileSync(join(root, "docs", "theme-variables.md"), "utf8");
   const short = (cell: string) => {
     const text = cell
       .replaceAll(/\[([^\]]+)\]\([^)]*\)/g, "$1")

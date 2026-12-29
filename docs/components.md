@@ -1,7 +1,7 @@
 # Components
 
 Every component: what it is for, an example and its options. Colours, sizes and fonts are on the
-[Theming](theming.md) page; tangrams, their inputs, slots and loops on the
+[theme variables](theme-variables.md) page; tangrams, their inputs, slots and loops on the
 [Tangrams](tangrams.md) page.
 
 <!-- repository -->
@@ -517,10 +517,10 @@ sub_buttons:
 
 <!-- options: divider -->
 
-Its colour, thickness and spacing are the [theme variables](theming.md#stacks)
+Its colour, thickness and spacing are the [theme variables](theme-variables.md#stacks)
 `--tangram-divider-color`, `--tangram-divider-width` and `--tangram-divider-spacing`; among
 sub-buttons, its height and spacing are
-[`--tangram-sub-divider-height` and `--tangram-sub-divider-spacing`](theming.md#sub-buttons-plus-and-minus).
+[`--tangram-sub-divider-height` and `--tangram-sub-divider-spacing`](theme-variables.md#sub-buttons-plus-and-minus).
 
 ## Spacer
 

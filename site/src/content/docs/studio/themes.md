@@ -1,5 +1,5 @@
 ---
-title: The Themes page
+title: The theme editor
 description: Choosing, making and changing the themes of every tangram card, in the Studio.
 sidebar:
   order: 4
@@ -7,8 +7,8 @@ sidebar:
 
 ![The Themes page: the looks, with Pill shown, and the add-ons under them](/ha-tangram-studio/studio/themes.png)
 
-The **Themes** tab opens the themes: named sets of colours, sizes and corners for
-every tangram card (see [Theming](/ha-tangram-studio/theming/#themes)). Ten ship with Tangram
+This is all that the **Themes** tab of the Studio does; [Themes](/ha-tangram-studio/themes/) shows what for.
+A theme is a named set of colours, sizes and corners for every tangram card. Ten ship with Tangram
 Studio: **Tile** (Home Assistant's tile look, and the default), **Soft** (raised
 out of the page by light and shadow, with no lines), **Pill** (grey pill cards, filled with each
 entity's own colour), **Glass** (see-through cards, for a dashboard with a background picture),
@@ -62,7 +62,7 @@ Press any value, or **Edit** in the heading above. **Cancel** and **Save** take 
 - The sun and moon at the end of a line give **Light** and **Dark** values of their own.
 - The preview follows as you type. To see your changes on another look, press that look.
 - **Find a setting** finds one by its name. Each is named with the
-  [variable](/ha-tangram-studio/theming/) it sets.
+  [variable](/ha-tangram-studio/theme-variables/) it sets.
 
 ## Name and description
 

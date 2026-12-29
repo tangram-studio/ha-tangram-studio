@@ -20,6 +20,10 @@ renamed or its device removed. Edit the card and pick the entity again.
 read. Look for it in the Studio's list. If it is a file in `config/tangram/`, use **Reload files** in
 the list's **⋮** menu; an error in a file is shown above the list, with the file's name.
 
+**"It extends …, and there is no such tangram"**. What this one was made from is gone: deleted, or
+renamed by a release before 1.0. Choose it in the Studio's list: **Base it on** puts another in its place
+and keeps your changes, and **Delete** takes it away.
+
 **"Input "…" is required"**. The tangram needs a value this card does not give it, such as which
 light. Edit the card: what is required is marked.
 
@@ -36,7 +40,7 @@ keeps drawing what it had.
 
 - **In a file**: files are read when Home Assistant starts, and with **Reload files** in the Studio's
   **⋮** menu (or the action **Tangram Studio: Reload tangrams**).
-- **To a standard tangram**: a card that names the original, such as `std_light`, does not follow
+- **To a tangram from the library**: a card that names the original, such as `std_light`, does not follow
   changes to `light`. Name `light` on it.
 - **To a theme**: a card with a theme of its own does not follow the current look. Its theme is
   in its editor, under **Style**. [Which wins](/ha-tangram-studio/theming/#which-wins) has the order.

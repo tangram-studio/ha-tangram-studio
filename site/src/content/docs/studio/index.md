@@ -12,24 +12,30 @@ reference; [Make your first tangram](/ha-tangram-studio/first-tangram/) goes thr
 by step. The words used here (tangram, part, input, slot, variant) are explained in
 the [glossary](/ha-tangram-studio/glossary/).
 
-- This page: the list, making a tangram, changing a standard one, sharing.
+- This page: your tangrams and the library, making one, sharing.
 - [The editor](/ha-tangram-studio/studio/editor/): building on the card, the options, inputs and slots.
 - [Testing](/ha-tangram-studio/studio/preview/): pressing the card, made-up states and variants.
-- [The Themes page](/ha-tangram-studio/studio/themes/): how every card looks.
+- [The theme editor](/ha-tangram-studio/studio/themes/): how every card looks.
 
-## The list of tangrams
+## Yours, and the library
 
-![The Studio's list of tangrams: on the left the chosen one, with its preview, inputs and uses; on the right a search box and a tile per tangram drawn as it looks](/ha-tangram-studio/studio/list.png)
+![The Studio's list: on the left the chosen tangram, with its preview, inputs and uses; on the right yours, a tile for each drawn as it looks](/ha-tangram-studio/studio/list.png)
 
-The Studio opens on every tangram it knows. As in the editor, what you look at is on the left and what
+As in the editor, what you look at is on the left and what
 you choose from is on the right. The tabs at the top (at the bottom on a phone) are **Tangrams** and
 [**Themes**](/ha-tangram-studio/studio/themes/).
 
 **On the right**, each tangram is drawn as it looks: as the variant it has as its
 [thumbnail](/ha-tangram-studio/studio/preview/#variants-the-cases-to-check), or with what its first use gives it, slots too; one used
-nowhere, with its first variant, or else with entities the Studio picks from this house. **Yours** come
-first, then the **Library**: the standard tangrams (`light`, `climate`, ...), grouped by what they are
-for. Press one to see it on the left.
+nowhere, with its first variant, or else with entities the Studio picks from this house. Press one to
+see it on the left. There are two lists:
+
+- **Library** is a catalogue of over forty tangrams that come with Tangram Studio, `light`, `climate`,
+  `room` and the rest, by what they are for. You pick from it, and nothing you do changes it.
+- **Yours** is empty at first. What you make is there, and what you use of the library: with **Add to
+  yours**, or by putting it on a dashboard. It is yours to change, rename, duplicate and delete.
+
+![The library: tangrams by what they are for, the chosen one on the left with Add to yours](/ha-tangram-studio/studio/library.png)
 
 - **Search** finds a tangram by its name first, then by its description, the entities and rooms it is used
   for, its parts, its inputs, the dashboards it is on and its file. What people call things works too: `lamp`
@@ -37,7 +43,9 @@ for. Press one to see it on the left.
   lamp". A word with a slip in it finds what is close when nothing matches.
 - The best match is shown on the left as you type. The up and down arrow keys go through what was found, and
   Enter opens it.
-- **All**, **Sections**, **Cards** and **Parts** show one [level](/ha-tangram-studio/glossary/) at a time.
+- What is looked for is found in both lists, yours first.
+- **All**, **Sections**, **Cards** and **Parts** show one [level](/ha-tangram-studio/glossary/) of yours at
+  a time.
 - **New tangram** starts one (below).
 - The **⋮** menu has **Import**, which reads a tangram someone shared, from pasted YAML or a file
   (see [Sharing](#sharing)), **Reload files**, which reads `config/tangram/` again after its
@@ -47,8 +55,10 @@ for. Press one to see it on the left.
 **On the left** is the chosen one, before you open it:
 
 - **Edit** opens it in the editor, as a double press on its tile does. The **⋮** beside it has **Use on a
-  dashboard**, **Duplicate**, **Export**, and for one you made **Rename** and **Delete**, as in
+  dashboard**, **Duplicate**, **Export**, **Rename** and **Delete**, as in
   [the editor](/ha-tangram-studio/studio/editor/#the-bar-above).
+- One of the library has **Add to yours** there, or **Edit yours** once you have it. Its **⋮** has
+  **Look inside**, which opens it to read, and **Add under another name**, for a second one of your own.
 - The preview is as you use it, or as one of its variants: choose which above it, and **Light** or **Dark**.
   Presses on it change made-up states only.
 - Under it is what the tangram is for, its inputs and slots, what it is made of, and every place that uses it
@@ -71,7 +81,7 @@ input instead; see [Designing a dashboard](/ha-tangram-studio/designing/).
 
 **New tangram** shows what to start from. Pressing one opens it in the editor:
 
-- **Start from a ready-made one** opens a copy of a standard tangram. **All tangrams** shows every one
+- **Start from a ready-made one** opens a copy of one from the library. **All tangrams** shows every one
   there is as it looks, yours first and then the library, with a search box;
 - **Start empty** opens a single part, such as a button or a section, to build on. Where it
   has an entity, that is already an input, since it is what nearly always differs from one place to
@@ -105,19 +115,23 @@ the old one's place, and in that of every other card like it.
 A card of Tangram Studio's own, such as a button or a list, has **Make it a tangram** at the end of its
 editor on the dashboard. It asks for a name, and that card becomes the tangram's first use at once.
 
-## Changing a standard tangram
+## Changing one from the library
 
-Open `light` and change it as you would one of your own: another icon, an input more, rounder
-corners. After **Save**, every light card follows, and so does the `room` that holds some.
+**Add to yours** makes `light` yours: a tangram that extends the library's, `std_light`, and says nothing
+else until you change it. Open it and change it as you would any other: another icon, an input more,
+rounder corners. After **Save**, every light card follows, and so does the light inside the library's own
+`room`; **About and uses** in the **⋮** menu says which of them hold it.
 
-Only what you changed is stored. The rest keeps coming from the standard tangram, so a release that
-improves it improves yours too. **Changed from the standard**, under the inputs, lists each
-change with a button to put it back; **Back to standard** in the **⋮** menu puts them all back.
+Only what you changed is stored. The rest keeps coming from the library, so a release that
+improves it improves yours too. **Changed from the library's**, under the inputs, lists each
+change with a button to put it back; **Back to the library's** in the **⋮** menu puts them all back.
 Both are steps to undo, and take effect with **Save**.
 
-The original stays as `std_light`, untouched: name it on a dashboard for a card that must not follow
-your changes. To have both kinds, leave `light` alone and **Duplicate** it instead. If you had a
-tangram called `light` already, yours keeps the name, and the standard one is listed as `std_light`.
+**Delete** takes it out of yours. The library's stays, and takes its place on the cards that use it, so
+none is left with an error. To have two kinds of light, use **Add under another name** for the second.
+
+A tangram of your own that is called `light` already keeps the name: the library's is then used as
+`std_light`, or added under another name.
 
 ## Sharing
 

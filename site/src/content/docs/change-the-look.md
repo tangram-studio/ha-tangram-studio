@@ -91,7 +91,7 @@ applied at once: **Glow**, **High contrast**, **Paper** and **Small corners** co
 To have a whole look of your own instead, choose **Make a look of its own** when you save, or later in
 the **⋮** menu of your add-on. It does not change when the look it came from does.
 
-[Theming](/ha-tangram-studio/theming/) says what each value does.
+[Theme variables](/ha-tangram-studio/theme-variables/) says what each value does.
 
 ## One card, or one kind of card
 
@@ -99,7 +99,7 @@ the **⋮** menu of your add-on. It does not change when the look it came from d
   keeps that one, whichever look is current.
 - **Every light card**: open `light` in the Studio's list, change it (another icon, a line of text more,
   what a tap does) and press **Save**. Every card made from it follows, and
-  [what you did not change](/ha-tangram-studio/studio/#changing-a-standard-tangram) still gets better
+  [what you did not change](/ha-tangram-studio/studio/#changing-one-from-the-library) still gets better
   with each release.
 
 [Designing a dashboard](/ha-tangram-studio/designing/) says which of these a change belongs in.

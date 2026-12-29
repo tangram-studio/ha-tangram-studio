@@ -52,7 +52,6 @@ export default defineConfig({
             { label: "Introduction", link: "/" },
             { slug: "getting-started" },
             { slug: "first-tangram" },
-            { slug: "change-the-look" },
             { slug: "room-popup" },
             { slug: "designing" },
             { slug: "updating" },
@@ -60,9 +59,17 @@ export default defineConfig({
             { slug: "glossary" },
           ],
         },
-        { label: "The Studio", items: [{ autogenerate: { directory: "studio" } }] },
+        {
+          label: "The Studio",
+          items: ["studio", "studio/editor", "studio/preview"].map((slug) => ({ slug })),
+        },
+        {
+          label: "Themes",
+          items: ["themes", "change-the-look", "studio/themes", "theming", "theme-variables"].map(
+            (slug) => ({ slug }),
+          ),
+        },
         { label: "Components", items: [{ autogenerate: { directory: "components" } }] },
-        { slug: "theming" },
         { slug: "accessibility" },
         { label: "Compared with", items: [{ autogenerate: { directory: "compare" } }] },
         {

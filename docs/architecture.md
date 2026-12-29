@@ -288,7 +288,7 @@ possible. That tests the blueprint model on real components from day one.
 - Sizing for sections (`getGridOptions`) and masonry (`getCardSize`) at every size HA supports.
 - Theming through HA's variables (`--ha-*` tokens and the legacy `--primary-color` family), with
   `--tangram-*` variables layered on top for our own styling, one for every colour and size drawn,
-  each defaulting to HA's. They are listed in `docs/theming.md`, which a test keeps complete.
+  each defaulting to HA's. They are listed in `docs/theme-variables.md`, which a test keeps complete.
 - Keyboard and screen-reader support for every interactive element (12.3).
 - **No dependence on HA's internal `ha-*` elements** except where the cost of avoiding them is
   disproportionate. The likely exception is `ha-icon`/`ha-state-icon` for icons (bundling all of
@@ -577,7 +577,7 @@ Decided 2026-11-29, for the documentation site (S15): Astro Starlight (0.43.2 on
 screenshots from the screenshot check for now, a live playground later; built now and published with
 GitHub Pages once the repository is public (on GitHub's Free plan, which the organisation is on,
 Pages publishes only from public repositories). The site's pages are made from `components.md`,
-`common.md`, `tangrams.md`, `swapping.md`, `filters.md`, `tabs.md`, `theming.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
+`common.md`, `tangrams.md`, `swapping.md`, `filters.md`, `tabs.md`, `theming.md`, `theme-variables.md` and the dev tangrams by `site/scripts/gather.mjs`, so those stay the one source.
 
 Decided 2026-12-23: the site describes the last release. A push to `main` only builds it;
 `release.yaml` publishes it with each release.

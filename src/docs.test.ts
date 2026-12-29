@@ -27,11 +27,20 @@ const markdownIn = (dir: string) =>
 
 const FILES = [
   "README.md",
-  ...["components", "common", "tangrams", "swapping", "filters", "tabs", "theming"].map(
-    (name) => `docs/${name}.md`,
+  ...[
+    "components",
+    "common",
+    "tangrams",
+    "swapping",
+    "filters",
+    "tabs",
+    "theming",
+    "theme-variables",
+  ].map((name) => `docs/${name}.md`),
+  // theming.md and theme-variables.md there are made from those in docs/.
+  ...markdownIn("site/src/content/docs").filter(
+    (file) => !["theming.md", "theme-variables.md"].includes(basename(file)),
   ),
-  // theming.md there is made from docs/theming.md.
-  ...markdownIn("site/src/content/docs").filter((file) => basename(file) !== "theming.md"),
   ...markdownIn("site/src/content/docs/compare"),
   ...markdownIn("site/src/content/docs/studio"),
 ];

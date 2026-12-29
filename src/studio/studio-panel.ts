@@ -320,7 +320,11 @@ class TangramStudioApp extends LitElement {
       ></tgs-list-page>`;
     }
     if (page === "_new") {
-      return html`<tgs-new-page .hass=${hass} .snapshot=${snapshot}></tgs-new-page>`;
+      return html`<tgs-new-page
+        .hass=${hass}
+        .snapshot=${snapshot}
+        .roots=${this.roots}
+      ></tgs-new-page>`;
     }
     if (page === "_from") {
       return html`<tgs-from-page

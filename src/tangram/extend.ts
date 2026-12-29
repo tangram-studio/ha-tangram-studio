@@ -1,5 +1,6 @@
 import { BLOCK_KEYS, isNode, isTemplate, type Node } from "../schema/check";
 import { same } from "../schema/same";
+import { HISTORY, oldNames, oldTangrams, ownByNewNames, retiredIn, type History } from "./history";
 import { ALIASES, idOf, type RegistryEntry, type Tangrams } from "./resolve";
 
 // `extends`: a tangram that builds on another and says only what differs. Parameters, slots and
@@ -184,7 +185,7 @@ export function putBack(whole: Node, base: Node, change: Pick<Change, "in" | "na
   return without(whole, change.in);
 }
 
-const extendsOf = (entry: RegistryEntry | undefined): unknown =>
+export const extendsOf = (entry: RegistryEntry | undefined): unknown =>
   isNode(entry?.definition) ? entry.definition.extends : undefined;
 
 /** The plain name of a shipped tangram: `light` of `std_light`. */
@@ -205,8 +206,13 @@ export const isOriginal = (id: string, tangrams: Tangrams): boolean =>
 /** The tangrams to choose from, by id. */
 export const offeredIn = (tangrams: Tangrams): string[] =>
   Object.keys(tangrams)
-    .filter((id) => !isOriginal(id, tangrams))
+    .filter((id) => !isOriginal(id, tangrams) && !isRetired(id, tangrams))
     .sort();
+
+/** Whether the library has it for those who use it, and offers it no more. */
+export const isRetired = (id: string, tangrams: Tangrams): boolean =>
+  ["shipped", "standard"].includes(tangrams[id]?.origin ?? "") &&
+  retiredIn(id, tangrams) !== undefined;
 
 /** With the standard tangrams it holds by their plain names, so a changed `light` is in `room` too. */
 function byPlainName(value: unknown, tangrams: Tangrams): unknown {
@@ -260,7 +266,7 @@ export function wholeOf(own: Node, tangrams: Tangrams): { definition: Node; prob
   const base = baseOf(id, tangrams);
   if (!base)
     return { definition: own, problem: `it extends ${name}, which has an error of its own` };
-  return { definition: merge(base, own) };
+  return { definition: merge(base, ownByNewNames(own, oldNames(id, tangrams))) };
 }
 
 /**
@@ -272,8 +278,13 @@ export function complete(
   sent: Tangrams,
   aliases: Record<string, string> = {},
   unread: readonly { file: string; message: string; tangram?: string }[] = [],
+  history: History = {},
 ): Tangrams {
-  const raw: Tangrams = { ...sent, [ALIASES]: aliases };
+  const raw: Tangrams = {
+    ...sent,
+    [ALIASES]: oldTangrams(history, sent, aliases),
+    [HISTORY]: history,
+  };
   for (const [id, { origin }] of Object.entries(sent)) {
     const plain = plainName(id);
     if (origin !== "shipped" || plain === id) continue;

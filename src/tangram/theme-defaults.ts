@@ -1,6 +1,6 @@
 /**
  * What each theme variable is while nothing sets it, in a few words, for the Themes page. They are
- * the start of docs/theming.md's Default column; a test keeps them equal and says what to write.
+ * the start of docs/theme-variables.md's Default column; a test keeps them equal and says what to write.
  * Two are the one in light mode and the one in dark mode.
  */
 export const THEME_DEFAULTS: Readonly<Record<string, string | readonly [string, string]>> = {

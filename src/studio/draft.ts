@@ -20,7 +20,40 @@ import {
   type LiveKind,
 } from "../schema/found";
 import { severalOf } from "../editor/parts-model";
+import {
+  besides,
+  inVariants,
+  renameParam,
+  renameSlot,
+  throughList,
+  eachOf,
+  ifOf,
+  isLoop,
+  isTemplateKey,
+  mapNodes,
+  paramOf,
+  paramsOf,
+  readIn,
+  slotOf,
+  slotsOf,
+  sourceOf,
+  withRecord,
+  type Rewrite,
+} from "../tangram/rename";
 import { fillText, namesInText } from "../tangram/texts";
+
+export {
+  eachOf,
+  ifOf,
+  isLoop,
+  paramOf,
+  paramsOf,
+  renameParam,
+  renameSlot,
+  slotOf,
+  sourceOf,
+  throughList,
+};
 
 // What the Studio does to a tangram while it is being edited. Every function returns a new draft,
 // so undo is a list of drafts. A draft may be invalid at any moment; nothing here assumes otherwise.
@@ -61,38 +94,6 @@ export function setAt<T>(root: T, path: Path, value: unknown): T {
   else node[key] = next;
   return node as T;
 }
-
-/** The name in `{ $param: name }`, or undefined. */
-export const paramOf = (value: unknown): string | undefined =>
-  isNode(value) && typeof value.$param === "string" && Object.keys(value).length === 1
-    ? value.$param
-    : undefined;
-export const slotOf = (value: unknown): string | undefined =>
-  isNode(value) && typeof value.$slot === "string" && Object.keys(value).length === 1
-    ? value.$slot
-    : undefined;
-
-/** What a `$each` or a `$find` goes through, or undefined for anything else. */
-export const sourceOf = (value: unknown): unknown =>
-  isNode(value) ? (value.$each ?? value.$find) : undefined;
-/** Whether what is in it has an item of a list: a `$each`, or a `$find`. */
-export const isLoop = (value: unknown): value is Node =>
-  isNode(value) && ("$each" in value || "$find" in value);
-/** The same loop through another list. */
-export const throughList = (node: Node, list: unknown): Node => ({
-  ...node,
-  ["$find" in node ? "$find" : "$each"]: list,
-});
-
-/** The list parameter in `{ $each: name, ... }` or `{ $find: name, ... }`, or undefined. */
-export const eachOf = (value: unknown): string | undefined => {
-  const list = sourceOf(value);
-  return typeof list === "string" ? list : undefined;
-};
-
-/** The parameter in `{ $if: name, render }`, or undefined. */
-export const ifOf = (value: unknown): string | undefined =>
-  isNode(value) && typeof value.$if === "string" ? value.$if : undefined;
 
 /** What `{ $item: name.field }` names, with a default or without, or undefined. */
 export const itemOf = (value: unknown): string | undefined =>
@@ -137,35 +138,6 @@ export const hasReference = (value: unknown): boolean =>
         "$index" in value ||
         Object.values(value).some(hasReference));
 
-/** What becomes of a text; `template` for one that reads the parameters as `params` too. */
-type Rewrite = (text: string, template: boolean) => string;
-
-const isTemplateKey = (key: string | number | undefined): boolean =>
-  key === "template" || key === "value_template";
-
-function mapNodes(
-  value: unknown,
-  change: (node: Node) => unknown,
-  text: Rewrite = (same) => same,
-  under?: string,
-): unknown {
-  if (typeof value === "string") return text(value, isTemplateKey(under));
-  if (Array.isArray(value)) {
-    return value
-      .map((item: unknown) => mapNodes(item, change, text))
-      .filter((item) => item !== undefined);
-  }
-  if (!isNode(value)) return value;
-  const changed = change(value);
-  if (changed !== value) return changed;
-  const result: Node = {};
-  for (const [key, child] of Object.entries(value)) {
-    const next = mapNodes(child, change, text, key);
-    if (next !== undefined) result[key] = next;
-  }
-  return result;
-}
-
 function find(
   value: unknown,
   is: (value: unknown, key: string | number | undefined) => boolean,
@@ -177,12 +149,6 @@ function find(
   return Object.entries(value).flatMap(([key, child]) => find(child, is, [...path, key]));
 }
 
-/** `params.name`, `params['name']` or `params.get('name')`, as a template reads a parameter. */
-const readIn = (name: string): RegExp =>
-  new RegExp(
-    String.raw`\bparams(?:\.${name}\b|\[\s*(["'])${name}\1\s*\]|\.get\(\s*(["'])${name}\2\s*\))`,
-    "g",
-  );
 /** What is left of a template without the parameters it reads by name still names `params`. */
 const readsAll = (template: string): boolean =>
   /\bparams\b(?!\.(?!get\b|items\b|keys\b|values\b)[a-z_]|\[\s*["']|\.get\(\s*["'])/.test(template);
@@ -201,27 +167,6 @@ export const usesOfParam = (draft: Draft, name: string): Path[] =>
   find(draft.render, (value, key) => uses(value, key, name));
 export const usesOfSlot = (draft: Draft, name: string): Path[] =>
   find(draft.render, (value) => slotOf(value) === name);
-
-export const paramsOf = (draft: Draft): Node => (isNode(draft.params) ? draft.params : {});
-const slotsOf = (draft: Draft): Node => (isNode(draft.slots) ? draft.slots : {});
-const withRecord = (draft: Draft, key: "params" | "slots", record: Node): Draft => {
-  const next = { ...draft, [key]: record };
-  if (Object.keys(record).length === 0) delete next[key];
-  // The order people write them in, whichever was added last.
-  const { tangram, level, description, params, slots, render, variants, ...rest } = next;
-  return Object.fromEntries(
-    Object.entries({
-      tangram,
-      level,
-      description,
-      params,
-      slots,
-      render,
-      variants,
-      ...rest,
-    }).filter(([, value]) => value !== undefined),
-  );
-};
 
 export const slug = (text: string): string =>
   text
@@ -257,12 +202,14 @@ const CONTAINER = new Set(["style", "slider", "menu", "stepper", "commands"]);
 /**
  * Makes an option a parameter. The current value becomes the default, so nothing changes where the
  * tangram is used already; an entity has none, because it is what differs from place to place.
+ * `held` are names it cannot have: old ones of what it extends.
  */
 export function expose(
   draft: Draft,
   path: Path,
   kind: Node,
   key = String(path.at(-1)),
+  held: readonly string[] = [],
 ): { draft: Draft; name: string; sample: unknown } {
   const params = paramsOf(draft);
   const parent = path.at(-2);
@@ -271,7 +218,7 @@ export function expose(
     typeof parent === "string" && CONTAINER.has(parent) && parent !== "style"
       ? `${parent}_${key}`
       : key;
-  const name = unique(wanted, Object.keys(params));
+  const name = unique(wanted, [...Object.keys(params), ...held]);
   const value = getAt(draft.render, path);
   const param: Node = { ...kind };
   if (param.type === "entity") {
@@ -325,71 +272,6 @@ export function removeParam(draft: Draft, name: string, instead?: unknown): Draf
 /** A value as a template writes it. */
 const inJinja = (value: unknown): string => (value == null ? "none" : `(${JSON.stringify(value)})`);
 
-/** The draft with a parameter or slot renamed, or taken away, in what its variants give. */
-function inVariants(draft: Draft, key: "params" | "slots", from: string, to?: string): Draft {
-  if (!isNode(draft.variants)) return draft;
-  const variants = Object.entries(draft.variants).map(([id, variant]) => {
-    if (!isNode(variant)) return [id, variant];
-    const given = variant[key];
-    if (!isNode(given) || !Object.hasOwn(given, from)) return [id, variant];
-    const rest = Object.fromEntries(Object.entries(given).filter(([name]) => name !== from));
-    return [id, { ...variant, [key]: to === undefined ? rest : renamed(given, from, to) }];
-  });
-  return { ...draft, variants: Object.fromEntries(variants) as Node };
-}
-
-const renamed = (record: Node, from: string, to: string): Node =>
-  Object.fromEntries(Object.entries(record).map(([k, v]) => [k === from ? to : k, v]));
-
-export function renameParam(draft: Draft, from: string, to: string): Draft {
-  const params = paramsOf(draft);
-  if (from === to || Object.hasOwn(params, to) || !Object.hasOwn(params, from)) return draft;
-  const text: Rewrite = (one, template) => {
-    const filled = fillText(one, (path) => (path === from ? `\${${to}}` : undefined));
-    return template
-      ? filled.replace(readIn(from), (read) => read.slice(0, 6) + read.slice(6).replace(from, to))
-      : filled;
-  };
-  // Inside a loop whose items have the parameter's name, a text that names it means the item.
-  const shadowed: Rewrite = (one, template) => {
-    if (!template) return one;
-    return one.replace(readIn(from), (read) => read.slice(0, 6) + read.slice(6).replace(from, to));
-  };
-  const rename = (node: Node): unknown => {
-    if (paramOf(node) === from) return { $param: to };
-    if (ifOf(node) === from)
-      return { ...node, $if: to, render: mapNodes(node.render, rename, text) };
-    if (!isLoop(node)) return node;
-    const over = eachOf(node) === from;
-    const inside = mapNodes(
-      node.render,
-      rename,
-      (node.as ?? sourceOf(node)) === from ? shadowed : text,
-    );
-    // Items named after the list keep their name, so `{ $item: from }` still finds them.
-    return {
-      ...node,
-      ...(over && { ...throughList(node, to), as: node.as ?? from }),
-      ...besides(node, (value) => mapNodes(value, rename, text)),
-      render: inside,
-    };
-  };
-  const render = mapNodes(draft.render, rename, text);
-  return withRecord(
-    { ...inVariants(draft, "params", from, to), render },
-    "params",
-    // An action's default may name an input.
-    Object.fromEntries(
-      Object.entries(renamed(params, from, to)).map(([name, param]) => [
-        name,
-        isNode(param) && param.type === "action" && isNode(param.default)
-          ? { ...param, default: mapNodes(param.default, rename, text) }
-          : param,
-      ]),
-    ),
-  );
-}
-
 export const setParam = (draft: Draft, name: string, param: Node): Draft =>
   withRecord(draft, "params", { ...paramsOf(draft), [name]: param });
 
@@ -399,23 +281,18 @@ export function removeSlot(draft: Draft, name: string): Draft {
   return withRecord({ ...inVariants(draft, "slots", name), render }, "slots", rest);
 }
 
-export function renameSlot(draft: Draft, from: string, to: string): Draft {
-  const slots = slotsOf(draft);
-  if (from === to || Object.hasOwn(slots, to) || !Object.hasOwn(slots, from)) return draft;
-  const render = mapNodes(draft.render, (node) => (slotOf(node) === from ? { $slot: to } : node));
-  return withRecord(
-    { ...inVariants(draft, "slots", from, to), render },
-    "slots",
-    renamed(slots, from, to),
-  );
-}
-
 export const setSlot = (draft: Draft, name: string, slot: Node): Draft =>
   withRecord(draft, "slots", { ...slotsOf(draft), [name]: slot });
 
 /** Declares a slot and puts it in a list of the component, at its end unless a place is given. */
-export function addSlot(draft: Draft, list: Path, accepts: SlotAccepts, index?: number): Draft {
-  const name = unique("extra", Object.keys(slotsOf(draft)));
+export function addSlot(
+  draft: Draft,
+  list: Path,
+  accepts: SlotAccepts,
+  index?: number,
+  held: readonly string[] = [],
+): Draft {
+  const name = unique("extra", [...Object.keys(slotsOf(draft)), ...held]);
   return insert(setSlot(draft, name, { accepts }), list, { $slot: name }, index);
 }
 
@@ -741,14 +618,6 @@ export const loopName = (node: Node): string => {
 
 /** Whether `path` goes on into the part of what is at `depth` in it, where its item is known. */
 const inRender = (path: Path, depth: number): boolean => path[depth] === "render";
-
-/** The rest of a loop, where its own item is not known: `where`, and what stands for none. */
-const besides = (node: Node, map: (value: unknown) => unknown): Node =>
-  Object.fromEntries(
-    ["where", "split", "rest_first", "default", "heading", "empty", "more"]
-      .filter((key) => key in node)
-      .map((key) => [key, map(node[key])]),
-  );
 
 /** What a name of an item, `light` or `strip.outlets`, is declared as. */
 function declared(item: string, loops: readonly Loop[]): unknown {
@@ -1139,6 +1008,7 @@ export function findIn(
   draft: Draft,
   path: Path,
   list: string | { $item: string },
+  held: readonly string[] = [],
 ): { draft: Draft; param?: string } {
   const [field, kind] = fieldsOf(ofList(draft, path, list))[0] ?? [];
   if (field === undefined) return { draft };
@@ -1146,7 +1016,7 @@ export function findIn(
   const params = paramsOf(draft);
   const had = params[field];
   const fits = isNode(had) && had.type === kind!.type;
-  const param = fits ? field : unique(field, Object.keys(params));
+  const param = fits ? field : unique(field, [...Object.keys(params), ...held]);
   const type = without(without(kind!, "default"), "description");
   const made = fits ? draft : setParam(draft, param, { ...type, required: true });
   const taken = [...Object.keys(paramsOf(made)), ...itemsAround(made.render, path)];
@@ -1180,18 +1050,26 @@ export const kept = (
     : [...items];
 
 /** Declares a list of entities, for something to repeat over. */
-export function addList(draft: Draft, domain?: string): { draft: Draft; name: string } {
-  const name = unique(
-    domain ? severalOf(domain).replaceAll(" ", "_") : "items",
-    Object.keys(paramsOf(draft)),
-  );
+export function addList(
+  draft: Draft,
+  domain?: string,
+  held: readonly string[] = [],
+): { draft: Draft; name: string } {
+  const name = unique(domain ? severalOf(domain).replaceAll(" ", "_") : "items", [
+    ...Object.keys(paramsOf(draft)),
+    ...held,
+  ]);
   const of = { type: "entity", ...(domain && { domain }) };
   return { draft: setParam(draft, name, { type: "list", of }), name };
 }
 
 /** Declares a switch that is on, for a part to depend on. */
-export function addSwitch(draft: Draft, what: string): { draft: Draft; name: string } {
-  const name = unique(`show_${slug(what)}`, Object.keys(paramsOf(draft)));
+export function addSwitch(
+  draft: Draft,
+  what: string,
+  held: readonly string[] = [],
+): { draft: Draft; name: string } {
+  const name = unique(`show_${slug(what)}`, [...Object.keys(paramsOf(draft)), ...held]);
   return {
     draft: setParam(draft, name, { type: "boolean", default: true }),
     name,

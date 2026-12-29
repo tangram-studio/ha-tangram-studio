@@ -91,6 +91,7 @@ import "./part-picker";
 import type { PartPicker } from "./part-picker";
 import { canSave, inFile, inOrder, isChanged, isFresh, textOf, withWork, type Work } from "./work";
 import { takeAsked } from "./pending";
+import { addToYours, heldIn, nameToUse, yoursIn, yoursOf } from "./library";
 import "./export-dialog";
 import "./use-dialog";
 import "./preview";
@@ -141,6 +142,7 @@ import {
   variablesOf,
   splitTheme,
 } from "../tangram/themes";
+import { oldNames } from "../tangram/history";
 import { typed } from "./typed";
 import {
   breaks,
@@ -679,6 +681,10 @@ class EditorPage extends EditorInspector {
       if (asked === "copy") this.duplicate();
       else if (asked === "rename") this.renaming = { id: this.tangram, update: false };
       else if (asked === "delete") void this.askDelete();
+      else if (asked === "keep") {
+        this.standAlone();
+        void this.save();
+      }
     }
   }
 
@@ -879,6 +885,21 @@ class EditorPage extends EditorInspector {
   protected override get params(): Node {
     return isNode(this.draft?.params) ? this.draft.params : {};
   }
+  protected override get held(): readonly string[] {
+    const from = this.draft?.extends;
+    const id = typeof from === "string" ? idOf(from, this.tangrams) : undefined;
+    if (id === undefined) return [];
+    const { params, slots } = oldNames(id, this.tangrams);
+    return [...Object.keys(params), ...Object.keys(slots)];
+  }
+  protected override standAlone(): void {
+    const { draft } = this;
+    if (!draft) return;
+    this.edit(without(draft, "extends"));
+    this.message = {
+      text: `${this.tangram} is whole now, and needs nothing of the library's. Save to keep it so.`,
+    };
+  }
   protected override get slots(): Node {
     return isNode(this.draft?.slots) ? this.draft.slots : {};
   }
@@ -1017,7 +1038,11 @@ class EditorPage extends EditorInspector {
     </aside>`;
     return html`${this.tools()} ${this.messages()} ${this.askDialog()} ${this.nameDialog()}
       ${this.reviewDialog()} ${this.renameDialog()} ${this.saveDialog()} ${this.leaveDialog()}
-      <tgs-part-picker .hass=${this.hass} .tangrams=${this.tangrams}></tgs-part-picker>
+      <tgs-part-picker
+        .hass=${this.hass}
+        .tangrams=${this.tangrams}
+        .roots=${this.roots}
+      ></tgs-part-picker>
       ${
         view !== "build"
           ? html`<div class="view">
@@ -1097,10 +1122,12 @@ class EditorPage extends EditorInspector {
     const phone = this.layout === "narrow";
     const shipped = this.base?.origin === "shipped";
     const plain = plainName(this.tangram);
+    // One of the library's is used by its plain name, so that it can be made yours.
+    const name = shipped ? nameToUse(this.tangram, this.tangrams) : this.tangram;
     const readOnly = shipped
       ? isOriginal(this.tangram, this.tangrams)
-        ? `${this.tangram} is the original that ${plain} starts from, and stays as it ships. Change ${plain} instead.`
-        : `${this.tangram} ships with Tangram Studio and is updated with it, so the Studio does not change it. Duplicate it to make your own.`
+        ? `${this.tangram} is in the library, and stays as it ships. ${plain} is yours to change.`
+        : `${this.tangram} ships with Tangram Studio and is updated with it, so the Studio does not change it. Add it to yours to change it.`
       : `${this.base?.file ?? "Its file"} is a link to a file elsewhere, so the Studio does not change it. Try things out here, and keep them by duplicating it.`;
     const undo = () => this.undo();
     const redo = () => this.redo();
@@ -1199,14 +1226,14 @@ class EditorPage extends EditorInspector {
                 {
                   value: "back",
                   label: isStandard(this.tangram, this.draft)
-                    ? "Back to standard"
+                    ? "Back to the library's"
                     : `Back to ${String(this.draft?.extends)}`,
                   icon: "mdi:restore",
                   disabled: busy || !this.changes.length,
                 },
               ]
             : []),
-          ...(editable && !fresh && this.base?.origin !== "standard"
+          ...(editable && !fresh
             ? [
                 {
                   value: "rename",
@@ -1216,8 +1243,7 @@ class EditorPage extends EditorInspector {
                 },
               ]
             : []),
-          // Without its changes, a standard one is the standard one again: there is nothing to delete.
-          ...(editable && !fresh && !this.inFile && !isStandard(this.tangram, this.draft)
+          ...(editable && !fresh && !this.inFile && this.base?.origin !== "standard"
             ? [
                 {
                   value: "delete",
@@ -1260,7 +1286,9 @@ class EditorPage extends EditorInspector {
               >
                 Save${fresh || this.others.length ? "…" : ""}
               </ha-button>`
-          : html`<ha-button @click=${() => this.duplicate()}>Duplicate</ha-button>`
+          : shipped
+            ? this.adding()
+            : html`<ha-button @click=${() => this.duplicate()}>Duplicate</ha-button>`
       }
       <tgs-export-dialog
         .hass=${this.hass}
@@ -1269,10 +1297,10 @@ class EditorPage extends EditorInspector {
         .tangram=${this.tangram}
       ></tgs-export-dialog>
       <tgs-use-dialog
-        .tangram=${this.tangram}
+        .tangram=${name}
         .hass=${this.hass}
         .level=${levelOf(this.draft, this.tangrams)}
-        .instance=${toUse}
+        .instance=${{ ...toUse, tangram: name }}
         .made=${used.ok ? entitiesIn(used.config).filter((id) => !this.hass.states[id]) : []}
       ></tgs-use-dialog>
     </div>`;
@@ -1290,6 +1318,32 @@ class EditorPage extends EditorInspector {
 
   private useDialog(): void {
     (this.renderRoot.querySelector("tgs-use-dialog") as { open(): void } | null)?.open();
+  }
+
+  /** One of the library's is not changed here: yours made from it is, once there is one. */
+  private adding() {
+    const own = yoursOf(this.tangram, this.tangrams, yoursIn(this.tangrams, this.roots));
+    return html`<ha-button
+      ?disabled=${this.busy}
+      @click=${() => {
+        if (own) navigate(`/tangram-studio/${own}`);
+        else void this.addToYours();
+      }}
+      >${own ? "Edit yours" : "Add to yours"}</ha-button
+    >`;
+  }
+
+  private async addToYours(): Promise<void> {
+    this.busy = true;
+    try {
+      const id = await addToYours(this.hass, this.tangram, this.tangrams);
+      this.nextMessage = `${id} is yours now. What you do not change stays as the library has it.`;
+      navigate(`/tangram-studio/${id}`);
+    } catch (error) {
+      this.message = { error: true, text: messageOf(error) };
+    } finally {
+      this.busy = false;
+    }
   }
 
   private duplicate(): void {
@@ -1399,7 +1453,7 @@ class EditorPage extends EditorInspector {
               ? "Saving this would break places that work now:"
               : asking?.places.length
                 ? asking.standard
-                  ? "The standard tangram of this name takes its place here:"
+                  ? "The library's takes its place here, without your changes:"
                   : "Deleting this tangram leaves an error in these places:"
                 : "This tangram is not used anywhere."
           }
@@ -1654,7 +1708,10 @@ class EditorPage extends EditorInspector {
     if (!id || id === old) return;
     this.busy = true;
     try {
-      const { revision = "" } = this.base!;
+      // One of the library's that is only used so far is kept from now on.
+      const {
+        revision = await saveTangram(this.hass, { tangram: old, extends: this.draft!.extends }),
+      } = this.base!;
       const { changed, failed } = await renameTangram(this.hass, old, id, revision, update);
       sessionStorage.removeItem(draftKey(old));
       const done = changed === 1 ? "1 place was changed." : `${changed} places were changed.`;
@@ -2650,7 +2707,7 @@ class EditorPage extends EditorInspector {
     const { draft, parent } = this;
     if (!draft || !parent) return nothing;
     const { changes } = this;
-    const from = isStandard(this.tangram, draft) ? "the standard" : String(draft.extends);
+    const from = isStandard(this.tangram, draft) ? "the library's" : String(draft.extends);
     const WHAT = {
       render: "option",
       params: "input",
@@ -3402,7 +3459,7 @@ class EditorPage extends EditorInspector {
     if (!draft) return;
     const at = index ?? d.itemsIn(draft.render, group.key).length;
     const path = [...group.key, at];
-    if (what === "slot") this.edit(d.addSlot(draft, group.key, group.accepts, at));
+    if (what === "slot") this.edit(d.addSlot(draft, group.key, group.accepts, at, this.held));
     else if (AROUND.some((one) => one.value === `${what}:`)) {
       // With a part in it to start from.
       const kinds = this.kindsFor(group);
@@ -3468,7 +3525,7 @@ class EditorPage extends EditorInspector {
   }
 
   private addParam(): void {
-    const name = d.unique("input", Object.keys(this.params));
+    const name = d.unique("input", [...Object.keys(this.params), ...this.held]);
     this.edit(d.setParam(this.draft!, name, { type: "string" }));
     this.selection = { kind: "param", name };
   }
@@ -3596,27 +3653,25 @@ class EditorPage extends EditorInspector {
         saved = withChanged(saved, to, { ...done.base!, definition: done.draft });
         this.wrote(id, to, done);
       }
-      const said = this.gone
-        ? "It is the standard one again, everywhere it is used."
-        : order.length > 1
+      const inside = order.length === 1 ? heldIn(name ?? order[0]!, saved) : [];
+      const also = inside.length ? `, also inside the library's ${inside.join(", ")}` : "";
+      const said =
+        order.length > 1
           ? "All of them are saved. Every use of them has changed."
           : name !== undefined
             ? `Saved as ${name}. Use it on a dashboard, or go on from here.`
             : order[0] === this.tangram
-              ? "Saved. Every use of it has changed."
-              : `${order[0]} is saved. Every use of it has changed.`;
+              ? `Saved. Every use of it has changed${also}.`
+              : `${order[0]} is saved. Every use of it has changed${also}.`;
       // Under its new name the page starts over, and says it then.
       if (this.draft) this.message = { text: said };
       else this.nextMessage = said;
     } catch (error) {
       this.message = { error: true, text: messageOf(error) };
     } finally {
-      this.gone = false;
       this.busy = false;
     }
   }
-  /** Whether what was saved is a standard one with nothing changed any more. */
-  private gone = false;
 
   /** Saves one; the result is how it is then, with nothing left to save. */
   private async write(work: Work, id: string, tangrams: Tangrams): Promise<Work> {
@@ -3624,14 +3679,6 @@ class EditorPage extends EditorInspector {
     const draft = isFresh(work) ? { ...work.draft, tangram: id } : work.draft;
     const { revision: from } = base;
     if (!inFile(work)) {
-      const parent = baseOf(draft.extends, tangrams);
-      if (isStandard(id, draft) && parent && !changesOf(draft, parent).length) {
-        // Nothing differs any more: what was stored goes, and it is the standard one again.
-        if (from !== undefined) await deleteTangram(this.hass, id, from);
-        this.gone = true;
-        const standard = { file: `Standard: ${id}`, origin: "standard" as const };
-        return { ...work, base: { ...standard, definition: draft } };
-      }
       const revision = await saveTangram(this.hass, written(draft, tangrams), from);
       const kept = { ...base, origin: "studio" as const, file: `Studio: ${id}` };
       return { ...work, draft, base: { ...kept, definition: draft, revision } };

@@ -40,7 +40,7 @@ product decision.
 6. Keyboard, screen reader (roles, names, states), right-to-left (logical properties, arrow keys
    swapped) and reduced motion: anything that moves stops under `prefers-reduced-motion`
    (`motion.test.ts` checks the file).
-7. Theme variables it reads: `docs/theming.md`, `THEME_GROUPS` in `src/tangram/themes.ts`, and a
+7. Theme variables it reads: `docs/theme-variables.md`, `THEME_GROUPS` in `src/tangram/themes.ts`, and a
    part in `src/studio/theme-gallery.ts` that shows each (`dev/theme-gallery.mjs`).
 
 ## Dashboard card: `src/cards/cards.ts`

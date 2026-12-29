@@ -42,4 +42,4 @@ to the next tab and pick it, Home and End to the first and the last, and Tab mov
 The cards fade in when a tab is picked, and do not move with reduced motion.
 
 The bar's look is the theme's: `tabs-background`, `tabs-selected-color`, `tabs-height` and
-`tabs-radius` ([Theming](theming.md#tabs)).
+`tabs-radius` ([Theming](theme-variables.md#tabs)).

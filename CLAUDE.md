@@ -40,7 +40,7 @@ inside Home Assistant to build and try them.
 - `custom_components/tangram_studio/`: the integration. `registry.py` reads and writes the YAML,
   `websocket.py` holds its commands, `usage.py` finds tangrams on dashboards.
 - `docs/`: `components.md`, `common.md`, `tangrams.md`, `swapping.md`, `filters.md`, `tabs.md`,
-  `theming.md` and `bubble-card.md` become the site through `site/scripts/gather.mjs`.
+  `theming.md`, `theme-variables.md` and `bubble-card.md` become the site through `site/scripts/gather.mjs`.
 - `dev/`: the development instance's config, its test tangrams (`dev/config/tangram/`) and their
   pictures (`dev/screens/`), and the checks run against it.
 
@@ -62,7 +62,7 @@ changed picture is looked at before `--update`. Take the pictures after the last
 ## Invariants
 
 - Home Assistant's internals only through `src/ha/adapters/`.
-- A colour or size is a `--tangram-*` variable with a default: in `docs/theming.md`, in
+- A colour or size is a `--tangram-*` variable with a default: in `docs/theme-variables.md`, in
   `THEME_GROUPS`, and shown by the theme gallery. Match Home Assistant or Bubble Card by default; a
   theme can differ.
 - Every part works with the keyboard, a screen reader, right-to-left and reduced motion.
@@ -76,6 +76,9 @@ changed picture is looked at before `--update`. Take the pictures after the last
   checks it.
 - `std_` names belong to the shipped tangrams; people use and change the plain name (`light`),
   which extends the original (`src/tangram/extend.ts`).
+- From 1.0 no name of the library goes away before the next major version: `shipped/history.yaml` keeps
+  the old ones and the retired tangrams, and `src/names.test.ts` compares `dev/names.txt` with the last
+  release.
 - A docs file is read whole, so it stays under 50,000 characters: a large new topic gets a file of
   its own, joined in `gather.mjs` (as `common.md`, `filters.md` and `tabs.md`).
 - Before 1.0 nothing is kept for compatibility: a better design replaces an option, and the change

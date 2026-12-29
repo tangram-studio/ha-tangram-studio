@@ -73,7 +73,7 @@ render:
 ```
 
 A name of your own, such as `my_switch`, leaves the standard `switch` as it is. To change the
-standard one everywhere, [change it in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram).
+standard one everywhere, [change it in the Studio](/ha-tangram-studio/studio/#changing-one-from-the-library).
 
 **Sections put together by hand**, each with the same heading and layout. Make the section a tangram,
 with its title and icon as inputs and its cards as a slot that takes any card:

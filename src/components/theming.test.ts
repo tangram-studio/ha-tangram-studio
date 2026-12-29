@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { styleSchema } from "../schema/components";
 
-// docs/theming.md lists every --tangram-* variable the components read, and no others.
+// docs/theme-variables.md lists every --tangram-* variable the components read, and no others.
 
 const root = join(__dirname, "..", "..");
 const sources = (dir: string): string[] =>
@@ -24,7 +24,7 @@ const used = new Set([
   ),
   ...FOR_THEMES,
 ]);
-const doc = read(join(root, "docs", "theming.md"));
+const doc = read(join(root, "docs", "theme-variables.md"));
 const listed = new Set([...doc.matchAll(/^\| `(--tangram-[a-z0-9-]+)` \|/gm)].map((m) => m[1]!));
 
 it("documents every variable the components read, and only those", () => {

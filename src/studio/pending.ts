@@ -1,7 +1,7 @@
 import { navigate } from "./backend";
 
-/** What the list asks of a tangram's editor, which has the dialogs for it. */
-export type Asked = "copy" | "rename" | "delete";
+/** What the list asks of a tangram's editor, which has the dialogs for it; `keep`, to make it whole. */
+export type Asked = "copy" | "rename" | "delete" | "keep";
 
 let waiting: { tangram: string; what: Asked } | undefined;
 

@@ -13,6 +13,8 @@ import { helpText } from "../schema/help";
 import { TABS, TAB_LABELS, optionGroups, type Tab } from "./component-form";
 import { linkStyles, iconButton, note, segments, ui, type Listed } from "../studio/ui";
 import { offeredIn } from "../tangram/extend";
+import { isNode } from "../schema/check";
+import { byNewNames, oldNames, retiredIn } from "../tangram/history";
 import { levelOf } from "../tangram/level";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
@@ -136,11 +138,21 @@ class TangramCardEditor extends LitElement {
   }
 
   override render() {
-    const { hass, config, snapshot } = this;
-    if (!hass || !config || !snapshot) return nothing;
+    const { hass, config: written, snapshot } = this;
+    if (!hass || !written || !snapshot) return nothing;
     // By its present name, also where an old one is used; an edit then writes that.
-    const named = String(config.tangram ?? "");
+    const named = String(written.tangram ?? "");
     const id = idOf(named, snapshot.tangrams) ?? named;
+    // Its inputs and slots by their present names too.
+    const renames: string[] = [];
+    const old = oldNames(id, snapshot.tangrams);
+    const config = { ...written };
+    for (const kind of ["params", "slots"] as const)
+      if (isNode(config[kind]))
+        config[kind] = byNewNames(config[kind], old[kind], (from, to) =>
+          renames.push(`${from} is now ${to}`),
+        );
+    const retired = retiredIn(id, snapshot.tangrams);
     // An original that this card names stays in the list, so that it shows.
     const offered = offeredIn(snapshot.tangrams);
     const options = named && !offered.includes(id) ? [...offered, id] : offered;
@@ -157,7 +169,17 @@ class TangramCardEditor extends LitElement {
       Array.isArray(items) ? items : [],
     );
     const about = parsed?.success ? parsed.data.description : undefined;
-    return html`${renamedNotice(renamedIn(parts))}
+    return html`${renamedNotice([...renames, ...renamedIn(parts)])}
+      ${
+        retired
+          ? note(
+              "info",
+              `${retired.name} works until the next major version, and is offered no more.${
+                retired.instead ? ` ${retired.instead} is there in its place.` : ""
+              }`,
+            )
+          : nothing
+      }
       <div class="pick">
         <ha-form
           .hass=${hass}

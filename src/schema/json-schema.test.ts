@@ -34,7 +34,10 @@ const tangrams = [
 ];
 const examples = [
   "README.md",
-  ...filesIn("docs", /^(components|common|tangrams|swapping|filters|tabs|theming)\.md$/),
+  ...filesIn(
+    "docs",
+    /^(components|common|tangrams|swapping|filters|tabs|theming|theme-variables)\.md$/,
+  ),
 ].flatMap((file) =>
   [...readFileSync(join(root, file), "utf8").matchAll(/^```yaml\n([\s\S]*?)^```/gm)].map(
     ([, yaml], index) => ({

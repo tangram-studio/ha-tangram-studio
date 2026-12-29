@@ -3,12 +3,13 @@ import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
 import type { Tangrams } from "../tangram/resolve";
 import { marked, rank, type Texts } from "./catalog";
-import { shelved } from "./library";
+import { shelved, yoursIn } from "./library";
 import { recall, remember } from "./remembered";
 import "./tangram-tile";
 import { tileStyles } from "./tangram-tile";
 import type { MenuItem } from "./ui";
 import { searchBox, toggle, ui } from "./ui";
+import type { Root } from "./usage";
 
 export interface Asking {
   title: string;
@@ -33,12 +34,15 @@ export class PartPicker extends LitElement {
   static override properties = {
     hass: { attribute: false },
     tangrams: { attribute: false },
+    roots: { attribute: false },
     asking: { state: true },
     find: { state: true },
     show: { state: true },
   };
   declare hass: Hass;
   declare tangrams: Tangrams;
+  /** Where tangrams are used, which says which are yours. */
+  declare roots: readonly Root[] | undefined;
   declare asking: Asking | undefined;
   declare find: string;
   declare show: Show;
@@ -222,7 +226,7 @@ export class PartPicker extends LitElement {
     // What is typed is looked for in all of them.
     const has = (show: Show) =>
       this.find.trim() !== "" || this.shown === "all" || this.shown === show;
-    const { yours, library } = shelved(this.found, this.tangrams);
+    const { yours, library } = shelved(this.found, yoursIn(this.tangrams, this.roots));
     return [
       has("parts") ? this.cells("Parts", asking.parts) : undefined,
       has("parts") ? this.cells("Repeats, conditions and slots", asking.more ?? []) : undefined,
@@ -245,7 +249,7 @@ export class PartPicker extends LitElement {
     const { parts, more = [], tangrams } = this.asking!;
     const { yours } = shelved(
       tangrams.map((id) => ({ id })),
-      this.tangrams,
+      yoursIn(this.tangrams, this.roots),
     );
     return [
       { show: "parts" as const, title: "Parts", many: parts.length + more.length },

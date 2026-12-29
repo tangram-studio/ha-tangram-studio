@@ -1,0 +1,2636 @@
+# Major version 0
+option action.action
+option action.target
+option action.target.filter
+option badge.background
+option badge.color
+option badge.disabled
+option badge.double_tap_action
+option badge.entity
+option badge.hidden
+option badge.hold_action
+option badge.icon
+option badge.icon_animation
+option badge.icon_animation: blink
+option badge.icon_animation: none
+option badge.icon_animation: pulse
+option badge.icon_animation: shake
+option badge.icon_animation: spin
+option badge.light_color
+option badge.menu
+option badge.name
+option badge.picture
+option badge.show_icon
+option badge.state_color
+option badge.style
+option badge.subtitle
+option badge.tap_action
+option badge.theme
+option badge.tint
+option badge.title
+option badge.type
+option badge.type: badge
+option badge.visibility
+option badge.when
+option badges.align
+option badges.align: center
+option badges.align: end
+option badges.align: justify
+option badges.align: start
+option badges.badges
+option badges.badges.background
+option badges.badges.color
+option badges.badges.disabled
+option badges.badges.double_tap_action
+option badges.badges.entity
+option badges.badges.hidden
+option badges.badges.hold_action
+option badges.badges.icon
+option badges.badges.icon_animation
+option badges.badges.icon_animation: blink
+option badges.badges.icon_animation: none
+option badges.badges.icon_animation: pulse
+option badges.badges.icon_animation: shake
+option badges.badges.icon_animation: spin
+option badges.badges.light_color
+option badges.badges.menu
+option badges.badges.name
+option badges.badges.picture
+option badges.badges.show_icon
+option badges.badges.state_color
+option badges.badges.style
+option badges.badges.subtitle
+option badges.badges.tap_action
+option badges.badges.theme
+option badges.badges.tint
+option badges.badges.title
+option badges.badges.type
+option badges.badges.type: badge
+option badges.badges.visibility
+option badges.badges.when
+option badges.bar
+option badges.grid_options
+option badges.grid_options.columns
+option badges.grid_options.columns: full
+option badges.grid_options.rows
+option badges.grid_options.rows: auto
+option badges.hidden
+option badges.hide_empty
+option badges.highlight
+option badges.highlight: current
+option badges.highlight: none
+option badges.sort
+option badges.sort: last_changed
+option badges.style
+option badges.theme
+option badges.type
+option badges.type: badges
+option badges.visibility
+option badges.when
+option button.area
+option button.artwork
+option button.ask_code
+option button.ask_first
+option button.bottom
+option button.bottom.ask_code
+option button.bottom.background
+option button.bottom.color
+option button.bottom.disabled
+option button.bottom.double_tap_action
+option button.bottom.entity
+option button.bottom.fill_width
+option button.bottom.height
+option button.bottom.hidden
+option button.bottom.hold_action
+option button.bottom.icon
+option button.bottom.icon_animation
+option button.bottom.icon_animation: blink
+option button.bottom.icon_animation: none
+option button.bottom.icon_animation: pulse
+option button.bottom.icon_animation: shake
+option button.bottom.icon_animation: spin
+option button.bottom.icon_position
+option button.bottom.icon_position: bottom
+option button.bottom.icon_position: left
+option button.bottom.icon_position: right
+option button.bottom.icon_position: top
+option button.bottom.light_color
+option button.bottom.menu
+option button.bottom.name
+option button.bottom.picture
+option button.bottom.show_background
+option button.bottom.show_icon
+option button.bottom.slider
+option button.bottom.state_color
+option button.bottom.style
+option button.bottom.tap_action
+option button.bottom.theme
+option button.bottom.tint
+option button.bottom.title
+option button.bottom.type
+option button.bottom.type: sub_button
+option button.bottom.visibility
+option button.bottom.when
+option button.bottom.width
+option button.bottom.with_parent
+option button.color
+option button.commands
+option button.contrast
+option button.disabled
+option button.double_tap_action
+option button.entity
+option button.features
+option button.features.type
+option button.features_position
+option button.features_position: bottom
+option button.features_position: inline
+option button.frame
+option button.grid_options
+option button.grid_options.columns
+option button.grid_options.columns: full
+option button.grid_options.rows
+option button.grid_options.rows: auto
+option button.heading_level
+option button.hidden
+option button.hold_action
+option button.icon
+option button.icon_animation
+option button.icon_animation: blink
+option button.icon_animation: none
+option button.icon_animation: pulse
+option button.icon_animation: shake
+option button.icon_animation: spin
+option button.icon_badge
+option button.icon_badge.color
+option button.icon_badge.icon
+option button.icon_badge.name
+option button.icon_badge.text
+option button.icon_double_tap_action
+option button.icon_hold_action
+option button.icon_tap_action
+option button.layout
+option button.layout: horizontal
+option button.layout: icon
+option button.layout: vertical
+option button.light_color
+option button.line
+option button.menu
+option button.name
+option button.picture
+option button.scroll_text
+option button.show_icon
+option button.slider
+option button.state_color
+option button.stepper
+option button.style
+option button.sub_buttons
+option button.sub_buttons.ask_code
+option button.sub_buttons.background
+option button.sub_buttons.color
+option button.sub_buttons.disabled
+option button.sub_buttons.double_tap_action
+option button.sub_buttons.entity
+option button.sub_buttons.fill_width
+option button.sub_buttons.height
+option button.sub_buttons.hidden
+option button.sub_buttons.hold_action
+option button.sub_buttons.icon
+option button.sub_buttons.icon_animation
+option button.sub_buttons.icon_animation: blink
+option button.sub_buttons.icon_animation: none
+option button.sub_buttons.icon_animation: pulse
+option button.sub_buttons.icon_animation: shake
+option button.sub_buttons.icon_animation: spin
+option button.sub_buttons.icon_position
+option button.sub_buttons.icon_position: bottom
+option button.sub_buttons.icon_position: left
+option button.sub_buttons.icon_position: right
+option button.sub_buttons.icon_position: top
+option button.sub_buttons.light_color
+option button.sub_buttons.menu
+option button.sub_buttons.name
+option button.sub_buttons.picture
+option button.sub_buttons.show_background
+option button.sub_buttons.show_icon
+option button.sub_buttons.slider
+option button.sub_buttons.state_color
+option button.sub_buttons.style
+option button.sub_buttons.tap_action
+option button.sub_buttons.theme
+option button.sub_buttons.tint
+option button.sub_buttons.title
+option button.sub_buttons.type
+option button.sub_buttons.type: sub_button
+option button.sub_buttons.visibility
+option button.sub_buttons.when
+option button.sub_buttons.width
+option button.sub_buttons.with_parent
+option button.sub_position
+option button.sub_position: bottom
+option button.sub_position: side
+option button.sub_rows
+option button.subtitle
+option button.subtitle_animation
+option button.subtitle_animation: blink
+option button.subtitle_animation: none
+option button.subtitle_animation: pulse
+option button.tap_action
+option button.theme
+option button.tint
+option button.title
+option button.type
+option button.type: button
+option button.visibility
+option button.when
+option button.wrap
+option command_options.buttons
+option command_options.buttons: arm_away
+option command_options.buttons: arm_custom_bypass
+option command_options.buttons: arm_home
+option command_options.buttons: arm_night
+option command_options.buttons: arm_vacation
+option command_options.buttons: cancel
+option command_options.buttons: clean_spot
+option command_options.buttons: close
+option command_options.buttons: close_tilt
+option command_options.buttons: direction
+option command_options.buttons: disarm
+option command_options.buttons: dock
+option command_options.buttons: finish
+option command_options.buttons: locate
+option command_options.buttons: lock
+option command_options.buttons: mute
+option command_options.buttons: next
+option command_options.buttons: open
+option command_options.buttons: open_tilt
+option command_options.buttons: oscillate
+option command_options.buttons: pause
+option command_options.buttons: play_pause
+option command_options.buttons: power
+option command_options.buttons: previous
+option command_options.buttons: return_to_base
+option command_options.buttons: start
+option command_options.buttons: start_mowing
+option command_options.buttons: stop
+option command_options.buttons: stop_tilt
+option command_options.buttons: unlock
+option command_options.buttons: volume
+option command_options.enabled
+option command_options.icons
+option command_options.position
+option command_options.position: bottom
+option command_options.position: side
+option definition.description
+option definition.extends
+option definition.level
+option definition.level: card
+option definition.level: part
+option definition.level: section
+option definition.params
+option definition.render
+option definition.render.type
+option definition.slots
+option definition.tangram
+option definition.thumbnail
+option definition.variants
+option divider.hidden
+option divider.style
+option divider.theme
+option divider.type
+option divider.type: divider
+option divider.visibility
+option divider.when
+option filter.above
+option filter.area
+option filter.attributes
+option filter.below
+option filter.device_class
+option filter.domain
+option filter.exclude
+option filter.exclude_area
+option filter.exclude_label
+option filter.floor
+option filter.label
+option filter.name
+option filter.state
+option forecast.double_tap_action
+option forecast.entity
+option forecast.forecast_slots
+option forecast.forecast_type
+option forecast.forecast_type: daily
+option forecast.forecast_type: hourly
+option forecast.forecast_type: twice_daily
+option forecast.hidden
+option forecast.hold_action
+option forecast.style
+option forecast.tap_action
+option forecast.theme
+option forecast.type
+option forecast.type: forecast
+option forecast.visibility
+option forecast.when
+option graph.color
+option graph.detail
+option graph.entity
+option graph.hidden
+option graph.hours_to_show
+option graph.limits
+option graph.limits.max
+option graph.limits.min
+option graph.style
+option graph.theme
+option graph.type
+option graph.type: graph
+option graph.visibility
+option graph.when
+option group.cards
+option group.columns
+option group.grid_options
+option group.grid_options.columns
+option group.grid_options.columns: full
+option group.grid_options.rows
+option group.grid_options.rows: auto
+option group.hidden
+option group.hide_empty
+option group.min_width
+option group.style
+option group.theme
+option group.type
+option group.type: group
+option group.visibility
+option group.when
+option ha_card.card
+option ha_card.card.type
+option ha_card.grid_options
+option ha_card.grid_options.columns
+option ha_card.grid_options.columns: full
+option ha_card.grid_options.rows
+option ha_card.grid_options.rows: auto
+option ha_card.hidden
+option ha_card.style
+option ha_card.theme
+option ha_card.type
+option ha_card.type: ha_card
+option ha_card.visibility
+option ha_card.when
+option heading.area
+option heading.double_tap_action
+option heading.entity
+option heading.grid_options
+option heading.grid_options.columns
+option heading.grid_options.columns: full
+option heading.grid_options.rows
+option heading.grid_options.rows: auto
+option heading.heading_style
+option heading.heading_style: card
+option heading.heading_style: subtitle
+option heading.heading_style: title
+option heading.hidden
+option heading.hold_action
+option heading.icon
+option heading.line
+option heading.name
+option heading.style
+option heading.sub_buttons
+option heading.sub_buttons.ask_code
+option heading.sub_buttons.background
+option heading.sub_buttons.color
+option heading.sub_buttons.disabled
+option heading.sub_buttons.double_tap_action
+option heading.sub_buttons.entity
+option heading.sub_buttons.fill_width
+option heading.sub_buttons.height
+option heading.sub_buttons.hidden
+option heading.sub_buttons.hold_action
+option heading.sub_buttons.icon
+option heading.sub_buttons.icon_animation
+option heading.sub_buttons.icon_animation: blink
+option heading.sub_buttons.icon_animation: none
+option heading.sub_buttons.icon_animation: pulse
+option heading.sub_buttons.icon_animation: shake
+option heading.sub_buttons.icon_animation: spin
+option heading.sub_buttons.icon_position
+option heading.sub_buttons.icon_position: bottom
+option heading.sub_buttons.icon_position: left
+option heading.sub_buttons.icon_position: right
+option heading.sub_buttons.icon_position: top
+option heading.sub_buttons.light_color
+option heading.sub_buttons.menu
+option heading.sub_buttons.name
+option heading.sub_buttons.picture
+option heading.sub_buttons.show_background
+option heading.sub_buttons.show_icon
+option heading.sub_buttons.slider
+option heading.sub_buttons.state_color
+option heading.sub_buttons.style
+option heading.sub_buttons.tap_action
+option heading.sub_buttons.theme
+option heading.sub_buttons.tint
+option heading.sub_buttons.title
+option heading.sub_buttons.type
+option heading.sub_buttons.type: sub_button
+option heading.sub_buttons.visibility
+option heading.sub_buttons.when
+option heading.sub_buttons.width
+option heading.sub_buttons.with_parent
+option heading.tap_action
+option heading.theme
+option heading.title
+option heading.type
+option heading.type: heading
+option heading.visibility
+option heading.when
+option icon.animation
+option icon.animation: blink
+option icon.animation: none
+option icon.animation: pulse
+option icon.animation: shake
+option icon.animation: spin
+option icon.badge
+option icon.badge.color
+option icon.badge.icon
+option icon.badge.name
+option icon.badge.text
+option icon.color
+option icon.double_tap_action
+option icon.entity
+option icon.hidden
+option icon.hold_action
+option icon.icon
+option icon.light_color
+option icon.picture
+option icon.state_color
+option icon.style
+option icon.tap_action
+option icon.theme
+option icon.type
+option icon.type: icon
+option icon.visibility
+option icon.when
+option instance.grid_options
+option instance.hidden
+option instance.params
+option instance.slots
+option instance.style
+option instance.tangram
+option instance.theme
+option instance.type
+option instance.visibility
+option instance.when
+option list.bullet
+option list.bullet_color
+option list.disabled
+option list.frame
+option list.grid_options
+option list.grid_options.columns
+option list.grid_options.columns: full
+option list.grid_options.rows
+option list.grid_options.rows: auto
+option list.hidden
+option list.hide_empty
+option list.rows
+option list.rows.bullet
+option list.rows.bullet_color
+option list.rows.color
+option list.rows.confirmation
+option list.rows.confirmation.text
+option list.rows.disabled
+option list.rows.double_tap_action
+option list.rows.entity
+option list.rows.hidden
+option list.rows.hold_action
+option list.rows.icon
+option list.rows.icon_animation
+option list.rows.icon_animation: blink
+option list.rows.icon_animation: none
+option list.rows.icon_animation: pulse
+option list.rows.icon_animation: shake
+option list.rows.icon_animation: spin
+option list.rows.input
+option list.rows.light_color
+option list.rows.name
+option list.rows.picture
+option list.rows.show_icon
+option list.rows.state_color
+option list.rows.style
+option list.rows.sub_buttons
+option list.rows.sub_buttons.ask_code
+option list.rows.sub_buttons.background
+option list.rows.sub_buttons.color
+option list.rows.sub_buttons.disabled
+option list.rows.sub_buttons.double_tap_action
+option list.rows.sub_buttons.entity
+option list.rows.sub_buttons.fill_width
+option list.rows.sub_buttons.height
+option list.rows.sub_buttons.hidden
+option list.rows.sub_buttons.hold_action
+option list.rows.sub_buttons.icon
+option list.rows.sub_buttons.icon_animation
+option list.rows.sub_buttons.icon_animation: blink
+option list.rows.sub_buttons.icon_animation: none
+option list.rows.sub_buttons.icon_animation: pulse
+option list.rows.sub_buttons.icon_animation: shake
+option list.rows.sub_buttons.icon_animation: spin
+option list.rows.sub_buttons.icon_position
+option list.rows.sub_buttons.icon_position: bottom
+option list.rows.sub_buttons.icon_position: left
+option list.rows.sub_buttons.icon_position: right
+option list.rows.sub_buttons.icon_position: top
+option list.rows.sub_buttons.light_color
+option list.rows.sub_buttons.menu
+option list.rows.sub_buttons.name
+option list.rows.sub_buttons.picture
+option list.rows.sub_buttons.show_background
+option list.rows.sub_buttons.show_icon
+option list.rows.sub_buttons.slider
+option list.rows.sub_buttons.state_color
+option list.rows.sub_buttons.style
+option list.rows.sub_buttons.tap_action
+option list.rows.sub_buttons.theme
+option list.rows.sub_buttons.tint
+option list.rows.sub_buttons.title
+option list.rows.sub_buttons.type
+option list.rows.sub_buttons.type: sub_button
+option list.rows.sub_buttons.visibility
+option list.rows.sub_buttons.when
+option list.rows.sub_buttons.width
+option list.rows.sub_buttons.with_parent
+option list.rows.subtitle
+option list.rows.tap_action
+option list.rows.theme
+option list.rows.title
+option list.rows.type
+option list.rows.type: row
+option list.rows.value
+option list.rows.value_color
+option list.rows.visibility
+option list.rows.when
+option list.rows.wrap
+option list.style
+option list.theme
+option list.type
+option list.type: list
+option list.visibility
+option list.visible_rows
+option list.when
+option live_source.areas
+option live_source.areas.exclude
+option live_source.areas.floor
+option live_source.areas.label
+option live_source.areas.with
+option live_source.attribute
+option live_source.entity
+option live_source.filter
+option live_source.floors
+option live_source.floors.exclude
+option live_source.floors.with
+option live_source.max
+option live_source.per
+option live_source.per: device
+option live_source.sort
+option live_source.sort: last_changed
+option live_source.sort: name
+option live_source.sort: state
+option live_source.subtitle
+option live_source.title
+option menu_options.enabled
+option menu_options.icons
+option menu_options.items
+option menu_options.items.action
+option menu_options.items.icon
+option menu_options.items.name
+option menu_options.labels
+option menu_options.list
+option menu_options.list: activity_list
+option menu_options.list: arm_modes
+option menu_options.list: available_modes
+option menu_options.list: effect_list
+option menu_options.list: fan_modes
+option menu_options.list: fan_speed_list
+option menu_options.list: hvac_modes
+option menu_options.list: operation_list
+option menu_options.list: options
+option menu_options.list: preset_modes
+option menu_options.list: sound_mode_list
+option menu_options.list: source_list
+option menu_options.list: swing_horizontal_modes
+option menu_options.list: swing_modes
+option menu_options.options
+option menu_options.show_arrow
+option nav_bar.badges
+option nav_bar.badges.background
+option nav_bar.badges.color
+option nav_bar.badges.disabled
+option nav_bar.badges.double_tap_action
+option nav_bar.badges.entity
+option nav_bar.badges.hidden
+option nav_bar.badges.hold_action
+option nav_bar.badges.icon
+option nav_bar.badges.icon_animation
+option nav_bar.badges.icon_animation: blink
+option nav_bar.badges.icon_animation: none
+option nav_bar.badges.icon_animation: pulse
+option nav_bar.badges.icon_animation: shake
+option nav_bar.badges.icon_animation: spin
+option nav_bar.badges.light_color
+option nav_bar.badges.menu
+option nav_bar.badges.name
+option nav_bar.badges.picture
+option nav_bar.badges.show_icon
+option nav_bar.badges.state_color
+option nav_bar.badges.style
+option nav_bar.badges.subtitle
+option nav_bar.badges.tap_action
+option nav_bar.badges.theme
+option nav_bar.badges.tint
+option nav_bar.badges.title
+option nav_bar.badges.type
+option nav_bar.badges.type: badge
+option nav_bar.badges.visibility
+option nav_bar.badges.when
+option nav_bar.hidden
+option nav_bar.highlight
+option nav_bar.highlight: current
+option nav_bar.highlight: none
+option nav_bar.sort
+option nav_bar.sort: last_changed
+option nav_bar.style
+option nav_bar.theme
+option nav_bar.type
+option nav_bar.type: nav_bar
+option nav_bar.visibility
+option nav_bar.when
+option parameter.default
+option parameter.description
+option parameter.domain
+option parameter.group
+option parameter.max
+option parameter.min
+option parameter.name
+option parameter.of
+option parameter.options
+option parameter.options: activation
+option parameter.options: buttons
+option parameter.options: control
+option parameter.options: delay
+option parameter.options: direction
+option parameter.options: enabled
+option parameter.options: entity
+option parameter.options: free
+option parameter.options: haptic
+option parameter.options: hold_time
+option parameter.options: icon_minus
+option parameter.options: icon_plus
+option parameter.options: icons
+option parameter.options: invert
+option parameter.options: items
+option parameter.options: labels
+option parameter.options: list
+option parameter.options: live
+option parameter.options: max
+option parameter.options: min
+option parameter.options: options
+option parameter.options: position
+option parameter.options: read_only
+option parameter.options: relative
+option parameter.options: saturation
+option parameter.options: show_arrow
+option parameter.options: show_ticks
+option parameter.options: show_value
+option parameter.options: step
+option parameter.options: stops
+option parameter.options: transition
+option parameter.options: value_position
+option parameter.required
+option parameter.type
+option parameter.type: action
+option parameter.type: area
+option parameter.type: boolean
+option parameter.type: color
+option parameter.type: commands
+option parameter.type: conditions
+option parameter.type: entity
+option parameter.type: enum
+option parameter.type: icon
+option parameter.type: line
+option parameter.type: list
+option parameter.type: menu
+option parameter.type: number
+option parameter.type: slider
+option parameter.type: stepper
+option parameter.type: string
+option parameter.type: style
+option parameter.type: template
+option picture.aspect_ratio
+option picture.camera_view
+option picture.camera_view: auto
+option picture.camera_view: live
+option picture.double_tap_action
+option picture.elements
+option picture.elements.animation
+option picture.elements.animation: blink
+option picture.elements.animation: none
+option picture.elements.animation: pulse
+option picture.elements.animation: shake
+option picture.elements.animation: spin
+option picture.elements.area
+option picture.elements.artwork
+option picture.elements.ask_code
+option picture.elements.ask_first
+option picture.elements.background
+option picture.elements.badge
+option picture.elements.badge.color
+option picture.elements.badge.icon
+option picture.elements.badge.name
+option picture.elements.badge.text
+option picture.elements.bottom
+option picture.elements.bottom.ask_code
+option picture.elements.bottom.background
+option picture.elements.bottom.color
+option picture.elements.bottom.disabled
+option picture.elements.bottom.double_tap_action
+option picture.elements.bottom.entity
+option picture.elements.bottom.fill_width
+option picture.elements.bottom.height
+option picture.elements.bottom.hidden
+option picture.elements.bottom.hold_action
+option picture.elements.bottom.icon
+option picture.elements.bottom.icon_animation
+option picture.elements.bottom.icon_animation: blink
+option picture.elements.bottom.icon_animation: none
+option picture.elements.bottom.icon_animation: pulse
+option picture.elements.bottom.icon_animation: shake
+option picture.elements.bottom.icon_animation: spin
+option picture.elements.bottom.icon_position
+option picture.elements.bottom.icon_position: bottom
+option picture.elements.bottom.icon_position: left
+option picture.elements.bottom.icon_position: right
+option picture.elements.bottom.icon_position: top
+option picture.elements.bottom.light_color
+option picture.elements.bottom.menu
+option picture.elements.bottom.name
+option picture.elements.bottom.picture
+option picture.elements.bottom.show_background
+option picture.elements.bottom.show_icon
+option picture.elements.bottom.slider
+option picture.elements.bottom.state_color
+option picture.elements.bottom.style
+option picture.elements.bottom.tap_action
+option picture.elements.bottom.theme
+option picture.elements.bottom.tint
+option picture.elements.bottom.title
+option picture.elements.bottom.type
+option picture.elements.bottom.type: sub_button
+option picture.elements.bottom.visibility
+option picture.elements.bottom.when
+option picture.elements.bottom.width
+option picture.elements.bottom.with_parent
+option picture.elements.color
+option picture.elements.commands
+option picture.elements.contrast
+option picture.elements.disabled
+option picture.elements.double_tap_action
+option picture.elements.entity
+option picture.elements.features
+option picture.elements.features.type
+option picture.elements.features_position
+option picture.elements.features_position: bottom
+option picture.elements.features_position: inline
+option picture.elements.fill_width
+option picture.elements.frame
+option picture.elements.grid_options
+option picture.elements.grid_options.columns
+option picture.elements.grid_options.columns: full
+option picture.elements.grid_options.rows
+option picture.elements.grid_options.rows: auto
+option picture.elements.heading_level
+option picture.elements.height
+option picture.elements.hidden
+option picture.elements.hold_action
+option picture.elements.icon
+option picture.elements.icon_animation
+option picture.elements.icon_animation: blink
+option picture.elements.icon_animation: none
+option picture.elements.icon_animation: pulse
+option picture.elements.icon_animation: shake
+option picture.elements.icon_animation: spin
+option picture.elements.icon_badge
+option picture.elements.icon_badge.color
+option picture.elements.icon_badge.icon
+option picture.elements.icon_badge.name
+option picture.elements.icon_badge.text
+option picture.elements.icon_double_tap_action
+option picture.elements.icon_hold_action
+option picture.elements.icon_position
+option picture.elements.icon_position: bottom
+option picture.elements.icon_position: left
+option picture.elements.icon_position: right
+option picture.elements.icon_position: top
+option picture.elements.icon_tap_action
+option picture.elements.layout
+option picture.elements.layout: horizontal
+option picture.elements.layout: icon
+option picture.elements.layout: vertical
+option picture.elements.light_color
+option picture.elements.line
+option picture.elements.menu
+option picture.elements.name
+option picture.elements.picture
+option picture.elements.position
+option picture.elements.position.left
+option picture.elements.position.top
+option picture.elements.position: bottom
+option picture.elements.scroll_text
+option picture.elements.show_background
+option picture.elements.show_icon
+option picture.elements.slider
+option picture.elements.state_color
+option picture.elements.stepper
+option picture.elements.style
+option picture.elements.sub_buttons
+option picture.elements.sub_buttons.ask_code
+option picture.elements.sub_buttons.background
+option picture.elements.sub_buttons.color
+option picture.elements.sub_buttons.disabled
+option picture.elements.sub_buttons.double_tap_action
+option picture.elements.sub_buttons.entity
+option picture.elements.sub_buttons.fill_width
+option picture.elements.sub_buttons.height
+option picture.elements.sub_buttons.hidden
+option picture.elements.sub_buttons.hold_action
+option picture.elements.sub_buttons.icon
+option picture.elements.sub_buttons.icon_animation
+option picture.elements.sub_buttons.icon_animation: blink
+option picture.elements.sub_buttons.icon_animation: none
+option picture.elements.sub_buttons.icon_animation: pulse
+option picture.elements.sub_buttons.icon_animation: shake
+option picture.elements.sub_buttons.icon_animation: spin
+option picture.elements.sub_buttons.icon_position
+option picture.elements.sub_buttons.icon_position: bottom
+option picture.elements.sub_buttons.icon_position: left
+option picture.elements.sub_buttons.icon_position: right
+option picture.elements.sub_buttons.icon_position: top
+option picture.elements.sub_buttons.light_color
+option picture.elements.sub_buttons.menu
+option picture.elements.sub_buttons.name
+option picture.elements.sub_buttons.picture
+option picture.elements.sub_buttons.show_background
+option picture.elements.sub_buttons.show_icon
+option picture.elements.sub_buttons.slider
+option picture.elements.sub_buttons.state_color
+option picture.elements.sub_buttons.style
+option picture.elements.sub_buttons.tap_action
+option picture.elements.sub_buttons.theme
+option picture.elements.sub_buttons.tint
+option picture.elements.sub_buttons.title
+option picture.elements.sub_buttons.type
+option picture.elements.sub_buttons.type: sub_button
+option picture.elements.sub_buttons.visibility
+option picture.elements.sub_buttons.when
+option picture.elements.sub_buttons.width
+option picture.elements.sub_buttons.with_parent
+option picture.elements.sub_position
+option picture.elements.sub_position: bottom
+option picture.elements.sub_position: side
+option picture.elements.sub_rows
+option picture.elements.subtitle
+option picture.elements.subtitle_animation
+option picture.elements.subtitle_animation: blink
+option picture.elements.subtitle_animation: none
+option picture.elements.subtitle_animation: pulse
+option picture.elements.tap_action
+option picture.elements.theme
+option picture.elements.tint
+option picture.elements.title
+option picture.elements.type
+option picture.elements.type: badge
+option picture.elements.type: button
+option picture.elements.type: icon
+option picture.elements.type: sub_button
+option picture.elements.type: text
+option picture.elements.visibility
+option picture.elements.when
+option picture.elements.width
+option picture.elements.with_parent
+option picture.elements.wrap
+option picture.entity
+option picture.filter_entity
+option picture.fit_mode
+option picture.fit_mode: contain
+option picture.fit_mode: cover
+option picture.fit_mode: fill
+option picture.frame
+option picture.grid_options
+option picture.grid_options.columns
+option picture.grid_options.columns: full
+option picture.grid_options.rows
+option picture.grid_options.rows: auto
+option picture.hidden
+option picture.hold_action
+option picture.image
+option picture.info_entity
+option picture.progress
+option picture.state_filter
+option picture.style
+option picture.tap_action
+option picture.theme
+option picture.type
+option picture.type: picture
+option picture.visibility
+option picture.when
+option popup.cards
+option popup.close_action
+option popup.close_after
+option popup.close_inside
+option popup.close_outside
+option popup.close_when
+option popup.hash
+option popup.header
+option popup.hidden
+option popup.open_action
+option popup.show_close
+option popup.show_header
+option popup.style
+option popup.theme
+option popup.trigger
+option popup.trigger_close
+option popup.type
+option popup.type: popup
+option popup.visibility
+option popup.when
+option row.bullet
+option row.bullet_color
+option row.color
+option row.confirmation
+option row.confirmation.text
+option row.disabled
+option row.double_tap_action
+option row.entity
+option row.hidden
+option row.hold_action
+option row.icon
+option row.icon_animation
+option row.icon_animation: blink
+option row.icon_animation: none
+option row.icon_animation: pulse
+option row.icon_animation: shake
+option row.icon_animation: spin
+option row.input
+option row.light_color
+option row.name
+option row.picture
+option row.show_icon
+option row.state_color
+option row.style
+option row.sub_buttons
+option row.sub_buttons.ask_code
+option row.sub_buttons.background
+option row.sub_buttons.color
+option row.sub_buttons.disabled
+option row.sub_buttons.double_tap_action
+option row.sub_buttons.entity
+option row.sub_buttons.fill_width
+option row.sub_buttons.height
+option row.sub_buttons.hidden
+option row.sub_buttons.hold_action
+option row.sub_buttons.icon
+option row.sub_buttons.icon_animation
+option row.sub_buttons.icon_animation: blink
+option row.sub_buttons.icon_animation: none
+option row.sub_buttons.icon_animation: pulse
+option row.sub_buttons.icon_animation: shake
+option row.sub_buttons.icon_animation: spin
+option row.sub_buttons.icon_position
+option row.sub_buttons.icon_position: bottom
+option row.sub_buttons.icon_position: left
+option row.sub_buttons.icon_position: right
+option row.sub_buttons.icon_position: top
+option row.sub_buttons.light_color
+option row.sub_buttons.menu
+option row.sub_buttons.name
+option row.sub_buttons.picture
+option row.sub_buttons.show_background
+option row.sub_buttons.show_icon
+option row.sub_buttons.slider
+option row.sub_buttons.state_color
+option row.sub_buttons.style
+option row.sub_buttons.tap_action
+option row.sub_buttons.theme
+option row.sub_buttons.tint
+option row.sub_buttons.title
+option row.sub_buttons.type
+option row.sub_buttons.type: sub_button
+option row.sub_buttons.visibility
+option row.sub_buttons.when
+option row.sub_buttons.width
+option row.sub_buttons.with_parent
+option row.subtitle
+option row.tap_action
+option row.theme
+option row.title
+option row.type
+option row.type: row
+option row.value
+option row.value_color
+option row.visibility
+option row.when
+option row.wrap
+option section.cards
+option section.hidden
+option section.style
+option section.theme
+option section.type
+option section.type: section
+option section.visibility
+option section.when
+option slider.activation
+option slider.activation: hold
+option slider.activation: swipe
+option slider.activation: tap
+option slider.color
+option slider.control
+option slider.control: brightness
+option slider.control: color
+option slider.control: color_temp
+option slider.control: hue
+option slider.control: humidity
+option slider.control: position
+option slider.control: saturation
+option slider.control: speed
+option slider.control: target_temp_high
+option slider.control: target_temp_low
+option slider.control: temperature
+option slider.control: tilt
+option slider.control: value
+option slider.control: volume
+option slider.direction
+option slider.direction: down
+option slider.direction: left
+option slider.direction: right
+option slider.direction: up
+option slider.disabled
+option slider.entity
+option slider.frame
+option slider.free
+option slider.grid_options
+option slider.grid_options.columns
+option slider.grid_options.columns: full
+option slider.grid_options.rows
+option slider.grid_options.rows: auto
+option slider.haptic
+option slider.hidden
+option slider.hold_time
+option slider.invert
+option slider.live
+option slider.max
+option slider.min
+option slider.name
+option slider.read_only
+option slider.relative
+option slider.saturation
+option slider.show_ticks
+option slider.show_value
+option slider.show_value: always
+option slider.show_value: dragging
+option slider.show_value: never
+option slider.step
+option slider.stops
+option slider.stops.name
+option slider.stops.value
+option slider.style
+option slider.theme
+option slider.transition
+option slider.type
+option slider.type: slider
+option slider.value_position
+option slider.value_position: center
+option slider.value_position: end
+option slider.value_position: start
+option slider.visibility
+option slider.when
+option slider_options.activation
+option slider_options.activation: hold
+option slider_options.activation: swipe
+option slider_options.activation: tap
+option slider_options.control
+option slider_options.control: brightness
+option slider_options.control: color
+option slider_options.control: color_temp
+option slider_options.control: hue
+option slider_options.control: humidity
+option slider_options.control: position
+option slider_options.control: saturation
+option slider_options.control: speed
+option slider_options.control: target_temp_high
+option slider_options.control: target_temp_low
+option slider_options.control: temperature
+option slider_options.control: tilt
+option slider_options.control: value
+option slider_options.control: volume
+option slider_options.direction
+option slider_options.direction: down
+option slider_options.direction: left
+option slider_options.direction: right
+option slider_options.direction: up
+option slider_options.enabled
+option slider_options.entity
+option slider_options.free
+option slider_options.haptic
+option slider_options.hold_time
+option slider_options.invert
+option slider_options.live
+option slider_options.max
+option slider_options.min
+option slider_options.read_only
+option slider_options.relative
+option slider_options.saturation
+option slider_options.show_ticks
+option slider_options.show_value
+option slider_options.show_value: always
+option slider_options.show_value: dragging
+option slider_options.show_value: never
+option slider_options.step
+option slider_options.stops
+option slider_options.stops.name
+option slider_options.stops.value
+option slider_options.transition
+option slider_options.value_position
+option slider_options.value_position: center
+option slider_options.value_position: end
+option slider_options.value_position: start
+option spacer.hidden
+option spacer.style
+option spacer.theme
+option spacer.type
+option spacer.type: spacer
+option spacer.visibility
+option spacer.when
+option stack.align
+option stack.align: center
+option stack.align: end
+option stack.align: start
+option stack.align: stretch
+option stack.direction
+option stack.direction: horizontal
+option stack.direction: vertical
+option stack.frame
+option stack.gap
+option stack.grid_options
+option stack.grid_options.columns
+option stack.grid_options.columns: full
+option stack.grid_options.rows
+option stack.grid_options.rows: auto
+option stack.hidden
+option stack.hide_empty
+option stack.parts
+option stack.style
+option stack.theme
+option stack.type
+option stack.type: stack
+option stack.visibility
+option stack.when
+option stepper.control
+option stepper.control: brightness
+option stepper.control: color_temp
+option stepper.control: hue
+option stepper.control: humidity
+option stepper.control: position
+option stepper.control: saturation
+option stepper.control: speed
+option stepper.control: target_temp_high
+option stepper.control: target_temp_low
+option stepper.control: temperature
+option stepper.control: tilt
+option stepper.control: value
+option stepper.control: volume
+option stepper.delay
+option stepper.disabled
+option stepper.entity
+option stepper.haptic
+option stepper.hidden
+option stepper.icon_minus
+option stepper.icon_plus
+option stepper.max
+option stepper.min
+option stepper.name
+option stepper.show_value
+option stepper.show_value: always
+option stepper.show_value: never
+option stepper.step
+option stepper.style
+option stepper.theme
+option stepper.type
+option stepper.type: stepper
+option stepper.visibility
+option stepper.when
+option stepper_options.control
+option stepper_options.control: brightness
+option stepper_options.control: color_temp
+option stepper_options.control: hue
+option stepper_options.control: humidity
+option stepper_options.control: position
+option stepper_options.control: saturation
+option stepper_options.control: speed
+option stepper_options.control: target_temp_high
+option stepper_options.control: target_temp_low
+option stepper_options.control: temperature
+option stepper_options.control: tilt
+option stepper_options.control: value
+option stepper_options.control: volume
+option stepper_options.delay
+option stepper_options.enabled
+option stepper_options.haptic
+option stepper_options.icon_minus
+option stepper_options.icon_plus
+option stepper_options.max
+option stepper_options.min
+option stepper_options.position
+option stepper_options.position: auto
+option stepper_options.position: bottom
+option stepper_options.position: end
+option stepper_options.position: side
+option stepper_options.show_value
+option stepper_options.show_value: always
+option stepper_options.show_value: never
+option stepper_options.step
+option style.accent_color
+option style.active_color
+option style.arrow_background
+option style.arrow_size
+option style.artwork_blur
+option style.artwork_opacity
+option style.backdrop_filter
+option style.background
+option style.badge_background
+option style.badge_border_color
+option style.badge_height
+option style.badge_radius
+option style.badge_tint_opacity
+option style.badge_tinted_icon_color
+option style.border_color
+option style.border_radius
+option style.border_width
+option style.box_shadow
+option style.bullet_color
+option style.bullet_gap
+option style.bullet_indent
+option style.bullet_size
+option style.content_gap
+option style.divider_color
+option style.divider_spacing
+option style.divider_width
+option style.error_text_color
+option style.filter
+option style.focus_color
+option style.gap
+option style.header_padding
+option style.header_size
+option style.header_weight
+option style.heading_subtitle_color
+option style.heading_subtitle_size
+option style.heading_subtitle_weight
+option style.heading_title_color
+option style.heading_title_size
+option style.heading_title_weight
+option style.icon_background
+option style.icon_badge_size
+option style.icon_color
+option style.icon_off_color
+option style.icon_off_opacity
+option style.icon_on_color
+option style.icon_on_tint_opacity
+option style.icon_radius
+option style.icon_size
+option style.icon_tint_opacity
+option style.input_background
+option style.input_border_color
+option style.input_radius
+option style.light_color
+option style.light_fill_factor
+option style.light_icon_factor
+option style.light_slider_opacity
+option style.light_tint_opacity
+option style.line_color
+option style.line_opacity
+option style.line_width
+option style.main_command_background
+option style.main_command_color
+option style.media_command_background
+option style.media_power_on_color
+option style.menu_background
+option style.menu_border_color
+option style.menu_radius
+option style.menu_selected_color
+option style.min_height
+option style.nav_bar_background
+option style.nav_bar_shadow
+option style.number_slider_color
+option style.off_opacity
+option style.on_shadow
+option style.padding
+option style.picture_background
+option style.picture_border_width
+option style.picture_overlay
+option style.picture_radius
+option style.picture_text_color
+option style.plain_active_color
+option style.plain_icon_color
+option style.plain_light_color
+option style.plain_light_fill_color
+option style.popup_backdrop_color
+option style.popup_background
+option style.popup_radius
+option style.popup_width
+option style.press_color
+option style.press_radius
+option style.progress_background
+option style.progress_color
+option style.progress_height
+option style.row_gap
+option style.row_height
+option style.row_icon_gap
+option style.row_icon_width
+option style.row_line_height
+option style.row_subtitle_size
+option style.slider_color
+option style.slider_colors_opacity
+option style.slider_edge_width
+option style.slider_handle_color
+option style.slider_opacity
+option style.slider_tint_opacity
+option style.sub_active_color
+option style.sub_background
+option style.sub_border_width
+option style.sub_brightness_factor
+option style.sub_color
+option style.sub_divider_height
+option style.sub_divider_spacing
+option style.sub_gap
+option style.sub_height
+option style.sub_icon_color
+option style.sub_icon_off_opacity
+option style.sub_icon_size
+option style.sub_light_color
+option style.sub_radius
+option style.sub_text_icon_size
+option style.sub_text_size
+option style.sub_tint_opacity
+option style.sub_tinted_color
+option style.sub_tinted_icon_color
+option style.subtitle_color
+option style.subtitle_size
+option style.subtitle_style
+option style.subtitle_style: italic
+option style.subtitle_style: normal
+option style.subtitle_weight
+option style.surface_color
+option style.tabs_background
+option style.tabs_border_width
+option style.tabs_height
+option style.tabs_radius
+option style.tabs_selected_color
+option style.text_min_width
+option style.tint_color
+option style.tint_opacity
+option style.tinted_icon_color
+option style.title_color
+option style.title_size
+option style.title_style
+option style.title_style: italic
+option style.title_style: normal
+option style.title_weight
+option style.value_background
+option style.value_size
+option style.volume_background
+option style.volume_color
+option style.volume_radius
+option sub_button.ask_code
+option sub_button.background
+option sub_button.color
+option sub_button.disabled
+option sub_button.double_tap_action
+option sub_button.entity
+option sub_button.fill_width
+option sub_button.height
+option sub_button.hidden
+option sub_button.hold_action
+option sub_button.icon
+option sub_button.icon_animation
+option sub_button.icon_animation: blink
+option sub_button.icon_animation: none
+option sub_button.icon_animation: pulse
+option sub_button.icon_animation: shake
+option sub_button.icon_animation: spin
+option sub_button.icon_position
+option sub_button.icon_position: bottom
+option sub_button.icon_position: left
+option sub_button.icon_position: right
+option sub_button.icon_position: top
+option sub_button.light_color
+option sub_button.menu
+option sub_button.name
+option sub_button.picture
+option sub_button.show_background
+option sub_button.show_icon
+option sub_button.slider
+option sub_button.state_color
+option sub_button.style
+option sub_button.tap_action
+option sub_button.theme
+option sub_button.tint
+option sub_button.title
+option sub_button.type
+option sub_button.type: sub_button
+option sub_button.visibility
+option sub_button.when
+option sub_button.width
+option sub_button.with_parent
+option tab.cards
+option tab.color
+option tab.hidden
+option tab.icon
+option tab.icon_badge
+option tab.icon_badge.color
+option tab.icon_badge.icon
+option tab.icon_badge.name
+option tab.icon_badge.text
+option tab.name
+option tab.style
+option tab.theme
+option tab.type
+option tab.type: tab
+option tab.visibility
+option tabs.bar
+option tabs.bar: segmented
+option tabs.bar: underline
+option tabs.default
+option tabs.grid_options
+option tabs.grid_options.columns
+option tabs.grid_options.columns: full
+option tabs.grid_options.rows
+option tabs.grid_options.rows: auto
+option tabs.hidden
+option tabs.position
+option tabs.position: bottom
+option tabs.position: top
+option tabs.remember
+option tabs.remember: browser
+option tabs.remember: url
+option tabs.style
+option tabs.swipe
+option tabs.tabs
+option tabs.tabs.cards
+option tabs.tabs.color
+option tabs.tabs.hidden
+option tabs.tabs.icon
+option tabs.tabs.icon_badge
+option tabs.tabs.icon_badge.color
+option tabs.tabs.icon_badge.icon
+option tabs.tabs.icon_badge.name
+option tabs.tabs.icon_badge.text
+option tabs.tabs.name
+option tabs.tabs.style
+option tabs.tabs.theme
+option tabs.tabs.type
+option tabs.tabs.type: tab
+option tabs.tabs.visibility
+option tabs.theme
+option tabs.type
+option tabs.type: tabs
+option tabs.visibility
+option tabs.when
+option text.entity
+option text.hidden
+option text.name
+option text.style
+option text.subtitle
+option text.theme
+option text.title
+option text.type
+option text.type: text
+option text.visibility
+option text.when
+option text_line.area
+option text_line.attribute
+option text_line.combine
+option text_line.count
+option text_line.default
+option text_line.device
+option text_line.entity
+option text_line.floor
+option text_line.format
+option text_line.format: date
+option text_line.format: datetime
+option text_line.format: relative
+option text_line.format: time
+option text_line.format: time_or_date
+option text_line.italic
+option text_line.last_changed
+option text_line.last_updated
+option text_line.map
+option text_line.name
+option text_line.none
+option text_line.one
+option text_line.prefix
+option text_line.state
+option text_line.suffix
+option text_line.temperature
+option text_line.template
+option text_line.text
+option text_line.to
+option text_line.to: average
+option text_line.to: highest
+option text_line.to: lowest
+option text_line.to: sum
+option text_line: device
+option text_line: last_changed
+option text_line: last_updated
+option text_line: name
+option text_line: state
+option when.if
+option when.set
+tangram active
+tangram active input all_off (string)
+tangram active input all_off may be left out
+tangram active input classes (list)
+tangram active input classes item (string)
+tangram active input classes item may be left out
+tangram active input classes may be left out
+tangram active input domains (list)
+tangram active input domains item (string)
+tangram active input domains item may be left out
+tangram active input domains may be left out
+tangram active input empty (string)
+tangram active input empty may be left out
+tangram active input exclude (list)
+tangram active input exclude item (entity)
+tangram active input exclude item may be left out
+tangram active input exclude item takes any
+tangram active input exclude may be left out
+tangram active input max (number)
+tangram active input max may be left out
+tangram active input others (string)
+tangram active input others may be left out
+tangram active input states (list)
+tangram active input states item (string)
+tangram active input states item may be left out
+tangram active input states may be left out
+tangram active input title (string)
+tangram active input title may be left out
+tangram active input turn_off (boolean)
+tangram active input turn_off may be left out
+tangram active slot more
+tangram active slot more may be left out
+tangram active slot more takes row
+tangram active variant More than fit
+tangram active variant Nothing on
+tangram active variant Some on
+tangram alarm
+tangram alarm input commands (commands)
+tangram alarm input commands may be left out
+tangram alarm input entity (entity)
+tangram alarm input entity takes alarm_control_panel
+tangram alarm input icon (icon)
+tangram alarm input icon may be left out
+tangram alarm input name (string)
+tangram alarm input name may be left out
+tangram alarm slot more
+tangram alarm slot more may be left out
+tangram alarm slot more takes divider
+tangram alarm slot more takes sub_button
+tangram alarm variant Armed away
+tangram alarm variant Disarmed
+tangram alarm variant Every mode
+tangram alarm variant Triggered
+tangram alarm variant Unavailable
+tangram appliance
+tangram appliance input done (string)
+tangram appliance input done may be left out
+tangram appliance input ends (entity)
+tangram appliance input ends may be left out
+tangram appliance input ends takes input_datetime
+tangram appliance input ends takes sensor
+tangram appliance input entity (entity)
+tangram appliance input entity takes any
+tangram appliance input finished (list)
+tangram appliance input finished item (string)
+tangram appliance input finished item may be left out
+tangram appliance input finished may be left out
+tangram appliance input help (string)
+tangram appliance input help may be left out
+tangram appliance input icon (icon)
+tangram appliance input icon may be left out
+tangram appliance input name (string)
+tangram appliance input name may be left out
+tangram appliance input problem (list)
+tangram appliance input problem item (string)
+tangram appliance input problem item may be left out
+tangram appliance input problem may be left out
+tangram appliance input progress (entity)
+tangram appliance input progress may be left out
+tangram appliance input progress takes input_number
+tangram appliance input progress takes number
+tangram appliance input progress takes sensor
+tangram appliance input running (list)
+tangram appliance input running item (string)
+tangram appliance input running item may be left out
+tangram appliance input running may be left out
+tangram appliance input tap_action (action)
+tangram appliance input tap_action may be left out
+tangram appliance slot more
+tangram appliance slot more may be left out
+tangram appliance slot more takes divider
+tangram appliance slot more takes sub_button
+tangram appliance variant Finished
+tangram appliance variant Idle
+tangram appliance variant Needs help
+tangram appliance variant Only on and off
+tangram appliance variant Unavailable
+tangram appliance variant Washing
+tangram badges
+tangram badges input align (enum)
+tangram badges input align may be left out
+tangram badges input align: center
+tangram badges input align: end
+tangram badges input align: justify
+tangram badges input align: start
+tangram badges input bar (boolean)
+tangram badges input bar may be left out
+tangram badges input entities (list)
+tangram badges input entities.entity (entity)
+tangram badges input entities.entity takes any
+tangram badges input entities.icon (icon)
+tangram badges input entities.icon may be left out
+tangram badges input entities.name (string)
+tangram badges input entities.name may be left out
+tangram badges slot more
+tangram badges slot more may be left out
+tangram badges slot more takes badge
+tangram badges variant Home
+tangram badges variant On a bar
+tangram badges variant One unavailable
+tangram badges variant With names
+tangram batteries
+tangram batteries input below (number)
+tangram batteries input below may be left out
+tangram batteries input empty (string)
+tangram batteries input empty may be left out
+tangram batteries input exclude (list)
+tangram batteries input exclude item (entity)
+tangram batteries input exclude item may be left out
+tangram batteries input exclude item takes sensor
+tangram batteries input exclude may be left out
+tangram batteries input low (number)
+tangram batteries input low may be left out
+tangram batteries input max (number)
+tangram batteries input max may be left out
+tangram batteries input others (string)
+tangram batteries input others may be left out
+tangram batteries input title (string)
+tangram batteries input title may be left out
+tangram batteries slot more
+tangram batteries slot more may be left out
+tangram batteries slot more takes row
+tangram batteries variant More than fit
+tangram batteries variant None low
+tangram batteries variant One low
+tangram batteries variant Only the low ones
+tangram camera
+tangram camera input aspect_ratio (string)
+tangram camera input aspect_ratio may be left out
+tangram camera input camera_view (enum)
+tangram camera input camera_view may be left out
+tangram camera input camera_view: auto
+tangram camera input camera_view: live
+tangram camera input entity (entity)
+tangram camera input entity takes camera
+tangram camera input name (string)
+tangram camera input name may be left out
+tangram camera slot more
+tangram camera slot more may be left out
+tangram camera slot more takes divider
+tangram camera slot more takes sub_button
+tangram camera variant Front door
+tangram camera variant Unavailable
+tangram climate
+tangram climate input entity (entity)
+tangram climate input entity takes climate
+tangram climate input icon (icon)
+tangram climate input icon may be left out
+tangram climate input name (string)
+tangram climate input name may be left out
+tangram climate slot more
+tangram climate slot more may be left out
+tangram climate slot more takes divider
+tangram climate slot more takes sub_button
+tangram climate variant Cooling
+tangram climate variant Heating
+tangram climate variant Idle
+tangram climate variant Off
+tangram climate variant Range
+tangram climate variant Unavailable
+tangram climate variant With presets
+tangram color_light
+tangram color_light input color (string)
+tangram color_light input color may be left out
+tangram color_light input entity (entity)
+tangram color_light input entity takes light
+tangram color_light input icon (icon)
+tangram color_light input icon may be left out
+tangram color_light input name (string)
+tangram color_light input name may be left out
+tangram color_light input slider (slider)
+tangram color_light input slider may be left out
+tangram color_light input white (string)
+tangram color_light input white may be left out
+tangram color_light slot more
+tangram color_light slot more may be left out
+tangram color_light slot more takes divider
+tangram color_light slot more takes sub_button
+tangram color_light variant Colour
+tangram color_light variant Off
+tangram color_light variant Unavailable
+tangram color_light variant White
+tangram cover
+tangram cover input commands (commands)
+tangram cover input commands may be left out
+tangram cover input entity (entity)
+tangram cover input entity takes cover
+tangram cover input icon (icon)
+tangram cover input icon may be left out
+tangram cover input name (string)
+tangram cover input name may be left out
+tangram cover input slider (slider)
+tangram cover input slider may be left out
+tangram cover slot more
+tangram cover slot more may be left out
+tangram cover slot more takes divider
+tangram cover slot more takes sub_button
+tangram cover variant Buttons only
+tangram cover variant Closed
+tangram cover variant Half open
+tangram cover variant Missing
+tangram cover variant Opening
+tangram cover variant Unavailable
+tangram cover variant With tilt
+tangram device_group
+tangram device_group input all_off (string)
+tangram device_group input all_off may be left out
+tangram device_group input columns (number)
+tangram device_group input columns may be left out
+tangram device_group input devices (list)
+tangram device_group input devices.entity (entity)
+tangram device_group input devices.entity takes climate
+tangram device_group input devices.entity takes fan
+tangram device_group input devices.entity takes group
+tangram device_group input devices.entity takes humidifier
+tangram device_group input devices.entity takes input_boolean
+tangram device_group input devices.entity takes light
+tangram device_group input devices.entity takes media_player
+tangram device_group input devices.entity takes remote
+tangram device_group input devices.entity takes siren
+tangram device_group input devices.entity takes switch
+tangram device_group input devices.entity takes water_heater
+tangram device_group input devices.icon (icon)
+tangram device_group input devices.icon may be left out
+tangram device_group input devices.name (string)
+tangram device_group input devices.name may be left out
+tangram device_group input icon (icon)
+tangram device_group input icon may be left out
+tangram device_group input title (string)
+tangram device_group slot more
+tangram device_group slot more may be left out
+tangram device_group slot more takes card
+tangram device_group variant A speaker and a radiator
+tangram device_group variant All off
+tangram device_group variant Sockets
+tangram device_group variant Three, one offline
+tangram fan
+tangram fan input commands (commands)
+tangram fan input commands may be left out
+tangram fan input entity (entity)
+tangram fan input entity takes fan
+tangram fan input icon (icon)
+tangram fan input icon may be left out
+tangram fan input name (string)
+tangram fan input name may be left out
+tangram fan input slider (slider)
+tangram fan input slider may be left out
+tangram fan slot more
+tangram fan slot more may be left out
+tangram fan slot more takes divider
+tangram fan slot more takes sub_button
+tangram fan variant Off
+tangram fan variant Running
+tangram fan variant Speed only
+tangram fan variant Unavailable
+tangram heading
+tangram heading input area (area)
+tangram heading input area may be left out
+tangram heading input icon (icon)
+tangram heading input icon may be left out
+tangram heading input tap_action (action)
+tangram heading input tap_action may be left out
+tangram heading input title (string)
+tangram heading input title may be left out
+tangram heading slot more
+tangram heading slot more may be left out
+tangram heading slot more takes divider
+tangram heading slot more takes sub_button
+tangram heading variant Long
+tangram heading variant Plain
+tangram heading variant With a link
+tangram heading variant With sub-buttons
+tangram heating
+tangram heating input columns (number)
+tangram heating input columns may be left out
+tangram heating input cooling (string)
+tangram heating input cooling may be left out
+tangram heating input exclude (list)
+tangram heating input exclude item (entity)
+tangram heating input exclude item may be left out
+tangram heating input exclude item takes climate
+tangram heating input exclude may be left out
+tangram heating input heating (string)
+tangram heating input heating may be left out
+tangram heating input icon (icon)
+tangram heating input icon may be left out
+tangram heating input title (string)
+tangram heating input title may be left out
+tangram heating slot more
+tangram heating slot more may be left out
+tangram heating slot more takes card
+tangram heating variant All idle
+tangram heating variant One cooling
+tangram heating variant One in each row
+tangram heating variant Two heating
+tangram humidifier
+tangram humidifier input entity (entity)
+tangram humidifier input entity takes humidifier
+tangram humidifier input icon (icon)
+tangram humidifier input icon may be left out
+tangram humidifier input name (string)
+tangram humidifier input name may be left out
+tangram humidifier slot more
+tangram humidifier slot more may be left out
+tangram humidifier slot more takes divider
+tangram humidifier slot more takes sub_button
+tangram humidifier variant Humidifying
+tangram humidifier variant Off
+tangram humidifier variant Unavailable
+tangram lawn_mower
+tangram lawn_mower input commands (commands)
+tangram lawn_mower input commands may be left out
+tangram lawn_mower input entity (entity)
+tangram lawn_mower input entity takes lawn_mower
+tangram lawn_mower input icon (icon)
+tangram lawn_mower input icon may be left out
+tangram lawn_mower input name (string)
+tangram lawn_mower input name may be left out
+tangram lawn_mower slot more
+tangram lawn_mower slot more may be left out
+tangram lawn_mower slot more takes divider
+tangram lawn_mower slot more takes sub_button
+tangram lawn_mower variant Docked
+tangram lawn_mower variant Error
+tangram lawn_mower variant Mowing
+tangram lawn_mower variant Returning
+tangram lawn_mower variant Unavailable
+tangram light
+tangram light input entity (entity)
+tangram light input entity takes light
+tangram light input icon (icon)
+tangram light input icon may be left out
+tangram light input name (string)
+tangram light input name may be left out
+tangram light input slider (slider)
+tangram light input slider may be left out
+tangram light slot bottom
+tangram light slot bottom may be left out
+tangram light slot bottom takes divider
+tangram light slot bottom takes sub_button
+tangram light slot more
+tangram light slot more may be left out
+tangram light slot more takes divider
+tangram light slot more takes sub_button
+tangram light variant Colour
+tangram light variant Dimmed
+tangram light variant Long name
+tangram light variant Missing
+tangram light variant Off
+tangram light variant On or off only
+tangram light variant Unavailable
+tangram light variant White
+tangram lights
+tangram lights input area (area)
+tangram lights input area may be left out
+tangram lights input columns (number)
+tangram lights input columns may be left out
+tangram lights input exclude (list)
+tangram lights input exclude item (entity)
+tangram lights input exclude item may be left out
+tangram lights input exclude item takes light
+tangram lights input exclude may be left out
+tangram lights input lights (list)
+tangram lights input lights may be left out
+tangram lights input lights.entity (entity)
+tangram lights input lights.entity takes light
+tangram lights input lights.icon (icon)
+tangram lights input lights.icon may be left out
+tangram lights input lights.name (string)
+tangram lights input lights.name may be left out
+tangram lights input rest_first (boolean)
+tangram lights input rest_first may be left out
+tangram lights slot more
+tangram lights slot more may be left out
+tangram lights slot more takes card
+tangram lights variant Every light of an area
+tangram lights variant Five
+tangram lights variant Five in two rows
+tangram lights variant Four
+tangram lights variant One
+tangram lights variant One unavailable
+tangram lights variant Shorter row first
+tangram lights variant Three
+tangram lights variant Two
+tangram lights variant Two in a row
+tangram lock
+tangram lock input ask_code (boolean)
+tangram lock input ask_code may be left out
+tangram lock input ask_first (boolean)
+tangram lock input ask_first may be left out
+tangram lock input commands (commands)
+tangram lock input commands may be left out
+tangram lock input entity (entity)
+tangram lock input entity takes lock
+tangram lock input icon (icon)
+tangram lock input icon may be left out
+tangram lock input name (string)
+tangram lock input name may be left out
+tangram lock slot more
+tangram lock slot more may be left out
+tangram lock slot more takes divider
+tangram lock slot more takes sub_button
+tangram lock variant Jammed
+tangram lock variant Locked
+tangram lock variant Unavailable
+tangram lock variant Unlocked
+tangram lock variant Without open
+tangram media
+tangram media input artwork (boolean)
+tangram media input artwork may be left out
+tangram media input commands (commands)
+tangram media input commands may be left out
+tangram media input entity (entity)
+tangram media input entity takes media_player
+tangram media input icon (icon)
+tangram media input icon may be left out
+tangram media input name (string)
+tangram media input name may be left out
+tangram media input slider (slider)
+tangram media input slider may be left out
+tangram media slot more
+tangram media slot more may be left out
+tangram media slot more takes divider
+tangram media slot more takes sub_button
+tangram media variant Off
+tangram media variant Paused
+tangram media variant Playing
+tangram media variant Unavailable
+tangram media variant With sources
+tangram media_artwork
+tangram media_artwork input aspect_ratio (string)
+tangram media_artwork input aspect_ratio may be left out
+tangram media_artwork input commands (commands)
+tangram media_artwork input commands may be left out
+tangram media_artwork input entity (entity)
+tangram media_artwork input entity takes media_player
+tangram media_artwork input name (string)
+tangram media_artwork input name may be left out
+tangram media_artwork slot more
+tangram media_artwork slot more may be left out
+tangram media_artwork slot more takes divider
+tangram media_artwork slot more takes sub_button
+tangram media_artwork variant No artwork
+tangram media_artwork variant Off
+tangram media_artwork variant Paused
+tangram media_artwork variant Playing
+tangram media_artwork variant Unavailable
+tangram needs_attention
+tangram needs_attention input exclude (list)
+tangram needs_attention input exclude item (entity)
+tangram needs_attention input exclude item may be left out
+tangram needs_attention input exclude item takes any
+tangram needs_attention input exclude may be left out
+tangram needs_attention input low (number)
+tangram needs_attention input low may be left out
+tangram needs_attention input max (number)
+tangram needs_attention input max may be left out
+tangram needs_attention input others (string)
+tangram needs_attention input others may be left out
+tangram needs_attention input title (string)
+tangram needs_attention input title may be left out
+tangram needs_attention slot more
+tangram needs_attention slot more may be left out
+tangram needs_attention slot more takes row
+tangram needs_attention variant A few things
+tangram needs_attention variant All is well
+tangram needs_attention variant Garage door, a problem
+tangram needs_attention variant More than fit
+tangram needs_attention variant Water
+tangram now_playing
+tangram now_playing input card (enum)
+tangram now_playing input card may be left out
+tangram now_playing input card: std_media
+tangram now_playing input card: std_media_artwork
+tangram now_playing input columns (number)
+tangram now_playing input columns may be left out
+tangram now_playing input exclude (list)
+tangram now_playing input exclude item (entity)
+tangram now_playing input exclude item may be left out
+tangram now_playing input exclude item takes media_player
+tangram now_playing input exclude may be left out
+tangram now_playing input states (list)
+tangram now_playing input states item (string)
+tangram now_playing input states item may be left out
+tangram now_playing input states may be left out
+tangram now_playing slot more
+tangram now_playing slot more may be left out
+tangram now_playing slot more takes card
+tangram now_playing variant Low cards
+tangram now_playing variant Nothing playing
+tangram now_playing variant Two players
+tangram number
+tangram number input entity (entity)
+tangram number input entity takes input_number
+tangram number input entity takes number
+tangram number input icon (icon)
+tangram number input icon may be left out
+tangram number input name (string)
+tangram number input name may be left out
+tangram number input slider (slider)
+tangram number input slider may be left out
+tangram number input stepper (stepper)
+tangram number input stepper may be left out
+tangram number slot more
+tangram number slot more may be left out
+tangram number slot more takes divider
+tangram number slot more takes sub_button
+tangram number variant At the top
+tangram number variant Buttons
+tangram number variant Slider
+tangram number variant Unavailable
+tangram people
+tangram people input columns (number)
+tangram people input columns may be left out
+tangram people input exclude (list)
+tangram people input exclude item (entity)
+tangram people input exclude item may be left out
+tangram people input exclude item takes person
+tangram people input exclude may be left out
+tangram people input size (number)
+tangram people input size may be left out
+tangram people slot more
+tangram people slot more may be left out
+tangram people slot more takes card
+tangram people variant Five in two rows
+tangram people variant Three
+tangram people variant Without pictures
+tangram person
+tangram person input entity (entity)
+tangram person input entity takes person
+tangram person input icon (icon)
+tangram person input icon may be left out
+tangram person input name (string)
+tangram person input name may be left out
+tangram person slot more
+tangram person slot more may be left out
+tangram person slot more takes divider
+tangram person slot more takes sub_button
+tangram person variant Away
+tangram person variant Home
+tangram person variant In a zone
+tangram person variant Unknown
+tangram room
+tangram room input area (area)
+tangram room input columns (number)
+tangram room input columns may be left out
+tangram room input exclude (list)
+tangram room input exclude item (entity)
+tangram room input exclude item may be left out
+tangram room input exclude item takes any
+tangram room input exclude may be left out
+tangram room input icon (icon)
+tangram room input icon may be left out
+tangram room input kinds (list)
+tangram room input kinds may be left out
+tangram room input kinds.card (enum)
+tangram room input kinds.card may be left out
+tangram room input kinds.card: std_alarm
+tangram room input kinds.card: std_camera
+tangram room input kinds.card: std_climate
+tangram room input kinds.card: std_cover
+tangram room input kinds.card: std_fan
+tangram room input kinds.card: std_humidifier
+tangram room input kinds.card: std_lawn_mower
+tangram room input kinds.card: std_light
+tangram room input kinds.card: std_lock
+tangram room input kinds.card: std_media
+tangram room input kinds.card: std_sensor
+tangram room input kinds.card: std_switch
+tangram room input kinds.card: std_vacuum
+tangram room input kinds.card: std_valve
+tangram room input kinds.card: std_water_heater
+tangram room input kinds.domains (list)
+tangram room input kinds.domains item (string)
+tangram room input kinds.domains item may be left out
+tangram room input kinds.icon (icon)
+tangram room input kinds.icon may be left out
+tangram room input kinds.title (string)
+tangram room input sensors (list)
+tangram room input sensors item (string)
+tangram room input sensors item may be left out
+tangram room input sensors may be left out
+tangram room input sensors_title (string)
+tangram room input sensors_title may be left out
+tangram room input title (string)
+tangram room input title may be left out
+tangram room slot more
+tangram room slot more may be left out
+tangram room slot more takes card
+tangram room variant Another room
+tangram room variant Appliances first
+tangram room variant Living room
+tangram room variant Nothing in it
+tangram room variant With sensors
+tangram room_summary
+tangram room_summary input area (area)
+tangram room_summary input exclude (list)
+tangram room_summary input exclude item (entity)
+tangram room_summary input exclude item may be left out
+tangram room_summary input exclude item takes light
+tangram room_summary input exclude may be left out
+tangram room_summary input icon (icon)
+tangram room_summary input icon may be left out
+tangram room_summary input many (string)
+tangram room_summary input many may be left out
+tangram room_summary input name (string)
+tangram room_summary input name may be left out
+tangram room_summary input one (string)
+tangram room_summary input one may be left out
+tangram room_summary input tap_action (action)
+tangram room_summary input tap_action may be left out
+tangram room_summary slot more
+tangram room_summary slot more may be left out
+tangram room_summary slot more takes divider
+tangram room_summary slot more takes sub_button
+tangram room_summary variant All off
+tangram room_summary variant Evening
+tangram room_summary variant Not there
+tangram room_summary variant Only lights
+tangram room_summary variant Window open, heating
+tangram rooms
+tangram rooms input columns (number)
+tangram rooms input columns may be left out
+tangram rooms input exclude (list)
+tangram rooms input exclude item (entity)
+tangram rooms input exclude item may be left out
+tangram rooms input exclude item takes light
+tangram rooms input exclude may be left out
+tangram rooms input exclude_areas (list)
+tangram rooms input exclude_areas item (area)
+tangram rooms input exclude_areas item may be left out
+tangram rooms input exclude_areas may be left out
+tangram rooms slot more
+tangram rooms slot more may be left out
+tangram rooms slot more takes card
+tangram rooms variant No floors
+tangram rooms variant Two floors
+tangram rooms variant Without the bathroom
+tangram run
+tangram run input entity (entity)
+tangram run input entity takes automation
+tangram run input entity takes button
+tangram run input entity takes input_button
+tangram run input entity takes scene
+tangram run input entity takes script
+tangram run input icon (icon)
+tangram run input icon may be left out
+tangram run input name (string)
+tangram run input name may be left out
+tangram run slot more
+tangram run slot more may be left out
+tangram run slot more takes divider
+tangram run slot more takes sub_button
+tangram run variant Button
+tangram run variant Scene
+tangram run variant Script
+tangram run variant Script running
+tangram run variant Unavailable
+tangram scenes
+tangram scenes input columns (number)
+tangram scenes input columns may be left out
+tangram scenes input scenes (list)
+tangram scenes input scenes.color (color)
+tangram scenes input scenes.color may be left out
+tangram scenes input scenes.entity (entity)
+tangram scenes input scenes.entity takes automation
+tangram scenes input scenes.entity takes button
+tangram scenes input scenes.entity takes input_button
+tangram scenes input scenes.entity takes scene
+tangram scenes input scenes.entity takes script
+tangram scenes input scenes.icon (icon)
+tangram scenes input scenes.icon may be left out
+tangram scenes input scenes.name (string)
+tangram scenes input scenes.name may be left out
+tangram scenes slot more
+tangram scenes slot more may be left out
+tangram scenes slot more takes card
+tangram scenes variant Four
+tangram scenes variant One unavailable
+tangram scenes variant Two in a row
+tangram select
+tangram select input entity (entity)
+tangram select input entity takes input_select
+tangram select input entity takes select
+tangram select input icon (icon)
+tangram select input icon may be left out
+tangram select input name (string)
+tangram select input name may be left out
+tangram select slot more
+tangram select slot more may be left out
+tangram select slot more takes divider
+tangram select slot more takes sub_button
+tangram select variant Chosen
+tangram select variant Long options
+tangram select variant Unavailable
+tangram sensor
+tangram sensor input entity (entity)
+tangram sensor input entity takes binary_sensor
+tangram sensor input entity takes counter
+tangram sensor input entity takes device_tracker
+tangram sensor input entity takes event
+tangram sensor input entity takes input_datetime
+tangram sensor input entity takes input_number
+tangram sensor input entity takes input_text
+tangram sensor input entity takes sensor
+tangram sensor input entity takes sun
+tangram sensor input icon (icon)
+tangram sensor input icon may be left out
+tangram sensor input name (string)
+tangram sensor input name may be left out
+tangram sensor slot more
+tangram sensor slot more may be left out
+tangram sensor slot more takes divider
+tangram sensor slot more takes sub_button
+tangram sensor variant Door closed
+tangram sensor variant Door open
+tangram sensor variant Long value
+tangram sensor variant Motion
+tangram sensor variant Temperature
+tangram sensor variant Unavailable
+tangram sensor variant Unknown
+tangram sensor_graph
+tangram sensor_graph input color (color)
+tangram sensor_graph input color may be left out
+tangram sensor_graph input entity (entity)
+tangram sensor_graph input entity takes sensor
+tangram sensor_graph input hours_to_show (number)
+tangram sensor_graph input hours_to_show may be left out
+tangram sensor_graph input icon (icon)
+tangram sensor_graph input icon may be left out
+tangram sensor_graph input name (string)
+tangram sensor_graph input name may be left out
+tangram sensor_graph slot more
+tangram sensor_graph slot more may be left out
+tangram sensor_graph slot more takes divider
+tangram sensor_graph slot more takes sub_button
+tangram sensor_graph variant Temperature
+tangram sensor_graph variant Unavailable
+tangram status_strip
+tangram status_strip input align (enum)
+tangram status_strip input align may be left out
+tangram status_strip input align: center
+tangram status_strip input align: end
+tangram status_strip input align: justify
+tangram status_strip input align: start
+tangram status_strip input items (list)
+tangram status_strip input items may be left out
+tangram status_strip input items.classes (list)
+tangram status_strip input items.classes item (string)
+tangram status_strip input items.classes item may be left out
+tangram status_strip input items.classes may be left out
+tangram status_strip input items.color (color)
+tangram status_strip input items.color may be left out
+tangram status_strip input items.domains (list)
+tangram status_strip input items.domains item (string)
+tangram status_strip input items.domains item may be left out
+tangram status_strip input items.icon (icon)
+tangram status_strip input items.many (string)
+tangram status_strip input items.many may be left out
+tangram status_strip input items.none (string)
+tangram status_strip input items.none_icon (icon)
+tangram status_strip input items.none_icon may be left out
+tangram status_strip input items.one (string)
+tangram status_strip input items.one may be left out
+tangram status_strip input items.states (list)
+tangram status_strip input items.states item (string)
+tangram status_strip input items.states item may be left out
+tangram status_strip input items.title (string)
+tangram status_strip input items.turn_off (boolean)
+tangram status_strip input items.turn_off may be left out
+tangram status_strip input temperature (entity)
+tangram status_strip input temperature may be left out
+tangram status_strip input temperature takes sensor
+tangram status_strip slot more
+tangram status_strip slot more may be left out
+tangram status_strip slot more takes badge
+tangram status_strip variant Evening
+tangram status_strip variant Nobody home
+tangram status_strip variant With a temperature
+tangram switch
+tangram switch input entity (entity)
+tangram switch input entity takes automation
+tangram switch input entity takes input_boolean
+tangram switch input entity takes siren
+tangram switch input entity takes switch
+tangram switch input icon (icon)
+tangram switch input icon may be left out
+tangram switch input name (string)
+tangram switch input name may be left out
+tangram switch slot more
+tangram switch slot more may be left out
+tangram switch slot more takes divider
+tangram switch slot more takes sub_button
+tangram switch variant Helper
+tangram switch variant Missing
+tangram switch variant Off
+tangram switch variant On
+tangram switch variant Unavailable
+tangram timer
+tangram timer input commands (commands)
+tangram timer input commands may be left out
+tangram timer input entity (entity)
+tangram timer input entity takes timer
+tangram timer input icon (icon)
+tangram timer input icon may be left out
+tangram timer input name (string)
+tangram timer input name may be left out
+tangram timer slot more
+tangram timer slot more may be left out
+tangram timer slot more takes divider
+tangram timer slot more takes sub_button
+tangram timer variant Idle
+tangram timer variant Paused
+tangram timer variant Running
+tangram timer variant Unavailable
+tangram update
+tangram update input entity (entity)
+tangram update input entity takes update
+tangram update input icon (icon)
+tangram update input icon may be left out
+tangram update input install (string)
+tangram update input install may be left out
+tangram update input installing (string)
+tangram update input installing may be left out
+tangram update input name (string)
+tangram update input name may be left out
+tangram update slot more
+tangram update slot more may be left out
+tangram update slot more takes divider
+tangram update slot more takes sub_button
+tangram update variant Available
+tangram update variant Installing
+tangram update variant Unavailable
+tangram update variant Up to date
+tangram vacuum
+tangram vacuum input commands (commands)
+tangram vacuum input commands may be left out
+tangram vacuum input entity (entity)
+tangram vacuum input entity takes vacuum
+tangram vacuum input icon (icon)
+tangram vacuum input icon may be left out
+tangram vacuum input name (string)
+tangram vacuum input name may be left out
+tangram vacuum slot more
+tangram vacuum slot more may be left out
+tangram vacuum slot more takes divider
+tangram vacuum slot more takes sub_button
+tangram vacuum variant Cleaning
+tangram vacuum variant Docked
+tangram vacuum variant Error
+tangram vacuum variant Returning
+tangram vacuum variant Unavailable
+tangram valve
+tangram valve input commands (commands)
+tangram valve input commands may be left out
+tangram valve input entity (entity)
+tangram valve input entity takes valve
+tangram valve input icon (icon)
+tangram valve input icon may be left out
+tangram valve input name (string)
+tangram valve input name may be left out
+tangram valve input slider (slider)
+tangram valve input slider may be left out
+tangram valve slot more
+tangram valve slot more may be left out
+tangram valve slot more takes divider
+tangram valve slot more takes sub_button
+tangram valve variant Closed
+tangram valve variant Open
+tangram valve variant Unavailable
+tangram valve variant With position
+tangram water_heater
+tangram water_heater input entity (entity)
+tangram water_heater input entity takes water_heater
+tangram water_heater input icon (icon)
+tangram water_heater input icon may be left out
+tangram water_heater input name (string)
+tangram water_heater input name may be left out
+tangram water_heater slot more
+tangram water_heater slot more may be left out
+tangram water_heater slot more takes divider
+tangram water_heater slot more takes sub_button
+tangram water_heater variant Eco
+tangram water_heater variant Off
+tangram water_heater variant Unavailable
+tangram weather
+tangram weather input entity (entity)
+tangram weather input entity takes weather
+tangram weather input forecast_slots (number)
+tangram weather input forecast_slots may be left out
+tangram weather input forecast_type (enum)
+tangram weather input forecast_type may be left out
+tangram weather input forecast_type: daily
+tangram weather input forecast_type: hourly
+tangram weather input forecast_type: twice_daily
+tangram weather input icon (icon)
+tangram weather input icon may be left out
+tangram weather input name (string)
+tangram weather input name may be left out
+tangram weather slot more
+tangram weather slot more may be left out
+tangram weather slot more takes divider
+tangram weather slot more takes sub_button
+tangram weather variant Daily
+tangram weather variant Hourly
+tangram weather variant No forecast
+tangram weather variant Twice daily
+tangram weather variant Unavailable
+theme dusk
+theme glass
+theme glow
+theme high_contrast
+theme midnight
+theme paper
+theme pill
+theme small_corners
+theme soft
+theme tile
+variable accent-color
+variable active-color
+variable arrow-background
+variable arrow-size
+variable artwork-blur
+variable artwork-opacity
+variable backdrop-filter
+variable background
+variable badge-background
+variable badge-border-color
+variable badge-height
+variable badge-radius
+variable badge-tint-opacity
+variable badge-tinted-icon-color
+variable border-color
+variable border-radius
+variable border-width
+variable box-shadow
+variable bullet-color
+variable bullet-gap
+variable bullet-indent
+variable bullet-size
+variable content-gap
+variable divider-color
+variable divider-spacing
+variable divider-width
+variable error-text-color
+variable filter
+variable focus-color
+variable gap
+variable header-padding
+variable header-size
+variable header-weight
+variable heading-subtitle-color
+variable heading-subtitle-size
+variable heading-subtitle-weight
+variable heading-title-color
+variable heading-title-size
+variable heading-title-weight
+variable icon-background
+variable icon-badge-size
+variable icon-color
+variable icon-off-color
+variable icon-off-opacity
+variable icon-on-color
+variable icon-on-tint-opacity
+variable icon-radius
+variable icon-size
+variable icon-tint-opacity
+variable input-background
+variable input-border-color
+variable input-radius
+variable light-color
+variable light-fill-factor
+variable light-icon-factor
+variable light-slider-opacity
+variable light-tint-opacity
+variable line-color
+variable line-opacity
+variable line-width
+variable main-command-background
+variable main-command-color
+variable media-command-background
+variable media-power-on-color
+variable menu-background
+variable menu-border-color
+variable menu-radius
+variable menu-selected-color
+variable min-height
+variable nav-bar-background
+variable nav-bar-shadow
+variable number-slider-color
+variable off-opacity
+variable on-shadow
+variable padding
+variable picture-background
+variable picture-border-width
+variable picture-overlay
+variable picture-radius
+variable picture-text-color
+variable plain-active-color
+variable plain-icon-color
+variable plain-light-color
+variable plain-light-fill-color
+variable popup-backdrop-color
+variable popup-background
+variable popup-radius
+variable popup-width
+variable press-color
+variable press-radius
+variable progress-background
+variable progress-color
+variable progress-height
+variable row-gap
+variable row-height
+variable row-icon-gap
+variable row-icon-width
+variable row-line-height
+variable row-subtitle-size
+variable slider-color
+variable slider-colors-opacity
+variable slider-edge-width
+variable slider-handle-color
+variable slider-opacity
+variable slider-tint-opacity
+variable sub-active-color
+variable sub-background
+variable sub-border-width
+variable sub-brightness-factor
+variable sub-color
+variable sub-divider-height
+variable sub-divider-spacing
+variable sub-gap
+variable sub-height
+variable sub-icon-color
+variable sub-icon-off-opacity
+variable sub-icon-size
+variable sub-light-color
+variable sub-radius
+variable sub-text-icon-size
+variable sub-text-size
+variable sub-tint-opacity
+variable sub-tinted-color
+variable sub-tinted-icon-color
+variable subtitle-color
+variable subtitle-size
+variable subtitle-style
+variable subtitle-weight
+variable surface-color
+variable tabs-background
+variable tabs-border-width
+variable tabs-height
+variable tabs-radius
+variable tabs-selected-color
+variable text-min-width
+variable tint-color
+variable tint-opacity
+variable tinted-icon-color
+variable title-color
+variable title-size
+variable title-style
+variable title-weight
+variable value-background
+variable value-size
+variable volume-background
+variable volume-color
+variable volume-radius

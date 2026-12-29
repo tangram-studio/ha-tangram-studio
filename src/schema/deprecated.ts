@@ -30,7 +30,7 @@ export function useTable(renames?: readonly Rename[]): void {
   told.clear();
 }
 
-function warn(message: string): void {
+export function warn(message: string): void {
   if (heard) heard.push(message);
   if (told.has(message)) return;
   told.add(message);

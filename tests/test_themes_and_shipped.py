@@ -86,12 +86,16 @@ async def test_reload_reads_shipped_again(
         (folder / "tangrams" / "std_new.yaml").write_text(
             "tangram: std_new\nlevel: card\nrender: {type: button}\n"
         )
+        (folder / "history.yaml").write_text("tangrams: {old: new}\n")
 
     await hass.async_add_executor_job(write)
     monkeypatch.setattr(hass.data[DATA_REGISTRY], "_shipped_folder", folder)
     assert "std_new" not in _snapshot(hass)["tangrams"]
+    assert _snapshot(hass)["history"] == {}
     await hass.services.async_call("tangram_studio", "reload", blocking=True)
     assert _snapshot(hass)["tangrams"]["std_new"]["origin"] == "shipped"
+    # What it was called before goes to the pages too, which follow it.
+    assert _snapshot(hass)["history"] == {"tangrams": {"old": "new"}}
 
 
 def test_theme_files_refuse_tags(tmp_path: Path) -> None:

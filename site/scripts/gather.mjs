@@ -4,7 +4,8 @@
 //   and tangrams.md, swapping.md, filters.md and tabs.md its Tangrams, Swapping parts, Filters and Tabs pages;
 // - in all of these, `<!-- options: button -->` becomes the table of a button's options, made by
 //   dev/schema.mjs (`npm run build:live`), and what is between `<!-- repository -->` marks is left out;
-// - theming.md becomes Theming, and bubble-card.md the comparison with Bubble Card, with the theme in
+// - theming.md becomes How themes work and theme-variables.md Theme variables, and the shipped themes the
+//   live cards of the Themes page (`src/gathered/`), and bubble-card.md the comparison with Bubble Card, with the theme in
 //   `site/themes/` to add where it says `<!-- theme: bubble -->`;
 // - the standard tangrams and those in `dev/config/tangram/` become the Examples pages
 //   (site/examples.mjs says which, and which share one), with their variants' pictures from
@@ -14,8 +15,8 @@
 //   in the repository), which draws the variant instead when it can do without Home Assistant;
 //   the tangrams it draws from are written to `public/live/tangrams.json`, and the shipped themes
 //   a reader can pick for the examples to `public/live/themes.json`.
-// What it writes is git-ignored: `src/content/docs/{components,theming.md,compare/bubble-card.md,examples}`,
-// `public/screens/`, `public/live/tangrams.json` and `public/live/themes.json`.
+// What it writes is git-ignored: `src/content/docs/{components,theming.md,theme-variables.md,compare/bubble-card.md,examples}`,
+// `src/gathered/`, `public/screens/`, `public/live/tangrams.json` and `public/live/themes.json`.
 import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -145,7 +146,10 @@ async function components() {
       .replace(/\]\(#([^)]+)\)/g, (all, id) =>
         anchors.has(id) ? `](${BASE}/${anchors.get(id)})` : all,
       )
-      .replace(/\]\(theming\.md(#[^)]*)?\)/g, (_, hash = "") => `](${BASE}/theming/${hash})`)
+      .replace(
+        /\]\((theming|theme-variables)\.md(#[^)]*)?\)/g,
+        (_, name, hash = "") => `](${BASE}/${name}/${hash})`,
+      )
       .replace(
         /\]\((common|tangrams|swapping|filters|tabs)\.md(#[^)]*)?\)/g,
         (_, name, hash = "") => `](${BASE}/components/${name}/${hash})`,
@@ -249,30 +253,45 @@ async function theming() {
       ),
     ),
   );
-  const text = await readFile(join(ROOT, "docs/theming.md"), "utf8");
-  const marks = { "<!-- live: looks -->": false, "<!-- live: add-ons -->": true };
-  let shown = text;
-  for (const [mark, addOns] of Object.entries(marks)) {
-    if (!text.includes(mark)) throw new Error(`docs/theming.md has no ${mark}`);
-    const live = await themed(
-      (await shippedThemes()).filter(({ add_on }) => (add_on === true) === addOns),
+  // The Themes page draws each of them (src/components/Gallery.astro).
+  const drawn = join(SITE, "src/gathered");
+  await mkdir(drawn, { recursive: true });
+  for (const [file, addOns] of [
+    ["looks", false],
+    ["add-ons", true],
+  ])
+    await writeFile(
+      join(drawn, `${file}.html`),
+      await themed((await shippedThemes()).filter(({ add_on }) => (add_on === true) === addOns)),
     );
-    shown = shown.replace(mark, () => live);
+  for (const name of ["theming", "theme-variables"]) {
+    const text = await readFile(join(ROOT, `docs/${name}.md`), "utf8");
+    const [, title] = /^# (.+)\n/.exec(text);
+    const body = text
+      .replace(/^# .+\n/, "")
+      .replace(/\]\(components\.md#([^)]+)\)/g, (_, id) => `](${BASE}/components/${id}/)`)
+      .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`)
+      .replace(/\]\(bubble-card\.md#/g, `](${BASE}/compare/bubble-card/#`)
+      .replaceAll(`https://tangram-studio.github.io${BASE}/`, `${BASE}/`)
+      .replace(
+        /\]\((theming|theme-variables)\.md(#[^)]*)?\)/g,
+        (_, page, hash = "") => `](${BASE}/${page}/${hash})`,
+      )
+      .replace(
+        /\]\((common|tangrams|swapping|filters|tabs)\.md(#[^)]*)?\)/g,
+        (_, page, hash = "") => `](${BASE}/components/${page}/${hash})`,
+      )
+      // A page is narrower than three such columns: what a variable changes goes under its name.
+      .replace(
+        /^\| Variable \| Changes \| Default \|\n\|---\|---\|---\|$/gm,
+        "| Variable | Default |\n|---|---|",
+      )
+      .replace(/^\| (`--tangram-[\w-]+`) \| (.+) \| (.+?) \|$/gm, "| $1<br>$2 | $3 |");
+    await writeFile(
+      join(DOCS, `${name}.md`),
+      `${front({ title, editUrl: `${EDIT}/docs/${name}.md` })}<div class="${name}">\n\n${body.trim()}\n\n</div>\n`,
+    );
   }
-  const body = shown
-    .replace(/^# Theming\n/, "")
-    .replace(/\]\(components\.md#([^)]+)\)/g, (_, id) => `](${BASE}/components/${id}/)`)
-    .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`)
-    .replace(/\]\(bubble-card\.md#/g, `](${BASE}/compare/bubble-card/#`)
-    .replace(
-      /\]\((common|tangrams|swapping|filters|tabs)\.md(#[^)]*)?\)/g,
-      (_, name, hash = "") => `](${BASE}/components/${name}/${hash})`,
-    );
-  await writeFile(
-    join(DOCS, "theming.md"),
-    front({ title: "Theming", editUrl: `${EDIT}/docs/theming.md` }) +
-      `<script type="module" src="${BASE}/live/live.js"></script>\n\n${body.trim()}\n`,
-  );
 }
 
 // --- bubble-card.md -------------------------------------------------------------------------------
@@ -695,7 +714,7 @@ async function examples() {
       ...(first ? [liveVariant(one, first.variant, first), alsoSaid(first.also).trim()] : []),
       ...(use ? [`**Use it when** ${use}`] : []),
       one.standard
-        ? `**To use it**, ${how}. It comes with Tangram Studio, as \`${one.name}\`, so there is nothing to copy; [change it in the Studio](${BASE}/studio/#changing-a-standard-tangram), and every one you have follows.`
+        ? `**To use it**, ${how}. It comes with Tangram Studio, as \`${one.name}\`, so there is nothing to copy; [change it in the Studio](${BASE}/studio/#changing-one-from-the-library), and every one you have follows.`
         : `**To use it**, add it to your Studio. Then ${how}.\n\n${addButton(one, all)}`,
       folded("On a dashboard, in YAML", yaml),
     ]
@@ -754,7 +773,7 @@ async function examples() {
     "Ready-made cards and sections. Every one is live: press it to try it. The entities are made " +
     "up, so nothing reaches a house.\n\n" +
     "Most come with Tangram Studio: pick them by name in the dashboard's editor, and " +
-    `[change them](${BASE}/studio/#changing-a-standard-tangram) as you like. The ones marked ` +
+    `[change them](${BASE}/studio/#changing-one-from-the-library) as you like. The ones marked ` +
     "**to add** have an **Add to my Studio** button on their page. What the examples use from " +
     `others is in [Credits](${BASE}/credits/).\n\n`;
   for (const [heading, pages] of Object.entries(GROUPS)) {

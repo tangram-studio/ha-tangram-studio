@@ -96,7 +96,7 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
   tinted sub-button's is by itself. `--tangram-sub-brightness-factor: 0.46` picks whichever reads
   better there, as High contrast does. Error messages use
   `--tangram-error-text-color`, which can be set if a theme's error colour is too light (see
-  [Theming](/ha-tangram-studio/theming/)).
+  [Theme variables](/ha-tangram-studio/theme-variables/)).
 - **The ring around what has the focus** is Home Assistant's primary colour, or the text colour in the
   Soft, Pill, Glass, Midnight, Dusk, High contrast and Paper themes. `--tangram-focus-color` changes it.
 - With the system's own **forced colours** (Windows' contrast themes), cards, sub-buttons, badges and

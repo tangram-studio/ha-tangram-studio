@@ -56,6 +56,13 @@ option kept alive. From 1.0.0, an option or behaviour on its way out is deprecat
 working, with a warning in the card editor and the browser's console, for at least one more major
 version.
 
+The same goes for every name in the library. `dev/names.txt` lists them, with each input's type and
+what it is when left out, and the theme variables and options too. `src/names.test.ts` compares it with
+the last release, and from 1.0.0 fails where one is gone. So a tangram, input, slot or variant with a
+better name keeps the old one in `custom_components/tangram_studio/shipped/history.yaml`, and a tangram
+no longer wanted is listed there as retired, its file kept. After a change of names, write the list
+again with `npx vitest run src/names.test.ts -u`, and read what changed in it.
+
 ### Documentation
 
 The documentation site is built from the repository, so a change and its documentation go in the
@@ -69,7 +76,7 @@ same pull request:
 - [`docs/swapping.md`](docs/swapping.md): tangrams whose parts are chosen by a parameter.
 - [`docs/filters.md`](docs/filters.md): rows, badges and cards for the entities that fit a filter.
 - [`docs/tabs.md`](docs/tabs.md): the tabs card.
-- [`docs/theming.md`](docs/theming.md): every `--tangram-*` variable, with its default.
+- [`docs/theme-variables.md`](docs/theme-variables.md): every `--tangram-*` variable, with its default.
 - [`docs/bubble-card.md`](docs/bubble-card.md): the comparison with Bubble Card, and its look as a
   theme to add (`site/themes/bubble.yaml`).
 - [`site/src/content/docs/`](site/src/content/docs/): the site's other pages.

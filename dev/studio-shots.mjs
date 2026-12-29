@@ -127,11 +127,15 @@ try {
     const listed = Object.entries(app.snapshot.tangrams).filter(
       ([, one]) => one.origin !== "studio",
     );
-    app.snapshot = { ...app.snapshot, tangrams: Object.fromEntries(listed) };
+    app.snapshot = { ...app.snapshot, tangrams: Object.fromEntries(listed), errors: [] };
     app.renderRoot.querySelector("tgs-list-page").choose("light", false);
   });
   await page.waitForTimeout(1000);
   await shoot(panel(page), "list");
+  await page.getByRole("button", { name: /^Library \d+/ }).click();
+  await page.waitForTimeout(1500);
+  await page.mouse.move(0, 0);
+  await shoot(panel(page), "library");
   await page.getByRole("button", { name: "New tangram" }).click();
   await page.waitForTimeout(800);
   await page.mouse.move(0, 0);
@@ -242,6 +246,27 @@ try {
   });
   await page.waitForTimeout(1500);
   await shoot(page.locator("tgs-themes-page .editor"), "add-on");
+
+  // Another being changed, in dark mode, and a value of it with what there is to pick.
+  const themes = await open(1440, 900);
+  await themes.goto(`${BASE}/tangram-studio/_themes`);
+  await themes
+    .locator("tgs-themes-page button.name", { hasText: "Dusk" })
+    .click({ timeout: 30000 });
+  await themes.getByRole("button", { name: "Dark", exact: true }).first().click();
+  await themes.locator("tgs-themes-page .editor ha-button.edit").click();
+  await themes.waitForTimeout(1500);
+  await themes.mouse.move(0, 0);
+  await shoot(panel(themes), "theme-editor");
+  const value = themes.getByRole("combobox", { name: /^Background.*dark/i }).first();
+  await value.click();
+  await themes.waitForTimeout(800);
+  const row = await value.boundingBox();
+  const right = await themes.locator("tgs-themes-page .editor").boundingBox();
+  await shoot(themes, "theme-value", {
+    clip: { x: right.x, y: row.y - 48, width: right.width, height: 400 },
+  });
+  await themes.close();
 
   // The editor: the card and its options, then each closer.
   await editor(page);
