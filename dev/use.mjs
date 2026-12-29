@@ -5300,6 +5300,54 @@ const narrowNumber = async () => {
   await page.close();
 };
 
+/** A card that becomes another one keeps nothing of where the first one's buttons had to go. */
+const becomesAnother = async () => {
+  const page = await open("/tangram-studio");
+  const heights = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const [some] = Object.values(hass.states);
+    const made = (entity_id, state, supported_features) => ({
+      ...some,
+      entity_id,
+      state,
+      attributes: { friendly_name: "Garden", supported_features },
+    });
+    const states = {
+      ...hass.states,
+      "lawn_mower.zz_use": made("lawn_mower.zz_use", "docked", 7),
+      "vacuum.zz_use": made("vacuum.zz_use", "docked", 16383),
+    };
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;z-index:9999;width:370px";
+    const card = document.createElement("tangram-card");
+    box.append(card);
+    document.body.append(box);
+    const found = [];
+    for (const [kind, buttons] of [
+      ["lawn_mower"],
+      ["vacuum"],
+      ["lawn_mower"],
+      // The same one, with fewer buttons.
+      ["vacuum"],
+      ["vacuum", ["start", "return_to_base"]],
+    ]) {
+      const params = { entity: `${kind}.zz_use`, ...(buttons && { commands: { buttons } }) };
+      card.setConfig({ type: "custom:tangram-card", tangram: `std_${kind}`, params });
+      card.hass = { ...hass, states };
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      found.push(Math.round(card.getBoundingClientRect().height));
+    }
+    box.remove();
+    return found;
+  });
+  const [low, high] = heights;
+  say(
+    high > low && same(heights, [low, high, low, high, low]),
+    `taps: a card that becomes another one has its own height: ${heights}`,
+  );
+  await page.close();
+};
+
 /** The sub-buttons of a heading end where those of the cards under it do, whatever the padding. */
 const headingEnds = async () => {
   const page = await open("/tangram-studio");
@@ -5412,6 +5460,7 @@ const jobs = [
   ["taps stepper's place", stepperPlace],
   ["taps narrow number", narrowNumber],
   ["taps heading ends", headingEnds],
+  ["taps becomes another", becomesAnother],
   ["taps menus by keys", byKeys],
   ["taps lock codes", lockCodes],
   ["saving", saving],

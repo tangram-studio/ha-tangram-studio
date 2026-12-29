@@ -860,6 +860,7 @@ export class TangramButton extends Part<ButtonConfig> {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (changed.has("config")) this.startOver();
     if (this.hass && this.now) this.now = withArea(this.hass, this.now);
     // The player went off or away: the panel closes, as on Bubble Card.
     if (this.panel === "volume" && !this.volumeSlider()) this.panel = undefined;
@@ -1248,6 +1249,20 @@ export class TangramButton extends Part<ButtonConfig> {
     if (crowded) this.crowdedAt = at;
   }
 
+  /**
+   * Another entity or other buttons, as when the Studio opens the next tangram in the same card: what
+   * had to go below is decided afresh. A new state is no such change, so it moves nothing.
+   */
+  private startOver(): void {
+    const { entity, commands, stepper, sub_buttons } = this.config ?? {};
+    const card = JSON.stringify([entity, commands, stepper, sub_buttons]);
+    if (card === this.fitted) return;
+    this.fitted = card;
+    this.crowded = false;
+    this.crowdedAt = this.movedAt = this.steppedAt = "";
+  }
+
+  private fitted = "";
   private crowdedAt = "";
 
   private movedAt = "";

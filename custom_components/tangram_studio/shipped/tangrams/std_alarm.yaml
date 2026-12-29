@@ -4,7 +4,7 @@ params:
   entity: { type: entity, domain: alarm_control_panel, required: true, description: "The alarm panel" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
-  commands: { type: commands, default: { position: bottom }, description: "Its buttons, where they are and in what order; leave one out to hide it" }
+  commands: { type: commands, default: {}, description: "Its buttons, where they are and in what order; leave one out to hide it" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
@@ -37,8 +37,8 @@ variants:
     params: { entity: alarm_control_panel.demo_home, name: Alarm }
     states:
       alarm_control_panel.demo_home: { state: triggered, attributes: { supported_features: 7, code_format: number, code_arm_required: false }, last_changed: 2m }
-  Two modes beside the name:
-    params: { entity: alarm_control_panel.demo_home, name: Alarm, commands: { buttons: [arm_away, arm_night, disarm], position: side } }
+  Every mode:
+    params: { entity: alarm_control_panel.demo_home, name: Alarm }
     states:
       alarm_control_panel.demo_home: { state: disarmed, attributes: { supported_features: 63 } }
   Unavailable:
