@@ -5109,6 +5109,53 @@ const narrowNumber = async () => {
   await page.close();
 };
 
+/** The sub-buttons of a heading end where those of the cards under it do, whatever the padding. */
+const headingEnds = async () => {
+  const page = await open("/tangram-studio");
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const sub_buttons = [{ icon: "mdi:power", tap_action: { action: "more-info" } }];
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;z-index:9999;width:400px";
+    document.body.append(box);
+    const found = [];
+    for (const [heading_style, dir, style] of [
+      ["title", "ltr", ""],
+      ["subtitle", "ltr", ""],
+      ["title", "rtl", ""],
+      ["title", "ltr", "--tangram-padding: 14px; --tangram-border-width: 0px"],
+    ]) {
+      const card = document.createElement("tangram-group");
+      card.setConfig({
+        type: "custom:tangram-group",
+        cards: [
+          { type: "heading", heading_style, title: { text: "Hall" }, sub_buttons },
+          { type: "button", name: "Lamp", icon: "mdi:lamp", sub_buttons },
+        ],
+      });
+      card.hass = hass;
+      const around = document.createElement("div");
+      around.dir = dir;
+      around.style.cssText = style;
+      around.append(card);
+      box.replaceChildren(around);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const [over, under] = window.useAll("tgs-sub-button", box).map((one) => {
+        const { left, right } = one.getBoundingClientRect();
+        return dir === "rtl" ? left : right;
+      });
+      found.push([over, under]);
+    }
+    box.remove();
+    return found;
+  });
+  say(
+    got.every(([over, under]) => Math.abs(over - under) < 0.5),
+    `taps: a heading's sub-buttons end where a card's do: ${got.map((one) => one.join("/"))}`,
+  );
+  await page.close();
+};
+
 /** A stepper that finds its own place is beside the text where there is room, whatever the mode. */
 const stepperPlace = async () => {
   const page = await open("/tangram-studio");
@@ -5173,6 +5220,7 @@ const jobs = [
   ["taps menus", menus],
   ["taps stepper's place", stepperPlace],
   ["taps narrow number", narrowNumber],
+  ["taps heading ends", headingEnds],
   ["taps menus by keys", byKeys],
   ["taps lock codes", lockCodes],
   ["saving", saving],

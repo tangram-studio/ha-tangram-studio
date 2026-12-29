@@ -54,6 +54,10 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
         min-height: var(--tangram-sub-height, 36px);
         margin-inline-start: auto;
       }
+      /* Over cards, they end where a button's own do: 4px of it is the heading's padding. */
+      .container:not(.card) .subs {
+        margin-inline-end: calc(var(--tgs-padding-right, var(--tangram-padding, 8px)) - 4px);
+      }
       /* With every sub-button hidden, they take no width. */
       .subs:not(:has(> :not([hidden]))) {
         width: 0;

@@ -302,7 +302,8 @@ subtitle: [state, { last_changed: true }]
 
 A heading over cards, as Home Assistant's heading card: a title, or a smaller subtitle in the
 secondary text colour, with an icon before it, on the view's background. While a tap does something,
-an arrow follows it. Sub-buttons can stand at its end. Level: card.
+an arrow follows it. Sub-buttons can stand at its end, in line with those of
+the cards under it. Level: card.
 
 <!-- live: { light.kitchen: { state: "on", attributes: { friendly_name: Kitchen, brightness: 150, color_mode: brightness, supported_color_modes: [brightness] } }, sensor.kitchen_temperature: { state: "21.5", attributes: { friendly_name: Kitchen temperature, unit_of_measurement: "°C", device_class: temperature } } } -->
 
