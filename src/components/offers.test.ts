@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Hass } from "../ha/types";
 import { availability, isActive } from "../ha/types";
-import { offersNothing } from "./offers";
+import { neverOffers, offersNothing } from "./offers";
 
 const hass = (states: Record<string, [string, Record<string, unknown>?]>) =>
   ({
@@ -31,7 +31,8 @@ describe("a sub-button with nothing to offer", () => {
     expect(offersNothing(rgb, colour)).toBe(false);
   });
   it("stays while offline or missing, and when it does anything else", () => {
-    expect(offersNothing(hass({ "fan.a": ["unavailable"] }), presets)).toBe(false);
+    const offline = hass({ "fan.a": ["unavailable", { preset_modes: ["auto"] }] });
+    expect(offersNothing(offline, presets)).toBe(false);
     expect(offersNothing(hass({}), presets)).toBe(false);
     expect(offersNothing(hass({ "fan.a": ["on"] }), { entity: "fan.a", icon: "mdi:fan" })).toBe(
       false,
@@ -39,6 +40,21 @@ describe("a sub-button with nothing to offer", () => {
     expect(offersNothing(hass({ "fan.a": ["on"] }), { ...presets, menu: { enabled: false } })).toBe(
       false,
     );
+  });
+});
+
+describe("a menu of a list the entity never has", () => {
+  const presets = { entity: "climate.a", menu: { list: "preset_modes" } };
+  it("goes, offline too, and takes no room", () => {
+    for (const state of ["heat", "unavailable"])
+      expect(neverOffers(hass({ "climate.a": [state, {}] }), presets)).toBe(true);
+    expect(offersNothing(hass({ "climate.a": ["unavailable", {}] }), presets)).toBe(true);
+  });
+  it("stays while the list may be there", () => {
+    expect(neverOffers(hass({}), presets)).toBe(false);
+    const some = hass({ "climate.a": ["heat", { preset_modes: ["eco"] }] });
+    expect(neverOffers(some, presets)).toBe(false);
+    expect(neverOffers(hass({ "climate.a": ["heat"] }), { entity: "climate.a" })).toBe(false);
   });
 });
 

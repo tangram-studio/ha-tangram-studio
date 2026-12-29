@@ -14,7 +14,7 @@ import { DEFAULT_LOOK } from "../tangram/theme-order";
 import { globalThemes, readTheme, themeLayer, variablesOf } from "../tangram/themes";
 import { marked, rank, type Found, type Kind, type Texts } from "./catalog";
 import { deleteTangram, messageOf, navigate } from "./backend";
-import { lacking, unusable, sampleInstance, typeDrawn } from "./draft";
+import { sampleInstance, typeDrawn } from "./draft";
 import { typeWord } from "./editor-helpers";
 import { after, entitiesIn, mocksOf, type MockAction, type Mocks } from "./mock";
 import "./preview";
@@ -28,6 +28,8 @@ import { Fitter, menuButton, moreMenu, note, searchBox, toggle, ui, type MenuEnt
 import { levelOf } from "../tangram/level";
 import { GROUPS, groupOf, originOf, toUse, type Group } from "./levels";
 import type { Advice } from "./reuse";
+import { shelved } from "./library";
+import { sampleOf, tileStyles, type Sample } from "./tangram-tile";
 import { surroundings } from "./theme-sample";
 import { themesOf } from "./themes";
 import { namesOfTangram } from "./named";
@@ -78,12 +80,13 @@ class ListPage extends LitElement {
   declare problem: string | undefined;
 
   /** The same instances for as long as the tangrams and where they are used are the same. */
-  private samples = new WeakMap<RegistryEntry, Sample>();
+  private samples = new WeakMap<RegistryEntry, Sample & { roots: Root[] | undefined }>();
   private shots = new WeakMap<RegistryEntry, { roots: unknown; shots: Shot[] }>();
 
   static override styles = [
     ui,
     panes,
+    tileStyles,
     usesStyles,
     css`
       .search {
@@ -145,100 +148,22 @@ class ListPage extends LitElement {
         font-weight: 400;
         color: var(--secondary-text-color);
       }
-      /* The rows look as the editor's parts do, so what is chosen looks the same on both. */
-      .tiles {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-        gap: 12px;
-        margin-top: 8px;
-      }
-      /* As a theme's tile: its name's button covers it, so a press anywhere chooses it. */
-      .tile {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        padding: 8px;
-        border-radius: 12px;
-        border: 1px solid var(--divider-color);
-      }
-      .tile:hover {
-        border-color: var(--primary-color);
-      }
       /* Chosen: an outline outside the border, so nothing inside moves. */
       .tile.open {
         border-color: var(--primary-color);
         box-shadow: 0 0 0 1px var(--primary-color);
-      }
-      .tile .name::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        border-radius: 12px;
-      }
-      .tile .name:focus-visible {
-        outline: none;
-      }
-      .tile:has(.name:focus-visible) {
-        outline: 2px solid var(--primary-color);
-        outline-offset: 2px;
-      }
-      .drawn {
-        position: relative;
-        height: 112px;
-        margin-bottom: 8px;
-        border-radius: 8px;
-        overflow: hidden;
-        background: var(--primary-background-color);
-      }
-      .drawn > p {
-        margin: 0;
-        padding: 12px;
       }
       .drawn > .waiting {
         position: absolute;
         inset: 50% 12px auto;
         transform: translateY(-50%);
       }
-      /* At its own width, made smaller to fit the stage when it is taller, and centred. */
-      .fit {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: calc(100% - 24px);
-        transform: translate(-50%, -50%) scale(var(--fit, 1));
-      }
-      .fit[cut] {
-        top: 12px;
-        transform: translate(-50%, 0) scale(var(--fit, 1));
-        transform-origin: top;
-      }
-      .drawn:has(> .fit[cut]) {
-        mask-image: linear-gradient(#000 75%, transparent);
-      }
-      .line {
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-        padding-inline: 4px;
-      }
-      .tile .name,
-      .tile .about {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .tile .name {
-        font-weight: 500;
-        line-height: 20px;
-      }
-      .tile .about,
       .uses {
         font-size: 12px;
         line-height: 16px;
       }
-      .tile .about {
-        padding-inline: 4px;
+      h3.shelf {
+        margin: 12px 0 0;
       }
       mark {
         background: none;
@@ -390,9 +315,12 @@ class ListPage extends LitElement {
   protected override willUpdate(changed: PropertyValues): void {
     const { tangrams } = this.snapshot;
     const ids = offeredIn(tangrams);
-    const own = ids.filter((id) => !this.standard(id));
+    const { yours, library } = shelved(
+      ids.map((id) => ({ id })),
+      tangrams,
+    );
     // One's own come first, also among those found equally well.
-    const all = [...own, ...ids.filter((id) => this.standard(id))];
+    const all = [...yours, ...library.flatMap(({ of }) => of)].map(({ id }) => id);
     let found: Found[] = all.map((id) => ({ id }));
     this.loose = false;
     if (this.search.trim()) {
@@ -671,17 +599,20 @@ class ListPage extends LitElement {
         <p>Nothing matches "${wanted}".</p>
         <ha-button appearance="plain" @click=${() => (this.search = "")}>Clear search</ha-button>
       </div>`;
-    const parts = wanted
-      ? [
-          {
-            title: this.loose ? `Nothing matches "${wanted}". Close to it` : "Found",
-            of: order,
-          },
-        ]
-      : [
-          { title: "Yours", of: order.filter(({ id }) => !this.standard(id)) },
-          { title: "Standard", of: order.filter(({ id }) => this.standard(id)) },
-        ].filter(({ of }) => of.length);
+    const { yours, library } = shelved(order, this.snapshot.tangrams);
+    const tiles = (title: string, of: readonly Found[]) =>
+      html`<div class="tiles" role="list" aria-label=${title}>
+        ${repeat(
+          of,
+          ({ id }) => id,
+          (found) => this.tile(found),
+        )}
+      </div>`;
+    const heading = (title: string, many: number) =>
+      html`<h2 class="kind" aria-live=${wanted ? "polite" : nothing}>
+        ${title}<span class="count">${many}</span>
+      </h2>`;
+    const found = this.loose ? `Nothing matches "${wanted}". Close to it` : "Found";
     return html`<div role="group" aria-label="Show" class="bar levels">
         ${[{ group: "" as const, title: "All", many: this.total }, ...this.groups].map(
           ({ group, title, many }) =>
@@ -692,19 +623,17 @@ class ListPage extends LitElement {
         )}
       </div>
       <div @keydown=${(event: KeyboardEvent) => void this.keyed(event, true)}>
-        ${parts.map(
-          ({ title, of }) =>
-            html`<h2 class="kind" aria-live=${wanted ? "polite" : nothing}>
-                ${title}<span class="count">${of.length}</span>
-              </h2>
-              <div class="tiles" role="list" aria-label=${title}>
-                ${repeat(
-                  of,
-                  ({ id }) => id,
-                  (found) => this.tile(found),
-                )}
-              </div>`,
-        )}
+        ${
+          wanted
+            ? html`${heading(found, order.length)}${tiles(found, order)}`
+            : html`${yours.length ? html`${heading("Yours", yours.length)}${tiles("Yours", yours)}` : nothing}
+              ${library.length ? heading("Library", order.length - yours.length) : nothing}
+              ${library.map(
+                ({ title, of }) =>
+                  html`<h3 class="shelf">${title}</h3>
+                    ${tiles(title, of)}`,
+              )}`
+        }
       </div>`;
   }
 
@@ -886,7 +815,17 @@ class ListPage extends LitElement {
     const kept = this.shots.get(entry);
     if (kept && kept.roots === this.roots) return kept.shots;
     const definition = definitionSchema.parse(entry.definition);
-    const { instance, mocks, missing, variant: first } = this.sample(id, entry, definition);
+    // Its thumbnail is for the tile: here it is as it is used, and the variants are in their order.
+    const { thumbnail, ...rest } = definition;
+    const { hass, roots } = this;
+    const {
+      instance,
+      mocks,
+      missing,
+      variant: first,
+    } = thumbnail === undefined
+      ? this.sample(id, entry, definition)
+      : sampleOf(id, rest, { hass, tangrams: this.snapshot.tangrams, roots });
     const entities = likely(this.hass.states);
     const variants = Object.entries(definition.variants ?? {}).flatMap(([name, variant]) => {
       if (!isNode(variant)) return [];
@@ -1136,45 +1075,21 @@ class ListPage extends LitElement {
       ></tgs-use-dialog>`;
   }
 
-  /**
-   * What a tangram is drawn with, once the dashboards are read, so it is drawn once: what its first use gives it; with no use, or one that leaves
-   * out something it needs or names an entity that is not here, its first variant, made-up states and all; else values picked from this house. `missing` names the required
-   * parameters nothing could fill.
-   */
+  /** What a tangram is drawn with, once the dashboards are read, so it is drawn once. */
   private sample(
     id: string,
     entry: RegistryEntry,
-    definition: Parameters<typeof sampleInstance>[0] & { variants?: Record<string, unknown> },
+    definition: Parameters<typeof sampleOf>[1],
   ): Sample {
-    let sample = this.samples.get(entry);
+    const kept = this.samples.get(entry);
     // One picked before the dashboards were read could not be of a use on them.
-    if (!sample || sample.roots !== this.roots) {
-      const use = firstUse(id, this.roots, this.snapshot.tangrams);
-      const instance = sampleInstance(
-        definition,
-        id,
-        use?.params ?? {},
-        likely(this.hass.states),
-        use?.slots,
-      );
-      const variant = Object.values(definition.variants ?? {}).find(isNode);
-      const missing = lacking(definition, instance);
-      sample =
-        variant && (!use || unusable(definition, use, this.hass.states))
-          ? {
-              instance: {
-                ...instance,
-                params: isNode(variant.params) ? variant.params : {},
-                slots: isNode(variant.slots) ? variant.slots : {},
-              },
-              mocks: isNode(variant.states) ? mocksOf(variant.states, this.hass.states) : {},
-              missing: [],
-              variant: true,
-              roots: this.roots,
-            }
-          : { instance, mocks: {}, missing, roots: this.roots };
-      this.samples.set(entry, sample);
-    }
+    if (kept && kept.roots === this.roots) return kept;
+    const { hass, roots } = this;
+    const sample = {
+      ...sampleOf(id, definition, { hass, tangrams: this.snapshot.tangrams, roots }),
+      roots,
+    };
+    this.samples.set(entry, sample);
     return sample;
   }
 
@@ -1195,15 +1110,6 @@ class ListPage extends LitElement {
   }
 }
 customElements.define("tgs-list-page", ListPage);
-
-interface Sample {
-  instance: Record<string, unknown>;
-  mocks: Mocks;
-  missing: string[];
-  /** Whether it is the first variant. */
-  variant?: true;
-  roots: Root[] | undefined;
-}
 
 /** One preview of the chosen tangram. */
 interface Shot {

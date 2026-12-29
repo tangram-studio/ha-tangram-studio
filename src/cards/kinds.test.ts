@@ -22,7 +22,6 @@ describe("the cards offered in a home", () => {
   it("are those it has something for", () => {
     expect(cards([])).toEqual([
       "appliance",
-      "area",
       "area_devices",
       "badges",
       "heading",
@@ -34,17 +33,18 @@ describe("the cards offered in a home", () => {
     expect(cards(["light.a", "input_boolean.b", "scene.c"])).toEqual([
       "active",
       "appliance",
-      "area",
       "area_devices",
       "badges",
       "color_light",
       "heading",
       "light",
       "light_row",
+      "light_rows",
       "needs_attention",
       "room_summary",
       "rooms",
       "run",
+      "scenes",
       "status_strip",
       "switch",
     ]);
@@ -64,8 +64,8 @@ describe("the cards offered in a home", () => {
 
   it("cover every kind of the standard ones by a home that has it all", () => {
     const domains = [
-      "alarm_control_panel camera climate cover fan humidifier light lock media_player number person",
-      "scene select sensor switch update vacuum valve water_heater weather",
+      "alarm_control_panel camera climate cover fan humidifier lawn_mower light lock media_player number person",
+      "scene select sensor switch timer update vacuum valve water_heater weather",
     ].flatMap((line) => line.split(" "));
     const every = offeredFor(
       all,

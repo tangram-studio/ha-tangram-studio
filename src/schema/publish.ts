@@ -200,10 +200,22 @@ const COMPUTED: Node = {
   ],
 };
 
+const SPLIT: Node = {
+  anyOf: [{ type: "integer", minimum: 1, maximum: 24 }, {}],
+  description: "The part is for so many of them at a time, given as a list, such as a row of 4.",
+};
+
+const REST_FIRST: Node = {
+  anyOf: [{ type: "boolean" }, {}],
+  description: "With split: where they do not come out even, the smaller group is first, not last.",
+};
+
 /** What stands in place of a list's item: a part for each entity that fits a filter now, each area or each floor. */
 const LIVE: Node = some(
   {
     $each: ref("live_source"),
+    split: SPLIT,
+    rest_first: REST_FIRST,
     as: {
       type: "string",
       description: "What is found is called this in the part, not `entity`, `area` or `floor`.",
@@ -263,6 +275,8 @@ function filled(): Node {
             description: "A list input's name: the part is made for each of its items.",
           },
           where,
+          split: SPLIT,
+          rest_first: REST_FIRST,
           as,
           heading: {
             anyOf: [ref("part"), {}],
@@ -383,6 +397,7 @@ export function tangramFile(): Node {
   say("params", "What can be set where it is used, each with a type.");
   say("slots", "Places for parts given where it is used, each with what it accepts.");
   say("render", "The component it draws, with inputs and slots in it.");
+  say("thumbnail", "The name of the variant that stands for it where tangrams are listed.");
   say("variants", "Ways to show it in the Studio, each with a name.");
   // Gone once it is laid over the other, so the check of a whole tangram does not know it.
   definition.properties.variant_order = {

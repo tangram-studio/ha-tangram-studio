@@ -4,6 +4,8 @@ params:
   entity: { type: entity, domain: light, required: true, description: "The light" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
+  white: { type: string, default: White, description: "The name of the slider for its white" }
+  colour: { type: string, default: Colour, description: "The name of the slider for its colour" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
@@ -16,13 +18,13 @@ render:
       - type: sub_button
         entity: { $param: entity }
         icon: mdi:thermometer
-        name: White
+        name: { $param: white }
         slider: { control: color_temp }
         fill_width: true
       - type: sub_button
         entity: { $param: entity }
         icon: mdi:palette
-        name: Colour
+        name: { $param: colour }
         slider: { control: hue, saturation: 100 }
         fill_width: true
 variants:

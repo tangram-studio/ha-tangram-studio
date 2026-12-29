@@ -102,15 +102,18 @@ export const isEntityId = (value: unknown): value is string =>
   typeof value === "string" && ENTITY_ID.test(value);
 
 /**
- * A preset. A long name or a long value goes over what the entity shows now (`current`, such as a
- * variant's made-up state), so an entity that is only made up keeps its state and attributes.
+ * A preset. It goes over what the entity shows now (`current`, such as a variant's made-up state), so
+ * an entity that is only made up keeps its state and attributes under a long name or a long value,
+ * and its lists of modes while it is unavailable.
  */
 export function preset(kind: Preset, real: HassEntity | undefined, current?: Mock): Mock {
   const base = plain(current);
   switch (kind) {
     case "unavailable":
-    case "unknown":
-      return { state: kind };
+    case "unknown": {
+      const attributes = keptWhenUnavailable(base?.attributes ?? {});
+      return { state: kind, ...(Object.keys(attributes).length ? { attributes } : {}) };
+    }
     case "missing":
       return { missing: true };
     case "long_name":
@@ -148,6 +151,7 @@ export function shownPreset(
   const kind = presetOf(mock, real);
   if (kind !== "custom") return kind;
   if (mock?.attributes?.friendly_name === LONG_NAME) return "long_name";
+  if (mock?.state === "unavailable" || mock?.state === "unknown") return mock.state;
   if (mock?.state === LONG_TEXT || mock?.state === LONG_NUMBER) return "long_value";
   return kind;
 }
@@ -178,6 +182,15 @@ function stateOf(state: string, attributes: Record<string, unknown>, now: string
   const past = ahead && AGO.test(ahead[1]!) && timeOf(ahead[1]!, now);
   return past ? new Date(2 * Date.parse(now) - Date.parse(past) + 30_000).toISOString() : state;
 }
+
+/** A timer's end is an attribute, which can be a time to come as well. */
+const withEnd = (attributes: Record<string, unknown>, now: string): Record<string, unknown> =>
+  typeof attributes.finishes_at === "string"
+    ? {
+        ...attributes,
+        finishes_at: stateOf(attributes.finishes_at, { device_class: "timestamp" }, now),
+      }
+    : attributes;
 
 /** A time given as how long ago (`15m`) or as a date, as an ISO string; undefined if neither. */
 export function timeOf(value: string, now = new Date().toISOString()): string | undefined {
@@ -218,6 +231,7 @@ const KEPT_UNAVAILABLE = new Set([
   "max_temp",
   "target_temp_step",
   "fan_modes",
+  "fan_speed_list",
   "preset_modes",
   "swing_modes",
   "swing_horizontal_modes",
@@ -267,7 +281,7 @@ export function mockedStates(
     out[id] = {
       ...base,
       state: stateOf(mock.state ?? base.state, attributes, now),
-      attributes,
+      attributes: withEnd(attributes, now),
       ...(changed ? { last_changed: now, last_updated: now } : {}),
       ...(since ? { last_changed: since, last_updated: since } : {}),
     };
@@ -400,6 +414,24 @@ const ON_OFF: Record<string, [string, string]> = {
   valve: ["open", "closed"],
 };
 
+/** Where a service leaves an entity that does one thing or another. */
+const LEFT_IN: Record<string, Record<string, string>> = {
+  lawn_mower: { start_mowing: "mowing", pause: "paused", dock: "returning" },
+  timer: { start: "active", pause: "paused", cancel: "idle", finish: "idle" },
+  vacuum: { start: "cleaning", pause: "paused", stop: "idle", return_to_base: "returning" },
+};
+
+/** When a timer that starts now ends: after what it had left, or all of it. */
+function endOf({ state, attributes }: HassEntity): string | undefined {
+  const left = state === "paused" ? attributes.remaining : attributes.duration;
+  const [seconds = 0, minutes = 0, hours = 0] = String(left ?? "")
+    .split(":")
+    .map(Number)
+    .toReversed();
+  const all = hours * 3600 + minutes * 60 + seconds;
+  return all > 0 ? new Date(Date.now() + all * 1000).toISOString() : undefined;
+}
+
 /** A service call on a mocked entity, and the state it would plausibly leave behind. */
 export function played(
   entity: string,
@@ -427,6 +459,11 @@ function playedState(
   // Straight to the mode, without the delay a real panel may take.
   const mode = kind === "alarm_control_panel" ? alarmModeOf(service) : undefined;
   if (mode) return { state: mode };
+  const left = LEFT_IN[kind]?.[service];
+  if (left) {
+    const finishes_at = left === "active" ? endOf(now) : undefined;
+    return { state: left, ...(finishes_at && { attributes: { finishes_at } }) };
+  }
   switch (service) {
     case "toggle":
       return { state: now.state === on ? off : on };

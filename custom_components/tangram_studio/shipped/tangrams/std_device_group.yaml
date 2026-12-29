@@ -1,8 +1,9 @@
 tangram: std_device_group
-description: "Several devices under one heading, with a button that switches them all off."
+description: "Several devices under one heading, with a button that switches off those that are on."
 params:
   name: { type: string, required: true, description: "The heading" }
   icon: { type: icon, default: mdi:power-socket-eu, description: "The heading's icon" }
+  all_off: { type: string, default: All off, description: "What the button that switches them off says" }
   devices:
     type: list
     min: 1
@@ -16,22 +17,27 @@ slots:
 render:
   type: section
   cards:
-    - type: button
-      name: { $param: name }
-      icon: { $param: icon }
-      subtitle: false
-      heading_level: 2
-      style: { background: transparent, border_width: 0, title_size: 18, padding: 4, icon_background: transparent }
-      tap_action: { action: none }
-      sub_buttons:
-        - type: sub_button
-          icon: mdi:power
-          name: All off
-          tap_action:
-            action: perform-action
-            perform_action: homeassistant.turn_off
-            target:
-              entity_id: [{ $each: devices, as: device, render: { $item: device.switch } }]
+    - type: tangram
+      tangram: std_heading
+      params: { name: { $param: name }, icon: { $param: icon } }
+      slots:
+        more:
+          - type: sub_button
+            icon: mdi:power
+            name: { $param: all_off }
+            title: name
+            # There while any of them is on.
+            visibility:
+              - condition: or
+                conditions:
+                  - $each: devices
+                    as: device
+                    render: { condition: state, entity: { $item: device.switch }, state: "on" }
+            tap_action:
+              action: perform-action
+              perform_action: homeassistant.turn_off
+              target:
+                entity_id: [{ $each: devices, as: device, render: { $item: device.switch } }]
       grid_options: { columns: 12 }
     - $each: devices
       as: device
@@ -62,3 +68,12 @@ variants:
       switch.demo_kettle: { state: "on" }
       switch.demo_heater: { state: "on" }
       switch.demo_fan: unavailable
+  All off:
+    params:
+      name: Sockets
+      devices:
+        - { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+        - { switch: switch.demo_heater, name: Heater, icon: mdi:radiator }
+    states:
+      switch.demo_kettle: { state: "off" }
+      switch.demo_heater: { state: "off" }

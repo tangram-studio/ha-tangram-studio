@@ -10,14 +10,19 @@ params:
       title: { type: string, required: true, description: "The heading" }
       icon: { type: icon, description: "The heading's icon" }
       domains: { type: list, of: { type: string }, min: 1, required: true, description: "The kinds of entity, as Home Assistant's domains" }
-      card: { type: enum, options: [std_light, std_climate, std_cover, std_media, std_fan, std_lock, std_vacuum, std_switch, std_sensor], default: std_switch, description: "The card for each; it has to take these domains" }
+      card: { type: enum, options: [std_light, std_switch, std_climate, std_water_heater, std_humidifier, std_fan, std_cover, std_lock, std_alarm, std_valve, std_media, std_camera, std_vacuum, std_lawn_mower, std_sensor], default: std_switch, description: "The card for each; it has to take these domains" }
     default:
       - { title: Lights, icon: mdi:lightbulb-group, domains: [light], card: std_light }
       - { title: Heating, icon: mdi:radiator, domains: [climate], card: std_climate }
+      - { title: Hot water, icon: mdi:water-boiler, domains: [water_heater], card: std_water_heater }
       - { title: Blinds, icon: mdi:blinds, domains: [cover], card: std_cover }
+      - { title: Locks, icon: mdi:lock, domains: [lock], card: std_lock }
       - { title: Media, icon: mdi:speaker, domains: [media_player], card: std_media }
-      - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch, fan, humidifier], card: std_switch }
-  columns: { type: number, default: 6, min: 3, max: 12, description: "The width of each card, of the section's 12 columns" }
+      - { title: Fans, icon: mdi:fan, domains: [fan], card: std_fan }
+      - { title: Humidity, icon: mdi:water-percent, domains: [humidifier], card: std_humidifier }
+      - { title: Cleaning, icon: mdi:robot-vacuum, domains: [vacuum], card: std_vacuum }
+      - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch], card: std_switch }
+  columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4" }
   exclude:
     type: list
     of: { type: entity }
@@ -26,6 +31,7 @@ slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
   type: group
+  columns: { $param: columns }
   cards:
     - $each: kinds
       as: kind
@@ -45,7 +51,6 @@ render:
             type: tangram
             tangram: { $item: kind.card }
             params: { entity: { $item: device } }
-            grid_options: { columns: { $param: columns } }
     - { $slot: more }
 variants:
   Living room:
@@ -61,7 +66,7 @@ variants:
     params:
       area: living_room
       kinds:
-        - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch, fan] }
+        - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch] }
         - { title: Lights, icon: mdi:lightbulb-group, domains: [light], card: std_light }
     states: *living_room
   Another room:

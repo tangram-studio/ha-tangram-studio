@@ -9,6 +9,7 @@ import type {
 } from "../schema/components";
 import { availability, isActive, stateColor, type Hass } from "../ha/types";
 import { inner, Part, shared } from "./base";
+import { usualColumns } from "./columns";
 import { keysOf } from "./made";
 import "./nav-bar";
 import "./ha-card";
@@ -335,8 +336,14 @@ const fills = (config: ComponentConfig | StackPartConfig): boolean =>
 
 /** Cards on the same twelve columns as a section of a dashboard. */
 export class TangramSection extends Part<Omit<SectionConfig, "type">> {
-  static override properties = { ...Part.properties, editing: { type: Boolean } };
+  static override properties = {
+    ...Part.properties,
+    editing: { type: Boolean },
+    columns: { type: Number },
+  };
   declare editing: boolean;
+  /** How many cards stand side by side where they do not say their width. */
+  declare columns: number | undefined;
 
   static override styles = [
     shared,
@@ -399,7 +406,7 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
           (_, index) => keys[index],
           (card) =>
             html`<tgs-frame
-              style=${placeOf(card)}
+              style=${placeOf(card, this.columns)}
               .hass=${this.hass}
               .config=${card}
               .editing=${this.editing}
@@ -469,6 +476,7 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
       <tgs-section
         .hass=${hass}
         .config=${{ cards: now.cards }}
+        .columns=${now.columns}
         .editing=${this.editing}
         @tgs-cards-hidden=${this.cardsHidden}
       ></tgs-section>
@@ -484,15 +492,18 @@ customElements.define("tgs-group", TangramGroup);
 
 type Card = SectionConfig["cards"][number];
 
-/** How many of the twelve columns a card takes: all of them unless it says so, as Home Assistant's cards. */
-export function columnsOf(card: Card): number {
+/**
+ * How many of the twelve columns a card takes: what it says, or else its share where so many stand
+ * side by side. All of them by default, as Home Assistant's cards, and for a heading.
+ */
+export function columnsOf(card: Card, sideBySide = 1): number {
   const columns = "grid_options" in card ? card.grid_options?.columns : undefined;
-  return typeof columns === "number" ? Math.min(12, columns) : 12;
+  return typeof columns === "number" ? Math.min(12, columns) : usualColumns(card.type, sideBySide);
 }
 
 /** Its place on the grid: its columns, and as tall as Home Assistant draws that many rows. */
-export function placeOf(card: Card): string {
-  const width = `grid-column: span ${columnsOf(card)}`;
+export function placeOf(card: Card, sideBySide?: number): string {
+  const width = `grid-column: span ${columnsOf(card, sideBySide)}`;
   const rows = "grid_options" in card ? card.grid_options?.rows : undefined;
   if (typeof rows !== "number") return width;
   const gap = "var(--ha-section-grid-row-gap, 8px)";

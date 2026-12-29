@@ -407,13 +407,17 @@ Its title is a [heading](#heading) among its cards. Level: card.
 
 ```yaml
 type: custom:tangram-group
+columns: 2
 cards:
   - { type: heading, heading_style: card, title: { text: Living room }, icon: mdi:sofa }
-  - { type: tangram, tangram: light, params: { entity: light.living_room }, grid_options: { columns: 6 } }
-  - { type: button, entity: binary_sensor.living_room_window, grid_options: { columns: 6 } }
+  - { type: tangram, tangram: light, params: { entity: light.living_room } }
+  - { type: button, entity: binary_sensor.living_room_window }
 ```
 
 <!-- options: group -->
+
+`columns` is how many cards stand side by side. For one card of another width, give that card
+`grid_options: { columns: 12 }`: there it is Home Assistant's own count, 12 for the whole width and 6 for half.
 
 While every card in it but its headings is hidden, a group is hidden too and takes no place.
 

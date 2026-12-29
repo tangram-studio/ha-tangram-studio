@@ -1,0 +1,59 @@
+tangram: std_people
+description: "Everyone at a glance: their faces side by side, with a mark on those at home, and those who are away in grey. A person added in Home Assistant appears by itself."
+params:
+  columns: { type: number, default: 4, min: 1, max: 6, description: "How many people stand side by side, 1 to 6" }
+  size: { type: number, default: 42, min: 24, max: 96, description: "The size of each face, in px" }
+  exclude:
+    type: list
+    of: { type: entity, domain: person }
+    description: "People to leave out"
+slots:
+  more: { accepts: card, description: "Cards of your own, after the rest" }
+render:
+  type: group
+  cards:
+    - type: stack
+      parts:
+        - $each: { filter: { domain: person, exclude: { $param: exclude } } }
+          split: { $param: columns }
+          as: row
+          render:
+            type: stack
+            direction: horizontal
+            parts:
+              - $each: { $item: row }
+                as: person
+                render:
+                  type: button
+                  entity: { $item: person }
+                  picture: true
+                  layout: vertical
+                  subtitle: state
+                  icon_badge: { icon: mdi:map-marker, color: blue }
+                  style: { icon_size: { $param: size } }
+                  tap_action: { action: more-info }
+                  when:
+                    - if: { condition: state, state: home }
+                      set: { icon_badge: { icon: mdi:home, color: green } }
+                    - if: { condition: state, state: not_home }
+                      set: { icon_badge: { icon: mdi:walk, color: grey }, style: { filter: grayscale(1) } }
+    - { $slot: more }
+variants:
+  Three:
+    states:
+      person.demo_alex: { state: home, area: hall, last_changed: 2h, attributes: { friendly_name: Alex, entity_picture: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23bfe3d0'/%3E%3Ccircle cx='20' cy='41' r='13' fill='%232f7d5b'/%3E%3Ccircle cx='20' cy='17' r='9' fill='%235b3a26'/%3E%3Ccircle cx='20' cy='19' r='7' fill='%23e8b48c'/%3E%3C/svg%3E" } }
+      person.demo_kim: { state: not_home, area: hall, last_changed: 35m, attributes: { friendly_name: Kim, entity_picture: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23f3d3a2'/%3E%3Ccircle cx='20' cy='41' r='13' fill='%23c96a3a'/%3E%3Ccircle cx='20' cy='17' r='9' fill='%231f1f24'/%3E%3Ccircle cx='20' cy='19' r='7' fill='%23f2c9a4'/%3E%3C/svg%3E" } }
+      person.demo_robin: { state: Work, area: hall, last_changed: 4h, attributes: { friendly_name: Robin, entity_picture: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23c7d2f0'/%3E%3Ccircle cx='20' cy='41' r='13' fill='%2346589c'/%3E%3Ccircle cx='20' cy='17' r='9' fill='%232b1c14'/%3E%3Ccircle cx='20' cy='19' r='7' fill='%23a8744f'/%3E%3C/svg%3E" } }
+  Five in two rows:
+    params: { columns: 3 }
+    states:
+      person.demo_alex: { state: home, area: hall, last_changed: 2h, attributes: { friendly_name: Alex, entity_picture: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23bfe3d0'/%3E%3Ccircle cx='20' cy='41' r='13' fill='%232f7d5b'/%3E%3Ccircle cx='20' cy='17' r='9' fill='%235b3a26'/%3E%3Ccircle cx='20' cy='19' r='7' fill='%23e8b48c'/%3E%3C/svg%3E" } }
+      person.demo_kim: { state: not_home, area: hall, last_changed: 35m, attributes: { friendly_name: Kim, entity_picture: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23f3d3a2'/%3E%3Ccircle cx='20' cy='41' r='13' fill='%23c96a3a'/%3E%3Ccircle cx='20' cy='17' r='9' fill='%231f1f24'/%3E%3Ccircle cx='20' cy='19' r='7' fill='%23f2c9a4'/%3E%3C/svg%3E" } }
+      person.demo_noa: { state: home, area: hall, last_changed: 1h, attributes: { friendly_name: Noa, entity_picture: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23d9cdf0'/%3E%3Ccircle cx='20' cy='41' r='13' fill='%236b4fa3'/%3E%3Ccircle cx='20' cy='17' r='9' fill='%2314100e'/%3E%3Ccircle cx='20' cy='19' r='7' fill='%238a5a3c'/%3E%3C/svg%3E" } }
+      person.demo_robin: { state: Work, area: hall, last_changed: 4h, attributes: { friendly_name: Robin, entity_picture: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23c7d2f0'/%3E%3Ccircle cx='20' cy='41' r='13' fill='%2346589c'/%3E%3Ccircle cx='20' cy='17' r='9' fill='%232b1c14'/%3E%3Ccircle cx='20' cy='19' r='7' fill='%23a8744f'/%3E%3C/svg%3E" } }
+      person.demo_sam: { state: home, area: hall, last_changed: 20m, attributes: { friendly_name: Sam, entity_picture: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23eec6d3'/%3E%3Ccircle cx='20' cy='41' r='13' fill='%239c3f63'/%3E%3Ccircle cx='20' cy='17' r='9' fill='%23b5552b'/%3E%3Ccircle cx='20' cy='19' r='7' fill='%23f0c3a0'/%3E%3C/svg%3E" } }
+  Without pictures:
+    states:
+      person.demo_alex: { state: home, area: hall, last_changed: 2h, attributes: { friendly_name: Alex } }
+      person.demo_kim: { state: not_home, area: hall, last_changed: 35m, attributes: { friendly_name: Kim } }
+      person.demo_robin: { state: Work, area: hall, last_changed: 4h, attributes: { friendly_name: Robin } }

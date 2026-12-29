@@ -1,43 +1,90 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type TemplateResult } from "lit";
+import type { Hass } from "../ha/types";
+import { isNode } from "../schema/check";
+import type { Tangrams } from "../tangram/resolve";
+import { marked, rank, type Texts } from "./catalog";
+import { shelved } from "./library";
+import { recall, remember } from "./remembered";
+import "./tangram-tile";
+import { tileStyles } from "./tangram-tile";
 import type { MenuItem } from "./ui";
-import { ui } from "./ui";
+import { searchBox, toggle, ui } from "./ui";
 
 export interface Asking {
   title: string;
   /** Said under the title, where the choice alone does not. */
   about?: string;
-  tangrams: readonly MenuItem[];
+  /** Those to choose from, by id. */
+  tangrams: readonly string[];
   parts: readonly MenuItem[];
   /** What stands for others: a slot, a repeat, a condition. */
   more?: readonly MenuItem[];
+  /** What is shown first, whatever was the last time. */
+  show?: Show;
+  /** `tangram:light`, or the value of a part. */
   pick: (value: string) => void;
 }
 
-/** Picks a part, or a tangram there is, from a list to search in. */
+type Show = "all" | "parts" | "yours" | "library";
+const SHOWN = "tangram-studio:picker-shown";
+
+/** Picks a part, or a tangram there is as it looks, from a list to search in. */
 export class PartPicker extends LitElement {
-  static override properties = { asking: { state: true }, find: { state: true } };
+  static override properties = {
+    hass: { attribute: false },
+    tangrams: { attribute: false },
+    asking: { state: true },
+    find: { state: true },
+    show: { state: true },
+  };
+  declare hass: Hass;
+  declare tangrams: Tangrams;
   declare asking: Asking | undefined;
   declare find: string;
+  declare show: Show;
 
   static override styles = [
     ui,
+    tileStyles,
     css`
-      ha-input {
-        display: block;
+      .find {
         width: 100%;
       }
       h3 {
         margin: 16px 0 8px;
       }
-      /* As tall whatever is found, so that the dialog does not jump while one types. */
+      h4 {
+        margin: 12px 0 0;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .count {
+        margin-inline-start: 4px;
+        font-weight: 400;
+      }
+      /* Room for the outline of the box, which the dialog would cut off. */
+      .search {
+        padding-top: 4px;
+      }
+      .shows {
+        margin: 8px 0 0 -12px;
+      }
+      /* As tall whatever is found, so that the dialog does not jump while one types. The room at the
+         sides is for the outline of what has the focus. */
       .found {
-        height: min(420px, 50vh);
+        height: min(640px, 60vh);
+        margin-inline: -4px;
+        padding-inline: 4px;
         overflow: auto;
+      }
+      .found.few {
+        height: auto;
+        min-height: 280px;
       }
       @media (max-width: 600px) {
         /* The dialog is the whole page there. */
         .found {
-          height: calc(100dvh - 200px);
+          height: calc(100dvh - 240px);
         }
       }
       .grid {
@@ -75,16 +122,24 @@ export class PartPicker extends LitElement {
         min-width: 0;
         overflow-wrap: anywhere;
       }
+      mark {
+        background: none;
+        color: var(--tgs-link-color);
+        font-weight: 700;
+      }
     `,
   ];
 
   constructor() {
     super();
     this.find = "";
+    this.show = "all";
   }
 
   ask(asking: Asking): void {
     this.find = "";
+    const last = recall(SHOWN) as Show | null;
+    this.show = asking.show ?? last ?? "all";
     this.asking = asking;
   }
 
@@ -94,11 +149,9 @@ export class PartPicker extends LitElement {
     asking?.pick(value);
   }
 
-  private list(title: string, items: readonly MenuItem[]) {
+  private cells(title: string, items: readonly MenuItem[]) {
     const wanted = this.find.trim().toLowerCase();
-    const found = items.filter(({ label }) =>
-      `${label} ${label.replaceAll("_", " ")}`.toLowerCase().includes(wanted),
-    );
+    const found = items.filter(({ label }) => label.toLowerCase().includes(wanted));
     if (!found.length) return undefined;
     return html`<h3>${title}</h3>
       <div class="grid" role="group" aria-label=${title}>
@@ -111,34 +164,136 @@ export class PartPicker extends LitElement {
       </div>`;
   }
 
+  private about(id: string): string {
+    const definition = this.tangrams[id]?.definition;
+    return isNode(definition) && typeof definition.description === "string"
+      ? definition.description
+      : "";
+  }
+
+  private mark(text: string) {
+    return marked(text, this.find).map(({ text: piece, found }) =>
+      found ? html`<mark>${piece}</mark>` : piece,
+    );
+  }
+
+  private tiles(title: string, ids: readonly { id: string }[]) {
+    return html`<div class="tiles" role="group" aria-label=${title}>
+      ${ids.map(({ id }) => {
+        const about = this.about(id);
+        return html`<div class="tile">
+          <tgs-tangram-drawing
+            .hass=${this.hass}
+            .tangrams=${this.tangrams}
+            .tangram=${id}
+          ></tgs-tangram-drawing>
+          <span class="line"
+            ><button class="name grow" title=${id} @click=${() => this.choose(`tangram:${id}`)}>
+              ${this.mark(id)}
+            </button></span
+          >
+          <span class="about dim" title=${about}>${this.mark(about)}</span>
+        </div>`;
+      })}
+    </div>`;
+  }
+
+  /** The tangrams that fit what is typed, the best first; as they are given when nothing is. */
+  private get found(): { id: string }[] {
+    const ids = this.asking!.tangrams;
+    if (!this.find.trim()) return ids.map((id) => ({ id }));
+    const texts = ids.map((id): Texts => {
+      const definition = this.tangrams[id]?.definition;
+      const params = isNode(definition) && isNode(definition.params) ? definition.params : {};
+      return {
+        id,
+        texts: [
+          { kind: "name", text: id },
+          { kind: "about", text: this.about(id) },
+          ...Object.keys(params).map((name) => ({ kind: "input" as const, text: name })),
+        ],
+      };
+    });
+    const found = rank(this.find, texts);
+    return found.length ? found : rank(this.find, texts, true);
+  }
+
+  private lists(asking: Asking): (TemplateResult | undefined)[] {
+    // What is typed is looked for in all of them.
+    const has = (show: Show) =>
+      this.find.trim() !== "" || this.shown === "all" || this.shown === show;
+    const { yours, library } = shelved(this.found, this.tangrams);
+    return [
+      has("parts") ? this.cells("Parts", asking.parts) : undefined,
+      has("parts") ? this.cells("Repeats, conditions and slots", asking.more ?? []) : undefined,
+      has("yours") && yours.length
+        ? html`<h3>Yours</h3>
+            ${this.tiles("Yours", yours)}`
+        : undefined,
+      has("library") && library.length
+        ? html`<h3>Library</h3>
+            ${library.map(
+              ({ title, of }) =>
+                html`<h4>${title}</h4>
+                  ${this.tiles(title, of)}`,
+            )}`
+        : undefined,
+    ];
+  }
+
+  private get kinds(): { show: Show; title: string; many: number }[] {
+    const { parts, more = [], tangrams } = this.asking!;
+    const { yours } = shelved(
+      tangrams.map((id) => ({ id })),
+      this.tangrams,
+    );
+    return [
+      { show: "parts" as const, title: "Parts", many: parts.length + more.length },
+      { show: "yours" as const, title: "Yours", many: yours.length },
+      { show: "library" as const, title: "Library", many: tangrams.length - yours.length },
+    ].filter(({ many }) => many);
+  }
+  private get shown(): Show {
+    return this.kinds.some(({ show }) => show === this.show) ? this.show : "all";
+  }
+
   override render() {
     const { asking } = this;
-    const lists = asking && [
-      this.list("Parts", asking.parts),
-      this.list("Repeats, conditions and slots", asking.more ?? []),
-      this.list("Your tangrams and the standard ones", asking.tangrams),
-    ];
+    const lists = asking && this.lists(asking);
+    const kinds = asking ? this.kinds : [];
+    const typed = this.find.trim() !== "";
     return html`<ha-dialog
       .open=${asking !== undefined}
       .headerTitle=${asking?.title ?? ""}
-      width="medium"
+      width="large"
       @closed=${(event: Event) => {
         if (event.target === event.currentTarget) this.asking = undefined;
       }}
     >
       ${asking?.about ? html`<p class="dim">${asking.about}</p>` : nothing}
-      <ha-input
-        type="search"
-        autofocus
-        placeholder="Search"
-        .accessibleLabel=${"Search"}
-        with-clear
-        .value=${this.find}
-        @input=${(event: Event) => (this.find = (event.target as HTMLInputElement).value)}
-      >
-        <ha-icon slot="start" icon="mdi:magnify"></ha-icon>
-      </ha-input>
-      <div class="found">
+      <div class="search">
+        ${searchBox(asking?.tangrams.length ? "Find by name or what it does" : "Find by name", this.find, (text) => (this.find = text))}
+      </div>
+      ${
+        kinds.length > 1
+          ? html`<div role="group" aria-label="Show" class="bar shows">
+              ${[{ show: "all" as const, title: "All", many: 0 }, ...kinds].map(
+                ({ show, title, many }) =>
+                  toggle(
+                    many ? `${title} ${many}` : title,
+                    (typed ? "all" : this.shown) === show,
+                    () => {
+                      this.find = "";
+                      this.show = show;
+                      remember(SHOWN, show);
+                      this.renderRoot.querySelector(".found")?.scrollTo({ top: 0 });
+                    },
+                  ),
+              )}
+            </div>`
+          : nothing
+      }
+      <div class="found ${asking?.tangrams.length ? "" : "few"}">
         ${lists}
         ${lists?.every((one) => !one) ? html`<p class="dim">Nothing matches.</p>` : nothing}
       </div>

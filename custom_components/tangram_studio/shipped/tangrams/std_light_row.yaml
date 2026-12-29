@@ -35,6 +35,7 @@ render:
               slider: { direction: up, show_value: dragging }
           - if: { condition: width, below: 60 }
             set: { layout: icon, style: { icon_size: 16 } }
+thumbnail: Four
 variants:
   One:
     params: { lights: [{ entity: light.demo_ceiling }] }

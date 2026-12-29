@@ -4,6 +4,7 @@ params:
   entity: { type: entity, domain: valve, required: true, description: "The valve" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
+  commands: { type: commands, default: {}, description: "Its buttons, where they are and in what order" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
@@ -13,7 +14,7 @@ render:
   icon: { $param: icon }
   tint: true
   slider: { step: 5, show_value: always }
-  commands: {}
+  commands: { $param: commands }
   icon_tap_action: { action: more-info }
   sub_buttons: [{ $slot: more }]
 variants:

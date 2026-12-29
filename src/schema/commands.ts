@@ -159,6 +159,45 @@ export const COMMANDS = {
     },
     locate: { icon: "mdi:map-marker", label: "Locate", service: "locate", feature: 512 },
   },
+  lawn_mower: {
+    start_mowing: {
+      icon: "mdi:play",
+      label: "Mow",
+      service: "start_mowing",
+      feature: 1,
+      idle: isState("mowing"),
+    },
+    pause: {
+      icon: "mdi:pause",
+      label: "Pause",
+      service: "pause",
+      feature: 2,
+      idle: (e) => e.state !== "mowing",
+    },
+    dock: {
+      icon: "mdi:home-import-outline",
+      label: "Dock",
+      service: "dock",
+      feature: 4,
+      idle: isState("docked", "returning"),
+    },
+  },
+  timer: {
+    start: { icon: "mdi:play", label: "Start", service: "start", idle: isState("active") },
+    pause: {
+      icon: "mdi:pause",
+      label: "Pause",
+      service: "pause",
+      idle: (e) => e.state !== "active",
+    },
+    cancel: { icon: "mdi:stop", label: "Cancel", service: "cancel", idle: isState("idle") },
+    finish: {
+      icon: "mdi:check",
+      label: "Finish",
+      service: "finish",
+      idle: (e) => e.state !== "active",
+    },
+  },
   fan: {
     oscillate: {
       icon: "mdi:arrow-oscillating",

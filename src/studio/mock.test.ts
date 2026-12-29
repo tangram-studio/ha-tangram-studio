@@ -13,6 +13,7 @@ import {
   played,
   preset,
   presetOf,
+  shownPreset,
   statesOf,
   targetsOf,
   type MockAction,
@@ -35,6 +36,21 @@ const states = {
   "sensor.power": entity("sensor.power", "12.5"),
   "sensor.mode": entity("sensor.mode", "eco"),
 };
+it("leaves a timer, a mower and a vacuum as the pressed button would", () => {
+  const press = (id: string, state: string, service: string, attributes = {}) =>
+    played(id, entity(id, state, attributes), id.split(".")[0]!, service).after;
+  expect(press("lawn_mower.a", "docked", "start_mowing")).toEqual({ state: "mowing" });
+  expect(press("vacuum.a", "cleaning", "return_to_base")).toEqual({ state: "returning" });
+  expect(press("timer.a", "active", "cancel")).toEqual({ state: "idle" });
+  const ends = (state: string) =>
+    Date.parse(
+      press("timer.a", state, "start", { duration: "0:10:00", remaining: "0:02:30" })?.attributes
+        ?.finishes_at as string,
+    ) - Date.now();
+  expect(Math.round(ends("idle") / 1000)).toBe(600);
+  expect(Math.round(ends("paused") / 1000)).toBe(150);
+});
+
 const hass = (call = vi.fn(() => Promise.resolve())): Hass =>
   ({ states, callService: call }) as unknown as Hass;
 
@@ -259,6 +275,13 @@ describe("interceptedActions", () => {
 });
 
 describe("long presets over made-up states", () => {
+  it("keeps the lists of modes of a made-up entity that is unavailable", () => {
+    const fan = { state: "on", attributes: { percentage: 66, preset_modes: ["auto", "sleep"] } };
+    const off = preset("unavailable", undefined, fan);
+    expect(off).toEqual({ state: "unavailable", attributes: { preset_modes: ["auto", "sleep"] } });
+    expect(shownPreset(off, undefined)).toBe("unavailable");
+  });
+
   it("keep what an entity only made up shows, and come off again", async () => {
     const { plain, shownPreset } = await import("./mock");
     const made = { state: "sunny", attributes: { forecast: [1] } };

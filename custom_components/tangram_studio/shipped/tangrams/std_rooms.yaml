@@ -5,15 +5,17 @@ params:
     type: list
     of: { type: area }
     description: "Rooms to leave out"
-  columns: { type: number, default: 6, min: 3, max: 12, description: "The width of each card, of the section's 12 columns" }
+  columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4" }
 slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
   type: group
+  columns: { $param: columns }
   cards:
     - $each: { floors: {} }
       render:
         type: group
+        columns: { $param: columns }
         hide_empty: true
         grid_options: { columns: 12 }
         cards:
@@ -21,13 +23,12 @@ render:
           - $each:
               areas:
                 floor: { $item: floor }
-                with: &something { domain: [light, climate, cover, fan, media_player, switch, sensor, binary_sensor] }
+                with: &something { domain: [light, switch, climate, water_heater, humidifier, fan, cover, valve, lock, alarm_control_panel, media_player, camera, vacuum, lawn_mower, sensor, binary_sensor] }
                 exclude: { $param: exclude }
             render: &room
               type: tangram
               tangram: std_room_summary
               params: { area: { $item: area } }
-              grid_options: { columns: { $param: columns } }
     # Those on no floor, which is every room of a home without floors.
     - $each: { areas: { floor: false, with: *something, exclude: { $param: exclude } } }
       render: *room
@@ -55,5 +56,5 @@ variants:
       light.demo_bedside: { state: "off", area: bedroom, attributes: { friendly_name: Bedside, supported_color_modes: [brightness] } }
       sensor.demo_bedroom: { state: "17.5", area: bedroom, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
   Without the bathroom:
-    params: { exclude: [bathroom], columns: 12 }
+    params: { exclude: [bathroom], columns: 1 }
     states: *house

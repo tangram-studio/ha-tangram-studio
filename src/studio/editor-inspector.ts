@@ -35,6 +35,7 @@ import { kindsOf, type Kinds } from "../editor/kinds";
 import "../editor/params-editor";
 import "../editor/value-editors";
 import { isLine, optionLine, valueEditor } from "../editor/values";
+import { usualColumns } from "../components/columns";
 import { sizeLine, sizeOf } from "../editor/size";
 import { CONTROLS, JOINED, SHOWN, layoutOf } from "../editor/option-layout";
 import {
@@ -48,18 +49,18 @@ import {
   type Listing,
   type More,
 } from "../editor/options-panel";
-import { listControl, optionRow } from "../editor/rows";
+import { listControl, optionRow, lineControl } from "../editor/rows";
 import { labelFor, styleField, type Field } from "../editor/forms";
 import type { Links } from "../editor/form-element";
 import type { Hass } from "../ha/types";
 import { CHILDREN as LISTS, isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, liveSourceSchema } from "../schema/components";
-import { isLive } from "../schema/found";
+import { inGroups, isLive } from "../schema/found";
 import { helpText } from "../schema/help";
 import { definitionSchema, rootPart } from "../schema/tangram";
 import { levelOf } from "../tangram/level";
 import type { Snapshot } from "../tangram/registry-client";
-import { idOf, type RegistryEntry, type Tangrams } from "../tangram/resolve";
+import { idOf, MOST_AT_A_TIME, type RegistryEntry, type Tangrams } from "../tangram/resolve";
 import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
 import { inList, pathAfter } from "./grow";
@@ -701,8 +702,17 @@ export abstract class EditorInspector extends LitElement {
     return values;
   }
 
-  /** What a repeat goes through in the preview, or a `$find` looks in. */
+  /** What a repeat goes through in the preview, so many at a time if it says so. */
   private itemsOf(node: Node, around: Node): unknown[] {
+    const items = this.eachOf(node, around);
+    const split = Number(this.filled(node.split, around));
+    return split >= 1
+      ? inGroups(items, Math.floor(split), this.filled(node.rest_first, around) === true)
+      : items;
+  }
+
+  /** Each of what a repeat goes through in the preview, or a `$find` looks in. */
+  private eachOf(node: Node, around: Node): unknown[] {
     const source = d.sourceOf(node);
     if (isLive(node)) {
       const parsed = liveSourceSchema.safeParse(this.filled(node.$each, around));
@@ -1020,16 +1030,27 @@ export abstract class EditorInspector extends LitElement {
                 ? { type: "entity" }
                 : d.ofList(draft, path, source);
       const typeOf = (of: unknown) => (isNode(of) && typeof of.type === "string" ? of.type : of);
-      const same = JSON.stringify(typeOf(before)) === JSON.stringify(typeOf(after));
+      const one = node.split !== undefined && isNode(before) ? before.of : before;
+      const same = JSON.stringify(typeOf(one)) === JSON.stringify(typeOf(after));
       const had = "$find" in node;
       if ((same || Array.isArray(node.render)) && had === (kind === "find")) {
         const { render } = node;
-        if (source === undefined) return this.repeatOverNew(path, { $each: "", as: name, render });
+        if (source === undefined)
+          return this.repeatOverNew(path, {
+            $each: "",
+            ...(node.split !== undefined && { split: node.split }),
+            ...(node.rest_first !== undefined && { rest_first: node.rest_first }),
+            as: name,
+            render,
+          });
         const key = kind === "find" ? "$find" : "$each";
         const as = kind === "attribute" ? {} : { as: name };
         const where = kind === "each" || kind === "find" ? { where: node.where } : {};
+        const split = kind === "find" || kind === "attribute" ? undefined : node.split;
         const next = {
           [key]: source,
+          split,
+          ...(split !== undefined && { rest_first: node.rest_first }),
           ...where,
           ...as,
           ...(had && { default: node.default }),
@@ -1062,6 +1083,76 @@ export abstract class EditorInspector extends LitElement {
   /** The selected part is the one it was, at another path: its options stay where they are scrolled. */
   protected samePart = false;
 
+  /** How many of them the part is for: one, or a list of so many, such as a row of four. */
+  private splitLine(path: Path, node: Node) {
+    // Only where a row can stand.
+    const inRows = ["cards", "parts"].includes(this.listName(path)) || path.includes("slots");
+    if ("$find" in node || d.liveKind(node) === "attribute") return nothing;
+    if (node.split === undefined && !inRows) return nothing;
+    const at: Path = [...path, "split"];
+    const kind = { type: "number", min: 1, max: MOST_AT_A_TIME };
+    const name = "How many at a time";
+    const given = d.isGiven(node.split);
+    const set = (to: unknown) => {
+      const size = Math.min(Math.max(Math.round(Number(to) || 0), 0), MOST_AT_A_TIME);
+      this.edit(d.splitBy(this.draft!, path, size > 1 ? size : undefined), at.join("."));
+    };
+    const line = optionRow({
+      name,
+      about:
+        "How many of them go in one part, such as a row of four. The rest go in the next one. One at a time unless set.",
+      under: true,
+      classes: node.split === undefined ? "" : "set",
+      control: given
+        ? this.bound(node.split, name)
+        : lineControl(
+            this.hass,
+            { name: "split", selector: { number: { mode: "box", min: 1, max: MOST_AT_A_TIME } } },
+            name,
+            node.split,
+            set,
+            { words: "1" },
+          ),
+      end:
+        node.split === undefined
+          ? undefined
+          : html`${this.link(at, kind, node.split)}
+            ${iconButton("mdi:close", "One at a time", () => set(undefined))}`,
+    });
+    return node.split === undefined ? line : html`${line}${this.restLine(path, node)}`;
+  }
+
+  /** Under how many at a time: which group is the smaller one, where they do not come out even. */
+  private restLine(path: Path, node: Node) {
+    const at: Path = [...path, "rest_first"];
+    const name = "Shorter row first";
+    const first = node.rest_first;
+    const set = (to: unknown) => {
+      const { $each, split, ...others } = without(node, "rest_first");
+      this.setNode(
+        path,
+        { $each, split, ...(to === true && { rest_first: true }), ...others },
+        at.join("."),
+      );
+    };
+    return optionRow({
+      name,
+      about: "Seven, four at a time, are three and then four. The shorter row is last unless set.",
+      under: true,
+      classes: first === undefined ? "" : "set",
+      control: d.isGiven(first)
+        ? this.bound(first, name)
+        : lineControl(
+            this.hass,
+            { name: "rest_first", selector: { boolean: {} } },
+            name,
+            first ?? false,
+            set,
+          ),
+      end: this.link(at, { type: "boolean" }, first),
+    });
+  }
+
   /** Under the Repeat line: which items, what each is called, and what stands there for none. */
   private repeats(path: Path, node: Node) {
     const draft = this.draft!;
@@ -1085,7 +1176,7 @@ export abstract class EditorInspector extends LitElement {
             }),
           });
     if (live)
-      return html`${callIt}<tgs-repeat-editor
+      return html`${callIt}${this.splitLine(path, node)}<tgs-repeat-editor
           .hass=${this.hass}
           .value=${node}
           .implied=${LISTS[this.listName(path)]}
@@ -1097,6 +1188,7 @@ export abstract class EditorInspector extends LitElement {
           }}
         ></tgs-repeat-editor>`;
     return html`${this.wheres(path, node)} ${finds ? this.ifNone(path, node) : nothing} ${callIt}
+    ${this.splitLine(path, node)}
     ${
       finds || LISTS[this.listName(path)] !== undefined
         ? nothing
@@ -1447,6 +1539,16 @@ export abstract class EditorInspector extends LitElement {
           : undefined,
       entries: () => this.menuEntries(path, node),
     };
+  }
+
+  /** A card's width while it says none: its share of the group it is in, as the preview has that. */
+  private usualSize(path: Path, node: Node, name: string): unknown {
+    const at = path.lastIndexOf("cards");
+    if (name !== "columns" || at < 0) return undefined;
+    const holder = d.getAt(this.draft?.render, path.slice(0, at));
+    if (!isNode(holder) || holder.type !== "group") return undefined;
+    const sideBySide = Number(this.filled(holder.columns, this.itemsAround(path)));
+    return usualColumns(node.type, sideBySide >= 1 ? sideBySide : 1);
   }
 
   /** Leaves an option out again, all of it where it is several asked as one. */
@@ -2110,7 +2212,9 @@ export abstract class EditorInspector extends LitElement {
     const pseudo = isPseudo(field, block);
     const place = block === "grid_options";
     const kind = pseudo || place ? undefined : paramFor(field, raw);
-    const size = place ? sizeLine(field.name, raw) : undefined;
+    const size = place
+      ? sizeLine(field.name, raw, this.usualSize(path, node, field.name))
+      : undefined;
     const set = (value: unknown) =>
       this.setOption(
         path,

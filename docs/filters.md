@@ -24,6 +24,8 @@ cards:
 | Key | What it does |
 |---|---|
 | `$each` | `filter`: what an entity has to fit, all of it ([below](#what-a-filter-asks)); or `areas` or `floors`, to go through [those](#areas-and-floors) |
+| `split` | How many go in one part, given as a list: `split: 4` for [rows of four](tangrams.md#so-many-at-a-time). One each unless set |
+| `rest_first` | `true`: with `split`, the smaller group comes first, not last |
 | | `sort`: `name` (the default), `state` (numbers from the lowest, then text) or `last_changed` (the latest first) |
 | | `max`: at most this many |
 | `render` | The part, or a list of parts, for each |

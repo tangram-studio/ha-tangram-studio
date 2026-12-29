@@ -623,7 +623,7 @@ entity (`src/schema/found.ts`), and the component that has the list draws the pa
 Decided 2026-12-27: `$each` in a list is a container in the Studio's structure: added, dragged, filled
 and made a tangram like a group (`src/studio/draft.ts`). `$if` is a setting of the part in it. No
 component was added for them: it would draw a box between a section and its cards. `render` may hold several parts, and
-`heading` stands before what is made. A loop saved as a tangram is held in a `group`, whose cards go to
+`heading` stands before what is made; `split` gives the part a list of so many. A loop saved as a tangram is held in a `group`, whose cards go to
 the section around it.
 
 Open: the shape of that first version (4.1 and 7), until the maintainer has reviewed it.

@@ -93,8 +93,9 @@ export const ui = css`
     margin: 4px 0;
     background: var(--divider-color);
   }
-  /* A text button that starts a line has its words where the line starts, not its edge. */
-  .bar > ha-button[appearance="plain"]:first-child,
+  /* A text button that starts a line has its words where the line starts, not its edge. One that is
+     switched on and off stays where it is. */
+  .bar > ha-button[appearance="plain"]:first-child:not(.toggle),
   .add > ha-button,
   .add > ha-dropdown > ha-button,
   ha-button.flush {

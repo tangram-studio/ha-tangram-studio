@@ -626,14 +626,14 @@ class ThemesPage extends LitElement {
       this.base = { revision: this.themes[id]!.revision, theme };
       return;
     }
-    const taken = Object.keys(this.themes);
-    const named = theme.add_on
-      ? copyName(id, theme.name ?? id, taken)
-      : { id: unique("my_changes", taken), name: "My changes" };
-    this.draft = { ...(theme.add_on ? theme : {}), theme: named.id, add_on: true } as Theme;
-    // What it was a copy of is not what it is about.
-    delete this.draft.description;
-    this.draft.name = this.unusedName(named.name);
+    // Its name and description stay in their fields, to change from; Save asks for a name not taken.
+    this.draft = {
+      ...(theme.add_on ? theme : {}),
+      theme: copyName(id, this.label(id), Object.keys(this.themes)).id,
+      name: this.label(id),
+      ...(theme.description && { description: theme.description }),
+      add_on: true,
+    } as Theme;
     this.base = { theme: this.draft };
     this.from = id;
     this.chosen = undefined;
@@ -671,13 +671,13 @@ class ThemesPage extends LitElement {
     if (this.draft) await this.goTo(name, mode);
   }
 
-  /** Puts the focus in the field of the name or the description, with its text selected. */
-  private async goToText(what: "name" | "description"): Promise<void> {
+  /** Puts the focus in the field of the name or the description, and selects its text if asked. */
+  private async goToText(what: "name" | "description", select = true): Promise<void> {
     this.tab = "values";
     await this.updateComplete;
     const field = this.renderRoot.querySelector<HTMLTextAreaElement>(`textarea[name=${what}]`);
     field?.focus();
-    field?.select();
+    if (select) field?.select();
   }
 
   private get settings(): SettingsList | null {
@@ -939,7 +939,7 @@ class ThemesPage extends LitElement {
           @click=${() => {
             if (editable) return;
             this.edit();
-            void this.goToText(what);
+            void this.goToText(what, false);
           }}
           @keydown=${(event: KeyboardEvent) => {
             if (event.key !== "Enter" || event.isComposing) return;
@@ -947,7 +947,7 @@ class ThemesPage extends LitElement {
             event.preventDefault();
             if (editable) return;
             this.edit();
-            void this.goToText(what);
+            void this.goToText(what, false);
           }}
           @input=${(event: Event) => {
             const text = (event.target as HTMLTextAreaElement).value.replaceAll(/\s*\n\s*/g, " ");
@@ -963,10 +963,10 @@ class ThemesPage extends LitElement {
     </div>`;
   }
 
-  /** Why a theme cannot be called so. One that keeps the name it had is left alone. */
-  private nameProblem(name: string | undefined): string | undefined {
+  /** Why a theme cannot be called so. One that keeps the name it had is left alone, as in the form. */
+  private nameProblem(name: string | undefined, asked = false): string | undefined {
     const wanted = (name ?? "").trim().toLowerCase();
-    if (!this.isNew && name === this.base?.theme.name) return undefined;
+    if (!asked && name === this.base?.theme.name) return undefined;
     if (!wanted) return "Give it a name";
     const taken = Object.keys(this.themes).some(
       (id) => id !== this.chosen && this.label(id).toLowerCase() === wanted,
@@ -1256,8 +1256,11 @@ class ThemesPage extends LitElement {
     // A copy of what some people have is for them.
     const some = has.length > 0 && !has.includes(EVERYONE);
     const switches = draft.add_on && over !== look && !some;
+    // Not named yet: it cannot have the name of what it was made from.
+    const own = draft.name !== base?.theme.name || from === undefined ? draft.name : undefined;
+    const free = from && copyName(from, this.label(from), Object.keys(this.themes)).name;
     await askTheme({
-      name: draft.name ?? draft.theme,
+      name: own ?? this.unusedName(free ?? draft.theme),
       ...(draft.add_on && over && { look: this.label(over) }),
       use: [
         some ? `On every tangram card for ${this.people(has)}.` : "For all your tangram cards.",
@@ -1314,7 +1317,7 @@ class ThemesPage extends LitElement {
     { name, whole, use }: Answer,
     copied: string | undefined,
   ): Promise<string | undefined> {
-    const taken = this.nameProblem(name);
+    const taken = this.nameProblem(name, true);
     if (taken) return taken;
     const under = this.under(draft);
     const id = unique(slug(name) || "my_theme", Object.keys(this.themes));

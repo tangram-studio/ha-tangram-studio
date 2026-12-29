@@ -14,6 +14,7 @@ import {
 import { conditionsSchema } from "../schema/conditions";
 import {
   foundName,
+  inGroups,
   isLive,
   kindOfLive,
   mark,
@@ -434,16 +435,16 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
  * `{ $each: { filter: ... }, as: name, empty: ..., render: part }`: the part for each entity that fits
  * the filter, or each of the `areas` or `floors`, while the card is drawn, so it stays in the list as
  * it is, with its part resolved. In the part, `{ $item: name }` is the entity's id, the area's or the
- * floor's, known only then: until then, a mark.
+ * floor's, known only then: until then, a mark. With `split: 4` it is a list of four marks.
  */
 function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] {
   const where = `${scope.where}: ${at}`;
   const extra = Object.keys(node).filter(
-    (key) => !["$each", "as", "heading", "empty", "render"].includes(key),
+    (key) => !["$each", "split", "rest_first", "as", "heading", "empty", "render"].includes(key),
   );
   if (extra.length)
     throw new ResolveError([
-      `${where}: $each over what Home Assistant has now takes only as, heading, empty and render, not ${extra.join(", ")}`,
+      `${where}: $each over what Home Assistant has now takes only split, rest_first, as, heading, empty and render, not ${extra.join(", ")}`,
     ]);
   if (!own(node, "render")) throw new ResolveError([`${where}: $each needs a render`]);
   const from = expand(node.$each, scope, tangrams, `${at}.$each`) as Node;
@@ -455,7 +456,14 @@ function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] 
   const domain =
     kind === "areas" ? "area" : kind === "floors" ? "floor" : [filter.domain].flat()[0];
   const depth = scope.made ?? 0;
-  const value = mark(typeof domain === "string" ? domain : undefined, depth);
+  const split = splitOf(node, scope, tangrams, at);
+  const restFirst = isRestFirst(node, scope, tangrams, at);
+  if (split !== undefined && !found)
+    throw new ResolveError([`${where}: split is not for an attribute's list, which makes rows`]);
+  const stands = (place?: number) =>
+    mark(typeof domain === "string" ? domain : undefined, depth, place);
+  const value =
+    split === undefined ? stands() : Array.from({ length: split }, (_, place) => stands(place));
   const as = asName(node.as ?? foundName(node as Live), where);
   const inner = found ? { ...withItem(scope, as, value, NaN), made: depth + 1 } : scope;
   // What a list's items are where they do not say.
@@ -470,6 +478,7 @@ function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] 
     `${scope.where}: ${path}: what repeats over a filter has a part here, not another $each`;
   // A tangram's own part has the entity its inputs give it. A button has the area found, too.
   const withFound = (part: Node, from: unknown): Node => {
+    if (split !== undefined) return part;
     if (part.entity !== undefined || !isNode(from) || from.type === "tangram") return part;
     if (fromTangram.has(part)) return part;
     const type = part.type ?? implied ?? "row";
@@ -509,11 +518,38 @@ function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] 
   return [
     {
       $each: from,
+      ...(split !== undefined && { split }),
+      ...(restFirst && { rest_first: true }),
       ...(heading !== undefined && { heading }),
       ...(empty !== undefined && { empty }),
       render: Array.isArray(render) || parts.length > 1 ? parts : parts[0]!,
     },
   ];
+}
+
+/** The most that a part can be given at a time. */
+export const MOST_AT_A_TIME = 24;
+
+/** How many a part is given at a time, `split: 4`; undefined where it is for each. */
+function splitOf(node: Node, scope: Scope, tangrams: Tangrams, at: string): number | undefined {
+  const split = expand(node.split, scope, tangrams, `${at}.split`);
+  if (split === undefined || split === null) return undefined;
+  if (!Number.isInteger(split) || Number(split) < 1 || Number(split) > MOST_AT_A_TIME)
+    throw new ResolveError([
+      `${scope.where}: ${at}: split is a whole number from 1 to ${MOST_AT_A_TIME}`,
+    ]);
+  return Number(split);
+}
+
+/** Whether what `split` leaves over comes first, `rest_first: true`. */
+function isRestFirst(node: Node, scope: Scope, tangrams: Tangrams, at: string): boolean {
+  if (!own(node, "rest_first")) return false;
+  const where = `${scope.where}: ${at}`;
+  if (!own(node, "split"))
+    throw new ResolveError([`${where}: rest_first goes with split, which is not there`]);
+  const first = expand(node.rest_first, scope, tangrams, `${at}.rest_first`) ?? false;
+  if (typeof first !== "boolean") throw new ResolveError([`${where}: rest_first is true or false`]);
+  return first;
 }
 
 /** What a `$each` or a `$find` calls its item; undefined for anything else. */
@@ -585,7 +621,13 @@ function itemsOf(
   at: string,
 ): Items {
   const where = `${scope.where}: ${at}`;
-  const keys = [kind, "as", "where", kind === "$find" ? "default" : "heading", "render"];
+  const keys = [
+    kind,
+    "as",
+    "where",
+    ...(kind === "$find" ? ["default"] : ["split", "rest_first", "heading"]),
+    "render",
+  ];
   const extra = Object.keys(node).filter((key) => !keys.includes(key));
   if (extra.length) {
     const known = `${keys.slice(1, -1).join(", ")} and ${keys.at(-1)}`;
@@ -652,12 +694,17 @@ const withItem = (scope: Scope, as: string, value: unknown, index: number): Scop
  * `{ $each: list, as: name, render: part }`: the part once for each item of the list, where
  * `{ $item: name }` (or `name.field`) is the item and `{ $index: name }` its place, from 1. The list
  * is a list parameter's name, or `{ $item: ... }` for a list inside an outer loop's item. With
- * `where: { field: value }`, only for the items that have those values. `heading` is a part before
- * them, there only while something is made.
+ * `where: { field: value }`, only for the items that have those values. With `split: 4`, once for
+ * every four of them, and the item is the list of those; `rest_first` puts a shorter group before the
+ * others. `heading` is a part before them, there only
+ * while something is made.
  */
 function each(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown[] {
   const { as, items } = itemsOf(node, "$each", scope, tangrams, at);
-  const made = items.flatMap((value, index) => {
+  const split = splitOf(node, scope, tangrams, at);
+  const restFirst = isRestFirst(node, scope, tangrams, at);
+  const groups = split === undefined ? items : inGroups(items, split, restFirst);
+  const made = groups.flatMap((value, index) => {
     const inner = withItem(scope, as, value, index);
     return [node.render]
       .flat()

@@ -20,6 +20,10 @@ export const GROUPS = {
       title: "One to five lights in a row",
       use: "a few lights belong together, and a card for each takes too much room.",
     },
+    light_rows: {
+      title: "Any number of lights, so many in a row",
+      use: "a room has more lights than one row holds. Give it a list, or the area.",
+    },
   },
   "Switches and sockets": {
     switch: { title: "Switch", use: "something is only on or off, such as a plug or a pump." },
@@ -42,6 +46,10 @@ export const GROUPS = {
   },
   "Climate and weather": {
     climate: { title: "Thermostat", use: "you set a room's temperature from the dashboard." },
+    heating: {
+      title: "All the heating",
+      use: "you want every thermostat in one place, and to see how many are heating.",
+    },
     humidifier: { title: "Humidifier", use: "you set how humid a room should be." },
     water_heater: { title: "Water heater", use: "you want the boiler's temperature and mode." },
     weather: { title: "Weather", use: "you want the weather now, and the days or hours ahead." },
@@ -64,6 +72,10 @@ export const GROUPS = {
     camera: { title: "Camera", use: "you want to see who is there without opening the camera." },
   },
   Media: {
+    now_playing: {
+      title: "What is playing now",
+      use: "the player should be there while something plays, and gone when nothing does.",
+    },
     media: {
       title: "Media player",
       use: "you play, skip and change the volume from the dashboard.",
@@ -99,14 +111,25 @@ export const GROUPS = {
       title: "What is on now",
       use: "you leave the house, and want to see what is still on.",
     },
-    person: { title: "Person", use: "you want to see who is home." },
+    people: { title: "Everyone", use: "you want to see who is home, and since when." },
+    person: { title: "Person", use: "you want one person's card, with buttons of your own." },
+    batteries: {
+      title: "Batteries, the lowest first",
+      use: "you want to know which battery to change next.",
+    },
+    timer: { title: "Timer", use: "you start a timer from the dashboard, and see when it ends." },
     number: { title: "Number", use: "you set a value, such as a delay or a target." },
     select: { title: "Select", use: "you pick one of a few choices, such as a house mode." },
+    scenes: {
+      title: "Scenes side by side",
+      use: "a few scenes or scripts should be one press away, in little room.",
+    },
     run: { title: "Scene, script or button", use: "one press should do something." },
     update: { title: "Update", use: "you want to know of an update, and install it." },
   },
   Appliances: {
     vacuum: { title: "Vacuum", use: "you start, stop and send the vacuum home." },
+    lawn_mower: { title: "Lawn mower", use: "you start, pause and send the mower home." },
     appliance: {
       title: "Washing machine that says when it is done",
       use: "a machine reports what it is doing, and you want to know when it has finished.",
@@ -123,15 +146,10 @@ export const GROUPS = {
       title: "A room in one card",
       use: "you want a room's temperature and what is on there, with the rest one tap away.",
     },
-    area: { title: "Area", use: "a room should be one card that leads to the rest of it." },
     room: { title: "Room", use: "you want a whole room at once, from the devices you pick." },
     area_devices: {
       title: "Everything in an area, by kind",
       use: "a room should fill itself: its lights first, then the heating, then the rest.",
-    },
-    room_popup: {
-      title: "Room in a pop-up",
-      use: "the dashboard should stay short, with the rest of each room one press away.",
     },
     device_group: {
       title: "Group of devices",

@@ -6,35 +6,32 @@ description: One card for a room that opens the rest of the room over the dashbo
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
 A dashboard stays short when each room is one card, and the rest of the room opens over it. The
-ready-made [`room_popup`](/ha-tangram-studio/examples/room_popup/) is that: a card that shows the room's
-temperature, and a pop-up with its lights and its thermostat. Press the card:
+ready-made [`room_summary`](/ha-tangram-studio/examples/room_summary/) is that: a card with the room's
+temperature and what is on there. Press the card for everything in the room:
 
-<div><tangram-live tangram="room_popup" variant="Living room" bare tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live></div>
+<div><tangram-live tangram="room_summary" variant="Evening" bare tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live></div>
 
 ## 1. The first room
 
-1. Edit the dashboard, press **Create section**, then **Automatic section**, and pick
-   **Tangram: room_popup** under **Community sections**.
-2. Write the room's **Name**, such as `Living room`, and a **Hash**, such as `living-room`. The hash is
-   what the pop-up is opened by: letters, digits, `-` and `_`, and another for each room.
-3. Pick its **Lights**, and its **Temperature** and **Climate** if it has them.
-4. **Save**.
+1. Edit the dashboard, add a card, and pick **Tangram - room_summary**.
+2. Pick the **Area**. Its name, icon, temperature, lights and the rest come from Home Assistant.
+3. **Save**.
 
 Press **Done**, then the room's card. The back button, a press outside the pop-up and Escape close it.
 
 ## 2. The next rooms
 
-Do the same for each, with another name and another hash. Every room is the same tangram, so they look
-and work alike, and there is nothing to keep in step.
+Do the same for each area; or use [`rooms`](/ha-tangram-studio/examples/rooms/), which has this card for
+every room by itself, under its floor.
 
 ## 3. Something of your own in it
 
-**More**, in the same editor, takes cards of your own for one room, such as the blinds or a media player.
-They come after the rest in the pop-up.
+The pop-up is another ready-made tangram, [`area_devices`](/ha-tangram-studio/examples/area_devices/).
+For a change in every room, open it in the Studio and
+[change it](/ha-tangram-studio/studio/#changing-a-standard-tangram): the order of the kinds, what each
+is drawn with, a camera after the rest. Every room follows.
 
-For a change in every room, open `room_popup` in the Studio and
-[change it](/ha-tangram-studio/studio/#changing-a-standard-tangram): another icon, a row of badges over
-the lights, a camera. Every room follows.
+For one room alone, set the card's **Tap action** to open a tangram of your own, or a page.
 
 ## From parts instead
 

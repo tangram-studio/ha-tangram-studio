@@ -267,6 +267,8 @@ export const definitionSchema = z.strictObject({
         message: "Invalid input: expected string, received undefined",
       });
   }),
+  /** The variant that its tile shows wherever one is picked; the first, or its first use, unless set. */
+  thumbnail: z.string().optional(),
   variants: z.record(z.string().min(1), variantSchema).optional(),
 });
 

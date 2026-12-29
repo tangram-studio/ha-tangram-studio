@@ -89,8 +89,8 @@ views:
       - type: grid
         cards:
           - type: custom:tangram-card
-            tangram: room_popup
-            params: { light: light.kitchen_lights }
+            tangram: room_summary
+            params: { area: kitchen }
           - type: button
             name: HA navigate
             icon: mdi:link
@@ -119,8 +119,8 @@ views:
               - { type: list, rows: [{ entity: input_boolean.armed }] }
       - strategy:
           type: custom:tangram
-          tangram: room_popup
-          params: { name: Cellar, hash: cellar, light: light.bed_light }
+          tangram: room
+          params: { name: Cellar, lights: [light.bed_light] }
       - type: grid
         cards:
           - { type: custom:tangram-card, tangram: nav_bar }

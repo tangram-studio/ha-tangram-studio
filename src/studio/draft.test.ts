@@ -1031,3 +1031,65 @@ describe("repeats over what Home Assistant has now", () => {
     expect(over("string")).not.toHaveProperty("params");
   });
 });
+
+describe("a repeat so many at a time", () => {
+  const params = { lights: { type: "list", of: { type: "entity" } } };
+  const button = {
+    type: "button",
+    entity: { $item: "light" },
+    tint: true,
+    grid_options: { columns: 4 },
+  };
+  const one = { $each: "lights", as: "light", render: button };
+  const draft = (each: unknown): d.Draft =>
+    ({ params, render: { type: "group", cards: [each] } }) as unknown as d.Draft;
+  const at = ["cards", 0];
+  const inRow = {
+    type: "stack",
+    direction: "horizontal",
+    parts: [{ $each: { $item: "row" }, as: "light", render: { ...button, frame: true } }],
+  };
+
+  test("puts its part in a row, and takes the row away again", () => {
+    const four = d.splitBy(draft(one), at, 4);
+    expect(d.getAt(four.render, at)).toEqual({
+      $each: "lights",
+      split: 4,
+      as: "row",
+      render: inRow,
+    });
+    const three = d.splitBy(four, at, 3).render;
+    expect(d.getAt(three, [...at, "split"])).toBe(3);
+    expect(d.splitBy(four, at, undefined)).toEqual(draft(one));
+    const restFirst = {
+      ...four,
+      render: d.setAt(four.render, [...at, "rest_first"], true),
+    } as d.Draft;
+    expect(d.splitBy(restFirst, at, undefined)).toEqual(draft(one));
+    expect(d.getAt(d.unwrap(four, at, ["light.a", "light.b"]).render, at)).toEqual({
+      ...button,
+      entity: "light.a",
+    });
+  });
+
+  test("writes out the entity a filter gave by itself", () => {
+    const live = { $each: { filter: { domain: "light" } }, render: { type: "button" } };
+    const made = d.getAt(d.splitBy(draft(live), at, 2).render, [...at, "render", "parts", 0]);
+    expect(made).toEqual({
+      $each: { $item: "row" },
+      as: "entity",
+      render: { type: "button", frame: true, entity: { $item: "entity" } },
+    });
+  });
+
+  test("gives a list to what is in it", () => {
+    const four = d.splitBy(draft(one), at, 4);
+    expect(d.itemsAt(four, [...at, "render", "gap"])).toEqual([
+      { item: "row", kind: { type: "list", of: { type: "entity" } } },
+    ]);
+    expect(d.itemsAt(four, [...at, "render", "parts", 0, "render", "name"]).at(-1)).toEqual({
+      item: "light",
+      kind: { type: "entity" },
+    });
+  });
+});

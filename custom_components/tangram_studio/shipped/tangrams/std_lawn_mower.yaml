@@ -1,0 +1,38 @@
+tangram: std_lawn_mower
+description: "A robot mower, with buttons to mow, pause and send it home."
+params:
+  entity: { type: entity, domain: lawn_mower, required: true, description: "The mower" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
+  commands: { type: commands, default: {}, description: "Its buttons, where they are and in what order" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
+render:
+  type: button
+  entity: { $param: entity }
+  name: { $param: name }
+  icon: { $param: icon }
+  tint: true
+  commands: { $param: commands }
+  tap_action: { action: more-info }
+  sub_buttons: [{ $slot: more }]
+variants:
+  Docked:
+    params: &mower { entity: lawn_mower.demo_mower, name: Mower }
+    states:
+      lawn_mower.demo_mower: { state: docked, attributes: { supported_features: 7 } }
+  Mowing:
+    params: *mower
+    states:
+      lawn_mower.demo_mower: { state: mowing, attributes: { supported_features: 7 } }
+  Returning:
+    params: *mower
+    states:
+      lawn_mower.demo_mower: { state: returning, attributes: { supported_features: 7 } }
+  Error:
+    params: *mower
+    states:
+      lawn_mower.demo_mower: { state: error, attributes: { supported_features: 7 } }
+  Unavailable:
+    params: *mower
+    states: { lawn_mower.demo_mower: { state: unavailable, attributes: { supported_features: 7 } } }

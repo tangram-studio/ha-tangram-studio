@@ -50,11 +50,13 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
         justify-content: flex-end;
         gap: var(--tangram-sub-gap, 8px);
         min-width: 0;
+        /* As high while all of them are hidden, so that nothing under it moves. */
+        min-height: var(--tangram-sub-height, 36px);
         margin-inline-start: auto;
       }
-      /* With every sub-button hidden, they take no place. */
+      /* With every sub-button hidden, they take no width. */
       .subs:not(:has(> :not([hidden]))) {
-        display: none;
+        width: 0;
       }
       .content {
         display: flex;

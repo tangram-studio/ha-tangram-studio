@@ -1,5 +1,5 @@
 tangram: std_person
-description: "A person, with their picture and where they are."
+description: "A person, with their picture, where they are and since when."
 params:
   entity: { type: entity, domain: person, required: true, description: "The person" }
   name: { type: string, description: "The entity's own name unless set" }
@@ -12,21 +12,22 @@ render:
   name: { $param: name }
   icon: { $param: icon }
   picture: true
+  subtitle: [state, { last_changed: true, format: relative }]
   tap_action: { action: more-info }
   sub_buttons: [{ $slot: more }]
 variants:
   Home:
     params: { entity: person.demo_alex, name: Alex }
     states:
-      person.demo_alex: { state: home }
+      person.demo_alex: { state: home, last_changed: 2h }
   Away:
     params: { entity: person.demo_alex, name: Alex }
     states:
-      person.demo_alex: { state: not_home }
+      person.demo_alex: { state: not_home, last_changed: 35m }
   In a zone:
     params: { entity: person.demo_alex, name: Alex }
     states:
-      person.demo_alex: { state: Work }
+      person.demo_alex: { state: Work, last_changed: 4h }
   Unknown:
     params: { entity: person.demo_alex, name: Alex }
     states: { person.demo_alex: unknown }

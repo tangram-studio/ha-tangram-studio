@@ -25,9 +25,11 @@ The Studio opens on every tangram it knows. As in the editor, what you look at i
 you choose from is on the right. The tabs at the top (at the bottom on a phone) are **Tangrams** and
 [**Themes**](/ha-tangram-studio/studio/themes/).
 
-**On the right**, each tangram is drawn as it looks: with what its first use gives it, slots too; one used
-nowhere, with its first variant, or else with entities the Studio picks from this house. Yours come first,
-then the standard ones (`light`, `climate`, ...). Press one to see it on the left.
+**On the right**, each tangram is drawn as it looks: as the variant it has as its
+[thumbnail](/ha-tangram-studio/studio/preview/#variants-the-cases-to-check), or with what its first use gives it, slots too; one used
+nowhere, with its first variant, or else with entities the Studio picks from this house. **Yours** come
+first, then the **Library**: the standard tangrams (`light`, `climate`, ...), grouped by what they are
+for. Press one to see it on the left.
 
 - **Search** finds a tangram by its name first, then by its description, the entities and rooms it is used
   for, its parts, its inputs, the dashboards it is on and its file. What people call things works too: `lamp`
@@ -69,14 +71,13 @@ input instead; see [Designing a dashboard](/ha-tangram-studio/designing/).
 
 **New tangram** shows what to start from. Pressing one opens it in the editor:
 
-- **Start from a ready-made one** opens a copy of a standard tangram;
+- **Start from a ready-made one** opens a copy of a standard tangram. **All tangrams** shows every one
+  there is as it looks, yours first and then the library, with a search box;
 - **Start empty** opens a single part, such as a button or a section, to build on. Where it
   has an entity, that is already an input, since it is what nearly always differs from one place to
-  the next;
+  the next. **All parts** has every other kind of part;
 - **A card on a dashboard** shows the cards of your dashboards, one view at a time, to
-  [start from one](#from-a-card-on-a-dashboard);
-- **More to start from** has every other kind of part, and every tangram there is, to copy, with a
-  search box.
+  [start from one](#from-a-card-on-a-dashboard).
 
 Nothing is saved, and no name is asked for, until you press **Save…** in the editor. Dashboards refer
 to the tangram by its name, so it is made of lower-case letters, digits and `_` (the Studio turns

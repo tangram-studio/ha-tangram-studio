@@ -123,7 +123,7 @@ in the slot. A slot `accepts` a component type, `card` (what a section takes), o
 `[card, divider]`; an item may leave out its `type` where it takes one type, dividers and spacers aside. `max` and `required`
 limit the count. `variants` are the cases the Studio shows: inputs, slot contents, and made-up states
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
-real one.
+real one. `thumbnail: Four` names the variant its tile shows where tangrams are listed.
 
 ### Inputs inside a text
 
@@ -287,6 +287,42 @@ the items that are kept:
   as: device
   render: { type: button, entity: { $item: device.switch } }
 ```
+
+#### So many at a time
+
+`split` gives the part up to that many items at once, as a list, in place of one. Twelve lights with
+`split: 4` are three rows of four. Seven are four and then three, or three and then four with
+`rest_first: true`. The list goes to an
+input that takes one, here that of the standard `light_row`:
+
+```yaml
+- $each: lights              # any number of them
+  split: 4                   # from 1 to 24, or { $param: columns }
+  as: row
+  render: { type: tangram, tangram: light_row, params: { lights: { $item: row } } }
+```
+
+or is repeated over inside, for a row of your own:
+
+```yaml
+- $each: { filter: { domain: person } }
+  split: 4
+  as: row
+  render:
+    type: stack
+    direction: horizontal
+    parts:
+      - $each: { $item: row }
+        as: person
+        render: { type: button, entity: { $item: person }, picture: true, layout: vertical }
+```
+
+It works the same over a list, a [filter](filters.md), areas and floors, but not over an attribute's
+list. In the smaller group of what a filter finds, a part that is only about one that is not there is left
+out. In the Studio it is **How many at a time** under **Drawn**: with a number there, the part is put in a row
+and repeated in it, and **Shorter row first** stands below. The standard `light_rows` and `people` are made this way.
+
+#### One item of a list
 
 `$find` draws its part once, for the first item that `where` fits. It stands anywhere a value does, as
 the whole `render` too. So what many cards share is written in one list, and each card says which of it

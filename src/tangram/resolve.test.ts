@@ -613,7 +613,7 @@ describe("list parameters and $each", () => {
       tangrams({ ...valid, render: { type: "button", sub_buttons: [render] } });
     const each = (extra: object) => ({ $each: "gangs", render: { type: "sub_button" }, ...extra });
     expect(errors(use([{ switch: "switch.a" }]), broken(each({ by: 1 })))).toContain(
-      "$each takes only as, where, heading and render, not by",
+      "$each takes only as, where, split, rest_first, heading and render, not by",
     );
     expect(errors(use([{ switch: "switch.a" }]), broken({ $each: "name", render: {} }))).toContain(
       'input "name" is not a list',
@@ -1379,5 +1379,108 @@ describe("loops as something other parts go in", () => {
       heading: { type: "heading" },
       render: [{ entity }, { entity }, { entity: "light.own" }],
     });
+  });
+});
+
+describe("a list so many at a time", () => {
+  const row = {
+    tangram: "row_of",
+    params: {
+      lights: { type: "list", max: 3, of: { entity: { type: "entity", required: true } } },
+    },
+    render: {
+      type: "stack",
+      parts: [
+        {
+          $each: "lights",
+          as: "light",
+          render: { type: "button", entity: { $item: "light.entity" } },
+        },
+      ],
+    },
+  };
+  const rows = (size: unknown) => ({
+    tangram: "rows_of",
+    params: {
+      lights: { type: "list", of: { entity: { type: "entity", required: true } } },
+      size: { type: "number", default: size },
+    },
+    render: {
+      type: "group",
+      cards: [
+        {
+          $each: "lights",
+          split: { $param: "size" },
+          as: "row",
+          render: { type: "tangram", tangram: "row_of", params: { lights: { $item: "row" } } },
+        },
+      ],
+    },
+  });
+  const use = {
+    tangram: "rows_of",
+    params: { lights: ["light.a", "light.b", "light.c", "light.d"] },
+  };
+
+  it("gives a part the items in groups, the last with what is left", () => {
+    const made = config(use, tangrams(row, rows(3))) as {
+      cards: { parts: { entity: string }[] }[];
+    };
+    expect(made.cards.map(({ parts }) => parts.map(({ entity }) => entity))).toEqual([
+      ["light.a", "light.b", "light.c"],
+      ["light.d"],
+    ]);
+  });
+
+  it("has the smaller group first where that is asked", () => {
+    const first = (value: unknown, size = 3) => {
+      const own = structuredClone(rows(size)) as { render: { cards: Record<string, unknown>[] } };
+      own.render.cards[0]!.rest_first = value;
+      return tangrams(row, own);
+    };
+    const sizes = (from: ReturnType<typeof first>) =>
+      (config(use, from) as { cards: { parts: unknown[] }[] }).cards.map(
+        ({ parts }) => parts.length,
+      );
+    expect(sizes(first(true))).toEqual([1, 3]);
+    expect(sizes(first(false))).toEqual([3, 1]);
+    expect(sizes(first(true, 2))).toEqual([2, 2]);
+    expect(errors(use, first("yes"))).toContain("rest_first is true or false");
+  });
+
+  it("is repeated over inside", () => {
+    const own = structuredClone(rows(2)) as { render: { cards: unknown[] } };
+    own.render.cards = [
+      {
+        $each: "lights",
+        split: 2,
+        as: "row",
+        render: {
+          type: "stack",
+          parts: [
+            {
+              $each: { $item: "row" },
+              as: "light",
+              render: {
+                type: "button",
+                entity: { $item: "light.entity" },
+              },
+            },
+          ],
+        },
+      },
+    ];
+    const made = config(use, tangrams(own)) as {
+      cards: { parts: unknown[] }[];
+    };
+    expect(made.cards.map(({ parts }) => parts.length)).toEqual([2, 2]);
+  });
+
+  it("says what is wrong with the number, and that a row takes no more", () => {
+    for (const size of [0, 2.5, 25])
+      expect(errors(use, tangrams(row, rows(size)))).toContain(
+        "split is a whole number from 1 to 24",
+      );
+    expect(errors(use, tangrams(row, rows(4)))).toContain("at most 3");
   });
 });

@@ -6,6 +6,8 @@ params:
   icon: { type: icon, description: "The entity's own icon unless set" }
   forecast_type: { type: enum, options: [daily, hourly, twice_daily], description: "The first the entity has if left out" }
   forecast_slots: { type: number, min: 1, max: 24, default: 5, description: "How many days or hours, at most as many as the entity forecasts: often 7 days" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at the end of its first line" }
 render:
   type: stack
   parts:
@@ -14,6 +16,7 @@ render:
       name: { $param: name }
       icon: { $param: icon }
       subtitle: [state, { attribute: temperature }]
+      sub_buttons: [{ $slot: more }]
     - type: forecast
       entity: { $param: entity }
       forecast_type: { $param: forecast_type }

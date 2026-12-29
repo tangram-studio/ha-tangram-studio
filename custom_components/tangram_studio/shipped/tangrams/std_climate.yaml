@@ -1,5 +1,5 @@
 tangram: std_climate
-description: "A thermostat, with plus and minus for the target and a menu of modes. Its colour says what it is doing."
+description: "A thermostat, with plus and minus for the target and menus of modes and presets. Its colour says what it is doing."
 params:
   entity: { type: entity, domain: climate, required: true, description: "The thermostat" }
   name: { type: string, description: "The entity's own name unless set" }
@@ -25,6 +25,11 @@ render:
         default: mdi:thermostat
       tint: true
       menu: { list: hvac_modes, show_arrow: false }
+    # Only where it has presets, such as Away or Eco.
+    - type: sub_button
+      entity: { $param: entity }
+      icon: mdi:tune-variant
+      menu: { list: preset_modes, show_arrow: false }
     - { $slot: more }
 variants:
   Heating:
@@ -46,6 +51,12 @@ variants:
       climate.demo_thermostat:
         state: cool
         attributes: { hvac_modes: ["off", heat, cool], hvac_action: cooling, current_temperature: 26, temperature: 23, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385 }
+  With presets:
+    params: { entity: climate.demo_thermostat, name: Thermostat }
+    states:
+      climate.demo_thermostat:
+        state: heat
+        attributes: { hvac_modes: ["off", heat], hvac_action: heating, preset_modes: [none, away, eco, sleep], preset_mode: eco, current_temperature: 17.5, temperature: 18, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 401 }
   Range:
     description: Heat and cool, with a low and a high target.
     params: { entity: climate.demo_thermostat, name: Thermostat }

@@ -1017,7 +1017,7 @@ class EditorPage extends EditorInspector {
     </aside>`;
     return html`${this.tools()} ${this.messages()} ${this.askDialog()} ${this.nameDialog()}
       ${this.reviewDialog()} ${this.renameDialog()} ${this.saveDialog()} ${this.leaveDialog()}
-      <tgs-part-picker></tgs-part-picker>
+      <tgs-part-picker .hass=${this.hass} .tangrams=${this.tangrams}></tgs-part-picker>
       ${
         view !== "build"
           ? html`<div class="view">
@@ -2214,6 +2214,7 @@ class EditorPage extends EditorInspector {
     delete variants[name];
     const draft: Draft = { ...this.draft, variants };
     if (Object.keys(variants).length === 0) delete draft.variants;
+    if (draft.thumbnail === name) delete draft.thumbnail;
     this.edit(draft);
     this.showVariant(undefined);
   }
@@ -2223,6 +2224,13 @@ class EditorPage extends EditorInspector {
   private together(on: boolean): void {
     this.tried = {};
     this.sideBySide = on;
+  }
+
+  /** The variant is what the tangram's tile shows, or no longer is. */
+  private pictureVariant(name: string): void {
+    if (!this.draft) return;
+    const { thumbnail, ...rest } = this.draft;
+    this.edit(thumbnail === name ? rest : { ...rest, thumbnail: name });
   }
 
   /** Puts a variant at another place in their order, which is also that of all of them at once. */
@@ -2359,6 +2367,17 @@ class EditorPage extends EditorInspector {
                               disabled: !changed,
                             },
                             {
+                              value: "picture",
+                              label:
+                                variant !== undefined && this.draft?.thumbnail === variant
+                                  ? `Stop using ${variant} as the thumbnail`
+                                  : `Use ${variant ?? ""} as the thumbnail`,
+                              icon:
+                                variant !== undefined && this.draft?.thumbnail === variant
+                                  ? "mdi:image-off-outline"
+                                  : "mdi:image-outline",
+                            },
+                            {
                               value: "up",
                               label: "Move up",
                               icon: "mdi:arrow-up",
@@ -2381,6 +2400,7 @@ class EditorPage extends EditorInspector {
                             if (variant === undefined) return;
                             if (what === "keep") this.keepVariant(variant);
                             else if (what === "drop") this.dropVariant(variant);
+                            else if (what === "picture") this.pictureVariant(variant);
                             else this.moveVariant(at, at + (what === "up" ? -1 : 1));
                           },
                           "This variant",
@@ -2685,11 +2705,17 @@ class EditorPage extends EditorInspector {
   protected override aroundText({ kind, node, path }: TreeNode): string {
     if (kind === "if") return `if ${this.conditionText((node as Node).$if, path)}`;
     const source = d.sourceOf(node as Node);
+    const { split } = node as Node;
+    const some =
+      split === undefined
+        ? ""
+        : `, ${d.isGiven(split) ? "several" : String(split as number)} at a time`;
     if (isLive(node))
-      return `for ${repeatWords(node.$each, this.hass, (value) => this.valueWords(value))}`;
+      return `for ${repeatWords(node.$each, this.hass, (value) => this.valueWords(value))}${some}`;
     const item = d.itemOf(source);
     const list = item === undefined ? String(source) : eachText(item);
-    return kind === "find" ? `one of ${list}` : `for each of ${list}`;
+    if (kind !== "find" && item !== undefined && !item.includes(".")) return `for each in ${item}`;
+    return kind === "find" ? `one of ${list}` : `for each of ${list}${some}`;
   }
 
   /** One part's row: dragged by its handle, pressed for its options. */
@@ -2828,7 +2854,7 @@ class EditorPage extends EditorInspector {
   }
 
   /** These kinds of part, and the tangrams that draw one of them, to pick from. */
-  private choicesOf(kinds: readonly string[]): { parts: MenuItem[]; tangrams: MenuItem[] } {
+  private choicesOf(kinds: readonly string[]): { parts: MenuItem[]; tangrams: string[] } {
     const ids = choicesIn(this.tangrams)
       .filter((id) => {
         const type = this.goesIn(id) ? d.typeDrawn(id, this.tangrams) : undefined;
@@ -2841,11 +2867,7 @@ class EditorPage extends EditorInspector {
         label: kindName(kind),
         icon: ICONS[kind],
       })),
-      tangrams: ids.map((id) => ({
-        value: `tangram:${id}`,
-        label: id,
-        icon: ICONS[d.typeDrawn(id, this.tangrams)!] ?? ICONS.tangram,
-      })),
+      tangrams: ids,
     };
   }
 

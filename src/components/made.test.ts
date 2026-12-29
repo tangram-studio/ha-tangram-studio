@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import type { Hass } from "../ha/types";
 import { filtersIn } from "../ha/watch";
 import { entitiesIn } from "../studio/mock";
@@ -367,5 +367,70 @@ describe("a part repeated over areas and floors", () => {
     expect(over({ areas: {}, floors: {} })).toContain("does not go with");
     expect(over({ areas: {}, sort: "state" })).toContain("only a name");
     expect(over({ areas: {}, sort: "name", max: 2 })).toBe("");
+  });
+});
+
+describe("a filter so many at a time", () => {
+  const button = (extra: Node = {}) => ({ type: "button", entity: { $item: "light" }, ...extra });
+  const rows = (render: Node, more: Node = {}) => {
+    const result = resolveComponent(
+      {
+        type: "group",
+        cards: [{ $each: { filter: { domain: "light" } }, split: 2, ...more, as: "row", render }],
+      },
+      {},
+    );
+    if (!result.ok) throw new Error(result.errors.join());
+    return (result.config as { cards: unknown[] }).cards;
+  };
+  const row = {
+    type: "stack",
+    parts: [{ $each: { $item: "row" }, as: "light", render: button() }],
+  };
+  const inRows = (parts: unknown[]) =>
+    parts.map((part) => (part as { parts: Node[] }).parts.map(({ entity }) => entity));
+
+  it("fills each row, and leaves out of the last what it has nothing for", () => {
+    expect(inRows(partsNow(lit, "cards", rows(row)))).toEqual([
+      ["light.a", "light.b"],
+      ["light.c"],
+    ]);
+  });
+
+  it("has the smaller row first where that is asked", () => {
+    expect(inRows(partsNow(lit, "cards", rows(row, { rest_first: true })))).toEqual([
+      ["light.a"],
+      ["light.b", "light.c"],
+    ]);
+  });
+
+  it("leaves a row as it is while its lights are the same, and in its place when they change", () => {
+    const cards = rows(row);
+    const before = partsNow(lit, "cards", cards) as object[];
+    const keys = keysOf(before);
+    const more = house(...["a", "b", "c", "d"].map((name) => entity(`light.${name}`, "on")));
+    const after = partsNow(more, "cards", cards) as object[];
+    expect(after[0]).toBe(before[0]);
+    expect(inRows(after)[1]).toEqual(["light.c", "light.d"]);
+    expect(keysOf(after)).toEqual(keys);
+  });
+
+  it("keeps what is about some that are there, without those that are not", () => {
+    const all = {
+      type: "button",
+      name: "All",
+      tap_action: {
+        action: "perform-action",
+        perform_action: "light.turn_off",
+        target: { entity_id: { $item: "row" } },
+      },
+    };
+    const made = partsNow(lit, "cards", rows({ type: "stack", parts: [all] }));
+    const targets = made.map(
+      (part) =>
+        (part as { parts: { tap_action: { target: { entity_id: string[] } } }[] }).parts[0]!
+          .tap_action.target.entity_id,
+    );
+    expect(targets).toEqual([["light.a", "light.b"], ["light.c"]]);
   });
 });

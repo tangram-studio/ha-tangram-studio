@@ -1,0 +1,40 @@
+tangram: std_timer
+description: "A timer, with when it ends and buttons to start, pause and cancel it."
+params:
+  entity: { type: entity, domain: timer, required: true, description: "The timer" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
+  commands: { type: commands, default: { buttons: [start, pause, cancel] }, description: "Its buttons, in order; leave one out to hide it" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
+render:
+  type: button
+  entity: { $param: entity }
+  name: { $param: name }
+  icon: { $param: icon }
+  tint: true
+  subtitle: [state, { attribute: duration }]
+  commands: { $param: commands }
+  tap_action: { action: more-info }
+  when:
+    - if: { condition: state, state: active }
+      set: { subtitle: [{ attribute: finishes_at, format: relative }, { attribute: finishes_at, format: time }] }
+    - if: { condition: state, state: paused }
+      set: { subtitle: [state, { attribute: remaining }] }
+  sub_buttons: [{ $slot: more }]
+variants:
+  Running:
+    params: { entity: timer.demo_oven, name: Oven, icon: mdi:stove }
+    states:
+      timer.demo_oven: { state: active, attributes: { duration: "0:45:00", remaining: "0:45:00", finishes_at: in 24m } }
+  Paused:
+    params: { entity: timer.demo_oven, name: Oven, icon: mdi:stove }
+    states:
+      timer.demo_oven: { state: paused, attributes: { duration: "0:45:00", remaining: "0:12:30" } }
+  Idle:
+    params: { entity: timer.demo_oven, name: Oven, icon: mdi:stove }
+    states:
+      timer.demo_oven: { state: idle, attributes: { duration: "0:45:00" } }
+  Unavailable:
+    params: { entity: timer.demo_oven, name: Oven, icon: mdi:stove }
+    states: { timer.demo_oven: unavailable }

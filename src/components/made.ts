@@ -1,7 +1,14 @@
 import { idsFound } from "../ha/entity-filter";
 import type { Hass } from "../ha/types";
 import type { LiveSource } from "../schema/components";
-import { isLive, kindOfLive, replaceMarks, type Live } from "../schema/found";
+import {
+  inGroups,
+  isLive,
+  kindOfLive,
+  replaceGroup,
+  replaceMarks,
+  type Live,
+} from "../schema/found";
 
 type Node = Record<string, unknown>;
 const isNode = (value: unknown): value is Node =>
@@ -26,6 +33,24 @@ export function forEntity<T extends object>(from: T, entity: string): T {
     known.set(entity, part);
     entities.set(part, entity);
   }
+  return part;
+}
+
+const groups = new WeakMap<object, Map<number, { of: string; part: object }>>();
+
+/**
+ * What a part is made from, for one group of entities: the same object while the group at its place
+ * is the same. A group is known by its place, so a row stays when one of its entities changes.
+ */
+function forGroup<T extends object>(from: T, group: readonly string[], place: number): T {
+  let known = groups.get(from);
+  if (!known) groups.set(from, (known = new Map()));
+  const of = group.join(" ");
+  const before = known.get(place);
+  if (before?.of === of) return before.part as T;
+  const part = replaceGroup(from, group) as T;
+  known.set(place, { of, part });
+  entities.set(part, `group ${place}`);
   return part;
 }
 
@@ -99,6 +124,10 @@ function drawn(hass: Hass, live: Live): Node[] {
   const parts = [live.render].flat();
   if (kindOfLive(live) === "attribute")
     return parts.flatMap((part) => rowsOfAttribute(hass, from, part));
+  if (live.split !== undefined)
+    return inGroups(idsFound(hass, from), live.split, live.rest_first).flatMap((group, place) =>
+      parts.map((part) => forGroup(part, group, place)),
+    );
   return idsFound(hass, from).flatMap((id) => parts.map((part) => forEntity(part, id)));
 }
 
@@ -113,7 +142,7 @@ const TEXT: Record<string, ((text: string) => Node) | undefined> = {
   rows: line,
   parts: line,
   header: line,
-  cards: (text) => ({ type: "list", rows: [line(text)] }),
+  cards: (text) => ({ type: "list", grid_options: { columns: 12 }, rows: [line(text)] }),
   badges: (text) => ({ type: "badge", title: { text, italic: true } }),
   sub_buttons: (text) => ({
     type: "sub_button",

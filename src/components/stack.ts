@@ -58,6 +58,10 @@ export class TangramStackPart extends Part<StackPartConfig> {
       .padded {
         padding: 8px;
       }
+      /* One of its own is for this part; a theme's is on the card around them all. */
+      :host([filtered]:not([framed])) .inner {
+        filter: var(--tangram-filter, none);
+      }
       :host([framed]) .inner {
         box-sizing: border-box;
         height: 100%;
@@ -107,6 +111,8 @@ export class TangramStackPart extends Part<StackPartConfig> {
     this.toggleAttribute("divider", this.now?.type === "divider");
     this.toggleAttribute("spacer", this.now?.type === "spacer");
     this.toggleAttribute("heading", this.now?.type === "heading");
+    const { style } = (this.now ?? {}) as { style?: { filter?: unknown } };
+    this.toggleAttribute("filtered", style?.filter !== undefined);
     const framed = isFramed(this.now);
     if (framed !== this.hasAttribute("framed")) {
       this.toggleAttribute("framed", framed);

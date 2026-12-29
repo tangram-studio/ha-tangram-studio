@@ -11,6 +11,10 @@ const isNode = (value: unknown): value is Node =>
 export interface Live extends Node {
   $each: Node;
   render: Node | Node[];
+  /** Its part is for so many of them at a time, given as a list, not for each. */
+  split?: number;
+  /** Those left over, where they do not come out even, are the first group, not the last. */
+  rest_first?: boolean;
   /** Over what is found, only while something is. */
   heading?: Node;
   empty?: string | Node;
@@ -52,25 +56,26 @@ const TAKES_ENTITY = new Set(["button", "slider", "badge", "picture", "row", "su
 export const takesEntity = (type: unknown): boolean =>
   typeof type === "string" && TAKES_ENTITY.has(type);
 
-const MARK = /\b([a-z_]+)\.tangram_studio_found_(\d+)\b/g;
+const MARK = /\b([a-z_]+)\.tangram_studio_found_(\d+)(?:_(\d+))?\b/g;
 
 /**
  * Stands for the entity found, of the filter's domain so that what depends on it can be checked. For
  * an area or a floor, which has an id of another shape, the domain is `area` or `floor`.
  * `depth` counts the live repeats around it: one inside what another repeats has its own entity.
+ * `place` is which of them it is, from 0, where they come several at a time.
  */
-export const mark = (domain: string | undefined, depth: number): string =>
-  `${domain ?? "sensor"}.tangram_studio_found_${depth}`;
+export const mark = (domain: string | undefined, depth: number, place?: number | string): string =>
+  `${domain ?? "sensor"}.tangram_studio_found_${depth}${place === undefined ? "" : `_${place}`}`;
 
 export const isMark = (value: unknown): boolean =>
-  typeof value === "string" && /^[a-z_]+\.tangram_studio_found_\d+$/.test(value);
+  typeof value === "string" && /^[a-z_]+\.tangram_studio_found_\d+(_\d+)?$/.test(value);
 
 /** The configuration with the entity, the area or the floor in place of its marks; those of repeats inside move one out. */
 export function replaceMarks(value: unknown, entity: string): unknown {
   if (typeof value === "string") {
     if (!value.includes(".tangram_studio_found_")) return value;
-    return value.replace(MARK, (_, domain: string, depth: string) =>
-      depth === "0" ? entity : mark(domain, Number(depth) - 1),
+    return value.replace(MARK, (_, domain: string, depth: string, place?: string) =>
+      depth === "0" ? entity : mark(domain, Number(depth) - 1, place),
     );
   }
   if (Array.isArray(value)) return value.map((item) => replaceMarks(item, entity));
@@ -78,4 +83,55 @@ export function replaceMarks(value: unknown, entity: string): unknown {
   return Object.fromEntries(
     Object.entries(value).map(([key, child]) => [key, replaceMarks(child, entity)]),
   );
+}
+
+/** Items so many at a time. Those left over are the last group, or the first with `restFirst`. */
+export function inGroups<T>(items: readonly T[], size: number, restFirst = false): T[][] {
+  const short = restFirst ? (size - (items.length % size)) % size : 0;
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(Math.max(index * size - short, 0), (index + 1) * size - short),
+  );
+}
+
+/** Whether something is about one of the group that is there, and about one that is not. */
+function about(value: unknown, there: number): { some: boolean; none: boolean } {
+  const found = { some: false, none: false };
+  const visit = (one: unknown): void => {
+    if (typeof one === "string") {
+      if (!one.includes(".tangram_studio_found_")) return;
+      for (const [, , depth, place] of one.matchAll(MARK))
+        if (depth === "0" && place !== undefined)
+          found[Number(place) < there ? "some" : "none"] = true;
+    } else if (typeof one === "object" && one !== null) Object.values(one).forEach(visit);
+  };
+  visit(value);
+  return found;
+}
+
+/**
+ * The configuration for a group of what was found, each in place of its own mark. A group can be
+ * smaller than the part was made for, as that of the rest is: what is only for those that are not there
+ * goes, the whole of it, such as a button of a row.
+ */
+export function replaceGroup(value: unknown, group: readonly string[]): unknown {
+  const gone = (one: unknown): boolean => {
+    const { some, none } = about(one, group.length);
+    return none && !some;
+  };
+  const fill = (one: unknown): unknown => {
+    if (typeof one === "string") {
+      if (!one.includes(".tangram_studio_found_")) return one;
+      return one.replace(MARK, (_, domain: string, depth: string, place?: string) =>
+        depth === "0" ? (group[Number(place)] ?? "") : mark(domain, Number(depth) - 1, place),
+      );
+    }
+    if (Array.isArray(one)) return one.filter((item) => !gone(item)).map(fill);
+    if (!isNode(one)) return one;
+    return Object.fromEntries(
+      Object.entries(one)
+        .filter(([, child]) => !gone(child))
+        .map(([key, child]) => [key, fill(child)]),
+    );
+  };
+  return fill(value);
 }

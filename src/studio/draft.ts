@@ -744,7 +744,7 @@ const inRender = (path: Path, depth: number): boolean => path[depth] === "render
 /** The rest of a loop, where its own item is not known: `where`, and what stands for none. */
 const besides = (node: Node, map: (value: unknown) => unknown): Node =>
   Object.fromEntries(
-    ["where", "default", "heading", "empty"]
+    ["where", "split", "rest_first", "default", "heading", "empty"]
       .filter((key) => key in node)
       .map((key) => [key, map(node[key])]),
   );
@@ -768,6 +768,10 @@ function ofLive(node: Node): Node | undefined {
   const domain = domainIn((node.$each as Node).filter);
   return { type: "entity", ...(domain && { domain }) };
 }
+
+/** What a part is given of them: one, or a list of so many (`split`). */
+const atATime = (node: Node, of: unknown): unknown =>
+  node.split === undefined ? of : { type: "list", ...(of !== undefined && { of }) };
 
 /** The loops the part at `path` stands inside, the outermost first. */
 export function loopsAt(draft: Draft, path: Path, tangrams: Tangrams = {}): Loop[] {
@@ -797,7 +801,7 @@ export function loopsAt(draft: Draft, path: Path, tangrams: Tangrams = {}): Loop
     loops.push({
       path: at,
       name: loopName(around),
-      of: isLive(around) ? ofLive(around) : isNode(list) ? list.of : undefined,
+      of: atATime(around, isLive(around) ? ofLive(around) : isNode(list) ? list.of : undefined),
     });
   });
   return loops;
@@ -925,6 +929,76 @@ export function ofItsLoop(draft: Draft, path: Path, tangrams: Tangrams): Draft {
       (now, name) => (usesOfParam(now, name).length ? now : removeParam(now, name)),
       made,
     );
+}
+
+/** The repeat inside a row that `splitBy` made around the part, where that is all there is in it. */
+function inItsRow(node: Node): Node | undefined {
+  const row = node.render;
+  if (!isNode(row) || row.type !== "stack" || !Array.isArray(row.parts)) return undefined;
+  const [inner, ...rest] = row.parts as unknown[];
+  const known = ["type", "direction", "parts"];
+  const more = rest.length > 0 || Object.keys(row).some((key) => !known.includes(key));
+  if (more || !isNode(inner) || itemOf(sourceOf(inner)) !== loopName(node)) return undefined;
+  return Object.keys(inner).every((key) => ["$each", "as", "render"].includes(key))
+    ? inner
+    : undefined;
+}
+
+/** What can be a card of its own in a row. */
+const OWN_FRAME = new Set(["button", "slider", "list", "picture", "stack"]);
+
+/**
+ * The repeat at `path` with `size` items at a time. A part that was for one of them is put in a row
+ * for them, repeated in it; a tangram that takes the list itself is given it. With no size it is for
+ * each again, and the row that was made for it goes.
+ */
+export function splitBy(draft: Draft, path: Path, size: number | undefined): Draft {
+  const node = getAt(draft.render, path);
+  if (!isLoop(node)) return draft;
+  const put = (next: Node) => ({ ...draft, render: setAt(draft.render, path, next) });
+  const name = loopName(node);
+  if (size === undefined) {
+    const { render, ...rest } = without(without(node, "split"), "rest_first");
+    const inner = inItsRow(node);
+    if (!inner) return put({ ...rest, render });
+    const alone = (part: unknown) => (isNode(part) ? without(part, "frame") : part);
+    const made = Array.isArray(inner.render) ? inner.render.map(alone) : alone(inner.render);
+    return put({ ...rest, as: loopName(inner), render: made });
+  }
+  const { render, ...rest } = without(node, "split");
+  // `$each` is first, and the number after it, as one reads it.
+  const { $each, ...others } = rest;
+  if (node.split !== undefined) return put({ $each, split: size, ...others, render });
+  const taken = [...Object.keys(paramsOf(draft)), ...itemsAround(draft.render, path), name];
+  const as = unique("row", taken);
+  const kind = liveKind(node);
+  const own = (given: unknown): unknown => {
+    if (!isNode(given)) return given;
+    // It stays a card of its own. Its width among the cards waits for when it is one of them again.
+    const part: Node = { ...given, ...(OWN_FRAME.has(String(given.type)) && { frame: true }) };
+    if (part.entity !== undefined || part.area !== undefined) return part;
+    // What it had by itself is written out: a list gives none.
+    if (kind === "filter" && takesEntity(part.type)) return { ...part, entity: { $item: name } };
+    if (kind === "areas" && part.type === "button") return { ...part, area: { $item: name } };
+    return part;
+  };
+  return put({
+    $each,
+    split: size,
+    ...others,
+    as,
+    render: {
+      type: "stack",
+      direction: "horizontal",
+      parts: [
+        {
+          $each: { $item: as },
+          as: name,
+          render: Array.isArray(render) ? render.map(own) : own(render),
+        },
+      ],
+    },
+  });
 }
 
 /** The part's own entity, or the one a tangram there is given. */
@@ -1181,8 +1255,13 @@ export function renameItem(draft: Draft, path: Path, to: string): Draft {
  * the item the preview shows first.
  */
 export function unwrap(draft: Draft, path: Path, value?: unknown): Draft {
-  const node = getAt(draft.render, path);
+  let node = getAt(draft.render, path) as Node;
   if (!isAround(node)) return draft;
+  if (node.split !== undefined && inItsRow(node)) {
+    draft = splitBy(draft, path, undefined);
+    node = getAt(draft.render, path) as Node;
+    [value] = [value].flat();
+  }
   let { render } = node;
   if (isLoop(node)) {
     const name = loopName(node);

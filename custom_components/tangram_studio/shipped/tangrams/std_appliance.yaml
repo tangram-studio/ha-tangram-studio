@@ -24,6 +24,8 @@ params:
     of: { type: string }
     default: [error, failed, failure, problem, action_required, actionrequired]
     description: "The states in which it needs help"
+  done: { type: string, default: Done, description: "What it says once it is done" }
+  help: { type: string, default: Needs help, description: "What it says when it needs help" }
   tap_action: { type: action, default: { action: more-info }, description: "The entity's details unless set" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, such as its power" }
@@ -48,9 +50,9 @@ render:
           - { condition: available, entity: { $param: ends } }
         set: { subtitle: [state, { state: { $param: ends }, format: relative }] }
     - if: [{ condition: state, state: { $param: finished } }]
-      set: { color: green, subtitle: [{ text: Done }, { last_changed: true }], icon_badge: { icon: mdi:check, color: green } }
+      set: { color: green, subtitle: [{ text: { $param: done } }, { last_changed: true }], icon_badge: { icon: mdi:check, color: green } }
     - if: [{ condition: state, state: { $param: problem } }]
-      set: { color: red, subtitle: [{ text: Needs help }, { last_changed: true }], icon_badge: { icon: mdi:exclamation, color: red } }
+      set: { color: red, subtitle: [{ text: { $param: help } }, { last_changed: true }], icon_badge: { icon: mdi:exclamation, color: red } }
 variants:
   Washing:
     params: { entity: sensor.demo_washer, name: Washer, ends: sensor.demo_washer_ends, progress: sensor.demo_washer_progress }

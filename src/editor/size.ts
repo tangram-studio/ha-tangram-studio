@@ -26,17 +26,17 @@ const numbers = (known: readonly number[], value: unknown, usual: unknown): numb
     .filter((n) => n !== usual)
     .sort((a, b) => a - b);
 
-function options(name: string, value: unknown): { value: string; label: string }[] {
+function options(name: string, value: unknown, usual: unknown): { value: string; label: string }[] {
   if (name === "columns")
     return [
-      ...numbers(Object.keys(WIDTHS).map(Number), value, USUAL.columns).map((n) => ({
+      ...numbers(Object.keys(WIDTHS).map(Number), value, usual).map((n) => ({
         value: String(n),
         label: widthWords(n),
       })),
       // A section can be several wide, and then has more than twelve columns.
       { value: "full", label: "Full, even in a wide section" },
     ];
-  return numbers(ROWS, value, USUAL.rows).map((n) => ({
+  return numbers(ROWS, value, usual).map((n) => ({
     value: String(n),
     label: n === 1 ? "1 row" : `${n} rows`,
   }));
@@ -51,10 +51,12 @@ export interface SizeLine {
   about: string;
 }
 
-/** One of the two, `columns` or `rows`, as a line of options. */
-export function sizeLine(name: string, raw: unknown): SizeLine {
+/**
+ * One of the two, `columns` or `rows`, as a line of options; `usual` is what it is unless set,
+ * null where only the group around it knows. */
+export function sizeLine(name: string, raw: unknown, usual = USUAL[name]): SizeLine {
   const width = name === "columns";
-  const choices = options(name, raw);
+  const choices = options(name, raw, usual);
   return {
     field: {
       name,
@@ -62,8 +64,14 @@ export function sizeLine(name: string, raw: unknown): SizeLine {
       selector: { select: { mode: "dropdown", options: choices } },
     },
     options: choices,
-    value: raw === USUAL[name] ? undefined : typeof raw === "number" ? String(raw) : raw,
-    usual: { words: width ? "Full" : "Fits its content" },
+    value: raw === usual ? undefined : typeof raw === "number" ? String(raw) : raw,
+    usual: {
+      words: width
+        ? usual === null
+          ? "As the others"
+          : widthWords(Number(usual))
+        : "Fits its content",
+    },
     about: width
       ? "How much of its section's width the card takes."
       : "How tall the card is, in rows of its section.",

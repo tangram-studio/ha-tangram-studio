@@ -4,6 +4,8 @@ params:
   entity: { type: entity, domain: update, required: true, description: "The update" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
+  install: { type: string, default: Install, description: "What its button says" }
+  installing: { type: string, default: Installing, description: "What it says while it installs" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
@@ -16,12 +18,12 @@ render:
   when:
     - if: { condition: numeric_state, attribute: update_percentage, above: -1 }
       set:
-        subtitle: [{ text: Installing }, { attribute: update_percentage, suffix: "%" }]
+        subtitle: [{ text: { $param: installing } }, { attribute: update_percentage, suffix: "%" }]
         sub_buttons: [{ $slot: more }]
   sub_buttons:
     - type: sub_button
       icon: mdi:download
-      name: Install
+      name: { $param: install }
       visibility: [{ condition: state, entity: { $param: entity }, state: "on" }]
       tap_action:
         action: perform-action

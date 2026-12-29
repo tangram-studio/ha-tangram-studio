@@ -11,7 +11,12 @@ import { definitionSchema, type Definition, type Param } from "../schema/tangram
  * What these standard tangrams are for. They take any entity, so their parameter names no domain.
  */
 const MEANT: Record<string, readonly string[]> = {
+  batteries: ["sensor"],
   active: ["light", "switch", "fan", "cover", "valve", "lock", "media_player"],
+  heating: ["climate"],
+  light_rows: ["light"],
+  now_playing: ["media_player"],
+  people: ["person"],
   number: ["number", "input_number"],
   run: ["scene", "script", "button", "input_button"],
   select: ["select", "input_select"],
@@ -94,6 +99,6 @@ export function startedWith(
   const domains = definition.extends === `std_${id}` ? MEANT[id] : undefined;
   const entity = domains && entities.find((one) => domains.includes(domainOf(one)));
   const params = (stub.params ?? {}) as Record<string, unknown>;
-  if (!entity || params.entity !== undefined) return stub;
+  if (!entity || !definition.params?.entity || params.entity !== undefined) return stub;
   return { ...stub, params: { ...params, entity } };
 }

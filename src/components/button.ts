@@ -20,6 +20,7 @@ import { Part, shared } from "./base";
 import { placeSubDividers } from "./divider";
 import "./icon";
 import { mostShown } from "./most-shown";
+import { neverOffers } from "./offers";
 import type { TangramMenu } from "./menu";
 import "./menu";
 import { CARD_COLOR, UNDER, legibleOn } from "./near-colour";
@@ -225,7 +226,7 @@ export class TangramButton extends Part<ButtonConfig> {
         border-radius: var(--tangram-icon-radius, 50%);
         background: var(--tangram-icon-background, var(--tgs-surface));
         /* A badge sits on the circle's corner rather than the glyph's. */
-        --tgs-badge-at: -12px;
+        --tgs-badge-at: calc((var(--tgs-icon-size) + 18px) / 7 - 18px);
       }
       /* A theme may put the icon's own colour in its circle, as Home Assistant's tile. A gradient
          cannot be mixed, so it gets the colour as a layer over it: of the two lines, a colour is
@@ -265,6 +266,9 @@ export class TangramButton extends Part<ButtonConfig> {
           var(--tangram-icon-background, var(--tgs-surface));
       }
       /* An entity's picture fills the circle rather than sitting in it at icon size. */
+      .icon.picture {
+        --tgs-badge-at: calc((var(--tgs-icon-size) + 18px) / 7 - 9px);
+      }
       .icon.picture tgs-icon {
         width: 100%;
         height: 100%;
@@ -650,7 +654,7 @@ export class TangramButton extends Part<ButtonConfig> {
     // As many as there can be beside the text in any one state, so that where they go does not
     // change with the state. Two that never show together need room once.
     this.mostBeside =
-      mostShown(config.sub_buttons ?? []) +
+      mostShown((config.sub_buttons ?? []).filter((one) => !neverOffers(hass, one))) +
       (commandsBelow || !stateObj || !config.commands || config.commands.enabled === false
         ? 0
         : mostCommands(stateObj, config.commands.buttons));
@@ -732,7 +736,7 @@ export class TangramButton extends Part<ButtonConfig> {
             ? html`<span class="value centre"><bdi>${this.sliderValue}</bdi></span>`
             : nothing
         }
-        <div class="row ${config.stepper && !stepperBelow ? "steps" : ""} ${lined ? "lined" : ""}">
+        <div class="row ${steps && !stepperBelow ? "steps" : ""} ${lined ? "lined" : ""}">
           ${(config.show_icon ?? true) && (config.entity || config.icon || typeof config.picture === "string") ? this.icon(state !== "missing") : nothing}
           ${config.slider?.value_position === "start" ? value : nothing}
           <div class="text ${config.wrap ? "wrap" : ""}">

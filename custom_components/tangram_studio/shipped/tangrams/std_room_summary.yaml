@@ -4,6 +4,8 @@ params:
   area: { type: area, required: true, description: "The room" }
   name: { type: string, description: "The area's own name unless set" }
   icon: { type: icon, description: "The area's own icon unless set" }
+  one: { type: string, default: 1 light, description: "What it says while one light is on" }
+  many: { type: string, default: lights, description: "What follows the number of lights that are on" }
   tap_action:
     type: action
     default: { action: popup, tangram: std_area_devices, params: { area: { $param: area } } }
@@ -18,7 +20,7 @@ render:
   color: amber
   subtitle:
     - { combine: { area: { $param: area }, domain: sensor, device_class: temperature } }
-    - { count: { area: { $param: area }, domain: light, state: "on" }, one: 1 light, none: "", suffix: " lights" }
+    - { count: { area: { $param: area }, domain: light, state: "on" }, one: { $param: one }, none: "", suffix: " ${many}" }
   tap_action: { $param: tap_action }
   sub_position: side
   when:

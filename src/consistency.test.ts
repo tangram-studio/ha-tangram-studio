@@ -9,6 +9,7 @@ import { COMMANDS } from "./schema/commands";
 import { COMPONENT_SCHEMA } from "./schema/components";
 import { optionTables } from "./schema/tables";
 import { starter } from "./studio/draft";
+import { SHELVES } from "./studio/library";
 
 const root = join(__dirname, "..");
 const read = (...path: string[]) => readFileSync(join(root, ...path), "utf8");
@@ -111,6 +112,11 @@ it("describes every standard tangram, for the card picker and the Studio's list"
 it("draws every standard tangram in dev/screens", () => {
   const screens = new Set(readdirSync(join(root, "dev", "screens")));
   expect(names(join(shipped, "tangrams")).filter((name) => !screens.has(name))).toEqual([]);
+});
+
+it("has every shipped tangram on one shelf of the library", () => {
+  const ids = names(join(shipped, "tangrams")).map((name) => name.replace(/^std_/, ""));
+  expect(SHELVES.flatMap((shelf) => shelf.ids).toSorted()).toEqual(ids.toSorted());
 });
 
 it("lists every shipped theme in docs/theming.md", () => {

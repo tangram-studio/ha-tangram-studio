@@ -29,7 +29,7 @@ the latest release, the one before and the floor.
 6. `node dev/live-snapshot.mjs` again: the site's live examples carry Home Assistant's variables
    and icons. The site's clones of its tile card and its brightness and area controls features
    (`src/live/clones.ts`) copy its sizes and behaviour: compare them with the new release's
-   pictures of `tile_light` and `std_area`.
+   pictures of `tile_light`, and with `dev/parity.mjs`.
 
 ## Moving the floor
 

@@ -9,6 +9,7 @@ import type { Snapshot } from "../tangram/registry-client";
 import { importFrom, navigate } from "./backend";
 import { perEntity, starter, typeDrawn } from "./draft";
 import { dropFresh, freshIds, freshOf, openFresh } from "./fresh";
+import { pictured } from "./library";
 import { mocksOf, ownStates, type Mocks } from "./mock";
 import "./part-picker";
 import type { PartPicker } from "./part-picker";
@@ -54,6 +55,18 @@ class NewPage extends LitElement {
       h2.small:first-child {
         margin-top: 0;
       }
+      .over {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        margin: 16px 0 4px;
+      }
+      .over:first-child {
+        margin-top: 0;
+      }
+      .over > h2.small {
+        margin: 0 0 8px;
+      }
       .ready .stage {
         height: 168px;
       }
@@ -94,11 +107,17 @@ class NewPage extends LitElement {
       }
       ${
         ready.length
-          ? html`<h2 class="small">Start from a ready-made one</h2>
+          ? html`<div class="over">
+                <h2 class="small">Start from a ready-made one</h2>
+                ${this.all("All tangrams", "tangrams")}
+              </div>
               <div class="grid ready">${ready.map((id) => this.ready(id))}</div>`
           : nothing
       }
-      <h2 class="small">Start empty</h2>
+      <div class="over">
+        <h2 class="small">Start empty</h2>
+        ${this.all("All parts", "parts")}
+      </div>
       <div class="grid">
         ${STARTS.map(({ type, about }) =>
           startTile(
@@ -114,9 +133,6 @@ class NewPage extends LitElement {
         <ha-button appearance="plain" @click=${() => navigate("/tangram-studio/_from")}>
           <ha-icon slot="start" icon="mdi:view-dashboard-outline"></ha-icon>A card on a dashboard
         </ha-button>
-        <ha-button appearance="plain" @click=${() => this.more()}>
-          <ha-icon slot="start" icon="mdi:magnify"></ha-icon>More to start from
-        </ha-button>
         <span class="dim"
           >Shared by someone?
           <a
@@ -129,7 +145,14 @@ class NewPage extends LitElement {
           ></span
         >
       </div>
-      <tgs-part-picker></tgs-part-picker>`;
+      <tgs-part-picker .hass=${this.hass} .tangrams=${tangrams}></tgs-part-picker>`;
+  }
+
+  /** Beside a heading: opens all there is of what is under it. */
+  private all(label: string, what: "tangrams" | "parts") {
+    return html`<ha-button size="s" appearance="plain" @click=${() => this.pick(what)}
+      >${label}</ha-button
+    >`;
   }
 
   /** One left without saving, to go on with. */
@@ -154,8 +177,7 @@ class NewPage extends LitElement {
     const definition = tangrams[id]!.definition as Node;
     let shown = this.readyMade.get(definition);
     if (!shown) {
-      const variants = isNode(definition.variants) ? definition.variants : {};
-      const variant = Object.values(variants).find(isNode) ?? {};
+      const variant = pictured(definition).variant ?? {};
       shown = {
         instance: {
           type: "custom:tangram-card",
@@ -189,26 +211,24 @@ class NewPage extends LitElement {
     else this.open({ render });
   }
 
-  /** The other kinds of part, and every tangram to copy. */
-  private more(): void {
+  /** Every tangram there is, to copy, or every kind of part. */
+  private pick(what: "tangrams" | "parts"): void {
     const { tangrams } = this.snapshot;
+    const copied = what === "tangrams";
     this.renderRoot.querySelector<PartPicker>("tgs-part-picker")?.ask({
-      title: "Start from",
-      about: "A tangram is copied: the one you pick stays as it is.",
-      tangrams: offeredIn(tangrams)
-        .filter((id) => typeDrawn(id, tangrams) !== undefined)
-        .sort()
-        .map((id) => ({
-          value: `tangram:${id}`,
-          label: id,
-          icon: ICONS[typeDrawn(id, tangrams)!] ?? ICONS.tangram!,
-        })),
-      parts: Object.keys(COMPONENT_LEVEL)
-        .filter((type) => !NOT_ALONE.has(type))
-        .map((type) => ({ value: `new:${type}`, label: kindName(type), icon: ICONS[type]! })),
+      title: copied ? "Start from a copy" : "Start from a part",
+      ...(copied && { about: "The one you pick stays as it is.", show: "all" }),
+      tangrams: copied
+        ? offeredIn(tangrams).filter((id) => typeDrawn(id, tangrams) !== undefined)
+        : [],
+      parts: copied
+        ? []
+        : Object.keys(COMPONENT_LEVEL)
+            .filter((type) => !NOT_ALONE.has(type))
+            .map((type) => ({ value: `new:${type}`, label: kindName(type), icon: ICONS[type]! })),
       pick: (picked) => {
-        const [what, value = ""] = picked.split(":");
-        if (what === "tangram") this.copy(value);
+        const [kind, value = ""] = picked.split(":");
+        if (kind === "tangram") this.copy(value);
         else this.empty(value);
       },
     });

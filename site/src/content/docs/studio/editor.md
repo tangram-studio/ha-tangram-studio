@@ -68,7 +68,8 @@ A press on the card selects a part and opens its options, instead of doing what 
 
 What is asked is always the same list, with a search: the parts; then
 [repeats](#repeats-and-conditions) and [slots](#slots-letting-each-use-add-its-own-parts);
-then your tangrams and the standard ones.
+then the tangrams as they look, yours first and then the library of standard ones. **Parts**, **Yours**
+and **Library** show one of these alone.
 
 Parts go into lists (a section's cards, a button's sub-buttons, a slot); there is no free
 positioning. A press on any copy a repeat has made selects the part it is made from, and on the card

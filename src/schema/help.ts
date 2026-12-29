@@ -318,7 +318,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     area: o(
       "An area: its name and icon where none are given, and what the card features are about.",
       undefined,
-      "An area's id, such as `kitchen`. It brings Home Assistant's area controls to the `features` (`type: area-controls`), as the `area` tangram has them",
+      "An area's id, such as `kitchen`. It brings Home Assistant's area controls to the `features` (`type: area-controls`)",
     ),
     ...Object.fromEntries(
       Object.entries({ name: NAME, ...ICON }).filter(([key]) => key !== "entity"),
@@ -556,6 +556,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
   },
   group: {
     cards: o("The cards in it.", "none", "What a section takes, except pop-ups and nav bars"),
+    columns: o(
+      "How many cards stand side by side, 1 to 4.",
+      "`1`",
+      "Headings, and cards with a width of their own in `grid_options`, keep theirs",
+    ),
     hide_empty: HIDE_EMPTY,
   },
   stack: {

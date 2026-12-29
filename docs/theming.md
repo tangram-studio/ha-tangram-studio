@@ -247,7 +247,7 @@ The tables list each variable, what it changes and its default. A `style` block 
 | `--tangram-box-shadow` | Card shadow | `--ha-card-box-shadow`, then none |
 | `--tangram-on-shadow` | Shadow of a card while what it shows is on: a button, a slider, or a stack in which one of them is, but for those with conditions of their own. `currentcolor` in it is the colour of what is on, so `0 0 14px currentcolor` glows in it | `--tangram-box-shadow` |
 | `--tangram-backdrop-filter` | What a see-through card does to what is behind it, such as `blur(20px)`: the card, a pop-up, an open menu and a bar. Shows only where their background lets it through. A part with `background: transparent` and `border_width: 0` has none, and no shadow. Many blurred cards can be slow on a weak tablet | `--ha-card-backdrop-filter`, then none; none on a pop-up, a menu and a bar |
-| `--tangram-filter` | What a whole card is drawn through, its pictures and every colour in it, such as `grayscale(1)` for no colour at all: the card, a badge, an open menu and a pop-up's header | none |
+| `--tangram-filter` | What a whole card is drawn through, its pictures and every colour in it, such as `grayscale(1)` for no colour at all: the card, a badge, an open menu and a pop-up's header. In the `style` of a part of a stack, that part | none |
 | `--tangram-padding` | Space inside a button or row, one length for every side. A `style` block's `padding` also takes up to four, as `"16 16 13"` | 8px |
 | `--tangram-min-height` | Lowest height of a button | 56px |
 | `--tangram-gap` | Space between a button's lines (main line, sub-buttons below, card features) | 8px |

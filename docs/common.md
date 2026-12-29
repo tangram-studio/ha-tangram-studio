@@ -269,6 +269,8 @@ supports are shown, and those that would do nothing are greyed out.
 | lock | `lock`, `unlock`, `open` |
 | alarm panel | `disarm` while armed; `arm_home`, `arm_away`, `arm_night`, `arm_vacation`, `arm_custom_bypass` while disarmed |
 | vacuum | `start`, `pause`, `stop`, `return_to_base`, `clean_spot`, `locate` |
+| lawn mower | `start_mowing`, `pause`, `dock` |
+| timer | `start`, `pause`, `cancel`, `finish` |
 | fan | `oscillate`, `direction` |
 | media player | `previous`, `play_pause`, `next`, `stop`, `mute`, `power`, `volume` |
 

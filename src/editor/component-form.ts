@@ -433,7 +433,13 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         conditions(),
       ];
     case "group":
-      return [conditionsOfList()];
+      return [
+        {
+          title: "Cards",
+          fields: [{ name: "columns", selector: { number: { min: 1, max: 4, mode: "box" } } }],
+        },
+        conditionsOfList(),
+      ];
     case "tabs":
       return [
         {

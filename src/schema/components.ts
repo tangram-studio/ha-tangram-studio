@@ -821,6 +821,8 @@ export const haCardSchema = z.strictObject({
 const groupBase = z.strictObject({
   type: z.literal("group"),
   ...placed,
+  /** How many cards stand side by side, of those that do not say their own width; one unless set. */
+  columns: z.number().int().min(1).max(4).optional(),
   /** Not there while its repeats find nothing, however it would say so. */
   hide_empty: z.boolean().optional(),
 });

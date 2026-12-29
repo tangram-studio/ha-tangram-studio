@@ -239,7 +239,7 @@ const typing = [
     (page) => choose(page, "More actions", "Duplicate"),
   ],
   ["Themes", "/tangram-studio/_themes", undefined, (page) => press(page, /^Edit$/)],
-  ["New tangram", "/tangram-studio/_new", undefined, (page) => press(page, /More to start from/)],
+  ["New tangram", "/tangram-studio/_new", undefined, (page) => press(page, /All tangrams/)],
   [
     "a new one's name",
     "/tangram-studio/_new",
@@ -559,7 +559,7 @@ const swap = async (page, button, what) => {
 };
 const fromList = async (page, what) => {
   await page
-    .locator("tgs-part-picker .grid button")
+    .locator("tgs-part-picker :is(.grid button, button.name)")
     .filter({ has: page.getByText(what, { exact: true }) })
     .first()
     .click();
@@ -711,7 +711,7 @@ const flow = async () => {
 /** One that is not saved yet stays over a reload, and leaving it asks. */
 const notSaved = async () => {
   const page = await open("/tangram-studio/_new");
-  await page.getByText("More to start from").click({ timeout: 30000 });
+  await page.getByText("All tangrams").click({ timeout: 30000 });
   await settle(page);
   await fromList(page, "zz_use_lamp");
   await page.waitForFunction(editorReady);
@@ -1258,6 +1258,15 @@ const addOns = async () => {
   // A new theme is named and described before it is saved, and Save asks only what else it needs.
   await pressTheme(page, "pill");
   await themesTab(page, "Values");
+  // What it says stays in the field, to change from.
+  const itsWords = await fieldOf("description").inputValue();
+  await fieldOf("description").click();
+  await settle(page);
+  const inFields = [await fieldOf("name").inputValue(), await fieldOf("description").inputValue()];
+  say(
+    itsWords !== "" && same(inFields, ["Pill", itsWords]),
+    `saving: a press on a built-in theme's description keeps its text: ${JSON.stringify(inFields)}`,
+  );
   await typedIn("description", "Made before saving");
   await typedIn("name", "Zz use named");
   await press(page, /^Save$/);

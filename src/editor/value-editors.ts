@@ -900,7 +900,8 @@ class SizeEditor extends FormElement {
     const node = isNode(this.value) ? this.value : {};
     return PLACE.fields.map(({ name }) => {
       const raw = isNode(node.grid_options) ? node.grid_options[name] : undefined;
-      const line = sizeLine(name, raw);
+      // The group it goes in can stand its cards side by side, and is not known here.
+      const line = sizeLine(name, raw, name === "columns" ? null : undefined);
       return optionLine(
         { hass: this.hass, path: [...(this.path ?? []), "grid_options", name] },
         {
