@@ -1,7 +1,7 @@
-import { entitiesThatFit } from "../ha/entity-filter";
+import { idsFound } from "../ha/entity-filter";
 import type { Hass } from "../ha/types";
 import type { LiveSource } from "../schema/components";
-import { isLive, replaceMarks, type Live } from "../schema/found";
+import { isLive, kindOfLive, replaceMarks, type Live } from "../schema/found";
 
 type Node = Record<string, unknown>;
 const isNode = (value: unknown): value is Node =>
@@ -97,10 +97,9 @@ function rowsOfAttribute(hass: Hass, from: LiveSource, row: Node): Node[] {
 function drawn(hass: Hass, live: Live): Node[] {
   const from = live.$each as LiveSource;
   const parts = [live.render].flat();
-  if (!from.filter) return parts.flatMap((part) => rowsOfAttribute(hass, from, part));
-  return entitiesThatFit(hass, from.filter, from.sort)
-    .slice(0, from.max)
-    .flatMap(({ entity_id }) => parts.map((part) => forEntity(part, entity_id)));
+  if (kindOfLive(live) === "attribute")
+    return parts.flatMap((part) => rowsOfAttribute(hass, from, part));
+  return idsFound(hass, from).flatMap((id) => parts.map((part) => forEntity(part, id)));
 }
 
 const line = (text: string): Node => ({
@@ -126,9 +125,20 @@ const TEXT: Record<string, ((text: string) => Node) | undefined> = {
 TEXT.bottom = TEXT.sub_buttons;
 
 /** Lists that say so when nothing at all is in them. */
-const SAYS_SO = new Set(["rows", "parts", "cards", "badges"]);
+const LISTS = ["rows", "parts", "cards", "badges"];
+const SAYS_SO = new Set(LISTS);
 /** What a list can hold and still have nothing in it. */
 const SETTING = new Set(["heading", "spacer", "divider"]);
+
+/** Whether a component has nothing in its list now: only what repeats nothing, or holds nothing. */
+export function hasNothing(hass: Hass, config: Node): boolean {
+  const lists = LISTS.map((key) => config[key]).filter(Array.isArray) as unknown[][];
+  return lists.flat().every((item) => {
+    if (isLive(item)) return !drawn(hass, item).length;
+    if (!isNode(item)) return true;
+    return SETTING.has(String(item.type)) || (item.hide_empty === true && hasNothing(hass, item));
+  });
+}
 
 /**
  * A list's parts as they are now: in place of each live repeat, its part for each entity that fits,

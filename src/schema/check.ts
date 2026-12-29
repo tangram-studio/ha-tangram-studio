@@ -1,6 +1,6 @@
 import { isMap } from "../ha/maps";
 import { z } from "zod";
-import { isLive, partsOfLive, type Live } from "./found";
+import { isLive, kindOfLive, partsOfLive, type Live } from "./found";
 import { upgrade } from "./deprecated";
 import {
   COMPONENT_SCHEMA,
@@ -239,7 +239,7 @@ function checkLive(config: Node, at: string): string[] {
           ...(item.heading === undefined || (isNode(item.heading) && !isTemplate(item.heading))
             ? []
             : [`${here}.heading: is a part`]),
-          ...(item.$each.filter === undefined &&
+          ...(kindOfLive(item) === "attribute" &&
           partsOfLive(item).some(
             ({ at: [where], part }) => where === "render" && part.type !== "row",
           )

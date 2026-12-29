@@ -21,6 +21,8 @@ export interface Links {
   otherwise(at: Path, field: Field, value: unknown): unknown;
   /** The value as the preview has it, with what parameters and items give in their place. */
   resolve(value: unknown, at?: Path): unknown;
+  /** Home Assistant as the preview has it: with the made-up states, or a made-up house. */
+  home(): Hass;
   /** The value in a few words. */
   words(value: unknown): string;
   /** The form of what is made for each item of a list, or only if something is given. */

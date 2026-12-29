@@ -171,7 +171,7 @@ views:
                 - { entity: input_select.region, menu: {}, show_icon: false }
             grid_options: { columns: 12 }
           - type: custom:tangram-card
-            tangram: appliance
+            tangram: machine
             params: { running: input_boolean.washer_running, program: input_select.program, name: Washer, icon: "mdi:washing-machine" }
           - { type: custom:tangram-button, entity: input_select.program, menu: {} }
           - { type: custom:tangram-card, tangram: guarded_switch, params: { switch: switch.offline_switch } }

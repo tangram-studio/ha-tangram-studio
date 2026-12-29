@@ -59,6 +59,9 @@ of items shown joined by ` · `. `false` shows no line, also where one would com
 | `{ last_changed: true, format: time }` | a time, as `relative`, `time`, `date`, `datetime` or `time_or_date` |
 | `{ text: "Hello" }` | fixed text; `italic: true` sets it in italics |
 | `{ template: "{{ ... }}" }` | a Home Assistant template, kept up to date |
+| `{ count: { domain: light, state: "on" } }` | how many entities fit a [filter](filters.md#counting-what-fits); `one` and `none` are what it says for one and for none, whole, and `none: ""` leaves the item out |
+| `{ combine: { domain: sensor, device_class: temperature }, to: average }` | the `average` (the default), `lowest`, `highest` or `sum` of the numbers that fit, with their unit; `attribute:` for that of an attribute, `none` for when there are none |
+| `{ area: living_room }`, `{ floor: ground }` | the name of an area or a floor |
 | `{ map: { "on": Open, "off": Shut }, default: "?" }` | a word picked by the state |
 
 Items that read a time take `format`, as `last_changed` does, also an `attribute` or a `state` that is
@@ -78,6 +81,7 @@ Used by `visibility`, `when` and a tangram's conditions. A list means all of the
 |---|---|
 | `state` | `entity` (or its `attribute`) is `state` (one or a list), or is not `state_not`. Text, a number or `true`/`false`, compared as text: `state: true` matches the attribute `true` |
 | `numeric_state` | `entity` (or its `attribute`) is `above` and/or `below` |
+| `count` | the number of entities that fit `filter` is `above` and/or `below`; with neither, at least one. See [filters](filters.md#counting-what-fits) |
 | `available` | `entity` (the component's own if left out) is neither unavailable nor missing |
 | `user` | the person looking is one of `users` (user ids) |
 | `screen` | the `media_query` matches, such as `"(min-width: 768px)"` |
@@ -92,7 +96,7 @@ about the component's own entity.
 
 The `visibility` of a card on the dashboard itself (`custom:tangram-card` and the other
 `custom:tangram-…` cards and badges) is checked by Home Assistant, which does not know `available`,
-`width` or `template` and would keep the card hidden: there they are an error. Put them on a part
+`count`, `width` or `template` and would keep the card hidden: there they are an error. Put them on a part
 inside the tangram, or on a `type: tangram` inside another, where this library checks them.
 
 An attribute that holds a list reads as its items joined by commas, and an empty or missing one as
@@ -188,6 +192,9 @@ In `slider`: drag on the component to set a value.
 | number, input_number | `value` |
 
 Anything else is shown but cannot be dragged.
+
+On a button or sub-button the slider shows and sets the value of its own entity. `entity` in the
+slider's options is another's: a washing machine's button filled by the sensor of its progress.
 
 The keyboard works too: the arrow keys move it a step, Page Up and Down ten steps, Home and End to
 the ends. Screen readers read it as a slider with its value.

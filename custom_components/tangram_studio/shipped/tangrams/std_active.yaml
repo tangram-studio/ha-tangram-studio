@@ -8,6 +8,16 @@ params:
     of: { type: string }
     default: [light, switch, fan, cover, valve, lock, media_player]
     description: "The kinds of entity to look for, as Home Assistant's domains"
+  states:
+    type: list
+    min: 1
+    of: { type: string }
+    default: ["on", open, opening, unlocked, playing]
+    description: "The states that count as on"
+  classes:
+    type: list
+    of: { type: string }
+    description: "Only these kinds of sensor or cover, as Home Assistant's device classes, such as window"
   empty: { type: string, default: Everything is off, description: "What it says while nothing is" }
   max: { type: number, default: 10, min: 1, description: "At most this many" }
   exclude:
@@ -23,7 +33,8 @@ render:
         - $each:
             filter:
               domain: { $param: kinds }
-              state: ["on", open, opening, unlocked, playing]
+              device_class: { $param: classes }
+              state: { $param: states }
               exclude: { $param: exclude }
             sort: last_changed
             max: { $param: max }

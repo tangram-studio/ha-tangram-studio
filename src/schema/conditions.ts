@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { entityFilterSchema, stateText, type EntityFilter } from "./filter";
 
 // The conditions of Home Assistant's own `visibility`, plus `available`, `width` and `template`,
 // checked here. And any condition in Home Assistant's automation format (`entity_id`,
@@ -7,8 +8,7 @@ import { z } from "zod";
 
 /** A state, or an attribute's value: `true` and `12` mean what they say, as "true" and "12". */
 type StateValue = string | number | boolean;
-const stateValue = z.union([z.string(), z.number(), z.boolean()]);
-export const stateText = z.union([stateValue, z.array(stateValue)]);
+export { stateText };
 const bound = z.union([z.number(), z.string()]);
 // Left out, the entity is the component's own.
 const entity = z.string().optional();
@@ -49,6 +49,12 @@ export type Condition =
   | { condition: "width"; above?: number | undefined; below?: number | undefined }
   | { condition: "template"; template: string }
   | {
+      condition: "count";
+      filter: EntityFilter;
+      above?: number | undefined;
+      below?: number | undefined;
+    }
+  | {
       condition: "time";
       after?: string | undefined;
       before?: string | undefined;
@@ -79,6 +85,7 @@ const LOCAL_KINDS = new Set([
   "screen",
   "width",
   "template",
+  "count",
   "time",
   "location",
   "and",
@@ -131,6 +138,13 @@ const localSchema: z.ZodType<Condition> = z.lazy(() =>
       })
       .refine((c) => c.above !== undefined || c.below !== undefined, "needs above or below"),
     z.strictObject({ condition: z.literal("template"), template: z.string() }),
+    /** How many entities fit a filter; with neither bound, at least one. */
+    z.strictObject({
+      condition: z.literal("count"),
+      filter: entityFilterSchema,
+      above: z.number().min(0).optional(),
+      below: z.number().min(1).optional(),
+    }),
     z
       .strictObject({
         condition: z.literal("time"),
@@ -188,7 +202,7 @@ export const conditionSchema: z.ZodType<AnyCondition> = z.lazy(() =>
 export const conditionsSchema = z.array(conditionSchema);
 
 /** The kinds Home Assistant's own card `visibility` does not know: it takes them as unmet. */
-const OURS_ONLY = new Set(["available", "width", "template"]);
+const OURS_ONLY = new Set(["available", "width", "template", "count"]);
 
 /**
  * The kinds in conditions that only this library checks, nested ones too. On a dashboard card's

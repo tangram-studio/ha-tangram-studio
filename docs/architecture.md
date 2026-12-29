@@ -163,7 +163,7 @@ render:
   optional domain filter), `area`, `icon`, `color`, `action` (HA action config), `template` (Jinja),
   `enum`, `line` (text line), `conditions`, and the blocks `style`, `slider`, `menu` and `stepper`
   (4.3), and `list` (items of one type or of a few fields, `min`, `max`), repeated in the render
-  with `$each`, `$item` and `$index` in the same single pass (decided 2026-11-28; over a filter,
+  with `$each`, `$item` and `$index` in the same single pass (decided 2026-11-28; over a filter, areas or floors,
   see section 10); `object` is not built. A `{ template: ... }` may be given for a plain value. *Proposed; it grows with the components.*
 
 ### 4.3 Instances on dashboards
@@ -308,7 +308,7 @@ possible. That tests the blueprint model on real components from day one.
 | Entity state and attributes | Text, icon colour, visibility | Built-in options (`state`, `attribute: brightness`), no templating needed |
 | Value maps | Any option that takes a value, and text items | `{ map: { failed: red, starting: amber }, default: disabled }`, read from the component's entity or `entity`, its state or `attribute`; a missing entity reads as `missing`. YAML 1.1 turns `on`/`off` keys into `true`/`false`, so those match too. Editors show a map of a plain value (icon, colour, text, number, choice) as rows, "while the state is X: Y", and offer one beside each such option; others as YAML |
 | Times | Text items | `{ last_changed: true, format: time_or_date }`; formats `relative`, `time`, `date`, `datetime`, `time_or_date` (time today, else date), following the user's locale and 12/24-hour setting |
-| Conditions | `visibility` and `when` on any component | HA's visibility conditions, plus `available`, `template` and `attribute`; evaluated in the browser. `time` (after, before, weekdays, in the zone the user's profile picks) and `location` (where the viewing user's person is: `locations`, or zone entity ids in `target` with `match_mode`, or `away`) follow HA's rules; a component with a time condition re-checks each minute (each second if a time has seconds). HA's `target` also takes devices, areas and labels; we take zone ids only |
+| Conditions | `visibility` and `when` on any component | HA's visibility conditions, plus `available`, `count`, `template` and `attribute`; evaluated in the browser. `time` (after, before, weekdays, in the zone the user's profile picks) and `location` (where the viewing user's person is: `locations`, or zone entity ids in `target` with `match_mode`, or `away`) follow HA's rules; a component with a time condition re-checks each minute (each second if a time has seconds). HA's `target` also takes devices, areas and labels; we take zone ids only |
 | Jinja | Text items, and any option as `{ template: ... }`, except `type`, text lines (which have their own), lists of components and `grid_options` (2026-11-25) | HA's `render_template` websocket subscription, rendered server-side, same semantics as HA templates |
 
 `when: [{ if, set }]` lays options over the rest while its conditions hold; later entries win. What

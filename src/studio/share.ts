@@ -4,7 +4,7 @@ import { isNode, type Node } from "../schema/check";
 import { wholeOf, without } from "../tangram/extend";
 import { idOf, type Tangrams } from "../tangram/resolve";
 import { bind, getAt, setAt, setParam, unique, type Path } from "./draft";
-import { mocksOf } from "./mock";
+import { mocksOf, placeOf } from "./mock";
 import { asTangrams, namesOfTangram, namesWithVariants, withNames } from "./named";
 import { same } from "./yaml-text";
 
@@ -238,6 +238,7 @@ function neutralStates(
     if (isNode(given[id]) && typeof given[id].last_changed === "string") {
       state.last_changed = given[id].last_changed;
     }
+    Object.assign(state, placeOf(mock));
     out[neutral] = state;
   }
   return out;

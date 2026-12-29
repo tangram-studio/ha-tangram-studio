@@ -79,6 +79,9 @@ const conditions = (extra: Field[] = []): OptionGroup => ({
     { name: "when", selector: { object: {} } },
   ],
 });
+/** What has a list of parts can go away with what its repeats find. */
+const conditionsOfList = (): OptionGroup =>
+  conditions([{ ...bool("hide_empty"), title: "Hide while empty" }]);
 const iconFields = [
   entity,
   icon("icon"),
@@ -270,7 +273,9 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             text("name"),
             color("color"),
             bool("disabled"),
-            ...options(sliderForm(domain)).filter(({ name }) => name !== "value_position"),
+            ...options(sliderForm(domain)).filter(
+              ({ name }) => name !== "value_position" && name !== "entity",
+            ),
             { name: "value_position", selector: choice(["end", "start"]) },
             bool("frame"),
           ],
@@ -327,7 +332,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             bool("frame"),
           ],
         },
-        conditions(),
+        conditionsOfList(),
       ];
     case "badges":
       return [
@@ -340,7 +345,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { name: "sort", selector: choice(["last_changed"]) },
           ],
         },
-        conditions(),
+        conditionsOfList(),
       ];
     case "badge":
       return [
@@ -428,7 +433,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         conditions(),
       ];
     case "group":
-      return [conditions()];
+      return [conditionsOfList()];
     case "tabs":
       return [
         {
@@ -477,7 +482,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             bool("frame"),
           ],
         },
-        conditions(),
+        conditionsOfList(),
       ];
     case "forecast":
       return [
@@ -549,6 +554,7 @@ export function paramFor(field: Field, value?: unknown): Node | undefined {
   if (COLORS.has(name) || "ui_color" in selector) return { type: "color" };
   if ("ui_action" in selector) return { type: "action" };
   if ("area" in selector) return { type: "area" };
+  if ("floor" in selector) return { type: "string" };
   if ("icon" in selector) return { type: "icon" };
   if ("boolean" in selector) return { type: "boolean" };
   if (isNode(selector.text))

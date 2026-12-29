@@ -391,7 +391,7 @@ const rowStyles = css`
   :is(.folded, .lines) > .option.row.set {
     --tgs-name-color: var(--primary-text-color);
   }
-  :is(.folded, .lines) > .option.row:hover {
+  :is(.folded, .lines) > .option.row:not(:has([opened])):hover {
     background: var(--secondary-background-color);
   }
   :is(.folded, .lines) > .option.row.set::before {

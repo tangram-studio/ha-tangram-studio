@@ -43,18 +43,18 @@ blueprint with a name.
   change it in one place.
 - **Ready to use.** Over thirty standard tangrams ship with it, one for each common kind of device:
   `light`, `climate`, `media`, `cover`, `vacuum`, a whole `room` and more. Some are for the home as a
-  whole: `active` lists what is on, and `area_devices` fills itself with everything in an area, by
-  kind. Use them as they are, or change one in the Studio: every card made from it follows, and what
+  whole: `rooms` has a card for every room, `status_strip` says in a line how many lights are on, what
+  is open and who is home, and `needs_attention` lists what is open, low or not answering. Use them as they are, or change one in the Studio: every card made from it follows, and what
   you did not change still gets better with each release.
 - **Built from parts.** Buttons, sub-buttons, rows, lists, badges, headings, pictures, groups, tabs,
   stacks, sliders, steppers, a forecast, pop-ups and a nav bar, each a card or a part of one, each
   with an editor in Home Assistant's dashboard editor. Lists, badges and groups can show every
-  entity that fits a filter.
+  entity that fits a filter, or every area or floor, and a text can count them.
 - **A Studio inside Home Assistant.** Build a tangram on the card itself, with its options beside
   it, see it at three widths, try it with made-up states, and keep its cases as variants, without
   touching a real device.
 - **Themed by Home Assistant.** Colours, sizes and fonts follow your theme in light and dark, and
-  every one can be set with a `--tangram-*` variable. Four looks come with it, and
+  every one can be set with a `--tangram-*` variable. Six looks come with it, and
   your own changes go in an add-on that stays on whichever look you choose.
 
 <p align="center">

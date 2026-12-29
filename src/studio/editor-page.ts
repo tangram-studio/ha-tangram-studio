@@ -60,7 +60,7 @@ import {
   PRESET_LABELS,
   after,
   entitiesIn,
-  mockedStates,
+  mockedHome,
   mocksOf,
   shownPreset,
   statesOf,
@@ -163,6 +163,8 @@ const AROUND: MenuItem[] = [
     label: "Repeat by a filter",
     icon: "mdi:filter-outline",
   },
+  { value: "areas:", label: "Repeat for each area", icon: "mdi:sofa-outline" },
+  { value: "floors:", label: "Repeat for each floor", icon: "mdi:floor-plan" },
   { value: "each:", label: "Repeat over a list", icon: ICONS.each! },
 ];
 /** What a part is put in, where "a" and its noun do not say it. */
@@ -2432,14 +2434,12 @@ class EditorPage extends EditorInspector {
   /** What the preview shows: the made-up states, over a demo's copies. */
   private formMemo?: { on: unknown[]; hass: Hass };
   /** Home Assistant with the made-up states, so a picker knows an entity only a variant has. */
-  private get formHass(): Hass {
+  protected override get formHass(): Hass {
     const on = [this.hass, this.mocks];
     if (!this.formMemo?.on.every((value, i) => value === on[i]))
       this.formMemo = {
         on,
-        hass: Object.keys(this.mocks).length
-          ? { ...this.hass, states: mockedStates(this.hass.states, this.mocks) }
-          : this.hass,
+        hass: Object.keys(this.mocks).length ? mockedHome(this.hass, this.mocks) : this.hass,
       };
     return this.formMemo.hass;
   }
@@ -3406,6 +3406,8 @@ class EditorPage extends EditorInspector {
       this.edit(
         d.repeat(draft, path, d.filterFor(part, this.entityShown(part, path)), this.tangrams),
       );
+    else if (what === "areas" || what === "floors")
+      this.edit(d.repeat(draft, path, { [what]: {} }, this.tangrams));
     else {
       const [list] = d.listsAt(draft, path);
       if (list === undefined) this.repeatOverNew(path, undefined, draft);

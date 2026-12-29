@@ -68,6 +68,11 @@ describe("options as parameters", () => {
     expect(d.setParam(out, "light", { type: "string" })).toSatisfy(
       (both: d.Draft) => d.renameParam(both, "entity", "light") === both,
     );
+    const opens = (area: string) => ({ action: "popup", params: { area: { $param: area } } });
+    const tap = d.setParam(out, "tap", { type: "action", default: opens("entity") });
+    expect(d.renameParam(tap, "entity", "light").params).toMatchObject({
+      tap: { default: opens("light") },
+    });
   });
 });
 
@@ -994,5 +999,35 @@ describe("repeats over what Home Assistant has now", () => {
     const items = d.repeat(room, at, source, {});
     expect(d.getAt(items.render, at)).toEqual({ $each: source, render: d.getAt(room.render, at) });
     expect(d.unwrap(items, at).render).toEqual(room.render);
+  });
+
+  test("over areas, a button is about the area instead of its entity", () => {
+    const areas = d.repeat(room, at, { areas: {} }, {});
+    expect(d.getAt(areas.render, at)).toEqual({
+      $each: { areas: {} },
+      as: "area",
+      render: { type: "button", area: { $item: "area" }, name: "Lamp" },
+    });
+    expect(d.loopsAt(areas, [...at, "render"])).toMatchObject([
+      { path: at, name: "area", of: { type: "area" } },
+    ]);
+  });
+
+  test("over areas, a tangram takes the area where it asks for one", () => {
+    const of = (type: string) => ({
+      room_card: {
+        file: "",
+        origin: "file" as const,
+        definition: { params: { where: { type } }, render: { type: "button" } },
+      },
+    });
+    const uses = {
+      tangram: "x",
+      render: { type: "group", cards: [{ type: "tangram", tangram: "room_card" }] },
+    };
+    const over = (type: string) =>
+      d.getAt(d.repeat(uses, ["cards", 0], { areas: {} }, of(type)).render, ["cards", 0, "render"]);
+    expect(over("area")).toMatchObject({ params: { where: { $item: "area" } } });
+    expect(over("string")).not.toHaveProperty("params");
   });
 });

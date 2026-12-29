@@ -14,7 +14,7 @@ import {
 } from "../schema/check";
 import { COMPONENT_LEVEL, type When } from "../schema/components";
 import type { AnyCondition } from "../schema/conditions";
-import { partsNow } from "./made";
+import { hasNothing, partsNow } from "./made";
 import { ServerConditions } from "./server-conditions";
 import { TemplateSubscriptions } from "./templates";
 
@@ -22,7 +22,7 @@ export interface Now {
   config: Node;
   hidden: boolean;
   /** What hides it: its `visibility` conditions, or its `hidden` option. */
-  hiddenBy?: "visibility" | "hidden";
+  hiddenBy?: "visibility" | "hidden" | "empty";
   /** Templates that failed or gave something their option cannot be. */
   problems: string[];
 }
@@ -174,8 +174,9 @@ export class Dynamics implements ReactiveController {
     const isHidden = isTemplate(concealed)
       ? ((value) => value === undefined || truthy(value))(read(concealed.template))
       : concealed === true;
-    const hiddenBy = !shown ? "visibility" : isHidden ? "hidden" : undefined;
-    return { config: filled, hidden: !shown || isHidden, hiddenBy, problems };
+    const empty = filled.hide_empty === true && hasNothing(hass, config);
+    const hiddenBy = !shown ? "visibility" : isHidden ? "hidden" : empty ? "empty" : undefined;
+    return { config: filled, hidden: hiddenBy !== undefined, hiddenBy, problems };
   }
 
   /** Looks again at the next turn of the clock, so a time condition changes when it should. */

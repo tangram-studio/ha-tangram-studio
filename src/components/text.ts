@@ -1,5 +1,6 @@
 import { css, html, nothing } from "lit";
 import { isMap, mapValue } from "../ha/maps";
+import { combined, howManyFit } from "../ha/entity-filter";
 import { availability, isStateless, type Hass, type HassEntity } from "../ha/types";
 import type { TextItem, TextLine } from "../schema/components";
 import { Part, shared } from "./base";
@@ -20,7 +21,7 @@ const items = (line: TextLine): TextItem[] => (Array.isArray(line) ? line : [lin
 const readsOwnState = (item: TextItem): boolean =>
   item === "state" ||
   (typeof item === "object" &&
-    (("attribute" in item && item.entity === undefined) ||
+    (("attribute" in item && !("combine" in item) && item.entity === undefined) ||
       ("state" in item && item.state === true) ||
       ("map" in item && item.entity === undefined)));
 
@@ -197,6 +198,8 @@ export class TangramLine extends Part<TextLineConfig> {
       if ("text" in item) return item.text;
       if ("template" in item) return this.templates.value(item.template);
       const text = this.objectText(item);
+      // Their own words, for one and for none, stand alone.
+      if ("count" in item || "combine" in item) return text;
       return text && text !== NOT_FOUND ? `${item.prefix ?? ""}${text}${item.suffix ?? ""}` : text;
     }
     const stateObj = entity ? hass.states[entity] : undefined;
@@ -229,6 +232,19 @@ export class TangramLine extends Part<TextLineConfig> {
       const value = mapValue(hass, item, own);
       return value === undefined || value === null ? "" : String(value);
     }
+    if ("count" in item) {
+      const count = howManyFit(hass, item.count);
+      if (count === 0 && item.none !== undefined) return item.none;
+      if (count === 1 && item.one !== undefined) return item.one;
+      return `${item.prefix ?? ""}${new Intl.NumberFormat(hass.locale?.language).format(count)}${item.suffix ?? ""}`;
+    }
+    if ("combine" in item) {
+      const value = combined(hass, item.combine, item.to, item.attribute);
+      if (value === undefined) return item.none ?? "";
+      return `${item.prefix ?? ""}${value}${item.suffix ?? ""}`;
+    }
+    if ("area" in item) return hass.areas?.[item.area]?.name ?? item.area;
+    if ("floor" in item) return hass.floors?.[item.floor]?.name ?? item.floor;
     const id = (target: string | true | undefined) =>
       target === true || target === undefined ? own : target;
     const pick = (target: string | true | undefined): HassEntity | undefined => {

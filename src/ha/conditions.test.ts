@@ -33,6 +33,11 @@ const check = (condition: unknown, template?: unknown): boolean =>
 describe("conditions", () => {
   it.each([
     [{ condition: "state", state: "on" }, true],
+    [{ condition: "count", filter: { domain: "sensor" } }, true],
+    [{ condition: "count", filter: { domain: "light" } }, false],
+    [{ condition: "count", filter: { domain: "light" }, below: 1 }, true],
+    [{ condition: "count", filter: { domain: "sensor" }, above: 4 }, false],
+    [{ condition: "count", filter: { domain: "sensor" }, above: 3, below: 5 }, true],
     [{ condition: "state", state: ["off", "on"] }, true],
     [{ condition: "state", state_not: "on" }, false],
     [{ condition: "state", entity: "sensor.gone", state: "unavailable" }, true],

@@ -1,4 +1,4 @@
-import { summary } from "../editor/conditions-model";
+import { joined, summary } from "../editor/conditions-model";
 import { BLOCK_KEYS, isNode, overlay, type Node } from "../schema/check";
 import { isGiven } from "./draft";
 
@@ -30,7 +30,7 @@ export function ruleText(conditions: unknown, name: (entity: string) => string):
   const said = listOf(conditions).map((one) =>
     summary(one, name).replace(/^Card (?=wider|narrower)/, ""),
   );
-  const text = said.join(", and ") || "No condition";
+  const text = joined(said) || "No condition";
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

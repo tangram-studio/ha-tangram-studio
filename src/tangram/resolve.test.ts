@@ -98,6 +98,30 @@ describe("parameters", () => {
     expect(errors({ tangram: "t", params: { act } }, registry)).toContain("not declared");
   });
 
+  it("fills in an input that an action's default names", () => {
+    const opens = (area: string) => ({
+      tangram: "opens",
+      params: {
+        area: { type: "area", required: true },
+        tap: {
+          type: "action",
+          default: { action: "popup", tangram: "x", params: { area: { $param: area } } },
+        },
+      },
+      render: { type: "button", tap_action: { $param: "tap" } },
+    });
+    const popup = (area: unknown) => ({
+      type: "button",
+      tap_action: { action: "popup", tangram: "x", params: { area } },
+    });
+    const registry = tangrams(opens("area"));
+    const params = { area: "kitchen" };
+    expect(config({ tangram: "opens", params }, registry)).toEqual(popup("kitchen"));
+    expect(errors({ tangram: "opens", params }, tangrams(opens("aera")))).toContain(
+      'opens.yaml: params.tap.default.params.area: $param "aera" is not declared',
+    );
+  });
+
   it("reports an undeclared reference in the definition, naming the file", () => {
     const registry = tangrams({
       tangram: "t",

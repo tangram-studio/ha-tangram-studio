@@ -20,8 +20,22 @@ export interface Live extends Node {
 export const isLive = (value: unknown): value is Live =>
   isNode(value) && isNode(value.$each) && !("$item" in value.$each);
 
+/** What a live repeat goes through. */
+export type LiveKind = "filter" | "areas" | "floors" | "attribute";
+export const kindOfLive = ({ $each }: Live): LiveKind =>
+  $each.filter !== undefined
+    ? "filter"
+    : $each.areas !== undefined
+      ? "areas"
+      : $each.floors !== undefined
+        ? "floors"
+        : "attribute";
+
 /** What the entity found is called in the part, unless `as` says otherwise. */
 export const FOUND = "entity";
+/** What is found, as the part calls it unless `as` says otherwise. */
+export const foundName = (live: Live): string =>
+  ({ filter: FOUND, areas: "area", floors: "floor", attribute: FOUND })[kindOfLive(live)];
 
 /** The parts of a live repeat, each with where it is in it: those drawn, the heading, and what stands instead. */
 export const partsOfLive = (live: Live): { at: (string | number)[]; part: Node }[] => [
@@ -41,7 +55,8 @@ export const takesEntity = (type: unknown): boolean =>
 const MARK = /\b([a-z_]+)\.tangram_studio_found_(\d+)\b/g;
 
 /**
- * Stands for the entity found, of the filter's domain so that what depends on it can be checked.
+ * Stands for the entity found, of the filter's domain so that what depends on it can be checked. For
+ * an area or a floor, which has an id of another shape, the domain is `area` or `floor`.
  * `depth` counts the live repeats around it: one inside what another repeats has its own entity.
  */
 export const mark = (domain: string | undefined, depth: number): string =>
@@ -50,7 +65,7 @@ export const mark = (domain: string | undefined, depth: number): string =>
 export const isMark = (value: unknown): boolean =>
   typeof value === "string" && /^[a-z_]+\.tangram_studio_found_\d+$/.test(value);
 
-/** The configuration with the entity in place of its marks; those of repeats inside move one out. */
+/** The configuration with the entity, the area or the floor in place of its marks; those of repeats inside move one out. */
 export function replaceMarks(value: unknown, entity: string): unknown {
   if (typeof value === "string") {
     if (!value.includes(".tangram_studio_found_")) return value;

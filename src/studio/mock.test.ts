@@ -1,16 +1,19 @@
 import { describe, expect, it, test, vi } from "vitest";
+import { areaOf } from "../ha/entity-filter";
 import type { Hass, HassEntity } from "../ha/types";
 import {
   LONG_NAME,
   after,
   entitiesIn,
-  interceptedAction,
+  interceptedActions,
   mockedHass,
+  mockedHome,
   mockedStates,
   ownStates,
   played,
   preset,
   presetOf,
+  statesOf,
   targetsOf,
   type MockAction,
 } from "./mock";
@@ -189,9 +192,9 @@ describe("mockedHass in a demo", () => {
   });
 });
 
-describe("interceptedAction in a demo", () => {
+describe("interceptedActions in a demo", () => {
   const act = (action: Record<string, unknown>, entity = "sensor.mode") =>
-    interceptedAction({ entity, tap_action: action }, "tap", {}, states, true);
+    interceptedActions({ entity, tap_action: action }, "tap", {}, { states }, true)[0];
   it("takes actions on real entities too", () => {
     expect(act({ action: "toggle" }, "light.desk")).toMatchObject({
       entity: "light.desk",
@@ -214,33 +217,32 @@ describe("interceptedAction in a demo", () => {
   });
 });
 
-describe("interceptedAction", () => {
+describe("interceptedActions", () => {
   const mocks = { "light.desk": { state: "off" } };
   it("takes toggles and more-info on mocked entities only", () => {
     expect(
-      interceptedAction(
-        { entity: "light.desk", tap_action: { action: "toggle" } },
-        "tap",
-        mocks,
+      interceptedActions({ entity: "light.desk", tap_action: { action: "toggle" } }, "tap", mocks, {
         states,
-      ),
+      })[0],
     ).toMatchObject({ entity: "light.desk", after: { state: "off" } });
-    expect(interceptedAction({ entity: "light.desk" }, "tap", mocks, states)?.text).toMatch(
+    expect(interceptedActions({ entity: "light.desk" }, "tap", mocks, { states })[0]?.text).toMatch(
       /more-info/,
     );
-    expect(interceptedAction({ entity: "sensor.mode" }, "tap", mocks, states)).toBeUndefined();
     expect(
-      interceptedAction(
+      interceptedActions({ entity: "sensor.mode" }, "tap", mocks, { states })[0],
+    ).toBeUndefined();
+    expect(
+      interceptedActions(
         { entity: "light.desk", tap_action: { action: "navigate", navigation_path: "/x" } },
         "tap",
         mocks,
-        states,
-      ),
+        { states },
+      )[0],
     ).toBeUndefined();
   });
   it("takes actions that target a mocked entity", () => {
     expect(
-      interceptedAction(
+      interceptedActions(
         {
           tap_action: {
             action: "perform-action",
@@ -250,8 +252,8 @@ describe("interceptedAction", () => {
         },
         "tap",
         mocks,
-        states,
-      ),
+        { states },
+      )[0],
     ).toMatchObject({ entity: "light.desk", text: "light.turn_off", after: { state: "off" } });
   });
 });
@@ -372,4 +374,72 @@ it("offers the states an entity itself can be in", () => {
     "off",
   ]);
   expect(states("sensor.d")).toEqual([]);
+});
+
+it("a time to come is made up as how long from now", () => {
+  const timestamp = { attributes: { device_class: "timestamp" } };
+  const made = (state: string, over = {}) =>
+    mockedStates({}, { "sensor.ends": { state, ...over } }, T)["sensor.ends"]!.state;
+  expect(made("in 24m", timestamp)).toBe("2026-01-01T00:24:30.000Z");
+  expect(made("in 24m")).toBe("in 24m");
+  expect(made("soon", timestamp)).toBe("soon");
+});
+
+describe("a house of its own", () => {
+  const house = {
+    "light.a": { state: "on", area: "living_room", floor: "ground" },
+    "light.b": { state: "off", area: "living_room" },
+    "fan.c": { state: "on", area: "attic" },
+    "person.d": { state: "home" },
+  };
+  const real = { states, areas: { real: { name: "Real" } }, callService: vi.fn() };
+  const home = mockedHome(real as unknown as Hass, house);
+  it("has only what is made up, with its areas and floors", () => {
+    expect(Object.keys(home.states)).toEqual(Object.keys(house));
+    expect(home.areas).toEqual({
+      living_room: { name: "Living room", icon: "mdi:sofa", floor_id: "ground" },
+      attic: { name: "Attic", icon: "mdi:texture-box" },
+    });
+    expect(home.floors).toEqual({ ground: { name: "Ground" } });
+    expect(areaOf(home, "light.b")).toBe("living_room");
+  });
+  it("without an area, the made-up states are laid over the real house", () => {
+    const over = mockedHome(real as unknown as Hass, { "light.made": { state: "on" } });
+    expect(over.states).toHaveProperty(["light.desk"]);
+    expect(over.areas).toBe(real.areas);
+  });
+  it("plays a press on an area on its entities, and never on the real one", async () => {
+    const lights = {
+      tap_action: {
+        action: "perform-action",
+        perform_action: "light.turn_off",
+        target: { area_id: "living_room" },
+      },
+    };
+    expect(interceptedActions(lights, "tap", house, home)).toMatchObject([
+      { entity: "light.a", after: { state: "off" } },
+      { entity: "light.b", after: { state: "off" } },
+    ]);
+    const played: string[] = [];
+    const shown = mockedHass(real as unknown as Hass, house, (one) => played.push(one.entity));
+    await shown.callService("light", "turn_off", {}, { area_id: "living_room" });
+    await shown.callService("light", "turn_off", {}, { area_id: "real" });
+    expect(played).toEqual(["light.a", "light.b", ""]);
+    expect(real.callService).not.toHaveBeenCalled();
+  });
+  it("keeps an entity where it is when its state changes", () => {
+    expect(after(house["light.a"], { state: "off" })).toEqual({
+      state: "off",
+      area: "living_room",
+      floor: "ground",
+    });
+  });
+  it("is unavailable in its area", () => {
+    const mock = { state: "unavailable", area: "living_room" };
+    expect(presetOf(mock, undefined)).toBe("unavailable");
+    expect(statesOf({ "light.a": mock }, {})).toEqual({ "light.a": mock });
+    expect(statesOf({ "light.a": { state: "unavailable" } }, {})).toEqual({
+      "light.a": "unavailable",
+    });
+  });
 });

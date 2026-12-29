@@ -58,6 +58,12 @@ test("summaries", () => {
     summary({ condition: "numeric_state", above: { $param: "low" }, attribute: "t" }, name),
   ).toBe("Its entity › t above {low}");
   expect(summary({ $param: "x" }, name)).toBe("Condition");
+  const filter = { domain: "light", state: "on" };
+  expect(summary({ condition: "count", filter }, name)).toBe("Any light that is on");
+  expect(summary({ condition: "count", filter, below: 1 }, name)).toBe("No light that is on");
+  expect(summary({ condition: "count", filter, above: 2 }, name)).toBe(
+    "More than 2: light that is on",
+  );
 });
 
 test("problems and what can be told", () => {

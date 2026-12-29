@@ -36,8 +36,9 @@ export interface Hass {
   devices?: Record<string, { area_id?: string | null; labels?: string[] } | undefined>;
   areas?: Record<
     string,
-    { name?: string; icon?: string | null; floor_id?: string | null } | undefined
+    { name?: string; icon?: string | null; floor_id?: string | null; labels?: string[] } | undefined
   >;
+  floors?: Record<string, { name?: string; icon?: string | null } | undefined>;
   /** `time_zone` is "server" or "local": whose clock times are read on. */
   locale?: { language: string; time_format?: string; time_zone?: string };
   config?: { unit_system?: { temperature?: string }; time_zone?: string };

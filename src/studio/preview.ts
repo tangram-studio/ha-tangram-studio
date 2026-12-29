@@ -4,7 +4,7 @@ import type { Hass } from "../ha/types";
 import type { Node } from "../schema/check";
 import { resolveInstance, type Resolved, type Tangrams } from "../tangram/resolve";
 import {
-  interceptedAction,
+  interceptedActions,
   mockedHass,
   templatesOnMocks,
   type MockAction,
@@ -58,16 +58,10 @@ export class StudioPreview extends LitElement {
     if (!demo && !Object.keys(mocks).length) return;
     const detail = (event as CustomEvent<{ config: Record<string, unknown>; action: string }>)
       .detail;
-    const caught = interceptedAction(
-      detail.config,
-      detail.action,
-      mocks,
-      this.shownHass!.states,
-      demo,
-    );
-    if (!caught) return;
+    const caught = interceptedActions(detail.config, detail.action, mocks, this.shownHass!, demo);
+    if (!caught.length) return;
     event.stopPropagation();
-    this.report(caught);
+    caught.forEach(this.report);
   };
   /** A more-info asked for directly, not through an action, stays in a demo too. */
   private onMoreInfo = (event: Event): void => {

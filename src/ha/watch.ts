@@ -1,13 +1,13 @@
 import { isNode, isTemplate } from "../schema/check";
 import type { EntityFilter } from "../schema/components";
-import { isLive } from "../schema/found";
+import { isLive, isMark } from "../schema/found";
 import { fits } from "./entity-filter";
 import type { Hass } from "./types";
 
 // Home Assistant hands every card a new `hass` whenever any entity in the house changes. A part
 // redraws only when something it reads changed: the states of the entities its configuration names
 // (its parts' too, since they get `hass` through it), or what every part reads, such as the
-// language, the theme or the user. What makes parts of the entities that fit a filter also redraws
+// language, the theme or the user. What reads the entities that fit a filter also redraws
 // when one that fits changes, or starts or stops fitting. What cannot be known in advance, such as
 // an entity picked by a template or a card of Home Assistant's own, makes it redraw on every change,
 // as before.
@@ -57,17 +57,30 @@ export function watchedBy(config: unknown): Watched {
 
 const filters = new WeakMap<object, EntityFilter[]>();
 
+/**
+ * A filter without what it asks of an area or an entity that a repeat around it finds, which is not
+ * known out here: more may fit, never fewer.
+ */
+const known = (filter: object): EntityFilter =>
+  Object.fromEntries(
+    Object.entries(filter).filter(([, value]) => ![value].flat().some(isMark)),
+  ) as EntityFilter;
+
 /** The filters that parts are made from in a configuration, in its parts' too. */
 export function filtersIn(config: unknown): EntityFilter[] {
   if (!isNode(config)) return [];
-  const known = filters.get(config);
-  if (known) return known;
+  const before = filters.get(config);
+  if (before) return before;
   const found: EntityFilter[] = [];
   const visit = (value: unknown): void => {
     if (Array.isArray(value)) value.forEach(visit);
     else if (isNode(value)) {
-      if (isLive(value) && isNode(value.$each.filter))
-        found.push(value.$each.filter as EntityFilter);
+      // What repeats a part, what is counted or combined in a text, and a condition that counts.
+      const each = isLive(value) ? value.$each : {};
+      const areas = isNode(each.areas) ? each.areas : isNode(each.floors) ? each.floors : {};
+      const counts = value.condition === "count" ? value.filter : undefined;
+      for (const filter of [each.filter, areas.with, value.count, value.combine, counts])
+        if (isNode(filter)) found.push(known(filter));
       Object.values(value).forEach(visit);
     }
   };

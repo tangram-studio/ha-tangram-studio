@@ -1,4 +1,5 @@
 import { TIME_FORMATS } from "../schema/components";
+import { labelFor } from "./forms";
 
 // A line of text as a list of items, each of one kind, for the editor that shows them as rows.
 
@@ -14,6 +15,10 @@ export const LINE_KINDS = [
   "name",
   "last_changed",
   "last_updated",
+  "count",
+  "combine",
+  "area",
+  "floor",
   "map",
   "template",
 ] as const;
@@ -26,9 +31,21 @@ export const LINE_LABELS: Record<LineKind, string> = {
   name: "Name",
   last_changed: "Time of the last change",
   last_updated: "Time of the last update",
+  count: "How many fit",
+  combine: "Average, lowest, highest or sum",
+  area: "Area's name",
+  floor: "Floor's name",
   map: "Words for each state",
   template: "Template",
 };
+
+/** What an item is called once it is there: a combined one by what it shows, such as "Average". */
+export function labelOfItem(item: unknown, kind: LineKind): string {
+  if (kind === "count") return "How many";
+  if (kind !== "combine") return LINE_LABELS[kind];
+  const to = isConfig(item) ? (item.to ?? "average") : "average";
+  return typeof to === "string" ? labelFor(to) : LINE_LABELS.combine;
+}
 
 /** The options each kind takes beside its own. */
 export const LINE_OPTIONS: Record<LineKind, readonly string[]> = {
@@ -39,6 +56,10 @@ export const LINE_OPTIONS: Record<LineKind, readonly string[]> = {
   last_changed: ["entity", "format", "prefix", "suffix", "italic"],
   last_updated: ["entity", "format", "prefix", "suffix", "italic"],
   attribute: ["entity", "format", "prefix", "suffix", "italic"],
+  count: ["one", "none", "prefix", "suffix", "italic"],
+  combine: ["to", "attribute", "none", "prefix", "suffix", "italic"],
+  area: ["prefix", "suffix", "italic"],
+  floor: ["prefix", "suffix", "italic"],
   map: ["default", "entity", "attribute", "prefix", "suffix", "italic"],
 };
 export { TIME_FORMATS };
@@ -56,8 +77,8 @@ export const lineOfItems = (items: readonly unknown[]): unknown =>
 export function kindOfItem(item: unknown): LineKind | undefined {
   if (typeof item === "string") return NAMED.has(item as LineKind) ? (item as LineKind) : undefined;
   if (!isConfig(item)) return undefined;
-  // A map may name an attribute, so it is asked about first.
-  return (["map", ...LINE_KINDS] as const).find((kind) => Object.hasOwn(item, kind));
+  // Two may name an attribute, so they are asked about first.
+  return (["map", "combine", ...LINE_KINDS] as const).find((kind) => Object.hasOwn(item, kind));
 }
 
 /** One option of an item: its `entity` is the value of a kind that is written by its name. */
@@ -91,6 +112,13 @@ export function withItemOption(item: unknown, option: string, value: unknown): u
   return short(node, kind);
 }
 
+/** The kinds whose own value is a filter, and what one starts with. */
+const FILTERED = new Set<LineKind>(["count", "combine"]);
+const START: Partial<Record<LineKind, Config>> = {
+  count: { domain: "light", state: "on" },
+  combine: { device_class: "temperature" },
+};
+
 /** An item of another kind, with what both can have. */
 export function asItemKind(item: unknown, to: LineKind): unknown {
   const from = kindOfItem(item);
@@ -98,7 +126,17 @@ export function asItemKind(item: unknown, to: LineKind): unknown {
   const value = isConfig(item) && from ? item[from] : undefined;
   const words = (one: LineKind | undefined) => one === "text" || one === "template";
   let next: unknown = {
-    [to]: NAMED.has(to) ? true : to === "map" ? {} : words(to) && words(from) ? value : "",
+    [to]: NAMED.has(to)
+      ? true
+      : FILTERED.has(to)
+        ? from && FILTERED.has(from)
+          ? value
+          : START[to]
+        : to === "map"
+          ? {}
+          : words(to) && words(from)
+            ? value
+            : "",
   };
   if (!isConfig(item)) return short(next as Config, to);
   for (const option of LINE_OPTIONS[to])

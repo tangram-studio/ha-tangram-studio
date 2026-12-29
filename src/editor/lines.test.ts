@@ -24,6 +24,11 @@ const ITEMS: unknown[] = [
   { state: true, format: "relative" },
   { last_changed: true, format: "time_or_date", prefix: "since " },
   { map: { "1": "One" }, entity: "sensor.x", attribute: "n", prefix: "(", suffix: ")" },
+  { count: { domain: "light", state: "on" }, one: "1 light on", none: "All off", suffix: " on" },
+  { combine: { device_class: "temperature" }, to: "highest", none: "No idea" },
+  { combine: { domain: "climate" }, attribute: "current_temperature" },
+  { area: "kitchen", prefix: "In " },
+  { floor: "ground" },
 ];
 
 describe("the items of a line", () => {
@@ -42,6 +47,7 @@ describe("the items of a line", () => {
     expect(ITEMS.map(kindOfItem)).toEqual([
       ...["name", "state", "last_changed", "last_updated", "text", "template"],
       ...["attribute", "state", "state", "last_changed", "map"],
+      ...["count", "combine", "combine", "area", "floor"],
     ]);
     expect(kindOfItem({ something: "else" })).toBeUndefined();
   });

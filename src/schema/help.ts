@@ -19,6 +19,12 @@ const o = (text: string, left?: string, more?: string): Help => ({
   ...(more !== undefined && { more }),
 });
 
+const HIDE_EMPTY = o(
+  "Hides it while the repeats in it find nothing.",
+  "`false`",
+  "A heading, a spacer or a divider does not count, nor what a repeat's `empty` says",
+);
+
 /** What every component takes. */
 export const COMMON_HELP: Options = {
   visibility: o(
@@ -186,7 +192,14 @@ const enabled = (what: string) =>
 
 /** The blocks of options that several components take. */
 export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Options> = {
-  slider: { enabled: enabled("slider"), ...SLIDER },
+  slider: {
+    enabled: enabled("slider"),
+    ...SLIDER,
+    entity: o(
+      "Whose value it shows and sets, such as a sensor that says how far a washing machine is.",
+      "the part's own",
+    ),
+  },
   menu: {
     enabled: enabled("menu"),
     list: o("Which of the entity's lists to pick from.", "the entity's first"),
@@ -436,6 +449,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "`false`",
       "Where every part has one, the stack draws none",
     ),
+    hide_empty: HIDE_EMPTY,
   },
   badge: {
     ...ICON,
@@ -464,6 +478,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ),
     highlight: HIGHLIGHT("`none`"),
     sort: SORT,
+    hide_empty: HIDE_EMPTY,
   },
   heading: {
     title: o("The heading's text.", "the name"),
@@ -541,6 +556,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
   },
   group: {
     cards: o("The cards in it.", "none", "What a section takes, except pop-ups and nav bars"),
+    hide_empty: HIDE_EMPTY,
   },
   stack: {
     parts: o(
@@ -560,6 +576,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "`false`",
       "Where every part has one, the stack draws none",
     ),
+    hide_empty: HIDE_EMPTY,
   },
   divider: {},
   spacer: {},

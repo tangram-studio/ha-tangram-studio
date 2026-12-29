@@ -5,6 +5,7 @@ import { WEEKDAYS, conditionSchema, isServer, type Condition } from "../schema/c
 import { issues } from "../schema/components";
 import { hasReference, paramOf } from "../studio/draft";
 import { fieldValue, type OptionGroup } from "./component-form";
+import { repeatWords } from "./filter-model";
 import { labelFor, type Field } from "./forms";
 
 // What the editors of conditions, conditional options and menu entries do to the configuration.
@@ -13,6 +14,7 @@ export const CONDITION_KINDS = [
   "state",
   "numeric_state",
   "available",
+  "count",
   "template",
   "screen",
   "width",
@@ -30,6 +32,7 @@ export const KIND_LABELS: Record<ConditionKind, string> = {
   state: "State",
   numeric_state: "Number",
   available: "Available",
+  count: "How many fit",
   template: "Template",
   screen: "Screen size",
   width: "Card width",
@@ -46,6 +49,7 @@ export const KIND_ICONS: Record<ConditionKind, string> = {
   state: "mdi:toggle-switch-outline",
   numeric_state: "mdi:numeric",
   available: "mdi:lan-connect",
+  count: "mdi:counter",
   template: "mdi:code-braces",
   screen: "mdi:monitor",
   width: "mdi:arrow-left-right",
@@ -104,6 +108,8 @@ export function newCondition(kind: ConditionKind, state = "on"): Node {
       return { condition: kind, above: 0 };
     case "available":
       return { condition: kind };
+    case "count":
+      return { condition: kind, filter: { domain: "light", state: "on" } };
     case "template":
       return { condition: kind, template: "{{ true }}" };
     case "screen":
@@ -175,6 +181,16 @@ export function summary(condition: unknown, name: (entity: string) => string): s
       return `${what} ${parts.join(" and ")}`.trim();
     case "available":
       return `${entity} is available`;
+    case "count": {
+      const { above, below } = condition;
+      if (above !== undefined) parts.push(`more than ${several(above)}`);
+      if (below !== undefined) parts.push(`fewer than ${several(below)}`);
+      const filter = isNode(condition.filter) ? condition.filter : {};
+      const fits = repeatWords({ filter }).replace(/^each /, "");
+      if (above === undefined && (below === undefined || below === 1))
+        return `${below === 1 ? "No" : "Any"} ${fits}`;
+      return `${parts.join(" and ")}: ${fits}`.replace(/^./, (one) => one.toUpperCase());
+    }
     case "template":
       return `Template: ${several(condition.template)}`;
     case "screen": {
@@ -225,6 +241,14 @@ export function summary(condition: unknown, name: (entity: string) => string): s
     }
   }
 }
+
+/** Several conditions in one line: "Card narrower than 300 px, and any light that is on". */
+export const joined = (said: readonly string[]): string =>
+  said
+    .map((one, index) =>
+      index ? one.replace(/^(Any|No|More than|Fewer than) /, (first) => first.toLowerCase()) : one,
+    )
+    .join(", and ");
 
 /** What is wrong with it; nothing is said about values that a parameter gives. */
 export function problemOf(condition: unknown): string | undefined {

@@ -189,7 +189,7 @@ const PRESSES: Plan = [
 ];
 const CONDITIONS: Plan = [
   ["Opens by itself", ["trigger", "trigger_close", "close_when"]],
-  [SHOWN, ["hidden", "visibility"]],
+  [SHOWN, ["hidden", "hide_empty", "visibility"]],
   [CHANGES, ["when"]],
 ];
 

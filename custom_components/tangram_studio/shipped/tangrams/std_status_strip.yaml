@@ -1,0 +1,82 @@
+tangram: std_status_strip
+description: "The house in a line, for the top of a dashboard: how many lights are on, what is open, who is home. Tap one to see which."
+params:
+  items:
+    type: list
+    min: 1
+    description: "What to count, in this order. One the home has none of is left out"
+    of:
+      title: { type: string, required: true, description: "The heading over them after a tap" }
+      icon: { type: icon, required: true, description: "The badge's icon" }
+      none_icon: { type: icon, description: "Its icon while there are none, such as a closed lock" }
+      color: { type: color, default: primary, description: "Its colour while there are any" }
+      domains: { type: list, of: { type: string }, min: 1, required: true, description: "The kinds of entity, as Home Assistant's domains" }
+      classes: { type: list, of: { type: string }, description: "Only these device classes, such as window" }
+      states: { type: list, of: { type: string }, min: 1, required: true, description: "The states that count" }
+      one: { type: string, description: "What it says for one, such as 1 light on" }
+      many: { type: string, default: "", description: "What follows the number, such as lights on" }
+      none: { type: string, required: true, description: "What it says for none, such as Lights off" }
+    default:
+      - { title: Lights, icon: mdi:lightbulb-group, color: amber, domains: [light], states: ["on"], one: 1 light on, many: lights on, none: Lights off }
+      - { title: Doors and windows, icon: mdi:window-open-variant, none_icon: mdi:window-closed-variant, color: orange, domains: [binary_sensor], classes: [door, window, garage_door, opening], states: ["on"], one: 1 open, many: open, none: All closed }
+      - { title: Locks, icon: mdi:lock-open-variant, none_icon: mdi:lock, color: orange, domains: [lock], states: [unlocked, open, jammed], one: 1 unlocked, many: unlocked, none: All locked }
+      - { title: Playing, icon: mdi:music, color: light-blue, domains: [media_player], states: [playing], one: 1 playing, many: playing, none: Nothing playing }
+      - { title: At home, icon: mdi:account, color: green, domains: [person], states: [home], one: 1 at home, many: at home, none: Nobody home }
+  temperature: { type: entity, domain: sensor, description: "A temperature to show first, such as outside" }
+  align: { type: enum, options: [start, center, end, justify], default: start, description: "Where they sit" }
+slots:
+  more: { accepts: badge, description: "Badges of your own, after the rest" }
+render:
+  type: badges
+  align: { $param: align }
+  badges:
+    - { $if: temperature, render: { type: badge, entity: { $param: temperature } } }
+    - $each: items
+      as: one
+      render:
+        type: badge
+        icon: { $item: one.icon }
+        color: { $item: one.color }
+        title:
+          count: &those { domain: { $item: one.domains }, device_class: { $item: one.classes }, state: { $item: one.states } }
+          one: { $item: one.one }
+          none: { $item: one.none }
+          suffix: " ${one.many}"
+        visibility: [{ condition: count, filter: { domain: { $item: one.domains }, device_class: { $item: one.classes } } }]
+        tap_action:
+          action: popup
+          tangram: std_active
+          params:
+            title: { $item: one.title }
+            kinds: { $item: one.domains }
+            classes: { $item: one.classes }
+            states: { $item: one.states }
+            empty: { $item: one.none }
+            max: 50
+        # Still there when there are none, so the others stay where they are.
+        when:
+          - if: { condition: count, filter: *those, below: 1 }
+            set: { color: disabled, icon: { $item: one.none_icon } }
+    - { $slot: more }
+variants:
+  Evening:
+    states:
+      light.demo_ceiling: { state: "on", area: living_room, attributes: { friendly_name: Ceiling, brightness: 180, color_mode: brightness, supported_color_modes: [brightness] } }
+      light.demo_lamp: { state: "on", area: living_room, attributes: { friendly_name: Lamp, brightness: 90, color_mode: brightness, supported_color_modes: [brightness] } }
+      light.demo_counter: { state: "off", area: kitchen, attributes: { friendly_name: Counter, supported_color_modes: [brightness] } }
+      binary_sensor.demo_window: { state: "on", area: bathroom, attributes: { friendly_name: Bathroom window, device_class: window }, last_changed: 40m }
+      binary_sensor.demo_door: { state: "off", area: hallway, attributes: { friendly_name: Front door, device_class: door } }
+      lock.demo_front: { state: locked, area: hallway, attributes: { friendly_name: Front door } }
+      person.demo_ada: { state: home, attributes: { friendly_name: Ada } }
+      person.demo_alex: { state: home, attributes: { friendly_name: Alex } }
+  Nobody home:
+    states:
+      light.demo_ceiling: { state: "off", area: living_room, attributes: { friendly_name: Ceiling, supported_color_modes: [brightness] } }
+      binary_sensor.demo_window: { state: "off", area: bathroom, attributes: { friendly_name: Bathroom window, device_class: window } }
+      person.demo_ada: { state: not_home, attributes: { friendly_name: Ada } }
+  With a temperature:
+    params: { temperature: sensor.demo_outside, align: justify }
+    states:
+      sensor.demo_outside: { state: "3.5", area: garden, attributes: { friendly_name: Outside, unit_of_measurement: "°C", device_class: temperature } }
+      light.demo_ceiling: { state: "on", area: living_room, attributes: { friendly_name: Ceiling, brightness: 180, color_mode: brightness, supported_color_modes: [brightness] } }
+      person.demo_ada: { state: home, attributes: { friendly_name: Ada } }

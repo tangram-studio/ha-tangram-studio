@@ -39,7 +39,21 @@ test("says what a part is repeated over", () => {
   );
   expect(said({ domain: "light", area: "kitchen" })).toBe("each light in Kitchen");
   expect(said({ area: "kitchen", label: "x" })).toBe("each entity in Kitchen that fits");
+  expect(said({ domain: "sensor", device_class: "temperature" })).toBe("each temperature sensor");
+  expect(said({ domain: "binary_sensor", device_class: ["door", "window"], state: "on" })).toBe(
+    "each door or window sensor that is on",
+  );
+  const given = { $item: "one.x" };
+  expect(said({ domain: given, device_class: given, state: given, area: given })).toBe(
+    "each entity of the kind given in the state given in the area given",
+  );
   expect(repeatWords({ entity: "sensor.a", attribute: "recent" })).toBe("each item of recent");
+  const house = { floors: { ground: { name: "Ground" } } } as unknown as Hass;
+  expect(repeatWords({ areas: {} }, house)).toBe("each area");
+  expect(repeatWords({ areas: { floor: "ground" } }, house)).toBe("each area on Ground");
+  expect(repeatWords({ floors: { with: { domain: "light" } } }, house)).toBe(
+    "each floor that fits",
+  );
 });
 
 test("one value is written without a list, and nothing without its key", () => {

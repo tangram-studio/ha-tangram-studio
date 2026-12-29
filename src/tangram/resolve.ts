@@ -12,7 +12,15 @@ import {
   type ComponentType,
 } from "../schema/components";
 import { conditionsSchema } from "../schema/conditions";
-import { FOUND, isLive, mark, partsOfLive, takesEntity } from "../schema/found";
+import {
+  foundName,
+  isLive,
+  kindOfLive,
+  mark,
+  partsOfLive,
+  takesEntity,
+  type Live,
+} from "../schema/found";
 import { isMap } from "../ha/maps";
 import { fillText } from "./texts";
 import { asThemeNames, themeList } from "./themes";
@@ -424,8 +432,9 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
 
 /**
  * `{ $each: { filter: ... }, as: name, empty: ..., render: part }`: the part for each entity that fits
- * the filter while the card is drawn, so it stays in the list as it is, with its part resolved. In
- * the part, `{ $item: name }` is the entity, known only then: until then, a mark.
+ * the filter, or each of the `areas` or `floors`, while the card is drawn, so it stays in the list as
+ * it is, with its part resolved. In the part, `{ $item: name }` is the entity's id, the area's or the
+ * floor's, known only then: until then, a mark.
  */
 function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] {
   const where = `${scope.where}: ${at}`;
@@ -440,11 +449,14 @@ function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] 
   const from = expand(node.$each, scope, tangrams, `${at}.$each`) as Node;
   const empty = expand(node.empty, scope, tangrams, `${at}.empty`);
   const heading = expand(node.heading, scope, tangrams, `${at}.heading`);
-  const found = isNode(from.filter);
-  const domain = isNode(from.filter) ? [from.filter.domain].flat()[0] : undefined;
+  const kind = kindOfLive({ ...(node as Live), $each: from });
+  const found = kind !== "attribute";
+  const filter = isNode(from.filter) ? from.filter : {};
+  const domain =
+    kind === "areas" ? "area" : kind === "floors" ? "floor" : [filter.domain].flat()[0];
   const depth = scope.made ?? 0;
   const value = mark(typeof domain === "string" ? domain : undefined, depth);
-  const as = asName(node.as ?? FOUND, where);
+  const as = asName(node.as ?? foundName(node as Live), where);
   const inner = found ? { ...withItem(scope, as, value, NaN), made: depth + 1 } : scope;
   // What a list's items are where they do not say.
   const keys = at.split(".").filter((key) => key !== "render" && !/^\d+$/.test(key));
@@ -456,16 +468,15 @@ function live(node: Node, scope: Scope, tangrams: Tangrams, at: string): Node[] 
   const implied = CHILDREN[list];
   const notAnother = (path: string): string =>
     `${scope.where}: ${path}: what repeats over a filter has a part here, not another $each`;
-  // A tangram's own part has the entity its inputs give it.
-  const withFound = (part: Node, from: unknown): Node =>
-    found &&
-    part.entity === undefined &&
-    isNode(from) &&
-    from.type !== "tangram" &&
-    !fromTangram.has(part) &&
-    takesEntity(part.type ?? implied ?? "row")
-      ? { entity: value, ...part }
-      : part;
+  // A tangram's own part has the entity its inputs give it. A button has the area found, too.
+  const withFound = (part: Node, from: unknown): Node => {
+    if (part.entity !== undefined || !isNode(from) || from.type === "tangram") return part;
+    if (fromTangram.has(part)) return part;
+    const type = part.type ?? implied ?? "row";
+    if (kind === "filter" && takesEntity(type)) return { entity: value, ...part };
+    if (kind === "areas" && type === "button") return { area: value, ...part };
+    return part;
+  };
   const one = (given: unknown, path: string): Node[] => {
     if (isLive(given) || (isNode(given) && own(given, "$each")))
       throw new ResolveError([notAnother(path)]);
@@ -510,7 +521,7 @@ function itemName(node: Node): string | undefined {
   const source = node.$each ?? node.$find;
   if (source === undefined) return undefined;
   if (typeof node.as === "string") return node.as;
-  if (isLive(node)) return FOUND;
+  if (isLive(node)) return foundName(node);
   const path = isNode(source) ? source.$item : source;
   return typeof path === "string" ? path.split(".").at(-1) : undefined;
 }
@@ -899,6 +910,16 @@ function applyTangram(
     stack: [...caller.stack, id],
     ...(caller.made !== undefined && { made: caller.made }),
   };
+  // An action's default may name another input, as "open everything in this area" does. What an
+  // instance gives is never read so.
+  const bound = scope.params;
+  scope.params = { ...bound };
+  for (const [name, param] of Object.entries(definition.params ?? {})) {
+    if (param.type !== "action" || param.default === undefined) continue;
+    if (bound[name] !== param.default) continue;
+    const from: Scope = { ...scope, params: bound };
+    scope.params[name] = expand(param.default, from, tangrams, `params.${name}.default`);
+  }
   const config = validate(expand(definition.render, scope, tangrams, "render"), entry.file);
   const made = COMPONENT_LEVEL[config.type];
   if (definition.level !== undefined && definition.level !== made) {

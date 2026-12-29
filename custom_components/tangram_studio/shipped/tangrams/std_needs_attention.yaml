@@ -1,0 +1,73 @@
+tangram: std_needs_attention
+description: "What needs a look: water or smoke, open doors and windows, unlocked locks, low batteries and devices that are unavailable. It hides while all is well."
+params:
+  title: { type: string, default: Needs attention, description: "The heading" }
+  battery: { type: number, default: 20, min: 1, max: 100, description: "A battery below this, in percent, is low" }
+  max: { type: number, default: 5, min: 1, description: "At most this many of each kind" }
+  exclude:
+    type: list
+    of: { type: entity }
+    description: "Entities to leave out, such as a phone's battery"
+slots:
+  more: { accepts: row, description: "Rows of your own, after the rest. They keep the card in sight" }
+render:
+  type: stack
+  style: { header_size: 16, header_weight: 500 }
+  hide_empty: true
+  parts:
+    - { type: heading, heading_style: card, title: { text: { $param: title } }, icon: mdi:alert-circle-outline }
+    - type: list
+      hide_empty: true
+      rows:
+        - $each:
+            filter:
+              domain: binary_sensor
+              device_class: [moisture, smoke, gas, carbon_monoxide, safety]
+              state: "on"
+              exclude: { $param: exclude }
+            max: { $param: max }
+          render: { type: row, color: red, subtitle: { last_changed: true } }
+        - $each:
+            filter:
+              domain: binary_sensor
+              device_class: [door, window, garage_door, opening]
+              state: "on"
+              exclude: { $param: exclude }
+            sort: last_changed
+            max: { $param: max }
+          render: { type: row, color: orange, subtitle: { last_changed: true } }
+        - $each:
+            filter: { domain: lock, state: [unlocked, open, jammed], exclude: { $param: exclude } }
+            max: { $param: max }
+          render: { type: row, color: orange, subtitle: { last_changed: true } }
+        - $each:
+            filter: { domain: sensor, device_class: battery, below: { $param: battery }, exclude: { $param: exclude } }
+            sort: state
+            max: { $param: max }
+          render: { type: row, color: red }
+        - $each:
+            filter:
+              domain: [light, switch, fan, climate, cover, lock, vacuum, alarm_control_panel, camera]
+              state: unavailable
+              exclude: { $param: exclude }
+            max: { $param: max }
+          render: { type: row, color: disabled, subtitle: { last_changed: true } }
+        - { $slot: more }
+variants:
+  A few things:
+    states:
+      binary_sensor.demo_window: { state: "on", area: bathroom, attributes: { friendly_name: Bathroom window, device_class: window }, last_changed: 40m }
+      lock.demo_front: { state: unlocked, area: hallway, attributes: { friendly_name: Front door }, last_changed: 12m }
+      sensor.demo_hall_battery: { state: "8", area: hallway, attributes: { friendly_name: Hall sensor, unit_of_measurement: "%", device_class: battery } }
+      sensor.demo_remote_battery: { state: "15", area: living_room, attributes: { friendly_name: Remote, unit_of_measurement: "%", device_class: battery } }
+      sensor.demo_door_battery: { state: "76", area: hallway, attributes: { friendly_name: Door sensor, unit_of_measurement: "%", device_class: battery } }
+      light.demo_garden: { state: unavailable, area: garden, attributes: { friendly_name: Garden light, supported_color_modes: [onoff] }, last_changed: 3h }
+  Water:
+    states:
+      binary_sensor.demo_leak: { state: "on", area: kitchen, attributes: { friendly_name: Under the sink, device_class: moisture }, last_changed: 2m }
+      lock.demo_front: { state: locked, area: hallway, attributes: { friendly_name: Front door } }
+  All is well:
+    states:
+      binary_sensor.demo_window: { state: "off", area: bathroom, attributes: { friendly_name: Bathroom window, device_class: window } }
+      lock.demo_front: { state: locked, area: hallway, attributes: { friendly_name: Front door } }
+      sensor.demo_hall_battery: { state: "92", area: hallway, attributes: { friendly_name: Hall sensor, unit_of_measurement: "%", device_class: battery } }

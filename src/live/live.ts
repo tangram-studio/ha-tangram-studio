@@ -12,7 +12,7 @@ import { keyed } from "lit/directives/keyed.js";
 import type { Hass, HassEntity } from "../ha/types";
 import { DARK } from "../studio/dark-palette";
 import { DARK_DEFAULTS, readTheme, themeVariables, type ThemeEntry } from "../tangram/themes";
-import { after, mockedStates, played, type MockAction } from "../studio/mock";
+import { after, mockedHome, played, type MockAction } from "../studio/mock";
 import "../studio/preview";
 import { complete } from "../tangram/extend";
 import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
@@ -454,8 +454,7 @@ export class TangramLive extends LitElement {
 
   /** A switch for each entity that a press can make disappear from the example. */
   private switches(shown: Shown) {
-    const now = mockedStates(states, shown.mocks);
-    const entities = comeAndGo(this.config, { ...this.hass!, states: now });
+    const entities = comeAndGo(this.config, mockedHome(this.hass!, shown.mocks));
     if (!entities.length) return nothing;
     return html`<div class="switches" role="group" aria-label="Entities in this example">
       ${entities.map(
@@ -475,7 +474,9 @@ export class TangramLive extends LitElement {
     // A card that goes leaves its room, or the switches and the page would move under the pointer.
     const frame = this.renderRoot.querySelector<HTMLElement>(".frame");
     if (frame) frame.style.minHeight = `${frame.offsetHeight}px`;
-    const shown = this.shown ? mockedStates(states, this.shown.mocks)[action.entity] : undefined;
+    const shown = this.shown
+      ? mockedHome(this.hass!, this.shown.mocks).states[action.entity]
+      : undefined;
     // The card's own entity by the card's name, as the page shows it.
     // Home Assistant's own card inside an ha_card, such as the cloned tile, by its own name.
     const outer = this.config as { card?: unknown } | undefined;
@@ -501,7 +502,7 @@ export class TangramLive extends LitElement {
 
   /** How to use it as it is now (its `when` rules follow the states); or, held, that it cannot be. */
   private guide(shown: Shown): string {
-    const now = mockedStates(states, shown.mocks);
+    const now = mockedHome(this.hass!, shown.mocks).states;
     if (this.held) {
       const entity = now[this.held];
       const named = (this.config as { name?: unknown } | undefined)?.name;

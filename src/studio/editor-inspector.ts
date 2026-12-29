@@ -27,7 +27,7 @@ import {
 import "../editor/features-editor";
 import "../editor/part-editor";
 import { headingLines } from "../editor/repeat-editor";
-import { entitiesThatFit } from "../ha/entity-filter";
+import { idsFound } from "../ha/entity-filter";
 import "../editor/list-param-editor";
 import type { DragList } from "../editor/drag";
 import { domainChoices } from "../editor/filter-model";
@@ -308,6 +308,8 @@ export abstract class EditorInspector extends LitElement {
   /** Puts what the tangram used at `path` draws in its place, as parts of this one. */
   protected abstract separate(path: Path): void;
   protected abstract get editable(): boolean;
+  /** Home Assistant with the made-up states. */
+  protected abstract get formHass(): Hass;
   protected abstract edit(draft: Draft, key?: string): void;
   protected abstract get fileText(): string | undefined;
   protected abstract get inFile(): boolean;
@@ -704,11 +706,7 @@ export abstract class EditorInspector extends LitElement {
     const source = d.sourceOf(node);
     if (isLive(node)) {
       const parsed = liveSourceSchema.safeParse(this.filled(node.$each, around));
-      if (!parsed.success || !parsed.data.filter) return [];
-      const { filter, sort, max } = parsed.data;
-      return entitiesThatFit(this.hass, filter, sort)
-        .slice(0, max)
-        .map((entity) => entity.entity_id);
+      return parsed.success ? idsFound(this.formHass, parsed.data) : [];
     }
     const item = d.itemOf(source);
     const list = item === undefined ? this.sample(stringOf(source)) : d.valueOfItem(item, around);
@@ -911,7 +909,7 @@ export abstract class EditorInspector extends LitElement {
 
   /**
    * How often a part is drawn, in one line: once, for each item of a list, for each entity that fits
-   * a filter, or for the one item of a list that an input names. `at` is where a new repeat goes,
+   * a filter, for each area or floor, or for the one item of a list that an input names. `at` is where a new repeat goes,
    * `node` the one that is there.
    */
   private repeatLine(at: Path, node: Node | undefined, again = false) {
@@ -948,6 +946,8 @@ export abstract class EditorInspector extends LitElement {
       ...(inAList && !again && parts
         ? [
             { value: "filter", label: "For each entity that fits" },
+            { value: "areas", label: "For each area" },
+            { value: "floors", label: "For each floor" },
             ...(key === "rows" || d.liveKind(node) === "attribute"
               ? [{ value: "attribute", label: "For each item of an attribute" }]
               : []),
@@ -960,7 +960,7 @@ export abstract class EditorInspector extends LitElement {
       name: title,
       about: again
         ? "Once more for each item of a list that the item has."
-        : "Draws it once for each item of a list or each entity that fits a filter, or for the one item of a list that an input names.",
+        : "Draws it once for each item of a list, each entity that fits a filter, each area or each floor, or for the one item of a list that an input names.",
       under: again,
       classes: node ? "set" : "",
       control: listControl(
@@ -1000,9 +1000,11 @@ export abstract class EditorInspector extends LitElement {
         ? (JSON.parse(list) as string | { $item: string })
         : kind === "filter"
           ? this.filterLike(node ? node.render : d.getAt(draft.render, path), path)
-          : kind === "attribute"
-            ? { entity: "", attribute: "" }
-            : undefined;
+          : kind === "areas" || kind === "floors"
+            ? { [kind]: {} }
+            : kind === "attribute"
+              ? { entity: "", attribute: "" }
+              : undefined;
     if (node) {
       // What the options take from an item stays, where the items of the other list are alike.
       const name = d.loopName(node);
@@ -1010,11 +1012,13 @@ export abstract class EditorInspector extends LitElement {
       const after =
         kind === "filter"
           ? { type: "entity" }
-          : kind === "attribute"
-            ? undefined
-            : source === undefined
-              ? { type: "entity" }
-              : d.ofList(draft, path, source);
+          : kind === "areas" || kind === "floors"
+            ? { type: kind }
+            : kind === "attribute"
+              ? undefined
+              : source === undefined
+                ? { type: "entity" }
+                : d.ofList(draft, path, source);
       const typeOf = (of: unknown) => (isNode(of) && typeof of.type === "string" ? of.type : of);
       const same = JSON.stringify(typeOf(before)) === JSON.stringify(typeOf(after));
       const had = "$find" in node;
@@ -1889,6 +1893,7 @@ export abstract class EditorInspector extends LitElement {
     bound: (value, option) => this.bound(value, option),
     otherwise: (at, field, value) => this.otherwise(at, field, value),
     resolve: (value, at) => this.resolve(value, at),
+    home: () => this.formHass,
     words: (value) => this.valueWords(value),
     around: (at) => this.aroundValue(at),
     wrap: (at) => this.wrapMenus(at, "it"),

@@ -3,7 +3,7 @@ import type { Hass } from "../ha/types";
 import { filtersIn } from "../ha/watch";
 import { entitiesIn } from "../studio/mock";
 import { resolveComponent, resolveInstance } from "../tangram/resolve";
-import { keysOf, partsNow } from "./made";
+import { hasNothing, keysOf, partsNow } from "./made";
 
 type Node = Record<string, unknown>;
 const entity = (entity_id: string, state: string, attributes = {}) => ({
@@ -254,7 +254,9 @@ describe("is checked", () => {
     const light = { domain: "light" };
     expect(rows({ entity: "sensor.a", attribute: "x" })).toBe("");
     expect(rows({ filter: light, sort: "state" })).toBe("");
-    expect(rows({ entity: "sensor.a" })).toContain("needs a filter, or entity and attribute");
+    expect(rows({ entity: "sensor.a" })).toContain(
+      "needs a filter, areas, floors, or entity and attribute",
+    );
     expect(rows({ entity: "sensor.a", attribute: "x", sort: "name" })).toContain("$each.sort");
     expect(rows({ filter: light, title: "x" })).toContain("$each.title");
     expect(rows({ filter: {} })).toContain("needs something to fit");
@@ -285,4 +287,85 @@ test("is watched, and what stands for an entity is no entity", () => {
   const config = made({ type: "group", cards: [each(button)] });
   expect(filtersIn(config)).toEqual([filter]);
   expect([...entitiesIn(config)]).toEqual([]);
+});
+
+describe("a list that is hidden while empty", () => {
+  const heading = { type: "heading", title: { text: "On" } };
+  const nothing = (hass: Hass, config: Node) => hasNothing(hass, made(config));
+  test("goes with what its repeats find, whatever it would say", () => {
+    const list = { type: "group", cards: [heading, each(button, {}, { empty: "All off" })] };
+    expect(nothing(dark, list)).toBe(true);
+    expect(nothing(lit, list)).toBe(false);
+  });
+  test("stays for a part of its own, and not for a list in it that goes itself", () => {
+    const inner = { type: "list", hide_empty: true, rows: [each({ type: "row" })] };
+    expect(nothing(dark, { type: "group", cards: [inner, button] })).toBe(false);
+    expect(nothing(dark, { type: "group", cards: [heading, inner] })).toBe(true);
+    expect(nothing(lit, { type: "group", cards: [heading, inner] })).toBe(false);
+  });
+});
+
+describe("a part repeated over areas and floors", () => {
+  const home = {
+    ...lit,
+    entities: { "light.a": { area_id: "kitchen" }, "light.b": { area_id: "hall" } },
+    areas: {
+      kitchen: { name: "Kitchen", floor_id: "ground" },
+      hall: { name: "Hall", floor_id: "ground" },
+      attic: { name: "Attic", floor_id: "top" },
+    },
+    floors: { ground: { name: "Ground" }, top: { name: "Top" } },
+  } as unknown as Hass;
+  test("a button is about the area, and what asks of it gets its id", () => {
+    const rooms = now(home, {
+      type: "group",
+      cards: [
+        {
+          $each: { areas: { floor: "ground" } },
+          render: {
+            type: "button",
+            subtitle: { count: { ...filter, area: { $item: "area" } } },
+          },
+        },
+      ],
+    });
+    expect(rooms).toMatchObject([
+      { area: "kitchen", subtitle: { count: { ...filter, area: "kitchen" } } },
+      { area: "hall", subtitle: { count: { ...filter, area: "hall" } } },
+    ]);
+  });
+  test("a floor's areas, in a group for each", () => {
+    const floors = now(home, {
+      type: "group",
+      cards: [
+        {
+          $each: { floors: {} },
+          render: {
+            type: "group",
+            cards: [
+              { type: "heading", title: { floor: { $item: "floor" } } },
+              { $each: { areas: { floor: { $item: "floor" } } }, render: button },
+            ],
+          },
+        },
+      ],
+    });
+    expect(floors.map((one) => (one.cards as Node[])[0]!.title)).toMatchObject([
+      { floor: "ground" },
+      { floor: "top" },
+    ]);
+    expect(floors.map((one) => partsNow(home, "cards", one.cards as unknown[]).length)).toEqual([
+      3, 2,
+    ]);
+    expect(partsNow(home, "cards", floors[1]!.cards as unknown[])[1]).toMatchObject({
+      area: "attic",
+    });
+  });
+  test("one source, and areas have only a name to be sorted by", () => {
+    const over = (from: Node) =>
+      errors({ type: "group", cards: [{ $each: from, render: button }] });
+    expect(over({ areas: {}, floors: {} })).toContain("does not go with");
+    expect(over({ areas: {}, sort: "state" })).toContain("only a name");
+    expect(over({ areas: {}, sort: "name", max: 2 })).toBe("");
+  });
 });

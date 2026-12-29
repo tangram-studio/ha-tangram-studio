@@ -29,6 +29,7 @@ import {
   setTarget,
   startOf,
   changesText,
+  joined,
   summary,
   targetsOf,
   unsetTarget,
@@ -283,6 +284,30 @@ class ConditionsEditor extends FormElement {
         )}`;
       case "available":
         return entity;
+      case "count":
+        return html`<tgs-repeat-editor
+            .hass=${this.hass}
+            .bare=${true}
+            .value=${item.filter}
+            .links=${this.links}
+            .path=${[...this.path, ...this.at(index, "filter")]}
+            @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+              event.stopPropagation();
+              set({ ...item, filter: event.detail.value });
+            }}
+          ></tgs-repeat-editor>
+          ${field(
+            "above",
+            { number: { mode: "box", min: 0 } },
+            { type: "number" },
+            "Holds while more than this fit; with both left empty, while any does",
+          )}
+          ${field(
+            "below",
+            { number: { mode: "box", min: 1 } },
+            { type: "number" },
+            "Holds while fewer than this fit; 1 for none",
+          )}`;
       case "template":
         return field("template", { template: {} }, undefined, "Holds when it gives true");
       case "width":
@@ -566,7 +591,7 @@ class WhenEditor extends FormElement {
           @click=${() => (this.open = open ? undefined : index)}
         >
           <span
-            >${words === undefined ? (bound ? this.links!.words((item as Node).if) : "Conditions") : words.length ? words.join(", and ") : "Always"}${
+            >${words === undefined ? (bound ? this.links!.words((item as Node).if) : "Conditions") : words.length ? joined(words) : "Always"}${
               fits && !open
                 ? html`<br /><span class="dim">${changesText(item.set as Node, targets)}</span>`
                 : nothing

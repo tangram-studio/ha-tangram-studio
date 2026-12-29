@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { cssValue } from "./css-value";
 import { THEME_VARIABLES, styleKey, variableKind, type VariableKind } from "../tangram/themes";
-import { conditionSchema, conditionsSchema, stateText, type Condition } from "./conditions";
+import { conditionSchema, conditionsSchema, type Condition } from "./conditions";
+import { entityFilterSchema, entityId, oneOrMore } from "./filter";
 import { ALL_CONTROLS, controlsOf, STEPPER_CONTROLS } from "./controls";
 import { LIGHT_COLORS, stopColor } from "./light-colors";
 import { MENU_LISTS, menusOf } from "./menus";
@@ -10,9 +11,6 @@ import { ALL_COMMANDS, commandsOf } from "./commands";
 // The configuration of every component. One definition gives validation, types and JSON Schema.
 // Objects are strict everywhere: an unknown key is an error, never silently ignored.
 
-const entityId = z
-  .string()
-  .regex(/^[a-z0-9_]+\.[a-z0-9_]+$/, "must be an entity id such as light.kitchen");
 const iconName = z.string().regex(/^[a-z0-9-]+:[a-z0-9-]+$/i, "must be an icon such as mdi:lamp");
 
 // Passed to Home Assistant as it is; it owns the rest of the action format.
@@ -32,6 +30,8 @@ const affixes = {
   /** Drawn in italics. */
   italic: z.boolean().optional(),
 };
+/** What `combine` makes of the numbers of the entities that fit. */
+export const COMBINED = ["average", "lowest", "highest", "sum"] as const;
 // Another entity, or `true` for the component's own.
 const whose = z.union([entityId, z.literal(true)]);
 
@@ -56,6 +56,24 @@ export const textItemSchema = z.union([
     attribute: z.string().optional(),
     ...affixes,
   }),
+  // How many entities fit a filter, with words of its own for one and for none.
+  z.strictObject({
+    count: entityFilterSchema,
+    one: z.string().optional(),
+    none: z.string().optional(),
+    ...affixes,
+  }),
+  // One number of the states, or of an attribute, of the entities that fit.
+  z.strictObject({
+    combine: entityFilterSchema,
+    to: z.enum(COMBINED).optional(),
+    attribute: z.string().optional(),
+    none: z.string().optional(),
+    ...affixes,
+  }),
+  /** An area's or a floor's name, by its id. */
+  z.strictObject({ area: z.string(), ...affixes }),
+  z.strictObject({ floor: z.string(), ...affixes }),
 ]);
 
 export const textLineSchema = z.union([textItemSchema, z.array(textItemSchema)]);
@@ -200,6 +218,8 @@ const sliderFields = {
 };
 export const sliderOptionsSchema = z.strictObject({
   enabled: z.boolean().optional(),
+  /** Whose value it shows and sets, such as how far a machine is; the part's own unless set. */
+  entity: entityId.optional(),
   ...sliderFields,
 });
 
@@ -389,10 +409,11 @@ function checkSliderHost(config: WithSlider, ctx: Issues): void {
     checkSlider(entity, stepper, ctx, ["stepper"]);
   }
   if (!slider || slider.enabled === false) return;
-  if (!entity) {
+  const slid = slider.entity ?? entity;
+  if (!slid) {
     ctx.addIssue({ code: "custom", path: ["slider"], message: "a slider needs an entity" });
   }
-  checkSlider(entity, slider, ctx, ["slider"]);
+  checkSlider(slid, slider, ctx, ["slider"]);
   if (slider.read_only) return;
   // Reject actions that a press could never reach, rather than silently ignoring them.
   const taken = {
@@ -581,50 +602,40 @@ export const rowSchema = rowObject;
 
 const nestedRow = rowObject.extend({ type: z.literal("row").default("row") });
 
-const oneOrMore = z.union([z.string(), z.array(z.string()).min(1)]);
-
-const numberRange = z
-  .strictObject({ above: z.number().optional(), below: z.number().optional() })
-  .refine(({ above, below }) => above !== undefined || below !== undefined, {
-    message: "needs above or below",
-  });
-
-/** Which entities: those that fit every key given, each with one value or several to choose from. */
-export const entityFilterSchema = z
-  .strictObject({
-    domain: oneOrMore.optional(),
-    device_class: oneOrMore.optional(),
-    /** An area's, floor's or label's id. An entity without an area is in its device's. */
-    area: oneOrMore.optional(),
-    floor: oneOrMore.optional(),
-    label: oneOrMore.optional(),
-    state: stateText.optional(),
-    /** The state is a number above or below this. */
-    above: z.number().optional(),
-    below: z.number().optional(),
-    /** What some of its attributes are, or the range a number is in. */
-    attributes: z.record(z.string(), z.union([stateText, numberRange])).optional(),
-    /** Entities left out although they fit. */
-    exclude: z.union([entityId, z.array(entityId).min(1)]).optional(),
-  })
-  .refine(
-    (filter) =>
-      Object.entries(filter).some(([key, value]) => key !== "exclude" && value !== undefined),
-    { message: "needs something to fit, such as a domain, an area or a state" },
-  );
-
 export const SORTS = ["name", "state", "last_changed"] as const;
 export type Sort = (typeof SORTS)[number];
-/** The filter's entities by name (the default), by state, or the last changed first. */
+/**
+ * The filter's entities by name (the default), by state, or the last changed first. Areas and floors
+ * are in Home Assistant's order, or by name.
+ */
 const sort = z.enum(SORTS).optional();
 
+/** Which areas: all, or those on a floor, with a label, or with an entity in them that fits. */
+export const areasSchema = z.strictObject({
+  /** `false`: those on no floor. */
+  floor: z.union([oneOrMore, z.literal(false)]).optional(),
+  label: oneOrMore.optional(),
+  with: entityFilterSchema.optional(),
+  /** Areas left out although they fit. */
+  exclude: oneOrMore.optional(),
+});
+/** Which floors: all, or those with an entity on them that fits. */
+export const floorsSchema = z.strictObject({
+  with: entityFilterSchema.optional(),
+  exclude: oneOrMore.optional(),
+});
+export type AreasSource = z.infer<typeof areasSchema>;
+export type FloorsSource = z.infer<typeof floorsSchema>;
+
 /**
- * What a part is repeated over while it is drawn (`$each`): the entities that fit a filter, or, for a
- * row, the items of a list held in an entity's attribute.
+ * What a part is repeated over while it is drawn (`$each`): the entities that fit a filter, the
+ * areas or the floors of the house, or, for a row, the items of a list held in an entity's attribute.
  */
 export const liveSourceSchema = z
   .strictObject({
     filter: entityFilterSchema.optional(),
+    areas: areasSchema.optional(),
+    floors: floorsSchema.optional(),
     sort,
     entity: entityId.optional(),
     attribute: z.string().optional(),
@@ -637,14 +648,20 @@ export const liveSourceSchema = z
   .superRefine((from, context) => {
     const problem = (path: string[], message: string) =>
       context.addIssue({ code: "custom", path, message });
-    if (from.filter === undefined) {
+    const [source, other] = (["filter", "areas", "floors"] as const).filter(
+      (key) => from[key] !== undefined,
+    );
+    if (other) return problem([other], `does not go with ${source}`);
+    if (!source) {
       if (from.entity === undefined || from.attribute === undefined)
-        problem([], "needs a filter, or entity and attribute");
-      if (from.sort !== undefined) problem(["sort"], "is for a filter");
+        problem([], "needs a filter, areas, floors, or entity and attribute");
+      if (from.sort !== undefined) problem(["sort"], "is for a filter, areas or floors");
       return;
     }
     for (const key of ["entity", "attribute", "title", "subtitle"] as const)
-      if (from[key] !== undefined) problem([key], "does not go with a filter");
+      if (from[key] !== undefined) problem([key], `does not go with ${source}`);
+    if (source !== "filter" && from.sort !== undefined && from.sort !== "name")
+      problem(["sort"], "areas and floors have only a name to go by");
   });
 export type LiveSource = z.infer<typeof liveSourceSchema>;
 
@@ -653,6 +670,8 @@ export const listSchema = z.strictObject({
   ...framed,
   disabled: z.boolean().optional(),
   rows: z.array(nestedRow).default([]),
+  /** Not there while its repeats find nothing, however it would say so. */
+  hide_empty: z.boolean().optional(),
   /** Every row's bullet and its colour, unless the row gives its own. */
   bullet: z.union([z.boolean(), z.string().min(1)]).optional(),
   bullet_color: z.string().optional(),
@@ -694,6 +713,8 @@ export const badgesSchema = z.strictObject({
   align: z.enum(["start", "center", "end", "justify"]).optional(),
   /** Badges, and spacers that push the badges after them to the far end. */
   badges: z.array(z.union([spacerSchema, nestedBadge])).default([]),
+  /** Not there while its repeats find nothing, however it would say so. */
+  hide_empty: z.boolean().optional(),
   /** On a rounded bar, as the nav bar's: in one line, which scrolls sideways when it is too long. */
   bar: z.boolean().optional(),
   /** `current` marks the badge whose view or pop-up is open; `none` (the default) marks nothing. */
@@ -800,6 +821,8 @@ export const haCardSchema = z.strictObject({
 const groupBase = z.strictObject({
   type: z.literal("group"),
   ...placed,
+  /** Not there while its repeats find nothing, however it would say so. */
+  hide_empty: z.boolean().optional(),
 });
 /** What a group holds: the cards of a section, other groups among them, but not pop-ups. */
 export type GroupCardConfig =
@@ -918,6 +941,8 @@ export const STACK_ALIGNS = ["stretch", "start", "center", "end"] as const;
 const stackBase = z.strictObject({
   type: z.literal("stack"),
   ...framed,
+  /** Not there while its repeats find nothing, however it would say so. */
+  hide_empty: z.boolean().optional(),
   /** One under another (the default), or side by side. */
   direction: z.enum(STACK_DIRECTIONS).optional(),
   /** Space between the parts, in px. */
@@ -1088,7 +1113,8 @@ export type StyleConfig = z.infer<typeof styleSchema>;
 export type StepperConfig = z.infer<typeof stepperSchema>;
 export type RowConfig = z.infer<typeof rowSchema>;
 export type ListConfig = z.infer<typeof listSchema>;
-export type EntityFilter = z.infer<typeof entityFilterSchema>;
+export type { EntityFilter } from "./filter";
+export { entityFilterSchema };
 export type BadgeConfig = z.infer<typeof badgeSchema>;
 export type BadgesConfig = z.infer<typeof badgesSchema>;
 export type HaCardConfig = z.infer<typeof haCardSchema>;

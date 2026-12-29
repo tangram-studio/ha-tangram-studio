@@ -200,11 +200,14 @@ const COMPUTED: Node = {
   ],
 };
 
-/** What stands in place of a list's item: a part for each entity that fits a filter now. */
+/** What stands in place of a list's item: a part for each entity that fits a filter now, each area or each floor. */
 const LIVE: Node = some(
   {
     $each: ref("live_source"),
-    as: { type: "string", description: "What the entity is called in the part, not `entity`." },
+    as: {
+      type: "string",
+      description: "What is found is called this in the part, not `entity`, `area` or `floor`.",
+    },
     empty: {
       anyOf: [{ type: "string" }, {}],
       description: "What stands there while there are none: a text, or a part.",
@@ -218,9 +221,14 @@ const LIVE: Node = some(
   ["$each", "render"],
 );
 
-/** On a dashboard, the entity a filter found, in what is made of each. */
+/** On a dashboard, what a repeat found, in what is made of each. */
 const FOUND: Node = some(
-  { $item: { const: "entity", description: "In what a filter makes: the entity it found." } },
+  {
+    $item: {
+      enum: ["entity", "area", "floor"],
+      description: "In what a repeat makes: the entity, the area or the floor it found.",
+    },
+  },
   ["$item"],
 );
 

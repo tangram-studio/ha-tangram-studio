@@ -46,14 +46,16 @@ interface Host {
 
 /** The slider of a button or a sub-button, started as that kind of part's is by default. */
 export function sliderFor(
-  { entity, name, color, slider, double_tap_action }: Host,
+  { entity: own, name, color, slider, double_tap_action }: Host,
   host: "button" | "sub_button",
 ): SliderPartConfig | undefined {
+  const entity = slider?.entity ?? own;
   if (!entity || !slider || slider.enabled === false) return undefined;
   const activation = slider.activation ?? defaultActivation(host);
   // A double tap that does something of its own does not free the slider too.
   const free = doesSomething(double_tap_action) ? false : slider.free;
-  return { ...slider, activation, free, entity, name, color };
+  // Another entity's value goes by that entity's name.
+  return { ...slider, activation, free, entity, name: entity === own ? name : undefined, color };
 }
 
 /** `freed`: its whole range, whatever its stops. */

@@ -1986,6 +1986,8 @@ const catalog = async () => {
   });
   await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_listed);
   const search = page.locator("tgs-list-page input[type=search]");
+  // Busy, the page may still be drawing the list anew.
+  await search.waitFor();
   const now = () =>
     page.evaluate(() => {
       const [list] = window.useAll("tgs-list-page");
@@ -4871,7 +4873,7 @@ const once = async () => {
     await settle(page, 5000);
     const { waited, twice, count, used } = await page.evaluate(() => ({
       waited: window.useWaited,
-      used: [...(window.useSeen.get("appliance") ?? [])].join(),
+      used: [...(window.useSeen.get("machine") ?? [])].join(),
       count: window.useSeen.size,
       twice: [...window.useSeen.values()].filter((seen) => seen.size > 1).map((seen) => [...seen]),
     }));

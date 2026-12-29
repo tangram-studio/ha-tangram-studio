@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { EntityFilter } from "../schema/components";
-import { entitiesThatFit } from "./entity-filter";
+import {
+  areasThatFit,
+  combined,
+  entitiesThatFit,
+  floorsThatFit,
+  howManyFit,
+} from "./entity-filter";
 import type { Hass } from "./types";
 
 const entity = (
@@ -95,5 +101,87 @@ describe("entitiesThatFit", () => {
     const bare = { states: hass.states } as unknown as Hass;
     expect(entitiesThatFit(bare, { area: "kitchen" })).toEqual([]);
     expect(entitiesThatFit(bare, { domain: "light" })).toHaveLength(4);
+  });
+});
+
+describe("combined", () => {
+  const temperature = (id: string, state: string, unit = "°C", attributes = {}) => ({
+    entity_id: id,
+    state,
+    attributes: { device_class: "temperature", unit_of_measurement: unit, ...attributes },
+    last_changed: "",
+  });
+  const house = (...entities: ReturnType<typeof temperature>[]) =>
+    ({
+      states: Object.fromEntries(entities.map((one) => [one.entity_id, one])),
+      formatEntityState: (one: ReturnType<typeof temperature>, state: string) =>
+        `${state} ${one.attributes.unit_of_measurement}`,
+      formatEntityAttributeValue: (_: unknown, name: string, value: unknown) => `${name} ${value}`,
+    }) as unknown as Hass;
+  const filter = { device_class: "temperature" };
+  const warm = house(
+    temperature("sensor.a", "20.5"),
+    temperature("sensor.b", "22"),
+    temperature("sensor.c", "unavailable"),
+    temperature("sensor.d", ""),
+    temperature("sensor.e", "70", "°F"),
+  );
+  it("makes one number of those that have one, in the first one's unit", () => {
+    expect(combined(warm, filter)).toBe("21.3 °C");
+    expect(combined(warm, filter, "lowest")).toBe("20.5 °C");
+    expect(combined(warm, filter, "highest")).toBe("22 °C");
+    expect(combined(warm, filter, "sum")).toBe("42.5 °C");
+  });
+  it("gives whole numbers one decimal in an average, and none in a sum", () => {
+    const whole = house(temperature("sensor.a", "20"), temperature("sensor.b", "21"));
+    expect(combined(whole, filter)).toBe("20.5 °C");
+    expect(combined(whole, filter, "sum")).toBe("41 °C");
+  });
+  it("reads an attribute, and is nothing without a number", () => {
+    const heating = house(
+      temperature("climate.a", "heat", "", { current_temperature: 19 }),
+      temperature("climate.b", "heat", "", { current_temperature: 21 }),
+    );
+    expect(combined(heating, { domain: "climate" }, "average", "current_temperature")).toBe(
+      "current_temperature 20",
+    );
+    expect(combined(heating, { domain: "climate" })).toBeUndefined();
+    expect(combined(warm, { domain: "light" })).toBeUndefined();
+  });
+});
+
+describe("areas and floors that fit", () => {
+  const house = {
+    ...hass,
+    areas: {
+      kitchen: { name: "Kitchen", floor_id: "ground", labels: ["busy"] },
+      bedroom: { name: "Bedroom", floor_id: "first" },
+      attic: { name: "Attic" },
+    },
+    floors: { ground: { name: "Ground" }, first: { name: "First" } },
+  } as unknown as Hass;
+  it("areas are in Home Assistant's order, or by name", () => {
+    expect(areasThatFit(house, {})).toEqual(["kitchen", "bedroom", "attic"]);
+    expect(areasThatFit(house, {}, "name")).toEqual(["attic", "bedroom", "kitchen"]);
+  });
+  it("on a floor, with a label, with something in them, and without some", () => {
+    expect(areasThatFit(house, { floor: ["first", "ground"] })).toEqual(["kitchen", "bedroom"]);
+    expect(areasThatFit(house, { floor: false })).toEqual(["attic"]);
+    expect(areasThatFit(house, { label: "busy" })).toEqual(["kitchen"]);
+    expect(areasThatFit(house, { with: { domain: "light", state: "off" } })).toEqual(["kitchen"]);
+    expect(areasThatFit(house, { exclude: "kitchen" })).toEqual(["bedroom", "attic"]);
+  });
+  it("floors, with something on them, and without some", () => {
+    expect(floorsThatFit(house, {}, "name")).toEqual(["first", "ground"]);
+    expect(floorsThatFit(house, { with: { domain: "light", state: "off" } })).toEqual(["ground"]);
+    expect(floorsThatFit(house, { exclude: ["ground"] })).toEqual(["first"]);
+  });
+  it("there are none before Home Assistant has said which", () => {
+    expect(areasThatFit({ states: {} } as unknown as Hass, {})).toEqual([]);
+    expect(floorsThatFit({ states: {} } as unknown as Hass, {})).toEqual([]);
+  });
+  it("counts", () => {
+    expect(howManyFit(house, { domain: "light" })).toBe(3);
+    expect(howManyFit(house, { domain: "fan" })).toBe(0);
   });
 });

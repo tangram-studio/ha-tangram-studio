@@ -3,7 +3,7 @@
 // be tested on its own.
 import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL } from "../schema/components";
-import { isLive } from "../schema/found";
+import { isLive, kindOfLive } from "../schema/found";
 import {
   childrenOf,
   getAt,
@@ -110,7 +110,7 @@ export function partOf(
     node = next;
     // A parameter in place of a field is not a part of its own; the part it is in stands for it.
     if (isNode(node) && (typeof key === "number" || paramOf(node) === undefined)) found = [...at];
-    if (isLive(node) && node.$each.filter !== undefined) named = undefined;
+    if (isLive(node) && kindOfLive(node) !== "attribute") named = undefined;
     while (isAround(node) && !isLive(node)) {
       if (isLoop(node)) named = undefined;
       // Which of several parts was drawn is not known: the repeat stands for them.

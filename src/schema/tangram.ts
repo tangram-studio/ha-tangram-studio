@@ -229,6 +229,13 @@ export const mockSchema = z.union([
         "a time, or how long ago such as 15m, 2h or 3d",
       )
       .optional(),
+    /**
+     * The area it is in. With one in any state, the variant is a house of its own: only its made-up
+     * entities, areas and floors are there.
+     */
+    area: id.optional(),
+    /** The floor that area is on. */
+    floor: id.optional(),
   }),
 ]);
 

@@ -12,6 +12,7 @@ import { labelFor, type Field } from "./forms";
 import {
   LINE_KINDS,
   LINE_LABELS,
+  labelOfItem,
   LINE_OPTIONS,
   TIME_FORMATS,
   asItemKind,
@@ -23,6 +24,9 @@ import {
   withItemOption,
   type LineKind,
 } from "./lines";
+import { COMBINED } from "../schema/components";
+import { repeatWords } from "./filter-model";
+import "./repeat-editor";
 import { statesOf } from "./map-model";
 import { fromPairs, pairRows, sidesOf, withSide, SIDES } from "./small-model";
 import { kindOfPlace, placesIn, placesOfAction, restored, type Place } from "./mixed-model";
@@ -55,6 +59,10 @@ const ITEM_ICONS: Record<LineKind, string> = {
   name: "mdi:label-outline",
   last_changed: "mdi:clock-outline",
   last_updated: "mdi:clock-check-outline",
+  count: "mdi:counter",
+  combine: "mdi:sigma",
+  area: "mdi:sofa-outline",
+  floor: "mdi:floor-plan",
   map: "mdi:swap-horizontal",
   template: "mdi:code-braces",
 };
@@ -103,6 +111,11 @@ class LineEditor extends FormElement {
 
   protected override reset(): void {
     this.open = undefined;
+  }
+
+  /** So that the row it stands in is not lit whole while one of its items is open. */
+  protected override updated(): void {
+    this.toggleAttribute("opened", this.open !== undefined);
   }
 
   private put(items: readonly unknown[]): void {
@@ -178,7 +191,11 @@ class LineEditor extends FormElement {
         const kind = kindOfItem(item);
         if (!kind) return this.links?.words(item) ?? "Item";
         const said = this.said(item, kind);
-        return kind === "text" && said ? said : [LINE_LABELS[kind], said].filter(Boolean).join(" ");
+        return kind === "text" && said
+          ? said
+          : [labelOfItem(item, kind), said]
+              .filter(Boolean)
+              .join(kind === "count" || kind === "combine" ? ": " : " ");
       })
       .join(" · ");
   }
@@ -237,7 +254,7 @@ class LineEditor extends FormElement {
         >
           ${this.words(
             html`<ha-icon icon=${kind ? ITEM_ICONS[kind] : "mdi:repeat"}></ha-icon>`,
-            kind ? LINE_LABELS[kind] : (this.links?.words(item) ?? "Item"),
+            kind ? labelOfItem(item, kind) : (this.links?.words(item) ?? "Item"),
             kind && this.said(item, kind),
           )}
         </button>
@@ -278,6 +295,16 @@ class LineEditor extends FormElement {
           : typeof value === "string"
             ? String(this.hass.states[value]?.attributes.friendly_name ?? value)
             : "";
+    if (kind === "count" || kind === "combine")
+      return repeatWords({ filter: (item as Node)[kind] }, this.links?.home() ?? this.hass).replace(
+        /^each /,
+        "",
+      );
+    if (kind === "area" || kind === "floor") {
+      const id = (item as Node)[kind];
+      const from = kind === "area" ? this.hass.areas : this.hass.floors;
+      return typeof id === "string" ? (from?.[id]?.name ?? id) : words(id);
+    }
     const own = ["text", "template", "attribute"].includes(kind) ? words((item as Node)[kind]) : "";
     const entity = words(optionOfItem(item, "entity"));
     return [own, entity && `of ${entity}`].filter(Boolean).join(" ");
@@ -296,7 +323,7 @@ class LineEditor extends FormElement {
 
   private fields(items: unknown[], item: unknown, kind: LineKind, index: number, at: Path) {
     const put = (next: unknown) => this.put(replaced(items, index, next));
-    const option = (field: Field, helper?: string) => {
+    const option = (field: Field, helper?: string, usual?: Usual) => {
       const { name } = field;
       const place = placeInItem(item, name);
       const value = optionOfItem(item, name);
@@ -310,6 +337,8 @@ class LineEditor extends FormElement {
         (next) => put(withItemOption(item, name, next)),
         helper,
         value,
+        undefined,
+        usual && { usual },
       );
     };
     const entity = optionOfItem(item, "entity");
@@ -333,7 +362,12 @@ class LineEditor extends FormElement {
     const FIELDS: Record<string, () => unknown> = {
       entity: () => option({ name: "entity", selector: { entity: {} } }, "Left empty, its own"),
       attribute: () =>
-        option(attribute, kind === "map" ? "Left empty, the state is looked up" : undefined),
+        kind === "combine"
+          ? option(
+              { ...attribute, selector: TEXT! },
+              "Such as current_temperature; left empty, their states",
+            )
+          : option(attribute, kind === "map" ? "Left empty, the state is looked up" : undefined),
       format: () =>
         option({
           name: "format",
@@ -345,6 +379,25 @@ class LineEditor extends FormElement {
             },
           },
         }),
+      to: () =>
+        option(
+          {
+            name: "to",
+            title: "Shows their",
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: COMBINED.map((value) => ({ value, label: labelFor(value) })),
+              },
+            },
+          },
+          undefined,
+          { words: "Average" },
+        ),
+      one: () =>
+        option({ name: "one", title: "If just one", selector: TEXT! }, "Such as: 1 light on"),
+      none: () =>
+        option({ name: "none", title: "If there are none", selector: TEXT! }, "Such as: All off"),
       default: () => option({ name: "default", title: "Any other state", selector: TEXT! }),
       prefix: () => option({ name: "prefix", title: "Text before it", selector: TEXT! }),
       suffix: () => option({ name: "suffix", title: "Text after it", selector: TEXT! }),
@@ -359,17 +412,31 @@ class LineEditor extends FormElement {
               (item as Node).template,
               (next) => put(withItemOption(item, "template", next)),
             )
-          : kind === "attribute"
-            ? option(attribute)
-            : kind === "map"
-              ? this.form(
-                  states,
-                  (item as Node).map,
-                  (next) => put(withItemOption(item, "map", next)),
-                  undefined,
-                  [...at, "map"],
-                )
-              : nothing;
+          : kind === "count" || kind === "combine"
+            ? html`<tgs-repeat-editor
+                .hass=${this.hass}
+                .bare=${true}
+                .value=${(item as Node)[kind]}
+                .links=${this.links}
+                .path=${[...this.path, ...at, kind]}
+                @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+                  event.stopPropagation();
+                  put({ ...(item as Node), [kind]: event.detail.value });
+                }}
+              ></tgs-repeat-editor>`
+            : kind === "area" || kind === "floor"
+              ? option({ name: kind, selector: { [kind]: {} } })
+              : kind === "attribute"
+                ? option(attribute)
+                : kind === "map"
+                  ? this.form(
+                      states,
+                      (item as Node).map,
+                      (next) => put(withItemOption(item, "map", next)),
+                      undefined,
+                      [...at, "map"],
+                    )
+                  : nothing;
     return html`${optionRow({
       name: "Shows",
       control: listControl(

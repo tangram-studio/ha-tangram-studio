@@ -1,0 +1,59 @@
+tangram: std_rooms
+description: "Every room, each with its temperature and what is on, under its floor if the home has floors. A room added in Home Assistant appears by itself."
+params:
+  exclude:
+    type: list
+    of: { type: area }
+    description: "Rooms to leave out"
+  columns: { type: number, default: 6, min: 3, max: 12, description: "The width of each card, of the section's 12 columns" }
+slots:
+  more: { accepts: card, description: "Cards of your own, after the rest" }
+render:
+  type: group
+  cards:
+    - $each: { floors: {} }
+      render:
+        type: group
+        hide_empty: true
+        grid_options: { columns: 12 }
+        cards:
+          - { type: heading, title: { floor: { $item: floor } }, heading_style: subtitle, grid_options: { columns: 12 } }
+          - $each:
+              areas:
+                floor: { $item: floor }
+                with: &something { domain: [light, climate, cover, fan, media_player, switch, sensor, binary_sensor] }
+                exclude: { $param: exclude }
+            render: &room
+              type: tangram
+              tangram: std_room_summary
+              params: { area: { $item: area } }
+              grid_options: { columns: { $param: columns } }
+    # Those on no floor, which is every room of a home without floors.
+    - $each: { areas: { floor: false, with: *something, exclude: { $param: exclude } } }
+      render: *room
+    - { $slot: more }
+variants:
+  Two floors:
+    states: &house
+      light.demo_ceiling: { state: "on", area: living_room, floor: ground_floor, attributes: { friendly_name: Ceiling, brightness: 180, color_mode: brightness, supported_color_modes: [brightness] } }
+      light.demo_lamp: { state: "on", area: living_room, attributes: { friendly_name: Lamp, brightness: 90, color_mode: brightness, supported_color_modes: [brightness] } }
+      sensor.demo_living_room: { state: "21.4", area: living_room, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+      binary_sensor.demo_motion: { state: "on", area: living_room, attributes: { friendly_name: Motion, device_class: motion } }
+      light.demo_counter: { state: "off", area: kitchen, floor: ground_floor, attributes: { friendly_name: Counter, supported_color_modes: [brightness] } }
+      sensor.demo_kitchen: { state: "20.1", area: kitchen, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+      media_player.demo_radio: { state: playing, area: kitchen, attributes: { friendly_name: Radio, supported_features: 4, volume_level: 0.3 } }
+      light.demo_bedside: { state: "off", area: bedroom, floor: first_floor, attributes: { friendly_name: Bedside, supported_color_modes: [brightness] } }
+      sensor.demo_bedroom: { state: "17.5", area: bedroom, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+      binary_sensor.demo_window: { state: "on", area: bedroom, attributes: { friendly_name: Window, device_class: window }, last_changed: 40m }
+      light.demo_mirror: { state: "on", area: bathroom, floor: first_floor, attributes: { friendly_name: Mirror, brightness: 200, color_mode: brightness, supported_color_modes: [brightness] } }
+      sensor.demo_bathroom: { state: "22.8", area: bathroom, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+  No floors:
+    states:
+      light.demo_ceiling: { state: "on", area: living_room, attributes: { friendly_name: Ceiling, brightness: 180, color_mode: brightness, supported_color_modes: [brightness] } }
+      sensor.demo_living_room: { state: "21.4", area: living_room, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+      light.demo_counter: { state: "off", area: kitchen, attributes: { friendly_name: Counter, supported_color_modes: [brightness] } }
+      light.demo_bedside: { state: "off", area: bedroom, attributes: { friendly_name: Bedside, supported_color_modes: [brightness] } }
+      sensor.demo_bedroom: { state: "17.5", area: bedroom, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+  Without the bathroom:
+    params: { exclude: [bathroom], columns: 12 }
+    states: *house

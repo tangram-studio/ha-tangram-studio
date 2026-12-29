@@ -1,4 +1,4 @@
-import type { EntityFilter } from "../schema/components";
+import type { AreasSource, EntityFilter, FloorsSource, LiveSource } from "../schema/components";
 import { domainOf, type Hass, type HassEntity } from "./types";
 
 /** Whether a value is a number in the range; no number, such as "unavailable", is in none. */
@@ -13,6 +13,13 @@ function within(value: unknown, above?: number, below?: number): boolean {
   );
 }
 
+/** The area an entity is in: its own, or else its device's. */
+export function areaOf(hass: Pick<Hass, "entities" | "devices">, id: string): string | undefined {
+  const entry = hass.entities?.[id];
+  const device = entry?.device_id ? hass.devices?.[entry.device_id] : undefined;
+  return entry?.area_id ?? device?.area_id ?? undefined;
+}
+
 /**
  * Whether an entity, as it is now, fits every key of the filter. An entity without an area of its
  * own is in its device's, as in Home Assistant; a device's labels count as its entities'. Entities
@@ -23,7 +30,7 @@ export function fits(hass: Hass, entity: HassEntity | undefined, filter: EntityF
   const entry = hass.entities?.[entity.entity_id];
   if (entry?.hidden) return false;
   const device = entry?.device_id ? hass.devices?.[entry.device_id] : undefined;
-  const area = entry?.area_id ?? device?.area_id ?? undefined;
+  const area = areaOf(hass, entity.entity_id);
   const oneOf = (wanted: unknown, ...has: unknown[]): boolean =>
     wanted === undefined ||
     [wanted]
@@ -70,7 +77,112 @@ export function entitiesThatFit(
   const byChange = (a: HassEntity, b: HassEntity) =>
     Date.parse(b.last_changed) - Date.parse(a.last_changed);
   const first = { name: byName, state: byState, last_changed: byChange }[sort];
-  return Object.values(hass.states)
-    .filter((entity): entity is HassEntity => fits(hass, entity, filter))
-    .sort((a, b) => first(a, b) || byName(a, b));
+  return fitting(hass, filter).sort((a, b) => first(a, b) || byName(a, b));
+}
+
+/** The entities that fit, in no order. */
+const fitting = (hass: Hass, filter: EntityFilter): HassEntity[] =>
+  Object.values(hass.states).filter((entity): entity is HassEntity => fits(hass, entity, filter));
+
+export const howManyFit = (hass: Hass, filter: EntityFilter): number =>
+  fitting(hass, filter).length;
+
+/**
+ * One number of all that fit, as Home Assistant writes the first one's: its unit, its precision.
+ * Without a number, or with another unit than the first's, an entity is left out; undefined for none.
+ */
+export function combined(
+  hass: Hass,
+  filter: EntityFilter,
+  to: "average" | "lowest" | "highest" | "sum" = "average",
+  attribute?: string,
+): string | undefined {
+  const read = (entity: HassEntity): unknown =>
+    attribute === undefined ? entity.state : entity.attributes[attribute];
+  const unit = (entity: HassEntity) => entity.attributes.unit_of_measurement;
+  const numbers = fitting(hass, filter)
+    .map((entity) => ({ entity, text: String(read(entity) ?? "").trim() }))
+    .filter(({ text }) => text !== "" && Number.isFinite(Number(text)));
+  const [first] = numbers;
+  if (!first) return undefined;
+  const same =
+    attribute === undefined
+      ? numbers.filter(({ entity }) => unit(entity) === unit(first.entity))
+      : numbers;
+  const values = same.map(({ text }) => Number(text));
+  const sum = values.reduce((all, value) => all + value, 0);
+  const value = {
+    average: sum / values.length,
+    lowest: Math.min(...values),
+    highest: Math.max(...values),
+    sum,
+  }[to];
+  const places = same.map(({ text }) => /\.(\d+)$/.exec(text)?.[1]?.length ?? 0);
+  // An average of whole numbers is seldom whole; more places than what it is made of say nothing.
+  const kept = Math.min(3, Math.max(to === "average" ? 1 : 0, ...places));
+  const said = Number(value.toFixed(kept));
+  return attribute === undefined
+    ? hass.formatEntityState(first.entity, String(said))
+    : hass.formatEntityAttributeValue(first.entity, attribute, said);
+}
+
+const oneOf = (wanted: string | string[] | undefined, has: readonly unknown[]): boolean =>
+  wanted === undefined || [wanted].flat().some((one) => has.includes(one));
+
+/** Sorted by name, or in the order they have in Home Assistant. */
+function inOrder(
+  hass: Hass,
+  ids: string[],
+  from: Record<string, { name?: string } | undefined>,
+  sort: string | undefined,
+): string[] {
+  if (sort !== "name") return ids;
+  const text = new Intl.Collator(hass.locale?.language, { numeric: true, sensitivity: "base" });
+  return ids.sort((a, b) => text.compare(from[a]?.name ?? a, from[b]?.name ?? b));
+}
+
+/** The ids of the areas that fit, as they are now. */
+export function areasThatFit(hass: Hass, source: AreasSource, sort?: string): string[] {
+  const areas = hass.areas ?? {};
+  const held =
+    source.with && new Set(fitting(hass, source.with).map((one) => areaOf(hass, one.entity_id)));
+  const ids = Object.keys(areas).filter(
+    (id) =>
+      !(source.exclude !== undefined && oneOf(source.exclude, [id])) &&
+      (source.floor === false
+        ? !areas[id]?.floor_id
+        : oneOf(source.floor, [areas[id]?.floor_id])) &&
+      oneOf(source.label, areas[id]?.labels ?? []) &&
+      (!held || held.has(id)),
+  );
+  return inOrder(hass, ids, areas, sort);
+}
+
+/** The ids of the floors that fit, as they are now. */
+export function floorsThatFit(hass: Hass, source: FloorsSource, sort?: string): string[] {
+  const floors = hass.floors ?? {};
+  const held =
+    source.with &&
+    new Set(
+      fitting(hass, source.with).map(
+        (one) => hass.areas?.[areaOf(hass, one.entity_id) ?? ""]?.floor_id,
+      ),
+    );
+  const ids = Object.keys(floors).filter(
+    (id) =>
+      !(source.exclude !== undefined && oneOf(source.exclude, [id])) && (!held || held.has(id)),
+  );
+  return inOrder(hass, ids, floors, sort);
+}
+
+/** What a live repeat goes through now, as the ids of what it finds; none for an attribute's list. */
+export function idsFound(hass: Hass, { filter, areas, floors, sort, max }: LiveSource): string[] {
+  const ids = filter
+    ? entitiesThatFit(hass, filter, sort).map((entity) => entity.entity_id)
+    : areas
+      ? areasThatFit(hass, areas, sort)
+      : floors
+        ? floorsThatFit(hass, floors, sort)
+        : [];
+  return ids.slice(0, max);
 }

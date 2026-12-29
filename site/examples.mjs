@@ -87,6 +87,14 @@ export const GROUPS = {
       title: "Service status",
       use: "you want to know at a glance whether something is running, and since when.",
     },
+    status_strip: {
+      title: "The house in a line",
+      use: "the top of a dashboard should say how many lights are on, what is open and who is home.",
+    },
+    needs_attention: {
+      title: "What needs attention",
+      use: "you want to hear of low batteries, open windows and lost devices, and of nothing else.",
+    },
     active: {
       title: "What is on now",
       use: "you leave the house, and want to see what is still on.",
@@ -102,10 +110,19 @@ export const GROUPS = {
     appliance: {
       title: "Washing machine that says when it is done",
       use: "a machine reports what it is doing, and you want to know when it has finished.",
+      with: { machine: "Coloured by its program, which a tap opens" },
     },
   },
   "Rooms and layout": {
     heading: { title: "Heading", use: "cards that belong together need a title over them." },
+    rooms: {
+      title: "Every room",
+      use: "a dashboard should show the whole home by itself, and follow when a room is added.",
+    },
+    room_summary: {
+      title: "A room in one card",
+      use: "you want a room's temperature and what is on there, with the rest one tap away.",
+    },
     area: { title: "Area", use: "a room should be one card that leads to the rest of it." },
     room: { title: "Room", use: "you want a whole room at once, from the devices you pick." },
     area_devices: {

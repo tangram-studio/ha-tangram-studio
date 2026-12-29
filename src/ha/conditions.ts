@@ -5,6 +5,7 @@ import {
   type Condition,
   type ServerCondition,
 } from "../schema/conditions";
+import { howManyFit } from "./entity-filter";
 import { availability, type Hass } from "./types";
 
 export interface ConditionContext {
@@ -161,6 +162,12 @@ export function holds(any: AnyCondition, context: ConditionContext): boolean {
     }
     case "template":
       return truthy(context.template(condition.template));
+    case "count": {
+      const { filter, above, below } = condition;
+      const count = howManyFit(hass, filter);
+      if (above === undefined && below === undefined) return count > 0;
+      return (above === undefined || count > above) && (below === undefined || count < below);
+    }
     case "time":
       return inTime(condition, hass, context.now ?? new Date());
     case "location":

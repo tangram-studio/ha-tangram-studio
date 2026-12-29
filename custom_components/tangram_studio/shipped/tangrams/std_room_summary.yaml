@@ -1,0 +1,106 @@
+tangram: std_room_summary
+description: "One room in one card: its temperature, how many lights are on, and what else is going on there. Tap it for everything in the room, or its lamp, in a narrow card its icon, to switch the lights."
+params:
+  area: { type: area, required: true, description: "The room" }
+  name: { type: string, description: "The area's own name unless set" }
+  icon: { type: icon, description: "The area's own icon unless set" }
+  tap_action:
+    type: action
+    default: { action: popup, tangram: std_area_devices, params: { area: { $param: area } } }
+    description: "What a tap opens: everything in the room unless set, or a page of your own"
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, before the lights" }
+render:
+  type: button
+  area: { $param: area }
+  name: { $param: name }
+  icon: { $param: icon }
+  color: amber
+  subtitle:
+    - { combine: { area: { $param: area }, domain: sensor, device_class: temperature } }
+    - { count: { area: { $param: area }, domain: light, state: "on" }, one: 1 light, none: "", suffix: " lights" }
+  tap_action: { $param: tap_action }
+  sub_position: side
+  when:
+    - if: { condition: count, filter: { area: { $param: area }, domain: light, state: "on" }, below: 1 }
+      set: { color: disabled }
+    - if: { condition: count, filter: { area: { $param: area }, domain: binary_sensor, device_class: [motion, occupancy, presence], state: "on" } }
+      set: { icon_badge: { icon: mdi:motion-sensor, color: blue } }
+    # Little room: the room's icon does the lamp's work, and has a mark while a window is open.
+    - if:
+        - { condition: width, below: 300 }
+        - { condition: count, filter: { area: { $param: area }, domain: light } }
+      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_on, target: { area_id: { $param: area } } } }
+    - if:
+        - { condition: width, below: 300 }
+        - { condition: count, filter: { area: { $param: area }, domain: light, state: "on" } }
+      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_off, target: { area_id: { $param: area } } } }
+    - if:
+        - { condition: width, below: 300 }
+        - { condition: count, filter: &open { area: { $param: area }, domain: binary_sensor, device_class: [window, door, garage_door, opening], state: "on" } }
+      set: { icon_badge: { icon: mdi:window-open-variant, color: orange } }
+  sub_buttons:
+    # What comes and goes stands before the lamp, so the lamp stays where it is.
+    - icon: mdi:window-open-variant
+      name: Open
+      title: false
+      color: orange
+      show_background: false
+      visibility: [{ condition: width, above: 299 }, { condition: count, filter: *open }]
+    - icon: mdi:fire
+      name: Heating
+      title: false
+      color: deep-orange
+      show_background: false
+      visibility: [{ condition: width, above: 299 }, { condition: count, filter: { area: { $param: area }, domain: climate, attributes: { hvac_action: heating } } }]
+    - icon: mdi:music
+      name: Playing
+      title: false
+      color: light-blue
+      show_background: false
+      visibility: [{ condition: width, above: 299 }, { condition: count, filter: { area: { $param: area }, domain: media_player, state: playing } }]
+    - { $slot: more }
+    - icon: mdi:lightbulb-group
+      name: Lights
+      title: false
+      color: amber
+      visibility: [{ condition: width, above: 299 }, { condition: count, filter: { area: { $param: area }, domain: light } }]
+      tap_action: { action: perform-action, perform_action: light.turn_off, target: { area_id: { $param: area } } }
+      when:
+        - if: { condition: count, filter: { area: { $param: area }, domain: light, state: "on" }, below: 1 }
+          set:
+            color: disabled
+            tap_action: { action: perform-action, perform_action: light.turn_on, target: { area_id: { $param: area } } }
+variants:
+  # A house of its own, made of these.
+  Evening:
+    params: { area: living_room }
+    states:
+      light.demo_ceiling: { state: "on", area: living_room, attributes: { friendly_name: Ceiling, brightness: 180, color_mode: brightness, supported_color_modes: [brightness] } }
+      light.demo_lamp: { state: "on", area: living_room, attributes: { friendly_name: Lamp, brightness: 90, color_mode: brightness, supported_color_modes: [brightness] } }
+      sensor.demo_temperature: { state: "21.4", area: living_room, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+      binary_sensor.demo_motion: { state: "on", area: living_room, attributes: { friendly_name: Motion, device_class: motion } }
+      media_player.demo_speaker: { state: playing, area: living_room, attributes: { friendly_name: Speaker, supported_features: 4, volume_level: 0.3 } }
+  All off:
+    params: { area: living_room }
+    states:
+      light.demo_ceiling: { state: "off", area: living_room, attributes: { friendly_name: Ceiling, supported_color_modes: [brightness] } }
+      light.demo_lamp: { state: "off", area: living_room, attributes: { friendly_name: Lamp, supported_color_modes: [brightness] } }
+      sensor.demo_temperature: { state: "19", area: living_room, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+      binary_sensor.demo_motion: { state: "off", area: living_room, attributes: { friendly_name: Motion, device_class: motion } }
+      media_player.demo_speaker: { state: "off", area: living_room, attributes: { friendly_name: Speaker, supported_features: 4 } }
+  Window open, heating:
+    params: { area: bedroom }
+    states:
+      light.demo_bedside: { state: "off", area: bedroom, attributes: { friendly_name: Bedside, supported_color_modes: [brightness] } }
+      sensor.demo_temperature: { state: "17.5", area: bedroom, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+      binary_sensor.demo_window: { state: "on", area: bedroom, attributes: { friendly_name: Window, device_class: window }, last_changed: 40m }
+      climate.demo_radiator: { state: heat, area: bedroom, attributes: { friendly_name: Radiator, hvac_action: heating, hvac_modes: ["off", heat], current_temperature: 17.5, temperature: 20, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385 } }
+  Only lights:
+    params: { area: hallway, name: Hall and stairs }
+    states:
+      light.demo_hall: { state: "on", area: hallway, attributes: { friendly_name: Hall, brightness: 180, color_mode: brightness, supported_color_modes: [brightness] } }
+  Not there:
+    params: { area: no_such_area }
+    states:
+      light.demo_hall: { state: "on", area: hallway, attributes: { friendly_name: Hall, brightness: 180, color_mode: brightness, supported_color_modes: [brightness] } }

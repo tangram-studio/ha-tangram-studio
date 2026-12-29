@@ -1,7 +1,8 @@
 import { css, html, nothing } from "lit";
-import { entitiesThatFit } from "../ha/entity-filter";
+import { idsFound } from "../ha/entity-filter";
 import { domainOf, type Hass } from "../ha/types";
 import { NOTHING } from "../components/made";
+import { kindOfLive, type LiveKind, type Live } from "../schema/found";
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { liveSourceSchema, SORTS } from "../schema/components";
 import { isGiven, starter, type Path } from "../studio/draft";
@@ -40,6 +41,36 @@ const SORT_LABELS: Record<(typeof SORTS)[number], string> = {
   name: "By name",
   state: "By state",
   last_changed: "Last changed first",
+};
+
+const SORTS_OF: Record<LiveKind, readonly (typeof SORTS)[number][]> = {
+  filter: SORTS,
+  areas: ["name"],
+  floors: ["name"],
+  attribute: [],
+};
+
+/** What is asked of areas and of floors. */
+const PLACES = {
+  areas: ["floor", "label", "with", "exclude"],
+  floors: ["with", "exclude"],
+} as const;
+const PLACE_LABELS: Record<string, { name: string; icon: string; about: string }> = {
+  floor: { name: "Floor", icon: "mdi:floor-plan", about: "Only the areas on it." },
+  label: { name: "Label", icon: "mdi:label-outline", about: "Only the areas that have it." },
+  with: {
+    name: "With",
+    icon: "mdi:filter-outline",
+    about: "Only where something is that fits this.",
+  },
+  exclude: { name: "Never", icon: "mdi:cancel", about: "Left out although it fits." },
+};
+/** How many were found, in words. */
+const FOUND_WORDS: Record<LiveKind, readonly [string, string]> = {
+  filter: ["1 entity fits", "entities fit"],
+  areas: ["1 area", "areas"],
+  floors: ["1 floor", "floors"],
+  attribute: ["1 item", "items"],
 };
 
 /** What can be added beside what a filter asks. */
@@ -109,17 +140,20 @@ export function headingLines(
 /**
  * The lines of a part repeated over what Home Assistant has now: `value` is the whole of
  * `{ $each: { filter: ... }, as, empty, render }`. A filter shows only what it asks, each on a line with
- * its own way out, and the rest is in one menu.
+ * its own way out, and the rest is in one menu. `bare`: `value` is a filter by itself, as a condition
+ * and a count have one.
  */
 class RepeatEditor extends FormElement {
   static override properties = {
     ...FormElement.properties,
     implied: { attribute: false },
+    bare: { type: Boolean },
     asked: { state: true },
     naming: { state: true },
   };
   /** The type of a part of its list that names none. */
   declare implied: string | undefined;
+  declare bare: boolean;
   /** What was added and has no value yet. */
   declare asked: readonly string[];
   /** Whether an attribute is being chosen. */
@@ -154,6 +188,7 @@ class RepeatEditor extends FormElement {
 
   constructor() {
     super();
+    this.bare = false;
     this.asked = [];
     this.naming = false;
   }
@@ -164,6 +199,7 @@ class RepeatEditor extends FormElement {
   }
 
   get node(): Node {
+    if (this.bare) return { $each: { filter: this.value ?? {} } };
     return isNode(this.value) ? this.value : {};
   }
   private get source(): Node {
@@ -171,7 +207,12 @@ class RepeatEditor extends FormElement {
   }
 
   private put(source: Node): void {
-    this.emit({ ...this.node, $each: source });
+    this.emit(this.bare ? source.filter : { ...this.node, $each: source });
+  }
+
+  /** Where something of what it goes through is, for an input that sets it. */
+  private at(at: Path): Path {
+    return this.bare ? [...this.path, ...at.slice(1)] : [...this.path, "$each", ...at];
   }
 
   /** The value with what inputs give in it, as the preview has it. */
@@ -182,20 +223,35 @@ class RepeatEditor extends FormElement {
   override render() {
     const { source } = this;
     const { filter } = source;
-    const kind = filter !== undefined ? "filter" : "attribute";
+    const kind = kindOfLive({ $each: source } as Live);
+    const places = kind === "areas" || kind === "floors" ? kind : undefined;
     const odd =
       kind === "filter" &&
       !isGiven(filter) &&
       (!isNode(filter) || (filter.attributes !== undefined && !isNode(filter.attributes)));
     if (odd) return this.yaml(source, (next) => this.put(isNode(next) ? next : {}));
-    const extras = kind === "filter" ? ["sort", "max"] : ["title", "subtitle", "max"];
+    const extras = this.bare
+      ? []
+      : kind === "attribute"
+        ? ["title", "subtitle", "max"]
+        : ["sort", "max"];
     const items: MenuItem[] = [
       ...(isNode(filter) && !isGiven(filter)
         ? ASKS.filter(
             (key) => key === "attributes" || !(key in filter || this.asked.includes(key)),
           ).map((key) => ({ value: key, label: ASK_LABELS[key].name, icon: ASK_LABELS[key].icon }))
         : []),
-      ...[...extras, "empty"]
+      ...(places
+        ? PLACES[places]
+            .filter((key) => !(key in this.asksOf(places) || this.asked.includes(key)))
+            .flatMap((key) => [
+              { value: key, label: PLACE_LABELS[key]!.name, icon: PLACE_LABELS[key]!.icon },
+              ...(key === "floor"
+                ? [{ value: "no floor", label: "On no floor", icon: "mdi:floor-plan" }]
+                : []),
+            ])
+        : []),
+      ...[...extras, ...(this.bare ? [] : ["empty"])]
         .filter(
           (key) =>
             !(
@@ -204,16 +260,16 @@ class RepeatEditor extends FormElement {
         )
         .map((key) => ({ value: key, label: EXTRAS[key]!.name, icon: EXTRAS[key]!.icon })),
     ];
-    const text = kind === "filter" ? "Add filter" : "Add option";
+    const text = kind === "attribute" ? "Add option" : "Add filter";
     return html`<div class="lines">
-      ${kind === "filter" ? this.filter(filter) : this.attribute()}
+      ${places ? this.places(places) : kind === "filter" ? this.filter(filter) : this.attribute()}
       ${extras.map((key) => this.extra(key))}
       <div class="foot">
         ${items.length ? addMenu(text, items, (key) => this.ask(key), text) : nothing}
-        ${kind === "filter" ? this.count() : nothing}
+        ${kind === "attribute" ? nothing : this.count(kind)}
       </div>
       ${
-        this.implied === undefined
+        this.implied === undefined && !this.bare
           ? headingLines(this, (heading) =>
               this.emit(
                 heading
@@ -230,8 +286,17 @@ class RepeatEditor extends FormElement {
   private ask(key: string): void {
     if (key === "attributes") this.naming = true;
     else if (key === "empty") this.emit({ ...this.node, empty: "None" });
-    else if (key === "sort") this.put({ ...this.source, sort: "last_changed" });
-    else this.asked = [...this.asked, key];
+    else if (key === "sort")
+      this.put({
+        ...this.source,
+        sort: this.source.filter === undefined ? "name" : "last_changed",
+      });
+    else if (key === "no floor")
+      this.put({ ...this.source, areas: { ...this.asksOf("areas"), floor: false } });
+    else if (key === "with") {
+      const kind = this.source.areas === undefined ? "floors" : "areas";
+      this.put({ ...this.source, [kind]: { ...this.asksOf(kind), with: { domain: "light" } } });
+    } else this.asked = [...this.asked, key];
   }
 
   /** One line, its value set by an input or here, with a way out. */
@@ -251,7 +316,7 @@ class RepeatEditor extends FormElement {
       under: true,
       classes: "set",
       control: given ? links.bound(raw, name) : control,
-      end: html`${links && (kind || given) ? links.link([...this.path, "$each", ...at], kind, raw) : nothing}
+      end: html`${links && (kind || given) ? links.link(this.at(at), kind, raw) : nothing}
       ${drop ? iconButton("mdi:close", `Remove ${name.toLowerCase()}`, drop) : nothing}`,
     });
   }
@@ -300,6 +365,79 @@ class RepeatEditor extends FormElement {
     ${this.naming ? this.attributeName(all, set) : nothing}`;
   }
 
+  private asksOf(kind: "areas" | "floors"): Node {
+    const asks = this.source[kind];
+    return isNode(asks) ? asks : {};
+  }
+
+  /** Which areas or floors: every one, or those that fit what is asked of them. */
+  private places(kind: "areas" | "floors") {
+    const { hass } = this;
+    const all = this.asksOf(kind);
+    const set = (key: string, value: unknown) =>
+      this.put({ ...this.source, [kind]: put(all, key, value) });
+    const names = (of: "area" | "floor" | "label") => ({
+      selector: { [of]: {} },
+      label: (one: string) =>
+        of === "label"
+          ? one.replaceAll("_", " ")
+          : ((of === "area" ? hass.areas : hass.floors)?.[one]?.name ?? one),
+    });
+    return PLACES[kind]
+      .filter((key) => key in all || this.asked.includes(key))
+      .map((key) => {
+        const about = PLACE_LABELS[key]!;
+        const drop = () => {
+          this.forget(key);
+          if (key in all) set(key, undefined);
+        };
+        if (key === "with")
+          return html`${this.line(about, [kind, key], all.with, undefined, nothing, drop)}
+            <tgs-repeat-editor
+              .hass=${hass}
+              .bare=${true}
+              .value=${all.with}
+              .links=${this.links}
+              .path=${[...this.path, "$each", kind, key]}
+              @value-changed=${(event: Change) => {
+                event.stopPropagation();
+                set(key, event.detail.value);
+              }}
+            ></tgs-repeat-editor>`;
+        if (key === "floor" && all.floor === false)
+          return this.line(
+            { name: "On no floor", about: "Only the areas that are on none." },
+            [kind, key],
+            false,
+            undefined,
+            nothing,
+            drop,
+          );
+        const { selector, label } = names(
+          key === "exclude" ? (kind === "areas" ? "area" : "floor") : key,
+        );
+        return this.line(
+          about,
+          [kind, key],
+          all[key],
+          Array.isArray(all[key]) ? undefined : { type: "string" },
+          html`<tgs-several
+            .hass=${hass}
+            .name=${about.name}
+            .selector=${selector}
+            .label=${label}
+            .value=${several(all[key])}
+            @value-changed=${(event: Change) => {
+              event.stopPropagation();
+              if (!this.asked.includes(key)) this.asked = [...this.asked, key];
+              set(key, fewest(event.detail.value));
+            }}
+          ></tgs-several>`,
+          drop,
+        );
+      });
+  }
+
   private kindOf(key: Ask): Node {
     if (key === "above" || key === "below") return { type: "number" };
     if (key === "area") return { type: "area" };
@@ -336,7 +474,7 @@ class RepeatEditor extends FormElement {
       case "area":
         return many({ area: {} }, (one) => hass.areas?.[one]?.name ?? one);
       case "floor":
-        return many({ floor: {} }, (one) => floorName(hass, one));
+        return many({ floor: {} }, (one) => hass.floors?.[one]?.name ?? one);
       case "label":
         return many({ label: {} }, (one) => one.replaceAll("_", " "));
       case "exclude":
@@ -499,14 +637,18 @@ class RepeatEditor extends FormElement {
   private extra(key: string) {
     const { hass, source } = this;
     if (source[key] === undefined && !this.asked.includes(key)) return nothing;
-    const about = EXTRAS[key]!;
+    const sorts = SORTS_OF[kindOfLive({ $each: source } as Live)];
+    const about =
+      key === "sort" && source.filter === undefined
+        ? { ...EXTRAS.sort!, about: "As they are arranged in Home Assistant unless set." }
+        : EXTRAS[key]!;
     const set = (value: unknown) => {
       if (value === undefined && !this.asked.includes(key)) this.asked = [...this.asked, key];
       this.put(put(source, key, value));
     };
     const kind: Node =
       key === "sort"
-        ? { type: "enum", options: [...SORTS] }
+        ? { type: "enum", options: [...sorts] }
         : key === "max"
           ? { type: "number", min: 1 }
           : { type: "string" };
@@ -514,7 +656,7 @@ class RepeatEditor extends FormElement {
       key === "sort"
         ? listControl(
             about.name,
-            SORTS.map((value) => ({ value, label: SORT_LABELS[value] })),
+            sorts.map((value) => ({ value, label: SORT_LABELS[value] })),
             source.sort,
             set,
           )
@@ -585,24 +727,21 @@ class RepeatEditor extends FormElement {
     }`;
   }
 
-  /** How many entities fit now, so that a filter that finds none is seen at once. */
-  private count() {
+  /** How many it finds now, so that a filter that finds none is seen at once. */
+  private count(kind: LiveKind) {
     const { source } = this;
-    const parsed = liveSourceSchema.safeParse({ filter: this.seen(source.filter) });
-    if (!parsed.success || !parsed.data.filter) return nothing;
-    const count = entitiesThatFit(this.hass, parsed.data.filter).length;
+    const parsed = liveSourceSchema.safeParse({ [kind]: this.seen(source[kind]) });
+    if (!parsed.success) return nothing;
+    const count = idsFound(this.links?.home() ?? this.hass, parsed.data).length;
     const { max } = source;
     const cut = typeof max === "number" && max < count ? `, ${max} shown` : "";
+    const [one, more] = FOUND_WORDS[kind];
     return html`<span class="dim" role="status"
-      >${count === 1 ? "1 entity fits" : `${count} entities fit`} now${cut}</span
+      >${count === 1 ? one : `${count} ${more}`} now${cut}</span
     >`;
   }
 }
 customElements.define("tgs-repeat-editor", RepeatEditor);
-
-/** Home Assistant gives the floors too; no other part of this library asks for them. */
-const floorName = (hass: Hass, id: string): string =>
-  (hass as { floors?: Record<string, { name?: string } | undefined> }).floors?.[id]?.name ?? id;
 
 const without = (node: Node, key: string): Node =>
   Object.fromEntries(Object.entries(node).filter(([name]) => name !== key));

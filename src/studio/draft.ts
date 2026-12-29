@@ -10,7 +10,15 @@ import {
 import { without } from "../tangram/extend";
 import { ofLevel } from "../tangram/level";
 import { idOf, type Tangrams } from "../tangram/resolve";
-import { FOUND, isLive, takesEntity } from "../schema/found";
+import {
+  FOUND,
+  foundName,
+  isLive,
+  kindOfLive,
+  takesEntity,
+  type Live,
+  type LiveKind,
+} from "../schema/found";
 import { fillText, namesInText } from "../tangram/texts";
 
 // What the Studio does to a tangram while it is being edited. Every function returns a new draft,
@@ -369,7 +377,15 @@ export function renameParam(draft: Draft, from: string, to: string): Draft {
   return withRecord(
     { ...inVariants(draft, "params", from, to), render },
     "params",
-    renamed(params, from, to),
+    // An action's default may name an input.
+    Object.fromEntries(
+      Object.entries(renamed(params, from, to)).map(([name, param]) => [
+        name,
+        isNode(param) && param.type === "action" && isNode(param.default)
+          ? { ...param, default: mapNodes(param.default, rename, text) }
+          : param,
+      ]),
+    ),
   );
 }
 
@@ -700,9 +716,9 @@ export interface Loop {
   given?: boolean;
 }
 
-/** What a repeat over what Home Assistant has now has in its list: entities, or an attribute's items. */
-export const liveKind = (node: unknown): "filter" | "attribute" | undefined =>
-  isLive(node) ? (node.$each.filter !== undefined ? "filter" : "attribute") : undefined;
+/** What a repeat over what Home Assistant has now goes through; undefined for any other. */
+export const liveKind = (node: unknown): LiveKind | undefined =>
+  isLive(node) ? kindOfLive(node) : undefined;
 
 /** The one domain a filter names, where it names one. */
 const domainIn = (filter: unknown): string | undefined => {
@@ -713,7 +729,7 @@ const domainIn = (filter: unknown): string | undefined => {
 /** What the item of a `$each` is called. */
 export const loopName = (node: Node): string => {
   const source = sourceOf(node);
-  if (isLive(node)) return String(node.as ?? FOUND);
+  if (isLive(node)) return String(node.as ?? foundName(node));
   return String(
     node.as ??
       String(isNode(source) ? source.$item : source)
@@ -740,9 +756,15 @@ function declared(item: string, loops: readonly Loop[]): unknown {
   return field === undefined || !isNode(of) ? of : of[field];
 }
 
-/** What each item of a live repeat is: an entity of its filter's domain. An attribute's have no kind. */
+/**
+ * What each item of a live repeat is: an entity of its filter's domain, an area, or a floor by its
+ * id. An attribute's have no kind.
+ */
 function ofLive(node: Node): Node | undefined {
-  if (liveKind(node) !== "filter") return undefined;
+  const kind = liveKind(node);
+  if (kind === "areas") return { type: "area" };
+  if (kind === "floors") return { type: "string" };
+  if (kind !== "filter") return undefined;
   const domain = domainIn((node.$each as Node).filter);
   return { type: "entity", ...(domain && { domain }) };
 }
@@ -850,29 +872,35 @@ function unnamed(options: Node): Node {
   );
 }
 
-/** A part with each item's entity in place of its own, where the items have one. */
+/** A part with each item's entity, or area, in place of its own, where the items have one. */
 function ofEachItem(node: Node, name: string, of: unknown, tangrams: Tangrams): Node {
+  const kind = isSingle(of) && of.type === "area" ? "area" : "entity";
   const field = isSingle(of)
-    ? of.type === "entity"
+    ? of.type === kind
       ? name
       : undefined
     : Object.entries(isNode(of) ? of : {})
-        .filter(([, kind]) => isNode(kind) && kind.type === "entity")
+        .filter(([, one]) => isNode(one) && one.type === "entity")
         .map(([key]) => `${name}.${key}`)[0];
   if (field === undefined) return node;
   const item = { $item: field };
   if (node.type !== "tangram") {
+    // A button is about an entity or an area, and here it is about the area.
+    if (kind === "area") {
+      if (node.type !== "button" || !isOne(node.area) || !isOne(node.entity)) return node;
+      return { ...without(unnamed(node), "entity"), area: item };
+    }
     if (node.entity === undefined || !isOne(node.entity)) return node;
     return { ...(typeof node.entity === "string" ? node : unnamed(node)), entity: item };
   }
   const declared = Object.entries(paramsOf(definitionOf(tangrams, node.tangram) ?? {}));
-  const entity = declared.find(([, param]) => isNode(param) && param.type === "entity")?.[0];
-  const now = entity === undefined ? undefined : getAt(node, ["params", entity]);
-  if (entity === undefined || !isOne(now)) return node;
+  const input = declared.find(([, param]) => isNode(param) && param.type === kind)?.[0];
+  const now = input === undefined ? undefined : getAt(node, ["params", input]);
+  if (input === undefined || !isOne(now)) return node;
   const params = isNode(node.params) ? node.params : {};
   return {
     ...node,
-    params: { ...(paramOf(now) === undefined ? params : unnamed(params)), [entity]: item },
+    params: { ...(paramOf(now) === undefined ? params : unnamed(params)), [input]: item },
   };
 }
 
@@ -925,13 +953,17 @@ export function repeat(
   const node = getAt(draft.render, path);
   const taken = [...Object.keys(paramsOf(draft)), ...itemsAround(draft.render, path)];
   const item = itemOf(list);
-  const filter = isNode(list) && item === undefined ? (list as Node).filter : undefined;
-  if (isNode(list) && item === undefined && filter === undefined)
+  const live = { $each: list, render: node };
+  const kind = item === undefined ? liveKind(live) : undefined;
+  const filter = kind === "filter" ? (list as Node).filter : undefined;
+  if (kind === "attribute")
     return { ...draft, render: setAt(draft.render, path, { $each: list, render: node }) };
   const as = unique(
     typeof list === "string" || item !== undefined
       ? singular(item ?? String(list))
-      : (domainIn(filter) ?? FOUND),
+      : kind === "filter"
+        ? (domainIn(filter) ?? FOUND)
+        : foundName(live as Live),
     taken,
   );
   const around = { $each: list, as, render: node };

@@ -101,25 +101,57 @@ export function repeatWords(
   hass?: Hass,
   words: (value: unknown) => string = String,
 ): string {
-  const { filter } = source;
+  const { filter, areas, floors } = source;
+  if (isNode(areas) || isNode(floors)) {
+    const { floor, ...rest } = (areas ?? floors) as Node;
+    const name = (one: unknown) =>
+      typeof one === "string" ? (hass?.floors?.[one]?.name ?? one) : words(one);
+    return [
+      areas ? "each area" : "each floor",
+      floor === undefined
+        ? ""
+        : floor === false
+          ? "on no floor"
+          : isNode(floor)
+            ? "on the floor given"
+            : `on ${either([floor].flat().map(name))}`,
+      Object.keys(rest).some((key) => key !== "exclude") ? "that fits" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
   if (filter === undefined) return `each item of ${words(source.attribute || "an attribute")}`;
   if (!isNode(filter)) return "each entity that fits";
-  const { domain, state, area, ...rest } = filter;
-  const say = (value: unknown, name: (one: string) => string): string =>
-    either([value].flat().map((one) => (typeof one === "string" ? name(one) : words(one))));
+  const { domain, device_class: cls, state, area, floor, ...rest } = filter;
   // What an input or an item gives is not known here.
-  const known = [domain].flat().every((one) => typeof one === "string");
-  const kind = known ? say(domain, (one) => one.replaceAll("_", " ")) : "entity";
-  const others =
-    Object.keys(rest).some((key) => key !== "exclude") || (domain !== undefined && !known);
-  return [
-    `each ${kind}`,
-    state === undefined ? "" : `that is ${say(state, (one) => one.replaceAll("_", " "))}`,
-    area === undefined
+  const known = (value: unknown): boolean =>
+    [value].flat().every((one) => typeof one === "string" || typeof one === "number");
+  const say = (value: unknown, name: (one: string) => string): string =>
+    either([value].flat().map((one) => name(String(one))));
+  const plain = (one: string): string => one.replaceAll("_", " ");
+  const kind = [
+    cls !== undefined && known(cls) ? say(cls, plain) : "",
+    // A sensor of a class is said without its domain's longer name: "motion sensor".
+    domain === undefined || !known(domain)
+      ? "entity"
+      : cls !== undefined && known(cls) && domain === "binary_sensor"
+        ? "sensor"
+        : say(domain, plain),
+    [domain, cls].every((one) => one === undefined || known(one)) ? "" : "of the kind given",
+  ];
+  const place = (value: unknown, on: string, from: Hass["areas"] | Hass["floors"], what: string) =>
+    value === undefined
       ? ""
-      : isNode(area)
-        ? "in the area given"
-        : `in ${say(area, (one) => hass?.areas?.[one]?.name ?? one)}`,
+      : known(value)
+        ? `${on} ${say(value, (one) => from?.[one]?.name ?? one)}`
+        : `${on} the ${what} given`;
+  const others = Object.keys(rest).some((key) => key !== "exclude");
+  return [
+    "each",
+    ...kind,
+    state === undefined ? "" : known(state) ? `that is ${say(state, plain)}` : "in the state given",
+    place(area, "in", hass?.areas, "area"),
+    place(floor, "on", hass?.floors, "floor"),
     others ? (state === undefined ? "that fits" : "and fits") : "",
   ]
     .filter(Boolean)

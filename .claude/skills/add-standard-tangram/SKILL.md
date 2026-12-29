@@ -22,6 +22,8 @@ changed. Names starting with `std_` are refused for anything else.
 4. `variants`: one per state that looks different (on, off, unavailable, a long name), each with
    `params` and made-up `states`, so the Studio and the pictures show the same thing every time.
    Use demo entity ids (`light.demo_lamp`), never a real home's.
+   One that filters, counts or repeats over areas gives its made-up states an `area`, so that it
+   shows a house of its own and not what the home has.
 
 ## Around it
 

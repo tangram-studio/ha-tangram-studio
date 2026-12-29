@@ -203,12 +203,14 @@ const sliderSelectors = (domain: string | undefined): Record<string, Record<stri
   };
 };
 
-export const sliderForm = (domain?: string): Field[] =>
-  Object.entries(sliderSelectors(domain)).map(([name, selector]) => ({
+export const sliderForm = (domain?: string): Field[] => [
+  ...Object.entries(sliderSelectors(domain)).map(([name, selector]) => ({
     name,
     selector,
     ...(name === "free" && { on: true }),
-  }));
+  })),
+  { name: "entity", title: "Value of", selector: { entity: {} } },
+];
 
 const text = (name: string): Field => ({ name, selector: { text: {} } });
 const icon = (name: string): Field => ({ name, selector: { icon: {} } });

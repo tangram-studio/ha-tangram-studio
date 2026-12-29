@@ -1,7 +1,8 @@
 // Entity states made up for the Studio preview. They live only in the browser: the preview is
 // handed a `hass` whose `states` include them, and actions on them are recorded and played on the
 // made-up state instead of reaching Home Assistant.
-import type { Hass, HassEntity } from "../ha/types";
+import { areaOf } from "../ha/entity-filter";
+import { domainOf, type Hass, type HassEntity } from "../ha/types";
 import { forServer } from "../ha/conditions";
 import { isServer } from "../schema/conditions";
 import { isMark } from "../schema/found";
@@ -14,6 +15,9 @@ export interface Mock {
   missing?: boolean;
   /** When it last changed: a time, or how long ago (`90s`, `15m`, `2h`, `3d`). Now if left out. */
   last_changed?: string;
+  /** The area it is in, and the floor that area is on. One is enough for a house of its own. */
+  area?: string;
+  floor?: string;
 }
 export type Mocks = Record<string, Mock>;
 
@@ -154,7 +158,9 @@ export function presetOf(
   real: HassEntity | undefined,
 ): Preset | "real" | "custom" {
   if (mock === undefined) return "real";
-  for (const kind of PRESETS) if (same(preset(kind, real), mock)) return kind;
+  // Where it is says nothing of its state; `same` leaves out what is undefined.
+  const shown = { ...mock, area: undefined, floor: undefined };
+  for (const kind of PRESETS) if (same(preset(kind, real), shown)) return kind;
   return "custom";
 }
 
@@ -162,6 +168,16 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 
 const AGO = /^(\d+)\s*(s|m|h|d)$/;
 const UNIT_MS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
+
+/**
+ * A made-up state that is a time to come, `in 24m`, for a sensor that holds one; any other as it is.
+ * Half a minute later than asked, so that it reads as asked for that long.
+ */
+function stateOf(state: string, attributes: Record<string, unknown>, now: string): string {
+  const ahead = attributes.device_class === "timestamp" && /^in (.+)$/.exec(state.trim());
+  const past = ahead && AGO.test(ahead[1]!) && timeOf(ahead[1]!, now);
+  return past ? new Date(2 * Date.parse(now) - Date.parse(past) + 30_000).toISOString() : state;
+}
 
 /** A time given as how long ago (`15m`) or as a date, as an ISO string; undefined if neither. */
 export function timeOf(value: string, now = new Date().toISOString()): string | undefined {
@@ -244,13 +260,14 @@ export function mockedStates(
     };
     const changed = mock.state !== undefined && mock.state !== base.state;
     const since = mock.last_changed !== undefined ? timeOf(mock.last_changed, now) : undefined;
+    const attributes = {
+      ...(mock.state === "unavailable" ? keptWhenUnavailable(base.attributes) : base.attributes),
+      ...mock.attributes,
+    };
     out[id] = {
       ...base,
-      state: mock.state ?? base.state,
-      attributes: {
-        ...(mock.state === "unavailable" ? keptWhenUnavailable(base.attributes) : base.attributes),
-        ...mock.attributes,
-      },
+      state: stateOf(mock.state ?? base.state, attributes, now),
+      attributes,
       ...(changed ? { last_changed: now, last_updated: now } : {}),
       ...(since ? { last_changed: since, last_updated: since } : {}),
     };
@@ -258,13 +275,70 @@ export function mockedStates(
   return out;
 }
 
-/** The entities a service call is aimed at. */
-export function targetsOf(data: Record<string, unknown> | undefined): string[] {
+/** Where a made-up entity is, which stays when its state is made up anew. */
+export const placeOf = ({ area, floor }: Mock = {}): Mock => ({
+  ...(area !== undefined && { area }),
+  ...(floor !== undefined && { floor }),
+});
+
+/**
+ * Whether the mocks are a house of their own: one of them is in an area. Then nothing of the real
+ * house is there, so that what looks over a whole house shows the same in every one.
+ */
+export const isHouse = (mocks: Mocks): boolean =>
+  Object.values(mocks).some((mock) => mock.area !== undefined);
+
+/** Icons of areas that are made up, by a word of their id. */
+const AREA_ICONS: [RegExp, string][] = [
+  [/kitchen/, "mdi:silverware-fork-knife"],
+  [/living/, "mdi:sofa"],
+  [/bed/, "mdi:bed"],
+  [/bath/, "mdi:shower"],
+  [/hall/, "mdi:coat-rack"],
+  [/study|office/, "mdi:desk"],
+  [/garden/, "mdi:flower"],
+];
+/** An id in words: `living_room` is "Living room". */
+const named = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1).replaceAll("_", " ");
+
+/** The Home Assistant that is shown: with the mocks laid over it, or the house they make. */
+export function mockedHome(hass: Hass, mocks: Mocks, now = new Date().toISOString()): Hass {
+  if (!isHouse(mocks)) return { ...hass, states: mockedStates(hass.states, mocks, now) };
+  const areas: NonNullable<Hass["areas"]> = {};
+  const floors: NonNullable<Hass["floors"]> = {};
+  const entities: NonNullable<Hass["entities"]> = {};
+  for (const [id, { area, floor }] of Object.entries(mocks)) {
+    entities[id] = { area_id: area ?? null };
+    if (area === undefined) continue;
+    const icon = AREA_ICONS.find(([word]) => word.test(area))?.[1] ?? "mdi:texture-box";
+    areas[area] = { name: named(area), icon, ...areas[area], ...(floor && { floor_id: floor }) };
+    if (floor !== undefined) floors[floor] = { name: named(floor) };
+  }
+  return { ...hass, states: mockedStates({}, mocks, now), entities, devices: {}, areas, floors };
+}
+
+type Home = Pick<Hass, "states" | "entities" | "devices">;
+
+/** The entities a service call is aimed at: those it names, and its domain's in an area it names. */
+export function targetsOf(
+  data: Record<string, unknown> | undefined,
+  domain?: string,
+  home?: Home,
+): string[] {
   if (!data) return [];
   const target = (data.target ?? {}) as Record<string, unknown>;
-  return [data.entity_id, target.entity_id].flatMap((value) =>
-    (Array.isArray(value) ? value : [value]).filter(isEntityId),
-  );
+  const all = (key: string) =>
+    [data[key], target[key]].flatMap((value) => (Array.isArray(value) ? value : [value]));
+  const areas = all("area_id").filter((area) => typeof area === "string");
+  const inAreas =
+    home && areas.length
+      ? Object.keys(home.states).filter(
+          (id) =>
+            (domain === "homeassistant" || domainOf(id) === domain) &&
+            areas.includes(areaOf(home, id)!),
+        )
+      : [];
+  return [...new Set([...all("entity_id").filter(isEntityId), ...inAreas])];
 }
 
 /** A made-up line round the entity's value: Home Assistant has no history of what it never had. */
@@ -287,18 +361,20 @@ export function mockedHass(
   demo = false,
 ): Hass {
   if (!demo && Object.keys(mocks).length === 0) return hass;
-  const states = mockedStates(hass.states, mocks);
+  const home = mockedHome(hass, mocks);
+  const { states } = home;
+  // Nothing of a made-up house is in the real one, whatever an area there is called.
+  const contained = demo || isHouse(mocks);
   return {
-    ...hass,
-    states,
+    ...home,
     // An entity Home Assistant has keeps its own history, whatever its state is here.
     madeUpHistory: (id) => (hass.states[id] ? undefined : madeUpHistory(states[id]?.state)),
     callService: (domain, service, data, target) => {
       // Home Assistant's own parts may give the target apart from the data.
-      const targets = targetsOf(target ? { ...data, target } : data);
-      const mocked = demo ? targets : targets.filter((id) => Object.hasOwn(mocks, id));
+      const targets = targetsOf(target ? { ...data, target } : data, domain, home);
+      const mocked = contained ? targets : targets.filter((id) => Object.hasOwn(mocks, id));
       if (mocked.length === 0) {
-        if (!demo)
+        if (!contained)
           return target
             ? hass.callService(domain, service, data, target)
             : hass.callService(domain, service, data);
@@ -420,6 +496,7 @@ export function after(mock: Mock | undefined, change: Mock): Mock {
   return {
     ...(state !== undefined ? { state } : {}),
     ...(Object.keys(attributes).length ? { attributes } : {}),
+    ...placeOf(mock),
   };
 }
 
@@ -443,23 +520,27 @@ export function entitiesIn(config: unknown): string[] {
   return [...found];
 }
 
-/** What a gesture on an entity would do, when it acts on a mocked entity; undefined otherwise. */
-export function interceptedAction(
+/**
+ * What a gesture on an entity would do, one for each mocked entity it acts on; none when it acts on
+ * nothing made up, and goes on.
+ */
+export function interceptedActions(
   config: Record<string, unknown>,
   gesture: string,
   mocks: Mocks,
-  states: Hass["states"],
-  demo = false,
-): MockAction | undefined {
+  home: Home,
+  isDemo = false,
+): MockAction[] {
   const action = (config[`${gesture}_action`] ?? defaultAction(config, gesture)) as
     Record<string, unknown> | undefined;
   const entity = typeof config.entity === "string" ? config.entity : undefined;
   const kind = action?.action;
+  const demo = isDemo || isHouse(mocks);
   const isMocked = (id: string): boolean => demo || Object.hasOwn(mocks, id);
   if (kind === "toggle" || kind === "more-info") {
-    if (!entity || !isMocked(entity)) return undefined;
-    if (kind === "more-info") return { entity, text: "would open its more-info dialog" };
-    return played(entity, states[entity], "homeassistant", "toggle");
+    if (!entity || !isMocked(entity)) return [];
+    if (kind === "more-info") return [{ entity, text: "would open its more-info dialog" }];
+    return [played(entity, home.states[entity], "homeassistant", "toggle")];
   }
   if (kind === "perform-action" || kind === "call-service") {
     const name = String(action?.perform_action ?? action?.service ?? "");
@@ -469,22 +550,24 @@ export function interceptedAction(
       unknown
     >;
     const target = action?.target as Record<string, unknown> | undefined;
-    const ids = targetsOf({ ...data, ...(target ? { target } : {}) });
-    const mocked = ids.find(isMocked);
-    if (mocked) return played(mocked, states[mocked], domain, service, data);
-    return demo ? { entity: "", text: `would run ${describe(domain, service, data)}` } : undefined;
+    const ids = targetsOf({ ...data, ...(target ? { target } : {}) }, domain, home);
+    const mocked = ids.filter(isMocked);
+    if (mocked.length)
+      return mocked.map((id) => played(id, home.states[id], domain, service, data));
+    return demo ? [{ entity: "", text: `would run ${describe(domain, service, data)}` }] : [];
   }
-  if (!demo) return undefined;
+  if (!demo) return [];
   // In a demo nothing leaves the preview: not a page, a link, Assist or an event for another card.
   // A pop-up in the preview opens there (its `#` path), so that one goes on.
+  const would = (text: string): MockAction[] => [{ entity: "", text: `would ${text}` }];
   if (kind === "navigate") {
     const path = String(action?.navigation_path ?? "");
-    return path.startsWith("#") ? undefined : { entity: "", text: `would go to ${path}` };
+    return path.startsWith("#") ? [] : would(`go to ${path}`);
   }
-  if (kind === "url") return { entity: "", text: `would open ${String(action?.url_path ?? "")}` };
-  if (kind === "assist") return { entity: "", text: "would open Assist" };
-  if (kind === "fire-dom-event") return { entity: "", text: "would fire an event for other cards" };
-  return undefined;
+  if (kind === "url") return would(`open ${String(action?.url_path ?? "")}`);
+  if (kind === "assist") return would("open Assist");
+  if (kind === "fire-dom-event") return would("fire an event for other cards");
+  return [];
 }
 
 // Home Assistant's own defaults when a card leaves an action out.
@@ -507,7 +590,7 @@ export function statesOf(mocks: Mocks, real: Hass["states"]): Record<string, Moc
   const out: Record<string, Mock | Preset> = {};
   for (const [id, mock] of Object.entries(mocks)) {
     const kind = presetOf(mock, real[id]);
-    out[id] = kind === "custom" || kind === "real" ? mock : kind;
+    out[id] = kind === "custom" || kind === "real" || mock.area !== undefined ? mock : kind;
   }
   return out;
 }

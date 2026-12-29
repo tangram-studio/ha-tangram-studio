@@ -9,6 +9,7 @@ import {
   after,
   preset,
   plain,
+  placeOf,
   shownPreset,
   timeOf,
   type Mock,
@@ -132,19 +133,21 @@ export class StatesPanel extends LitElement {
     this.refuse(id, undefined);
     const real = this.hass.states[id];
     const base = plain(this.mocks[id]);
+    // Whatever its state is, it stays in its area.
+    const place = placeOf(this.mocks[id]);
     if (choice === "real") this.put(id, undefined);
     else if (choice.startsWith("own:")) {
       const state = choice.slice(4);
       const own = ownStates(id, real).find(([one]) => one === state);
       this.origin.delete(id);
-      if (own) this.put(id, after(base, own[1]));
+      if (own) this.put(id, { ...after(base, own[1]), ...place });
     } else if (choice === "custom") {
       // Made up from here on: a preset chosen next starts from it.
       this.origin.delete(id);
-      this.put(id, { ...base, state: base?.state ?? real?.state ?? "on" });
+      this.put(id, { ...base, state: base?.state ?? real?.state ?? "on", ...place });
     } else {
       if (!this.origin.has(id)) this.origin.set(id, this.mocks[id]);
-      this.put(id, preset(choice as Preset, real, this.origin.get(id)));
+      this.put(id, { ...preset(choice as Preset, real, this.origin.get(id)), ...place });
     }
   }
 
@@ -189,7 +192,7 @@ export class StatesPanel extends LitElement {
       ([, one]) =>
         named === "custom" &&
         mock?.last_changed === undefined &&
-        JSON.stringify(mock) === JSON.stringify(one),
+        JSON.stringify({ ...mock, area: undefined, floor: undefined }) === JSON.stringify(one),
     );
     const choice: Choice = own ? `own:${own[0]}` : named;
     const name = mock?.attributes?.friendly_name ?? real?.attributes.friendly_name;
@@ -300,6 +303,35 @@ export class StatesPanel extends LitElement {
         "Now",
       ),
     })}
+    ${(["area", "floor"] as const)
+      .filter((key) => key === "area" || mock.area !== undefined)
+      .map((key) =>
+        optionRow({
+          name: key === "area" ? "Area" : "Floor",
+          about:
+            key === "area"
+              ? "Such as living_room. With one here, only what is made up is there"
+              : "The floor that area is on, such as ground_floor",
+          under: true,
+          control: text(
+            key === "area" ? "Area" : "Floor",
+            mock[key] ?? "",
+            (written) => {
+              const value = written
+                .trim()
+                .toLowerCase()
+                .replaceAll(/[^a-z0-9]+/g, "_")
+                .replaceAll(/^_+|_+$/g, "");
+              const rest = { ...mock };
+              delete rest[key];
+              if (key === "area" && !value) delete rest.floor;
+              this.edit(id, value ? { ...rest, [key]: value } : rest);
+            },
+            false,
+            "None",
+          ),
+        }),
+      )}
     ${this.attributeRows(id, mock)}`;
   }
 

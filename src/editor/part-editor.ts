@@ -597,7 +597,7 @@ export class PartsEditor extends FormElement {
     return d.getAt(draft.render, at);
   }
 
-  /** How often a part is drawn: once, or for each entity that fits a filter. */
+  /** How often a part is drawn: once, or for each entity that fits a filter, area or floor. */
   private repeat(items: unknown[], item: Node, index: number) {
     if (this.fixed) return nothing;
     const kind = liveKind(item);
@@ -605,11 +605,13 @@ export class PartsEditor extends FormElement {
     const put = (next: unknown) => this.emit(replaced(items, index, next));
     return html`${optionRow({
       name: "Drawn",
-      about: "Draws it once for each entity that fits a filter, while the card is there.",
+      about: "Draws it once for each entity that fits a filter, each area or each floor.",
       control: listControl(
         "Drawn",
         [
           { value: "filter", label: "For each entity that fits" },
+          { value: "areas", label: "For each area" },
+          { value: "floors", label: "For each floor" },
           ...(this.path.at(-1) === "rows" || kind === "attribute"
             ? [{ value: "attribute", label: "For each item of an attribute" }]
             : []),
@@ -618,7 +620,12 @@ export class PartsEditor extends FormElement {
         (to) => {
           const part = kind ? (item.render as Node) : item;
           if (to === undefined) return put(this.once(item));
-          const source = to === "filter" ? filterFor(part) : { entity: "", attribute: "" };
+          const source =
+            to === "filter"
+              ? filterFor(part)
+              : to === "attribute"
+                ? { entity: "", attribute: "" }
+                : { [to as string]: {} };
           const takes = to === "filter" && takesEntity(part.type ?? this.implied);
           put({ $each: source, render: takes ? d.setAt(part, ["entity"], undefined) : part });
         },

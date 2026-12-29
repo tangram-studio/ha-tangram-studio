@@ -15,7 +15,7 @@ import { sliderModel } from "../components/slider-model";
 import { withDefaults } from "../ha/actions";
 import { controlsOf } from "../schema/controls";
 import { firstMenu, MENUS } from "../schema/menus";
-import { mocksOf, played, type Mocks } from "../studio/mock";
+import { isHouse, mocksOf, played, type Mocks } from "../studio/mock";
 import type { Tangrams } from "../tangram/resolve";
 import { clonedCard, clonedFeatures } from "./clones-model";
 
@@ -144,10 +144,10 @@ export function shownFor(
   const variants = isNode(definition.variants) ? definition.variants : {};
   const chosen = variant === null ? {} : variants[variant];
   if (!isNode(chosen)) return undefined;
-  const mocks: Mocks = {
-    ...Object.fromEntries(Object.keys(states).map((entity) => [entity, {}])),
-    ...mocksOf(isNode(chosen.states) ? chosen.states : undefined, states),
-  };
+  const given = mocksOf(isNode(chosen.states) ? chosen.states : undefined, states);
+  const mocks: Mocks = isHouse(given)
+    ? given
+    : { ...Object.fromEntries(Object.keys(states).map((entity) => [entity, {}])), ...given };
   const parsed = definitionSchema.safeParse(definition);
   const made = Object.keys(mocks).filter((entity) => !mocks[entity]!.missing);
   const instance = sampleInstance(

@@ -12,7 +12,10 @@ import { sliderModel } from "./slider-model";
 export function offersNothing(hass: Hass, config: Omit<SubButtonConfig, "type">): boolean {
   if (!config.entity || availability(hass, config.entity) !== "ok") return false;
   const menu = hasMenu(config.menu) ? config.menu : undefined;
-  const slider = config.slider && config.slider.enabled !== false ? config.slider : undefined;
+  const slider =
+    config.slider && config.slider.enabled !== false && !config.slider.entity
+      ? config.slider
+      : undefined;
   if (!menu && !slider) return false;
   const stateObj = hass.states[config.entity]!;
   const noMenu = menu !== undefined && menuItems(hass, config.entity, menu).length === 0;

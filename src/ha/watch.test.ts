@@ -110,3 +110,22 @@ describe("a list with a filter", () => {
     ).toBe(false);
   });
 });
+
+describe("what is counted", () => {
+  const filter = { domain: "light", state: "on" };
+  it("is watched in texts, conditions and areas", () => {
+    expect(filtersIn({ type: "badge", title: { count: filter } })).toEqual([filter]);
+    expect(filtersIn({ type: "badge", title: [{ combine: filter }] })).toEqual([filter]);
+    expect(
+      filtersIn({ type: "badge", visibility: [{ condition: "count", filter, above: 2 }] }),
+    ).toEqual([filter]);
+    expect(
+      filtersIn({ type: "group", cards: [{ $each: { areas: { with: filter } }, render: {} }] }),
+    ).toEqual([filter]);
+  });
+  it("by an area that a repeat finds: in any area, out here", () => {
+    const area = "area.tangram_studio_found_0";
+    const inside = { type: "button", title: { count: { ...filter, area } } };
+    expect(filtersIn({ cards: [{ $each: { areas: {} }, render: inside }] })).toEqual([filter]);
+  });
+});

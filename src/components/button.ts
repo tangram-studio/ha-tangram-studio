@@ -685,7 +685,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const over = sliding && vertical && !centred ? this.sliderValue : "";
     // A number's state is the value its slider or stepper always shows: not said twice.
     const shown =
-      (sliding && !vertical && slider.show_value === "always") ||
+      (sliding && !vertical && slider.show_value === "always" && slider.entity === config.entity) ||
       (config.stepper && config.stepper.enabled !== false && config.stepper.show_value !== "never");
     const twice = shown && state === "ok" && isNumber(config.entity);
     const subtitle = config.subtitle ?? (config.entity && !twice ? "state" : false);
@@ -843,7 +843,7 @@ export class TangramButton extends Part<ButtonConfig> {
     // both its slider and its panel.
     const own = this.now?.slider;
     const limits =
-      own && (own.control ?? "volume") === "volume"
+      own && !own.entity && (own.control ?? "volume") === "volume"
         ? { min: own.min, max: own.max, step: own.step, stops: own.stops, free: own.free }
         : {};
     const slider = sliderFor({ entity, slider: { ...limits, activation: "tap" } }, "button");

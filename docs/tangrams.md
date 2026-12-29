@@ -76,8 +76,21 @@ the file.
 
 **Made-up states.** One is a preset (`unavailable`, `unknown`, `missing`, `long_name`, `long_value`)
 or `{ state, attributes, last_changed }`, where `last_changed` is a time or how long ago (`15m`,
-`2h`, `3d`; now if left out). Templates are worked out by Home Assistant, which does not see made-up
+`2h`, `3d`; now if left out). The state of a sensor of the class `timestamp` can be a time from now,
+`in 24m`. Templates are worked out by Home Assistant, which does not see made-up
 states; the Studio says when a template reads one.
+
+**A made-up house.** A made-up state can also say its `area` and that area's `floor`. As soon as one in a
+variant has an `area`, the variant is a house of its own: a filter finds only its made-up entities,
+areas and floors, whatever the home has, and no press there reaches a real device.
+
+```yaml
+variants:
+  Evening:
+    states:
+      light.demo_lamp: { state: "on", area: living_room, floor: ground_floor }
+      light.demo_bedside: { state: "off", area: bedroom, floor: first_floor }
+```
 
 **Input types.** Each takes `description`, `required` and a `default`. The description is shown
 under the field in the card editor and the Studio, so say there what the name does not. Inside `{ }`, a text with a
@@ -96,7 +109,7 @@ the comma.
 | `enum` | one of `options` | `options`: the list |
 | `line` | a [text line](common.md#text-lines), or `false` (or `[]`) for no line, where the option it fills takes `false`, as `subtitle` does | |
 | `template` | a template's text, for a `{ template: ... }` | |
-| `action` | an [action](common.md#actions) | |
+| `action` | an [action](common.md#actions) | its `default` may name another input, as in `{ action: popup, tangram: area_devices, params: { area: { $param: area } } }` |
 | `conditions` | a list of [conditions](common.md#conditions) | |
 | `style`, `slider`, `menu`, `stepper`, `commands` | that block of options; given ones are laid over the default one by one | `options`: which of the block's options the instance may set |
 | `list` | any number of items | `of`, `min`, `max`: see [Lists and loops](#lists-and-loops) |

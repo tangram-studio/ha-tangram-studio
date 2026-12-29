@@ -23,7 +23,7 @@ cards:
 
 | Key | What it does |
 |---|---|
-| `$each` | `filter`: what an entity has to fit, all of it ([below](#what-a-filter-asks)) |
+| `$each` | `filter`: what an entity has to fit, all of it ([below](#what-a-filter-asks)); or `areas` or `floors`, to go through [those](#areas-and-floors) |
 | | `sort`: `name` (the default), `state` (numbers from the lowest, then text) or `last_changed` (the latest first) |
 | | `max`: at most this many |
 | `render` | The part, or a list of parts, for each |
@@ -31,14 +31,15 @@ cards:
 | `as` | What the entity found is called in the part; `entity` if left out |
 | `empty` | What stands there while none fit: a text, in italics, or a part of its own, such as `{ type: button, icon: mdi:check, title: { text: All off } }`. Left out, a list with nothing else in it (a heading, a spacer or a divider does not count) says "Nothing to show" |
 
-To hide the card instead, give it a `visibility` that asks the same, such as
-`{ condition: template, value_template: "{{ states.light | selectattr('state', 'eq', 'on') | list | count > 0 }}" }`.
+To hide the whole card while it finds nothing, set `hide_empty: true` on the group, list, badges or
+stack it is in. In a tangram, any part can go by how many fit with the
+[`count` condition](common.md#conditions).
 
 `$each` can also go through [a list the tangram is given](tangrams.md#lists-and-loops), or, for
 rows, [a list in an entity's attribute](components.md#rows-for-what-fits-now).
 
 In the Studio, press **Add** and pick **Repeat by a filter**, or open the **Repeat** box of a part that is
-there and choose **For each entity that fits**. **Add filter** adds what to filter by, one line each.
+there and choose **For each entity that fits**, **For each area** or **For each floor**. **Add filter** adds what to filter by, one line each.
 
 ### What a filter asks
 
@@ -69,3 +70,60 @@ cards:
 ```
 
 A part that repeats over a filter of its own inside has its own entity; give them two names with `as`.
+
+### Areas and floors
+
+`$each` also goes through the home's areas or floors, so a card can have a part for every room and
+gets the next one by itself. The rooms of each floor, under its name:
+
+```yaml
+type: custom:tangram-group
+cards:
+  - $each: { floors: {} }
+    render:
+      type: group
+      hide_empty: true
+      grid_options: { columns: 12 }
+      cards:
+        - { type: heading, title: { floor: { $item: floor } } }
+        - $each: { areas: { floor: { $item: floor }, with: { domain: light } } }
+          render: { type: tangram, tangram: room_summary, params: { area: { $item: area } } }
+```
+
+| Key | What it does |
+|---|---|
+| `areas` | `floor`: only those on this floor, or one of a list; `false` for those on no floor |
+| | `label`: only those with this label, or one of a list |
+| | `with`: only those with an entity in them that fits this [filter](#what-a-filter-asks) |
+| | `exclude`: not these areas |
+| `floors` | `with` and `exclude`, the same for floors |
+
+`areas: {}` is all of them. They come in Home Assistant's own order, or with `sort: name` by name, and
+`max` limits them. What is found is `{ $item: area }` or `{ $item: floor }`, its id, unless `as` names it;
+`{ area: ... }` and `{ floor: ... }` in a [text line](common.md#text-lines) show its name. A button takes
+the `area` found as its own.
+
+One repeat cannot stand directly inside another: put a `group` between them, as here.
+
+### Counting what fits
+
+A text line can say how many entities fit a filter, or the average, lowest, highest or sum of their
+values, and a condition can go by the number:
+
+<!-- live: { light.table: { state: "on", attributes: { friendly_name: Table, supported_color_modes: [onoff], color_mode: onoff } }, light.ceiling: { state: "on", attributes: { friendly_name: Ceiling, supported_color_modes: [onoff], color_mode: onoff } } } -->
+
+```yaml
+type: custom:tangram-button
+icon: mdi:lightbulb-group
+color: amber
+title:
+  count: { domain: light, state: "on" }
+  one: 1 light on
+  none: All lights off
+  suffix: " lights on"
+when:
+  - if: { condition: count, filter: { domain: light, state: "on" }, below: 1 }
+    set: { color: disabled }
+```
+
+[Text lines](common.md#text-lines) and [conditions](common.md#conditions) list what each takes.
