@@ -11,7 +11,16 @@ import type { TangramMenu } from "./menu";
 import "./menu";
 import { hasMenu } from "./menu-model";
 import { offersNothing } from "./offers";
-import { CARD_COLOR, UNDER, isLight, legibleOn, rgbOf, stepped, tooClose } from "./near-colour";
+import {
+  CARD_COLOR,
+  UNDER,
+  isLight,
+  legibleOn,
+  rgbOf,
+  stepOf,
+  stepped,
+  tooClose,
+} from "./near-colour";
 import { cssColor } from "./style";
 import { canSlide, sliderFor, type PressEvent } from "./slider";
 import { entityName, stateWords } from "./text";
@@ -192,8 +201,8 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     this.style.setProperty("--tgs-sub-height", height === undefined ? null : `${height}px`);
   }
 
-  /** Its tint, stepped apart from the card's fill when the two are too close (Bubble Card's). */
-  private apart: string | undefined;
+  /** How far its tint is stepped from the card's fill when the two are too close (Bubble Card's). */
+  private apart: number | undefined;
 
   protected override updated(changed: PropertyValues): void {
     super.updated?.(changed);
@@ -223,7 +232,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
    * The card's fill is its slider's, or else its tint; both are drawn in the button holding this
    * sub-button. Colours are compared as computed, so themes and the light shade count.
    */
-  private stepFromCard(): string | undefined {
+  private stepFromCard(): number | undefined {
     const button = this.renderRoot.querySelector<HTMLElement>("button.tinted");
     if (!button) return undefined;
     const own = rgbOf(getComputedStyle(button).textDecorationColor);
@@ -236,7 +245,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     if (!own || !against || !tooClose(own, against)) return undefined;
     // Away from its own text, which may be white in light mode too.
     const text = rgbOf(getComputedStyle(button).color);
-    return stepped(own, !!text && isLight(text));
+    return stepOf(!!text && isLight(text));
   }
 
   override render() {
@@ -264,7 +273,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     const own = config.color ? cssColor(config.color) : stateColor(stateObj);
     const tint = `var(--tangram-tint-color, ${own})`;
     const strength = "var(--tangram-sub-tint-opacity, 100%)";
-    const filled = `${this.apart ?? tint} ${strength}`;
+    const filled = `${this.apart === undefined ? tint : stepped(tint, this.apart)} ${strength}`;
     // Dark on a bright fill and white on the rest, in light and dark mode alike. By the tint before
     // any step, so that an entity's is the same on every card.
     const onFill = `var(--tangram-sub-tinted-color, ${legibleOn(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLight, legibleOn, rgbOf, stepped, tooClose } from "./near-colour";
+import { isLight, legibleOn, rgbOf, stepped, tooClose, stepOf } from "./near-colour";
 
 describe("near colours", () => {
   it("reads computed colours", () => {
@@ -21,8 +21,13 @@ describe("near colours", () => {
   it("steps lighter on a light page and darker on a dark one, as Bubble Card", () => {
     expect(isLight([33, 33, 33])).toBe(false);
     expect(isLight([225, 225, 225])).toBe(true);
-    expect(stepped([75, 177, 254], false)).toBe("rgb(81, 191, 255)");
-    expect(stepped([5, 107, 184], true)).toBe("rgb(5, 98, 169)");
+    expect([stepOf(false), stepOf(true)]).toEqual([1.08, 0.92]);
+  });
+
+  it("steps from a theme's colour, not from what that was when it was read", () => {
+    expect(stepped("var(--a)", 0.92)).toBe(
+      "rgb(from var(--a) min(255, r * 0.92) min(255, g * 0.92) min(255, b * 0.92))",
+    );
   });
 
   it("turns the text dark from the brightness it is given", () => {

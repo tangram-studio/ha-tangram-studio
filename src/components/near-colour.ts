@@ -39,12 +39,13 @@ export const tooClose = (a: Rgb, b: Rgb): boolean =>
 export const isLight = ([r, g, b]: Rgb): boolean =>
   (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5;
 
-/** The colour stepped away from the text on it: darker under light text, lighter under dark. */
-export function stepped(color: Rgb, lightText: boolean): string {
-  const [r, g, b] = color.map((c) =>
-    Math.max(0, Math.min(255, Math.round(c * (lightText ? 0.92 : 1.08)))),
-  );
-  return `rgb(${r}, ${g}, ${b})`;
+/** How far a colour goes from the text on it: darker under light text, lighter under dark. */
+export const stepOf = (lightText: boolean): number => (lightText ? 0.92 : 1.08);
+
+/** The CSS colour stepped so far. It is worked out by the browser, so it goes along with a theme. */
+export function stepped(color: string, by: number): string {
+  const channel = (name: string): string => `min(255, ${name} * ${by})`;
+  return `rgb(from ${color} ${channel("r")} ${channel("g")} ${channel("b")})`;
 }
 
 /**

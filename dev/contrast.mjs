@@ -283,6 +283,17 @@ async function check(scheme) {
       },
       [values, theme.picture],
     );
+    // Which way a sub-button's tint steps from its card's is read when it draws, as with the next
+    // state in a home.
+    await page.evaluate(() => {
+      const walk = (root) => {
+        for (const one of root.querySelectorAll("*")) {
+          if (one.localName === "tgs-sub-button") one.requestUpdate();
+          if (one.shadowRoot) walk(one.shadowRoot);
+        }
+      };
+      walk(document.getElementById("contrast-wall"));
+    });
     await page.waitForTimeout(400);
     await fit();
     await page.waitForTimeout(500);
