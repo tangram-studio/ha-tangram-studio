@@ -12,6 +12,7 @@ import type { Action, PictureConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./ha-card";
 import { clock, mediaProgress } from "./progress-model";
+import "./icon";
 import { renderComponent } from "./render";
 import { entityName } from "./text";
 
@@ -72,6 +73,17 @@ export function entityPicture(hass: Hass, entity: string | undefined): string | 
   const picture = entity ? hass.states[entity]?.attributes.entity_picture : undefined;
   return typeof picture === "string" && picture ? picture : undefined;
 }
+
+/**
+ * Whether its entity has no picture to show now, such as a player that is off. Home Assistant's card
+ * would wait for one without end; a camera's comes from the camera.
+ */
+export const hasNoPicture = ({ entity, image }: PictureConfig, hass: Hass): boolean =>
+  entity !== undefined &&
+  !image &&
+  !entity.startsWith("camera.") &&
+  hass.states[entity] !== undefined &&
+  !entityPicture(hass, entity);
 
 /** The CSS filter for `state_filter` by `filter_entity`'s state, if any. */
 export function pictureFilter(config: PictureConfig, hass: Hass): string | undefined {
@@ -187,6 +199,16 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         width: 100%;
         height: 100%;
       }
+      .bare {
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        /* In the middle of what the band across the bottom leaves. */
+        padding-bottom: 56px;
+        background: var(--tangram-picture-background, var(--secondary-background-color));
+        --tgs-icon-size: 48px;
+        --mdc-icon-size: 48px;
+      }
       .surface {
         position: absolute;
         inset: 0;
@@ -203,7 +225,7 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         background: var(
           --tangram-picture-overlay,
           /* White text reads on it over a white picture too. */
-          linear-gradient(to bottom, transparent, rgb(0 0 0 / 56%) 30%, rgb(0 0 0 / 70%))
+          linear-gradient(to bottom, transparent, rgb(0 0 0 / 56%) 14%, rgb(0 0 0 / 70%))
         );
         --primary-text-color: var(--tangram-picture-text-color, #fff);
         --secondary-text-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
@@ -251,7 +273,8 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
-    const card = pictureCard(now as PictureConfig);
+    const bare = hasNoPicture(now as PictureConfig, hass);
+    const card = bare ? undefined : pictureCard(now as PictureConfig);
     const aspect = aspectOf(now.aspect_ratio);
     const usable = Object.values(withDefaults(now)).some(
       (a) => typeof a === "object" && doesSomething(a),
@@ -281,7 +304,11 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
           .over=${this.stretched ? { aspect_ratio: this.stretched } : undefined}
           .fallback=${image}
         ></tgs-ha-card>`
-      : image;
+      : bare
+        ? html`<div class="bare" style=${styleMap({ aspectRatio: aspect ?? "16 / 9" })}>
+            <tgs-icon .hass=${hass} .config=${{ entity: now.entity }}></tgs-icon>
+          </div>`
+        : image;
     return html`<div
         class="picture"
         style=${styleMap({ aspectRatio: missing ? undefined : aspect })}

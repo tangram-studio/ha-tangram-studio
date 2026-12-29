@@ -419,6 +419,8 @@ cards:
 
 `columns` is how many cards stand side by side. For one card of another width, give that card
 `grid_options: { columns: 12 }`: there it is Home Assistant's own count, 12 for the whole width and 6 for half.
+With `min_width: 150`, fewer stand side by side where each would be narrower than 150 px, so names stay
+readable on a phone.
 
 While every card in it but its headings is hidden, a group is hidden too and takes no place.
 
@@ -428,13 +430,13 @@ Parts one after another in one card: a list with a footer row under a line, two 
 side, a picture over a list. Level: card. Where a [group](#group) places cards, each in its own
 frame, a stack is one card: a part that is a card on its own, such as a list or a button, is drawn
 here without its frame, and a part, such as a row or a text, in the padding it would have as a
-card.
+card. It takes any card but a pop-up: a group, tabs or a [card of another kind](#other-cards) too.
 
 A button, slider, list, picture or stack in it with `frame: true` is a card of its own there, apart
 from the others. Where every part has one, the stack draws no card around them. The space between
 them is a section's, or the stack's `gap`. It does not change how wide a `width` condition finds
 each part, so parts can be apart while there is room, and one card once they are narrow, as in the
-standard `light_row`.
+standard `lights`.
 
 <!-- live: { sensor.washer: { state: rinsing, attributes: { friendly_name: Washer }, last_changed: 25m }, sensor.washer_power: { state: "480", attributes: { friendly_name: Power, unit_of_measurement: W, device_class: power } }, input_button.washer_done: { state: unknown, attributes: { friendly_name: Emptied } } } -->
 
@@ -615,8 +617,8 @@ back gesture) closes it:
 - Home Assistant's own `navigate` action to `"#kitchen"`, from any card.
 - `{ action: popup, popup: kitchen }` on one of our components.
 - `{ action: popup, tangram: room, params: {...}, slots: {...} }`: a tangram that is on no
-  dashboard. A pop-up tangram opens as it is; a section's cards, or one card, open in a pop-up
-  without a header.
+  dashboard. A pop-up tangram opens as it is; a section's cards, or one card, open in a pop-up,
+  with the heading they begin with, if any, as its title.
 - From Home Assistant's own cards, the same through their `fire-dom-event` action:
   `{ action: fire-dom-event, tangram_popup: { tangram: room, params: {...} } }` or
   `tangram_popup: { popup: kitchen }`.
@@ -670,7 +672,7 @@ sections:
   - strategy:
       type: custom:tangram
       tangram: room
-      params: { name: Living room, lights: [light.living_room], climate: climate.living_room }
+      params: { area: living_room, exclude: [light.spare] }
       slots:
         more:
           - { type: button, entity: cover.living_room_window, grid_options: { columns: 6 } }

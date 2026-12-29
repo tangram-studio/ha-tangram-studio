@@ -22,6 +22,8 @@ export interface Command {
   main?: boolean;
   /** Opens a panel on the card instead of calling a service: a media player's volume. */
   panel?: "volume";
+  /** Asks before it is done: what lets somebody in. */
+  asks?: boolean;
 }
 
 const at = (entity: HassEntity, attribute: string): number | undefined => {
@@ -112,6 +114,7 @@ export const COMMANDS = {
       icon: "mdi:lock-open-variant",
       label: "Unlock",
       service: "unlock",
+      asks: true,
       idle: isState("unlocked", "unlocking", "open", "opening"),
     },
     open: {
@@ -119,6 +122,7 @@ export const COMMANDS = {
       label: "Open",
       service: "open",
       feature: 1,
+      asks: true,
       idle: isState("open", "opening"),
     },
   },

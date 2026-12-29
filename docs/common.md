@@ -27,8 +27,23 @@ Most options can be a [value that changes with the state](#values-that-change-wi
 ### Actions
 
 `tap_action`, `hold_action` and `double_tap_action` take Home Assistant's own actions (`toggle`,
-`more-info`, `navigate`, `url`, `perform-action`, `assist`, `none`), and one of ours,
-`{ action: popup }`, which opens a [pop-up](components.md#pop-up). The action is handed to Home Assistant as its
+`more-info`, `navigate`, `url`, `perform-action`, `assist`, `none`), and these of ours:
+
+- `{ action: popup }` opens a [pop-up](components.md#pop-up).
+- `{ action: run }` runs a scene, script, automation or button. Where `toggle` stops a script that is
+  running, `run` never does: it starts again as the script's own mode says. `entity:` runs another.
+- `perform-action` with a `filter` in its `target` acts on every entity that
+  [fits it](filters.md#what-a-filter-asks) at the moment of the press, and does nothing where none
+  does. This one turns off the kitchen's lights but for one:
+
+```yaml
+tap_action:
+  action: perform-action
+  perform_action: light.turn_off
+  target: { filter: { domain: light, area: kitchen, exclude: light.hood } }
+```
+
+Any other action is handed to Home Assistant as its
 own cards hand theirs, so `fire-dom-event` (used by browser_mod and similar) passes on too. A slider or menu that already uses a press
 makes the action that press would start an error, so nothing is silently ignored.
 
@@ -39,6 +54,9 @@ settings in Home Assistant have a default one.
 A lock's code is asked for only where the button or sub-button says `ask_code: true`: before a press,
 or one of its `commands`, locks, unlocks or opens a lock that takes a code. The same two exceptions
 hold, and the code is kept nowhere. Without it, a lock that needs a code refuses the press.
+
+The buttons that a lock's `commands` give to unlock it or open the door ask "Unlock Front door?"
+first. `ask_first: false` on the button turns that off. A code that is typed is answer enough.
 
 **Defaults.** An action left out does what Home Assistant's own cards do: a tap and a hold open the
 entity's more-info, and a double tap does nothing. A part without an entity does nothing unless an

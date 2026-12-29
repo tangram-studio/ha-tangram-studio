@@ -53,7 +53,9 @@ there and choose **For each entity that fits**, **For each area** or **For each 
 | `area`, `floor`, `label` | It is in it or has it, by id, such as `living_room`; one or a list. An entity without an area is in its device's |
 | `above`, `below` | Its state is a number above or below this |
 | `attributes` | Each attribute named has this value, one of a list, or is in a range: `{ hvac_action: heating, current_temperature: { below: 18 } }` |
+| `name` | Its name has this text in it, or one of a list; with `*` for any text, it is the whole name: `Garden *`. Capitals make no difference |
 | `exclude` | It is not one of these entities |
+| `exclude_area`, `exclude_label` | It is not in this area, or does not have this label; one or a list |
 
 Hidden entities never fit.
 

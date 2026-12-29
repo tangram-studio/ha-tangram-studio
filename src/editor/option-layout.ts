@@ -100,7 +100,9 @@ const OWN: Record<string, readonly string[] | undefined> = {
 /** What is worked on a part, beside its slider, menu and the like. */
 const WORKED = ["input", "confirmation"];
 /** Of the texts and the icon, what is seldom set on a part. */
-const SELDOM: Record<string, readonly string[] | undefined> = { heading: ["entity", "name"] };
+const SELDOM: Record<string, readonly string[] | undefined> = {
+  heading: ["entity", "area", "name"],
+};
 
 const firstTab = (type: string, names: readonly string[]): Plan => {
   const seldom = SELDOM[type] ?? [];
@@ -182,6 +184,7 @@ const PRESSES: Plan = [
       "icon_hold_action",
       "icon_double_tap_action",
       "ask_code",
+      "ask_first",
       "open_action",
       "close_action",
     ],
@@ -382,6 +385,9 @@ export function needOf(
       return need("features", set(node.features), "it has no card features");
     case "frame":
       return stacked === undefined ? undefined : need(undefined, stacked, "it is not in a stack");
+    case "ask_first":
+      if (domain === "lock") return need("commands", set(node.commands), "it has no commands");
+      return domain ? need(undefined, false, "its entity is not a lock") : undefined;
     case "ask_code":
       return domain && domain !== "lock"
         ? need(undefined, false, "its entity is not a lock")
@@ -416,7 +422,7 @@ export function needOf(
       return need(undefined, domain !== "camera", "a camera shows its own picture");
     case "name":
       return type === "heading"
-        ? need("entity", set(node.entity), "the heading has no entity")
+        ? need("entity", set(node.entity) || set(node.area), "the heading has no entity")
         : undefined;
     default:
       return undefined;

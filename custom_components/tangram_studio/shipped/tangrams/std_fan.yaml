@@ -4,7 +4,8 @@ params:
   entity: { type: entity, domain: fan, required: true, description: "The fan" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
-  commands: { type: commands, default: {}, description: "Its buttons, where they are and in what order" }
+  slider: { type: slider, default: { show_value: always }, description: "How swiping sets the speed" }
+  commands: { type: commands, default: {}, description: "Its buttons, where they are and in what order; leave one out to hide it" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
@@ -13,7 +14,7 @@ render:
   name: { $param: name }
   icon: { $param: icon }
   tint: true
-  slider: { show_value: always }
+  slider: { $param: slider }
   commands: { $param: commands }
   tap_action: { action: toggle }
   icon_tap_action: { action: more-info }
@@ -24,6 +25,7 @@ render:
     - type: sub_button
       entity: { $param: entity }
       icon: mdi:tune-variant
+      name: Preset
       menu: { list: preset_modes, show_arrow: false }
     - { $slot: more }
 variants:

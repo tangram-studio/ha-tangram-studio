@@ -181,7 +181,10 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       .subs > :not(tgs-divider) {
         pointer-events: auto;
       }
-      .off {
+      /* Unavailable: the icon and the controls fade, the words stay readable. */
+      .off[inert],
+      .off:not([inert]) > .icon,
+      .off:not([inert]) > .press {
         opacity: var(--tgs-off-opacity);
       }
       .problems {

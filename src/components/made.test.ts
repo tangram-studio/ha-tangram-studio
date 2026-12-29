@@ -194,6 +194,11 @@ describe("while nothing fits", () => {
     expect(now(dark, { type: "button", sub_buttons: [each({})] }, "sub_buttons")).toEqual([]);
   });
 
+  test("so does one beside a part that hides itself while it has nothing", () => {
+    const list = { type: "list", hide_empty: true, rows: [each({ type: "row" })] };
+    expect(text([each(button), list])).toContain("Nothing to show");
+  });
+
   test("each says what it is told to, a text or a part", () => {
     const cards = [each(button, {}, { empty: "All off" }), each(button, {}, { empty: button })];
     expect(now(dark, { type: "group", cards })).toMatchObject([

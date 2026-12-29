@@ -13,6 +13,18 @@ function within(value: unknown, above?: number, below?: number): boolean {
   );
 }
 
+const patterns = new Map<string, RegExp>();
+/** Whether a name has a text in it; with `*`, which stands for any text, whether it is all of it. */
+function named(name: string, wanted: string): boolean {
+  let pattern = patterns.get(wanted);
+  if (!pattern) {
+    const parts = wanted.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
+    pattern = new RegExp(parts.length > 1 ? `^${parts.join(".*")}$` : parts[0]!, "isu");
+    patterns.set(wanted, pattern);
+  }
+  return pattern.test(name);
+}
+
 /** The area an entity is in: its own, or else its device's. */
 export function areaOf(hass: Pick<Hass, "entities" | "devices">, id: string): string | undefined {
   const entry = hass.entities?.[id];
@@ -31,6 +43,7 @@ export function fits(hass: Hass, entity: HassEntity | undefined, filter: EntityF
   if (entry?.hidden) return false;
   const device = entry?.device_id ? hass.devices?.[entry.device_id] : undefined;
   const area = areaOf(hass, entity.entity_id);
+  const labels = [...(entry?.labels ?? []), ...(device?.labels ?? [])];
   const oneOf = (wanted: unknown, ...has: unknown[]): boolean =>
     wanted === undefined ||
     [wanted]
@@ -49,7 +62,10 @@ export function fits(hass: Hass, entity: HassEntity | undefined, filter: EntityF
     oneOf(filter.device_class, entity.attributes.device_class) &&
     oneOf(filter.area, area) &&
     oneOf(filter.floor, area === undefined ? undefined : hass.areas?.[area]?.floor_id) &&
-    oneOf(filter.label, ...(entry?.labels ?? []), ...(device?.labels ?? []))
+    oneOf(filter.label, ...labels) &&
+    (filter.name === undefined || [filter.name].flat().some((one) => named(nameOf(entity), one))) &&
+    !(filter.exclude_area !== undefined && oneOf(filter.exclude_area, area)) &&
+    !(filter.exclude_label !== undefined && oneOf(filter.exclude_label, ...labels))
   );
 }
 

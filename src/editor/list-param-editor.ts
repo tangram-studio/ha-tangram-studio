@@ -1,14 +1,14 @@
 import { css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
-import { asFields, hasFields, type ListParam, type Param } from "../schema/tangram";
+import { asFields, hasFields, inGroups, type ListParam, type Param } from "../schema/tangram";
 import { isAround, isGiven, type Path } from "../studio/draft";
 import { dropped, moved, replaced } from "./conditions-model";
 import { transfer, type DropDetail } from "./drag";
 import { iconButton, listHead } from "../studio/ui";
 import { FormElement } from "./form-element";
 import { labelFor, paramField, passedTo } from "./forms";
-import { lineControl } from "./rows";
+import { grouped, lineControl } from "./rows";
 
 /** The value an item starts with: each field's default, or nothing. */
 export function newItem(param: ListParam): unknown {
@@ -229,12 +229,15 @@ class ListParamEditor extends FormElement {
         ${links.bound(item, "Item")} ${links.link([...this.path, ...at], { type: "list" }, item)}
       </div>`;
     const node = isNode(item) ? item : {};
-    return Object.entries(of).map(([name, field]) =>
-      this.field(name, field, node[name], at, (next) => {
-        const updated = { ...node, [name]: next };
-        if (next === undefined || next === "") delete updated[name];
-        set(updated);
-      }),
+    return grouped(
+      inGroups(of),
+      (name) =>
+        this.field(name, of[name]!, node[name], at, (next) => {
+          const updated = { ...node, [name]: next };
+          if (next === undefined || next === "") delete updated[name];
+          set(updated);
+        }),
+      (name) => node[name] !== undefined,
     );
   }
 
@@ -276,6 +279,9 @@ class ListParamEditor extends FormElement {
       value,
       set,
       param.description,
+      value,
+      undefined,
+      { classes: "explained" },
     );
   }
 }

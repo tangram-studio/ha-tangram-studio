@@ -1,7 +1,7 @@
 tangram: std_switch
 description: "A switch. Tap to turn it on or off."
 params:
-  entity: { type: entity, required: true, description: "The switch, or toggle helper" }
+  entity: { type: entity, domain: [switch, input_boolean, automation, siren], required: true, description: "The switch, or toggle helper" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
 slots:

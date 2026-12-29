@@ -13,8 +13,12 @@ import { ALL_COMMANDS, commandsOf } from "./commands";
 
 const iconName = z.string().regex(/^[a-z0-9-]+:[a-z0-9-]+$/i, "must be an icon such as mdi:lamp");
 
-// Passed to Home Assistant as it is; it owns the rest of the action format.
-export const actionSchema = z.looseObject({ action: z.string() });
+// Passed to Home Assistant as it is; it owns the rest of the action format. Of ours are `run`, `menu`,
+// `popup` and a target's `filter`: what fits it at the moment of the press.
+export const actionSchema = z.looseObject({
+  action: z.string(),
+  target: z.looseObject({ filter: entityFilterSchema.optional() }).nullish(),
+});
 
 const actions = {
   tap_action: actionSchema.optional(),
@@ -173,6 +177,8 @@ const iconFields = {
 /** A small mark on the icon's corner: an icon, a few characters, or both. */
 const iconBadge = z
   .strictObject({
+    /** What it stands for, for screen readers. */
+    name: z.string().optional(),
     icon: iconName.optional(),
     text: z.string().optional(),
     color: z.string().optional(),
@@ -518,6 +524,8 @@ const buttonObject = z.strictObject({
   disabled: z.boolean().optional(),
   /** Its presses that lock, unlock or open a lock ask for the lock's code first, if it takes one. */
   ask_code: z.boolean().optional(),
+  /** `false`: a lock's own buttons unlock it and open the door at one press, unasked. */
+  ask_first: z.boolean().optional(),
   entity: entityId.optional(),
   /** An area's id: its name and icon where none are given, and what the card features are about. */
   area: z.string().min(1).optional(),
@@ -809,6 +817,8 @@ export const headingSchema = z.strictObject({
   icon: iconName.optional(),
   /** What the title's items read, such as `name`, and what its actions act on. */
   entity: entityId.optional(),
+  /** An area's id: its name and icon where none are given. */
+  area: z.string().min(1).optional(),
   name: z.string().optional(),
   /** Home Assistant's heading card's `title` or `subtitle`, or `card`, a card's own header. */
   heading_style: z.enum(["title", "subtitle", "card"]).optional(),
@@ -830,6 +840,8 @@ const groupBase = z.strictObject({
   ...placed,
   /** How many cards stand side by side, of those that do not say their own width; one unless set. */
   columns: z.number().int().min(1).max(4).optional(),
+  /** Fewer stand side by side where one would be narrower than this, in px. */
+  min_width: z.number().int().min(1).optional(),
   /** Not there while its repeats find nothing, however it would say so. */
   hide_empty: z.boolean().optional(),
 });
@@ -979,12 +991,15 @@ const stackPart = z.discriminatedUnion("type", [
   graphSchema,
   forecastSchema,
 ]);
-export type StackPartConfig = z.infer<typeof stackPart> | StackConfig;
-/** What a stack, or a pop-up's header, takes as parts. */
-export const STACK_PARTS: readonly ComponentType[] = [
+export type StackPartConfig =
+  z.infer<typeof stackPart> | StackConfig | HaCardConfig | GroupConfig | TabsConfig;
+/** What a pop-up's header takes as parts. */
+export const HEADER_PARTS: readonly ComponentType[] = [
   ...stackPart.options.map((option) => option.shape.type.value),
   "stack",
 ];
+/** What a stack takes: whole cards too, which it draws without their frames. */
+export const STACK_PARTS: readonly ComponentType[] = [...HEADER_PARTS, "group", "tabs", "ha_card"];
 export interface StackConfig extends z.infer<typeof stackBase> {
   parts: StackPartConfig[];
 }
@@ -995,7 +1010,15 @@ export interface StackConfig extends z.infer<typeof stackBase> {
  */
 export const stackSchema = stackBase.extend({
   get parts(): z.ZodArray<z.ZodType<StackPartConfig>> {
-    return z.array(z.union([stackPart, stackSchema]) as z.ZodType<StackPartConfig>);
+    return z.array(
+      z.discriminatedUnion("type", [
+        ...stackPart.options,
+        stackSchema,
+        groupSchema,
+        tabsSchema,
+        haCardSchema,
+      ]) as z.ZodType<StackPartConfig>,
+    );
   },
 });
 

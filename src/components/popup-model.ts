@@ -1,6 +1,6 @@
 // What pop-ups (S9) need to know, kept apart from the elements so it can be tested on its own.
 import type { Hass } from "../ha/types";
-import { isNode } from "../schema/check";
+import { isNode, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, type ComponentConfig, type PopupConfig } from "../schema/components";
 import type { Resolved } from "../tangram/resolve";
 import { readHash } from "./address";
@@ -38,12 +38,37 @@ export function popupOf(result: Resolved): { ok: true; config: PopupConfig } | {
   if (config.type === "popup") return { ok: true, config };
   if (config.type === "section") {
     const cards = config.cards.filter((card) => card.type !== "popup");
-    return { ok: true, config: { type: "popup", cards } as PopupConfig };
+    return { ok: true, config: titled(cards) };
   }
   if (COMPONENT_LEVEL[config.type] !== "card") {
     return { error: `a pop-up shows cards, and this tangram is a ${config.type}` };
   }
-  return { ok: true, config: { type: "popup", cards: [config] } as PopupConfig };
+  // A group with a heading and nothing of its own to say: its heading is the pop-up's.
+  if (config.type === "group" && config.cards[0]?.type === "heading") {
+    const [heading, ...cards] = config.cards;
+    return {
+      ok: true,
+      config: {
+        type: "popup",
+        header: [without(heading as Node, "grid_options")],
+        cards: [{ ...config, cards }],
+      } as PopupConfig,
+    };
+  }
+  return { ok: true, config: titled([config]) };
+}
+
+const without = (node: Node, key: string): Node =>
+  Object.fromEntries(Object.entries(node).filter(([name]) => name !== key));
+
+/** Cards in a pop-up, a heading that they begin with in its header, beside the close button. */
+function titled(cards: { type: string }[]): PopupConfig {
+  const [first, ...rest] = cards;
+  return (
+    first?.type === "heading" && rest.length
+      ? { type: "popup", header: [without(first as Node, "grid_options")], cards: rest }
+      : { type: "popup", cards }
+  ) as PopupConfig;
 }
 
 /** The address without its hash, so closing a pop-up opened from a link stays on the page. */
@@ -62,6 +87,11 @@ export function nameOf(config: PopupConfig, hass: Hass | undefined): string {
     if (!isNode(part)) continue;
     const first: unknown = [part.title].flat()[0];
     if (isNode(first) && typeof first.text === "string" && first.text) return first.text;
+    if (part.type === "heading" && typeof part.name === "string" && part.name) return part.name;
+    const area = [isNode(first) ? first.area : undefined, part.area].find(
+      (one) => typeof one === "string",
+    ) as string | undefined;
+    if (area) return hass?.areas?.[area]?.name ?? area;
     const entity = typeof part.entity === "string" ? part.entity : undefined;
     const friendly = entity && hass?.states[entity]?.attributes.friendly_name;
     if (typeof friendly === "string") return friendly;

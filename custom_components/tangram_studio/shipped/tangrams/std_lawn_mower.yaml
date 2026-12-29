@@ -4,7 +4,7 @@ params:
   entity: { type: entity, domain: lawn_mower, required: true, description: "The mower" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
-  commands: { type: commands, default: {}, description: "Its buttons, where they are and in what order" }
+  commands: { type: commands, default: {}, description: "Its buttons, where they are and in what order; leave one out to hide it" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:

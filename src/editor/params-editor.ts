@@ -1,11 +1,12 @@
 import { css, html, nothing } from "lit";
-import type { Param } from "../schema/tangram";
+import { inGroups, type Param } from "../schema/tangram";
 import { isNode, type Node } from "../schema/check";
 import { withDefaults, withParam } from "./defaults";
 import { FormElement } from "./form-element";
 import { paramField, passedTo } from "./forms";
 import "./list-param-editor";
 import { kindsOf } from "./kinds";
+import { grouped } from "./rows";
 import "./value-editors";
 
 /**
@@ -52,8 +53,9 @@ class ParamsEditor extends FormElement {
     const entity = own === undefined ? undefined : shown[own];
     const about = this.links ? this.links.resolve(entity, this.path) : entity;
     this.entity = typeof about === "string" ? about : undefined;
-    const lines = Object.entries(params).map(([name, param]) => {
-      if (name === this.without || (this.only !== undefined && name !== this.only)) return nothing;
+    const line = (name: string) => {
+      if (name === this.without) return nothing;
+      const param = params[name]!;
       const field = paramField(name, param);
       const put = (value: unknown) => this.emit(withParam(params, given, name, value));
       return this.linked(
@@ -68,13 +70,16 @@ class ParamsEditor extends FormElement {
         // In a list of them, which ones have a value of their own.
         this.only === undefined
           ? {
-              classes: given[name] === undefined ? "" : "set",
+              classes: `explained ${given[name] === undefined ? "" : "set"}`,
               ...(param.default === undefined && { usual: { words: "Not set" } }),
             }
           : { open: true },
       );
-    });
-    return this.only === undefined ? html`<div class="lines">${lines}</div>` : lines;
+    };
+    if (this.only !== undefined) return this.only in params ? line(this.only) : nothing;
+    return html`<div class="lines">
+      ${grouped(inGroups(params), line, (name) => given[name] !== undefined)}
+    </div>`;
   }
 }
 customElements.define("tgs-params-editor", ParamsEditor);

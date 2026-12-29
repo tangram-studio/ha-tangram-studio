@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { Hass } from "../ha/types";
 import type { ButtonConfig } from "../schema/components";
 import { checkComponent } from "../schema/check";
-import { withArea } from "./area";
+import { headingOfArea, withArea } from "./area";
 
 const hass = {
   areas: { kitchen: { name: "Kitchen", icon: "mdi:stove" }, hall: { name: "Hall", icon: null } },
@@ -37,4 +37,13 @@ test("card features are about an entity or an area, a template's too", () => {
   expect(checkComponent({ type: "button", area: "kitchen", features })).toEqual([]);
   const area = { template: "{{ area_id('light.a') }}" };
   expect(checkComponent({ type: "button", area, features })).toEqual([]);
+});
+
+test("a heading takes them too, but no icon where the area has none", () => {
+  expect(headingOfArea(hass, { area: "kitchen" })).toMatchObject({
+    name: "Kitchen",
+    icon: "mdi:stove",
+  });
+  expect(headingOfArea(hass, { area: "hall" })).toEqual({ area: "hall", name: "Hall" });
+  expect(headingOfArea(hass, { area: "kitchen", name: "Galley" }).name).toBe("Galley");
 });

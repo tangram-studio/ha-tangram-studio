@@ -1,14 +1,14 @@
 tangram: std_needs_attention
-description: "What needs a look: water or smoke, open doors and windows, unlocked locks, low batteries and devices that are unavailable. It hides while all is well."
+description: "What needs a look: water or smoke, reported problems, open doors, windows and garage doors, unlocked locks, low batteries and devices that are unavailable. It hides while all is well."
 params:
   title: { type: string, default: Needs attention, description: "The heading" }
-  battery: { type: number, default: 20, min: 1, max: 100, description: "A battery below this, in percent, is low" }
+  low: { type: number, default: 20, min: 1, max: 100, name: Low battery, description: "A battery below this, in percent, is low" }
   max: { type: number, default: 5, min: 1, description: "At most this many of each kind" }
-  others: { type: string, default: "and {count} more", description: "After those of a kind, while there are more: {count} is how many" }
   exclude:
     type: list
     of: { type: entity }
     description: "Entities to leave out, such as a phone's battery"
+  others: { type: string, default: "and {count} more", name: For those left over, group: Words, description: "After those of a kind, while there are more than fit: {count} is how many" }
 slots:
   more: { accepts: row, description: "Rows of your own, after the rest. They keep the card in sight" }
 render:
@@ -30,10 +30,15 @@ render:
           more: { $param: others }
           render: { type: row, color: red, subtitle: { last_changed: true } }
         - $each:
+            filter: { domain: binary_sensor, device_class: problem, state: "on", exclude: { $param: exclude } }
+            max: { $param: max }
+          more: { $param: others }
+          render: { type: row, color: orange, subtitle: { last_changed: true } }
+        - $each:
             filter:
-              domain: binary_sensor
-              device_class: [door, window, garage_door, opening]
-              state: "on"
+              domain: [binary_sensor, cover]
+              device_class: [door, window, garage_door, opening, garage, gate]
+              state: ["on", open, opening, closing]
               exclude: { $param: exclude }
             sort: last_changed
             max: { $param: max }
@@ -45,8 +50,14 @@ render:
           more: { $param: others }
           render: { type: row, color: orange, subtitle: { last_changed: true } }
         - $each:
-            filter: { domain: sensor, device_class: battery, below: { $param: battery }, exclude: { $param: exclude } }
+            filter: { domain: sensor, device_class: battery, below: { $param: low }, exclude: { $param: exclude } }
             sort: state
+            max: { $param: max }
+          more: { $param: others }
+          render: { type: row, color: red }
+        # Some devices only say whether their battery is low.
+        - $each:
+            filter: { domain: binary_sensor, device_class: battery, state: "on", exclude: { $param: exclude } }
             max: { $param: max }
           more: { $param: others }
           render: { type: row, color: red }
@@ -78,6 +89,11 @@ variants:
       light.demo_shed: { state: unavailable, area: garden, attributes: { friendly_name: Shed light, supported_color_modes: [onoff] }, last_changed: 3h }
       switch.demo_pump: { state: unavailable, area: garden, attributes: { friendly_name: Pump }, last_changed: 3h }
       cover.demo_gate: { state: unavailable, area: garden, attributes: { friendly_name: Gate, device_class: gate }, last_changed: 1h }
+  Garage door, a problem:
+    states:
+      cover.demo_garage: { state: open, area: garage, attributes: { friendly_name: Garage door, device_class: garage, supported_features: 3 }, last_changed: 25m }
+      binary_sensor.demo_boiler: { state: "on", area: kitchen, attributes: { friendly_name: Boiler, device_class: problem }, last_changed: 1h }
+      binary_sensor.demo_remote_battery: { state: "on", area: living_room, attributes: { friendly_name: Remote battery, device_class: battery } }
   Water:
     states:
       binary_sensor.demo_leak: { state: "on", area: kitchen, attributes: { friendly_name: Under the sink, device_class: moisture }, last_changed: 2m }

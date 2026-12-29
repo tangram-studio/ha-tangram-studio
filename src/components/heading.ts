@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { doesSomething } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
 import type { HeadingConfig } from "../schema/components";
+import { headingOfArea } from "./area";
 import { Part, shared } from "./base";
 import { placeSubDividers } from "./divider";
 import "./icon";
@@ -135,6 +136,11 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
     tap_action: this.now.tap_action ?? NONE,
     hold_action: this.now.hold_action ?? NONE,
   }));
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (this.hass && this.now) this.now = headingOfArea(this.hass, this.now);
+  }
 
   override render() {
     if (!this.hass || !this.now) return nothing;

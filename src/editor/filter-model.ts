@@ -1,5 +1,6 @@
 import { domainOf, type Hass, type HassEntity } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
+import { leavesOut } from "../schema/filter";
 import { labelFor } from "./forms";
 
 // How the lines of a part repeated over what Home Assistant has now (`$each` with a filter, or with an
@@ -44,8 +45,11 @@ export const ASKS = [
   "state",
   "above",
   "below",
+  "name",
   "attributes",
   "exclude",
+  "exclude_area",
+  "exclude_label",
 ] as const;
 export type Ask = (typeof ASKS)[number];
 export const ASK_LABELS: Record<Ask, { name: string; icon: string; about: string }> = {
@@ -70,12 +74,27 @@ export const ASK_LABELS: Record<Ask, { name: string; icon: string; about: string
     icon: "mdi:code-braces",
     about: "What one of its attributes is, or a range for its number.",
   },
+  name: {
+    name: "Name",
+    icon: "mdi:format-text",
+    about: "A part of its name. With * for any text, all of it: *battery*.",
+  },
   exclude: { name: "Never", icon: "mdi:cancel", about: "Entities left out although they fit." },
+  exclude_area: {
+    name: "Not in area",
+    icon: "mdi:sofa-outline",
+    about: "Left out with their area.",
+  },
+  exclude_label: {
+    name: "Not with label",
+    icon: "mdi:label-off-outline",
+    about: "Left out for a label of it, or of its device.",
+  },
 };
 
-/** Whether a filter without this key still asks something: one of only `exclude` is none. */
+/** Whether a filter without this key still asks something: one that only leaves out is none. */
 export const canDrop = (filter: Node, key: string): boolean =>
-  key === "exclude" || Object.keys(filter).some((one) => one !== key && one !== "exclude");
+  leavesOut(key) || Object.keys(filter).some((one) => one !== key && !leavesOut(one));
 
 /** How an attribute is asked about, one line for each. */
 export type How = "is" | "above" | "below";
@@ -145,7 +164,7 @@ export function repeatWords(
       : known(value)
         ? `${on} ${say(value, (one) => from?.[one]?.name ?? one)}`
         : `${on} the ${what} given`;
-  const others = Object.keys(rest).some((key) => key !== "exclude");
+  const others = Object.keys(rest).some((key) => !leavesOut(key));
   return [
     "each",
     ...kind,

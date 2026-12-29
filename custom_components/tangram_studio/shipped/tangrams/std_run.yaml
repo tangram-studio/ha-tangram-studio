@@ -1,7 +1,7 @@
 tangram: std_run
-description: "A scene, script or button. Tap to run it. It says when it last ran."
+description: "A scene, script, automation or button. Tap to run it; one that runs already is not stopped. It says when it last ran."
 params:
-  entity: { type: entity, required: true, description: "The scene, script or button" }
+  entity: { type: entity, domain: [scene, script, automation, button, input_button], required: true, description: "The scene, script, automation or button" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
 slots:
@@ -15,10 +15,10 @@ render:
   # that is when Home Assistant started, if it was restarted since.
   subtitle: { state: true, format: relative }
   tint: true
-  tap_action: { action: toggle }
+  tap_action: { action: run }
   icon_tap_action: { action: more-info }
   when:
-    # A script says so in an attribute, once it has run.
+    # A script and an automation say so in an attribute, once they have run.
     - if:
         - { condition: state, entity: { $param: entity }, state: "off" }
         - { condition: state, entity: { $param: entity }, attribute: last_triggered, state_not: "" }

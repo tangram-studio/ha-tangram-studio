@@ -61,6 +61,11 @@ const ASK_CODE = o(
   "`false`",
   "See [Actions](common.md#actions)",
 );
+const ASK_FIRST = o(
+  "A lock's own buttons ask before they unlock it or open the door.",
+  "`true`",
+  "Where `ask_code` asks for the code, that is the question",
+);
 const ENTITY = o("The entity it shows and acts on.");
 const NAME = o("A name in place of the entity's own.", "the entity's name");
 const HAPTIC = o("Haptic feedback in the app.", "`true`");
@@ -99,7 +104,7 @@ const ICON_ANIMATION = o(
 const ICON_BADGE = o(
   "A small mark on the icon's corner.",
   undefined,
-  "`{ icon, text, color }`, each optional",
+  "`{ icon, text, color, name }`, each optional; `name` says what it stands for to screen readers",
 );
 
 /** `tap` is what a tap and a long press do unless set; a double tap does nothing. */
@@ -389,6 +394,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     line: o("A line from the text to the sub-buttons.", "`false`"),
     disabled: DISABLED,
     ask_code: ASK_CODE,
+    ask_first: ASK_FIRST,
     ...press("on it", MORE_INFO),
     icon_tap_action: o(
       "What a tap on the icon does, as a button of its own.",
@@ -488,6 +494,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "none",
       "The title can show its name, state or attributes, and an action such as `more-info` or `toggle` acts on it. Without a `title`, the heading says its name",
     ),
+    area: o(
+      "An area, whose name and icon it has where none are given.",
+      "none",
+      "An area's id, such as `kitchen`",
+    ),
     name: NAME,
     heading_style: o(
       "How large it is: a title, a smaller subtitle, or a card's own header.",
@@ -561,13 +572,18 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "`1`",
       "Headings, and cards with a width of their own in `grid_options`, keep theirs",
     ),
+    min_width: o(
+      "The least width of a card, in pixels: where there is less room, fewer stand side by side.",
+      "none",
+      "`columns` is then the most there are",
+    ),
     hide_empty: HIDE_EMPTY,
   },
   stack: {
     parts: o(
       "The parts in it, in order. Required.",
       undefined,
-      "Buttons, lists, rows, texts, icons, sliders, steppers, sub-buttons, badges, headings, pictures, graphs, forecasts, [dividers](#divider), other stacks, and instances of tangrams that make one of these",
+      "Buttons, lists, rows, texts, icons, sliders, steppers, sub-buttons, badges, headings, pictures, graphs, forecasts, [dividers](#divider), [groups](#group), [tabs](#tabs), Home Assistant's own cards, other stacks, and instances of tangrams that make one of these",
     ),
     direction: o(
       "One under another, or side by side.",

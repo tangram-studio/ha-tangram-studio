@@ -46,8 +46,13 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
       button:disabled {
         cursor: default;
       }
-      .off {
+      /* Unavailable: the icon fades, the words stay readable. */
+      .off > tgs-icon,
+      .disabled {
         opacity: var(--tgs-off-opacity);
+      }
+      .disabled > tgs-icon {
+        opacity: 1;
       }
       .round {
         justify-content: center;
@@ -117,7 +122,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
       line: value,
     });
     return html`<button
-        class="${(state === "ok" || state === "none") && !now.disabled ? "" : "off"} ${
+        class="${(state === "ok" || state === "none") && !now.disabled ? "" : "off"} ${now.disabled ? "disabled" : ""} ${
           wordless && !menu ? "round" : ""
         }"
         style=${styleMap({

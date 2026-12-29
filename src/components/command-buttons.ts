@@ -15,14 +15,24 @@ export const PANEL_ACTION = "tangram-panel";
  */
 export const COMMAND_LOOKS = new WeakMap<SubButtonConfig, "main" | "plain">();
 
+const made = new WeakSet<object>();
+/** Whether a sub-button is one of the card's commands: its name says what it does. */
+export const isCommand = (item: object): boolean => made.has(item);
+
+const nameFor = ({ name }: { name?: string | undefined }, entity: HassEntity): string =>
+  name || String(entity.attributes.friendly_name ?? entity.entity_id);
+
 export function commandButtons(
-  config: Pick<ButtonConfig, "entity" | "commands" | "disabled" | "ask_code">,
+  config: Pick<
+    ButtonConfig,
+    "entity" | "commands" | "disabled" | "ask_code" | "ask_first" | "name"
+  >,
   entity: HassEntity | undefined,
 ): SubButtonConfig[] {
   const { commands } = config;
   if (!commands || commands.enabled === false || !config.entity || !entity) return [];
   return shownCommands(entity, commands.buttons).map(({ name, command, domain, idle, pressed }) => {
-    const made: SubButtonConfig = {
+    const button: SubButtonConfig = {
       type: "sub_button",
       entity: config.entity,
       name: command.label,
@@ -62,12 +72,17 @@ export function commandButtons(
             perform_action: `${domain}.${command.service}`,
             target: { entity_id: config.entity },
             ...(command.data && { data: command.data(entity) }),
+            ...(command.asks &&
+              config.ask_first !== false && {
+                confirmation: { text: `${command.label} ${nameFor(config, entity)}?` },
+              }),
           },
       hold_action: NONE,
       double_tap_action: NONE,
     };
-    if (command.main) COMMAND_LOOKS.set(made, "main");
-    else if (domain === "media_player") COMMAND_LOOKS.set(made, "plain");
-    return made;
+    made.add(button);
+    if (command.main) COMMAND_LOOKS.set(button, "main");
+    else if (domain === "media_player") COMMAND_LOOKS.set(button, "plain");
+    return button;
   });
 }

@@ -26,7 +26,7 @@ every room by itself, under its floor.
 
 ## 3. Something of your own in it
 
-The pop-up is another ready-made tangram, [`area_devices`](/ha-tangram-studio/examples/area_devices/).
+The pop-up is another ready-made tangram, [`room`](/ha-tangram-studio/examples/room/).
 For a change in every room, open it in the Studio and
 [change it](/ha-tangram-studio/studio/#changing-a-standard-tangram): the order of the kinds, what each
 is drawn with, a camera after the rest. Every room follows.

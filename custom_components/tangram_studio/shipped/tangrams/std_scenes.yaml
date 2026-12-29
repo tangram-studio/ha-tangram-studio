@@ -7,16 +7,17 @@ params:
     required: true
     description: "What to run, in this order"
     of:
-      entity: { type: entity, domain: [scene, script, button, input_button], required: true, description: "The scene, script or button" }
+      entity: { type: entity, domain: [scene, script, automation, button, input_button], required: true, description: "The scene, script, automation or button" }
       name: { type: string, description: "The entity's own name unless set" }
       icon: { type: icon, description: "The entity's own icon unless set" }
       color: { type: color, description: "Its icon's colour" }
-  columns: { type: number, default: 4, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4" }
+  columns: { type: number, default: 4, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4; fewer where there is no room" }
 slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
   type: group
   columns: { $param: columns }
+  min_width: 72
   cards:
     - $each: scenes
       as: scene
@@ -31,7 +32,7 @@ render:
         tint: true
         # A script that does not run is not switched off.
         state_color: false
-        tap_action: { action: toggle }
+        tap_action: { action: run }
         hold_action: { action: more-info }
     - { $slot: more }
 variants:

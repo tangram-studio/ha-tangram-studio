@@ -45,7 +45,7 @@ The integration adds:
 
 It is under **By card** too, as **Tangram: light**.
 
-That is a **tangram**: a card with a name, to use in many places. Over twenty come ready-made, one for
+That is a **tangram**: a card with a name, to use in many places. Over forty come ready-made, one for
 each common kind of device; [Examples](/ha-tangram-studio/examples/) shows them all, live. To have
 every light card another way, [change `light` in the Studio](/ha-tangram-studio/studio/#changing-a-standard-tangram)
 once.

@@ -13,14 +13,15 @@ params:
       domains: { type: list, of: { type: string }, min: 1, required: true, description: "The kinds of entity, as Home Assistant's domains" }
       classes: { type: list, of: { type: string }, description: "Only these device classes, such as window" }
       states: { type: list, of: { type: string }, min: 1, required: true, description: "The states that count" }
-      one: { type: string, description: "What it says for one, such as 1 light on" }
-      many: { type: string, default: "", description: "What follows the number, such as lights on" }
-      none: { type: string, required: true, description: "What it says for none, such as Lights off" }
+      turn_off: { type: boolean, default: false, name: Button to turn them off, description: "After a tap, a button that turns all of them off" }
+      none: { type: string, required: true, name: For none, description: "What it says for none, such as Lights off" }
+      one: { type: string, name: For one, description: "What it says for one, such as 1 light on" }
+      many: { type: string, default: "", name: For more, description: "What follows their number, such as lights on" }
     default:
-      - { title: Lights, icon: mdi:lightbulb-group, color: amber, domains: [light], states: ["on"], one: 1 light on, many: lights on, none: Lights off }
-      - { title: Doors and windows, icon: mdi:window-open-variant, none_icon: mdi:window-closed-variant, color: orange, domains: [binary_sensor], classes: [door, window, garage_door, opening], states: ["on"], one: 1 open, many: open, none: All closed }
+      - { title: Lights, icon: mdi:lightbulb-group, color: amber, domains: [light], states: ["on"], turn_off: true, one: 1 light on, many: lights on, none: Lights off }
+      - { title: Doors and windows, icon: mdi:window-open-variant, none_icon: mdi:window-closed-variant, color: orange, domains: [binary_sensor, cover], classes: [door, window, garage_door, opening, garage, gate], states: ["on", open, opening, closing], one: 1 open, many: open, none: All closed }
       - { title: Locks, icon: mdi:lock-open-variant, none_icon: mdi:lock, color: orange, domains: [lock], states: [unlocked, open, jammed], one: 1 unlocked, many: unlocked, none: All locked }
-      - { title: Playing, icon: mdi:music, color: light-blue, domains: [media_player], states: [playing], one: 1 playing, many: playing, none: Nothing playing }
+      - { title: Playing, icon: mdi:music, color: light-blue, domains: [media_player], states: [playing], turn_off: true, one: 1 playing, many: playing, none: Nothing playing }
       - { title: At home, icon: mdi:account, color: green, domains: [person], states: [home], one: 1 at home, many: at home, none: Nobody home }
   temperature: { type: entity, domain: sensor, description: "A temperature to show first, such as outside" }
   align: { type: enum, options: [start, center, end, justify], default: start, description: "Where they sit" }
@@ -48,9 +49,10 @@ render:
           tangram: std_active
           params:
             title: { $item: one.title }
-            kinds: { $item: one.domains }
+            domains: { $item: one.domains }
             classes: { $item: one.classes }
             states: { $item: one.states }
+            turn_off: { $item: one.turn_off }
             empty: { $item: one.none }
             max: 50
         # Still there when there are none, so the others stay where they are.
@@ -66,6 +68,7 @@ variants:
       light.demo_counter: { state: "off", area: kitchen, attributes: { friendly_name: Counter, supported_color_modes: [brightness] } }
       binary_sensor.demo_window: { state: "on", area: bathroom, attributes: { friendly_name: Bathroom window, device_class: window }, last_changed: 40m }
       binary_sensor.demo_door: { state: "off", area: hallway, attributes: { friendly_name: Front door, device_class: door } }
+      cover.demo_garage: { state: open, area: garage, attributes: { friendly_name: Garage door, device_class: garage, supported_features: 3 }, last_changed: 5m }
       lock.demo_front: { state: locked, area: hallway, attributes: { friendly_name: Front door } }
       person.demo_ada: { state: home, attributes: { friendly_name: Ada } }
       person.demo_alex: { state: home, attributes: { friendly_name: Alex } }

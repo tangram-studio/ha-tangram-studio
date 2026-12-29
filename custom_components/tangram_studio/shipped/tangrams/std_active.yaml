@@ -1,8 +1,8 @@
 tangram: std_active
-description: "What is on or open now: lights, switches, fans, covers, valves, locks and media players. Each comes and goes by itself. Tap one for its details."
+description: "What is on or open now: lights, switches, fans, covers, valves, locks and media players, with a button that turns off all that can be. Each comes and goes by itself. Tap one for its details."
 params:
   title: { type: string, default: On now, description: "The heading" }
-  kinds:
+  domains:
     type: list
     min: 1
     of: { type: string }
@@ -18,35 +18,63 @@ params:
     type: list
     of: { type: string }
     description: "Only these kinds of sensor or cover, as Home Assistant's device classes, such as window"
-  empty: { type: string, default: Everything is off, description: "What it says while nothing is" }
   max: { type: number, default: 10, min: 1, description: "At most this many" }
   exclude:
     type: list
     of: { type: entity }
-    description: "Entities to leave out, such as a fridge's switch"
+    description: "Entities to leave out, such as a fridge's switch. The button leaves them on, too"
+  turn_off: { type: boolean, default: true, name: Button to turn them off, description: "A button that turns off all of them that can be, once you say yes; doors and locks stay as they are" }
+  all_off: { type: string, default: All off, name: On the button, group: Words, description: "What the button says" }
+  empty: { type: string, default: Nothing is on or open, name: For none, group: Words, description: "What it says while nothing is" }
+  others: { type: string, default: "and {count} more", name: For those left over, group: Words, description: "After the last, while there are more than fit: {count} is how many" }
+slots:
+  more: { accepts: row, description: "Rows of your own, after the rest" }
 render:
   type: group
   cards:
-    - { type: heading, title: { text: { $param: title } }, icon: mdi:lightning-bolt }
+    - type: heading
+      title: { text: { $param: title } }
+      icon: mdi:lightning-bolt
+      sub_buttons:
+        - $if: turn_off
+          render:
+            type: sub_button
+            icon: mdi:power
+            name: { $param: all_off }
+            title: name
+            visibility: [{ condition: count, filter: { domain: { $param: domains }, device_class: { $param: classes }, state: ["on", playing], exclude: { $param: exclude } } }]
+            tap_action:
+              action: perform-action
+              perform_action: homeassistant.turn_off
+              target: { filter: { domain: { $param: domains }, device_class: { $param: classes }, state: { $param: states }, exclude: { $param: exclude } } }
+              confirmation: true
     - type: list
       rows:
         - $each:
             filter:
-              domain: { $param: kinds }
+              domain: { $param: domains }
               device_class: { $param: classes }
               state: { $param: states }
               exclude: { $param: exclude }
             sort: last_changed
             max: { $param: max }
+          more: { $param: others }
           empty: { $param: empty }
           render: { type: row }
+        - { $slot: more }
 variants:
   # Of kinds that are seldom on, so that what is on at home is not in the picture.
   Some on:
-    params: { kinds: [fan, group] }
+    params: { domains: [fan, group] }
+    states:
+      fan.demo_bathroom: { state: "on", attributes: { friendly_name: Bathroom fan }, last_changed: 4m }
+      group.demo_lights: { state: "on", attributes: { friendly_name: Kitchen lights, icon: "mdi:lightbulb-group" }, last_changed: 25m }
+      fan.demo_bedroom: { state: "on", attributes: { friendly_name: Bedroom fan }, last_changed: 2h }
+  More than fit:
+    params: { domains: [fan, group], max: 1 }
     states:
       fan.demo_bathroom: { state: "on", attributes: { friendly_name: Bathroom fan }, last_changed: 4m }
       group.demo_lights: { state: "on", attributes: { friendly_name: Kitchen lights, icon: "mdi:lightbulb-group" }, last_changed: 25m }
       fan.demo_bedroom: { state: "on", attributes: { friendly_name: Bedroom fan }, last_changed: 2h }
   Nothing on:
-    params: { kinds: [group] }
+    params: { domains: [group] }

@@ -426,6 +426,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { name: "heading_style", selector: choice(["title", "subtitle", "card"]) },
             { name: "line", selector: { boolean: {} } },
             entity,
+            { name: "area", selector: { area: {} } },
             text("name"),
           ],
         },
@@ -436,7 +437,13 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       return [
         {
           title: "Cards",
-          fields: [{ name: "columns", selector: { number: { min: 1, max: 4, mode: "box" } } }],
+          fields: [
+            { name: "columns", selector: { number: { min: 1, max: 4, mode: "box" } } },
+            {
+              name: "min_width",
+              selector: { number: { min: 1, mode: "box", unit_of_measurement: "px" } },
+            },
+          ],
         },
         conditionsOfList(),
       ];

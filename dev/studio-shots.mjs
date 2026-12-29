@@ -285,7 +285,7 @@ try {
   await top(page.locator("tgs-editor-page .stage"), "parts", 1080);
 
   // Repeats, one in the other, in the list of parts.
-  await page.goto(`${BASE}/tangram-studio/area_devices`);
+  await page.goto(`${BASE}/tangram-studio/room`);
   const repeat = page.locator("nav.parts button.item").nth(2);
   await repeat.waitFor({ timeout: 30000 });
   await page.waitForTimeout(1500);

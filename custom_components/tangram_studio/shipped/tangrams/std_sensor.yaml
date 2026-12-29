@@ -1,7 +1,7 @@
 tangram: std_sensor
-description: "A sensor, with its value and how long ago it changed. Tap for its history."
+description: "A sensor, with its value at the end and how long ago it changed. Tap for its history."
 params:
-  entity: { type: entity, required: true, description: "The sensor or binary sensor" }
+  entity: { type: entity, domain: [sensor, binary_sensor, counter, device_tracker, event, input_datetime, input_number, input_text, sun], required: true, description: "The sensor, or anything else that only says something" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
 slots:
@@ -11,9 +11,11 @@ render:
   entity: { $param: entity }
   name: { $param: name }
   icon: { $param: icon }
-  subtitle: [state, { last_changed: true, format: relative }]
+  subtitle: { last_changed: true, format: relative }
   tap_action: { action: more-info }
-  sub_buttons: [{ $slot: more }]
+  sub_buttons:
+    - { type: sub_button, entity: { $param: entity }, title: state, show_icon: false, show_background: false, tap_action: { action: none }, hold_action: { action: none }, style: { sub_text_size: 16 } }
+    - { $slot: more }
 variants:
   Temperature:
     params: { entity: sensor.demo_temperature, name: Living room }

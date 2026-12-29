@@ -1,53 +1,122 @@
 tangram: std_room
-description: "A room, with a heading, its lights, its thermostat if it has one, and room for more cards."
+description: "Everything in a room, by kind: its lights, then its heating, then the rest, each under a heading, and its doors, windows and readings in a list. What the room has none of is left out, and what is added in Home Assistant appears by itself."
 params:
-  name: { type: string, required: true, description: "The heading" }
-  icon: { type: icon, default: mdi:sofa, description: "The heading's icon" }
-  lights:
+  area: { type: area, required: true, description: "The room" }
+  title: { type: string, description: "The area's own name unless set" }
+  icon: { type: icon, description: "The area's own icon unless set" }
+  exclude:
+    type: list
+    of: { type: entity }
+    description: "Entities to leave out"
+  columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4; fewer where there is no room" }
+  kinds:
     type: list
     min: 1
-    of: { type: entity, domain: light }
-    description: Each controllable light gets a card.
-  climate: { type: entity, domain: climate, description: "Its thermostat, if it has one." }
+    group: What it shows
+    description: "What to show, in this order"
+    of:
+      title: { type: string, required: true, description: "The heading" }
+      icon: { type: icon, description: "The heading's icon" }
+      domains: { type: list, of: { type: string }, min: 1, required: true, description: "The kinds of entity, as Home Assistant's domains" }
+      card: { type: enum, options: [std_light, std_switch, std_climate, std_water_heater, std_humidifier, std_fan, std_cover, std_lock, std_alarm, std_valve, std_media, std_camera, std_vacuum, std_lawn_mower, std_sensor], default: std_switch, description: "The card for each; it has to take these domains" }
+    default:
+      - { title: Lights, icon: mdi:lightbulb-group, domains: [light], card: std_light }
+      - { title: Heating, icon: mdi:radiator, domains: [climate], card: std_climate }
+      - { title: Hot water, icon: mdi:water-boiler, domains: [water_heater], card: std_water_heater }
+      - { title: Blinds and doors, icon: mdi:blinds, domains: [cover], card: std_cover }
+      - { title: Locks, icon: mdi:lock, domains: [lock], card: std_lock }
+      - { title: Alarm, icon: mdi:shield-home, domains: [alarm_control_panel], card: std_alarm }
+      - { title: Media, icon: mdi:speaker, domains: [media_player], card: std_media }
+      - { title: Fans, icon: mdi:fan, domains: [fan], card: std_fan }
+      - { title: Humidity, icon: mdi:water-percent, domains: [humidifier], card: std_humidifier }
+      - { title: Cleaning, icon: mdi:robot-vacuum, domains: [vacuum], card: std_vacuum }
+      - { title: Garden, icon: mdi:robot-mower, domains: [lawn_mower], card: std_lawn_mower }
+      - { title: Water, icon: mdi:pipe-valve, domains: [valve], card: std_valve }
+      - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch], card: std_switch }
+      - { title: Cameras, icon: mdi:cctv, domains: [camera], card: std_camera }
+  sensors:
+    type: list
+    of: { type: string }
+    group: What it shows
+    default: [door, window, garage_door, opening, motion, occupancy, presence, moisture, smoke, gas, carbon_monoxide, temperature, humidity, carbon_dioxide, pm25, volatile_organic_compounds, illuminance]
+    description: "The kinds of sensor in the list after the cards, as Home Assistant's device classes; none, and there is no list"
+  sensors_title: { type: string, default: Sensors, group: What it shows, description: "The heading over that list" }
 slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
   type: section
   cards:
-    - { type: tangram, tangram: std_heading, params: { name: { $param: name }, icon: { $param: icon } }, grid_options: { columns: 12 } }
-    - $each: lights
-      as: light
-      render: { type: tangram, tangram: std_light, params: { entity: { $item: light } }, grid_options: { columns: 6 } }
-    - { $if: climate, render: { type: tangram, tangram: std_climate, params: { entity: { $param: climate } }, grid_options: { columns: 6 } } }
-    - { $slot: more }
+    - type: tangram
+      tangram: std_heading
+      params: { area: { $param: area }, title: { $param: title }, icon: { $param: icon } }
+      grid_options: { columns: 12 }
+    - type: group
+      columns: { $param: columns }
+      min_width: 150
+      grid_options: { columns: 12 }
+      cards:
+        - $each: kinds
+          as: kind
+          render:
+            - $each:
+                filter:
+                  area: { $param: area }
+                  domain: { $item: kind.domains }
+                  exclude: { $param: exclude }
+              as: device
+              heading: { type: heading, heading_style: subtitle, title: { text: { $item: kind.title } }, icon: { $item: kind.icon }, grid_options: { columns: 12 } }
+              render:
+                type: tangram
+                tangram: { $item: kind.card }
+                params: { entity: { $item: device } }
+        - $if: sensors
+          render:
+            type: group
+            hide_empty: true
+            grid_options: { columns: 12 }
+            cards:
+              - { type: heading, heading_style: subtitle, title: { text: { $param: sensors_title } }, icon: mdi:eye-outline }
+              - type: list
+                hide_empty: true
+                rows:
+                  - $each:
+                      filter:
+                        area: { $param: area }
+                        domain: [binary_sensor, sensor]
+                        device_class: { $param: sensors }
+                        exclude: { $param: exclude }
+                    render: { type: row }
+        - { $slot: more }
 variants:
-  Evening:
-    params: { name: Living room, lights: [light.demo_lamp], climate: climate.demo_thermostat }
-    slots:
-      more:
-        - { type: tangram, tangram: std_switch, params: { entity: switch.demo_kettle, name: Kettle, icon: mdi:kettle }, grid_options: { columns: 6 } }
-        - { type: tangram, tangram: std_sensor, params: { entity: sensor.demo_temperature, name: Temperature }, grid_options: { columns: 6 } }
+  Living room:
+    params: { area: living_room }
+    states: &living_room
+      light.ceiling_lights: { state: "on", attributes: { brightness: 180, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Ceiling } }
+      light.living_room_rgbww_lights: { state: "off", attributes: { supported_color_modes: [brightness], friendly_name: Corner lamp } }
+      climate.heatpump: { state: heat, attributes: { hvac_action: heating, hvac_modes: [heat, "off"], current_temperature: 20.5, temperature: 21.5, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385, friendly_name: Radiator } }
+      cover.living_room_window: { state: open, attributes: { device_class: blind, current_position: 60, supported_features: 15, friendly_name: Blind } }
+      switch.decorative_lights: { state: "on", attributes: { friendly_name: Fireplace } }
+      fan.living_room_fan: { state: "off", attributes: { friendly_name: Fan } }
+  Appliances first:
+    params:
+      area: living_room
+      kinds:
+        - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch] }
+        - { title: Lights, icon: mdi:lightbulb-group, domains: [light], card: std_light }
+    states: *living_room
+  Another room:
+    params: { area: kitchen }
     states:
-      light.demo_lamp: { state: "on", attributes: { brightness: 100, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Lamp } }
-      climate.demo_thermostat:
-        state: heat
-        attributes: { hvac_modes: ["off", heat], hvac_action: heating, current_temperature: 19.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387, friendly_name: Thermostat }
-      switch.demo_kettle: { state: "off" }
-      sensor.demo_temperature: { state: "19.5", attributes: { unit_of_measurement: "°C", device_class: temperature }, last_changed: 15m }
-  Everything offline:
-    params: { name: Living room, lights: [light.demo_lamp], climate: climate.demo_thermostat }
+      light.kitchen_lights: { state: "on", attributes: { brightness: 180, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Counter } }
+      cover.kitchen_window: { state: open, attributes: { device_class: window, current_position: 60, supported_features: 15, friendly_name: Window } }
+      fan.ceiling_fan: { state: "on", attributes: { friendly_name: Hood } }
+  With sensors:
+    params: { area: bathroom }
     states:
-      light.demo_lamp: unavailable
-      climate.demo_thermostat: { state: unavailable, attributes: { hvac_modes: ["off", heat], min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387 } }
-  Two lights:
-    params: { name: Living room, lights: [light.demo_lamp, light.demo_ceiling], climate: climate.demo_thermostat }
-    states:
-      light.demo_lamp: { state: "on", attributes: { brightness: 100, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Lamp } }
-      light.demo_ceiling: { state: "off", attributes: { supported_color_modes: [brightness], friendly_name: Ceiling } }
-      climate.demo_thermostat:
-        state: heat
-        attributes: { hvac_modes: ["off", heat], hvac_action: heating, current_temperature: 19.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 387, friendly_name: Thermostat }
-  No thermostat:
-    params: { name: Bedroom, lights: [light.demo_lamp] }
-    states:
-      light.demo_lamp: { state: "on", attributes: { brightness: 100, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Lamp } }
+      light.demo_mirror: { state: "on", area: bathroom, attributes: { brightness: 180, color_mode: brightness, supported_color_modes: [brightness], friendly_name: Mirror } }
+      switch.demo_fan: { state: "off", area: bathroom, attributes: { friendly_name: Extractor } }
+      binary_sensor.demo_window: { state: "on", area: bathroom, attributes: { friendly_name: Window, device_class: window }, last_changed: 40m }
+      sensor.demo_temperature: { state: "22.8", area: bathroom, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+      sensor.demo_humidity: { state: "61", area: bathroom, attributes: { friendly_name: Humidity, unit_of_measurement: "%", device_class: humidity } }
+  Nothing in it:
+    params: { area: no_such_area }

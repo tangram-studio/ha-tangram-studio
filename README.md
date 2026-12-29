@@ -27,7 +27,7 @@
 
 ## How it works
 
-1. **Put a card on a dashboard.** Add a card, pick a light, and choose **Tangram - light**. Over twenty
+1. **Put a card on a dashboard.** Add a card, pick a light, and choose **Tangram - light**. Over forty
    such cards come ready-made.
 2. **Change it once, for all of them.** Open **Tangram Studio** in the sidebar, pick `light`, and give it
    another icon, a slider, rounder corners. Every light card you have follows.

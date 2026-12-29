@@ -453,7 +453,7 @@ const rowStyles = css`
     font-size: 12px;
     color: var(--secondary-text-color);
   }
-  .row:not([helped]) > .help {
+  .row:not([helped]):not(.explained) > .help {
     display: none;
   }
   /* What needs another option stands under it. */

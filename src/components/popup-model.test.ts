@@ -43,6 +43,30 @@ describe("pop-ups", () => {
     expect(popupOf({ ok: false, errors: ["x", "y"] })).toEqual({ error: "x; y" });
   });
 
+  it("has the heading its cards begin with as its title", () => {
+    const button = { type: "button", name: "A" };
+    const heading = { type: "heading", area: "kitchen", grid_options: { columns: 12 } };
+    const title = { type: "heading", area: "kitchen" };
+    const of = (config: object) => popupOf({ ok: true, config: config as never });
+    expect(of({ type: "section", cards: [heading, button] })).toEqual({
+      ok: true,
+      config: { type: "popup", header: [title], cards: [button] },
+    });
+    expect(of({ type: "group", columns: 2, cards: [heading, button] })).toEqual({
+      ok: true,
+      config: {
+        type: "popup",
+        header: [title],
+        cards: [{ type: "group", columns: 2, cards: [button] }],
+      },
+    });
+    const home = { states: {}, areas: { kitchen: { name: "Kitchen" } } } as never;
+    const named = (part: object) =>
+      nameOf({ type: "popup", header: [part], cards: [] } as unknown as PopupConfig, home);
+    expect(named(title)).toBe("Kitchen");
+    expect(named({ ...title, name: "Galley" })).toBe("Galley");
+  });
+
   it("knows its hash in the address", () => {
     expect(isShown("kitchen", "#kitchen")).toBe(true);
     expect(isShown("kitchen", "#kitchen2")).toBe(false);

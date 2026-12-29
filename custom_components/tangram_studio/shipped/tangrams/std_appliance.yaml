@@ -4,29 +4,35 @@ params:
   entity: { type: entity, required: true, description: "What it is doing: a sensor with its state, or something that is on while it runs" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, default: mdi:washing-machine, description: "Such as mdi:dishwasher or mdi:tumble-dryer" }
-  ends: { type: entity, domain: [sensor, input_datetime], description: "When it will be done, if something says so: a time, such as the machine's own finish time" }
+  ends: { type: entity, name: Done at, domain: [sensor, input_datetime], description: "When it will be done, if something says so: a time, such as the machine's own finish time" }
   progress: { type: entity, domain: [sensor, number, input_number], description: "How far it is, in percent, if something says so" }
+  tap_action: { type: action, default: { action: more-info }, description: "The entity's details unless set" }
   running:
     type: list
     min: 1
+    name: States that run
+    group: What its states mean
     of: { type: string }
     default: ["on", run, running, wash, washing, Washing, rinse, rinsing, spin, spinning, drying, cooling, printing, in_use, inuse]
     description: "The states in which it runs"
   finished:
     type: list
     min: 1
+    name: States that are done
+    group: What its states mean
     of: { type: string }
     default: [finished, finish, end, ended, done, complete, completed]
     description: "The states in which it is done, and waits to be emptied"
   problem:
     type: list
     min: 1
+    name: States that need help
+    group: What its states mean
     of: { type: string }
     default: [error, failed, failure, problem, action_required, actionrequired]
     description: "The states in which it needs help"
-  done: { type: string, default: Done, description: "What it says once it is done" }
-  help: { type: string, default: Needs help, description: "What it says when it needs help" }
-  tap_action: { type: action, default: { action: more-info }, description: "The entity's details unless set" }
+  done: { type: string, default: Done, name: Once done, group: Words, description: "What it says once it is done" }
+  help: { type: string, default: Needs help, name: When it needs help, group: Words, description: "What it says when it needs help" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, such as its power" }
 render:

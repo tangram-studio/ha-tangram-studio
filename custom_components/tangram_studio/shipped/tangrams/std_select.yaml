@@ -1,7 +1,7 @@
 tangram: std_select
 description: "A choice from a list. Tap to open the options."
 params:
-  entity: { type: entity, required: true, description: "The select, or dropdown helper" }
+  entity: { type: entity, domain: [select, input_select], required: true, description: "The select, or dropdown helper" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
 slots:

@@ -24,6 +24,8 @@ import { entityName } from "./text";
 
 const HOLD_MS = 200;
 const PRESS_HOLD_MS = 500;
+/** An upright slider under a finger, ready to drag: how much longer until it is a hold. */
+const READY_MS = 600;
 const MOVE_PX = 8;
 const LIVE_MS = 200;
 const SETTLE_MS = 3000;
@@ -112,12 +114,14 @@ interface Press {
   moved: boolean;
   /** The second tap, which freed the slider: only a drag sets anything. */
   frees: boolean;
+  /** A drag along the slider may be the page's: it is the slider's only once held for a moment. */
+  waits: boolean;
 }
 
 /**
  * A slider filling its box. A press it does not use itself is reported as `tgs-press`, so the
- * button underneath can act on it. Scrolling across the slider's axis is never blocked until a
- * drag has begun.
+ * button underneath can act on it. Scrolling the page is never blocked until a drag has begun: an
+ * upright one, which slides the way a page scrolls, takes a finger's drag only after a short hold.
  */
 export class TangramSlider extends Part<SliderPartConfig> {
   static override properties = {
@@ -126,6 +130,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     dragging: { state: true },
     pending: { state: true },
     freed: { state: true },
+    ready: { state: true },
   };
   /** Report the value in `tgs-value` events, for the owner to show, instead of showing it. */
   declare reports: boolean;
@@ -134,6 +139,8 @@ export class TangramSlider extends Part<SliderPartConfig> {
   declare pending: number | undefined;
   /** Not held to its stops for now. */
   declare freed: boolean;
+  /** Held for long enough that a drag sets it, rather than scrolls the page. */
+  declare ready: boolean;
 
   static override styles = [
     shared,
@@ -157,6 +164,10 @@ export class TangramSlider extends Part<SliderPartConfig> {
       .track.vertical {
         --tgs-edge-axis: to right;
         touch-action: pan-x;
+      }
+      /* The page scrolls the way it slides, until a short hold. */
+      .track.vertical.waits {
+        touch-action: pan-x pan-y;
       }
       .track[aria-disabled="true"] {
         cursor: default;
@@ -291,11 +302,13 @@ export class TangramSlider extends Part<SliderPartConfig> {
     super();
     this.dragging = false;
     this.freed = false;
+    this.ready = false;
     // Once a drag has begun, the page must not scroll under it.
     this.addEventListener(
       "touchmove",
       (event) => {
-        if (this.dragging && this.activation !== "tap" && event.cancelable) event.preventDefault();
+        const taken = (this.dragging && this.activation !== "tap") || this.ready;
+        if (taken && event.cancelable) event.preventDefault();
       },
       { passive: false },
     );
@@ -308,6 +321,10 @@ export class TangramSlider extends Part<SliderPartConfig> {
   /** From the page's `dir`, which needs no styles: reading them per slider held up a page. */
   private get direction() {
     return this.now.direction ?? (this.matches(":dir(rtl)") ? "left" : "right");
+  }
+
+  private get upright(): boolean {
+    return this.direction === "up" || this.direction === "down";
   }
 
   private model(): SliderModel | undefined {
@@ -401,12 +418,12 @@ export class TangramSlider extends Part<SliderPartConfig> {
     const value = this.pending ?? model.value;
     const unset = model.unset === true && this.pending === undefined;
     const label = unset ? "–" : formatValue(model, value, hass.locale?.language);
-    const vertical = this.direction === "up" || this.direction === "down";
+    const vertical = this.upright;
     // At rest, the value as reported, unrounded, as Bubble Card fills it.
     const part = fraction({ ...model, value: this.pending ?? model.exact ?? model.value });
     const at = config.invert ? 1 - part : part;
     return html`<div
-      class="track ${this.dragging ? "dragging" : ""} ${vertical ? "vertical" : ""}"
+      class="track ${this.dragging ? "dragging" : ""} ${vertical ? "vertical" : ""} ${this.activation === "tap" ? "" : "waits"}"
       role="slider"
       tabindex="0"
       aria-label=${entityName(hass, config.entity, config.name)}
@@ -441,7 +458,8 @@ export class TangramSlider extends Part<SliderPartConfig> {
   /** Its value is to be read: while it is dragged, freed, or just set to a stop. */
   private get shows(): boolean {
     const show = this.now?.show_value ?? "dragging";
-    const busy = this.dragging || this.freed || (this.now?.stops && this.pending !== undefined);
+    const busy =
+      this.dragging || this.ready || this.freed || (this.now?.stops && this.pending !== undefined);
     return show === "always" || (show === "dragging" && Boolean(busy));
   }
 
@@ -556,7 +574,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     window.clearTimeout(this.settleTimer);
     this.dragging = true;
     this.pending = this.target(event, model, this.press);
-    this.haptic("light");
+    if (!this.ready) this.haptic("light");
   }
 
   /** A press that moved without sliding: still a tap where the browser sends a click for it. */
@@ -579,22 +597,33 @@ export class TangramSlider extends Part<SliderPartConfig> {
       used: false,
       moved: false,
       frees: false,
+      waits: event.pointerType === "touch" && this.activation === "swipe" && this.upright,
     };
     window.clearTimeout(this.freeTimer);
     const second = this.second(event);
     if (!this.model()?.write) return;
     if (second) {
       this.press.frees = true;
+      this.press.waits = false;
+      this.ready = this.upright;
       this.setFreed(true);
       this.haptic("light");
     } else if (this.activation === "tap") this.begin(event);
     else if (this.activation === "hold") {
       this.holdTimer = window.setTimeout(() => this.begin(event), this.now.hold_time ?? HOLD_MS);
     } else {
-      this.holdTimer = window.setTimeout(() => {
+      const held = () => {
         if (this.press) this.press.used = true;
+        this.ready = false;
         this.report("hold");
-      }, PRESS_HOLD_MS);
+      };
+      this.holdTimer = !this.press.waits
+        ? window.setTimeout(held, PRESS_HOLD_MS)
+        : window.setTimeout(() => {
+            this.ready = true;
+            this.haptic("light");
+            this.holdTimer = window.setTimeout(held, READY_MS);
+          }, HOLD_MS);
     }
   };
 
@@ -613,10 +642,10 @@ export class TangramSlider extends Part<SliderPartConfig> {
       return;
     }
     if (!press.moved) return;
-    const vertical = this.direction === "up" || this.direction === "down";
+    const vertical = this.upright;
     const along = vertical ? dy > dx : dx > dy;
     window.clearTimeout(this.holdTimer);
-    const drags = this.activation === "swipe" || press.frees;
+    const drags = (this.activation === "swipe" && (!press.waits || this.ready)) || press.frees;
     if (drags && along && !press.used) this.begin(event);
     else {
       this.slipped = !press.used && !press.frees && this.activation !== "tap";
@@ -653,6 +682,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     window.clearTimeout(this.liveTimer);
     this.liveTimer = 0;
     this.press = undefined;
+    this.ready = false;
     this.dragging = false;
     this.stayFree();
   }

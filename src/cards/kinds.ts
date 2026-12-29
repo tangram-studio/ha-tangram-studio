@@ -8,20 +8,15 @@ import { definitionSchema, type Definition, type Param } from "../schema/tangram
 // ones those there is something for, so a home without a vacuum is not offered a vacuum card.
 
 /**
- * What these standard tangrams are for. They take any entity, so their parameter names no domain.
+ * What these standard tangrams are for: they find it by themselves, so no input of theirs says so.
  */
 const MEANT: Record<string, readonly string[]> = {
   batteries: ["sensor"],
   active: ["light", "switch", "fan", "cover", "valve", "lock", "media_player"],
   heating: ["climate"],
-  light_rows: ["light"],
+  lights: ["light"],
   now_playing: ["media_player"],
   people: ["person"],
-  number: ["number", "input_number"],
-  run: ["scene", "script", "button", "input_button"],
-  select: ["select", "input_select"],
-  sensor: ["sensor", "binary_sensor"],
-  switch: ["switch", "input_boolean"],
 };
 
 export interface Offered {
@@ -81,24 +76,6 @@ export function suggestedFor(
   );
   const [first] = wanted;
   if (wanted.length !== 1 || first?.[1].type !== "entity") return undefined;
-  const domains =
-    domainsOf(first[1]) ?? (definition.extends === `std_${id}` ? MEANT[id] : undefined);
-  if (!domains?.includes(domainOf(entity))) return undefined;
+  if (!domainsOf(first[1])?.includes(domainOf(entity))) return undefined;
   return { type: "custom:tangram-card", tangram: id, params: { [first[0]]: entity } };
-}
-
-/**
- * What a standard tangram's entry starts from, with an entity of the kind it is for where its
- * parameter names none: `switch` starts with a switch.
- */
-export function startedWith(
-  stub: Record<string, unknown>,
-  { id, definition }: Offered,
-  entities: readonly string[],
-): Record<string, unknown> {
-  const domains = definition.extends === `std_${id}` ? MEANT[id] : undefined;
-  const entity = domains && entities.find((one) => domains.includes(domainOf(one)));
-  const params = (stub.params ?? {}) as Record<string, unknown>;
-  if (!entity || !definition.params?.entity || params.entity !== undefined) return stub;
-  return { ...stub, params: { ...params, entity } };
 }

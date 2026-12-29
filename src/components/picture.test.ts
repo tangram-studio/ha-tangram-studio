@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import type { PictureConfig } from "../schema/components";
 import {
   aspectOf,
   entityPicture,
+  hasNoPicture,
   pictureActions,
   pictureCard,
   pictureFilter,
@@ -126,4 +127,20 @@ describe("the entity's own picture, where Home Assistant's card cannot be made",
     expect(entityPicture(hass, "camera.gone")).toBeUndefined();
     expect(entityPicture(hass, undefined)).toBeUndefined();
   });
+});
+
+test("a player without artwork has no picture to wait for; a camera's comes by itself", () => {
+  const hass = {
+    states: {
+      "media_player.a": { attributes: {} },
+      "media_player.b": { attributes: { entity_picture: "/a.jpg" } },
+      "camera.c": { attributes: {} },
+    },
+  } as unknown as Hass;
+  const bare = (rest: object) => hasNoPicture({ type: "picture", ...rest }, hass);
+  expect(bare({ entity: "media_player.a" })).toBe(true);
+  expect(bare({ entity: "media_player.a", image: "/b.jpg" })).toBe(false);
+  expect(bare({ entity: "media_player.b" })).toBe(false);
+  expect(bare({ entity: "camera.c" })).toBe(false);
+  expect(bare({ entity: "media_player.gone" })).toBe(false);
 });

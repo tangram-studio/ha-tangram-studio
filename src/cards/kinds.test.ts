@@ -5,7 +5,8 @@ import { parse } from "yaml";
 import { complete } from "../tangram/extend";
 import { levelOf } from "../tangram/level";
 import type { RegistryEntry, Tangrams } from "../tangram/resolve";
-import { offeredFor, startedWith, suggestedFor } from "./kinds";
+import { cardStub } from "../studio/draft";
+import { offeredFor, suggestedFor } from "./kinds";
 
 const folder = join(__dirname, "../../custom_components/tangram_studio/shipped/tangrams");
 const shipped: Tangrams = Object.fromEntries(
@@ -22,7 +23,6 @@ describe("the cards offered in a home", () => {
   it("are those it has something for", () => {
     expect(cards([])).toEqual([
       "appliance",
-      "area_devices",
       "badges",
       "heading",
       "needs_attention",
@@ -33,13 +33,11 @@ describe("the cards offered in a home", () => {
     expect(cards(["light.a", "input_boolean.b", "scene.c"])).toEqual([
       "active",
       "appliance",
-      "area_devices",
       "badges",
       "color_light",
       "heading",
       "light",
-      "light_row",
-      "light_rows",
+      "lights",
       "needs_attention",
       "room_summary",
       "rooms",
@@ -56,10 +54,10 @@ describe("the cards offered in a home", () => {
     expect(cards([], mine)).toContain("lamp");
   });
 
-  it("are rooms where there is a light", () => {
+  it("are sections there is something for", () => {
     const rooms = (entities: string[]) => offeredFor(all, "section", entities).map(({ id }) => id);
-    expect(rooms(["sensor.a"])).not.toContain("room");
-    expect(rooms(["light.a"])).toContain("room");
+    expect(rooms(["sensor.a"])).toEqual(["room"]);
+    expect(rooms(["light.a"])).toEqual(["device_group", "room"]);
   });
 
   it("cover every kind of the standard ones by a home that has it all", () => {
@@ -103,12 +101,7 @@ describe("a card for an entity", () => {
   });
 
   it("starts with one of the kind it is for", () => {
-    const one = offered.find(({ id }) => id === "switch")!;
-    expect(startedWith({ tangram: "switch" }, one, ["light.a", "switch.b"])).toEqual({
-      tangram: "switch",
-      params: { entity: "switch.b" },
-    });
-    const given = { tangram: "switch", params: { entity: "switch.z" } };
-    expect(startedWith(given, one, ["switch.b"])).toBe(given);
+    const stub = cardStub(all, ["light.a", "switch.b"], "switch") as { params: unknown };
+    expect(stub.params).toMatchObject({ entity: "switch.b" });
   });
 });

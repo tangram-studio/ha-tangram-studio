@@ -16,6 +16,9 @@ const numberRange = z
     message: "needs above or below",
   });
 
+/** Whether a filter's key only takes entities away. */
+export const leavesOut = (key: string): boolean => key.startsWith("exclude");
+
 /** Which entities: those that fit every key given, each with one value or several to choose from. */
 export const entityFilterSchema = z
   .strictObject({
@@ -25,6 +28,8 @@ export const entityFilterSchema = z
     area: oneOrMore.optional(),
     floor: oneOrMore.optional(),
     label: oneOrMore.optional(),
+    /** A part of its name, or with `*` for any text, all of it; capitals make no difference. */
+    name: oneOrMore.optional(),
     state: stateText.optional(),
     /** The state is a number above or below this. */
     above: z.number().optional(),
@@ -33,10 +38,13 @@ export const entityFilterSchema = z
     attributes: z.record(z.string(), z.union([stateText, numberRange])).optional(),
     /** Entities left out although they fit. */
     exclude: z.union([entityId, z.array(entityId).min(1)]).optional(),
+    /** Nor those in these areas, or with these labels. */
+    exclude_area: oneOrMore.optional(),
+    exclude_label: oneOrMore.optional(),
   })
   .refine(
     (filter) =>
-      Object.entries(filter).some(([key, value]) => key !== "exclude" && value !== undefined),
+      Object.entries(filter).some(([key, value]) => !leavesOut(key) && value !== undefined),
     { message: "needs something to fit, such as a domain, an area or a state" },
   );
 

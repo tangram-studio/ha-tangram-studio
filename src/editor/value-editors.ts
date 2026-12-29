@@ -26,6 +26,7 @@ import {
 } from "./lines";
 import { COMBINED } from "../schema/components";
 import { repeatWords } from "./filter-model";
+import "./own-action";
 import "./repeat-editor";
 import { statesOf } from "./map-model";
 import { fromPairs, pairRows, sidesOf, withSide, SIDES } from "./small-model";

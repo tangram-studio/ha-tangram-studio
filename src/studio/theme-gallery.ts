@@ -41,10 +41,10 @@ const PLAYING = {
   supported_features: 21437,
 };
 
-/** The made-up entities, by id. */
 /** No card around what stands on a section, so no fill and no corners to cut into it. */
 const SECTION = { background: "transparent", border_width: 0, border_radius: 0 };
 
+/** The made-up entities, by id. */
 export const GALLERY_STATES: Mocks = {
   "light.preview_lamp": {
     state: "on",
@@ -109,6 +109,10 @@ export const GALLERY_STATES: Mocks = {
   },
   "button.preview_doorbell": { state: "unknown", attributes: { friendly_name: "Doorbell" } },
   "media_player.preview_speaker": { state: "playing", attributes: PLAYING },
+  "media_player.preview_radio": {
+    state: "playing",
+    attributes: { ...PLAYING, friendly_name: "Radio", entity_picture: undefined },
+  },
 };
 
 export const GALLERY: GallerySample[] = [
@@ -310,6 +314,10 @@ export const GALLERY: GallerySample[] = [
         },
       ],
     },
+  },
+  {
+    title: "A media player without artwork",
+    part: { type: "picture", entity: "media_player.preview_radio", aspect_ratio: "3:1" },
   },
   {
     title: "A nav bar",

@@ -1,13 +1,12 @@
 tangram: std_media
-description: "A media player. Swipe for the volume. Buttons for power, previous, play, next and volume."
+description: "A media player. Swipe for the volume. Buttons for power, previous, play, next and volume, and a menu of sources where it has them."
 params:
   entity: { type: entity, domain: media_player, required: true, description: "The media player" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set; shown while there is no artwork" }
-  commands: { type: commands, default: { position: bottom, buttons: [power, previous, next, volume, play_pause] }, description: "Its buttons, in order; leave one out to hide it" }
+  slider: { type: slider, default: { show_value: always }, description: "How swiping sets the volume, and how low and high it goes" }
+  commands: { type: commands, default: { position: bottom, buttons: [power, previous, play_pause, next, volume] }, description: "Its buttons, where they are and in what order; leave one out to hide it" }
   artwork: { type: boolean, description: "The artwork, blurred behind the card" }
-  min_volume: { type: number, min: 0, max: 100, description: "The volume slider's lowest, in %" }
-  max_volume: { type: number, min: 0, max: 100, description: "The volume slider's highest, in %" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
@@ -22,13 +21,17 @@ render:
       set: { subtitle: state }
   picture: true
   artwork: { $param: artwork }
-  slider:
-    show_value: always
-    min: { $param: min_volume }
-    max: { $param: max_volume }
+  slider: { $param: slider }
   commands: { $param: commands }
   tap_action: { action: more-info }
-  sub_buttons: [{ $slot: more }]
+  sub_buttons:
+    # Only where it has sources, such as HDMI 1 or the radio.
+    - type: sub_button
+      entity: { $param: entity }
+      icon: mdi:login-variant
+      name: Source
+      menu: { list: source_list, show_arrow: false }
+    - { $slot: more }
 variants:
   Playing:
     params: { entity: media_player.demo_living_room, name: Living room }
@@ -38,6 +41,10 @@ variants:
     params: { entity: media_player.demo_living_room, name: Living room }
     states:
       media_player.demo_living_room: { state: paused, attributes: { friendly_name: Living room, volume_level: 0.4, media_title: Clair de lune, media_artist: Debussy, supported_features: 21437 } }
+  With sources:
+    params: { entity: media_player.demo_receiver, name: Receiver }
+    states:
+      media_player.demo_receiver: { state: playing, attributes: { friendly_name: Receiver, volume_level: 0.3, is_volume_muted: false, media_title: Morning news, media_artist: Radio, source: Radio, source_list: [Radio, HDMI 1, Bluetooth], supported_features: 23485 } }
   "Off":
     params: { entity: media_player.demo_living_room, name: Living room }
     states:

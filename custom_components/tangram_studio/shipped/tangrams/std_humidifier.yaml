@@ -20,6 +20,7 @@ render:
     - type: sub_button
       entity: { $param: entity }
       icon: mdi:tune-variant
+      name: Mode
       menu: { list: available_modes, show_arrow: false }
     - { $slot: more }
 variants:

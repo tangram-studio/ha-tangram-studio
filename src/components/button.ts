@@ -29,7 +29,7 @@ import { hasMenu } from "./menu-model";
 import "./stepper";
 import { cssColor } from "./style";
 import { canSlide, hasFill, sliderFor, type PressEvent } from "./slider";
-import { COMMAND_LOOKS, commandButtons } from "./command-buttons";
+import { COMMAND_LOOKS, commandButtons, isCommand } from "./command-buttons";
 import { splitFeatures, type FeatureConfig } from "./features-model";
 import "./features";
 import "./sub-button";
@@ -74,8 +74,11 @@ export class TangramButton extends Part<ButtonConfig> {
         border-radius: var(--tgs-radius);
         overflow: hidden;
       }
+      /* Unavailable: the icon and the controls fade; what it is, and that it is away, stays
+         readable. */
       .off .icon,
-      .off .text {
+      .off tgs-stepper,
+      .disabled .text {
         opacity: var(--tgs-off-opacity);
       }
       .subtitle.pulse {
@@ -957,13 +960,14 @@ export class TangramButton extends Part<ButtonConfig> {
     const name = entityName(this.hass, this.now.entity, this.now.name);
     // A text of its own is what people see, and what they say to a voice control.
     const worded = title !== "name" && title !== false;
+    const mark = this.now.icon_badge?.name;
     return html`<div
         class="surface"
         role="button"
         tabindex="0"
         aria-label=${worded ? nothing : name || "Button"}
         aria-labelledby=${worded ? (name ? "title name" : "title") : nothing}
-        aria-describedby="subtitle actions"
+        aria-describedby="subtitle mark actions"
         aria-haspopup=${hasMenu(this.now.menu) ? "menu" : nothing}
         @pointerdown=${this.gestures.down}
         @pointermove=${this.gestures.move}
@@ -975,6 +979,7 @@ export class TangramButton extends Part<ButtonConfig> {
         @contextmenu=${(event: Event) => event.preventDefault()}
       ></div>
       ${worded && name ? html`<span id="name" hidden>${name}</span>` : nothing}
+      ${mark ? html`<span id="mark" hidden>${mark}</span>` : nothing}
       <span id="actions" hidden>${describeActions(this.now)}</span>`;
   }
 
@@ -1278,6 +1283,7 @@ export class TangramButton extends Part<ButtonConfig> {
           ? html`<tgs-divider divider .hass=${this.hass} .config=${item}></tgs-divider>`
           : html`<tgs-sub-button
               class="${slides(item) ? "wide" : ""} ${COMMAND_LOOKS.get(item) ?? ""}"
+              .command=${isCommand(item)}
               .hass=${this.hass}
               .config=${item}
             ></tgs-sub-button>`,

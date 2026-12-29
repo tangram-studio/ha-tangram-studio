@@ -1,7 +1,7 @@
 tangram: std_number
 description: "A number you can set, by swiping or with plus and minus."
 params:
-  entity: { type: entity, required: true, description: "The number, or number helper" }
+  entity: { type: entity, domain: [number, input_number], required: true, description: "The number, or number helper" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
   slider: { type: slider, default: { show_value: always }, description: "How swiping sets it; enabled: false for none" }

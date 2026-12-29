@@ -90,7 +90,7 @@ render:
   cards:
     - type: tangram
       tangram: heading
-      params: { name: { $param: title }, icon: { $param: icon } }
+      params: { title: { $param: title }, icon: { $param: icon } }
       grid_options: { columns: 12 }
     - { $slot: cards }
 ```

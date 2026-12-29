@@ -9,8 +9,15 @@ describe("a part's actions in words", () => {
       "Go to /lovelace/1",
     );
     expect(actionWords({ action: "perform-action", perform_action: "script.all_off" })).toBe(
-      "Run script.all_off",
+      "Run all off",
     );
+    const lamp = { action: "perform-action", perform_action: "light.turn_off" };
+    expect(actionWords({ ...lamp, target: { entity_id: "light.a" } })).toBe("Turn off");
+    expect(actionWords({ ...lamp, target: { area_id: "kitchen" } })).toBe("Turn off lights");
+    expect(actionWords({ action: "perform-action", perform_action: "cover.open_cover" })).toBe(
+      "Open cover",
+    );
+    expect(actionWords({ action: "run" })).toBe("Run");
     expect(actionWords({ action: "fire-dom-event" })).toBe("Custom action");
   });
 

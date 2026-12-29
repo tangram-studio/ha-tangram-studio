@@ -2,7 +2,9 @@ import { fireAction } from "./adapters/actions";
 import { asksCode, lockService, withCode } from "../components/alarm-code";
 import type { Action } from "../schema/components";
 import type { Node } from "../schema/check";
-import type { Hass } from "./types";
+import { entitiesThatFit } from "./entity-filter";
+import { domainOf, type Hass } from "./types";
+import type { EntityFilter } from "../schema/components";
 
 export type Gesture = "tap" | "hold" | "double_tap";
 export interface ActionHost {
@@ -16,9 +18,69 @@ export interface ActionHost {
   ask_code?: boolean | undefined;
 }
 
+/** What running an entity once is called; anything else is not run but switched. */
+const RUNS: Record<string, string | undefined> = {
+  scene: "scene.turn_on",
+  script: "script.turn_on",
+  automation: "automation.trigger",
+  button: "button.press",
+  input_button: "input_button.press",
+};
+
+/**
+ * `run` as Home Assistant's own action: a script that is running is started again as its own mode
+ * says, never stopped, which `toggle` would do. Undefined for an entity that cannot be run.
+ */
+export function runs(action: Action, own: string | undefined): Action | undefined {
+  const entity = typeof action.entity === "string" ? action.entity : own;
+  const service = entity && RUNS[domainOf(entity)];
+  return service
+    ? {
+        ...(action.confirmation !== undefined && { confirmation: action.confirmation }),
+        action: "perform-action",
+        perform_action: service,
+        target: { entity_id: entity },
+      }
+    : undefined;
+}
+
+/**
+ * An action on what fits a filter, as one on the entities that fit now; undefined when none does.
+ * What is off already is not switched off again, and what the service is not there for is left out.
+ */
+export function aimed(hass: Hass, action: Action): Action | undefined {
+  const { filter, ...target } = (action.target ?? {}) as Node & { filter?: EntityFilter };
+  if (!filter) return action;
+  const [domain, service] = String(action.perform_action ?? action.service ?? "").split(".");
+  const known = (hass as { services?: Record<string, Node | undefined> }).services;
+  const found = entitiesThatFit(hass, filter)
+    .filter(
+      ({ entity_id, state }) =>
+        state !== "unavailable" &&
+        !(service === "turn_off" && state === "off") &&
+        (domain !== "homeassistant" ||
+          !known ||
+          known[domainOf(entity_id)]?.[service ?? ""] !== undefined),
+    )
+    .map(({ entity_id }) => entity_id);
+  return found.length
+    ? {
+        ...action,
+        target: { ...target, entity_id: [...[target.entity_id ?? []].flat(), ...found] },
+      }
+    : undefined;
+}
+
 // Home Assistant runs the action itself, through its `hass-action` event (./adapters/actions).
 export function runAction(element: HTMLElement, host: ActionHost, gesture: Gesture): void {
-  const action = host[`${gesture}_action`];
+  const given = host[`${gesture}_action`];
+  const { hass } = element as { hass?: Hass };
+  let action = given;
+  if (given?.action === "run") action = runs(given, host.entity);
+  else if (given?.target?.filter && hass) action = aimed(hass, given);
+  // Nothing to do it to.
+  if (given && !action) return;
+  if (action !== given) host = { ...host, [`${gesture}_action`]: action };
   if (action?.action === "menu") {
     element.dispatchEvent(new CustomEvent("tgs-menu"));
     return;
@@ -43,7 +105,9 @@ export function runAction(element: HTMLElement, host: ActionHost, gesture: Gestu
       if (!code) return;
       const data = { ...call.data, ...code };
       const made = {
-        ...(action.confirmation !== undefined && { confirmation: action.confirmation }),
+        // A code that was typed is an answer; without one, there is still the question.
+        ...(action.confirmation !== undefined &&
+          code.code === undefined && { confirmation: action.confirmation }),
         action: "perform-action",
         perform_action: `${call.domain}.${call.service}`,
         target: { entity_id: call.entity },

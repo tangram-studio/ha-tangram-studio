@@ -1,17 +1,19 @@
 tangram: std_device_group
-description: "Several devices under one heading, with a button that switches off those that are on."
+description: "Several devices under one heading, with a button that turns off those that are on."
 params:
-  name: { type: string, required: true, description: "The heading" }
+  title: { type: string, required: true, description: "The heading" }
   icon: { type: icon, default: mdi:power-socket-eu, description: "The heading's icon" }
-  all_off: { type: string, default: All off, description: "What the button that switches them off says" }
   devices:
     type: list
     min: 1
-    description: Each device gets a card, and "All off" switches every one off.
+    required: true
+    description: "Each gets a card, and the button turns every one of them off"
     of:
-      switch: { type: entity, required: true }
-      name: { type: string }
-      icon: { type: icon }
+      entity: { type: entity, domain: &off [switch, input_boolean, light, fan, media_player, climate, humidifier, water_heater, siren, remote, group], required: true, description: "The device: anything that can be turned off" }
+      name: { type: string, description: "The entity's own name unless set" }
+      icon: { type: icon, description: "The entity's own icon unless set" }
+  columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4; fewer where there is no room" }
+  all_off: { type: string, default: All off, name: On the button, group: Words, description: "What the button that turns them off says" }
 slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
@@ -19,61 +21,78 @@ render:
   cards:
     - type: tangram
       tangram: std_heading
-      params: { name: { $param: name }, icon: { $param: icon } }
+      params: { title: { $param: title }, icon: { $param: icon } }
+      grid_options: { columns: 12 }
       slots:
         more:
           - type: sub_button
             icon: mdi:power
             name: { $param: all_off }
             title: name
-            # There while any of them is on.
+            # There while any of them is on, whatever it calls that.
             visibility:
               - condition: or
                 conditions:
                   - $each: devices
                     as: device
-                    render: { condition: state, entity: { $item: device.switch }, state: "on" }
+                    render: { condition: state, entity: { $item: device.entity }, state_not: ["off", standby, unavailable, unknown] }
             tap_action:
               action: perform-action
               perform_action: homeassistant.turn_off
               target:
-                entity_id: [{ $each: devices, as: device, render: { $item: device.switch } }]
+                entity_id: [{ $each: devices, as: device, render: { $item: device.entity } }]
+    - type: group
+      columns: { $param: columns }
+      min_width: 150
       grid_options: { columns: 12 }
-    - $each: devices
-      as: device
-      render:
-        type: tangram
-        tangram: std_switch
-        params: { entity: { $item: device.switch }, name: { $item: device.name }, icon: { $item: device.icon } }
-        grid_options: { columns: 6 }
-    - { $slot: more }
+      cards:
+        - $each: devices
+          as: device
+          render:
+            type: button
+            entity: { $item: device.entity }
+            name: { $item: device.name }
+            icon: { $item: device.icon }
+            tint: true
+            tap_action: { action: toggle }
+            icon_tap_action: { action: more-info }
+        - { $slot: more }
 variants:
   Sockets:
     params:
-      name: Sockets
+      title: Sockets
       devices:
-        - { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
-        - { switch: switch.demo_heater, name: Heater, icon: mdi:radiator }
+        - { entity: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+        - { entity: switch.demo_heater, name: Heater, icon: mdi:radiator }
     states:
       switch.demo_kettle: { state: "on" }
       switch.demo_heater: { state: "off" }
   Three, one offline:
     params:
-      name: Sockets
+      title: Sockets
       devices:
-        - { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
-        - { switch: switch.demo_heater, name: Heater, icon: mdi:radiator }
-        - { switch: switch.demo_fan, name: Fan, icon: mdi:fan }
+        - { entity: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+        - { entity: switch.demo_heater, name: Heater, icon: mdi:radiator }
+        - { entity: switch.demo_fan, name: Fan, icon: mdi:fan }
     states:
       switch.demo_kettle: { state: "on" }
       switch.demo_heater: { state: "on" }
       switch.demo_fan: unavailable
   All off:
     params:
-      name: Sockets
+      title: Sockets
       devices:
-        - { switch: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
-        - { switch: switch.demo_heater, name: Heater, icon: mdi:radiator }
+        - { entity: switch.demo_kettle, name: Kettle, icon: mdi:kettle }
+        - { entity: switch.demo_heater, name: Heater, icon: mdi:radiator }
     states:
       switch.demo_kettle: { state: "off" }
       switch.demo_heater: { state: "off" }
+  A speaker and a radiator:
+    params:
+      title: Office
+      icon: mdi:desk
+      devices: [{ entity: light.demo_desk }, { entity: media_player.demo_speaker }, { entity: climate.demo_radiator }]
+    states:
+      light.demo_desk: { state: "off", attributes: { friendly_name: Desk, supported_color_modes: [brightness] } }
+      media_player.demo_speaker: { state: playing, attributes: { friendly_name: Speaker, supported_features: 21437 } }
+      climate.demo_radiator: { state: heat, attributes: { friendly_name: Radiator, hvac_action: heating, hvac_modes: ["off", heat], current_temperature: 19.5, temperature: 21, min_temp: 7, max_temp: 30, supported_features: 385 } }

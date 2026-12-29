@@ -124,7 +124,9 @@ export function fieldsOfParam(param: Node): Field[] {
         },
       },
     },
+    { name: "name", title: "Called in forms", selector: { text: {} } },
     { name: "description", selector: { text: {} } },
+    { name: "group", title: "In a group", selector: { text: {} } },
     { name: "required", selector: { boolean: {} } },
   ];
   if (type === "number")

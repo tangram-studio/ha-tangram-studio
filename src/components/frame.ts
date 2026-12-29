@@ -7,9 +7,9 @@ import type {
   StackPartConfig,
   StyleConfig,
 } from "../schema/components";
-import { asItWorks, availability, isActive, stateColor, type Hass } from "../ha/types";
+import { asItWorks, isActive, stateColor, type Hass } from "../ha/types";
 import { inner, Part, shared } from "./base";
-import { usualColumns } from "./columns";
+import { thatFit, usualColumns } from "./columns";
 import { keysOf } from "./made";
 import "./nav-bar";
 import "./ha-card";
@@ -171,15 +171,6 @@ export class TangramFrame extends Part<ComponentConfig> {
       .plain {
         padding: 8px;
       }
-      /* Unavailable: the whole card fades, its background too, as Bubble Card's; what is inside
-         does not fade again. */
-      ha-card.unavailable {
-        opacity: var(--tangram-off-opacity, 50%);
-      }
-      .inside {
-        display: contents;
-        --tangram-off-opacity: 100%;
-      }
     `,
   ];
 
@@ -280,19 +271,15 @@ export class TangramFrame extends Part<ComponentConfig> {
       ...(this.given ?? []),
       ...this.problems,
     ]);
-    // Disabled too (finding 56): disabling an unavailable card does not bring it back to full.
-    const gone =
-      now.type === "button" &&
-      ["unavailable", "unknown", "missing"].includes(availability(hass, now.entity));
     const drawn = filled ? content : html`<div class="plain">${content}</div>`;
     const bare = isBare(this.now.style);
     const on = bare ? undefined : onColor(hass, now);
     return html`<ha-card
-      class="${gone ? "unavailable" : ""} ${fills(now) ? "" : "clear"} ${on ? "on" : ""} ${bare ? "bare" : ""}"
+      class="${fills(now) ? "" : "clear"} ${on ? "on" : ""} ${bare ? "bare" : ""}"
       style=${on ? `--tgs-on-color: ${on}` : nothing}
       @tgs-hidden=${now.type === "stack" ? this.groupHidden : nothing}
     >
-      ${gone ? html`<div class="inside">${drawn}</div>` : drawn}
+      ${drawn}
     </ha-card>`;
   }
 }
@@ -340,10 +327,52 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
     ...Part.properties,
     editing: { type: Boolean },
     columns: { type: Number },
+    least: { type: Number },
+    room: { state: true },
   };
   declare editing: boolean;
   /** How many cards stand side by side where they do not say their width. */
   declare columns: number | undefined;
+  /** How narrow one may become, in px, before fewer stand side by side. */
+  declare least: number | undefined;
+  /** How many there is room for. */
+  declare room: number | undefined;
+
+  /** Told after layout and before anything is painted, so that no other number is ever seen. */
+  private readonly sized = new ResizeObserver(([entry]) => {
+    const grid = entry?.target as HTMLElement | undefined;
+    const width = grid?.clientWidth;
+    if (!grid || !width || !this.least) return;
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+    this.room = thatFit(this.columns ?? 1, width, this.least, gap);
+  });
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    // Asked again with what it is now.
+    if (changed.has("columns") || changed.has("least")) this.watched = undefined;
+  }
+
+  private watched: Element | undefined;
+  private watch(): void {
+    const grid = this.least ? (this.renderRoot.querySelector(".grid") ?? undefined) : undefined;
+    if (!this.least) this.room = undefined;
+    if (grid === this.watched) return;
+    this.watched = grid;
+    this.sized.disconnect();
+    if (grid) this.sized.observe(grid);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.hasUpdated) this.watch();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.sized.disconnect();
+    this.watched = undefined;
+  }
 
   static override styles = [
     shared,
@@ -380,6 +409,7 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
   /** Cards that come and go can change whether any shows, without one of them hiding. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    this.watch();
     if (this.showed === this.showsAny) return;
     this.showed = this.showsAny;
     this.dispatchEvent(new CustomEvent("tgs-cards-hidden"));
@@ -406,7 +436,7 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
           (_, index) => keys[index],
           (card) =>
             html`<tgs-frame
-              style=${placeOf(card, this.columns)}
+              style=${placeOf(card, this.room ?? this.columns)}
               .hass=${this.hass}
               .config=${card}
               .editing=${this.editing}
@@ -477,6 +507,7 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
         .hass=${hass}
         .config=${{ cards: now.cards }}
         .columns=${now.columns}
+        .least=${now.min_width}
         .editing=${this.editing}
         @tgs-cards-hidden=${this.cardsHidden}
       ></tgs-section>

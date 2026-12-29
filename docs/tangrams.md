@@ -92,7 +92,8 @@ variants:
       light.demo_bedside: { state: "off", area: bedroom, floor: first_floor }
 ```
 
-**Input types.** Each takes `description`, `required` and a `default`. The description is shown
+**Input types.** Each takes `description`, `required`, a `default`, a `name` for its form to call it by in
+place of its key, and a `group`: the title of a closed group that the form puts it in, after the rest. The description is shown
 under the field in the card editor and the Studio, so say there what the name does not. Inside `{ }`, a text with a
 comma needs quotes, `description: "Lights, fans and the rest"`: without them, YAML ends the value at
 the comma.
@@ -109,7 +110,7 @@ the comma.
 | `enum` | one of `options` | `options`: the list |
 | `line` | a [text line](common.md#text-lines), or `false` (or `[]`) for no line, where the option it fills takes `false`, as `subtitle` does | |
 | `template` | a template's text, for a `{ template: ... }` | |
-| `action` | an [action](common.md#actions) | its `default` may name another input, as in `{ action: popup, tangram: area_devices, params: { area: { $param: area } } }` |
+| `action` | an [action](common.md#actions) | its `default` may name another input, as in `{ action: popup, tangram: room, params: { area: { $param: area } } }` |
 | `conditions` | a list of [conditions](common.md#conditions) | |
 | `style`, `slider`, `menu`, `stepper`, `commands` | that block of options; given ones are laid over the default one by one | `options`: which of the block's options the instance may set |
 | `list` | any number of items | `of`, `min`, `max`: see [Lists and loops](#lists-and-loops) |
@@ -269,7 +270,7 @@ list is put in the list around it, one after another.
 What to repeat for can also be what fits [a filter](filters.md) while the card is drawn.
 Errors name the item: `input "devices 2" needs "switch"`. In the dashboard editor and the
 Studio's Inputs, a list is edited as rows that are added, moved and removed;
-`light_row`, `socket_gangs`, `device_group` and `area_devices` are examples. Which tangram each item is drawn with can be chosen
+`lights`, `socket_gangs`, `device_group` and `room` are examples. Which tangram each item is drawn with can be chosen
 too: see [Swapping parts](swapping.md).
 
 An action's `entity_id` can be repeated into as well. This button turns every switch it is given on, or
@@ -293,13 +294,13 @@ the items that are kept:
 `split` gives the part up to that many items at once, as a list, in place of one. Twelve lights with
 `split: 4` are three rows of four. Seven are four and then three, or three and then four with
 `rest_first: true`. The list goes to an
-input that takes one, here that of the standard `light_row`:
+input that takes one:
 
 ```yaml
 - $each: lights              # any number of them
   split: 4                   # from 1 to 24, or { $param: columns }
   as: row
-  render: { type: tangram, tangram: light_row, params: { lights: { $item: row } } }
+  render: { type: tangram, tangram: my_row, params: { lights: { $item: row } } }
 ```
 
 or is repeated over inside, for a row of your own:
@@ -320,7 +321,7 @@ or is repeated over inside, for a row of your own:
 It works the same over a list, a [filter](filters.md), areas and floors, but not over an attribute's
 list. In the smaller group of what a filter finds, a part that is only about one that is not there is left
 out. In the Studio it is **How many at a time** under **Drawn**: with a number there, the part is put in a row
-and repeated in it, and **Shorter row first** stands below. The standard `light_rows` and `people` are made this way.
+and repeated in it, and **Shorter row first** stands below. The standard `lights` and `people` are made this way.
 
 #### One item of a list
 
@@ -369,7 +370,7 @@ field of the item it is drawn for.
 
 `heading` is a part that stands before what `$each` makes, and only while it makes something. So one
 loop inside another can fill a whole room by kind, and leave out the kinds it has none of. This is
-the middle of `area_devices`, where each use can change the order of `kinds`:
+the middle of `room`, where each use can change the order of `kinds`:
 
 ```yaml
 - $each: kinds
@@ -399,15 +400,15 @@ when:
 ```
 
 A button in a row goes by its own width there, so one rule fits any number of them. The standard
-`light_row` takes one to five lights: cards of their own while there is room, and one card in which
-each stands upright once they are narrow:
+`lights` draws each row so: cards of their own while there is room, and one card in which each light
+stands upright once they are narrow:
 
 ```yaml
 render:
   type: stack
   direction: horizontal
   parts:
-    - $each: lights
+    - $each: { $item: row }
       as: light
       render:
         type: button

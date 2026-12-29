@@ -3,31 +3,56 @@
 // (custom_components/tangram_studio/shipped/tangrams/) and the test ones (dev/config/tangram/).
 
 /**
- * The groups of the list and the sidebar, each with its pages: a tangram, its page's title and when
+ * The groups of the list and the sidebar, the Studio's own (`SHELVES` in src/studio/library.ts), each with its pages: a tangram, its page's title and when
  * someone would want it. `with` are others like it, on the same page.
  */
 export const GROUPS = {
-  Lights: {
+  "Home and rooms": {
+    status_strip: {
+      title: "The house in a line",
+      use: "the top of a dashboard should say how many lights are on, what is open and who is home.",
+    },
+    needs_attention: {
+      title: "What needs attention",
+      use: "you want to hear of low batteries, open windows and lost devices, and of nothing else.",
+    },
+    active: {
+      title: "What is on now",
+      use: "you leave the house, and want to see what is still on.",
+    },
+    rooms: {
+      title: "Every room",
+      use: "a dashboard should show the whole home by itself, and follow when a room is added.",
+    },
+    room_summary: {
+      title: "A room in one card",
+      use: "you want a room's temperature and what is on there, with the rest one tap away.",
+    },
+    room: {
+      title: "A whole room, by kind",
+      use: "a room should fill itself: its lights first, then the heating, then the rest.",
+    },
+    tabs: {
+      title: "Room in tabs",
+      use: "a room has more than fits, and you want it in one place.",
+    },
+    people: { title: "Everyone", use: "you want to see who is home, and since when." },
+    person: { title: "Person", use: "you want one person's card, with buttons of your own." },
+  },
+  "Lights and switches": {
     light: {
       title: "Light",
       use: "you want a card for a light: tap to switch it, swipe to dim it.",
+    },
+    lights: {
+      title: "Lights side by side",
+      use: "a few lights belong together, or a room has many, and a card for each takes too much room.",
     },
     color_light: {
       title: "Light with colour sliders",
       use: "you often change a light's colour or warmth, and want that on the card itself.",
     },
-    light_row: {
-      title: "One to five lights in a row",
-      use: "a few lights belong together, and a card for each takes too much room.",
-    },
-    light_rows: {
-      title: "Any number of lights, so many in a row",
-      use: "a room has more lights than one row holds. Give it a list, or the area.",
-    },
-  },
-  "Switches and sockets": {
     switch: { title: "Switch", use: "something is only on or off, such as a plug or a pump." },
-    fan: { title: "Fan", use: "you want the fan's speed on the card, not only on and off." },
     guarded_switch: {
       title: "A switch not pressed by accident",
       use: "a stray tap would do harm: a freezer, a server, a pump. Pick how it is guarded.",
@@ -44,17 +69,38 @@ export const GROUPS = {
       with: { socket_gangs: "A strip of any length", socket_room: "All the strips of a room" },
     },
   },
-  "Climate and weather": {
+  "Climate and water": {
     climate: { title: "Thermostat", use: "you set a room's temperature from the dashboard." },
     heating: {
       title: "All the heating",
       use: "you want every thermostat in one place, and to see how many are heating.",
     },
     humidifier: { title: "Humidifier", use: "you set how humid a room should be." },
+    fan: { title: "Fan", use: "you want the fan's speed on the card, not only on and off." },
     water_heater: { title: "Water heater", use: "you want the boiler's temperature and mode." },
-    weather: { title: "Weather", use: "you want the weather now, and the days or hours ahead." },
+    valve: { title: "Valve", use: "you turn water or gas on and off." },
   },
-  "Doors, covers and security": {
+  "Weather and readings": {
+    weather: { title: "Weather", use: "you want the weather now, and the days or hours ahead." },
+    sensor: { title: "Sensor", use: "you want one reading, and when it last changed." },
+    sensor_graph: {
+      title: "Sensor with its history",
+      use: "whether a reading rises or falls matters as much as its value.",
+    },
+    readout: {
+      title: "Reading that warns when low",
+      use: "a value should be seen when it is too low, such as a battery or a water level.",
+    },
+    status: {
+      title: "Service status",
+      use: "you want to know at a glance whether something is running, and since when.",
+    },
+    batteries: {
+      title: "Batteries, the lowest first",
+      use: "you want to know which battery to change next.",
+    },
+  },
+  "Doors, blinds and security": {
     cover: {
       title: "Cover",
       use: "you open blinds, shutters or a garage door, all the way or part.",
@@ -63,10 +109,9 @@ export const GROUPS = {
       title: "Curtain that can be disabled",
       use: "an automation moves the curtain, and sometimes you want it left alone.",
     },
-    valve: { title: "Valve", use: "you turn water or gas on and off." },
     lock: {
       title: "Lock",
-      use: "you lock and unlock a door, and want it to ask before it unlocks.",
+      use: "you lock and unlock a door, and a stray tap should not open it.",
     },
     alarm: { title: "Alarm panel", use: "you arm and disarm the house from a dashboard." },
     camera: { title: "Camera", use: "you want to see who is there without opening the camera." },
@@ -85,81 +130,31 @@ export const GROUPS = {
       use: "what is playing should be easy to see from across the room.",
     },
   },
-  "Sensors and helpers": {
-    sensor: { title: "Sensor", use: "you want one reading, and when it last changed." },
-    sensor_graph: {
-      title: "Sensor with its history",
-      use: "whether a reading rises or falls matters as much as its value.",
-    },
-    readout: {
-      title: "Reading that warns when low",
-      use: "a value should be seen when it is too low, such as a battery or a water level.",
-    },
-    status: {
-      title: "Service status",
-      use: "you want to know at a glance whether something is running, and since when.",
-    },
-    status_strip: {
-      title: "The house in a line",
-      use: "the top of a dashboard should say how many lights are on, what is open and who is home.",
-    },
-    needs_attention: {
-      title: "What needs attention",
-      use: "you want to hear of low batteries, open windows and lost devices, and of nothing else.",
-    },
-    active: {
-      title: "What is on now",
-      use: "you leave the house, and want to see what is still on.",
-    },
-    people: { title: "Everyone", use: "you want to see who is home, and since when." },
-    person: { title: "Person", use: "you want one person's card, with buttons of your own." },
-    batteries: {
-      title: "Batteries, the lowest first",
-      use: "you want to know which battery to change next.",
-    },
-    timer: { title: "Timer", use: "you start a timer from the dashboard, and see when it ends." },
-    number: { title: "Number", use: "you set a value, such as a delay or a target." },
-    select: { title: "Select", use: "you pick one of a few choices, such as a house mode." },
-    scenes: {
-      title: "Scenes side by side",
-      use: "a few scenes or scripts should be one press away, in little room.",
-    },
-    run: { title: "Scene, script or button", use: "one press should do something." },
-    update: { title: "Update", use: "you want to know of an update, and install it." },
-  },
-  Appliances: {
-    vacuum: { title: "Vacuum", use: "you start, stop and send the vacuum home." },
-    lawn_mower: { title: "Lawn mower", use: "you start, pause and send the mower home." },
+  "Appliances and devices": {
     appliance: {
       title: "Washing machine that says when it is done",
       use: "a machine reports what it is doing, and you want to know when it has finished.",
       with: { machine: "Coloured by its program, which a tap opens" },
     },
-  },
-  "Rooms and layout": {
-    heading: { title: "Heading", use: "cards that belong together need a title over them." },
-    rooms: {
-      title: "Every room",
-      use: "a dashboard should show the whole home by itself, and follow when a room is added.",
-    },
-    room_summary: {
-      title: "A room in one card",
-      use: "you want a room's temperature and what is on there, with the rest one tap away.",
-    },
-    room: { title: "Room", use: "you want a whole room at once, from the devices you pick." },
-    area_devices: {
-      title: "Everything in an area, by kind",
-      use: "a room should fill itself: its lights first, then the heating, then the rest.",
-    },
+    vacuum: { title: "Vacuum", use: "you start, stop and send the vacuum home." },
+    lawn_mower: { title: "Lawn mower", use: "you start, pause and send the mower home." },
     device_group: {
       title: "Group of devices",
       use: "devices of several kinds belong together, such as everything in the media corner.",
     },
-    badges: { title: "Row of badges", use: "a few states should be in sight without taking room." },
-    tabs: {
-      title: "Room in tabs",
-      use: "a room has more than fits, and you want it in one place.",
+    update: { title: "Update", use: "you want to know of an update, and install it." },
+  },
+  "Controls and headings": {
+    scenes: {
+      title: "Scenes side by side",
+      use: "a few scenes or scripts should be one press away, in little room.",
     },
+    run: { title: "Scene, script or button", use: "one press should do something." },
+    timer: { title: "Timer", use: "you start a timer from the dashboard, and see when it ends." },
+    number: { title: "Number", use: "you set a value, such as a delay or a target." },
+    select: { title: "Select", use: "you pick one of a few choices, such as a house mode." },
+    heading: { title: "Heading", use: "cards that belong together need a title over them." },
+    badges: { title: "Row of badges", use: "a few states should be in sight without taking room." },
     nav_bar: {
       title: "Nav bar",
       use: "you go between a few views often, on a phone most of all.",

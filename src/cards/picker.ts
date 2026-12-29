@@ -3,7 +3,7 @@ import { likely } from "../ha/likely";
 import type { Hass } from "../ha/types";
 import type { Root } from "../studio/usage";
 import { registry, type Snapshot } from "../tangram/registry-client";
-import { offeredFor, startedWith, suggestedFor } from "./kinds";
+import { offeredFor, suggestedFor } from "./kinds";
 
 // Each card-level tangram in Home Assistant's card picker, and each section-level one in its
 // "Automatic section" dialog, under its own name: those somebody made, and the standard ones this
@@ -46,9 +46,7 @@ class CardEntry extends HTMLElement {
 
   static async getStubConfig(hass: Hass): Promise<Record<string, unknown>> {
     const { tangrams, entities, use, cardStub } = await startOf(hass, this.tangram);
-    const stub = cardStub(tangrams, entities, this.tangram, use);
-    const offered = offeredFor(tangrams, "card", entities).find(({ id }) => id === this.tangram);
-    return offered ? startedWith(stub, offered, entities) : stub;
+    return cardStub(tangrams, entities, this.tangram, use);
   }
 }
 

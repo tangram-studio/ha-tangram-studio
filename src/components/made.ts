@@ -206,7 +206,9 @@ export function partsNow(hass: Hass, key: string, list: readonly unknown[]): unk
     each.every((parts, index) =>
       isLive(list[index])
         ? !parts.length && list[index].empty === undefined
-        : isNode(parts[0]) && SETTING.has(String(parts[0].type)),
+        : isNode(parts[0]) &&
+          (SETTING.has(String(parts[0].type)) ||
+            (parts[0].hide_empty === true && hasNothing(hass, parts[0]))),
     );
   return each.flatMap((parts, index) => {
     const item = list[index];

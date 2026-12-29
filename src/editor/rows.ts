@@ -165,6 +165,23 @@ export class FoldRow extends LitElement {
 }
 customElements.define("tgs-fold-row", FoldRow);
 
+/** Options in groups: those in none as they are, and each group in one line that opens. */
+export const grouped = (
+  groups: readonly { title: string | undefined; names: readonly string[] }[],
+  line: (name: string) => unknown,
+  isSet: (name: string) => boolean,
+): unknown[] =>
+  groups.map(({ title, names }) => {
+    if (title === undefined) return names.map(line);
+    const own = names.filter(isSet).length;
+    return html`<tgs-fold-row
+      class="divided"
+      .name=${title}
+      .said=${own ? `${own} / ${names.length}` : String(names.length)}
+      .content=${() => names.map(line)}
+    ></tgs-fold-row>`;
+  });
+
 /** How much a value has in it, in a word; nothing where there is none. */
 export const countOf = (value: unknown): string =>
   Array.isArray(value)

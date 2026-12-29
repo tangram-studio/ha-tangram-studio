@@ -3,18 +3,19 @@ description: "Every thermostat, under a line that says how many are heating or c
 params:
   title: { type: string, default: Heating, description: "The heading" }
   icon: { type: icon, default: mdi:radiator, description: "The heading's icon" }
-  heating: { type: string, default: heating, description: "What follows the number that heat now" }
-  cooling: { type: string, default: cooling, description: "What follows the number that cool now" }
-  columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4" }
+  columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4; fewer where there is no room" }
   exclude:
     type: list
     of: { type: entity, domain: climate }
     description: "Thermostats to leave out"
+  heating: { type: string, default: heating, name: For heating, group: Words, description: "What follows the number that heat now, as in 2 heating" }
+  cooling: { type: string, default: cooling, name: For cooling, group: Words, description: "What follows the number that cool now, as in 1 cooling" }
 slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
   type: group
   columns: { $param: columns }
+  min_width: 150
   hide_empty: true
   cards:
     - type: heading

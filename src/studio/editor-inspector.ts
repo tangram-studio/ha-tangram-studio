@@ -2736,7 +2736,8 @@ export abstract class EditorInspector extends LitElement {
     // Of an item that is one value there is nothing to say but what it is.
     const single = at.at(-1) === "of";
     const fields = fieldsOfParam(param).filter(
-      ({ name }) => !single || !["required", "description", "default"].includes(name),
+      ({ name }) =>
+        !single || !["name", "group", "required", "description", "default"].includes(name),
     );
     return html`${fields.map((field) => {
       const boolean = "boolean" in (field.selector ?? {}) && !d.hasReference(data[field.name]);
@@ -2746,11 +2747,13 @@ export abstract class EditorInspector extends LitElement {
         (value) => {
           if (field.name === "type") {
             // The rest belongs to the old type.
-            const { description, required } = param;
+            const { name, description, group, required } = param;
             const next: Node = { type: value };
+            if (name !== undefined) next.name = name;
             if (value === "enum") next.options = ["one", "two"];
             if (value === "list") next.of = { type: "entity" };
             if (description !== undefined) next.description = description;
+            if (group !== undefined) next.group = group;
             if (required !== undefined) next.required = required;
             set(next);
             return;

@@ -1,34 +1,37 @@
 tangram: std_batteries
-description: "The batteries, the lowest first, each as full as it is. Those that are low stand out. Tap one for its history."
+description: "The batteries, the lowest first. Those that are low stand out in red. Tap one for its history."
 params:
   title: { type: string, default: Batteries, description: "The heading" }
-  below: { type: number, min: 1, max: 100, description: "Only those below this, in percent; all of them if left out" }
-  low: { type: number, default: 20, min: 1, max: 100, description: "Below this one is low, and red" }
+  below: { type: number, min: 1, max: 100, name: Only below, description: "Only those below this, in percent; all of them if left out" }
+  low: { type: number, default: 20, min: 1, max: 100, name: Low battery, description: "A battery below this, in percent, is low, and red" }
   max: { type: number, default: 8, min: 1, description: "At most this many" }
-  empty: { type: string, default: No battery is low, description: "What it says while there are none" }
   exclude:
     type: list
     of: { type: entity, domain: sensor }
     description: "Batteries to leave out, such as a phone's"
+  empty: { type: string, default: No battery is low, name: For none, group: Words, description: "What it says while there are none" }
+  others: { type: string, default: "and {count} more", name: For those left over, group: Words, description: "After the last, while there are more than fit: {count} is how many" }
+slots:
+  more: { accepts: row, description: "Rows of your own, after the rest" }
 render:
   type: stack
   style: { header_size: 16, header_weight: 500 }
   parts:
     - { type: heading, heading_style: card, title: { text: { $param: title } }, icon: mdi:battery-medium }
-    - $each:
-        filter: { domain: sensor, device_class: battery, below: { $param: below }, exclude: { $param: exclude } }
-        sort: state
-        max: { $param: max }
-      empty: { $param: empty }
-      render:
-        type: button
-        color: green
-        subtitle: false
-        slider: { min: 0, max: 100, read_only: true, show_value: always }
-        tap_action: { action: more-info }
-        when:
-          - if: { condition: numeric_state, below: { $param: low } }
-            set: { color: red }
+    - type: list
+      rows:
+        - $each:
+            filter: { domain: sensor, device_class: battery, below: { $param: below }, exclude: { $param: exclude } }
+            sort: state
+            max: { $param: max }
+          more: { $param: others }
+          empty: { $param: empty }
+          render:
+            type: row
+            when:
+              - if: { condition: numeric_state, below: { $param: low } }
+                set: { color: red }
+        - { $slot: more }
 variants:
   One low:
     states: &some
@@ -36,6 +39,9 @@ variants:
       sensor.demo_door_battery: { state: "34", area: hall, attributes: { <<: *battery, friendly_name: Front door } }
       sensor.demo_window_battery: { state: "71", area: bedroom, attributes: { <<: *battery, friendly_name: Bedroom window } }
       sensor.demo_remote_battery: { state: "100", area: living_room, attributes: { <<: *battery, friendly_name: Remote } }
+  More than fit:
+    params: { max: 2 }
+    states: *some
   Only the low ones:
     params: { title: Low batteries, below: 40 }
     states: *some

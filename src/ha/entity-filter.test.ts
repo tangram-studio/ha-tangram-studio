@@ -57,6 +57,17 @@ describe("entitiesThatFit", () => {
     ]);
     expect(ids({ device_class: "battery", state: 9 })).toEqual(["sensor.b"]);
   });
+  it("by name, a part of it or with a star all of it", () => {
+    expect(ids({ domain: "light", name: "TABLE" })).toEqual(["light.table"]);
+    expect(ids({ domain: "light", name: "b" })).toEqual(["light.bed", "light.table"]);
+    expect(ids({ domain: "light", name: "b*" })).toEqual(["light.bed"]);
+    expect(ids({ domain: "light", name: ["bed", "*ing"] })).toEqual(["light.bed", "light.ceiling"]);
+    expect(ids({ domain: "light", name: "." })).toEqual([]);
+  });
+  it("leaves out areas and labels, its device's too", () => {
+    expect(ids({ domain: "light", exclude_area: "kitchen" })).toEqual(["light.bed"]);
+    expect(ids({ domain: "light", exclude_label: ["cosy", "main"] })).toEqual(["light.bed"]);
+  });
   it("an entity's own area comes before its device's; floors and labels", () => {
     expect(ids({ area: "bedroom" })).toEqual(["light.bed"]);
     expect(ids({ floor: "ground" })).toEqual(["light.ceiling", "light.table"]);

@@ -1000,12 +1000,14 @@ describe("stack", () => {
     // A wrong option is still named, not only its item.
     expect(wrong({ icon: "mdi:a", width: "wide" }).join()).toContain("sub_buttons.0.width");
   });
-  it("holds stacks, but not what brings cards of its own", () => {
+  it("holds stacks and whole cards, but not a pop-up", () => {
     const stack = (parts: unknown[]) => resolveComponent({ type: "stack", parts }, {}).ok;
     expect(stack([{ type: "stack", direction: "horizontal", parts: [{ type: "divider" }] }])).toBe(
       true,
     );
-    expect(stack([{ type: "group", cards: [] }])).toBe(false);
+    expect(stack([{ type: "group", cards: [] }])).toBe(true);
+    expect(stack([{ type: "tabs", tabs: [] }])).toBe(true);
+    expect(stack([{ type: "ha_card", card: { type: "markdown" } }])).toBe(true);
     expect(stack([{ type: "popup", hash: "a", cards: [] }])).toBe(false);
   });
 });

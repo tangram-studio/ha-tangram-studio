@@ -1,6 +1,6 @@
 import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
-import { COMPONENT_LEVEL, SECTION_CARDS, STACK_PARTS } from "../schema/components";
+import { COMPONENT_LEVEL, HEADER_PARTS, SECTION_CARDS, STACK_PARTS } from "../schema/components";
 import { labelFor } from "./forms";
 
 // What the editors of parts need to know about lists of parts, kept apart from the elements.
@@ -72,7 +72,7 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
   ],
   stack: [{ key: "parts", title: "Parts", accepts: STACK_PARTS }],
   popup: [
-    { key: "header", title: "Header", accepts: STACK_PARTS },
+    { key: "header", title: "Header", accepts: HEADER_PARTS },
     {
       key: "cards",
       title: "Cards",

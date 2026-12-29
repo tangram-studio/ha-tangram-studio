@@ -22,6 +22,7 @@ render:
       icon:
         map: { "off": mdi:power, eco: mdi:leaf, electric: mdi:lightning-bolt, gas: mdi:fire-circle, heat_pump: mdi:heat-wave, high_demand: mdi:finance, performance: mdi:rocket-launch }
         default: mdi:water-boiler
+      name: Mode
       tint: true
       menu: { list: operation_list, show_arrow: false }
     - { $slot: more }

@@ -456,7 +456,7 @@ class RepeatEditor extends FormElement {
 
   private kindOf(key: Ask): Node {
     if (key === "above" || key === "below") return { type: "number" };
-    if (key === "area") return { type: "area" };
+    if (key === "area" || key === "exclude_area") return { type: "area" };
     if (key === "exclude") return { type: "entity" };
     return { type: "string" };
   }
@@ -488,10 +488,14 @@ class RepeatEditor extends FormElement {
       case "domain":
         return many(typed(domainChoices(hass)), (one) => domainName(hass, one));
       case "area":
+      case "exclude_area":
         return many({ area: {} }, (one) => hass.areas?.[one]?.name ?? one);
       case "floor":
         return many({ floor: {} }, (one) => hass.floors?.[one]?.name ?? one);
+      case "name":
+        return many({ text: {} }, (one) => one);
       case "label":
+      case "exclude_label":
         return many({ label: {} }, (one) => one.replaceAll("_", " "));
       case "exclude":
         return many({ entity: {} }, (one) =>

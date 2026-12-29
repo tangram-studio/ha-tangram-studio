@@ -261,7 +261,7 @@ The tables list each variable, what it changes and its default. A `style` block 
 | `--tangram-active-color` | One colour for every entity that is on, as Bubble Card's accent, in place of Home Assistant's colour for its state. A number's slider takes it too. Not a light with a colour of its own, nor climate, which shows what it is doing, nor a forecast's weather | Home Assistant's colour for the state |
 | `--tangram-plain-active-color` | An entity that is on and has no colour of its own in Home Assistant, which draws it amber as a light: a switch, a helper, an automation, a script, a motion or a door sensor; and a number's slider. Not a light, and not what is coloured by its kind or state, such as a fan, a blind, a lock or a smoke alarm. Home Assistant gives most of these one general variable, `--state-active-color` or `--state-switch-active-color`, which is its amber unless a Home Assistant theme says otherwise, so it is not read here: a Home Assistant theme that gives them a colour sets this variable too. One for a single state, such as `--state-switch-on-color`, is used. A sub-button's fill has the darker of the two blues in both modes, for the white on it | `#2673cc`, in dark mode `#3d8fe8` |
 | `--tangram-error-text-color` | Text of an error message on a part | the theme's error colour, 70% towards the text colour (4.5:1 on cards) |
-| `--tangram-off-opacity` | How far an unavailable or disabled part fades. An unavailable button fades as a whole, its background too, as Bubble Card's | 50% |
+| `--tangram-off-opacity` | How far what is unavailable or disabled fades: the icon and the controls of an unavailable part, whose words stay readable, and all of a disabled one | 50% |
 | `--tangram-surface-color` | Faint fill behind controls (sub-buttons, plus and minus, icon circle, hover) | the text colour at 7% |
 | `--tangram-focus-color` | The ring around what the keyboard is on. A selected tab and an open menu's choices have their own | `--primary-color` |
 
@@ -427,6 +427,7 @@ stands apart from the card, as on Bubble Card.
 |---|---|---|
 | `--tangram-picture-radius` | A picture card's corners, in place of the card radius | Home Assistant's card radius (`--ha-card-border-radius`, 12px), as its camera and picture cards |
 | `--tangram-picture-border-width` | A picture card's border, in place of the card border | Home Assistant's (`--ha-card-border-width`, 1px) |
+| `--tangram-picture-background` | Behind the icon of a player without artwork | `var(--secondary-background-color)` |
 | `--tangram-picture-overlay` | Behind the button along a picture's bottom | a gradient to 70% black |
 | `--tangram-picture-text-color` | That button's text and icons | white |
 | `--tangram-progress-height` | A media player's progress bar | 4px |

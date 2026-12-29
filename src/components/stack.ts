@@ -81,6 +81,19 @@ export class TangramStackPart extends Part<StackPartConfig> {
         padding-block: 0;
         padding-inline: calc(var(--gap) * var(--tgs-before)) calc(var(--gap) * var(--tgs-after));
       }
+      /* Whole cards in it stand on the stack's own: no fill, line or shadow around each. */
+      tgs-frame.unframed {
+        height: auto;
+        --tangram-background: transparent;
+        --ha-card-background: transparent;
+        --tangram-border-width: 0px;
+        --ha-card-border-width: 0px;
+        --tangram-box-shadow: none;
+        --ha-card-box-shadow: none;
+        --tangram-on-shadow: none;
+        --tangram-backdrop-filter: none;
+        --ha-card-backdrop-filter: none;
+      }
       /* A sub-button with fill_width takes the width of its place here, as in a card's row. */
       .padded:has(> [fill]) {
         display: flex;
@@ -146,6 +159,16 @@ export class TangramStackPart extends Part<StackPartConfig> {
         return html`<tgs-stack .hass=${hass} .config=${part}></tgs-stack>`;
       case "picture":
         return html`<tgs-picture .hass=${hass} .config=${part}></tgs-picture>`;
+      // Their frames draw them: the cards in them, without a card around each.
+      case "group":
+      case "tabs":
+      case "ha_card":
+        return html`<tgs-frame
+          class="unframed"
+          .hass=${hass}
+          .config=${part}
+          .given=${this.problems}
+        ></tgs-frame>`;
       // Edge to edge, as Home Assistant's graph footer.
       case "graph":
         return renderComponent(hass, part, this.problems);

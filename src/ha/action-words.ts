@@ -10,6 +10,19 @@ export const GESTURE_WORDS: Record<Gesture, string> = {
   double_tap: "Double tap",
 };
 
+const inWords = (id: string): string => id.replaceAll("_", " ");
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A service in plain words: "Turn off lights", "Open cover", "Run all off" for a script. */
+function serviceWords(called: string, one: boolean): string {
+  const [domain = "", service = ""] = called.split(".");
+  if (!service) return `Run ${called}`;
+  if (domain === "script" && !/^(turn_on|turn_off|toggle|reload)$/.test(service))
+    return `Run ${inWords(service)}`;
+  const kind = one || domain === "homeassistant" || !/^(turn_|toggle)/.test(service);
+  return capital(`${inWords(service)}${kind ? "" : ` ${inWords(domain)}s`}`);
+}
+
 /** What an action does, in a few words. */
 export function actionWords(action: Action): string {
   const target = (key: string): string | undefined =>
@@ -28,10 +41,14 @@ export function actionWords(action: Action): string {
     case "perform-action":
     case "call-service": {
       const service = target("perform_action") ?? target("service");
-      return service ? `Run ${service}` : "Run an action";
+      const aim = action.target as { entity_id?: unknown } | null | undefined;
+      const ids = [aim?.entity_id ?? (action.data as typeof aim)?.entity_id ?? []].flat();
+      return service ? serviceWords(service, !aim || ids.length === 1) : "Run an action";
     }
     case "assist":
       return "Assist";
+    case "run":
+      return "Run";
     case "menu":
       return "Options";
     case "popup":

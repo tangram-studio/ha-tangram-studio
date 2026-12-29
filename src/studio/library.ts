@@ -16,14 +16,13 @@ export const SHELVES: readonly { title: string; ids: readonly string[] }[] = [
       "rooms",
       "room_summary",
       "room",
-      "area_devices",
       "people",
       "person",
     ],
   },
   {
     title: "Lights and switches",
-    ids: ["light", "color_light", "light_row", "light_rows", "switch"],
+    ids: ["light", "lights", "color_light", "switch"],
   },
   {
     title: "Climate and water",

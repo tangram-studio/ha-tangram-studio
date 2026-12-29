@@ -140,3 +140,25 @@ describe("mostCommands", () => {
     expect(mostCommands(player("off"), asked)).toBe(shownCommands(player("playing"), asked).length);
   });
 });
+
+describe("a lock's buttons", () => {
+  const lock = entity("lock.a", "locked", { supported_features: 1, friendly_name: "Front door" });
+  const asked = (config: object) =>
+    Object.fromEntries(
+      commandButtons({ entity: "lock.a", commands: {}, ...config }, lock).map((one) => [
+        one.name,
+        one.tap_action?.confirmation,
+      ]),
+    );
+  it("ask before they let somebody in, by the name on the card", () => {
+    expect(asked({})).toEqual({
+      Lock: undefined,
+      Unlock: { text: "Unlock Front door?" },
+      Open: { text: "Open Front door?" },
+    });
+    expect(asked({ name: "Shed" }).Unlock).toEqual({ text: "Unlock Shed?" });
+  });
+  it("do not with `ask_first: false`", () => {
+    expect(asked({ ask_first: false }).Unlock).toBeUndefined();
+  });
+});

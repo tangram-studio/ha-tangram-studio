@@ -14,6 +14,7 @@ import {
   type Field,
 } from "./forms";
 import { mappable } from "./map-model";
+import { isOwnAction } from "./own-action-model";
 import { choicesOf, countOf, lineControl, optionRow, type Usual } from "./rows";
 import { fromStopRows, stopRows } from "./stops";
 
@@ -103,6 +104,18 @@ export function optionLine(context: Context, line: Line): TemplateResult {
       ></tgs-small-editor>`,
     });
   const action = field.selector !== undefined && "ui_action" in field.selector;
+  if (action && isOwnAction(value))
+    return optionRow({
+      ...row,
+      control: html`<tgs-own-action
+        .hass=${hass}
+        .field=${field}
+        .name=${name}
+        .value=${value}
+        .path=${path}
+        @value-changed=${taken(set)}
+      ></tgs-own-action>`,
+    });
   if (action && links && !isTemplate(value))
     return optionRow({
       ...row,

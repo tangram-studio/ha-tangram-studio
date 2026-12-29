@@ -1,5 +1,5 @@
 import { CHILDREN, isNode, type Node } from "../schema/check";
-import { SAMPLE_PICTURE, STACK_PARTS } from "../schema/components";
+import { HEADER_PARTS, SAMPLE_PICTURE, STACK_PARTS } from "../schema/components";
 import {
   acceptedTypes,
   impliedType,
@@ -585,7 +585,7 @@ export function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] 
       return [{ key: ["tabs"], label: "Tabs", accepts: ["tab"], implied: "tab" }];
     case "popup":
       return [
-        { key: ["header"], label: "Header", accepts: STACK_PARTS },
+        { key: ["header"], label: "Header", accepts: HEADER_PARTS },
         { key: ["cards"], label: "Cards", accepts: "card" },
       ];
     case "stack":

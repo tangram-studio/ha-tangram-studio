@@ -8,14 +8,17 @@ params:
     default: [playing, paused, buffering]
     description: "The states that count as playing; paused is among them so that a card stays to play on"
   card: { type: enum, options: [std_media_artwork, std_media], default: std_media_artwork, description: "The card for each: over the artwork, or a lower one with the volume" }
-  columns: { type: number, default: 1, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4" }
+  columns: { type: number, default: 1, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4; fewer where there is no room" }
   exclude:
     type: list
     of: { type: entity, domain: media_player }
     description: "Players to leave out"
+slots:
+  more: { accepts: card, description: "Cards of your own, after the rest. They keep it in sight" }
 render:
   type: group
   columns: { $param: columns }
+  min_width: 150
   hide_empty: true
   cards:
     - $each:
@@ -25,6 +28,7 @@ render:
         type: tangram
         tangram: { $param: card }
         params: { entity: { $item: player } }
+    - { $slot: more }
 variants:
   Two players:
     states: &players

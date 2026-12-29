@@ -54,6 +54,7 @@ export interface Field {
 /** Labels where a short option name would read too short in a form. */
 const LABELS: Record<string, string | undefined> = {
   ask_code: "Ask for the code",
+  ask_first: "Ask before unlocking",
   show_value_line: "show_value",
   add_ons: "add-ons on top",
   sub_rows: "sub-button rows",
@@ -102,6 +103,7 @@ export const badgeForm = (name: string): Field => ({
     { name: "icon", selector: { icon: {} } },
     { name: "text", selector: { text: {} } },
     color("color"),
+    { name: "name", selector: { text: {} } },
   ],
 });
 
@@ -416,9 +418,12 @@ export const buttonForm = (entity?: string): Field[] => [
     ]
       .map((name): Field => ({ name, selector: { ui_action: {} } }))
       .concat(
-        // Only a lock's code is asked for on request.
+        // Only a lock asks before it opens, or for its code on request.
         entity === undefined || entity.startsWith("lock.")
-          ? [{ name: "ask_code", selector: { boolean: {} } }]
+          ? [
+              { name: "ask_first", selector: { boolean: {} } },
+              { name: "ask_code", selector: { boolean: {} } },
+            ]
           : [],
       ),
   ),
@@ -502,12 +507,13 @@ export function paramField(name: string, param: Param): Field {
       as: "group",
       block: param.type,
       type: "expandable",
-      title: labelFor(name),
+      title: param.name ?? labelFor(name),
       schema: only(BLOCK_FORM[param.type](), param.options),
     };
   }
   const field: Field = {
     name,
+    ...(param.name !== undefined && { title: param.name }),
     required: param.required ?? false,
     selector: paramSelector(param),
   };
@@ -523,5 +529,7 @@ export const paramsForm = (definition: Definition): Field[] =>
 /** The parameter that can be passed on to this one. */
 export const passedTo = (param: Param): Record<string, unknown> =>
   Object.fromEntries(
-    Object.entries(param).filter(([key]) => !["default", "required", "description"].includes(key)),
+    Object.entries(param).filter(
+      ([key]) => !["name", "default", "required", "description", "group"].includes(key),
+    ),
   );

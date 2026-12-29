@@ -3064,7 +3064,7 @@ const rowWidths = async () => {
       box.style.width = `${width}px`;
       const card = document.createElement("tangram-card");
       const params = { lights: lights.slice(0, count).map((entity) => ({ entity })) };
-      card.setConfig({ type: "custom:tangram-card", tangram: "std_light_row", params });
+      card.setConfig({ type: "custom:tangram-card", tangram: "std_lights", params });
       card.hass = hass;
       box.append(card);
       document.body.append(box);
@@ -3122,7 +3122,7 @@ const linksInLine = async () => {
 const ruleRow = async () => {
   const page = await open("/tangram-studio", listed);
   // A copy of the one that ships: this Home Assistant may have a changed one of the plain name.
-  const { definition } = (await snapshot(page, "tangrams")).std_light_row;
+  const { definition } = (await snapshot(page, "tangrams")).std_lights;
   await call(page, {
     type: "tangram_studio/save",
     definition: { ...definition, tangram: "zz_use_rules" },
@@ -3131,7 +3131,10 @@ const ruleRow = async () => {
   await page.waitForFunction(editorReady);
   await page.evaluate(() => {
     const [editor] = window.useAll("tgs-editor-page");
-    editor.selection = { kind: "node", path: ["parts", 0, "render"] };
+    editor.selection = {
+      kind: "node",
+      path: ["cards", 0, "render", "parts", 0, "render"],
+    };
   });
   await settle(page);
   const state = () =>
@@ -3145,8 +3148,8 @@ const ruleRow = async () => {
           ?.textContent.trim(),
         layout: window.useAll("tgs-button", preview.shadowRoot)[0]?.config.layout,
         marked: window.useAll("aside .option.row.set").length,
-        when: editor.draft.render.parts[0].render.when,
-        wrap: editor.draft.render.parts[0].render.wrap,
+        when: editor.draft.render.cards[0].render.parts[0].render.when,
+        wrap: editor.draft.render.cards[0].render.parts[0].render.wrap,
       };
     });
   const rule = async (name) => {
@@ -4564,6 +4567,176 @@ const byKeys = async () => {
   await page.close();
 };
 
+/** What the shipped tangrams do at a press or a swipe, where the wrong thing would do harm. */
+const noHarm = async () => {
+  const page = await open("/tangram-studio");
+  const show = (tangram, params, states, width = 380) =>
+    page.evaluate(
+      async ([tangram, params, states, width]) => {
+        const { hass } = document.querySelector("home-assistant");
+        const now = new Date().toISOString();
+        const made = Object.entries(states).map(([entity_id, { state, attributes = {} }]) => [
+          entity_id,
+          {
+            entity_id,
+            state,
+            attributes,
+            last_changed: now,
+            last_updated: now,
+            context: { id: "" },
+          },
+        ]);
+        const entities = Object.entries(states).map(([entity_id, { area }]) => [
+          entity_id,
+          { entity_id, area_id: area },
+        ]);
+        window.useBox?.remove();
+        window.useSent = [];
+        const box = (window.useBox = document.createElement("div"));
+        box.style.cssText = `position:fixed;top:20px;left:100px;width:${width}px;height:320px;z-index:9999;overflow:auto`;
+        const card = document.createElement("tangram-card");
+        card.setConfig({ type: "custom:tangram-card", tangram: `std_${tangram}`, params });
+        card.hass = {
+          ...hass,
+          states: Object.fromEntries(made),
+          entities: Object.fromEntries(entities),
+          areas: { zz_use: { area_id: "zz_use", name: "Use" } },
+          // What would go to Home Assistant, kept here.
+          callService: async (domain, service, data, target) => {
+            window.useSent.push({ service: `${domain}.${service}`, ...data, ...target });
+          },
+        };
+        box.addEventListener("hass-action", (event) => {
+          event.stopPropagation();
+          const { config, action } = event.detail;
+          window.useSent.push(config[`${action}_action`]);
+        });
+        const room = document.createElement("div");
+        room.style.cssText = "padding: 150px 0 900px";
+        room.append(card);
+        box.append(room);
+        document.body.append(box);
+        box.scrollTop = 100;
+        await new Promise((resolve) => setTimeout(resolve, 700));
+      },
+      [tangram, params, states, width],
+    );
+  const sent = () => page.evaluate(() => window.useSent);
+  const press = async (name) => {
+    await page.locator("tangram-card").last().getByRole("button", { name }).first().click();
+    await settle(page);
+    return (await sent()).at(-1);
+  };
+  const light = (state, area = "zz_use") => ({
+    state,
+    area,
+    attributes: {
+      brightness: 128,
+      supported_color_modes: ["brightness"],
+      color_mode: "brightness",
+    },
+  });
+
+  await show(
+    "lock",
+    { entity: "lock.zz" },
+    { "lock.zz": { state: "locked", attributes: { friendly_name: "Shed" } } },
+  );
+  const unlock = await press(/unlock/i);
+  say(
+    unlock?.perform_action === "lock.unlock" && unlock.confirmation?.text === "Unlock Shed?",
+    `taps: a lock asks before it is unlocked: ${JSON.stringify(unlock?.confirmation)}`,
+  );
+
+  await show("run", { entity: "script.zz" }, { "script.zz": { state: "on" } });
+  const script = await press(/zz/);
+  say(
+    script?.perform_action === "script.turn_on",
+    `taps: a script that is running is not stopped: ${script?.perform_action}`,
+  );
+
+  const lights = { "light.a": light("on"), "light.b": light("on"), "light.c": light("on") };
+  await show("room_summary", { area: "zz_use", exclude: ["light.b"] }, lights);
+  const lamp = await press(/^Lights/);
+  say(
+    same(lamp?.target?.entity_id, ["light.a", "light.c"]),
+    `taps: a room's lamp leaves the excluded light: ${lamp?.target?.entity_id}`,
+  );
+
+  await show(
+    "active",
+    {},
+    {
+      ...lights,
+      "cover.d": { state: "open" },
+      "lock.e": { state: "unlocked" },
+      "media_player.f": { state: "playing", attributes: { supported_features: 21437 } },
+    },
+  );
+  const off = await press(/All off/);
+  say(
+    same(off?.target?.entity_id, ["light.a", "light.b", "light.c", "media_player.f"]) &&
+      off.confirmation === true,
+    `taps: All off asks, and turns off what can be: ${off?.target?.entity_id}`,
+  );
+
+  const garage = {
+    "cover.g": { state: "open", attributes: { device_class: "garage", friendly_name: "Garage" } },
+    "binary_sensor.w": { state: "off", attributes: { device_class: "window" } },
+  };
+  await show("status_strip", {}, garage);
+  const strip = await page.evaluate(() =>
+    window
+      .useAll("tgs-line", window.useBox)
+      .map((one) => one.shadowRoot.textContent.replaceAll("\n", " ").trim()),
+  );
+  say(
+    strip.some((one) => one.includes("1 open")),
+    `taps: an open garage door is open: ${strip}`,
+  );
+
+  // A finger that scrolls the page over lights standing upright.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  const swipe = async (wait) => {
+    const place = await page.evaluate(() => {
+      const { left, bottom, width } = window
+        .useAll("tgs-button", window.useBox)[0]
+        .getBoundingClientRect();
+      return { x: left + width / 2, y: bottom - 12 };
+    });
+    const at = (type, y) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: place.x, y }],
+      });
+    const before = await page.evaluate(() => window.useBox.scrollTop);
+    await at("touchStart", place.y);
+    await page.waitForTimeout(wait);
+    for (let step = 1; step <= 10; step++) {
+      await at("touchMove", place.y - step * 6);
+      await page.waitForTimeout(12);
+    }
+    await at("touchEnd");
+    await page.waitForTimeout(500);
+    return [(await page.evaluate(() => window.useBox.scrollTop)) - before, (await sent()).length];
+  };
+  const row = { lights: Object.keys(lights) };
+  await show("lights", row, lights);
+  const [scrolled, set] = await swipe(0);
+  say(scrolled > 20 && !set, `taps: scrolling over lights dims none: ${scrolled} px, ${set} sent`);
+  await show("lights", row, lights);
+  const [moved, dimmed] = await swipe(350);
+  say(!moved && dimmed > 0, `taps: held first, a light is dimmed: ${moved} px, ${dimmed} sent`);
+
+  await show("rooms", {}, lights, 170);
+  const wide = await page.evaluate(() =>
+    window.useAll("tgs-button", window.useBox).map((one) => Math.round(one.offsetWidth)),
+  );
+  say(wide.length > 0 && wide.every((one) => one > 150), `taps: rooms in 170 px: ${wide}`);
+  await page.close();
+};
+
 /** With `ask_code`, a lock that takes a code is asked for it, and only then; the code goes along. */
 const lockCodes = async () => {
   const page = await open("/tangram-studio");
@@ -5223,6 +5396,7 @@ const jobs = [
   ["taps heading ends", headingEnds],
   ["taps menus by keys", byKeys],
   ["taps lock codes", lockCodes],
+  ["taps no harm", noHarm],
   ["saving", saving],
   ["loading", lateApp],
   ["loading pictures", pictures],

@@ -8,7 +8,7 @@ params:
     description: Each entity gets a badge.
     of:
       entity: { type: entity, required: true, description: "What the badge shows" }
-      name: { type: string, description: "The entity's own name unless set" }
+      name: { type: string, description: "A small line over what it says; none unless set" }
       icon: { type: icon, description: "The entity's own icon unless set" }
   align: { type: enum, options: [start, center, end, justify], default: start, description: "Where the badges sit" }
   bar: { type: boolean, default: false, description: "A rounded bar behind them" }
@@ -25,6 +25,8 @@ render:
         entity: { $item: one.entity }
         name: { $item: one.name }
         icon: { $item: one.icon }
+        # A name that was typed, over what it says.
+        subtitle: { $if: { $item: one.name }, render: name }
     - { $slot: more }
 variants:
   Home:
@@ -35,6 +37,9 @@ variants:
       lock.demo_front: { state: locked, attributes: { friendly_name: Front door } }
   On a bar:
     params: { bar: true, align: justify, entities: [{ entity: sensor.demo_temperature }, { entity: person.demo_ada }, { entity: lock.demo_front }] }
+    states: *home
+  With names:
+    params: { entities: [{ entity: sensor.demo_temperature, name: Living room }, { entity: lock.demo_front, name: Front door }] }
     states: *home
   One unavailable:
     params: { entities: [{ entity: sensor.demo_temperature }, { entity: person.demo_ada }] }

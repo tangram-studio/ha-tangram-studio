@@ -149,7 +149,8 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       .problem {
         color: var(--error-color);
       }
-      .off {
+      .off:not(.says),
+      .off > tgs-icon {
         opacity: var(--tgs-off-opacity);
       }
       /* Fills are taken away: an outline stands for them, and the highlight for what is on. */
@@ -168,6 +169,10 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       }
     `,
   ];
+
+  static override properties = { ...Part.properties, command: { attribute: false } };
+  /** One of the card's commands: it is called by what it does, without the entity's state. */
+  declare command: boolean | undefined;
 
   private readonly gestures = new Gestures(this, () => this.now);
 
@@ -286,7 +291,8 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
           textDecorationColor: tinted ? tint : undefined,
         })}
         ?disabled=${!usable}
-        aria-labelledby=${content === undefined ? "name state" : content === "name" ? "line state" : "name line"}
+        aria-pressed=${this.command && config.tint !== undefined ? String(tinted) : nothing}
+        aria-labelledby=${this.command ? "name" : content === undefined ? "name state" : content === "name" ? "line state" : "name line"}
         aria-describedby="actions"
         title=${this.problems.join("\n") || name || nothing}
         aria-haspopup=${menu ? "menu" : nothing}

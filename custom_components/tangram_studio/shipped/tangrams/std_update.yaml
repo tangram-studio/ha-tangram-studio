@@ -4,8 +4,8 @@ params:
   entity: { type: entity, domain: update, required: true, description: "The update" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
-  install: { type: string, default: Install, description: "What its button says" }
-  installing: { type: string, default: Installing, description: "What it says while it installs" }
+  install: { type: string, default: Install, name: On the button, group: Words, description: "What its button says" }
+  installing: { type: string, default: Installing, name: While it installs, group: Words, description: "What it says while it installs" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:

@@ -4,16 +4,16 @@ params:
   area: { type: area, required: true, description: "The room" }
   name: { type: string, description: "The area's own name unless set" }
   icon: { type: icon, description: "The area's own icon unless set" }
-  one: { type: string, default: 1 light, description: "What it says while one light is on" }
-  many: { type: string, default: lights, description: "What follows the number of lights that are on" }
   exclude:
     type: list
     of: { type: entity, domain: light }
-    description: "Lights not to count, such as a group of lights that are counted themselves"
+    description: "Lights not to count or switch, such as a group of lights that are there themselves"
   tap_action:
     type: action
-    default: { action: popup, tangram: std_area_devices, params: { area: { $param: area } } }
+    default: { action: popup, tangram: std_room, params: { area: { $param: area }, exclude: { $param: exclude } } }
     description: "What a tap opens: everything in the room unless set, or a page of your own"
+  one: { type: string, default: 1 light, name: For one light, group: Words, description: "What it says while one light is on" }
+  many: { type: string, default: lights, name: For more lights, group: Words, description: "What follows their number, as in 3 lights" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, before the lights" }
 render:
@@ -31,20 +31,20 @@ render:
     - if: { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude } }, below: 1 }
       set: { color: disabled }
     - if: { condition: count, filter: { area: { $param: area }, domain: binary_sensor, device_class: [motion, occupancy, presence], state: "on" } }
-      set: { icon_badge: { icon: mdi:motion-sensor, color: blue } }
-    # Little room: the room's icon does the lamp's work, and has a mark while a window is open.
+      set: { icon_badge: { icon: mdi:motion-sensor, color: blue, name: Motion } }
+    # Little room: the room's icon does the lamp's work, and has a mark while a door or window is open.
     - if:
         - { condition: width, below: 300 }
         - { condition: count, filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } }
-      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_on, target: { area_id: { $param: area } } } }
+      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_on, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } } } }
     - if:
         - { condition: width, below: 300 }
         - { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude } } }
-      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_off, target: { area_id: { $param: area } } } }
+      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_off, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } } } }
     - if:
         - { condition: width, below: 300 }
-        - { condition: count, filter: &open { area: { $param: area }, domain: binary_sensor, device_class: [window, door, garage_door, opening], state: "on" } }
-      set: { icon_badge: { icon: mdi:window-open-variant, color: orange } }
+        - { condition: count, filter: &open { area: { $param: area }, domain: [binary_sensor, cover], device_class: [door, window, garage_door, opening, garage, gate], state: ["on", open, opening, closing] } }
+      set: { icon_badge: { icon: mdi:window-open-variant, color: orange, name: Open } }
   sub_buttons:
     # What comes and goes stands before the lamp, so the lamp stays where it is.
     - icon: mdi:window-open-variant
@@ -71,12 +71,12 @@ render:
       title: false
       color: amber
       visibility: [{ condition: width, above: 299 }, { condition: count, filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } }]
-      tap_action: { action: perform-action, perform_action: light.turn_off, target: { area_id: { $param: area } } }
+      tap_action: { action: perform-action, perform_action: light.turn_off, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } } }
       when:
         - if: { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude } }, below: 1 }
           set:
             color: disabled
-            tap_action: { action: perform-action, perform_action: light.turn_on, target: { area_id: { $param: area } } }
+            tap_action: { action: perform-action, perform_action: light.turn_on, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } } }
 variants:
   # A house of its own, made of these.
   Evening:

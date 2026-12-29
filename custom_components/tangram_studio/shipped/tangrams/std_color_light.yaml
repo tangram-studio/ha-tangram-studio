@@ -4,14 +4,15 @@ params:
   entity: { type: entity, domain: light, required: true, description: "The light" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
-  white: { type: string, default: White, description: "The name of the slider for its white" }
-  colour: { type: string, default: Colour, description: "The name of the slider for its colour" }
+  slider: { type: slider, default: { show_value: always }, description: "How the brightness is set" }
+  white: { type: string, default: White, name: On the white slider, group: Words, description: "What the slider for its white is called" }
+  color: { type: string, default: Colour, name: On the colour slider, group: Words, description: "What the slider for its colour is called" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, at its end" }
 render:
   type: tangram
   tangram: std_light
-  params: { entity: { $param: entity }, name: { $param: name }, icon: { $param: icon } }
+  params: { entity: { $param: entity }, name: { $param: name }, icon: { $param: icon }, slider: { $param: slider } }
   slots:
     more: [{ $slot: more }]
     bottom:
@@ -24,7 +25,7 @@ render:
       - type: sub_button
         entity: { $param: entity }
         icon: mdi:palette
-        name: { $param: colour }
+        name: { $param: color }
         slider: { control: hue, saturation: 100 }
         fill_width: true
 variants:

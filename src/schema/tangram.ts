@@ -20,7 +20,14 @@ import { conditionsSchema } from "./conditions";
 // against the component schema, so here it is any mapping.
 
 const id = z.string().regex(/^[a-z][a-z0-9_]*$/, "must be lower case letters, digits and _");
-const common = { description: z.string().optional(), required: z.boolean().optional() };
+const common = {
+  /** What its form calls it, in place of its key in words. */
+  name: z.string().min(1).optional(),
+  description: z.string().optional(),
+  required: z.boolean().optional(),
+  /** The title of a closed group of its form that it stands in, after the rest. */
+  group: z.string().min(1).optional(),
+};
 
 const PARAMS = [
   z.strictObject({ type: z.literal("string"), default: z.string().optional(), ...common }),
@@ -117,7 +124,9 @@ export interface ListParam {
   min?: number | undefined;
   max?: number | undefined;
   default?: unknown[] | undefined;
+  name?: string | undefined;
   description?: string | undefined;
+  group?: string | undefined;
   required?: boolean | undefined;
 }
 export type Param = ValueParam | ListParam;
@@ -152,6 +161,16 @@ export const rootPart = (render: Record<string, unknown>): Record<string, unknow
   "$find" in render && typeof render.render === "object" && render.render !== null
     ? (render.render as Record<string, unknown>)
     : render;
+
+/** Parameters, or the fields of a list's items, as their form has them: those in no group first. */
+export function inGroups(
+  params: Record<string, Param>,
+): { title: string | undefined; names: string[] }[] {
+  const groups = new Map<string | undefined, string[]>([[undefined, []]]);
+  for (const [name, { group }] of Object.entries(params))
+    groups.set(group, [...(groups.get(group) ?? []), name]);
+  return [...groups].map(([title, names]) => ({ title, names }));
+}
 
 /** Whether a list's items are a few fields, rather than one value each. */
 export const hasFields = (of: ListParam["of"]): of is Record<string, Param> =>
