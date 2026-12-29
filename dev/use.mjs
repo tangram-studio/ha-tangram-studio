@@ -563,6 +563,8 @@ const fromList = async (page, what) => {
     .filter({ has: page.getByText(what, { exact: true }) })
     .first()
     .click();
+  // Until its dialog is gone nothing behind it takes the focus, and what is typed goes nowhere.
+  await becomes(page, () => !window.useAll("dialog").some((one) => one.matches(":modal")));
   await settle(page);
 };
 
