@@ -4883,6 +4883,9 @@ const lockCodes = async () => {
     );
   const sent = () => page.evaluate(() => window.useLocked);
   const asking = () => page.evaluate(() => window.useAll("dialog[open]", window.useLockBox).length);
+  /** Whether the code is asked for, once: on a busy computer that takes a while. */
+  const asks = () =>
+    becomes(page, () => window.useAll("dialog[open]", window.useLockBox).length === 1);
   const label = page.locator("tangram-button").getByRole("button", { name: /unlock/i });
   const four = { code_format: "^\\d{4}$", supported_features: 0 };
   const toggle = { tap_action: { action: "toggle" } };
@@ -4890,8 +4893,7 @@ const lockCodes = async () => {
 
   await show({ ...toggle, ask_code: true }, four);
   await card.click();
-  await settle(page);
-  say((await asking()) === 1, "taps: a lock's toggle asks for its code");
+  say(await asks(), "taps: a lock's toggle asks for its code");
   const keys = page.locator("tgs-alarm-code .keys button");
   say((await keys.count()) === 11, "taps: a code of digits has a keypad");
   await page.keyboard.type("12");
@@ -4913,8 +4915,7 @@ const lockCodes = async () => {
 
   await show({ commands: {}, ask_code: true }, four);
   await label.last().click();
-  await settle(page);
-  say((await asking()) === 1, "taps: a lock's own button asks for its code");
+  say(await asks(), "taps: a lock's own button asks for its code");
   await page.keyboard.press("Escape");
   await settle(page);
   say(!(await sent()).length && !(await asking()), "taps: a code not given sends nothing");
@@ -5656,7 +5657,6 @@ const newVersion = async () => {
 
 const jobs = [
   ["taps menus", menus],
-  ["new version", newVersion],
   ["taps stepper's place", stepperPlace],
   ["taps narrow number", narrowNumber],
   ["taps heading ends", headingEnds],
@@ -5688,6 +5688,14 @@ if (!only || "saving standard".includes(only)) {
     await told();
   } catch (error) {
     say(false, `saving standard: ${String(error.message).split("\n")[0]}`);
+  }
+}
+// On its own too: it takes away what the others save, and they take away what it saves.
+if (!only || "new version".includes(only)) {
+  try {
+    await newVersion();
+  } catch (error) {
+    say(false, `new version: ${String(error.message).split("\n")[0]}`);
   }
 }
 // On its own too: a hold is a matter of time, which other pages at work would take from it.
