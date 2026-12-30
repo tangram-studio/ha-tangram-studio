@@ -1,8 +1,10 @@
 import { LitElement, css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
 import { messageOf, saveTangram } from "../studio/backend";
-import { slug } from "../studio/draft";
 import { PLACE, tangramOf } from "../studio/from-card";
+import { namesIn } from "../studio/usage";
+import { registry } from "../tangram/registry-client";
+import { nameDialog, type Naming } from "./name-dialog";
 import "./part-editor";
 import "./tangram-editor";
 import { renamedInCard, renamedNotice } from "./renamed";
@@ -14,34 +16,17 @@ abstract class PartCardEditor extends LitElement {
   static override properties = {
     hass: { attribute: false },
     config: { state: true },
-    name: { state: true },
-    problem: { state: true },
+    naming: { state: true },
   };
   declare hass: Hass;
   declare config: Config | undefined;
   /** Of the tangram this card is being made into. */
-  declare name: string | undefined;
-  declare problem: string | undefined;
+  declare naming: Naming | undefined;
   protected abstract readonly component: string;
 
   static override styles = css`
-    .make {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
+    ha-button {
       margin-top: 16px;
-    }
-    ha-input {
-      flex: 1;
-      min-width: 160px;
-    }
-    p {
-      margin: 8px 0 0;
-      color: var(--secondary-text-color);
-    }
-    .problem {
-      color: var(--error-color);
     }
   `;
 
@@ -67,34 +52,29 @@ abstract class PartCardEditor extends LitElement {
   }
 
   private make() {
-    if (this.name === undefined) {
-      return html`<div class="make">
-        <ha-button appearance="plain" @click=${() => (this.name = "")}>Make it a tangram</ha-button>
-      </div>`;
-    }
-    return html`<div class="make">
-        <ha-input
-          label="Name of the tangram"
-          .value=${this.name}
-          @input=${(event: Event) => (this.name = (event.target as HTMLInputElement).value)}
-        ></ha-input>
-        <ha-button appearance="plain" @click=${() => (this.name = undefined)}>Cancel</ha-button>
-        <ha-button ?disabled=${!slug(this.name)} @click=${() => void this.create()}
-          >Create</ha-button
-        >
-      </div>
-      <p class=${this.problem ? "problem" : ""} role="status">
-        ${
-          this.problem ??
-          "It becomes a tangram you can use in many places, and this card its first use. Edit it later in the Studio."
-        }
-      </p>`;
+    const { config } = this;
+    return html`<ha-button
+        appearance="plain"
+        @click=${() => {
+          this.naming = { name: typeof config?.name === "string" ? config.name : "" };
+        }}
+        >Make it a tangram</ha-button
+      >
+      ${nameDialog({
+        title: "Make it a tangram",
+        about:
+          "It becomes a tangram you can use in many places, and this card its first use. Edit it later in the Studio.",
+        taken: namesIn(registry.current?.tangrams ?? {}),
+        naming: this.naming,
+        change: (naming) => (this.naming = naming),
+        create: (id) => void this.create(id),
+      })}`;
   }
 
-  private async create(): Promise<void> {
+  private async create(id: string): Promise<void> {
     const { config, hass } = this;
     if (!config) return;
-    const id = slug(this.name ?? "");
+    this.naming = { name: id, busy: true };
     const placed = Object.fromEntries(Object.entries(config).filter(([k]) => PLACE.includes(k)));
     const { draft, params } = tangramOf(config, id);
     try {
@@ -105,8 +85,9 @@ abstract class PartCardEditor extends LitElement {
         ...(Object.keys(params).length && { params }),
         ...placed,
       });
+      this.naming = undefined;
     } catch (error) {
-      this.problem = messageOf(error);
+      this.naming = { name: id, problem: messageOf(error) };
     }
   }
 

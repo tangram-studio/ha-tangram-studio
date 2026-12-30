@@ -3748,9 +3748,9 @@ const fromCards = async () => {
     document.body.append(editor);
   });
   const editor = page.locator("#use-made");
-  await editor.getByText("Make it a tangram", { exact: true }).click();
-  await editor.locator(".make input").fill("zz use made");
-  await editor.getByText("Create", { exact: true }).click();
+  await editor.getByRole("button", { name: "Make it a tangram" }).click();
+  await editor.locator("ha-dialog ha-input input").fill("zz use made");
+  await editor.getByRole("button", { name: "Create" }).click();
   await page.waitForFunction(() => window.useMade);
   const made = await page.evaluate(() => window.useMade);
   say(
@@ -5678,7 +5678,7 @@ const fromCard = async () => {
   const button = (name) => page.getByRole("button", { name });
   say(await button(/^Change light everywhere/).isVisible(), "card editor: light can be changed");
   await button("Make another from it").click();
-  const name = page.locator("tangram-card-editor .whole ha-input input");
+  const name = page.locator("tangram-card-editor ha-dialog ha-input input");
   await name.fill("light");
   say(await button("Create").isDisabled(), "card editor: a name that is taken makes nothing");
   await name.fill("zz use hall");
