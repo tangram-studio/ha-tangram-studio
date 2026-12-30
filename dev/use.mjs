@@ -5348,7 +5348,7 @@ const picker = async () => {
   await page.evaluate(() => {
     const app = document.querySelector("home-assistant");
     const box = document.createElement("div");
-    box.style.cssText = "position:fixed;top:0;left:0;width:400px;z-index:5";
+    box.style.cssText = "position:fixed;top:0;left:0;width:400px;z-index:9999";
     const card = document.createElement("tangram-card");
     card.setConfig({ type: "custom:tangram-card", tangram: "" });
     card.hass = app.hass;
