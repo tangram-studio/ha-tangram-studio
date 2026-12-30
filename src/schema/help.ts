@@ -226,8 +226,8 @@ export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Opti
     enabled: enabled("stepper"),
     position: o(
       "Beside the text, after the sub-buttons, or on a line of its own.",
-      "`side`",
-      "`side` is before the sub-buttons, `end` after them, `bottom` a line below; `auto` is `side` where the card is wide enough for it, and else `bottom`",
+      "beside the text while there is room",
+      "Left out, it moves to a line below where the card is too narrow for it; `side` never does, and is before the sub-buttons, `end` after them, `bottom` always below",
     ),
     ...STEPPER,
   },
@@ -243,7 +243,11 @@ export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Opti
       "[The names, by entity](common.md#command-options)",
     ),
     icons: o("Other icons for some buttons.", undefined, "Such as `{ open: mdi:arrow-up }`"),
-    position: o("Beside the text, or in a row below it.", "`side`"),
+    position: o(
+      "Beside the text, or in a row below it.",
+      "beside the text while there is room",
+      "Left out, they move below as `sub_position` says; `side` never does, nor do the sub-buttons with them, `bottom` always",
+    ),
   },
 };
 
@@ -308,11 +312,12 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     slider: SLIDER_BLOCK,
     menu: MENU_BLOCK,
     tint: o("Colours its background while the entity is on.", "`false`"),
-    background: o("Its background colour.", "the theme's"),
-    show_background: o("Whether it has a background.", "`true`"),
-    fill_width: o("Takes the room left in its row, shared with others that do.", "`false`"),
-    width: o("A fixed width, in pixels.", "as wide as it needs"),
-    height: o("A fixed height, in pixels.", "the theme's"),
+    background: o("Its background colour.", "the theme's", "`transparent` for none"),
+    width: o(
+      "How wide it is.",
+      "as wide as it needs",
+      "In pixels, or `fill`: the room left in its row, shared with others that do. Its height is the theme's; another one is `style: { sub_height: 48 }`",
+    ),
     with_parent: o("Hides it while its button's entity is unavailable or missing.", "`false`"),
     disabled: DISABLED,
     ask_code: ASK_CODE,
@@ -338,8 +343,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "Left out, it is not there where a number's slider (`show_value: always`) or stepper already shows the state",
     ),
     subtitle_animation: o("Makes the subtitle pulse or blink.", "`none`"),
-    scroll_text: o("Slides text that does not fit back and forth.", "`false`"),
-    wrap: o("Wraps long text instead of cutting it, and the button grows with it.", "`false`"),
+    overflow: o(
+      "What long text does: goes on to the next line, or slides back and forth.",
+      "cut",
+      "With `wrap` the button grows with its text; `scroll` stands still with reduced motion",
+    ),
     heading_level: o(
       "Makes the title a heading of this level for screen readers.",
       "no heading",
@@ -391,7 +399,6 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "Left out, they move below when the text would get under `--tangram-text-min-width`; `side` never does, `bottom` always",
     ),
     bottom: o("Small buttons in a row below the text.", "none", "As `sub_buttons`"),
-    line: o("A line from the text to the sub-buttons.", "`false`"),
     disabled: DISABLED,
     ask_code: ASK_CODE,
     confirmation: CONFIRMATION,
@@ -431,7 +438,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "`false`",
       '`true`, or `{ text: "Restart the router?" }`',
     ),
-    wrap: o("Wraps long text instead of cutting it.", "`false`"),
+    overflow: o(
+      "What long text does: goes on to the next line, or slides back and forth.",
+      "cut",
+      "With `wrap` the row grows with its text; `scroll` stands still with reduced motion",
+    ),
     sub_buttons: o(
       "Small buttons at the row's end.",
       "none",
@@ -548,7 +559,6 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "the picture's own",
       "A camera's sleep sensor, say",
     ),
-    info_entity: o("The entity a press opens in more-info.", "the picture's own", "See below"),
     progress: o(
       "A media player's progress through what it plays, along the bottom edge.",
       "`false`",
@@ -672,7 +682,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "Off unless set, so that it never takes a drag meant for a slider or a map",
     ),
     position: o("The bar above the cards, or under them.", "`top`"),
-    bar: o(
+    tabs_style: o(
       "A row of buttons, or tabs with a line under the one picked.",
       "`segmented`",
       "`segmented` is Home Assistant's segmented control, as under a tile card; `underline` its tab bar, as in its dialogs",

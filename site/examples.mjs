@@ -138,7 +138,7 @@ export const GROUPS = {
     },
     vacuum: { title: "Vacuum", use: "you start, stop and send the vacuum home." },
     lawn_mower: { title: "Lawn mower", use: "you start, pause and send the mower home." },
-    device_group: {
+    devices: {
       title: "Group of devices",
       use: "devices of several kinds belong together, such as everything in the media corner.",
     },

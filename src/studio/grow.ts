@@ -21,7 +21,7 @@ import {
   setParam,
   slotOf,
   standsInList,
-  typeDrawn,
+  typeInside,
   unique,
   type Draft,
   type Path,
@@ -95,7 +95,7 @@ export const holderFor = (type: string, other: string): ComponentType | undefine
 export function typeOf(node: unknown, tangrams: Tangrams, implied?: string): string | undefined {
   if (isAround(node)) return typeOf([node.render].flat()[0], tangrams, implied);
   if (!isNode(node)) return undefined;
-  if (node.type === "tangram") return typeDrawn(node.tangram, tangrams);
+  if (node.type === "tangram") return typeInside(node.tangram, tangrams);
   return typeof node.type === "string" ? node.type : implied;
 }
 

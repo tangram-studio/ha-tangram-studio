@@ -560,8 +560,14 @@ export function outline(
 
 /** Whether a tangram's component can stand where `accepts` is wanted. */
 export function fits(id: string, accepts: SlotAccepts, tangrams: Tangrams): boolean {
-  const type = typeDrawn(id, tangrams);
+  const type = typeInside(id, tangrams);
   return type !== undefined && (acceptedTypes(accepts) as string[]).includes(type);
+}
+
+/** The type of component a tangram draws inside another card, where a section is a group. */
+export function typeInside(id: unknown, tangrams: Tangrams): string | undefined {
+  const type = typeDrawn(id, tangrams);
+  return type === "section" ? "group" : type;
 }
 
 /** The type of component a tangram draws, through the tangrams it draws it with. */

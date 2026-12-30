@@ -90,7 +90,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
 | `--tangram-value-size` | A slider's value beside the text | 13px |
 | `--tangram-text-min-width` | The least room a button's or a heading's text keeps beside its sub-buttons; with less, they all move to the row below (unless `sub_position: side`) | 72px |
-| `--tangram-line-color` | The line after a button's or heading's text (`line: true`) | `--tangram-divider-color` |
+| `--tangram-line-color` | The line after a [heading](components.md#heading)'s text (`line: true`) | `--tangram-divider-color` |
 | `--tangram-line-width` | Its thickness | 6px |
 | `--tangram-line-opacity` | Its opacity | 100% |
 | `--tangram-header-size` | The title of a [heading](components.md#heading) drawn as a card's header (`heading_style: card`) | 24px |
@@ -239,9 +239,9 @@ The nav bar is drawn at the end of the page too, so the same holds for it. A `ba
 |---|---|---|
 | `--tangram-tabs-background` | Behind a tabs card's bar, at 20% | `--disabled-color`, as Home Assistant's segmented control |
 | `--tangram-tabs-selected-color` | The tab picked: its fill, or its underline and name; a tab's `color` wins. The name on the fill is white, or dark on a light colour | `--tangram-active-color`, then `--primary-color` |
-| `--tangram-tabs-height` | The bar | 42px, Home Assistant's card feature height (`--feature-height`); 48px with `bar: underline` |
+| `--tangram-tabs-height` | The bar | 42px, Home Assistant's card feature height (`--feature-height`); 48px with `tabs_style: underline` |
 | `--tangram-tabs-radius` | The bar's corners, and the tab picked | 12px, Home Assistant's card feature radius (`--feature-border-radius`) |
-| `--tangram-tabs-border-width` | A line around the bar, in `--tangram-border-color`; not with `bar: underline`, which has its own | 0px |
+| `--tangram-tabs-border-width` | A line around the bar, in `--tangram-border-color`; not with `tabs_style: underline`, which has its own | 0px |
 
 ## Card features
 

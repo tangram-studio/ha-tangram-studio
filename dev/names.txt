@@ -5,7 +5,7 @@ default option (any).theme = the dashboard's
 default option (any).visibility = always shown
 default option (commands block).buttons = every one the entity supports
 default option (commands block).enabled = `true`
-default option (commands block).position = `side`
+default option (commands block).position = beside the text while there is room
 default option (menu block).enabled = `true`
 default option (menu block).list = the entity's first
 default option (menu block).options = all of the list
@@ -39,7 +39,7 @@ default option (stepper block).icon_minus = `mdi:minus`
 default option (stepper block).icon_plus = `mdi:plus`
 default option (stepper block).max = the entity's own
 default option (stepper block).min = the entity's own
-default option (stepper block).position = `side`
+default option (stepper block).position = beside the text while there is room
 default option (stepper block).show_value = `always`
 default option (stepper block).step = the entity's own
 default option badge.background = the theme's
@@ -86,11 +86,10 @@ default option button.icon_hold_action = nothing of its own
 default option button.icon_tap_action = nothing of its own
 default option button.layout = `horizontal`
 default option button.light_color = `true`
-default option button.line = `false`
 default option button.menu = none
 default option button.name = the entity's name
+default option button.overflow = cut
 default option button.picture = `false`
-default option button.scroll_text = `false`
 default option button.show_icon = `true`
 default option button.slider = none
 default option button.state_color = `true`
@@ -103,7 +102,6 @@ default option button.subtitle_animation = `none`
 default option button.tap_action = opens more-info, with an entity
 default option button.tint = `false`
 default option button.title = the name
-default option button.wrap = `false`
 default option forecast.double_tap_action = nothing
 default option forecast.forecast_slots = `5`
 default option forecast.forecast_type = the entity's first
@@ -154,7 +152,6 @@ default option picture.filter_entity = the picture's own
 default option picture.fit_mode = `cover`
 default option picture.frame = `false`
 default option picture.hold_action = opens more-info, with an entity
-default option picture.info_entity = the picture's own
 default option picture.progress = `false`
 default option picture.state_filter = none
 default option picture.tap_action = opens more-info, with an entity
@@ -181,6 +178,7 @@ default option row.icon_animation = `none`
 default option row.input = `true`
 default option row.light_color = `true`
 default option row.name = the entity's name
+default option row.overflow = cut
 default option row.picture = `false`
 default option row.show_icon = `true`
 default option row.state_color = `false`
@@ -190,7 +188,6 @@ default option row.tap_action = opens more-info, with an entity
 default option row.title = the name
 default option row.value = the state
 default option row.value_color = the text's
-default option row.wrap = `false`
 default option slider.activation = `tap`
 default option slider.color = its state's colour
 default option slider.control = the entity's first
@@ -235,8 +232,6 @@ default option sub_button.background = the theme's
 default option sub_button.color = its state's colour
 default option sub_button.disabled = `false`
 default option sub_button.double_tap_action = nothing
-default option sub_button.fill_width = `false`
-default option sub_button.height = the theme's
 default option sub_button.hold_action = opens more-info, with an entity
 default option sub_button.icon = the entity's icon
 default option sub_button.icon_animation = `none`
@@ -245,7 +240,6 @@ default option sub_button.light_color = `true`
 default option sub_button.menu = none
 default option sub_button.name = the entity's name
 default option sub_button.picture = `false`
-default option sub_button.show_background = `true`
 default option sub_button.show_icon = `true`
 default option sub_button.slider = none
 default option sub_button.state_color = `true`
@@ -257,11 +251,11 @@ default option sub_button.with_parent = `false`
 default option tab.cards = none
 default option tab.color = the accent colour
 default option tab.icon = none
-default option tabs.bar = `segmented`
 default option tabs.default = the first that shows
 default option tabs.position = `top`
 default option tabs.remember = not kept
 default option tabs.swipe = `false`
+default option tabs.tabs_style = `segmented`
 default option text.name = the entity's name
 default option text.subtitle = none
 default option text.title = the name
@@ -286,8 +280,8 @@ default tangram camera input camera_view = "auto"
 default tangram color_light input slider = {"show_value":"always"}
 default tangram cover input commands = {}
 default tangram cover input slider = {"step":5,"show_value":"always"}
-default tangram device_group input columns = 2
-default tangram device_group input icon = "mdi:power-socket-eu"
+default tangram devices input columns = 2
+default tangram devices input icon = "mdi:power-socket-eu"
 default tangram fan input commands = {}
 default tangram fan input slider = {"show_value":"always"}
 default tangram heading input tap_action = {"action":"none"}
@@ -430,8 +424,6 @@ option button.bottom.color
 option button.bottom.disabled
 option button.bottom.double_tap_action
 option button.bottom.entity
-option button.bottom.fill_width
-option button.bottom.height
 option button.bottom.hidden
 option button.bottom.hold_action
 option button.bottom.icon
@@ -450,7 +442,6 @@ option button.bottom.light_color
 option button.bottom.menu
 option button.bottom.name
 option button.bottom.picture
-option button.bottom.show_background
 option button.bottom.show_icon
 option button.bottom.slider
 option button.bottom.state_color
@@ -464,6 +455,7 @@ option button.bottom.type: sub_button
 option button.bottom.visibility
 option button.bottom.when
 option button.bottom.width
+option button.bottom.width: fill
 option button.bottom.with_parent
 option button.color
 option button.commands
@@ -507,11 +499,12 @@ option button.layout: horizontal
 option button.layout: icon
 option button.layout: vertical
 option button.light_color
-option button.line
 option button.menu
 option button.name
+option button.overflow
+option button.overflow: scroll
+option button.overflow: wrap
 option button.picture
-option button.scroll_text
 option button.show_icon
 option button.slider
 option button.state_color
@@ -524,8 +517,6 @@ option button.sub_buttons.color
 option button.sub_buttons.disabled
 option button.sub_buttons.double_tap_action
 option button.sub_buttons.entity
-option button.sub_buttons.fill_width
-option button.sub_buttons.height
 option button.sub_buttons.hidden
 option button.sub_buttons.hold_action
 option button.sub_buttons.icon
@@ -544,7 +535,6 @@ option button.sub_buttons.light_color
 option button.sub_buttons.menu
 option button.sub_buttons.name
 option button.sub_buttons.picture
-option button.sub_buttons.show_background
 option button.sub_buttons.show_icon
 option button.sub_buttons.slider
 option button.sub_buttons.state_color
@@ -558,6 +548,7 @@ option button.sub_buttons.type: sub_button
 option button.sub_buttons.visibility
 option button.sub_buttons.when
 option button.sub_buttons.width
+option button.sub_buttons.width: fill
 option button.sub_buttons.with_parent
 option button.sub_position
 option button.sub_position: bottom
@@ -576,7 +567,6 @@ option button.type
 option button.type: button
 option button.visibility
 option button.when
-option button.wrap
 option command_options.buttons
 option command_options.buttons: arm_away
 option command_options.buttons: arm_custom_bypass
@@ -733,8 +723,6 @@ option heading.sub_buttons.color
 option heading.sub_buttons.disabled
 option heading.sub_buttons.double_tap_action
 option heading.sub_buttons.entity
-option heading.sub_buttons.fill_width
-option heading.sub_buttons.height
 option heading.sub_buttons.hidden
 option heading.sub_buttons.hold_action
 option heading.sub_buttons.icon
@@ -753,7 +741,6 @@ option heading.sub_buttons.light_color
 option heading.sub_buttons.menu
 option heading.sub_buttons.name
 option heading.sub_buttons.picture
-option heading.sub_buttons.show_background
 option heading.sub_buttons.show_icon
 option heading.sub_buttons.slider
 option heading.sub_buttons.state_color
@@ -767,6 +754,7 @@ option heading.sub_buttons.type: sub_button
 option heading.sub_buttons.visibility
 option heading.sub_buttons.when
 option heading.sub_buttons.width
+option heading.sub_buttons.width: fill
 option heading.sub_buttons.with_parent
 option heading.tap_action
 option heading.theme
@@ -844,6 +832,9 @@ option list.rows.icon_animation: spin
 option list.rows.input
 option list.rows.light_color
 option list.rows.name
+option list.rows.overflow
+option list.rows.overflow: scroll
+option list.rows.overflow: wrap
 option list.rows.picture
 option list.rows.show_icon
 option list.rows.state_color
@@ -855,8 +846,6 @@ option list.rows.sub_buttons.color
 option list.rows.sub_buttons.disabled
 option list.rows.sub_buttons.double_tap_action
 option list.rows.sub_buttons.entity
-option list.rows.sub_buttons.fill_width
-option list.rows.sub_buttons.height
 option list.rows.sub_buttons.hidden
 option list.rows.sub_buttons.hold_action
 option list.rows.sub_buttons.icon
@@ -875,7 +864,6 @@ option list.rows.sub_buttons.light_color
 option list.rows.sub_buttons.menu
 option list.rows.sub_buttons.name
 option list.rows.sub_buttons.picture
-option list.rows.sub_buttons.show_background
 option list.rows.sub_buttons.show_icon
 option list.rows.sub_buttons.slider
 option list.rows.sub_buttons.state_color
@@ -889,6 +877,7 @@ option list.rows.sub_buttons.type: sub_button
 option list.rows.sub_buttons.visibility
 option list.rows.sub_buttons.when
 option list.rows.sub_buttons.width
+option list.rows.sub_buttons.width: fill
 option list.rows.sub_buttons.with_parent
 option list.rows.subtitle
 option list.rows.tap_action
@@ -900,7 +889,6 @@ option list.rows.value
 option list.rows.value_color
 option list.rows.visibility
 option list.rows.when
-option list.rows.wrap
 option list.style
 option list.theme
 option list.type
@@ -1084,8 +1072,6 @@ option picture.elements.bottom.color
 option picture.elements.bottom.disabled
 option picture.elements.bottom.double_tap_action
 option picture.elements.bottom.entity
-option picture.elements.bottom.fill_width
-option picture.elements.bottom.height
 option picture.elements.bottom.hidden
 option picture.elements.bottom.hold_action
 option picture.elements.bottom.icon
@@ -1104,7 +1090,6 @@ option picture.elements.bottom.light_color
 option picture.elements.bottom.menu
 option picture.elements.bottom.name
 option picture.elements.bottom.picture
-option picture.elements.bottom.show_background
 option picture.elements.bottom.show_icon
 option picture.elements.bottom.slider
 option picture.elements.bottom.state_color
@@ -1118,6 +1103,7 @@ option picture.elements.bottom.type: sub_button
 option picture.elements.bottom.visibility
 option picture.elements.bottom.when
 option picture.elements.bottom.width
+option picture.elements.bottom.width: fill
 option picture.elements.bottom.with_parent
 option picture.elements.color
 option picture.elements.commands
@@ -1132,7 +1118,6 @@ option picture.elements.features.type
 option picture.elements.features_position
 option picture.elements.features_position: bottom
 option picture.elements.features_position: inline
-option picture.elements.fill_width
 option picture.elements.frame
 option picture.elements.grid_options
 option picture.elements.grid_options.columns
@@ -1140,7 +1125,6 @@ option picture.elements.grid_options.columns: full
 option picture.elements.grid_options.rows
 option picture.elements.grid_options.rows: auto
 option picture.elements.heading_level
-option picture.elements.height
 option picture.elements.hidden
 option picture.elements.hold_action
 option picture.elements.icon
@@ -1168,16 +1152,16 @@ option picture.elements.layout: horizontal
 option picture.elements.layout: icon
 option picture.elements.layout: vertical
 option picture.elements.light_color
-option picture.elements.line
 option picture.elements.menu
 option picture.elements.name
+option picture.elements.overflow
+option picture.elements.overflow: scroll
+option picture.elements.overflow: wrap
 option picture.elements.picture
 option picture.elements.position
 option picture.elements.position.left
 option picture.elements.position.top
 option picture.elements.position: bottom
-option picture.elements.scroll_text
-option picture.elements.show_background
 option picture.elements.show_icon
 option picture.elements.slider
 option picture.elements.state_color
@@ -1190,8 +1174,6 @@ option picture.elements.sub_buttons.color
 option picture.elements.sub_buttons.disabled
 option picture.elements.sub_buttons.double_tap_action
 option picture.elements.sub_buttons.entity
-option picture.elements.sub_buttons.fill_width
-option picture.elements.sub_buttons.height
 option picture.elements.sub_buttons.hidden
 option picture.elements.sub_buttons.hold_action
 option picture.elements.sub_buttons.icon
@@ -1210,7 +1192,6 @@ option picture.elements.sub_buttons.light_color
 option picture.elements.sub_buttons.menu
 option picture.elements.sub_buttons.name
 option picture.elements.sub_buttons.picture
-option picture.elements.sub_buttons.show_background
 option picture.elements.sub_buttons.show_icon
 option picture.elements.sub_buttons.slider
 option picture.elements.sub_buttons.state_color
@@ -1224,6 +1205,7 @@ option picture.elements.sub_buttons.type: sub_button
 option picture.elements.sub_buttons.visibility
 option picture.elements.sub_buttons.when
 option picture.elements.sub_buttons.width
+option picture.elements.sub_buttons.width: fill
 option picture.elements.sub_buttons.with_parent
 option picture.elements.sub_position
 option picture.elements.sub_position: bottom
@@ -1247,8 +1229,8 @@ option picture.elements.type: text
 option picture.elements.visibility
 option picture.elements.when
 option picture.elements.width
+option picture.elements.width: fill
 option picture.elements.with_parent
-option picture.elements.wrap
 option picture.entity
 option picture.filter_entity
 option picture.fit_mode
@@ -1264,7 +1246,6 @@ option picture.grid_options.rows: auto
 option picture.hidden
 option picture.hold_action
 option picture.image
-option picture.info_entity
 option picture.progress
 option picture.state_filter
 option picture.style
@@ -1314,6 +1295,9 @@ option row.icon_animation: spin
 option row.input
 option row.light_color
 option row.name
+option row.overflow
+option row.overflow: scroll
+option row.overflow: wrap
 option row.picture
 option row.show_icon
 option row.state_color
@@ -1325,8 +1309,6 @@ option row.sub_buttons.color
 option row.sub_buttons.disabled
 option row.sub_buttons.double_tap_action
 option row.sub_buttons.entity
-option row.sub_buttons.fill_width
-option row.sub_buttons.height
 option row.sub_buttons.hidden
 option row.sub_buttons.hold_action
 option row.sub_buttons.icon
@@ -1345,7 +1327,6 @@ option row.sub_buttons.light_color
 option row.sub_buttons.menu
 option row.sub_buttons.name
 option row.sub_buttons.picture
-option row.sub_buttons.show_background
 option row.sub_buttons.show_icon
 option row.sub_buttons.slider
 option row.sub_buttons.state_color
@@ -1359,6 +1340,7 @@ option row.sub_buttons.type: sub_button
 option row.sub_buttons.visibility
 option row.sub_buttons.when
 option row.sub_buttons.width
+option row.sub_buttons.width: fill
 option row.sub_buttons.with_parent
 option row.subtitle
 option row.tap_action
@@ -1370,7 +1352,6 @@ option row.value
 option row.value_color
 option row.visibility
 option row.when
-option row.wrap
 option section.cards
 option section.hidden
 option section.style
@@ -1581,7 +1562,6 @@ option stepper_options.icon_plus
 option stepper_options.max
 option stepper_options.min
 option stepper_options.position
-option stepper_options.position: auto
 option stepper_options.position: bottom
 option stepper_options.position: end
 option stepper_options.position: side
@@ -1746,8 +1726,6 @@ option sub_button.color
 option sub_button.disabled
 option sub_button.double_tap_action
 option sub_button.entity
-option sub_button.fill_width
-option sub_button.height
 option sub_button.hidden
 option sub_button.hold_action
 option sub_button.icon
@@ -1766,7 +1744,6 @@ option sub_button.light_color
 option sub_button.menu
 option sub_button.name
 option sub_button.picture
-option sub_button.show_background
 option sub_button.show_icon
 option sub_button.slider
 option sub_button.state_color
@@ -1780,6 +1757,7 @@ option sub_button.type: sub_button
 option sub_button.visibility
 option sub_button.when
 option sub_button.width
+option sub_button.width: fill
 option sub_button.with_parent
 option tab.cards
 option tab.color
@@ -1796,9 +1774,6 @@ option tab.theme
 option tab.type
 option tab.type: tab
 option tab.visibility
-option tabs.bar
-option tabs.bar: segmented
-option tabs.bar: underline
 option tabs.default
 option tabs.grid_options
 option tabs.grid_options.columns
@@ -1830,6 +1805,9 @@ option tabs.tabs.theme
 option tabs.tabs.type
 option tabs.tabs.type: tab
 option tabs.tabs.visibility
+option tabs.tabs_style
+option tabs.tabs_style: segmented
+option tabs.tabs_style: underline
 option tabs.theme
 option tabs.type
 option tabs.type: tabs
@@ -2101,37 +2079,37 @@ tangram cover variant Missing
 tangram cover variant Opening
 tangram cover variant Unavailable
 tangram cover variant With tilt
-tangram device_group
-tangram device_group draws section
-tangram device_group input columns (number)
-tangram device_group input columns may be left out
-tangram device_group input devices (list)
-tangram device_group input devices.entity (entity)
-tangram device_group input devices.entity takes climate
-tangram device_group input devices.entity takes fan
-tangram device_group input devices.entity takes group
-tangram device_group input devices.entity takes humidifier
-tangram device_group input devices.entity takes input_boolean
-tangram device_group input devices.entity takes light
-tangram device_group input devices.entity takes media_player
-tangram device_group input devices.entity takes remote
-tangram device_group input devices.entity takes siren
-tangram device_group input devices.entity takes switch
-tangram device_group input devices.entity takes water_heater
-tangram device_group input devices.icon (icon)
-tangram device_group input devices.icon may be left out
-tangram device_group input devices.name (string)
-tangram device_group input devices.name may be left out
-tangram device_group input icon (icon)
-tangram device_group input icon may be left out
-tangram device_group input title (string)
-tangram device_group slot more
-tangram device_group slot more may be left out
-tangram device_group slot more takes card
-tangram device_group variant A speaker and a radiator
-tangram device_group variant All off
-tangram device_group variant Sockets
-tangram device_group variant Three, one offline
+tangram devices
+tangram devices draws section
+tangram devices input columns (number)
+tangram devices input columns may be left out
+tangram devices input devices (list)
+tangram devices input devices.entity (entity)
+tangram devices input devices.entity takes climate
+tangram devices input devices.entity takes fan
+tangram devices input devices.entity takes group
+tangram devices input devices.entity takes humidifier
+tangram devices input devices.entity takes input_boolean
+tangram devices input devices.entity takes light
+tangram devices input devices.entity takes media_player
+tangram devices input devices.entity takes remote
+tangram devices input devices.entity takes siren
+tangram devices input devices.entity takes switch
+tangram devices input devices.entity takes water_heater
+tangram devices input devices.icon (icon)
+tangram devices input devices.icon may be left out
+tangram devices input devices.name (string)
+tangram devices input devices.name may be left out
+tangram devices input icon (icon)
+tangram devices input icon may be left out
+tangram devices input title (string)
+tangram devices slot more
+tangram devices slot more may be left out
+tangram devices slot more takes card
+tangram devices variant A speaker and a radiator
+tangram devices variant All off
+tangram devices variant Sockets
+tangram devices variant Three, one offline
 tangram fan
 tangram fan draws button
 tangram fan input commands (commands)

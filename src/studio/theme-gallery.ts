@@ -264,7 +264,7 @@ export const GALLERY: GallerySample[] = [
     },
   },
   {
-    title: "Lines after the text, and sub-buttons that move below when the text has no room",
+    title: "A line after the text, and sub-buttons that move below when the text has no room",
     part: {
       type: "stack",
       style: SECTION,
@@ -273,7 +273,6 @@ export const GALLERY: GallerySample[] = [
         {
           type: "button",
           entity: "light.preview_lamp",
-          line: true,
           sub_buttons: [
             { entity: "sensor.preview_temperature", title: "state" },
             { entity: "switch.preview_heater", title: "name" },

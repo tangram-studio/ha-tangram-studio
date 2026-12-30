@@ -228,7 +228,7 @@ const typing = [
   ],
   [
     "Inputs",
-    "/tangram-studio/device_group",
+    "/tangram-studio/devices",
     editorReady,
     (page) => page.locator('nav[aria-label="Parts"] .item').first().click(),
   ],
@@ -3151,7 +3151,7 @@ const ruleRow = async () => {
         layout: window.useAll("tgs-button", preview.shadowRoot)[0]?.config.layout,
         marked: window.useAll("aside .option.row.set").length,
         when: editor.draft.render.cards[0].render.parts[0].render.when,
-        wrap: editor.draft.render.cards[0].render.parts[0].render.wrap,
+        overflow: editor.draft.render.cards[0].render.parts[0].render.overflow,
       };
     });
   const rule = async (name) => {
@@ -3171,7 +3171,9 @@ const ruleRow = async () => {
   await settle(page);
   const wrapped = await state();
   say(
-    wrapped.when[1].set.wrap === true && wrapped.wrap === undefined && wrapped.marked === 2,
+    wrapped.when[1].set.overflow === "wrap" &&
+      wrapped.overflow === undefined &&
+      wrapped.marked === 2,
     `saving: what is changed in a rule is that rule's: ${JSON.stringify(wrapped.when[1].set)}`,
   );
   await page.getByRole("button", { name: "Do not change: Long text" }).click();

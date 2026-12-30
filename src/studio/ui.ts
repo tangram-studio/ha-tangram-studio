@@ -358,7 +358,7 @@ export const optionClass = (
   field: { as?: unknown; selector?: Record<string, unknown> | undefined } | undefined,
 ): string => {
   const { as, selector = {} } = field ?? {};
-  if (as === "address") return "option";
+  if (as === "address" || as === "width") return "option";
   if (as === "line" || as === "list" || as === "pairs") return "option whole-editor headed";
   if (as) return "option whole-editor";
   return "boolean" in selector

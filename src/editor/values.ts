@@ -91,7 +91,7 @@ export function optionLine(context: Context, line: Line): TemplateResult {
         @value-changed=${taken(set)}
       ></tgs-line-editor>`,
     });
-  if (field.as === "address" && !isTemplate(value))
+  if ((field.as === "address" || field.as === "width") && !isTemplate(value))
     return optionRow({
       ...row,
       control: html`<tgs-small-editor
@@ -325,6 +325,7 @@ export function valueEditor(
     case "pairs":
     case "confirmation":
     case "address":
+    case "width":
     case "sides":
       return html`<tgs-small-editor
         class="value"

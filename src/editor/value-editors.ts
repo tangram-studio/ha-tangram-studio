@@ -575,7 +575,7 @@ const EITHER: Record<string, { yes: string; text: string; field: string } | unde
   bullet: { yes: "A disc", text: "A character or an icon", field: "Character or icon" },
 };
 
-/** A value for each of some keys, a question asked first, an address, and four sides. */
+/** A value for each of some keys, a question asked first, an address, a width, and four sides. */
 class SmallEditor extends FormElement {
   static override properties = {
     ...FormElement.properties,
@@ -585,7 +585,7 @@ class SmallEditor extends FormElement {
   };
   declare field: Field;
   declare about: string | undefined;
-  /** An address, or a side each, was chosen and has no value yet. */
+  /** An address, a width, or a side each, was chosen and has no value yet. */
   declare typing: boolean;
 
   constructor() {
@@ -605,6 +605,8 @@ class SmallEditor extends FormElement {
         return this.confirmation();
       case "sides":
         return this.sides();
+      case "width":
+        return this.width();
       default:
         return this.address();
     }
@@ -733,6 +735,41 @@ class SmallEditor extends FormElement {
               this.emit(next || undefined);
             },
             picture ? "/local/anna.jpg" : "mdi:check",
+          )
+        : nothing
+    }`;
+  }
+
+  /** As wide as it needs, the room left in its row, or so many pixels. */
+  private width() {
+    const { value, field } = this;
+    const name = label(field);
+    const fixed = typeof value === "number" || this.typing;
+    return html`${choiceControl(
+      name,
+      [
+        { value: "fill", label: "The room left" },
+        { value: "fixed", label: "Fixed" },
+      ],
+      fixed ? "fixed" : value === "fill" ? "fill" : undefined,
+      (to) => {
+        this.typing = to === "fixed";
+        if (to !== "fixed") this.emit(to);
+      },
+      { words: "As wide as it needs" },
+    )}
+    ${
+      fixed
+        ? lineControl(
+            this.hass,
+            { name: field.name, selector: field.selector! },
+            `${name} in pixels`,
+            typeof value === "number" ? value : undefined,
+            (next) => {
+              // Emptied, it stays open to be filled in again.
+              this.typing = true;
+              this.emit(typeof next === "number" ? next : undefined);
+            },
           )
         : nothing
     }`;

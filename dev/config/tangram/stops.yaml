@@ -12,12 +12,12 @@ render:
   bottom:
     - type: sub_button
       entity: { $param: entity }
-      fill_width: true
+      width: fill
       name: White
       slider: { control: color_temp, stops: [{ value: 2700, name: Warm }, { value: 4000, name: Neutral }, { value: 6500, name: Cold }] }
     - type: sub_button
       entity: { $param: entity }
-      fill_width: true
+      width: fill
       name: Colour
       slider: { control: color, stops: [2700K, orange, magenta, "#3366ff"] }
 variants:

@@ -35,7 +35,8 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
         flex-wrap: wrap;
         align-items: center;
         gap: 4px var(--tangram-sub-gap, 8px);
-        padding: 0 4px;
+        /* In a stack, which stands on a card, it is as far from the edges as a button's content. */
+        padding: var(--tgs-heading-inset, 0) var(--tgs-heading-inset, 4px);
       }
       /* The text and the line: with less than this left, the sub-buttons wrap to a row below. */
       .start {
@@ -55,9 +56,11 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
         min-height: var(--tangram-sub-height, 36px);
         margin-inline-start: auto;
       }
-      /* Over cards, they end where a button's own do: 4px of it is the heading's padding. */
+      /* Over cards, they end where a button's own do: part of it is the heading's padding. */
       .container:not(.card) .subs {
-        margin-inline-end: calc(var(--tgs-padding-right, var(--tangram-padding, 8px)) - 4px);
+        margin-inline-end: calc(
+          var(--tgs-padding-right, var(--tangram-padding, 8px)) - var(--tgs-heading-inset, 4px)
+        );
       }
       /* With every sub-button hidden, they take no width. */
       .subs:not(:has(> :not([hidden]))) {

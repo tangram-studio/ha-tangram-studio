@@ -931,6 +931,19 @@ function expandSlots(use: Node, scope: Scope, tangrams: Tangrams, at: string): u
 /** What tangrams drew, whose parts have the entity their own inputs gave them. */
 const fromTangram = new WeakSet<object>();
 
+/** What a tangram draws, put inside another card: a section is a group there. */
+function inCard(config: Node, where: string): Node {
+  if (config.type !== "section") return config;
+  const outside = (config.cards as Node[]).find(
+    ({ type }) => type === "popup" || type === "nav_bar",
+  );
+  if (outside)
+    throw new ResolveError([
+      `${where}: it draws a section with a ${String(outside.type)} in it, which cannot be inside another card`,
+    ]);
+  return { ...config, type: "group" };
+}
+
 /** `node` is a nested reference whose params and slots are already expanded in `scope`. */
 function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown {
   const parsed = instanceSchema.safeParse(node);
@@ -938,7 +951,9 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
   if (!parsed.success) throw new ResolveError(issues(parsed.error).map((e) => `${where}: ${e}`));
   const { tangram, params = {}, slots = {}, visibility, grid_options, theme, style } = parsed.data;
   const { hidden, when } = parsed.data;
-  const result = applyTangram(tangram, params, slots, scope, tangrams, where) as Node;
+  const drawn = applyTangram(tangram, params, slots, scope, tangrams, where) as Node;
+  // At the root of a card or of another tangram it is drawn as it is; anywhere else it is inside one.
+  const result = at === "" || at === "render" ? drawn : inCard(drawn, where);
   const placed = {
     ...result,
     ...(visibility && { visibility: [...((result.visibility as unknown[]) ?? []), ...visibility] }),

@@ -14,7 +14,7 @@ render:
   subtitle: { last_changed: true, format: relative }
   tap_action: { action: more-info }
   sub_buttons:
-    - { type: sub_button, entity: { $param: entity }, title: state, show_icon: false, show_background: false, tap_action: { action: none }, hold_action: { action: none }, style: { sub_text_size: 16 } }
+    - { type: sub_button, entity: { $param: entity }, title: state, show_icon: false, background: transparent, tap_action: { action: none }, hold_action: { action: none }, style: { sub_text_size: 16 } }
     - { $slot: more }
 variants:
   Temperature:

@@ -14,7 +14,7 @@ import { helpText } from "../schema/help";
 import { TABS, TAB_LABELS, optionGroups, type Tab } from "./component-form";
 import { linkStyles, note, segments, ui, type Listed } from "../studio/ui";
 import { loadDashboards, messageOf, saveTangram } from "../studio/backend";
-import { cardStub, sectionStub, typeDrawn, unique } from "../studio/draft";
+import { cardStub, sectionStub, typeInside, unique } from "../studio/draft";
 import { replaced } from "../studio/grow";
 import "../studio/part-picker";
 import type { PartPicker } from "../studio/part-picker";
@@ -237,7 +237,7 @@ class TangramCardEditor extends LitElement {
       const { problem, definition } = tangrams[id]!;
       if (problem) return false;
       if (kind === "section") return levelOf(definition, tangrams) === "section";
-      const type = typeDrawn(id, tangrams);
+      const type = typeInside(id, tangrams);
       if (accepts) return type !== undefined && accepts.includes(type);
       return kind === "badge" ? type === "badge" : type !== "tab";
     });

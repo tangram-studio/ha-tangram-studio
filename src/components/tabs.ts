@@ -405,14 +405,14 @@ export class TangramTabs extends Part<TabsConfig> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const { tabs, bar = "segmented", swipe } = this.now;
+    const { tabs, tabs_style = "segmented", swipe } = this.now;
     const current = shownTab(this.names, this.shows, this.picked, this.now.default);
     const name = tabs[current]?.name;
     if (name !== undefined) this.opened.add(name);
     const moved = this.moved;
     this.moved = false;
     return html`<div
-        class=${bar}
+        class=${tabs_style}
         role="tablist"
         aria-label=${tabs.map((tab) => tab.name).join(", ")}
         @keydown=${this.keyed}

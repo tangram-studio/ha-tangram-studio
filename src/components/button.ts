@@ -47,19 +47,6 @@ export class TangramButton extends Part<ButtonConfig> {
         ${UNDER}
         container-type: inline-size;
       }
-      /* Too narrow for the text beside it: plus and minus go on a line of their own. */
-      @container (max-width: 270px) {
-        .row.steps {
-          flex-wrap: wrap;
-        }
-        .row.steps > .text {
-          min-width: calc(100% - 60px);
-        }
-        .row.steps > tgs-stepper {
-          flex: 1;
-          justify-content: space-between;
-        }
-      }
       .card {
         --tgs-plain-icon: var(--tangram-plain-icon-color);
         position: relative;
@@ -360,20 +347,6 @@ export class TangramButton extends Part<ButtonConfig> {
         --tgs-wrap: normal;
         overflow-wrap: anywhere;
       }
-      .lined .text {
-        flex: 0 1 auto;
-      }
-      /* As Bubble Card's separator: 6px with round ends, 30px after the text and 22px before
-         what follows; in a divider's colour (the Bubble theme sets its card colour at 60%). */
-      .line {
-        flex: 1 1 0;
-        min-width: 0;
-        height: var(--tangram-line-width, 6px);
-        margin-inline: 20px 12px;
-        border-radius: var(--tangram-line-width, 6px);
-        background: var(--tangram-line-color, var(--tangram-divider-color, var(--divider-color)));
-        opacity: var(--tangram-line-opacity, 1);
-      }
 
       /* Only the icon, in the middle; the text is still there for screen readers. */
       .icon-only .row {
@@ -500,6 +473,7 @@ export class TangramButton extends Part<ButtonConfig> {
       .subs {
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
         justify-content: flex-end;
         /* 8px, as Bubble Card's: 44px from one sub-button to the next. */
         gap: var(--tangram-sub-gap, 8px);
@@ -527,6 +501,9 @@ export class TangramButton extends Part<ButtonConfig> {
         grid-row: 1 / -1;
         align-self: stretch;
         height: auto;
+      }
+      .subs > tgs-divider {
+        align-self: stretch;
       }
       .subs > :not(tgs-divider) {
         pointer-events: auto;
@@ -574,7 +551,7 @@ export class TangramButton extends Part<ButtonConfig> {
   declare panel: string | undefined;
   /** The sub-buttons beside the text would leave it too little room, so they are in the row below. */
   declare crowded: boolean;
-  /** With `position: auto`: the card has no room for the stepper beside the text. */
+  /** The card has no room for the stepper beside the text. */
   declare stepperDown: boolean;
   /** The artwork shown, and the one fading out under it. */
   private artworkNow: string | undefined;
@@ -644,16 +621,15 @@ export class TangramButton extends Part<ButtonConfig> {
       domainOf(config.entity) === "light";
     const menu = hasMenu(config.menu) ? config.menu : undefined;
     const vertical = config.layout === "vertical";
-    const lined = config.line === true && (config.layout ?? "horizontal") === "horizontal";
     const centred = config.slider?.value_position === "center";
     const commands = commandButtons(config, stateObj);
     const commandsBelow = config.commands?.position === "bottom";
     const steps = config.stepper && config.stepper.enabled !== false && config.entity;
-    const fits = !!steps && config.stepper?.position === "auto" && !vertical;
+    // Left to itself (no position), it is beside the text only where the card is wide enough.
+    const place = config.stepper?.position;
+    const fits = !!steps && place === undefined && !vertical;
     const stepperBelow =
-      !!steps &&
-      (config.stepper?.position === "bottom" ||
-        (config.stepper?.position === "auto" && (vertical || this.stepperDown)));
+      !!steps && (place === "bottom" || (place === undefined && (vertical || this.stepperDown)));
     const beside = [...(commandsBelow ? [] : commands), ...(config.sub_buttons ?? [])];
     // As many as there can be beside the text in any one state, so that where they go does not
     // change with the state. Two that never show together need room once.
@@ -706,7 +682,7 @@ export class TangramButton extends Part<ButtonConfig> {
       entity: config.entity,
       name: config.name,
       line: value!,
-      scroll: config.scroll_text && !config.wrap,
+      scroll: config.overflow === "scroll",
     });
 
     return html`<div
@@ -740,10 +716,10 @@ export class TangramButton extends Part<ButtonConfig> {
             ? html`<span class="value centre"><bdi>${this.sliderValue}</bdi></span>`
             : nothing
         }
-        <div class="row ${steps && !stepperBelow ? "steps" : ""} ${lined ? "lined" : ""}">
+        <div class="row">
           ${(config.show_icon ?? true) && (config.entity || config.icon || typeof config.picture === "string") ? this.icon(state !== "missing") : nothing}
           ${config.slider?.value_position === "start" ? value : nothing}
-          <div class="text ${config.wrap ? "wrap" : ""}">
+          <div class="text ${config.overflow === "wrap" ? "wrap" : ""}">
             ${
               title === false
                 ? nothing
@@ -773,13 +749,12 @@ export class TangramButton extends Part<ButtonConfig> {
                   )
             }
           </div>
-          ${lined ? html`<span class="line" aria-hidden="true"></span>` : nothing}
           ${movable || fits ? html`<span class="least" aria-hidden="true"></span>` : nothing}
           ${config.slider?.value_position === "start" ? nothing : value}
-          ${stepperBelow || config.stepper?.position === "end" ? nothing : this.stepper()}
+          ${stepperBelow || place === "end" ? nothing : this.stepper()}
           ${featureRow(features.inline, "inline")}
           ${below ? nothing : this.subs(beside, "", config.sub_rows)}
-          ${config.stepper?.position === "end" ? this.stepper() : nothing}
+          ${place === "end" ? this.stepper() : nothing}
           ${
             menu && (menu.show_arrow ?? true)
               ? html`<ha-icon class="arrow" aria-hidden="true" icon="mdi:chevron-down"></ha-icon>`
@@ -1104,23 +1079,31 @@ export class TangramButton extends Part<ButtonConfig> {
   });
 
   /**
-   * With `position: auto`, the stepper is beside the text where the text still has all the room it
-   * wants, or half as much again as its least, and below it elsewhere. What is there is added up rather than looked
-   * at where it stands, so the answer is the same from either place. True if it moves.
+   * With no `position`, the stepper is beside the text where the text still has all the room it
+   * wants, or half as much again as its least, and below it elsewhere. What is there is added up
+   * rather than looked at where it stands, so the answer is the same from either place. True if it
+   * moves.
    */
   private fitStepper(): boolean {
     const { stepper, entity } = this.now ?? {};
     const row = this.renderRoot.querySelector<HTMLElement>(".row");
     const least = row?.querySelector<HTMLElement>(".least");
     const one = this.renderRoot.querySelector<HTMLElement>("tgs-stepper");
-    if (stepper?.position !== "auto" || !entity || !row || !least || !one?.offsetWidth)
+    if (
+      !stepper ||
+      stepper.position !== undefined ||
+      !entity ||
+      !row ||
+      !least ||
+      !one?.offsetWidth
+    )
       return false;
     const style = getComputedStyle(row);
     const gap = parseFloat(style.columnGap) || 0;
     const others = [...row.children].filter(
       (item): item is HTMLElement =>
         item instanceof HTMLElement &&
-        !item.matches(".text, .line, .least, .subs, tgs-stepper") &&
+        !item.matches(".text, .least, .subs, tgs-stepper") &&
         item.offsetWidth > 0,
     );
     const subs = this.subsWidth().most;
@@ -1132,7 +1115,15 @@ export class TangramButton extends Part<ButtonConfig> {
       ...others.map((item) => item.offsetWidth),
       ...(range ? [one.offsetWidth, one.offsetWidth] : [one.offsetWidth]),
       ...(subs ? [subs] : []),
-      Math.min(1.5 * least.offsetWidth, Math.max(least.offsetWidth, this.wantedByText(entity))),
+      // With the icon alone, no text is seen.
+      ...(this.now!.layout === "icon"
+        ? []
+        : [
+            Math.min(
+              1.5 * least.offsetWidth,
+              Math.max(least.offsetWidth, this.wantedByText(entity)),
+            ),
+          ]),
     ];
     const needed = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1);
     const room = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -1199,11 +1190,12 @@ export class TangramButton extends Part<ButtonConfig> {
 
   /**
    * Whether the sub-buttons beside the text may move below on their own: one line of plain ones
-   * (no slider, no `sub_rows`), in a horizontal card, with no `sub_position`.
+   * (no slider, no `sub_rows`), in a horizontal card, where nothing says that they stay.
    */
   private movable(config: ButtonConfig, beside: (SubButtonConfig | DividerConfig)[]): boolean {
     return (
       config.sub_position === undefined &&
+      config.commands?.position !== "side" &&
       (config.sub_rows ?? 1) === 1 &&
       (config.layout ?? "horizontal") === "horizontal" &&
       beside.some((item) => item.type !== "divider") &&
@@ -1228,9 +1220,7 @@ export class TangramButton extends Part<ButtonConfig> {
     }
     const { shown: shownWidth, most: width } = this.subsWidth();
     const rowGap = parseFloat(getComputedStyle(text.parentElement!).columnGap) || 0;
-    // With a line, the text is as wide as it needs and the line gives way first.
-    const line = this.renderRoot.querySelector<HTMLElement>(".row > .line");
-    const textRoom = text.clientWidth + (line ? line.offsetWidth : 0);
+    const textRoom = text.clientWidth;
     // Beside the text, those not there now still take their room from it.
     const room = this.crowded ? textRoom - width - rowGap : textRoom - (width - shownWidth);
     const crowded = room < least.offsetWidth - 0.5;

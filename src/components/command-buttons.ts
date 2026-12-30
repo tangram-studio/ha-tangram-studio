@@ -63,7 +63,7 @@ export function commandButtons(
         color: "var(--tangram-main-command-color, var(--primary-text-color))",
         state_color: false,
         width: 42,
-        height: 42,
+        style: { sub_height: 42 },
       }),
       tap_action: command.panel
         ? { action: PANEL_ACTION, panel: command.panel }

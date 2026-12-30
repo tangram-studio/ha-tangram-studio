@@ -244,8 +244,8 @@ inside blueprints:
 `entity`. `tint` colours a body or sub-button while its entity is on. Icons can `spin`, `pulse`,
 `blink` or `shake` (`icon_animation`, `animation` on `icon`), a subtitle can `pulse` or `blink`
 (`subtitle_animation`), and none of them move when the user prefers reduced motion. `layout: icon`
-shows only the icon, keeping the name for screen readers. `scroll_text` slides a title or subtitle
-that does not fit (never with reduced motion). An icon can carry a corner badge (`badge` on `icon`,
+shows only the icon, keeping the name for screen readers. `overflow` wraps text that
+does not fit, or slides it (never with reduced motion). An icon can carry a corner badge (`badge` on `icon`,
 `icon_badge` on a button) with an icon or a short text. A slider can show its value in the centre,
 and a hue slider can set a fixed saturation with each hue. A sub-button with `with_parent`
 is hidden while its button's entity is unavailable or missing (Bubble's

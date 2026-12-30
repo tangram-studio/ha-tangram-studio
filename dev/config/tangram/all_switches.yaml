@@ -9,7 +9,7 @@ render:
   type: sub_button
   icon: { $param: icon }
   title: { text: { $param: name } }
-  fill_width: true
+  width: fill
   tap_action:
     action: perform-action
     perform_action: homeassistant.turn_on

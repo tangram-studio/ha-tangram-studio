@@ -107,7 +107,7 @@ describe("commandButtons", () => {
     // Painted in the text colour, as on Bubble Card (HA-2).
     expect(power!.color).toContain("--primary-text-color");
     expect(previous).toMatchObject({ state_color: false, color: "currentColor" });
-    expect(main).toMatchObject({ width: 42, height: 42, state_color: false });
+    expect(main).toMatchObject({ width: 42, style: { sub_height: 42 }, state_color: false });
     const off = entity("media_player.m", "off", { supported_features: 256 });
     const [powerOff] = commandButtons({ entity: "media_player.m", commands: {} }, off);
     expect(powerOff!.color).toBe("currentColor");

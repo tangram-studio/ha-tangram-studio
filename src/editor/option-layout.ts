@@ -53,20 +53,9 @@ export const JOINED: Record<string, Joined> = {
         : { ...rest, picture: picture === undefined || picture === false ? true : picture };
     },
   },
-  long_text: {
-    about: "What becomes of text that does not fit: cut, on more lines, or sliding back and forth.",
-    parts: ["wrap", "scroll_text"],
-    read: (node) => (node.wrap === true ? "wrap" : node.scroll_text === true ? "scroll" : "cut"),
-    write: (node, value) => {
-      const rest = without(node, "wrap", "scroll_text");
-      if (value === "cut") return rest;
-      return { ...rest, [value === "wrap" ? "wrap" : "scroll_text"]: true };
-    },
-  },
 };
 const SHOWS: Field = { name: "shows", selector: choice(["icon", "picture", "none"]) };
 const SHOWS_ICON: Field = { name: "shows", selector: choice(["icon", "picture"]) };
-const LONG_TEXT: Field = { name: "long_text", selector: choice(["cut", "wrap", "scroll"]) };
 
 /** Asked apart where one of them is no plain value: an input, a template, or one for each state. */
 const askedPlainly = (node: Node, { parts }: Joined): boolean =>
@@ -140,39 +129,22 @@ const BLOCK_FIRST: Record<string, readonly string[] | undefined> = {
   commands: ["buttons", "position"],
 };
 const LOOKS: Plan = [
-  [
-    "Colour",
-    [
-      "color",
-      "tint",
-      "contrast",
-      "light_color",
-      "show_background",
-      "background",
-      "value_color",
-      "artwork",
-    ],
-  ],
+  ["Colour", ["color", "tint", "contrast", "light_color", "background", "value_color", "artwork"]],
   [
     "Layout",
     [
       "layout",
       "icon_position",
       "align",
-      "line",
       "bar",
+      "tabs_style",
       "frame",
-      "fill_width",
       "width",
-      "height",
       "sub_position",
       "sub_rows",
     ],
   ],
-  [
-    "Text and movement",
-    ["long_text", "wrap", "scroll_text", "subtitle_animation", "icon_animation", "animation"],
-  ],
+  ["Text and movement", ["overflow", "subtitle_animation", "icon_animation", "animation"]],
 ];
 const PRESSES: Plan = [
   [
@@ -224,7 +196,6 @@ export function layoutOf(
   );
   for (const field of [
     ...(left.has("picture") ? [left.has("show_icon") ? SHOWS : SHOWS_ICON] : []),
-    ...(left.has("scroll_text") ? [LONG_TEXT] : []),
   ]) {
     const joined = JOINED[field.name]!;
     if (!askedPlainly(node, joined)) continue;
@@ -367,10 +338,6 @@ export function needOf(
       return need("tint", set(node.tint), "the card is not coloured");
     case "bullet_color":
       return need("bullet", set(node.bullet), "it has no bullet");
-    case "background":
-      return type === "sub_button"
-        ? need("show_background", node.show_background !== false, "it has no background")
-        : undefined;
     case "value_color":
       return need(undefined, node.value !== false, "its value is not shown");
     case "subtitle_animation":
@@ -378,10 +345,6 @@ export function needOf(
     case "sub_rows":
     case "sub_position":
       return need(undefined, set(node.sub_buttons), "it has no sub-buttons beside the text");
-    case "line":
-      return type === "button"
-        ? need(undefined, set(node.sub_buttons), "it has no sub-buttons beside the text")
-        : undefined;
     case "features_position":
       return need("features", set(node.features), "it has no card features");
     case "frame":
@@ -440,7 +403,6 @@ export function usualOf(
   block?: string,
 ): { words: string; value?: string } {
   if (name === "shows") return { words: "Icon", value: "icon" };
-  if (name === "long_text") return { words: "Cut", value: "cut" };
   // Of a slider on a button, not of the slider on its own.
   if (block === "slider" && name === "activation") return { words: "Swipe", value: "swipe" };
   const said = helpFor(type, name, block)?.default ?? "";

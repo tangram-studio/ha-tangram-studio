@@ -266,10 +266,10 @@ const stepperFields = {
 export const stepperOptionsSchema = z.strictObject({
   enabled: z.boolean().optional(),
   /**
-   * side: beside the text, before its sub-buttons; end: after them; bottom: a line of its own;
-   * auto: beside the text where the card is wide enough, or else a line of its own.
+   * side: beside the text, before its sub-buttons; end: after them; bottom: a line of its own.
+   * Left out, it is beside the text where the card is wide enough, and else a line of its own.
    */
-  position: z.enum(["side", "end", "bottom", "auto"]).optional(),
+  position: z.enum(["side", "end", "bottom"]).optional(),
   ...stepperFields,
 });
 
@@ -279,7 +279,10 @@ export const commandsOptionsSchema = z.strictObject({
   /** Which, in this order; every one the entity supports if left out. */
   buttons: z.array(z.enum(ALL_COMMANDS)).min(1).optional(),
   icons: z.record(z.string(), iconName).optional(),
-  /** Beside the text, or in a row of their own below it. */
+  /**
+   * Beside the text however narrow, or in a row of their own below it. Left out, they move below
+   * as sub-buttons do (`sub_position`).
+   */
   position: z.enum(["side", "bottom"]).optional(),
 });
 
@@ -492,15 +495,12 @@ const subButtonObject = z.strictObject({
   /** Colour the background while the entity is on. */
   tint: z.boolean().optional(),
   background: z.string().optional(),
-  show_background: z.boolean().optional(),
   /** Inside a button: hide while the button's entity is unavailable or missing. */
   with_parent: z.boolean().optional(),
   /** Where the icon goes beside the text. */
   icon_position: z.enum(SUB_BUTTON_LAYOUTS).optional(),
-  /** Take the room left in its row, shared with others that do. */
-  fill_width: z.boolean().optional(),
-  width: z.number().positive().optional(),
-  height: z.number().positive().optional(),
+  /** In pixels, or `fill`: the room left in its row, shared with others that do. */
+  width: z.union([z.literal("fill"), z.number().positive()]).optional(),
   ...actions,
 });
 export const subButtonSchema = subButtonObject.superRefine(checkSliderHost);
@@ -521,6 +521,13 @@ const subButtonList = z.array(z.discriminatedUnion("type", [nestedSubButton, div
 
 /** `true`, or `{ text }`, as an action's `confirmation` in Home Assistant. */
 const confirmationSchema = z.union([z.boolean(), z.looseObject({ text: z.string().optional() })]);
+
+export const OVERFLOWS = ["wrap", "scroll"] as const;
+/**
+ * What text that does not fit does, where it is not cut: it goes on to the next line, or slides back
+ * and forth (never with reduced motion).
+ */
+const overflow = z.enum(OVERFLOWS).optional();
 
 const buttonObject = z.strictObject({
   type: z.literal("button"),
@@ -546,10 +553,7 @@ const buttonObject = z.strictObject({
   title: shownLine.optional(),
   subtitle: shownLine.optional(),
   subtitle_animation: z.enum(["none", "pulse", "blink"]).optional(),
-  /** Slide a title or subtitle that does not fit back and forth (never with reduced motion). */
-  scroll_text: z.boolean().optional(),
-  /** Text that does not fit goes on to the next line, and the button grows with it. */
-  wrap: z.boolean().optional(),
+  overflow,
   layout: z.enum(["horizontal", "vertical", "icon"]).optional(),
   /** A heading of this level for screen readers, while a tap does nothing. */
   heading_level: z.number().int().min(1).max(6).optional(),
@@ -579,8 +583,6 @@ const buttonObject = z.strictObject({
    * the text less than --tangram-text-min-width.
    */
   sub_position: z.enum(["side", "bottom"]).optional(),
-  /** A line from the text to what follows it in the row, as Bubble Card's separator. */
-  line: z.boolean().optional(),
   bottom: subButtonList.optional(),
   ...actions,
   /** With any of these, the icon is a button of its own. */
@@ -609,8 +611,7 @@ const rowObject = z.strictObject({
   input: z.boolean().optional(),
   /** Asks before the Press button presses: `true`, or `{ text }`, as an action's `confirmation`. */
   confirmation: confirmationSchema.optional(),
-  /** Wrap long text instead of cutting it. */
-  wrap: z.boolean().optional(),
+  overflow,
   sub_buttons: subButtonList.optional(),
   ...actions,
 });
@@ -791,11 +792,6 @@ export const pictureSchema = z.strictObject({
   state_filter: z.record(z.string(), z.string()).optional(),
   /** Whose state picks the `state_filter`: another entity's, such as a camera's sleep sensor. */
   filter_entity: entityId.optional(),
-  /**
-   * The entity a press opens in more-info, when not the picture's own: a camera's full-quality
-   * stream where the picture shows a lighter one. An action's own `entity` still wins.
-   */
-  info_entity: entityId.optional(),
   /** A media player's progress through what it plays, along the bottom edge. */
   progress: z.boolean().optional(),
   /** Parts placed over the picture. */
@@ -907,7 +903,7 @@ export const tabSchema = tabBase.extend({
 /** Inside `tabs`, a tab need not repeat its type. */
 const nestedTab = tabSchema.extend({ type: z.literal("tab").default("tab") });
 
-export const TABS_BARS = ["segmented", "underline"] as const;
+export const TABS_STYLES = ["segmented", "underline"] as const;
 export const TABS_REMEMBER = ["browser", "url"] as const;
 
 const tabsBase = z.strictObject({
@@ -922,7 +918,7 @@ const tabsBase = z.strictObject({
   /** Above the cards (the default) or under them. */
   position: z.enum(["top", "bottom"]).optional(),
   /** Home Assistant's segmented control (the default), or its tab bar, the picked tab underlined. */
-  bar: z.enum(TABS_BARS).optional(),
+  tabs_style: z.enum(TABS_STYLES).optional(),
 });
 export interface TabsConfig extends z.infer<typeof tabsBase> {
   tabs: TabConfig[];

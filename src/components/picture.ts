@@ -5,10 +5,10 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { describeActions } from "../ha/action-words";
-import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
+import { doesSomething, withDefaults } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
 import type { Hass } from "../ha/types";
-import type { Action, PictureConfig } from "../schema/components";
+import type { PictureConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./ha-card";
 import { clock, mediaProgress } from "./progress-model";
@@ -93,23 +93,6 @@ export function pictureFilter(config: PictureConfig, hass: Hass): string | undef
   return state === undefined ? undefined : state_filter[state];
 }
 
-/** Its actions, each more-info without an entity of its own opening `info_entity`. */
-export function pictureActions(config: Omit<PictureConfig, "type">): ActionHost {
-  const target = config.info_entity;
-  if (!target) return config;
-  const actions = withDefaults(config);
-  const opening = (action: Action | undefined) =>
-    action?.action === "more-info" && typeof action.entity !== "string"
-      ? { ...action, entity: target }
-      : action;
-  return {
-    ...actions,
-    tap_action: opening(actions.tap_action),
-    hold_action: opening(actions.hold_action),
-    double_tap_action: opening(actions.double_tap_action),
-  };
-}
-
 /** A media player's progress, moving on each second while it plays. */
 class TangramProgress extends LitElement {
   static override properties = { hass: { attribute: false }, entity: { attribute: false } };
@@ -168,7 +151,7 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
   declare stretched: string | undefined;
   private readonly sizes = new ResizeObserver(() => this.measure());
   private watched: Element | undefined;
-  private readonly gestures = new Gestures(this, () => pictureActions(this.now));
+  private readonly gestures = new Gestures(this, () => this.now);
 
   static override styles = [
     shared,

@@ -596,7 +596,7 @@ test("a list that needs items gets them, each filled in", () => {
     },
   } as const;
   expect(
-    d.sampleInstance(definition, "std_device_group", {}, ["light.lamp", "switch.kettle"]).params,
+    d.sampleInstance(definition, "std_devices", {}, ["light.lamp", "switch.kettle"]).params,
   ).toEqual({ devices: [{ switch: "switch.kettle" }] });
 });
 
@@ -1092,4 +1092,14 @@ describe("a repeat so many at a time", () => {
       kind: { type: "entity" },
     });
   });
+});
+
+test("a tangram that draws a section goes where a group does, and is a section by itself", () => {
+  const tangrams = {
+    room: { file: "room.yaml", definition: { tangram: "room", render: { type: "section" } } },
+  };
+  expect(d.typeDrawn("room", tangrams)).toBe("section");
+  expect(d.typeInside("room", tangrams)).toBe("group");
+  expect(d.fits("room", "card", tangrams)).toBe(true);
+  expect(d.fits("room", "row", tangrams)).toBe(false);
 });

@@ -52,9 +52,14 @@ describe("the groups of a part's options", () => {
       layoutOf("button", "look", inTab("button", "look"), node)
         .flatMap(({ items, rare }) => [...items, ...rare])
         .flatMap((item) => (item.kind === "field" ? [item.field.name] : []));
-    expect(names({ type: "button" })).toContain("long_text");
-    expect(names({ type: "button", wrap: { $param: "wrap" } })).toEqual(
-      expect.arrayContaining(["wrap", "scroll_text"]),
+    expect(names({ type: "button" })).toContain("overflow");
+    const icon = (node: Node) =>
+      layoutOf("button", "general", inTab("button", "general"), node)
+        .flatMap(({ items, rare }) => [...items, ...rare])
+        .flatMap((item) => (item.kind === "field" ? [item.field.name] : []));
+    expect(icon({ type: "button" })).toContain("shows");
+    expect(icon({ type: "button", show_icon: { $param: "icon" } })).toEqual(
+      expect.arrayContaining(["show_icon", "picture"]),
     );
   });
 });
@@ -68,12 +73,6 @@ describe("options asked as one", () => {
     const own = { type: "button", picture: "/local/a.png" };
     expect(write(own, "picture")).toEqual(own);
     expect(write(own, "icon")).toEqual({ type: "button" });
-  });
-  test("long text", () => {
-    const { read, write } = JOINED.long_text!;
-    for (const value of ["cut", "wrap", "scroll"])
-      expect(read(write({ wrap: true }, value))).toBe(value);
-    expect(write({ scroll_text: true }, "wrap")).toEqual({ wrap: true });
   });
 });
 

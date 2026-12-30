@@ -58,6 +58,10 @@ export class TangramStackPart extends Part<StackPartConfig> {
       .padded {
         padding: 8px;
       }
+      :host([heading]) .inner,
+      tgs-frame.unframed {
+        --tgs-heading-inset: 8px;
+      }
       /* One of its own is for this part; a theme's is on the card around them all. */
       :host([filtered]:not([framed])) .inner {
         filter: var(--tangram-filter, none);
@@ -94,7 +98,7 @@ export class TangramStackPart extends Part<StackPartConfig> {
         --tangram-backdrop-filter: none;
         --ha-card-backdrop-filter: none;
       }
-      /* A sub-button with fill_width takes the width of its place here, as in a card's row. */
+      /* A sub-button of width: fill takes the width of its place here, as in a card's row. */
       .padded:has(> [fill]) {
         display: flex;
       }

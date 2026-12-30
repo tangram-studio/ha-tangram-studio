@@ -26,7 +26,7 @@ export const SHELVES: readonly { title: string; ids: readonly string[] }[] = [
   { title: "Media", ids: ["now_playing", "media", "media_artwork"] },
   {
     title: "Appliances and devices",
-    ids: ["appliance", "vacuum", "lawn_mower", "device_group", "update"],
+    ids: ["appliance", "vacuum", "lawn_mower", "devices", "update"],
   },
   {
     title: "Controls and headings",

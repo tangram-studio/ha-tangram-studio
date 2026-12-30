@@ -213,6 +213,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       entity: now.entity,
       name: now.name,
       line: value,
+      scroll: now.overflow === "scroll",
     });
     const value = now.value ?? (now.entity ? "state" : false);
     const bullet = now.bullet || undefined;
@@ -220,7 +221,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
     const box = now.input !== false && state === "ok" ? inputOf(stateObj) : undefined;
     const press = now.input !== false && stateObj ? pressCall(now.entity) : undefined;
     return html`<div
-        class="row ${now.wrap ? "wrap" : ""} ${disabled || (state !== "ok" && state !== "none") ? "off" : ""}"
+        class="row ${now.overflow === "wrap" ? "wrap" : ""} ${disabled || (state !== "ok" && state !== "none") ? "off" : ""}"
         ?inert=${disabled}
       >
         ${

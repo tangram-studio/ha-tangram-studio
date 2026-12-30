@@ -100,7 +100,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         min-width: 36px;
         max-width: 100%;
         width: var(--tgs-sub-width, auto);
-        height: var(--tgs-sub-height, var(--tangram-sub-height, 36px));
+        height: var(--tangram-sub-height, 36px);
         padding: 0 8px;
         border: 0;
         border-radius: var(--tangram-sub-radius, 18px);
@@ -131,7 +131,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       button.bottom {
         flex-direction: column;
         gap: 2px;
-        height: var(--tgs-sub-height, calc(var(--tangram-sub-height, 36px) + 16px));
+        height: calc(var(--tangram-sub-height, 36px) + 16px);
         padding: 4px 8px;
       }
       button.bottom {
@@ -195,10 +195,9 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (!this.now) return;
-    const { fill_width, width, height } = this.now;
-    this.toggleAttribute("fill", fill_width === true);
-    this.style.setProperty("--tgs-sub-width", width === undefined ? null : `${width}px`);
-    this.style.setProperty("--tgs-sub-height", height === undefined ? null : `${height}px`);
+    const { width } = this.now;
+    this.toggleAttribute("fill", width === "fill");
+    this.style.setProperty("--tgs-sub-width", typeof width === "number" ? `${width}px` : null);
   }
 
   /** How far its tint is stepped from the card's fill when the two are too close (Bubble Card's). */
@@ -285,9 +284,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       ? `color-mix(in srgb, ${filled}, transparent)`
       : config.background
         ? cssColor(config.background)
-        : config.show_background === false
-          ? "none"
-          : undefined;
+        : undefined;
     const showIcon = config.show_icon ?? true;
     return html`<button
         class="${(state === "ok" || state === "none") && !config.disabled ? "" : "off"} ${slider ? "slides" : ""} ${config.icon_position ?? ""} ${content !== undefined && showIcon ? "texted" : ""} ${content === undefined ? "" : "says"} ${tinted ? "tinted" : ""}"

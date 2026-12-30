@@ -49,19 +49,19 @@ render:
       name: Open
       title: false
       color: orange
-      show_background: false
+      background: transparent
       visibility: [{ condition: width, above: 299 }, { condition: count, filter: *open }]
     - icon: mdi:fire
       name: Heating
       title: false
       color: deep-orange
-      show_background: false
+      background: transparent
       visibility: [{ condition: width, above: 299 }, { condition: count, filter: { area: { $param: area }, domain: climate, attributes: { hvac_action: heating } } }]
     - icon: mdi:music
       name: Playing
       title: false
       color: light-blue
-      show_background: false
+      background: transparent
       visibility: [{ condition: width, above: 299 }, { condition: count, filter: { area: { $param: area }, domain: media_player, state: playing } }]
     - { $slot: more }
     - icon: mdi:lightbulb-group

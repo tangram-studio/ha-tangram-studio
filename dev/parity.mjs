@@ -625,7 +625,7 @@ async function againstMarkdown(context) {
     box.style.cssText = "position:fixed;top:0;left:0;z-index:9999;width:400px";
     app.shadowRoot.append(box);
     const theirs = helpers.createCardElement({ type: "markdown", content: `- One\n- ${LONG}` });
-    const row = { show_icon: false, value: false, wrap: true };
+    const row = { show_icon: false, value: false, overflow: "wrap" };
     const ours = document.createElement("tangram-list");
     ours.setConfig({
       type: "custom:tangram-list",

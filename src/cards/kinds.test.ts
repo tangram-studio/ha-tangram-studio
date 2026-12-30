@@ -60,7 +60,7 @@ describe("the cards offered in a home", () => {
         .filter(({ fits }) => fits)
         .map(({ id }) => id);
     expect(rooms(["sensor.a"])).toEqual(["room"]);
-    expect(rooms(["light.a"])).toEqual(["device_group", "room"]);
+    expect(rooms(["light.a"])).toEqual(["devices", "room"]);
   });
 
   it("cover every kind of the standard ones by a home that has it all", () => {

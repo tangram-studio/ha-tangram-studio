@@ -33,7 +33,7 @@ render:
           icon: mdi:login-variant
           name: Source
           color: white
-          show_background: false
+          background: transparent
           menu: { list: source_list, show_arrow: false }
         - { $slot: more }
       tap_action: { action: more-info }

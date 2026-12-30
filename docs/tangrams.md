@@ -292,7 +292,7 @@ list is put in the list around it, one after another.
 What to repeat for can also be what fits [a filter](filters.md) while the card is drawn.
 Errors name the item: `input "devices 2" needs "switch"`. In the dashboard editor and the
 Studio's Inputs, a list is edited as rows that are added, moved and removed;
-`lights`, `socket_gangs`, `device_group` and `room` are examples. Which tangram each item is drawn with can be chosen
+`lights`, `socket_gangs`, `devices` and `room` are examples. Which tangram each item is drawn with can be chosen
 too: see [Swapping parts](swapping.md).
 
 An action's `entity_id` can be repeated into as well. This button turns every switch it is given on, or

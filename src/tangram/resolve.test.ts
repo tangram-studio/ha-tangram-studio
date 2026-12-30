@@ -1486,3 +1486,63 @@ describe("a list so many at a time", () => {
     expect(errors(use, tangrams(row, rows(4)))).toContain("at most 3");
   });
 });
+
+describe("a tangram that draws a section", () => {
+  const cards = [{ type: "button", name: "Lamp" }];
+  const all = {
+    room: { tangram: "room", render: { type: "section", cards } },
+    house: { tangram: "house", render: { type: "tangram", tangram: "room" } },
+    popped: {
+      tangram: "popped",
+      render: { type: "section", cards: [{ type: "popup", hash: "a", cards }] },
+    },
+    held: {
+      tangram: "held",
+      slots: { more: { accepts: "card" } },
+      render: { type: "section", cards: [{ $slot: "more" }] },
+    },
+  };
+  const entries = Object.fromEntries(
+    Object.entries(all).map(([id, definition]) => [id, { file: `${id}.yaml`, definition }]),
+  ) as Tangrams;
+  const room = { type: "tangram", tangram: "room" };
+  const group = { type: "group", cards };
+
+  it("is one on a dashboard, also through another tangram", () => {
+    for (const tangram of ["room", "house"])
+      expect(resolveInstance({ tangram }, entries)).toMatchObject({
+        ok: true,
+        config: { type: "section", cards },
+      });
+  });
+
+  it.each([
+    ["a tab", { type: "tabs", tabs: [{ name: "A", cards: [room] }] }, ["tabs", 0, "cards", 0]],
+    ["a group", { type: "group", cards: [room] }, ["cards", 0]],
+    ["a stack", { type: "stack", parts: [room] }, ["parts", 0]],
+    ["a pop-up", { type: "popup", hash: "a", cards: [room] }, ["cards", 0]],
+    ["a section", { type: "section", cards: [{ ...room, tangram: "house" }] }, ["cards", 0]],
+  ])("is a group in %s", (_, config, path) => {
+    const got = resolveComponent(config, entries);
+    expect(
+      got.ok
+        ? path.reduce((at: unknown, key) => (at as Record<string, unknown>)[key], got.config)
+        : got.errors,
+    ).toMatchObject(group);
+  });
+
+  it("is a group in a slot for cards", () => {
+    expect(resolveInstance({ tangram: "held", slots: { more: [room] } }, entries)).toMatchObject({
+      config: { type: "section", cards: [group] },
+    });
+  });
+
+  it("cannot be inside a card with a pop-up of its own", () => {
+    const got = resolveComponent(
+      { type: "group", cards: [{ type: "tangram", tangram: "popped" }] },
+      entries,
+    );
+    expect(got).toMatchObject({ ok: false });
+    expect(JSON.stringify(got)).toContain("a section with a popup in it");
+  });
+});

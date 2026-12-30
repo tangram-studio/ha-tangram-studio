@@ -1,4 +1,4 @@
-import { ANIMATIONS } from "../schema/components";
+import { ANIMATIONS, OVERFLOWS } from "../schema/components";
 import { ALL_CONTROLS, controlsOf, STEPPER_CONTROLS } from "../schema/controls";
 import { MENU_LISTS, menusOf } from "../schema/menus";
 import { ALL_COMMANDS, commandsOf } from "../schema/commands";
@@ -25,6 +25,7 @@ export interface Field {
     | "pairs"
     | "confirmation"
     | "address"
+    | "width"
     | "sides"
     | "card"
     | "features"
@@ -58,7 +59,6 @@ const LABELS: Record<string, string | undefined> = {
   add_ons: "add-ons on top",
   sub_rows: "sub-button rows",
   sub_position: "sub-buttons at",
-  line: "line after the text",
   sub_radius: "sub-button radius",
   sub_background: "sub-button background",
   sub_text_size: "sub-button text size",
@@ -68,7 +68,7 @@ const LABELS: Record<string, string | undefined> = {
   with_parent: "hide with parent",
   close_inside: "close on a press inside",
   close_outside: "close on a press outside",
-  info_entity: "more-info entity",
+  overflow: "long text",
   filter_entity: "state filter entity",
   artwork: "artwork background",
   free: "a double tap frees it from its stops",
@@ -247,7 +247,7 @@ const stepperSelectors = (domain: string | undefined): Record<string, Record<str
   control: choice(
     STEPPER_CONTROLS.filter((one) => domain === undefined || controlsOf(domain).includes(one)),
   ),
-  position: choice(["side", "end", "bottom", "auto"]),
+  position: choice(["side", "end", "bottom"]),
   min: { number: { mode: "box", step: "any" } },
   max: { number: { mode: "box", step: "any" } },
   step: { number: { mode: "box", step: "any", min: 0 } },
@@ -351,10 +351,8 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "show_subtitle", selector: { boolean: {} } },
     line("subtitle"),
     { name: "subtitle_animation", selector: choice(["none", "pulse", "blink"]) },
-    { name: "scroll_text", selector: { boolean: {} } },
-    { name: "wrap", selector: { boolean: {} } },
+    { name: "overflow", selector: choice([...OVERFLOWS]) },
     { name: "heading_level", selector: { number: { mode: "box", min: 1, max: 6 } } },
-    { name: "line", selector: { boolean: {} } },
   ]),
   // The sub-buttons themselves are parts of their own (`part-editor.ts`).
   section("Sub-buttons", [

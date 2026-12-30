@@ -392,9 +392,9 @@ elements:
 element is in the middle. `position: bottom` puts it in a band along the bottom, in white over a
 gradient; several stand one above another.
 
-**`info_entity`** is for a camera whose picture is a light stream but which should open in full
-quality: `info_entity: camera.front_door_hd`. It applies to every more-info action that names no
-`entity` of its own.
+**Opening another entity.** Where the picture is a camera's light stream, a press can open the one in
+full quality: `tap_action: { action: more-info, entity: camera.front_door_hd }`, and the same in
+`hold_action`.
 
 The `media_artwork` tangram is a media player made of it: its artwork, what it plays, previous, next and
 play or pause, and its progress.
@@ -677,6 +677,21 @@ sections:
         more:
           - { type: button, entity: cover.living_room_window, grid_options: { columns: 6 } }
 ```
+
+Inside a card, such as a [tab](#tabs), a [group](#group), a [stack](#stack) or a
+[pop-up](#pop-up), or in another section, the same tangram is a [group](#group): its cards stand on
+twelve columns of their own there. So a card can have a tab for each room:
+
+```yaml
+type: custom:tangram-tabs
+tabs:
+  - name: Kitchen
+    cards: [{ type: tangram, tangram: room, params: { area: kitchen } }]
+  - name: Bedroom
+    cards: [{ type: tangram, tangram: room, params: { area: bedroom } }]
+```
+
+A section with a pop-up or a nav bar among its cards cannot be put inside a card.
 
 ## Behaviour common to all
 

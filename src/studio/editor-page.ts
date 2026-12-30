@@ -2913,7 +2913,7 @@ class EditorPage extends EditorInspector {
   private choicesOf(kinds: readonly string[]): { parts: MenuItem[]; tangrams: string[] } {
     const ids = choicesIn(this.tangrams)
       .filter((id) => {
-        const type = this.goesIn(id) ? d.typeDrawn(id, this.tangrams) : undefined;
+        const type = this.goesIn(id) ? d.typeInside(id, this.tangrams) : undefined;
         return type !== undefined && kinds.includes(type);
       })
       .sort();

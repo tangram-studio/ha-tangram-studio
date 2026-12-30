@@ -148,7 +148,7 @@ const line = (text: string): Node => ({
   type: "row",
   title: { text, italic: true },
   value: false,
-  wrap: true,
+  overflow: "wrap",
 });
 /** A text in the place of a list's parts, as a part that list takes; none where it takes no text. */
 const TEXT: Record<string, ((text: string) => Node) | undefined> = {
@@ -161,7 +161,7 @@ const TEXT: Record<string, ((text: string) => Node) | undefined> = {
     type: "sub_button",
     title: { text, italic: true },
     show_icon: false,
-    show_background: false,
+    background: "transparent",
   }),
 };
 TEXT.bottom = TEXT.sub_buttons;

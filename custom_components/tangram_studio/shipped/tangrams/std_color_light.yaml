@@ -19,13 +19,13 @@ render:
         icon: mdi:thermometer
         name: White
         slider: { control: color_temp }
-        fill_width: true
+        width: fill
       - type: sub_button
         entity: { $param: entity }
         icon: mdi:palette
         name: Color
         slider: { control: hue, saturation: 100 }
-        fill_width: true
+        width: fill
 variants:
   Colour:
     params: { entity: light.demo_lamp, name: Lamp }

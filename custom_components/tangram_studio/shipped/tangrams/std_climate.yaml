@@ -14,8 +14,8 @@ render:
   tint: true
   subtitle: [state, { attribute: current_temperature }]
   tap_action: { action: more-info }
-  # Beside the name where there is room for both, or else on a line of its own.
-  stepper: { position: auto }
+  # Beside the name while there is room, or else on a line of its own.
+  stepper: {}
   sub_buttons:
     - type: sub_button
       entity: { $param: entity }

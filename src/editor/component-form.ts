@@ -3,7 +3,8 @@ import { isMap } from "../ha/maps";
 import {
   ANIMATIONS,
   STACK_ALIGNS,
-  TABS_BARS,
+  OVERFLOWS,
+  TABS_STYLES,
   TABS_REMEMBER,
   FORECAST_TYPES,
   STACK_DIRECTIONS,
@@ -123,14 +124,10 @@ const LOOK = new Set([
   "icon_position",
   "tint",
   "background",
-  "show_background",
-  "fill_width",
   "width",
-  "height",
   "subtitle_animation",
-  "scroll_text",
+  "overflow",
   "value_color",
-  "wrap",
   "frame",
   "align",
   "sub_rows",
@@ -232,8 +229,16 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             text("name"),
             line("title"),
             bool("show_icon"),
-            bool("show_background"),
-            color("background"),
+            {
+              name: "background",
+              selector: {
+                ui_color: {
+                  extra_options: [
+                    { value: "transparent", label: "None", icon: "mdi:invert-colors-off" },
+                  ],
+                },
+              },
+            },
             bool("tint"),
             bool("disabled"),
             bool("with_parent"),
@@ -243,9 +248,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           title: "Size and layout",
           fields: [
             { name: "icon_position", selector: choice([...SUB_BUTTON_LAYOUTS]) },
-            bool("fill_width"),
-            px("width"),
-            px("height"),
+            { ...px("width"), as: "width" },
           ],
         },
         { title: "Slider", block: "slider", fields: sliderForm(domain) },
@@ -313,7 +316,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { name: "bullet", as: "address", selector: { boolean: {} } },
             color("bullet_color"),
             bool("show_icon"),
-            bool("wrap"),
+            { name: "overflow", selector: choice([...OVERFLOWS]) },
             bool("disabled"),
           ],
         },
@@ -408,7 +411,6 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { name: "fit_mode", selector: choice(["cover", "contain", "fill"]) },
             pairs("state_filter", "State", text("filter"), "states"),
             { name: "filter_entity", selector: { entity: {} } },
-            { name: "info_entity", selector: { entity: {} } },
             bool("progress"),
             bool("frame"),
           ],
@@ -456,7 +458,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
             { name: "remember", selector: choice([...TABS_REMEMBER]) },
             bool("swipe"),
             { name: "position", selector: choice(["top", "bottom"]) },
-            { name: "bar", selector: choice([...TABS_BARS]) },
+            { name: "tabs_style", selector: choice([...TABS_STYLES]) },
           ],
         },
         conditions(),
@@ -563,7 +565,9 @@ export function paramFor(field: Field, value?: unknown): Node | undefined {
   if (name === "entity") return { type: "entity" };
   if (field.as === "conditions") return { type: "conditions" };
   if (field.as === "line") return { type: "line" };
-  if (field.as && field.as !== "address" && field.as !== "sides") return undefined;
+  if (field.as === "width" && value === "fill") return undefined;
+  if (field.as && field.as !== "address" && field.as !== "width" && field.as !== "sides")
+    return undefined;
   if (COLORS.has(name) || "ui_color" in selector) return { type: "color" };
   if ("ui_action" in selector) return { type: "action" };
   if ("area" in selector) return { type: "area" };
@@ -609,7 +613,7 @@ const BLOCKS = new Set(["slider", "menu", "stepper", "commands"]);
 export function onUnlessSet(field: Field): boolean {
   if (!("boolean" in (field.selector ?? {}))) return false;
   if (field.on) return true;
-  return ["show_icon", "show_background", "haptic", "show_arrow"].includes(field.name);
+  return ["show_icon", "haptic", "show_arrow"].includes(field.name);
 }
 
 /** Not an option of its own but a way to set one; it cannot be handed to a parameter. */

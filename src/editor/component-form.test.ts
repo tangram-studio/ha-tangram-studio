@@ -198,7 +198,7 @@ test("how a part looks is under Style, everything else under Options", () => {
   const tabOf = (name: string) =>
     groups.find(({ fields, block }) => !block && fields.some((f) => f.name === name))?.tab;
   expect(tabOf("color")).toBe("look");
-  expect(tabOf("scroll_text")).toBe("look");
+  expect(tabOf("overflow")).toBe("look");
   expect(tabOf("entity")).toBe("general");
   expect(tabOf("tap_action")).toBe("general");
   expect(tabOf("when")).toBe("general");
@@ -231,7 +231,8 @@ test.each([
     type: "sub_button",
     icon: "mdi:star",
     show_icon: false,
-    show_background: false,
+    background: "transparent",
+    width: "fill",
     title: ["name", { template: "{{ 1 }}" }],
     slider: {},
     visibility: [{ condition: "state", state: "heat" }],

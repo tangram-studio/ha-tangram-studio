@@ -256,7 +256,7 @@ What the same card does differently here when nothing is said:
   icon's**, and `button_action` is the button's. Here they are the button's, and the icon's are
   `icon_tap_action`, `icon_hold_action` and `icon_double_tap_action`. Copied over as they are, they
   move from the icon to the whole card.
-- **Text that does not fit** ends in "...". Bubble Card slides it: `scroll_text: true`.
+- **Text that does not fit** ends in "...". Bubble Card slides it: `overflow: scroll`.
 - **`tint: true` colours the card as strongly as the theme says**, which in Tile, the default, is not
   at all: Tile colours the circle behind the icon. In Pill, and in the Bubble theme, it fills the card, or for
   one card set `style: { tint_opacity: 30 }`.
@@ -267,7 +267,7 @@ What the same card does differently here when nothing is said:
 |---|---|
 | `entity`, `name`, `icon`, `show_icon` | The same names |
 | `state_content: [state, brightness, last-changed]` | `subtitle: [state, { attribute: brightness }, last_changed]`, a [text line](/ha-tangram-studio/components/common/#text-lines) |
-| `scrolling_effect` | `scroll_text` |
+| `scrolling_effect` | `overflow: scroll` |
 | `button_action: { tap_action, double_tap_action, hold_action }` | `tap_action`, `double_tap_action`, `hold_action` on the button itself |
 | `tap_action`, `double_tap_action`, `hold_action` at the top | `icon_tap_action`, `icon_double_tap_action`, `icon_hold_action` |
 | `card_layout: large-2-rows` | `sub_rows: 2` |
@@ -277,7 +277,7 @@ What the same card does differently here when nothing is said:
 | `sub_button`'s `bottom` section | `bottom` |
 | A sub-button's `sub_button_type: slider` or `select` | The sub-button's `slider` or `menu` |
 | `select_attribute: hvac_modes` | `menu: { list: hvac_modes }` |
-| `show_background`, `fill_width`, `width` | The same names on a sub-button |
+| `show_background: false`, `fill_width: true`, `width` | `background: transparent`, `width: fill`, `width` on a sub-button |
 | A sub-button coloured while its entity is on | `tint: true` on the sub-button: off unless set |
 
 ### A slider's options
