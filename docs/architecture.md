@@ -196,22 +196,20 @@ inside cards appear at once. Added or removed cards need the section made again:
 a browser, HA 2026.11), so on an idle instance that part waits for the next state change. HA's own
 cards in a strategy section are placed as they are and change with it.
 
-**Tangrams in the dashboard editor.** The section strategy is listed in `window.customStrategies`,
-so HA's Create section, Automatic section dialog offers it under Community sections, drawn from its
-`getStubConfig` (`room`); picking it opens the section's editor on our tangram editor (verified
-in a browser, HA 2026.11). The card picker's Tangram entry starts from `light` the same way.
-These two entries hold every tangram. Each of the user's own card-level and section-level tangrams
-also gets an entry of its own, and each standard one the home has an entity for
-(`src/cards/kinds.ts`): `tangram-pick-<id>`, whose element exists only for
-its `getStubConfig`: a plain `custom:tangram-card` instance, or a `custom:tangram` section, with
-what the tangram's first use gives it. For one used nowhere an entity is filled in only where the
-parameter names its domain, since a card picked by guess could switch anything. Both dialogs make a pick from the stub, so its own type wins (the card picker
-makes `{ type, ...getStubConfig() }`; the section dialog saves `{ strategy: getStubConfig() }`;
-2026.11's and 2026.12's frontend). The entries follow the registry and the kinds of entity there
-are, once HA's `hass` exists. For an entity picked first, `getEntitySuggestion` offers the tangrams
-whose one required parameter is of its domain (HA 2026.10). Forty entries with their previews add
-about a fifth to the time "By card" takes to settle, and nothing to when it appears (4x slower CPU,
-2026-12-23).
+**Tangrams in the dashboard editor.** HA lists what is in `window.customCards` in its card picker,
+and in `window.customStrategies` in its Create section, Automatic section dialog. Each has one entry
+of ours, Tangram, which holds everything: its `getStubConfig` names no tangram, so the card says so
+and its editor opens the list to choose from (verified in a browser, HA 2026.11). A card can become a
+plain part there too, which is another card type: HA then opens that type's editor.
+A tangram can also have an entry of its own, `tangram-pick-<id>` (`src/cards/kinds.ts`): by default
+those that people made. Two options of the integration say it for people's own and for the library's,
+of which only those the home has an entity for are listed; `picker` in a tangram goes before both.
+Such an entry's element exists only for its `getStubConfig`: a plain `custom:tangram-card`, or a
+`custom:tangram` section, with what the tangram's first use gives it. An entity is filled in by guess
+only where the input names its domain. Both dialogs make a pick from the stub, so its own type wins
+(2026.11's and 2026.12's frontend). The entries follow the registry, the options and the kinds of
+entity there are. For an entity picked first, `getEntitySuggestion` offers the tangrams whose one
+required input is of its domain; the Tangram entry offers the library's best one.
 
 ### 4.4 Errors and last valid render (R15)
 

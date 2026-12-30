@@ -473,12 +473,12 @@ describe("tangrams in Home Assistant's dashboard editor", () => {
     });
   });
 
-  test("the Tangram section entry starts from std_room; with none, an empty one", () => {
-    expect(d.sectionStub({ room: std, hall } as Tangrams, [])).toMatchObject({
+  test("a section starts from the tangram named; from one that is gone, an empty one", () => {
+    expect(d.sectionStub({ room: std, hall } as Tangrams, [], "room")).toMatchObject({
       type: "custom:tangram",
       tangram: "room",
     });
-    expect(d.sectionStub({ lamp: entry(draft) } as Tangrams, [])).toEqual({
+    expect(d.sectionStub({ lamp: entry(draft) } as Tangrams, [], "room")).toEqual({
       type: "custom:tangram",
       tangram: "",
     });
@@ -531,9 +531,9 @@ describe("tangrams in Home Assistant's dashboard editor", () => {
     });
   });
 
-  test("the Tangram card entry starts from light; one that is gone gives an empty one", () => {
+  test("a card starts from the tangram named; one that is gone gives an empty one", () => {
     const tangrams = { light: entry({ ...draft, tangram: "light" }) } as Tangrams;
-    expect(d.cardStub(tangrams, [])).toMatchObject({ tangram: "light" });
+    expect(d.cardStub(tangrams, [], "light")).toMatchObject({ tangram: "light" });
     expect(d.cardStub({} as Tangrams, [], "lamp")).toEqual({
       type: "custom:tangram-card",
       tangram: "",

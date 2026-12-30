@@ -14,6 +14,8 @@ from homeassistant.loader import async_get_integration
 
 from .const import (
     CONF_DELETE,
+    CONF_PICKER_LIBRARY,
+    CONF_PICKER_MINE,
     DATA_REGISTRY,
     DATA_STATIC_REGISTERED,
     DATA_VERSION,
@@ -87,6 +89,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await hass.data[DATA_REGISTRY].async_reload()
     registry = hass.data[DATA_REGISTRY]
     registry.async_start()
+
+    async def show_in_picker(_hass: HomeAssistant, changed: ConfigEntry) -> None:
+        registry.async_show_in_picker(
+            mine=changed.options.get(CONF_PICKER_MINE, True),
+            library=changed.options.get(CONF_PICKER_LIBRARY, False),
+        )
+
+    await show_in_picker(hass, entry)
+    entry.async_on_unload(entry.add_update_listener(show_in_picker))
 
     async def handle_reload(_call: ServiceCall) -> None:
         await registry.async_reload()

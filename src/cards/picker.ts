@@ -2,13 +2,12 @@ import { appHass } from "../ha/adapters/app-root";
 import { likely } from "../ha/likely";
 import type { Hass } from "../ha/types";
 import type { Root } from "../studio/usage";
-import { registry, type Snapshot } from "../tangram/registry-client";
-import { offeredFor, suggestedFor } from "./kinds";
+import { registry, type Listed, type Snapshot } from "../tangram/registry-client";
+import { bestFor, listed, offeredFor, suggestedFor, type Offered } from "./kinds";
 
-// Each card-level tangram in Home Assistant's card picker, and each section-level one in its
-// "Automatic section" dialog, under its own name: those somebody made, and the standard ones this
-// home has something for (kinds.ts). The plain Tangram entries hold them all, picked in their
-// editor. Both make a pick from the entry's `getStubConfig`, whose own type wins (measured in
+// What Tangram Studio has in Home Assistant's card picker, and in its "Automatic section" dialog: one
+// entry, Tangram, which holds everything and asks which in its editor, and one for each tangram
+// that is listed under its own name (kinds.ts). An entry of a tangram's own makes a pick from the entry's `getStubConfig`, whose own type wins (measured in
 // 2026.11's and 2026.12's frontend): these elements are only entries, and a pick is a plain
 // `custom:tangram-card`, or a section whose strategy is `custom:tangram`. With an entity picked
 // first, Home Assistant asks each entry for a card for it (`getEntitySuggestion`).
@@ -76,12 +75,22 @@ function replace(list: Record<string, unknown>[], entries: Record<string, unknow
   list.push(...entries);
 }
 
-function offer({ tangrams }: Snapshot): void {
+/** What the Tangram entries suggest from, as the page now has it. */
+let offered: { cards: Offered[]; options: Listed | undefined } | undefined;
+
+/** For an entity picked first, the Tangram entry suggests the library's card for it. */
+export function suggestion(entity: string) {
+  const best = offered && bestFor(offered.cards, entity, offered.options);
+  return best ? { label: best.id, config: best.config } : null;
+}
+
+function offer({ tangrams, picker }: Snapshot): void {
   const name = (id: string) => `Tangram: ${id}`;
   // Not there yet while the page loads; the entities are looked at again when they change.
   const entities = Object.keys((appHass()?.states as Hass["states"] | undefined) ?? {});
-  const cards = offeredFor(tangrams, "card", entities).map((offered) => {
-    const { id, definition } = offered;
+  offered = { cards: offeredFor(tangrams, "card", entities), options: picker };
+  const cards = listed(offered.cards, picker).map((one) => {
+    const { id, definition } = one;
     define(PREFIX + id, CardEntry, id);
     return {
       type: PREFIX + id,
@@ -89,21 +98,23 @@ function offer({ tangrams }: Snapshot): void {
       description: definition.description ?? "",
       preview: true,
       getEntitySuggestion: (_hass: Hass, entity: string) => {
-        const config = suggestedFor(offered, entity);
+        const config = suggestedFor(one, entity);
         // Home Assistant puts the card's name, Tangram, before it.
         return config ? { label: id, config } : null;
       },
     };
   });
-  const sections = offeredFor(tangrams, "section", entities).map(({ id, definition }) => {
-    define(`ll-strategy-section-${PREFIX}${id}`, SectionEntry, id);
-    return {
-      type: PREFIX + id,
-      strategyType: "section",
-      name: name(id),
-      description: definition.description ?? "",
-    };
-  });
+  const sections = listed(offeredFor(tangrams, "section", entities), picker).map(
+    ({ id, definition }) => {
+      define(`ll-strategy-section-${PREFIX}${id}`, SectionEntry, id);
+      return {
+        type: PREFIX + id,
+        strategyType: "section",
+        name: name(id),
+        description: definition.description ?? "",
+      };
+    },
+  );
   replace((window.customCards ??= []), cards);
   replace((window.customStrategies ??= []), sections);
 }

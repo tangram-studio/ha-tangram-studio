@@ -126,6 +126,19 @@ describe("merge and difference", () => {
   });
 });
 
+describe("whether the card picker lists one", () => {
+  const base = { tangram: "a", picker: false, description: "A", render: { type: "button" } };
+  it("is for each tangram to say, not for those that extend it", () => {
+    const own = { tangram: "b", extends: "a" };
+    expect(merge(base, own)).not.toHaveProperty("picker");
+    expect(difference(merge(base, own), base)).toEqual(own);
+    const said = { ...own, picker: true };
+    expect(merge(base, said).picker).toBe(true);
+    expect(difference(merge(base, said), base)).toEqual(said);
+    expect(changesOf(merge(base, said), base)).toEqual([]);
+  });
+});
+
 describe("what is changed, one by one", () => {
   const whole = merge(LIGHT, {
     tangram: "light",

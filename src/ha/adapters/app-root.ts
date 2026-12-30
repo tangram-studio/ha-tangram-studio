@@ -70,6 +70,32 @@ export function notify(
 /** Whether an element is a view of a dashboard. */
 export const isView = (element: Element): boolean => element.localName === "hui-view";
 
+/** The dialog of Home Assistant's that an element is in, through the shadow roots between. */
+function dialogOf(element: Element): (Element & { requestUpdate?: () => void }) | undefined {
+  let at: Element | undefined = element;
+  while (at && at.localName !== "hui-dialog-edit-card") {
+    const root: Node = at.getRootNode();
+    at = at.parentElement ?? (root instanceof ShadowRoot ? root.host : undefined);
+  }
+  return at;
+}
+
+/**
+ * Gives a card its name in the title of Home Assistant's card dialog while its editor is open. The
+ * dialog looks the name up in `customCards`, which is also what the card picker lists; so it is there
+ * only for as long as the picker is not. Returns what takes it away again.
+ */
+export function nameCard(editor: Element, type: string, name: string): () => void {
+  const cards = (window.customCards ??= []);
+  const entry = { type, name };
+  cards.push(entry);
+  dialogOf(editor)?.requestUpdate?.();
+  return () => {
+    const at = cards.indexOf(entry);
+    if (at >= 0) cards.splice(at, 1);
+  };
+}
+
 /** Whether an element is a preview in the card picker, which does not say so to the card. */
 export const inPicker = (element: Element): boolean =>
   (element.getRootNode() as Partial<ShadowRoot>).host?.localName === "hui-card-picker";
@@ -82,8 +108,9 @@ export const adapter = {
     "hass-notification",
     "hui-view",
     "hui-card-picker",
+    "hui-dialog-edit-card, whose title has the card's name in customCards",
   ],
-  used: "pop-ups and the nav bar, navigation, the nav bar's width, the notices after an update and a change of theme",
+  used: "pop-ups and the nav bar, navigation, the nav bar's width, the notices after an update and a change of theme, the name of a part in the title of its card's dialog",
   fallback:
     "pop-ups in the page's body, where actions from their cards may not be heard; notices in the console",
   check(): string | undefined {

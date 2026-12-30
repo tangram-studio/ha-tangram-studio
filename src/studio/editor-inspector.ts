@@ -54,7 +54,8 @@ import { labelFor, styleField, type Field } from "../editor/forms";
 import type { Links } from "../editor/form-element";
 import type { Hass } from "../ha/types";
 import { CHILDREN as LISTS, isNode, type Node } from "../schema/check";
-import { COMPONENT_LEVEL, liveSourceSchema } from "../schema/components";
+import { isLibrary, listedBy } from "../cards/kinds";
+import { COMPONENT_LEVEL, liveSourceSchema, type Level } from "../schema/components";
 import { inGroups, isLive } from "../schema/found";
 import { helpText } from "../schema/help";
 import { definitionSchema, rootPart } from "../schema/tangram";
@@ -2978,7 +2979,7 @@ export abstract class EditorInspector extends LitElement {
           },
           "Said in the list, and in the card's editor on a dashboard.",
         )}
-        ${this.lineage()}
+        ${level === "part" ? nothing : this.pickerLine(level)} ${this.lineage()}
         ${
           olds.length
             ? html`<h3>Old names</h3>
@@ -3010,6 +3011,22 @@ export abstract class EditorInspector extends LitElement {
               : html`<p class="dim">Nowhere yet. ${toUse(this.tangram, level)}</p>`
         }
       </section>`;
+  }
+
+  /** Whether it has an entry of its own beside Home Assistant's cards; its own word goes first. */
+  private pickerLine(level: Level) {
+    const { draft } = this;
+    const listed = listedBy(isLibrary(this.tangram, this.tangrams), this.snapshot.picker);
+    return this.form(
+      { name: "picker", title: "Show in the card picker", selector: { boolean: {} } },
+      typeof draft?.picker === "boolean" ? draft.picker : listed,
+      (value) => {
+        const next = { ...draft, picker: value };
+        if (value === listed) delete next.picker;
+        this.edit(next, "picker");
+      },
+      `Its own entry among Home Assistant's ${level === "section" ? "automatic sections" : "cards"}. It is always in the Tangram entry.`,
+    );
   }
 
   /** The tangram this one extends, and those that extend it. */

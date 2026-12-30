@@ -33,6 +33,8 @@ THEME_STORAGE_KEY: Final = f"{DOMAIN}.themes"
 ALIAS_CHECK_AFTER: Final = 5 * 60
 ALIAS_CHECK_EVERY: Final = 60 * 60
 CONF_DELETE: Final = "delete_tangrams"
+CONF_PICKER_MINE: Final = "picker_mine"
+CONF_PICKER_LIBRARY: Final = "picker_library"
 SERVICE_RELOAD: Final = "reload"
 
 # The version in the repository; only a release sets a real one. A development build is rebuilt

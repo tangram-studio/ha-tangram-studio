@@ -290,6 +290,8 @@ class TangramRegistry:
         # Old names of renamed tangrams that places may still use: {old: current}
         self._aliases: dict[str, str] = {}
         self._cancel_check: CALLBACK_TYPE | None = None
+        # Whose tangrams have an entry of their own in the card picker, by the options.
+        self._picker = {"mine": True, "library": False}
         self._stop_listening: CALLBACK_TYPE | None = None
         self._listeners: set[Callable[[Snapshot], None]] = set()
         # When Home Assistant started, after which every state counts as new. Not known where the
@@ -826,9 +828,18 @@ class TangramRegistry:
             **({"started": self._started} if self._started else {}),
             # Chosen for every card, and gone since: with an update, or with its file.
             "missing_themes": [name for name in chosen if name not in themes],
+            "picker": self._picker,
         }
         for listener in list(self._listeners):
             listener(self.snapshot)
+
+    @callback
+    def async_show_in_picker(self, *, mine: bool, library: bool) -> None:
+        """Say whose tangrams the card picker lists, to every open page too."""
+        picker = {"mine": mine, "library": library}
+        if picker != self._picker:
+            self._picker = picker
+            self._publish()
 
     @callback
     def async_snapshot_for(self, user: User) -> Snapshot:

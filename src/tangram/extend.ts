@@ -14,7 +14,7 @@ import { ALIASES, idOf, type RegistryEntry, type Tangrams } from "./resolve";
 const PREFIX = "std_";
 /** Laid over the other's name by name. */
 const NAMED = ["params", "slots", "variants"];
-const OWN = ["tangram", "extends"];
+const OWN = ["tangram", "extends", "picker"];
 /** The variants in another order than the other's: names, those left out after them. */
 const ORDER = "variant_order";
 
@@ -69,7 +69,8 @@ function laidOptions(base: Node, own: Node): Node {
 /** The whole tangram: what `own` says, over the whole one it extends. */
 export function merge(base: Node, own: Node): Node {
   const { tangram, extends: from, [ORDER]: order, ...rest } = own;
-  const out = laid({ ...base, tangram, extends: from }, rest);
+  // Whether the card picker lists the other says nothing about this one.
+  const out = laid({ ...without(base, "picker"), tangram, extends: from }, rest);
   for (const key of NAMED) {
     if (!isNode(rest[key])) continue;
     const named = laid(base[key], rest[key]);
@@ -103,8 +104,8 @@ function apart(whole: unknown, base: unknown, keep: unknown): Node {
  * written before: a line that says what the other says too stays, as its writer put it there.
  */
 export function difference(whole: Node, base: Node, keep?: Node): Node {
-  const { tangram, extends: from, ...rest } = whole;
-  const out: Node = { tangram, extends: from };
+  const { tangram, extends: from, picker, ...rest } = whole;
+  const out: Node = { tangram, extends: from, ...(picker !== undefined && { picker }) };
   const top = (node: Node | undefined): Node =>
     Object.fromEntries(
       Object.entries(node ?? {}).filter(

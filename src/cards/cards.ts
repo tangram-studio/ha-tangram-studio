@@ -13,7 +13,7 @@ import { oursOnly } from "../schema/conditions";
 import { type ComponentConfig } from "../schema/components";
 import { definitionSchema } from "../schema/tangram";
 import { registry, type Snapshot } from "../tangram/registry-client";
-import { offerTangrams } from "./picker";
+import { offerTangrams, suggestion } from "./picker";
 import { BUTTON_STUB, stub } from "./stubs";
 import { resolveComponent, resolveInstance, type Resolved } from "../tangram/resolve";
 
@@ -166,6 +166,17 @@ abstract class TangramCardBase extends LitElement {
       }
       .loading {
         min-height: 56px;
+      }
+      .unset {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 100%;
+        min-height: 56px;
+        box-sizing: border-box;
+        padding: 8px 12px;
+        color: var(--secondary-text-color);
       }
     `,
   ];
@@ -354,16 +365,31 @@ class TangramCard extends TangramCardBase {
     return editor("tangram-card-editor");
   }
 
-  /** The picker's Tangram entry: a standard tangram to start from, another picked in the editor. */
-  static async getStubConfig(hass: Hass): Promise<CardConfig> {
-    const { tangrams } = await registry.ready(hass);
-    const { cardStub } = await import("../studio/draft");
-    return cardStub(tangrams, likely(hass.states)) as CardConfig;
+  /** The picker's Tangram entry: none yet, so its editor asks which. */
+  static getStubConfig(): CardConfig {
+    return { tangram: "" };
   }
 
+  /** Not told which tangram it is: a place that says so, and no error. */
+  private unset = false;
+
   override setConfig(config: CardConfig): void {
-    if (typeof config.tangram !== "string") throw new Error("Set tangram to a tangram's id");
+    if (config.tangram && typeof config.tangram !== "string")
+      throw new Error("Set tangram to a tangram's id");
+    this.unset = !config.tangram;
     super.setConfig(config);
+    this.requestUpdate();
+  }
+
+  protected override update_(): void {
+    if (!this.unset) super.update_();
+  }
+
+  override render() {
+    if (!this.unset) return super.render();
+    return html`<ha-card class="unset">
+      <ha-icon icon="mdi:puzzle-outline"></ha-icon>Choose a tangram
+    </ha-card>`;
   }
 
   protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
@@ -662,15 +688,9 @@ class TangramSectionStrategy extends HTMLElement {
     return editor("tangram-card-editor");
   }
 
-  /**
-   * What Home Assistant's Create section → Automatic section shows and starts from for the Tangram
-   * entry: `room` with sample parameters, another picked in the section's editor. Each section
-   * tangram has an entry of its own too (picker.ts).
-   */
-  static async getStubConfig(hass: Hass): Promise<CardConfig> {
-    const { tangrams } = await registry.ready(hass);
-    const { sectionStub } = await import("../studio/draft");
-    return sectionStub(tangrams, likely(hass.states)) as CardConfig;
+  /** The Tangram entry of Create section → Automatic section: none yet, so its editor asks which. */
+  static getStubConfig(): CardConfig {
+    return { type: "custom:tangram", tangram: "" };
   }
 
   static shouldRegenerate(config: CardConfig): boolean {
@@ -738,47 +758,18 @@ window.customStrategies.push({
   type: "tangram",
   strategyType: "section",
   name: "Tangram",
-  description: "Any section tangram, picked in its editor.",
+  description: "Every section of Tangram Studio: rooms, devices, and your own.",
 });
 window.customCards ??= [];
-window.customCards.push(
-  {
-    type: "tangram-card",
-    name: "Tangram",
-    description: "Any tangram, picked in its editor.",
-    preview: true,
-  },
-  { type: "tangram-button", name: "Tangram button", description: "The Tangram Studio button." },
-  { type: "tangram-list", name: "Tangram list", description: "Rows of readouts." },
-  { type: "tangram-badges", name: "Tangram badges", description: "A row of small badges." },
-  { type: "tangram-group", name: "Tangram group", description: "Cards under a title." },
-  { type: "tangram-heading", name: "Tangram heading", description: "A title over cards." },
-  {
-    type: "tangram-tabs",
-    name: "Tangram tabs",
-    description: "Cards split into tabs, one tab's cards shown at a time.",
-  },
-  {
-    type: "tangram-stack",
-    name: "Tangram stack",
-    description: "Parts in one card, such as a list with a footer under a line.",
-  },
-  {
-    type: "tangram-picture",
-    name: "Tangram picture",
-    description: "A camera, artwork or image, with parts over it.",
-  },
-  {
-    type: "tangram-popup",
-    name: "Tangram pop-up",
-    description: "Cards that open over the dashboard at a #hash or by an action.",
-  },
-  {
-    type: "tangram-nav-bar",
-    name: "Tangram nav bar",
-    description: "A bar of badges at the bottom of the view, to move between views and pop-ups.",
-  },
-);
+// One entry for all there is. Home Assistant's search reads the description, so it says what for.
+window.customCards.push({
+  type: "tangram-card",
+  name: "Tangram",
+  description:
+    "Every card of Tangram Studio: lights, climate, covers, media, rooms, people, vacuums, sensors, buttons, lists, tabs, and your own.",
+  preview: true,
+  getEntitySuggestion: (_hass: Hass, entity: string) => suggestion(entity),
+});
 offerTangrams();
 window.customBadges ??= [];
 window.customBadges.push({

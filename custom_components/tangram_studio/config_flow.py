@@ -8,7 +8,7 @@ import probatio
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 
-from .const import CONF_DELETE, DOMAIN, NAME
+from .const import CONF_DELETE, CONF_PICKER_LIBRARY, CONF_PICKER_MINE, DOMAIN, NAME
 
 
 class TangramStudioConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -30,14 +30,20 @@ class TangramStudioConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class TangramStudioOptionsFlow(OptionsFlow):
-    """What happens to the Studio's tangrams when the integration is removed."""
+    """What the card picker lists, and what happens to the tangrams on removal."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Ask, keeping them unless told otherwise."""
+        """Ask: people's own tangrams are listed, the library's are not, and all are kept."""
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        current = self.config_entry.options.get(CONF_DELETE, False)
+        now = self.config_entry.options
+        defaults = {CONF_PICKER_MINE: True, CONF_PICKER_LIBRARY: False, CONF_DELETE: False}
         return self.async_show_form(
             step_id="init",
-            data_schema=probatio.Schema({probatio.Required(CONF_DELETE, default=current): bool}),
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(key, default=now.get(key, default)): bool
+                    for key, default in defaults.items()
+                }
+            ),
         )

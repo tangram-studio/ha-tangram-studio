@@ -22,14 +22,8 @@ The bar has:
   then **Paste from clipboard**): it is the tangram, with the values the preview has. **Add it by hand** has the same as YAML to **Copy**, as a section and a part always do,
   with where it goes. It says which entities are only made up, to replace with yours. The Studio never
   changes a dashboard itself.
-- **In the card picker**, every tangram of yours has an entry, and so does each standard one your
-  home has something for: **Tangram: vacuum** is there once there is a vacuum. **Tangram** alone
-  holds them all. Picking an entity first suggests the tangrams made for its kind. A new card
-  starts with what the tangram's first use gives it.
-  One used nowhere starts with entities only where its inputs name a domain (**Only these
-  domains**); the rest are for you to choose. A new section takes the first use's inputs, not
-  its cards.
-- In the **⋮** menu: **About and uses**, with the tangram's description and every dashboard view and
+- In the **⋮** menu: **About and uses**, with the tangram's description, whether it is
+  [in the card picker](#in-the-card-picker), and every dashboard view and
   tangram that uses it, with what each use sets (the eye button previews the tangram as that use
   does); **YAML**, the whole tangram as text, to read or edit directly;
   **Duplicate** (a copy under another name; with **Extend** on, the copy holds
@@ -45,6 +39,31 @@ The bar has:
 - **Rename** keeps the old name working for as long as anything uses it. Its **Change these
   tangrams to the new name too** changes the other tangrams that use it. Dashboards are never
   changed: the dashboards that use the old name are listed, to change by hand when you like.
+
+## In the card picker
+
+Home Assistant's card picker has one entry for all of Tangram Studio: **Tangram**. Pick it, and a list
+opens to choose from: your tangrams, the library, and the plain parts, such as a button or a list,
+each as it looks and with a search. **Change** in the card's editor opens the same list again, and
+another tangram keeps what it can of the one before, such as the light. **Create section**, then
+**Automatic section**, has a **Tangram** entry as well, for whole sections.
+
+Each tangram you make also has an entry under its own name, such as **Tangram: my_light**. To choose
+what is listed:
+
+- **For all of them**, in **Settings → Devices & services → Tangram Studio → Configure**: **Show my
+  tangrams in the card picker**, on at first, and **Show the library in the card picker**, off at
+  first. With the library on, those your home has something for are listed: a vacuum's once there is
+  a vacuum. A library tangram that you changed is still the library's.
+- **For one**, in the Studio: **⋮ → About and uses → Show in the card picker**. It follows the setting
+  for all until you change it here.
+
+A tangram that is not listed is still in the **Tangram** entry. Picking an entity first, under **By
+entity**, suggests the library's tangram for its kind and yours that are listed.
+
+A new card starts with what the tangram's first use gives it. One used nowhere starts with entities
+only where its inputs name a domain (**Only these domains**); the rest are for you to choose. A new
+section takes the first use's inputs, not its cards.
 
 ## Building on the card
 

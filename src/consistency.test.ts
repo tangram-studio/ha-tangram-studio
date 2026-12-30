@@ -9,7 +9,7 @@ import { COMMANDS } from "./schema/commands";
 import { COMPONENT_SCHEMA } from "./schema/components";
 import { optionTables } from "./schema/tables";
 import { starter } from "./studio/draft";
-import { SHELVES } from "./studio/library";
+import { SHELVES } from "./tangram/shelves";
 
 const root = join(__dirname, "..");
 const read = (...path: string[]) => readFileSync(join(root, ...path), "utf8");

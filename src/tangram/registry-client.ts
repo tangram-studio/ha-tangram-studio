@@ -6,6 +6,12 @@ import type { Tangrams } from "./resolve";
 import type { ThemeEntry, ThemeNames } from "./themes";
 import { VERSION } from "../version";
 
+/** Whether the card picker lists the tangrams somebody made, and the library's. */
+export interface Listed {
+  mine: boolean;
+  library: boolean;
+}
+
 export interface Snapshot {
   tangrams: Tangrams;
   /** `tangram`: the one it is of, or that a file that could not be read is for. */
@@ -26,6 +32,8 @@ export interface Snapshot {
   theme_people?: Record<string, string[]>;
   /** Chosen for every card, but there is no such theme any more. */
   missing_themes?: string[];
+  /** Whose tangrams have an entry of their own in the card picker: the integration's options. */
+  picker?: Listed;
   /** When Home Assistant last started, if the integration was there to see it. */
   started?: string;
   /** The integration's version: another than this frontend's after an update. */

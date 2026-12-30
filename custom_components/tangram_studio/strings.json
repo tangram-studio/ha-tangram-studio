@@ -15,9 +15,13 @@
       "init": {
         "title": "Tangram Studio",
         "data": {
+          "picker_mine": "Show my tangrams in the card picker",
+          "picker_library": "Show the library in the card picker",
           "delete_tangrams": "Delete what was made in the Studio when the integration is removed"
         },
         "data_description": {
+          "picker_mine": "Each has an entry of its own beside Home Assistant's cards, and among its automatic sections. A tangram can say otherwise in the Studio, under About. Off: they are still all in the Tangram entry.",
+          "picker_library": "Those your home has something for each get an entry too. Off: they are all in the Tangram entry.",
           "delete_tangrams": "Its tangrams, themes and aliases. Off: they are kept, and come back when you install Tangram Studio again. Tangram files are never deleted."
         }
       }

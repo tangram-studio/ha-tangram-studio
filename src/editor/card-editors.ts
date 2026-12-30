@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { nameCard } from "../ha/adapters/app-root";
 import type { Hass } from "../ha/types";
 import { messageOf, saveTangram } from "../studio/backend";
 import { PLACE, tangramOf } from "../studio/from-card";
@@ -7,6 +8,7 @@ import { registry } from "../tangram/registry-client";
 import { nameDialog, type Naming } from "./name-dialog";
 import "./part-editor";
 import "./tangram-editor";
+import { nounOf } from "./parts-model";
 import { renamedInCard, renamedNotice } from "./renamed";
 
 type Config = Record<string, unknown>;
@@ -23,6 +25,24 @@ abstract class PartCardEditor extends LitElement {
   /** Of the tangram this card is being made into. */
   declare naming: Naming | undefined;
   protected abstract readonly component: string;
+  private unname: (() => void) | undefined;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A badge has an entry in Home Assistant's own list.
+    if (this.component !== "badge")
+      this.unname = nameCard(
+        this,
+        `tangram-${this.component.replace("_", "-")}`,
+        `Tangram ${nounOf(this.component)}`,
+      );
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.unname?.();
+    this.unname = undefined;
+  }
 
   static override styles = css`
     ha-button {

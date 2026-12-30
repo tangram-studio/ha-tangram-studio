@@ -50,11 +50,11 @@ async function keep(page, name, shot) {
 }
 let restore;
 try {
-  const open = async (width, height) => {
+  const open = async (width, height, colorScheme = "light") => {
     const context = await browser.newContext({
       viewport: { width, height },
       deviceScaleFactor: 2,
-      colorScheme: "light",
+      colorScheme,
       reducedMotion: "reduce",
     });
     await context.addInitScript((t) => (localStorage.hassTokens = JSON.stringify(t)), tokens);
@@ -199,6 +199,62 @@ try {
     await shoot(panel(page), "my-light");
   } finally {
     await inApp("delete", FIRST);
+  }
+
+  // The homepage's, each in light and dark: a card in the Studio, a look, and the list to choose from.
+  for (const [mode, look] of [
+    ["light", "Glass"],
+    ["dark", "Dusk"],
+  ]) {
+    const home = await open(1280, 800, mode);
+    await home.goto(`${BASE}/tangram-studio/climate`);
+    await home.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
+    await home.waitForTimeout(1500);
+    await shoot(panel(home), `home-studio-${mode}`);
+    await home.goto(`${BASE}/tangram-studio/_themes`);
+    await home.locator("tgs-themes-page button.name", { hasText: look }).click({ timeout: 30000 });
+    await home.waitForTimeout(1500);
+    await home.mouse.move(0, 0);
+    await shoot(panel(home), `home-themes-${mode}`);
+    // What a new Tangram card opens, over nothing of the instance's own.
+    await home.evaluate(async () => {
+      const app = document.querySelector("home-assistant");
+      const editor = await customElements.get("tangram-card").getConfigElement();
+      editor.hass = app.hass;
+      editor.setConfig({ type: "custom:tangram-card", tangram: "" });
+      app.shadowRoot.append(editor);
+      window.useChooser = editor;
+    });
+    await home.locator("tgs-part-picker .tile").first().waitFor();
+    const dialog = await home.evaluate(async () => {
+      const editor = window.useChooser;
+      const { snapshot } = editor;
+      const shipped = Object.entries(snapshot.tangrams).filter(([, { origin }]) =>
+        ["shipped", "standard"].includes(origin),
+      );
+      editor.snapshot = { ...snapshot, tangrams: Object.fromEntries(shipped) };
+      editor.roots = [];
+      await editor.updateComplete;
+      // Asked again, for the library alone.
+      const picker = editor.renderRoot.querySelector("tgs-part-picker");
+      editor.ask(editor.config, "");
+      picker.show = "library";
+      await picker.updateComplete;
+      const root = picker.renderRoot;
+      const shelf = [...root.querySelectorAll("h4")].find((one) =>
+        /^Climate/.test(one.textContent),
+      );
+      const list = root.querySelector(".found");
+      list.scrollTop += shelf.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      // The window itself, from its title to its edges.
+      const inner = root.querySelector("ha-dialog").shadowRoot.querySelector("wa-dialog, dialog");
+      const box = (inner.shadowRoot?.querySelector("dialog") ?? inner).getBoundingClientRect();
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    });
+    await home.waitForTimeout(2500);
+    await home.mouse.move(0, 0);
+    await shoot(home, `home-choose-${mode}`, { clip: dialog });
+    await home.close();
   }
 
   // The themes, one of them open.

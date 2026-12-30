@@ -43,7 +43,8 @@ The integration adds:
 1. In a dashboard's editor, press **Add card** and pick a light.
 2. Choose **Tangram - light** among the suggestions. The card is on the dashboard.
 
-It is under **By card** too, as **Tangram: light**.
+Or start from the card: under **By card**, pick **Tangram**, and choose from everything there is, each
+as it looks.
 
 That is a **tangram**: a card with a name, to use in many places. Over forty come ready-made, one for
 each common kind of device; [Examples](/ha-tangram-studio/examples/) shows them all, live. To have
@@ -60,8 +61,8 @@ params: { entity: light.kitchen }
 
 ## A card from parts
 
-To put a card together yourself, add a card and pick **Tangram button**. Its editor has everything
-the button can hold. This one is a light with a second button inside it, a **sub-button**. It is live,
+To put a card together yourself, add a card, pick **Tangram**, and choose **Button** under
+**Parts**. Its editor has everything the button can hold. This one is a light with a second button inside it, a **sub-button**. It is live,
 with a made-up kitchen light: press it.
 
 <div><tangram-live component="{&quot;type&quot;:&quot;button&quot;,&quot;entity&quot;:&quot;light.kitchen&quot;,&quot;sub_buttons&quot;:[{&quot;icon&quot;:&quot;mdi:timer-outline&quot;,&quot;tap_action&quot;:{&quot;action&quot;:&quot;more-info&quot;}}]}" states="{&quot;light.kitchen&quot;:{&quot;state&quot;:&quot;on&quot;,&quot;attributes&quot;:{&quot;friendly_name&quot;:&quot;Kitchen&quot;,&quot;brightness&quot;:150,&quot;color_mode&quot;:&quot;color_temp&quot;,&quot;color_temp_kelvin&quot;:3000,&quot;rgb_color&quot;:[255,180,107],&quot;min_color_temp_kelvin&quot;:2000,&quot;max_color_temp_kelvin&quot;:6500,&quot;supported_color_modes&quot;:[&quot;color_temp&quot;]}}}" tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live></div>
@@ -111,8 +112,9 @@ adds a slot and a variant.
 - **One card per room:** [A room with a pop-up](/ha-tangram-studio/room-popup/).
 - **A whole room at once:** a tangram such as
   [`room`](/ha-tangram-studio/examples/room/) fills a section. In a dashboard's editor,
-  press **Create section**, then **Automatic section**, and pick **Tangram: room** under **Community
-  sections**. One of your own is there too, such as **Tangram: my_room**.
+  press **Create section**, then **Automatic section**, pick **Tangram** under **Community
+  sections**, and choose `room`. One of your own is there under its name too, such as **Tangram:
+  my_room**.
 - **The cards you have already:** any card on a dashboard, from any library, can be
   [made a tangram](/ha-tangram-studio/studio/#from-a-card-on-a-dashboard).
 - **Look something up:** [Components](/ha-tangram-studio/components/) has every option, and

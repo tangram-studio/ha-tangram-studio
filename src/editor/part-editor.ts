@@ -537,6 +537,7 @@ export class PartsEditor extends FormElement {
                           .entity=${entity}
                           .links=${this.links}
                           .path=${inside}
+                          .accepts=${this.accepts}
                           @config-changed=${(event: CustomEvent<{ config: unknown }>) => {
                             event.stopPropagation();
                             set(event.detail.config);

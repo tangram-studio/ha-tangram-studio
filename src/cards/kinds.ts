@@ -1,11 +1,15 @@
-import { offeredIn } from "../tangram/extend";
+import { isStandard, offeredIn } from "../tangram/extend";
+import type { Listed } from "../tangram/registry-client";
+import { SHELVES } from "../tangram/shelves";
 import type { Level } from "../schema/components";
 import { levelOf } from "../tangram/level";
 import type { Tangrams } from "../tangram/resolve";
 import { definitionSchema, type Definition, type Param } from "../schema/tangram";
 
-// Which tangrams the dashboard editor offers in a home: every one somebody made, and of the standard
-// ones those there is something for, so a home without a vacuum is not offered a vacuum card.
+// Which tangrams the dashboard editor offers in a home: every one somebody made, and of the library's
+// those there is something for, so a home without a vacuum is not offered a vacuum card. The Tangram
+// entry holds them all; which have an entry of their own, the integration's options say, and each
+// tangram for itself with `picker`.
 
 /**
  * What these standard tangrams are for: they find it by themselves, so no input of theirs says so.
@@ -22,7 +26,18 @@ const MEANT: Record<string, readonly string[]> = {
 export interface Offered {
   id: string;
   definition: Definition;
+  /** Whether it is the library's, changed or not. */
+  library: boolean;
+  /** Whether this home has something for it. */
+  fits: boolean;
 }
+
+/** What is listed until the integration's options say otherwise. */
+export const LISTED: Listed = { mine: true, library: false };
+
+/** Whether it has an entry of its own where nothing in it says so. */
+export const listedBy = (library: boolean, options: Listed = LISTED): boolean =>
+  library ? options.library : options.mine;
 
 const domainOf = (entity: string): string => entity.split(".")[0]!;
 
@@ -42,7 +57,7 @@ function needs(param: Param): readonly string[] | undefined {
 const domainsOf = (param: Param): readonly string[] | undefined =>
   param.type === "entity" && param.domain !== undefined ? [param.domain].flat() : undefined;
 
-/** The tangrams of one level to offer in a home with these entities, by id. */
+/** The tangrams of one level that a home with these entities could be offered, by id. */
 export function offeredFor(
   tangrams: Tangrams,
   level: Level,
@@ -50,17 +65,47 @@ export function offeredFor(
 ): Offered[] {
   const here = new Set(entities.map(domainOf));
   return offeredIn(tangrams).flatMap((id) => {
-    const { definition, origin } = tangrams[id]!;
+    const { definition } = tangrams[id]!;
     const parsed = definitionSchema.safeParse(definition);
     if (!parsed.success || levelOf(definition, tangrams) !== level) return [];
-    if (origin === "standard") {
-      const wanted = Object.values(parsed.data.params ?? {}).map(needs);
-      if (MEANT[id]) wanted.push(MEANT[id]);
-      if (wanted.some((domains) => domains && !domains.some((domain) => here.has(domain))))
-        return [];
-    }
-    return [{ id, definition: parsed.data }];
+    const library = isLibrary(id, tangrams);
+    const wanted = library ? Object.values(parsed.data.params ?? {}).map(needs) : [];
+    if (library) wanted.push(MEANT[id]);
+    const fits = !wanted.some((domains) => domains && !domains.some((domain) => here.has(domain)));
+    return [{ id, definition: parsed.data, library, fits }];
   });
+}
+
+/** Whether it is the library's: `light`, also once somebody changed it. */
+export const isLibrary = (id: string, tangrams: Tangrams): boolean =>
+  tangrams[id]?.origin === "standard" || isStandard(id, tangrams[id]?.definition);
+
+/** Those with an entry of their own; one that asks for it has one whatever the home has. */
+export const listed = (offered: readonly Offered[], options?: Listed): Offered[] =>
+  offered.filter(
+    ({ definition: { picker }, library, fits }) => picker ?? (fits && listedBy(library, options)),
+  );
+
+const ORDER = SHELVES.flatMap(({ ids }) => ids);
+
+/**
+ * For an entity picked before a card, the library's that suits it best, by id and card, unless one
+ * of those with an entry of its own is it: that entry suggests itself.
+ */
+export function bestFor(
+  offered: readonly Offered[],
+  entity: string,
+  options?: Listed,
+): { id: string; config: Record<string, unknown> } | undefined {
+  const own = new Set(listed(offered, options).map(({ id }) => id));
+  const found = offered
+    .filter(({ library, definition }) => library && definition.picker !== false)
+    .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
+    .flatMap((one) => {
+      const config = suggestedFor(one, entity);
+      return config ? [{ id: one.id, config }] : [];
+    });
+  return found.some(({ id }) => own.has(id)) ? undefined : found[0];
 }
 
 /**
@@ -68,7 +113,7 @@ export function offeredFor(
  * domain, with nothing else it cannot do without.
  */
 export function suggestedFor(
-  { id, definition }: Offered,
+  { id, definition }: Pick<Offered, "id" | "definition">,
   entity: string,
 ): Record<string, unknown> | undefined {
   const wanted = Object.entries(definition.params ?? {}).filter(

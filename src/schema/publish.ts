@@ -403,6 +403,10 @@ export function tangramFile(): Node {
   say("slots", "Places for parts given where it is used, each with what it accepts.");
   say("render", "The component it draws, with inputs and slots in it.");
   say("thumbnail", "The name of the variant that stands for it where tangrams are listed.");
+  say(
+    "picker",
+    "Whether Home Assistant's card picker has an entry for it; left out, the integration's options say.",
+  );
   say("variants", "Ways to show it in the Studio, each with a name.");
   // Gone once it is laid over the other, so the check of a whole tangram does not know it.
   definition.properties.variant_order = {

@@ -6,7 +6,7 @@ import { complete } from "../tangram/extend";
 import { levelOf } from "../tangram/level";
 import type { RegistryEntry, Tangrams } from "../tangram/resolve";
 import { cardStub } from "../studio/draft";
-import { offeredFor, suggestedFor } from "./kinds";
+import { bestFor, listed, offeredFor, suggestedFor } from "./kinds";
 
 const folder = join(__dirname, "../../custom_components/tangram_studio/shipped/tangrams");
 const shipped: Tangrams = Object.fromEntries(
@@ -17,7 +17,7 @@ const shipped: Tangrams = Object.fromEntries(
 );
 const all = complete(shipped);
 const cards = (entities: string[], tangrams = all) =>
-  offeredFor(tangrams, "card", entities).map(({ id }) => id);
+  listed(offeredFor(tangrams, "card", entities), { mine: true, library: true }).map(({ id }) => id);
 
 describe("the cards offered in a home", () => {
   it("are those it has something for", () => {
@@ -55,7 +55,10 @@ describe("the cards offered in a home", () => {
   });
 
   it("are sections there is something for", () => {
-    const rooms = (entities: string[]) => offeredFor(all, "section", entities).map(({ id }) => id);
+    const rooms = (entities: string[]) =>
+      offeredFor(all, "section", entities)
+        .filter(({ fits }) => fits)
+        .map(({ id }) => id);
     expect(rooms(["sensor.a"])).toEqual(["room"]);
     expect(rooms(["light.a"])).toEqual(["device_group", "room"]);
   });
@@ -77,8 +80,51 @@ describe("the cards offered in a home", () => {
   });
 });
 
+describe("an entry of its own in the card picker", () => {
+  const made = (id: string, definition: object): Tangrams => ({
+    [id]: { file: "", origin: "studio", definition: { tangram: id, ...definition } },
+  });
+  const entries = (tangrams: Tangrams, options?: { mine: boolean; library: boolean }) =>
+    listed(offeredFor(complete({ ...shipped, ...tangrams }), "card", ["light.a"]), options).map(
+      ({ id }) => id,
+    );
+  const lamp = made("lamp", { extends: "light" });
+
+  it("is for those somebody made, not for the library's, changed or not", () => {
+    expect(entries({ ...lamp, ...made("light", { extends: "std_light" }) })).toEqual(["lamp"]);
+    expect(entries(lamp, { mine: false, library: false })).toEqual([]);
+    expect(entries(lamp, { mine: false, library: true })).toContain("light");
+    expect(entries(lamp, { mine: false, library: true })).not.toContain("lamp");
+  });
+
+  it("is as the tangram says, whatever the options and the home", () => {
+    expect(entries(made("lamp", { extends: "light", picker: false }))).toEqual([]);
+    expect(entries(made("vacuum", { extends: "std_vacuum", picker: true }))).toEqual(["vacuum"]);
+    // Its own word is not that of one made from it.
+    const both = {
+      ...made("a", { extends: "light", picker: false }),
+      ...made("b", { extends: "a" }),
+    };
+    expect(entries(both)).toEqual(["b"]);
+  });
+
+  it("leaves the library's best card for an entity to the Tangram entry", () => {
+    const best = (tangrams: Tangrams, options?: { mine: boolean; library: boolean }) =>
+      bestFor(
+        offeredFor(complete({ ...shipped, ...tangrams }), "card", ["light.a"]),
+        "light.a",
+        options,
+      )?.id;
+    expect(best({})).toBe("light");
+    expect(best(made("light", { extends: "std_light", picker: false }))).toBe("color_light");
+    expect(best({}, { mine: true, library: true })).toBeUndefined();
+  });
+});
+
 describe("a card for an entity", () => {
-  const offered = offeredFor(all, "card", ["light.a", "switch.b", "media_player.c"]);
+  const offered = offeredFor(all, "card", ["light.a", "switch.b", "media_player.c"]).filter(
+    ({ fits }) => fits,
+  );
   const suggested = (entity: string) =>
     offered
       .flatMap((one) => suggestedFor(one, entity) ?? [])

@@ -288,6 +288,7 @@ export const definitionSchema = z.strictObject({
   }),
   /** The variant that its tile shows wherever one is picked; the first, or its first use, unless set. */
   thumbnail: z.string().optional(),
+  picker: z.boolean().optional(),
   variants: z.record(z.string().min(1), variantSchema).optional(),
 });
 

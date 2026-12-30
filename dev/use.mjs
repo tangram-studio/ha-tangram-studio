@@ -5324,6 +5324,82 @@ const picker = async () => {
     "/tangram-studio",
     () => window.useAll("tangram-studio-app")[0]?.snapshot,
   );
+  // One entry for everything, and one for each tangram that is not the library's.
+  const entries = await page.evaluate(async () => {
+    while (!window.customCards?.some(({ type }) => type.startsWith("tangram-pick-")))
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    const { tangrams } = window.useAll("tangram-studio-app")[0].snapshot;
+    const types = window.customCards.map(({ type }) => type).filter((t) => t.startsWith("tangram"));
+    const library = types.filter((type) => tangrams[type.slice(13)]?.origin === "standard");
+    return [types.filter((type) => !type.startsWith("tangram-pick-")), library];
+  });
+  say(
+    same(entries, [["tangram-card"], []]),
+    `loading: in the card picker, beside people's own: ${JSON.stringify(entries)}`,
+  );
+  await page.evaluate(() => {
+    const app = document.querySelector("home-assistant");
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;width:400px;z-index:5";
+    const card = document.createElement("tangram-card");
+    card.setConfig({ type: "custom:tangram-card", tangram: "" });
+    card.hass = app.hass;
+    box.append(card);
+    app.shadowRoot.append(box);
+    return customElements
+      .get("tangram-card")
+      .getConfigElement()
+      .then((editor) => {
+        editor.hass = app.hass;
+        editor.setConfig({
+          type: "custom:tangram-card",
+          tangram: "",
+          grid_options: { columns: 6 },
+        });
+        editor.addEventListener("config-changed", ({ detail }) => {
+          window.useChosen = detail.config;
+          editor.setConfig(detail.config);
+        });
+        box.append(editor);
+        window.usePlace = card.shadowRoot.textContent.trim();
+      });
+  });
+  const tiles = page.locator("tgs-part-picker .tile");
+  await tiles.first().waitFor();
+  const place = await page.evaluate(() => window.usePlace);
+  say(place === "Choose a tangram", `loading: a card with no tangram yet says: ${place}`);
+  const chosen = async (press) => {
+    await press();
+    await page.waitForFunction(() => window.useChosen);
+    return page.evaluate(() => {
+      const { useChosen } = window;
+      delete window.useChosen;
+      return useChosen;
+    });
+  };
+  const named = (name) =>
+    page.locator("tgs-part-picker button.name", { hasText: new RegExp(`^\\s*${name}\\s*$`) });
+  const light = await chosen(() => named("light").click());
+  say(
+    light.tangram === "light" &&
+      light.params?.entity?.startsWith("light.") &&
+      light.grid_options?.columns === 6,
+    `loading: light, chosen for a new card, starts with one: ${JSON.stringify(light)}`,
+  );
+  await page.locator("button.chosen").click();
+  const other = await chosen(() => named("color_light").click());
+  say(
+    other.tangram === "color_light" && other.params?.entity === light.params?.entity,
+    `loading: another in its place keeps the light: ${JSON.stringify(other)}`,
+  );
+  await page.locator("button.chosen").click();
+  const part = await chosen(() =>
+    page.locator("tgs-part-picker .grid button", { hasText: "Nav bar" }).click(),
+  );
+  say(
+    part.type === "custom:tangram-nav-bar" && !part.tangram && !part.params && part.badges,
+    `loading: a plain part in its place: ${JSON.stringify(part)}`,
+  );
   const { id } = await call(page, {
     type: "lovelace/dashboards/create",
     url_path: "zz-use",
@@ -5340,22 +5416,22 @@ const picker = async () => {
     await page.waitForFunction(
       () =>
         window.useAll("button.add").length &&
-        window.customCards?.some(({ type }) => type === "tangram-pick-light"),
+        window.customCards?.some(({ type }) => type.startsWith("tangram-pick-")),
     );
     await settle(page, 1000);
     await page.locator("hui-grid-section button.add").first().click();
     await page.locator("hui-suggestion-picker").first().waitFor();
     await settle(page, 800);
-    const light = await page.evaluate(() => {
+    const lamp = await page.evaluate(() => {
       const { states } = document.querySelector("home-assistant").hass;
       return Object.values(states).find(({ entity_id }) => entity_id.startsWith("light."))
         .attributes.friendly_name;
     });
-    await page.keyboard.type(light, { delay: 20 });
+    await page.keyboard.type(lamp, { delay: 20 });
     const suggestions = page.locator("hui-suggestion-picker");
-    await suggestions.getByText(light, { exact: true }).first().click();
-    const named = suggestions.getByText("Tangram - light", { exact: true });
-    const there = await named.waitFor({ timeout: 6000, state: "attached" }).then(
+    await suggestions.getByText(lamp, { exact: true }).first().click();
+    const offered = suggestions.getByText("Tangram - light", { exact: true });
+    const there = await offered.waitFor({ timeout: 6000, state: "attached" }).then(
       () => true,
       () => false,
     );
@@ -5607,7 +5683,7 @@ const newVersion = async () => {
         .useAll("[role=status]", root)
         .map((one) => one.textContent.trim().replace(/\s+/g, " "))
         .join(" "),
-      tangram: window.useAll("ha-form", root)[0]?.data?.tangram,
+      tangram: window.useAll(".chosen .words > span", root)[0]?.textContent.trim(),
     };
     editor.parentElement.remove();
     window.useGiven = [];

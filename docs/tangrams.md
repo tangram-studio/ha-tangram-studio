@@ -125,6 +125,8 @@ in the slot. A slot `accepts` a component type, `card` (what a section takes), o
 limit the count. `variants` are the cases the Studio shows: inputs, slot contents, and made-up states
 for the entities they use, so a tangram can be tried as "off" or "unavailable" without touching the
 real one. `thumbnail: Four` names the variant its tile shows where tangrams are listed.
+`picker: false` keeps the tangram out of Home Assistant's card picker, and `true` puts it there;
+left out, [the integration's options](https://tangram-studio.github.io/ha-tangram-studio/studio/editor/#in-the-card-picker) say.
 
 ### Inputs inside a text
 

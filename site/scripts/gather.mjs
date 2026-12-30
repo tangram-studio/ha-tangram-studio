@@ -388,7 +388,11 @@ const folded = (summary, body) =>
   `<details>\n<summary>${summary}</summary>\n\n${body}\n\n</details>`;
 
 /** How a dashboard uses a tangram: by clicking, and in YAML with what it must be given. */
-function useOf({ tangram, name }, level) {
+/** Where it is in the card picker: one of the library's is in the entry that holds them all. */
+const listed = (standard, name) =>
+  standard ? `**Tangram**, then \`${name}\`` : `**Tangram: ${name}**`;
+
+function useOf({ tangram, name, standard }, level) {
   const given = Object.values(tangram.variants ?? {})[0]?.params ?? {};
   const params = Object.fromEntries(
     Object.entries(tangram.params ?? {})
@@ -399,7 +403,7 @@ function useOf({ tangram, name }, level) {
   const yaml = (config) => fenced(stringify(config, { lineWidth: 0 }));
   if (level === "section")
     return {
-      how: `in the dashboard's editor, press **Create section**, then **Automatic section**, and pick **Tangram: ${name}**`,
+      how: `in the dashboard's editor, press **Create section**, then **Automatic section**, and pick ${listed(standard, name)}`,
       yaml: yaml([{ strategy: { type: "custom:tangram", ...own } }]),
     };
   if (level === "part") {
@@ -415,7 +419,7 @@ function useOf({ tangram, name }, level) {
     };
   }
   return {
-    how: `in the dashboard's editor, press **Add card** and pick **Tangram: ${name}**`,
+    how: `in the dashboard's editor, press **Add card** and pick ${listed(standard, name)}`,
     yaml: yaml({ type: "custom:tangram-card", ...own }),
   };
 }

@@ -13,7 +13,7 @@ temperature and what is on there. Press the card for everything in the room:
 
 ## 1. The first room
 
-1. Edit the dashboard, add a card, and pick **Tangram - room_summary**.
+1. Edit the dashboard, add a card, pick **Tangram** and then `room_summary`.
 2. Pick the **Area**. Its name, icon, temperature, lights and the rest come from Home Assistant.
 3. **Save**.
 
@@ -37,10 +37,10 @@ For one room alone, set the card's **Tap action** to open a tangram of your own,
 
 A pop-up is a card as any other, so it needs no tangram:
 
-1. Add a **Tangram pop-up** to the view, and write its **Hash**, such as `kitchen`. While the dashboard
+1. Add a **Tangram** card to the view, choose **Pop-up** under **Parts**, and write its **Hash**, such as `kitchen`. While the dashboard
    is edited it is drawn in its place, with its cards in it; afterwards it takes no place at all.
 2. Add its cards with the **+** in it.
-3. Add a **Tangram button**, and under **When pressed** set **Tap action** to open the pop-up `kitchen`.
+3. Add another, choose **Button**, and under **When pressed** set **Tap action** to open the pop-up `kitchen`.
 
 ## More
 

@@ -27,7 +27,8 @@ changed. Names starting with `std_` are refused for anything else.
 
 ## Around it
 
-- The card picker offers it where the home has an entity its required parameters take. One whose
+- With the library shown in the card picker (an option of the integration), it is listed where the
+  home has an entity its required parameters take. One whose
   parameter names no `domain`, because others work too, is added to `MEANT` in `src/cards/kinds.ts`.
 - The documentation and the site use the plain name; so does `site/examples.mjs`, whose
   `GROUPS` give each page its `title` and `use` (when to use it).

@@ -20,6 +20,8 @@ export interface Asking {
   parts: readonly MenuItem[];
   /** What stands for others: a slot, a repeat, a condition. */
   more?: readonly MenuItem[];
+  /** Where the tangrams are what is asked for, and a part is the other way. */
+  partsLast?: boolean;
   /** What is shown first, whatever was the last time. */
   show?: Show;
   /** `tangram:light`, or the value of a part. */
@@ -227,9 +229,13 @@ export class PartPicker extends LitElement {
     const has = (show: Show) =>
       this.find.trim() !== "" || this.shown === "all" || this.shown === show;
     const { yours, library } = shelved(this.found, yoursIn(this.tangrams, this.roots));
-    return [
-      has("parts") ? this.cells("Parts", asking.parts) : undefined,
-      has("parts") ? this.cells("Repeats, conditions and slots", asking.more ?? []) : undefined,
+    const parts = has("parts")
+      ? [
+          this.cells("Parts", asking.parts),
+          this.cells("Repeats, conditions and slots", asking.more ?? []),
+        ]
+      : [];
+    const made = [
       has("yours") && yours.length
         ? html`<h3>Yours</h3>
             ${this.tiles("Yours", yours)}`
@@ -243,18 +249,21 @@ export class PartPicker extends LitElement {
             )}`
         : undefined,
     ];
+    return asking.partsLast ? [...made, ...parts] : [...parts, ...made];
   }
 
   private get kinds(): { show: Show; title: string; many: number }[] {
-    const { parts, more = [], tangrams } = this.asking!;
+    const { parts, more = [], tangrams, partsLast } = this.asking!;
     const { yours } = shelved(
       tangrams.map((id) => ({ id })),
       yoursIn(this.tangrams, this.roots),
     );
+    const plain = { show: "parts" as const, title: "Parts", many: parts.length + more.length };
     return [
-      { show: "parts" as const, title: "Parts", many: parts.length + more.length },
+      ...(partsLast ? [] : [plain]),
       { show: "yours" as const, title: "Yours", many: yours.length },
       { show: "library" as const, title: "Library", many: tangrams.length - yours.length },
+      ...(partsLast ? [plain] : []),
     ].filter(({ many }) => many);
   }
   private get shown(): Show {
@@ -270,7 +279,10 @@ export class PartPicker extends LitElement {
       .open=${asking !== undefined}
       .headerTitle=${asking?.title ?? ""}
       width="large"
+      @opened=${(event: Event) => event.stopPropagation()}
       @closed=${(event: Event) => {
+        // It can be over a dialog of Home Assistant's, which must not close with it.
+        event.stopPropagation();
         if (event.target === event.currentTarget) this.asking = undefined;
       }}
     >

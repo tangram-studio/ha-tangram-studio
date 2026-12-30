@@ -2,6 +2,7 @@ import { CHILDREN, isNode, type Node } from "../schema/check";
 import { HEADER_PARTS, SAMPLE_PICTURE, STACK_PARTS } from "../schema/components";
 import {
   acceptedTypes,
+  definitionSchema,
   impliedType,
   rootPart,
   type Param,
@@ -1563,14 +1564,13 @@ type Definition = Parameters<typeof sampleInstance>[0];
 const NOTHING: Given = { params: {}, slots: {} };
 
 /**
- * What Home Assistant's "Automatic section" dialog adds for a section tangram. Its own entries name
- * one; the Tangram entry, which picks among the standard ones and any other in its editor, starts
- * from `room`. The cards of the first use's slots are not copied into a second section.
+ * What a section made of a tangram starts with, or a section to choose one in if it is gone. The
+ * cards of the first use's slots are not copied into a second section.
  */
 export function sectionStub(
   tangrams: Tangrams,
   entities: readonly string[],
-  id = "room",
+  id: string,
   use: Given = NOTHING,
 ): Node {
   const found = ofLevel(tangrams, "section").find((tangram) => tangram.id === id);
@@ -1591,17 +1591,14 @@ function picked(instance: Node): Node {
 }
 
 /**
- * What Home Assistant's card picker adds for a card-level tangram, or a Tangram card to pick one in
- * if it is gone. The Tangram entry starts from `light`.
+ * What a card made of a tangram starts with, or a card to choose one in if it is gone.
  */
 export function cardStub(
   tangrams: Tangrams,
   entities: readonly string[],
-  id = "light",
+  id: string,
   use: Given = NOTHING,
 ): Node {
-  const found = ofLevel(tangrams, "card").find((tangram) => tangram.id === id);
-  return found
-    ? started(found.definition, id, use, entities)
-    : { type: "custom:tangram-card", tangram: "" };
+  const { success, data } = definitionSchema.safeParse(tangrams[id]?.definition);
+  return success ? started(data, id, use, entities) : { type: "custom:tangram-card", tangram: "" };
 }

@@ -1,5 +1,6 @@
 import { transfer, type DropDetail } from "./drag";
 import { LitElement, css, html, nothing } from "lit";
+import { likely } from "../ha/likely";
 import type { Hass } from "../ha/types";
 import {
   acceptedTypes,
@@ -13,18 +14,21 @@ import { helpText } from "../schema/help";
 import { TABS, TAB_LABELS, optionGroups, type Tab } from "./component-form";
 import { linkStyles, note, segments, ui, type Listed } from "../studio/ui";
 import { loadDashboards, messageOf, saveTangram } from "../studio/backend";
-import { unique } from "../studio/draft";
-import { cardsWith, namesIn, rootsOf, type Root } from "../studio/usage";
-import { isOriginal, offeredIn, plainName } from "../tangram/extend";
+import { cardStub, sectionStub, typeDrawn, unique } from "../studio/draft";
+import { replaced } from "../studio/grow";
+import "../studio/part-picker";
+import type { PartPicker } from "../studio/part-picker";
+import { cardsWith, firstUse, namesIn, rootsOf, type Root } from "../studio/usage";
+import { isOriginal, offeredIn, plainName, without } from "../tangram/extend";
 import { isNode } from "../schema/check";
 import { byNewNames, oldNames, retiredIn } from "../tangram/history";
 import { levelOf } from "../tangram/level";
-import { idOf } from "../tangram/resolve";
+import { idOf, type Tangrams } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { themeChoices } from "../tangram/themes";
 import "./conditions-editor";
 import { choiceControl, optionRow } from "./rows";
-import { labelFor, type Field } from "./forms";
+import { labelFor } from "./forms";
 import type { Links } from "./form-element";
 import type { Path } from "../studio/draft";
 import { CHANGES, SHOWN } from "./option-layout";
@@ -32,6 +36,7 @@ import { drawBox, type Box, type Listing } from "./options-panel";
 import "./params-editor";
 import "./part-editor";
 import "./part-look";
+import { ICONS, kindName } from "./parts-model";
 import { givenTo, takerOf, takers } from "./filter-model";
 import { renamedIn, renamedNotice } from "./renamed";
 import { nameDialog, type Naming } from "./name-dialog";
@@ -48,7 +53,14 @@ const KINDS: Readonly<Record<string, string>> = {
 };
 const kindOf = ({ type }: Config): string => KINDS[String(type)] ?? "part";
 
-const label = (field: Field): string => field.title ?? labelFor(field.name);
+/** The parts that are a card by themselves, so that a card can be one in place of a tangram. */
+const ALONE = Object.entries(COMPONENT_LEVEL).flatMap(([type, level]) =>
+  level === "card" && type !== "ha_card" ? [type] : [],
+);
+const elementOf = (type: string): string => `tangram-${type.replace("_", "-")}`;
+type CardClass = CustomElementConstructor & {
+  getStubConfig?: (hass: Hass) => Config | Promise<Config>;
+};
 
 /** The options of a `custom:tangram-card`: which tangram, and what that one declares. */
 class TangramCardEditor extends LitElement {
@@ -60,6 +72,7 @@ class TangramCardEditor extends LitElement {
     entity: { attribute: false },
     links: { attribute: false },
     path: { attribute: false },
+    accepts: { attribute: false },
     snapshot: { state: true },
     boxes: { state: true },
     tab: { state: true },
@@ -77,6 +90,8 @@ class TangramCardEditor extends LitElement {
   /** In the Studio, what lets a parameter set an option, and where this is. */
   declare links: Links | undefined;
   declare path: Path | undefined;
+  /** Inside another card, the types of part that can stand where it is. */
+  declare accepts: readonly string[] | undefined;
   declare snapshot: Snapshot | undefined;
   declare tab: Tab;
   /** Which boxes were opened or closed. */
@@ -86,24 +101,55 @@ class TangramCardEditor extends LitElement {
   /** Of the tangram being made from this one. */
   declare private naming: Naming | undefined;
   private reading = false;
+  /** Whether it asked by itself which tangram this is. */
+  private asked = false;
   private unsubscribe: (() => void) | undefined;
 
   static override styles = [
     ui,
     linkStyles,
     css`
-      ha-form {
-        display: block;
-      }
-      .pick {
+      /* Which one it is: a press anywhere on it opens the list to choose another from. */
+      .chosen {
         display: flex;
-        align-items: flex-start;
-        gap: 4px;
+        align-items: center;
+        gap: 12px;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 56px;
         margin-bottom: 8px;
+        padding: 8px 12px;
+        border: 1px solid var(--divider-color);
+        border-radius: 12px;
+        background: none;
+        color: var(--primary-text-color);
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
       }
-      .pick > ha-form {
+      .chosen:hover {
+        border-color: var(--primary-color);
+      }
+      .chosen:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 2px;
+      }
+      .chosen ha-icon {
+        flex: none;
+        color: var(--secondary-text-color);
+      }
+      .chosen .words {
         flex: 1;
         min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .chosen .words > span {
+        display: block;
+      }
+      .chosen .change {
+        flex: none;
+        color: var(--tgs-link-color);
+        font-weight: 500;
       }
       .whole {
         display: flex;
@@ -163,16 +209,105 @@ class TangramCardEditor extends LitElement {
   }
 
   override updated(): void {
-    if (this.wholes && !this.reading) {
-      this.reading = true;
-      // Without them no number is said.
-      loadDashboards(this.hass).then(
-        (dashboards) => (this.roots = rootsOf(dashboards)),
-        () => undefined,
-      );
+    if (this.wholes) this.read();
+    // One that was just added is chosen first of all.
+    if (this.snapshot && this.config && !this.config.tangram && !this.asked && !this.links) {
+      this.asked = true;
+      this.ask(this.config, "");
     }
     if (!this.hass || !this.isConnected || this.unsubscribe) return;
     this.unsubscribe = registry.subscribe(this.hass, (snapshot) => (this.snapshot = snapshot));
+  }
+
+  /** Reads the dashboards, once: without them no number is said, and fewer are said to be yours. */
+  private read(): void {
+    if (this.reading || !this.hass) return;
+    this.reading = true;
+    loadDashboards(this.hass).then(
+      (dashboards) => (this.roots = rootsOf(dashboards)),
+      () => undefined,
+    );
+  }
+
+  /** The tangrams that can stand where this is. */
+  private choices(config: Config, tangrams: Tangrams): string[] {
+    const { accepts } = this;
+    const kind = accepts ? undefined : kindOf(config);
+    return offeredIn(tangrams).filter((id) => {
+      const { problem, definition } = tangrams[id]!;
+      if (problem) return false;
+      if (kind === "section") return levelOf(definition, tangrams) === "section";
+      const type = typeDrawn(id, tangrams);
+      if (accepts) return type !== undefined && accepts.includes(type);
+      return kind === "badge" ? type === "badge" : type !== "tab";
+    });
+  }
+
+  /** Opens the list of tangrams, and for a card on a dashboard of parts, to choose this one from. */
+  private ask(config: Config, id: string): void {
+    const { snapshot } = this;
+    if (!snapshot) return;
+    this.read();
+    const kind = kindOf(config);
+    this.renderRoot.querySelector<PartPicker>("tgs-part-picker")?.ask({
+      title: "Choose a tangram",
+      tangrams: this.choices(config, snapshot.tangrams),
+      parts:
+        kind === "card"
+          ? ALONE.map((type) => ({
+              value: `new:${type}`,
+              label: kindName(type),
+              icon: ICONS[type],
+            }))
+          : [],
+      // A tangram is what most come for.
+      show: "all",
+      partsLast: true,
+      pick: (picked) => {
+        const [what, value = ""] = picked.split(":");
+        if (what === "new") void this.become(config, value);
+        else if (value !== id) this.choose(config, value);
+      },
+    });
+  }
+
+  /** Another tangram, with what it can keep of what this one is given. */
+  private choose(config: Config, id: string): void {
+    const { hass, snapshot, finds } = this;
+    if (!snapshot) return;
+    const { tangrams } = snapshot;
+    const next = { ...without(without(config, "params"), "slots"), tangram: id };
+    const chosen = definitionSchema.safeParse(tangrams[id]?.definition);
+    if (finds) {
+      this.save(chosen.success ? givenTo(next, takers(chosen.data.params)[0], finds) : next);
+      return;
+    }
+    const { params, slots } = config.tangram
+      ? replaced({ ...config, type: "tangram" }, { type: "tangram", tangram: id }, tangrams)
+      : this.nested || this.links
+        ? ({} as Config)
+        : (kindOf(config) === "section" ? sectionStub : cardStub)(
+            tangrams,
+            likely(hass.states),
+            id,
+            firstUse(id, this.roots ?? [], tangrams),
+          );
+    this.save({
+      ...next,
+      ...(params !== undefined && { params }),
+      ...(slots !== undefined && { slots }),
+    });
+  }
+
+  /** A plain part in place of a tangram: another type of card, whose editor Home Assistant opens. */
+  private async become(config: Config, type: string): Promise<void> {
+    const rest = ["tangram", "params", "slots"].reduce(without, config);
+    const element = customElements.get(elementOf(type)) as CardClass | undefined;
+    this.save({
+      ...rest,
+      ...(await element?.getStubConfig?.(this.hass)),
+      type: `custom:${elementOf(type)}`,
+    });
   }
 
   /** Whether the tangram itself can be changed from here; in the Studio its page does that. */
@@ -196,16 +331,6 @@ class TangramCardEditor extends LitElement {
           renames.push(`${from} is now ${to}`),
         );
     const retired = retiredIn(id, snapshot.tangrams);
-    // An original that this card names stays in the list, so that it shows.
-    const offered = offeredIn(snapshot.tangrams);
-    const options = named && !offered.includes(id) ? [...offered, id] : offered;
-    const picker: Field[] = [
-      {
-        name: "tangram",
-        required: true,
-        selector: { select: { mode: "dropdown", options } },
-      },
-    ];
     const entry = Object.hasOwn(snapshot.tangrams, id) ? snapshot.tangrams[id] : undefined;
     const parsed = entry && definitionSchema.safeParse(entry.definition);
     const parts = Object.values((config.slots ?? {}) as Config).flatMap((items) =>
@@ -223,32 +348,19 @@ class TangramCardEditor extends LitElement {
             )
           : nothing
       }
-      <div class="pick">
-        <ha-form
-          .hass=${hass}
-          .data=${{ tangram: id }}
-          .schema=${picker}
-          .computeLabel=${label}
-          .computeHelper=${() => about}
-          @value-changed=${(event: Change) => {
-            event.stopPropagation();
-            if (event.detail.value.tangram === id) return;
-            // Another tangram declares other parameters and slots.
-            const rest = { ...config };
-            delete rest.params;
-            delete rest.slots;
-            const next = { ...rest, ...event.detail.value };
-            const chosen = definitionSchema.safeParse(
-              snapshot.tangrams[String(next.tangram)]?.definition,
-            );
-            this.save(
-              this.finds && chosen.success
-                ? givenTo(next, takers(chosen.data.params)[0], this.finds)
-                : next,
-            );
-          }}
-        ></ha-form>
-      </div>
+      <button class="chosen" @click=${() => this.ask(config, id)}>
+        <ha-icon icon="mdi:puzzle-outline"></ha-icon>
+        <span class="words"
+          ><span>${named ? id : "No tangram yet"}</span
+          >${about ? html`<span class="dim">${about}</span>` : nothing}</span
+        >
+        <span class="change">${named ? "Change" : "Choose"}</span>
+      </button>
+      <tgs-part-picker
+        .hass=${hass}
+        .tangrams=${snapshot.tangrams}
+        .roots=${this.roots}
+      ></tgs-part-picker>
       ${
         entry && !retired && this.wholes
           ? html`${this.whole(config, id, snapshot)}
@@ -257,7 +369,7 @@ class TangramCardEditor extends LitElement {
       }
       ${
         !named
-          ? html`<p class="dim">Its options appear here once you pick one.</p>`
+          ? nothing
           : !entry
             ? note("error", `There is no tangram called ${named}. Pick another one.`)
             : !parsed?.success
@@ -521,7 +633,7 @@ class TangramCardEditor extends LitElement {
       typeof tangram === "string" && this.snapshot
         ? (idOf(tangram, this.snapshot.tangrams) ?? tangram)
         : tangram;
-    const config = { ...edited, tangram: id };
+    const config = id === undefined ? edited : { ...edited, tangram: id };
     this.config = config;
     this.dispatchEvent(
       new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config } }),

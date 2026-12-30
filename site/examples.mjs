@@ -3,7 +3,7 @@
 // (custom_components/tangram_studio/shipped/tangrams/) and the test ones (dev/config/tangram/).
 
 /**
- * The groups of the list and the sidebar, the Studio's own (`SHELVES` in src/studio/library.ts), each with its pages: a tangram, its page's title and when
+ * The groups of the list and the sidebar, the Studio's own (`SHELVES` in src/tangram/shelves.ts), each with its pages: a tangram, its page's title and when
  * someone would want it. `with` are others like it, on the same page.
  */
 export const GROUPS = {

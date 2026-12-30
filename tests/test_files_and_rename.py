@@ -14,6 +14,8 @@ from custom_components.tangram_studio.const import (
     ALIAS_CHECK_AFTER,
     ALIAS_STORAGE_KEY,
     CONF_DELETE,
+    CONF_PICKER_LIBRARY,
+    CONF_PICKER_MINE,
     DATA_REGISTRY,
     DOMAIN,
     STORAGE_KEY,
@@ -393,13 +395,34 @@ async def test_survives_removal_unless_asked(
     entry = await _add_entry(hass)
     assert _entry(hass, "mine")
     flow = await hass.config_entries.options.async_init(entry.entry_id)
-    assert flow["data_schema"]({}) == {CONF_DELETE: False}
+    assert flow["data_schema"]({}) == {
+        CONF_PICKER_MINE: True,
+        CONF_PICKER_LIBRARY: False,
+        CONF_DELETE: False,
+    }
     done = await hass.config_entries.options.async_configure(flow["flow_id"], {CONF_DELETE: True})
     assert done["type"] is FlowResultType.CREATE_ENTRY
     await hass.config_entries.async_remove(entry.entry_id)
     assert STORAGE_KEY not in hass_storage
     assert _entry(hass, "mine") is None
     assert (tmp_path / "tangram" / "lamp.yaml").read_text() == TEXT
+
+
+async def test_who_the_card_picker_lists(hass: HomeAssistant, client) -> None:
+    """The integration's options reach every open page, and a page opened later."""
+    registry = hass.data[DATA_REGISTRY]
+    assert registry.snapshot["picker"] == {"mine": True, "library": False}
+    sent: list[dict] = []
+    stop = registry.async_subscribe(lambda snapshot: sent.append(snapshot["picker"]))
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        flow["flow_id"], {CONF_PICKER_MINE: False, CONF_PICKER_LIBRARY: True}
+    )
+    await hass.async_block_till_done()
+    stop()
+    assert sent == [{"mine": False, "library": True}]
+    assert registry.snapshot["picker"] == {"mine": False, "library": True}
 
 
 async def test_admin_only(hass: HomeAssistant, client, hass_ws_client, hass_read_only_access_token):
