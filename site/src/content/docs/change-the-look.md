@@ -97,9 +97,9 @@ the **⋮** menu of your add-on. It does not change when the look it came from d
 
 - **One card**: edit it on the dashboard and pick a **Theme** or an add-on under **Style**. It
   keeps that one, whichever look is current.
-- **Every light card**: open `light` in the Studio's list, change it (another icon, a line of text more,
-  what a tap does) and press **Save**. Every card made from it follows, and
-  [what you did not change](/ha-tangram-studio/studio/#changing-one-from-the-library) still gets better
+- **Every light card**: press **Change light everywhere** in the editor of one, or open `light` in the
+  Studio's list. Change it (another icon, a line of text more, what a tap does) and press **Save**.
+  Every card made from it follows, and [what you did not change](/ha-tangram-studio/studio/#changing-one-from-the-library) still gets better
   with each release.
 
 [Designing a dashboard](/ha-tangram-studio/designing/) says which of these a change belongs in.

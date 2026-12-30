@@ -115,6 +115,18 @@ the old one's place, and in that of every other card like it.
 A card of Tangram Studio's own, such as a button or a list, has **Make it a tangram** at the end of its
 editor on the dashboard. It asks for a name, and that card becomes the tangram's first use at once.
 
+## Changing one from its card
+
+The editor of a card on a dashboard says how far a change goes:
+
+- **This card only**: its options, such as the entity, the name and the look.
+- **Change light everywhere** opens `light` in the Studio, and says how many cards it changes: those
+  made from it, and those with another tangram that holds or extends it.
+- **Make another from it** is for some of the cards. Give it a name, such as `hall_light`: it extends
+  `light`, and this card takes it. Choose it as the **Tangram** of the others you want it in.
+
+Your dashboard is changed only by you: when you save the card.
+
 ## Changing one from the library
 
 **Add to yours** makes `light` yours: a tangram that extends the library's, `std_light`, and says nothing

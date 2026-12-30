@@ -166,6 +166,26 @@ function holdersOf(id: string, tangrams: Tangrams): Set<string> {
 }
 
 /**
+ * How many cards on dashboards a change to this tangram changes: those that name it, and those that
+ * name another that holds or extends it.
+ */
+export function cardsWith(id: string, roots: readonly Root[], tangrams: Tangrams): number {
+  const names = new Set<string>();
+  const add = (tangram: string): void => {
+    if (names.has(tangram)) return;
+    for (const holder of holdersOf(tangram, tangrams)) {
+      if (names.has(holder)) continue;
+      names.add(holder);
+      for (const other of extendersOf(holder, tangrams)) add(other);
+    }
+  };
+  add(id);
+  return roots.filter(({ config }) =>
+    [...mentions(ownOf(config), tangrams)].some((name) => names.has(name)),
+  ).length;
+}
+
+/**
  * The Home Assistant theme of the views a tangram is on, itself or inside other tangrams, when all
  * of them have the same one; otherwise none, and the Studio shows its own page's theme.
  */

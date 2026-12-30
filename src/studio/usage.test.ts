@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Tangrams } from "../tangram/resolve";
 import {
   breaks,
+  cardsWith,
   firstUse,
   instancesOf,
   rootsOf,
@@ -191,6 +192,20 @@ describe("a tangram that extends another", () => {
     expect(usagesOf("lamp", [], made).map(({ where }) => where)).toEqual(["Tangram reading"]);
     expect(extendersOf("lamp", made)).toEqual(["reading"]);
     expect(extendersOf("reading", made)).toEqual([]);
+  });
+
+  it("changes the cards of what holds or extends it, each counted once", () => {
+    const all = complete({ ...made, room: tangrams.room! });
+    const cards = (...names: string[]) =>
+      names.map((tangram) => ({
+        where: "Home",
+        url: "/home",
+        config: { type: "custom:tangram-card", tangram },
+      }));
+    const found = cards("lamp", "lamp", "reading", "room", "other");
+    expect(cardsWith("lamp", found, all)).toBe(4);
+    expect(cardsWith("reading", found, all)).toBe(1);
+    expect(cardsWith("room", [], all)).toBe(0);
   });
 
   it("breaks with it when it changes", () => {

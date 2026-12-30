@@ -5657,6 +5657,51 @@ const newVersion = async () => {
   await page.close();
 };
 
+/** From a card's own editor: another tangram made from its own, and the original left for `light`. */
+const fromCard = async () => {
+  const page = await open("/tangram-studio", listed);
+  const given = () => page.evaluate(() => window.useSaved);
+  const edit = async (tangram) => {
+    await cardEditor(page, {
+      type: "custom:tangram-card",
+      tangram,
+      params: { entity: "sun.sun", name: "a" },
+    });
+    await page.evaluate(() => {
+      window.useSaved = undefined;
+      window.useGiven[0].addEventListener("config-changed", (event) => {
+        window.useSaved = event.detail.config;
+      });
+    });
+  };
+  await edit("light");
+  const button = (name) => page.getByRole("button", { name });
+  say(await button(/^Change light everywhere/).isVisible(), "card editor: light can be changed");
+  await button("Make another from it").click();
+  const name = page.locator("tangram-card-editor .whole ha-input input");
+  await name.fill("light");
+  say(await button("Create").isDisabled(), "card editor: a name that is taken makes nothing");
+  await name.fill("zz use hall");
+  await name.press("Enter");
+  await button("Change zz_use_hall everywhere").waitFor();
+  const made = await given();
+  say(
+    made?.tangram === "zz_use_hall" && made.params.name === "a",
+    `card editor: the card takes the one made, with its inputs: ${JSON.stringify(made)}`,
+  );
+  const base = await page.evaluate(
+    () => window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_hall?.definition.extends,
+  );
+  say(base === "light", `card editor: the one made follows light: ${base}`);
+  await page.evaluate(() => window.useGiven[0].parentElement.remove());
+  await edit("std_light");
+  await button(/^Use light/).click();
+  const followed = await given();
+  say(followed?.tangram === "light", "card editor: a card with the original can take light");
+  await clear(page);
+  await page.close();
+};
+
 const jobs = [
   ["taps menus", menus],
   ["taps stepper's place", stepperPlace],
@@ -5693,11 +5738,12 @@ if (!only || "saving standard".includes(only)) {
   }
 }
 // On its own too: it takes away what the others save, and they take away what it saves.
-if (!only || "new version".includes(only)) {
+if (!only || "new version, card editor".includes(only)) {
   try {
     await newVersion();
+    await fromCard();
   } catch (error) {
-    say(false, `new version: ${String(error.message).split("\n")[0]}`);
+    say(false, `new version, card editor: ${String(error.message).split("\n")[0]}`);
   }
 }
 // On its own too: a hold is a matter of time, which other pages at work would take from it.

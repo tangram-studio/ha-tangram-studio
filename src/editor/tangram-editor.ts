@@ -11,8 +11,11 @@ import {
 import { COMPONENT_LEVEL } from "../schema/components";
 import { helpText } from "../schema/help";
 import { TABS, TAB_LABELS, optionGroups, type Tab } from "./component-form";
-import { linkStyles, iconButton, note, segments, ui, type Listed } from "../studio/ui";
-import { offeredIn } from "../tangram/extend";
+import { linkStyles, note, segments, ui, type Listed } from "../studio/ui";
+import { loadDashboards, messageOf, saveTangram } from "../studio/backend";
+import { slug } from "../studio/draft";
+import { cardsWith, namesIn, rootsOf, type Root } from "../studio/usage";
+import { isOriginal, offeredIn, plainName } from "../tangram/extend";
 import { isNode } from "../schema/check";
 import { byNewNames, oldNames, retiredIn } from "../tangram/history";
 import { levelOf } from "../tangram/level";
@@ -36,6 +39,14 @@ import { valueEditor } from "./values";
 type Config = Record<string, unknown>;
 type Change = CustomEvent<{ value: Config }>;
 
+/** What this is the editor of, by its type on a dashboard; inside another card it is a part. */
+const KINDS: Readonly<Record<string, string>> = {
+  "custom:tangram-card": "card",
+  "custom:tangram-badge": "badge",
+  "custom:tangram": "section",
+};
+const kindOf = ({ type }: Config): string => KINDS[String(type)] ?? "part";
+
 const label = (field: Field): string => field.title ?? labelFor(field.name);
 
 /** The options of a `custom:tangram-card`: which tangram, and what that one declares. */
@@ -51,6 +62,10 @@ class TangramCardEditor extends LitElement {
     snapshot: { state: true },
     boxes: { state: true },
     tab: { state: true },
+    roots: { state: true },
+    name: { state: true },
+    problem: { state: true },
+    busy: { state: true },
   };
   declare hass: Hass;
   declare config: Config | undefined;
@@ -67,6 +82,13 @@ class TangramCardEditor extends LitElement {
   declare tab: Tab;
   /** Which boxes were opened or closed. */
   declare boxes: Readonly<Record<string, Listed>>;
+  /** What is on the dashboards, once it is read. */
+  declare private roots: readonly Root[] | undefined;
+  /** Of the tangram being made from this one. */
+  declare private name: string | undefined;
+  declare private problem: string | undefined;
+  declare private busy: boolean;
+  private reading = false;
   private unsubscribe: (() => void) | undefined;
 
   static override styles = [
@@ -80,15 +102,36 @@ class TangramCardEditor extends LitElement {
         display: flex;
         align-items: flex-start;
         gap: 4px;
-        margin-bottom: 16px;
+        margin-bottom: 8px;
       }
       .pick > ha-form {
         flex: 1;
         min-width: 0;
       }
-      /* In the middle of the field beside it, whatever is said under that. */
-      .pick > ha-icon-button {
-        margin-top: 8px;
+      .whole {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      /* The text of each line's first is in line with the fields around it. */
+      .whole:not(:has(ha-input)) {
+        margin-inline-start: -8px;
+      }
+      .whole ha-input {
+        flex: 1;
+        min-width: 160px;
+      }
+      .whole + p {
+        margin: 8px 0 0;
+      }
+      p.problem {
+        color: var(--error-color);
+      }
+      h3 {
+        margin: 16px 0 8px;
+        font-size: var(--ha-font-size-m, 14px);
+        font-weight: var(--ha-font-weight-medium, 500);
       }
       ha-alert {
         margin-bottom: 16px;
@@ -103,6 +146,7 @@ class TangramCardEditor extends LitElement {
     super();
     this.boxes = {};
     this.tab = "general";
+    this.busy = false;
     this.addEventListener("tgs-drop", (event) => {
       const { from, to } = (event as CustomEvent<DropDetail>).detail;
       event.stopPropagation();
@@ -133,8 +177,21 @@ class TangramCardEditor extends LitElement {
   }
 
   override updated(): void {
+    if (this.wholes && !this.reading) {
+      this.reading = true;
+      // Without them no number is said.
+      loadDashboards(this.hass).then(
+        (dashboards) => (this.roots = rootsOf(dashboards)),
+        () => undefined,
+      );
+    }
     if (!this.hass || !this.isConnected || this.unsubscribe) return;
     this.unsubscribe = registry.subscribe(this.hass, (snapshot) => (this.snapshot = snapshot));
+  }
+
+  /** Whether the tangram itself can be changed from here; in the Studio its page does that. */
+  private get wholes(): boolean {
+    return this.hass?.user?.is_admin === true && !this.links;
   }
 
   override render() {
@@ -205,18 +262,13 @@ class TangramCardEditor extends LitElement {
             );
           }}
         ></ha-form>
-        ${
-          entry && hass.user?.is_admin
-            ? iconButton(
-                "mdi:puzzle-edit-outline",
-                "Open in the Studio",
-                () => window.open(`/tangram-studio/${id}`, "_blank"),
-                false,
-                `Open ${id} in the Studio`,
-              )
-            : nothing
-        }
       </div>
+      ${
+        entry && !retired && this.wholes
+          ? html`${this.whole(config, id, snapshot)}
+              <h3>This ${kindOf(config)} only</h3>`
+          : nothing
+      }
       ${
         !named
           ? html`<p class="dim">Its options appear here once you pick one.</p>`
@@ -240,6 +292,104 @@ class TangramCardEditor extends LitElement {
                       ].map((box) => drawBox(this.lists, box))
                 }`
       }`;
+  }
+
+  /** To change the tangram for every card that has it, or make another for some of them. */
+  private whole(config: Config, id: string, { tangrams }: Snapshot) {
+    const plain = plainName(id);
+    if (this.name !== undefined) {
+      const made = slug(this.name);
+      const taken = namesIn(tangrams).includes(made);
+      const create = () => {
+        if (made && !taken && !this.busy) void this.another(config, id, made);
+      };
+      const said =
+        this.problem ??
+        (taken
+          ? `There already is a tangram called ${made}.`
+          : `It follows ${plain} until you change it. This ${kindOf(config)} takes it at once; choose it in the others you want it in.`);
+      return html`<div class="whole">
+          <ha-input
+            label="Name of the new tangram"
+            .value=${this.name}
+            @input=${(event: Event) => {
+              this.name = (event.target as HTMLInputElement).value;
+              this.problem = undefined;
+            }}
+            @keydown=${(event: KeyboardEvent) => {
+              if (event.key === "Enter") create();
+            }}
+          ></ha-input>
+          <ha-button appearance="plain" @click=${() => this.naming(undefined)}>Cancel</ha-button>
+          <ha-button ?disabled=${!made || taken || this.busy} @click=${create}>Create</ha-button>
+        </div>
+        <p class=${this.problem || taken ? "problem" : "dim"} role="status">${said}</p>`;
+    }
+    const cards = this.roots ? cardsWith(id, this.roots, tangrams) : 0;
+    // The library's original never changes: a card that names it can follow the one that does.
+    const original = tangrams[id]?.origin === "shipped";
+    return html`<div class="whole">
+      ${
+        original
+          ? isOriginal(id, tangrams)
+            ? html`<ha-button
+                size="s"
+                appearance="plain"
+                title="This one is the library's original, which never changes"
+                @click=${() => this.save({ ...config, tangram: plain })}
+                >Use ${plain}, which you can change</ha-button
+              >`
+            : nothing
+          : html`<ha-button
+              class="everywhere"
+              size="s"
+              appearance="plain"
+              title="Opens ${id} in the Studio"
+              @click=${() => window.open(`/tangram-studio/${id}`, "_blank")}
+              >Change ${id}
+              everywhere${cards ? ` (${cards} ${cards === 1 ? "card" : "cards"})` : ""}</ha-button
+            >`
+      }
+      <ha-button class="another" size="s" appearance="plain" @click=${() => this.naming("")}
+        >Make another from it</ha-button
+      >
+    </div>`;
+  }
+
+  /** Opens or closes the field for a new one's name, and keeps the keyboard's place. */
+  private naming(name: string | undefined, then = ".another"): void {
+    this.name = name;
+    this.problem = undefined;
+    void this.updateComplete.then(async () => {
+      const next = this.renderRoot.querySelector<LitElement>(
+        name === undefined ? then : ".whole ha-input",
+      );
+      // It takes the keyboard only once it has drawn its own field.
+      await next?.updateComplete;
+      requestAnimationFrame(() => next?.focus());
+    });
+  }
+
+  /** Makes a tangram that extends this one, and gives it to this card. */
+  private async another(config: Config, id: string, made: string): Promise<void> {
+    this.busy = true;
+    try {
+      await saveTangram(this.hass, { tangram: made, extends: id });
+      // The card can only show it once this page has it.
+      await new Promise<void>((resolve) => {
+        const stop = registry.subscribe(this.hass, ({ tangrams }) => {
+          if (!Object.hasOwn(tangrams, made)) return;
+          resolve();
+          queueMicrotask(() => stop());
+        });
+      });
+      this.save({ ...config, tangram: made });
+      this.naming(undefined, ".everywhere");
+    } catch (error) {
+      this.problem = messageOf(error);
+    } finally {
+      this.busy = false;
+    }
   }
 
   private get lists(): Listing {
