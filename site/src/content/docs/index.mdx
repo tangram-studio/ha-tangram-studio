@@ -19,6 +19,11 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
 
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
+:::caution[Early version]
+Until 1.0, an update can change how something works; its notes say what to do. See
+[Versions](/ha-tangram-studio/updating/#versions).
+:::
+
 {/* One tangram, three uses, live: a change to it reaches all three. */}
 
 <section class="keeps once" aria-label="One card, used three times">
@@ -84,18 +89,18 @@ A card with a name, made to be used in many places, is a **tangram**. You make a
     and let it grow into a whole room.
   </Card>
   <Card
-    title='<a class="card-link" href="/ha-tangram-studio/compare/bubble-card/">Coming from Bubble Card, Mushroom or button-card</a>'
-    icon="puzzle"
-  >
-    Keep them. Any card can go in a tangram: it gets inputs and a form to fill in, and every use of
-    it follows a change. The comparisons say what each does better.
-  </Card>
-  <Card
     title='<a class="card-link" href="/ha-tangram-studio/designing/">Tidy up a large dashboard</a>'
     icon="open-book"
   >
     Turn ten cards that are nearly alike into one. The Studio finds what repeats, says where each
     tangram is used, and shares it with others.
+  </Card>
+  <Card
+    title='<a class="card-link" href="/ha-tangram-studio/themes/">Choose a look</a>'
+    icon="setting"
+  >
+    Pick a theme for everything at once, add small changes on top, or design one of your own. A
+    single card can have its own look too.
   </Card>
 </CardGrid>
 
@@ -109,14 +114,14 @@ A card with a name, made to be used in many places, is a **tangram**. You make a
     tangrams="/ha-tangram-studio/live/tangrams.json"
   ></tangram-live>
   <tangram-live
-    tangram="media"
-    variant="Playing"
+    tangram="cover"
+    variant="Half open"
     bare
     tangrams="/ha-tangram-studio/live/tangrams.json"
   ></tangram-live>
   <tangram-live
-    tangram="cover"
-    variant="Half open"
+    tangram="media"
+    variant="Playing"
     bare
     tangrams="/ha-tangram-studio/live/tangrams.json"
   ></tangram-live>
@@ -185,8 +190,3 @@ It installs from Home Assistant's Marketplace, needs no restart and has nothing 
 </p>
 
 Then [Get started](/ha-tangram-studio/getting-started/) shows your first card and your first tangram.
-
-:::note[Before 1.0]
-An update can still change how something works; its notes say what to do. See
-[Versions](/ha-tangram-studio/updating/#versions).
-:::
