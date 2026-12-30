@@ -19,6 +19,8 @@ changed. Names starting with `std_` are refused for anything else.
    change (`name`, an icon). A parameter that picks a look is an `enum` with a default.
 3. `render`: built from existing components and other standard tangrams; no option of its own that
    a part could give. Narrow widths through `when` with a `width` condition, as `std_valve`.
+   Words it shows by itself are written into it in English, not as inputs, and get a translation in
+   every file of `src/words/`: `src/tangram/words.test.ts` names those that lack one.
 4. `variants`: one per state that looks different (on, off, unavailable, a long name), each with
    `params` and made-up `states`, so the Studio and the pictures show the same thing every time.
    Use demo entity ids (`light.demo_lamp`), never a real home's.

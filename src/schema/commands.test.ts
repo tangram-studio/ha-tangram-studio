@@ -158,7 +158,8 @@ describe("a lock's buttons", () => {
     });
     expect(asked({ name: "Shed" }).Unlock).toEqual({ text: "Unlock Shed?" });
   });
-  it("do not with `ask_first: false`", () => {
-    expect(asked({ ask_first: false }).Unlock).toBeUndefined();
+  it("do not with `confirmation: false`, and ask in their own words", () => {
+    expect(asked({ confirmation: false }).Unlock).toBeUndefined();
+    expect(asked({ confirmation: { text: "Sure?" } }).Unlock).toEqual({ text: "Sure?" });
   });
 });

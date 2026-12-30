@@ -93,7 +93,7 @@ cards:
       cards:
         - { type: heading, title: { floor: { $item: floor } } }
         - $each: { areas: { floor: { $item: floor }, with: { domain: light } } }
-          render: { type: tangram, tangram: room_summary, params: { area: { $item: area } } }
+          render: { type: tangram, tangram: room_card, params: { area: { $item: area } } }
 ```
 
 | Key | What it does |
@@ -125,8 +125,8 @@ color: amber
 title:
   count: { domain: light, state: "on" }
   one: 1 light on
+  many: lights on
   none: All lights off
-  suffix: " lights on"
 when:
   - if: { condition: count, filter: { domain: light, state: "on" }, below: 1 }
     set: { color: disabled }

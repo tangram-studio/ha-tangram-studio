@@ -7,7 +7,7 @@ export const SHELVES: readonly { title: string; ids: readonly string[] }[] = [
       "needs_attention",
       "active",
       "rooms",
-      "room_summary",
+      "room_card",
       "room",
       "people",
       "person",
@@ -19,7 +19,7 @@ export const SHELVES: readonly { title: string; ids: readonly string[] }[] = [
   },
   {
     title: "Climate and water",
-    ids: ["climate", "heating", "humidifier", "fan", "water_heater", "valve"],
+    ids: ["climate", "thermostats", "humidifier", "fan", "water_heater", "valve"],
   },
   { title: "Weather and readings", ids: ["weather", "sensor", "sensor_graph", "batteries"] },
   { title: "Doors, blinds and security", ids: ["cover", "lock", "alarm", "camera"] },

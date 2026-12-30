@@ -6,14 +6,14 @@ description: One card for a room that opens the rest of the room over the dashbo
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
 A dashboard stays short when each room is one card, and the rest of the room opens over it. The
-ready-made [`room_summary`](/ha-tangram-studio/examples/room_summary/) is that: a card with the room's
+ready-made [`room_card`](/ha-tangram-studio/examples/room_card/) is that: a card with the room's
 temperature and what is on there. Press the card for everything in the room:
 
-<div><tangram-live tangram="room_summary" variant="Evening" bare tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live></div>
+<div><tangram-live tangram="room_card" variant="Evening" bare tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-live></div>
 
 ## 1. The first room
 
-1. Edit the dashboard, add a card, pick **Tangram** and then `room_summary`.
+1. Edit the dashboard, add a card, pick **Tangram** and then `room_card`.
 2. Pick the **Area**. Its name, icon, temperature, lights and the rest come from Home Assistant.
 3. **Save**.
 

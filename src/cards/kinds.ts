@@ -17,7 +17,7 @@ import { definitionSchema, type Definition, type Param } from "../schema/tangram
 const MEANT: Record<string, readonly string[]> = {
   batteries: ["sensor"],
   active: ["light", "switch", "fan", "cover", "valve", "lock", "media_player"],
-  heating: ["climate"],
+  thermostats: ["climate"],
   lights: ["light"],
   now_playing: ["media_player"],
   people: ["person"],

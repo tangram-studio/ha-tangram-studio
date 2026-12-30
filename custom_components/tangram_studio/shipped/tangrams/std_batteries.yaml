@@ -9,8 +9,6 @@ params:
     type: list
     of: { type: entity, domain: sensor }
     description: "Batteries to leave out, such as a phone's"
-  empty: { type: string, default: No battery is low, name: For none, group: Words, description: "What it says while there are none" }
-  others: { type: string, default: "and {count} more", name: For those left over, group: Words, description: "After the last, while there are more than fit: {count} is how many" }
 slots:
   more: { accepts: row, description: "Rows of your own, after the rest" }
 render:
@@ -24,8 +22,8 @@ render:
             filter: { domain: sensor, device_class: battery, below: { $param: below }, exclude: { $param: exclude } }
             sort: state
             max: { $param: max }
-          more: { $param: others }
-          empty: { $param: empty }
+          more: "and {count} more"
+          empty: No battery is low
           render:
             type: row
             when:

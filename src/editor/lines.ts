@@ -61,7 +61,7 @@ export const LINE_OPTIONS: Record<LineKind, readonly string[]> = {
   last_changed: ["entity", "format", "prefix", "suffix", "italic"],
   last_updated: ["entity", "format", "prefix", "suffix", "italic"],
   attribute: ["entity", "format", "prefix", "suffix", "italic"],
-  count: ["one", "none", "prefix", "suffix", "italic"],
+  count: ["one", "many", "none", "prefix", "suffix", "italic"],
   combine: ["to", "attribute", "none", "prefix", "suffix", "italic"],
   area: ["prefix", "suffix", "italic"],
   floor: ["prefix", "suffix", "italic"],

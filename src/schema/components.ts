@@ -62,11 +62,12 @@ export const textItemSchema = z.union([
     attribute: z.string().optional(),
     ...affixes,
   }),
-  // How many entities fit a filter, with words of its own for one and for none.
+  // How many entities fit a filter, with words of its own for none, for one and for more.
   z.strictObject({
     count: entityFilterSchema,
     one: z.string().optional(),
     none: z.string().optional(),
+    many: z.string().optional(),
     ...affixes,
   }),
   // One number of the states, or of an attribute, of the entities that fit.
@@ -518,6 +519,9 @@ const nestedSubButton = subButtonObject
 /** Sub-buttons, and dividers between them. */
 const subButtonList = z.array(z.discriminatedUnion("type", [nestedSubButton, dividerSchema]));
 
+/** `true`, or `{ text }`, as an action's `confirmation` in Home Assistant. */
+const confirmationSchema = z.union([z.boolean(), z.looseObject({ text: z.string().optional() })]);
+
 const buttonObject = z.strictObject({
   type: z.literal("button"),
   ...framed,
@@ -525,7 +529,7 @@ const buttonObject = z.strictObject({
   /** Its presses that lock, unlock or open a lock ask for the lock's code first, if it takes one. */
   ask_code: z.boolean().optional(),
   /** `false`: a lock's own buttons unlock it and open the door at one press, unasked. */
-  ask_first: z.boolean().optional(),
+  confirmation: confirmationSchema.optional(),
   entity: entityId.optional(),
   /** An area's id: its name and icon where none are given, and what the card features are about. */
   area: z.string().min(1).optional(),
@@ -604,7 +608,7 @@ const rowObject = z.strictObject({
   /** `false`: an `input_text`, `text`, or box-mode number shows its value, not a box to type in. */
   input: z.boolean().optional(),
   /** Asks before the Press button presses: `true`, or `{ text }`, as an action's `confirmation`. */
-  confirmation: z.union([z.boolean(), z.looseObject({ text: z.string().optional() })]).optional(),
+  confirmation: confirmationSchema.optional(),
   /** Wrap long text instead of cutting it. */
   wrap: z.boolean().optional(),
   sub_buttons: subButtonList.optional(),

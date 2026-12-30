@@ -235,7 +235,7 @@ For the look, add the [Bubble theme](#the-bubble-theme).
 | `button`, `button_type: slider` | A button with a [`slider`](/ha-tangram-studio/components/common/#slider-options), or the tangrams `light`, `cover`, `fan`, `number` |
 | `button`, `button_type: state` | A button; its tap opens more-info unless set. The `sensor` tangram for sensors |
 | `button`, `button_type: name` | A button without an entity, or a [heading](/ha-tangram-studio/components/heading/) |
-| `pop-up` | [`custom:tangram-popup`](/ha-tangram-studio/components/pop-up/); for a room, the ready-made [`room_summary`](/ha-tangram-studio/examples/room_summary/), which opens everything in it |
+| `pop-up` | [`custom:tangram-popup`](/ha-tangram-studio/components/pop-up/); for a room, the ready-made [`room_card`](/ha-tangram-studio/examples/room_card/), which opens everything in it |
 | `horizontal-buttons-stack` | [`custom:tangram-nav-bar`](/ha-tangram-studio/components/nav-bar/) |
 | `separator` | A [heading](/ha-tangram-studio/components/heading/) with `line: true`, an `icon`, and `sub_buttons` if you like |
 | `cover` | The `cover` tangram, or a button with `commands: { buttons: [open, stop, close] }` |

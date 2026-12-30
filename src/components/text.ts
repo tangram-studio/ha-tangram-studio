@@ -70,6 +70,10 @@ export const startsLeftToRight = (text: string): boolean => {
   return letter !== undefined && !/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(letter);
 };
 
+/** What is said of more than one: `{count}` is their number, which comes first where it is not in it. */
+export const withCount = (text: string, number: string): string =>
+  text.includes("{count}") ? text.replaceAll("{count}", number) : `${number} ${text}`.trim();
+
 const OFFLINE = new Set(["unavailable", "unknown"]);
 const NOT_FOUND = "Entity not found";
 
@@ -258,7 +262,9 @@ export class TangramLine extends Part<TextLineConfig> {
       const count = howManyFit(hass, item.count);
       if (count === 0 && item.none !== undefined) return item.none;
       if (count === 1 && item.one !== undefined) return item.one;
-      return `${item.prefix ?? ""}${new Intl.NumberFormat(hass.locale?.language).format(count)}${item.suffix ?? ""}`;
+      const number = new Intl.NumberFormat(hass.locale?.language).format(count);
+      if (item.many !== undefined) return withCount(item.many, number);
+      return `${item.prefix ?? ""}${number}${item.suffix ?? ""}`;
     }
     if ("combine" in item) {
       const value = combined(hass, item.combine, item.to, item.attribute);

@@ -14,7 +14,7 @@ params:
     of: { type: string }
     default: ["on", open, opening, unlocked, playing]
     description: "The states that count as on"
-  classes:
+  device_classes:
     type: list
     of: { type: string }
     description: "Only these kinds of sensor or cover, as Home Assistant's device classes, such as window"
@@ -24,9 +24,6 @@ params:
     of: { type: entity }
     description: "Entities to leave out, such as a fridge's switch. The button leaves them on, too"
   turn_off: { type: boolean, default: true, name: Button to turn them off, description: "A button that turns off all of them that can be, once you say yes; doors and locks stay as they are" }
-  all_off: { type: string, default: All off, name: On the button, group: Words, description: "What the button says" }
-  empty: { type: string, default: Nothing is on or open, name: For none, group: Words, description: "What it says while nothing is" }
-  others: { type: string, default: "and {count} more", name: For those left over, group: Words, description: "After the last, while there are more than fit: {count} is how many" }
 slots:
   more: { accepts: row, description: "Rows of your own, after the rest" }
 render:
@@ -40,26 +37,26 @@ render:
           render:
             type: sub_button
             icon: mdi:power
-            name: { $param: all_off }
+            name: All off
             title: name
-            visibility: [{ condition: count, filter: { domain: { $param: domains }, device_class: { $param: classes }, state: ["on", playing], exclude: { $param: exclude } } }]
+            visibility: [{ condition: count, filter: { domain: { $param: domains }, device_class: { $param: device_classes }, state: ["on", playing], exclude: { $param: exclude } } }]
             tap_action:
               action: perform-action
               perform_action: homeassistant.turn_off
-              target: { filter: { domain: { $param: domains }, device_class: { $param: classes }, state: { $param: states }, exclude: { $param: exclude } } }
+              target: { filter: { domain: { $param: domains }, device_class: { $param: device_classes }, state: { $param: states }, exclude: { $param: exclude } } }
               confirmation: true
     - type: list
       rows:
         - $each:
             filter:
               domain: { $param: domains }
-              device_class: { $param: classes }
+              device_class: { $param: device_classes }
               state: { $param: states }
               exclude: { $param: exclude }
             sort: last_changed
             max: { $param: max }
-          more: { $param: others }
-          empty: { $param: empty }
+          more: "and {count} more"
+          empty: Nothing is on or open
           render: { type: row }
         - { $slot: more }
 variants:

@@ -601,7 +601,7 @@ differs. The client lays the two together where the registry arrives (`src/tangr
 everything after it sees whole tangrams; the integration stores and sends what was written. `light`
 is made there as a tangram that extends the shipped `std_light`, for as long as nobody has a
 `light` of their own; changing it in the Studio stores a `light` with the difference. Shipped
-tangrams that hold `std_light` hold `light` where it extends it.
+tangrams that hold `std_light` hold `light` where it extends it. Their texts are translated as they arrive (`src/tangram/words.ts`).
 
 Decided 2026-12-23: a theme is a look or, with `add_on: true`, an add-on. A look sets every
 `--tangram-*` variable, those it leaves out to `initial` (so a `var()` takes its fallback), so

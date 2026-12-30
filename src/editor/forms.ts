@@ -54,7 +54,6 @@ export interface Field {
 /** Labels where a short option name would read too short in a form. */
 const LABELS: Record<string, string | undefined> = {
   ask_code: "Ask for the code",
-  ask_first: "Ask before unlocking",
   show_value_line: "show_value",
   add_ons: "add-ons on top",
   sub_rows: "sub-button rows",
@@ -421,7 +420,13 @@ export const buttonForm = (entity?: string): Field[] => [
         // Only a lock asks before it opens, or for its code on request.
         entity === undefined || entity.startsWith("lock.")
           ? [
-              { name: "ask_first", selector: { boolean: {} } },
+              {
+                name: "confirmation",
+                title: "Ask before unlocking",
+                as: "confirmation",
+                on: true,
+                selector: { object: {} },
+              },
               { name: "ask_code", selector: { boolean: {} } },
             ]
           : [],

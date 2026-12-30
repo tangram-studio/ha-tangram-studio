@@ -56,7 +56,7 @@ or one of its `commands`, locks, unlocks or opens a lock that takes a code. The 
 hold, and the code is kept nowhere. Without it, a lock that needs a code refuses the press.
 
 The buttons that a lock's `commands` give to unlock it or open the door ask "Unlock Front door?"
-first. `ask_first: false` on the button turns that off. A code that is typed is answer enough.
+first. `confirmation: false` on the button turns that off, and `confirmation: { text: "Is the dog inside?" }` asks in your words. A code that is typed is answer enough.
 
 **Defaults.** An action left out does what Home Assistant's own cards do: a tap and a hold open the
 entity's more-info, and a double tap does nothing. A part without an entity does nothing unless an
@@ -78,7 +78,7 @@ of items shown joined by ` · `. `false` shows no line, also where one would com
 | `{ last_changed: true, format: time }` | a time, as `relative`, `time`, `date`, `datetime` or `time_or_date` |
 | `{ text: "Hello" }` | fixed text; `italic: true` sets it in italics |
 | `{ template: "{{ ... }}" }` | a Home Assistant template, kept up to date |
-| `{ count: { domain: light, state: "on" } }` | how many entities fit a [filter](filters.md#counting-what-fits); `one` and `none` are what it says for one and for none, whole, and `none: ""` leaves the item out |
+| `{ count: { domain: light, state: "on" } }` | how many entities fit a [filter](filters.md#counting-what-fits); `many` is what it says after their number, or around it: `"Lights: {count}"`; `one` and `none` are what it says for one and for none, whole, and `none: ""` leaves the item out |
 | `{ combine: { domain: sensor, device_class: temperature }, to: average }` | the `average` (the default), `lowest`, `highest` or `sum` of the numbers that fit, with their unit; `attribute:` for that of an attribute, `none` for when there are none |
 | `{ area: living_room }`, `{ floor: ground }` | the name of an area or a floor |
 | `{ temperature: living_room }` | an area's temperature: that of the sensor chosen in the area's settings in Home Assistant, or else its thermostats', or else the average of its temperature sensors, without diagnostic ones |

@@ -13,7 +13,6 @@ params:
       name: { type: string, description: "The entity's own name unless set" }
       icon: { type: icon, description: "The entity's own icon unless set" }
   columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4; fewer where there is no room" }
-  all_off: { type: string, default: All off, name: On the button, group: Words, description: "What the button that turns them off says" }
 slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
@@ -27,7 +26,7 @@ render:
         more:
           - type: sub_button
             icon: mdi:power
-            name: { $param: all_off }
+            name: All off
             title: name
             # There while any of them is on, whatever it calls that.
             visibility:

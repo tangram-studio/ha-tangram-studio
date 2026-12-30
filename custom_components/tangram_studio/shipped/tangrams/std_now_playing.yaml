@@ -7,7 +7,7 @@ params:
     of: { type: string }
     default: [playing, paused, buffering]
     description: "The states that count as playing; paused is among them so that a card stays to play on"
-  card: { type: enum, options: [std_media_artwork, std_media], default: std_media_artwork, description: "The card for each: over the artwork, or a lower one with the volume" }
+  card: { type: enum, options: [media_artwork, media], default: media_artwork, description: "The card for each: over the artwork, or a lower one with the volume" }
   columns: { type: number, default: 1, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4; fewer where there is no room" }
   exclude:
     type: list
@@ -36,7 +36,7 @@ variants:
       media_player.demo_living: { state: paused, area: living_room, attributes: { friendly_name: Living room, entity_picture: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23234'/%3E%3Cstop offset='1' stop-color='%23b68'/%3E%3C/linearGradient%3E%3Crect width='16' height='9' fill='url(%23g)'/%3E%3C/svg%3E", media_title: Night Drive, media_artist: The Demos, volume_level: 0.5, supported_features: 21437 } }
       media_player.demo_bedroom: { state: "off", area: bedroom, attributes: { friendly_name: Bedroom, supported_features: 21437 } }
   Low cards:
-    params: { card: std_media }
+    params: { card: media }
     states: *players
   Nothing playing:
     states:

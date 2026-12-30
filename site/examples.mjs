@@ -24,7 +24,7 @@ export const GROUPS = {
       title: "Every room",
       use: "a dashboard should show the whole home by itself, and follow when a room is added.",
     },
-    room_summary: {
+    room_card: {
       title: "A room in one card",
       use: "you want a room's temperature and what is on there, with the rest one tap away.",
     },
@@ -71,7 +71,7 @@ export const GROUPS = {
   },
   "Climate and water": {
     climate: { title: "Thermostat", use: "you set a room's temperature from the dashboard." },
-    heating: {
+    thermostats: {
       title: "All the heating",
       use: "you want every thermostat in one place, and to see how many are heating.",
     },

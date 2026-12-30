@@ -432,9 +432,28 @@ function expand(value: unknown, scope: Scope, tangrams: Tangrams, at: string): u
         : key === "slots" && value.type === "tangram"
           ? expandSlots(value, scope, tangrams, where)
           : expand(child, inside, tangrams, where);
+    if (key === "tangram" && value.type === "tangram" && isNode(child)) {
+      result[key] = fromLibrary(expanded, scope, tangrams);
+      continue;
+    }
     if (expanded !== undefined) result[key] = expanded;
   }
   return result.type === "tangram" ? resolveNested(result, scope, tangrams, at) : result;
+}
+
+/**
+ * What an input of the library's names, such as `light` for a room's cards: the library's, changed or
+ * not. Where somebody's own tangram has that name and does not extend it, the original is meant.
+ */
+function fromLibrary(name: unknown, scope: Scope, tangrams: Tangrams): unknown {
+  const { tangram, extends: base } = scope.definition ?? {};
+  if (typeof name !== "string" || ![tangram, base].some((id) => id?.startsWith("std_")))
+    return name;
+  const original = `std_${name}`;
+  if (!own(tangrams, original)) return name;
+  if (!own(tangrams, name)) return original;
+  const { definition } = tangrams[name]!;
+  return isNode(definition) && definition.extends === original ? name : original;
 }
 
 /**

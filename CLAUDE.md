@@ -34,7 +34,8 @@ inside Home Assistant to build and try them.
 - `src/components/`: the parts (Lit). `frame.ts` draws a card around one, `render.ts` maps a type
   to its element; logic that needs no page is in `*-model.ts`, tested on its own.
 - `src/cards/cards.ts`: the `custom:tangram-*` cards. `src/editor/`: their editors.
-- `src/tangram/`: `resolve.ts` (parameters, slots, `$each`), `extend.ts` (`extends`), `themes.ts` (the theme variables).
+- `src/tangram/`: `resolve.ts` (parameters, slots, `$each`), `extend.ts` (`extends`), `themes.ts` (the theme variables),
+  `words.ts` (the library's texts in the user's language, from `src/words/`).
 - `src/studio/`: the Studio panel. `src/ha/adapters/`: the only code that reaches Home Assistant's
   internals.
 - `custom_components/tangram_studio/`: the integration. `registry.py` reads and writes the YAML,

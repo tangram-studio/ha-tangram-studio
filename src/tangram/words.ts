@@ -1,0 +1,104 @@
+// The words the library's tangrams show, such as "All off" and "Batteries", in the user's language.
+// The tangrams are written in English; `src/words/LANGUAGE.json` gives each text's translation, by
+// the English one, and what a file lacks stays English. Only the library's own texts are looked up:
+// what somebody types, and the names from Home Assistant, are theirs.
+import type { Tangrams } from "./resolve";
+
+export type Words = Readonly<Record<string, string>>;
+type Node = Record<string, unknown>;
+const isNode = (value: unknown): value is Node =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const FILES = import.meta.glob<Words>("../words/*.json", { import: "default" });
+/** Languages Home Assistant names in more than one way. */
+const SAME: Record<string, string> = { nn: "nb", no: "nb", iw: "he" };
+
+/** The options, and the fields of a list's items, whose value is words to read. */
+const READ = new Set(["name", "title", "text", "one", "many", "none", "more", "empty", "default"]);
+/** Of a tangram, what is no text it draws: names, and the made-up homes of its variants. */
+const LEFT = new Set(["tangram", "description", "variants", "slots"]);
+
+/** The file for a language: its own, or that of the language it is a kind of; none for English. */
+export function fileFor(language: string | undefined): string | undefined {
+  if (!language) return undefined;
+  const base = language.split("-")[0]!;
+  return [language, SAME[base] ?? base]
+    .map((name) => `../words/${name}.json`)
+    .find((path) => Object.hasOwn(FILES, path));
+}
+
+const loaded = new Map<string, Words>();
+
+/** The words of a language: at once where they are here or none are needed, else when they come. */
+export function wordsIn(
+  language: string | undefined,
+): Words | undefined | Promise<Words | undefined> {
+  const file = fileFor(language);
+  if (!file) return undefined;
+  return (
+    loaded.get(file) ??
+    FILES[file]!().then(
+      (words) => {
+        loaded.set(file, words);
+        return words;
+      },
+      () => undefined,
+    )
+  );
+}
+
+/** Goes through the texts of a tangram, giving each what `say` makes of it. */
+function inWords(value: unknown, say: (text: string) => string, key?: string): unknown {
+  if (typeof value === "string") return key !== undefined && READ.has(key) ? say(value) : value;
+  if (Array.isArray(value)) {
+    const next = value.map((item) =>
+      inWords(item, say, typeof item === "string" ? undefined : key),
+    );
+    return next.some((item, i) => item !== value[i]) ? next : value;
+  }
+  if (!isNode(value)) return value;
+  let next = value;
+  for (const [name, child] of Object.entries(value)) {
+    const said = inWords(child, say, name);
+    if (said === child) continue;
+    if (next === value) next = { ...next };
+    next[name] = said;
+  }
+  return next;
+}
+
+/** Of inputs, only what they are left out for: their names and descriptions are the editor's. */
+const inputs = (params: Node, say: (text: string) => string): Node =>
+  Object.fromEntries(
+    Object.entries(params).map(([name, param]) => [
+      name,
+      isNode(param) && param.default !== undefined && param.type !== "enum"
+        ? { ...param, default: inWords(param.default, say, "default") }
+        : param,
+    ]),
+  );
+
+/** A tangram of the library with its texts as `say` gives them. */
+export function reworded(definition: unknown, say: (text: string) => string): unknown {
+  if (!isNode(definition)) return definition;
+  return Object.fromEntries(
+    Object.entries(definition).map(([key, value]) => {
+      if (LEFT.has(key)) return [key, value];
+      return [key, key === "params" && isNode(value) ? inputs(value, say) : inWords(value, say)];
+    }),
+  );
+}
+
+/** The registry with the library's tangrams in these words; everyone's own as they are. */
+export function translated(tangrams: Tangrams, words: Words | undefined): Tangrams {
+  if (!words) return tangrams;
+  const say = (text: string): string => (Object.hasOwn(words, text) ? words[text]! : text);
+  return Object.fromEntries(
+    Object.entries(tangrams).map(([id, entry]) => [
+      id,
+      entry.origin === "shipped"
+        ? { ...entry, definition: reworded(entry.definition, say) }
+        : entry,
+    ]),
+  ) as Tangrams;
+}

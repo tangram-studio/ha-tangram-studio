@@ -399,6 +399,11 @@ class LineEditor extends FormElement {
         ),
       one: () =>
         option({ name: "one", title: "If just one", selector: TEXT! }, "Such as: 1 light on"),
+      many: () =>
+        option(
+          { name: "many", title: "If more", selector: TEXT! },
+          "Such as: lights on, after their number. {count} is the number, to put it elsewhere",
+        ),
       none: () =>
         option({ name: "none", title: "If there are none", selector: TEXT! }, "Such as: All off"),
       default: () => option({ name: "default", title: "Any other state", selector: TEXT! }),
@@ -665,12 +670,18 @@ class SmallEditor extends FormElement {
 
   private confirmation() {
     const { value } = this;
-    const on = value === true || isNode(value);
+    // A lock's buttons ask unless they are told not to; a Press button only when it is told to.
+    const asks = this.field.on === true;
+    const on = value === undefined ? asks : value !== false;
     const node = isNode(value) ? value : {};
     return html`${this.form(
-      { name: "ask", title: "Ask before it presses", selector: { boolean: {} } },
+      {
+        name: "ask",
+        title: asks ? "Ask before unlocking" : "Ask before it presses",
+        selector: { boolean: {} },
+      },
       on,
-      (next) => this.emit(next === true ? true : undefined),
+      (next) => this.emit((next === true) === asks ? undefined : next === true),
       this.about,
     )}
     ${
@@ -683,7 +694,7 @@ class SmallEditor extends FormElement {
             (text) => {
               const next: Node = { ...node, text };
               if (!text) delete next.text;
-              this.emit(Object.keys(next).length ? next : true);
+              this.emit(Object.keys(next).length ? next : asks ? undefined : true);
             },
             "Left empty, Home Assistant asks in its own words",
           )

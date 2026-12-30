@@ -187,6 +187,13 @@ says `tangram: light` and `extends: std_light`, changes every card made from it,
 tangrams that hold it, such as `room`. `std_light` stays as it ships. A tangram named `light` that
 does not extend `std_light` is simply your own: it takes the name, and `room` keeps the original.
 
+What the library's tangrams say by themselves, such as **All off** and **Batteries**, follows the
+language in your Home Assistant profile, and is English where it has no translation. For words of your
+own, change the tangram: what you write there stays as you wrote it, in every language. The
+translations are in
+[`src/words`](https://github.com/tangram-studio/ha-tangram-studio/tree/main/src/words), one file for
+each language; corrections and new languages are welcome.
+
 ### Any card in a tangram
 
 A tangram is not limited to this library's components. Any card, Home Assistant's own or a custom

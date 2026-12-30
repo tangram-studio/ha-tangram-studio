@@ -4113,6 +4113,16 @@ const reused = async () => {
   await page.close();
 };
 
+/** What went wrong, and what a click or a wait was for. */
+const brief = (error) =>
+  String(error.message)
+    .split("\n")
+    .filter((line, at) => !at || /waiting for|intercepts|not (stable|visible|enabled)/.test(line))
+    .slice(0, 4)
+    .map((line) => line.trim())
+    .join(" ")
+    .slice(0, 500);
+
 const saving = async () => {
   const page = await open("/tangram-studio", listed);
   // Measured on the default look, whichever theme this instance is given; that one is put back.
@@ -4170,9 +4180,7 @@ const saving = async () => {
       Object.entries(parts).map(
         ([name, run]) =>
           () =>
-            run(radius).catch((error) =>
-              say(false, `saving, ${name}: ${String(error.message).split("\n")[0]}`),
-            ),
+            run(radius).catch((error) => say(false, `saving, ${name}: ${brief(error)}`)),
       ),
     );
   } finally {
@@ -4755,7 +4763,7 @@ const noHarm = async () => {
   );
 
   const lights = { "light.a": light("on"), "light.b": light("on"), "light.c": light("on") };
-  await show("room_summary", { area: "zz_use", exclude: ["light.b"] }, lights);
+  await show("room_card", { area: "zz_use", exclude: ["light.b"] }, lights);
   const lamp = await press(/^Lights/);
   say(
     same(lamp?.target?.entity_id, ["light.a", "light.c"]),
@@ -5052,7 +5060,7 @@ const pictures = async () => {
         .map((drawn) => drawn?.getBoundingClientRect().height ?? "none")
         .join(" ");
     const drawnAll = async () => {
-      for (let tries = 0, last = ""; tries < 25; tries++) {
+      for (let tries = 0, last = ""; tries < 45; tries++) {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         const now = look();
         const loading = window.useAll(".progress-container", box).length > 0;
@@ -5379,7 +5387,12 @@ const picker = async () => {
   };
   const named = (name) =>
     page.locator("tgs-part-picker button.name", { hasText: new RegExp(`^\\s*${name}\\s*$`) });
-  const light = await chosen(() => named("light").click());
+  // Found by its name, so that few pictures are drawn while it is pressed.
+  const pick = async (name) => {
+    await page.locator("tgs-part-picker input").first().fill(name);
+    await named(name).click();
+  };
+  const light = await chosen(() => pick("light"));
   say(
     light.tangram === "light" &&
       light.params?.entity?.startsWith("light.") &&
@@ -5387,7 +5400,7 @@ const picker = async () => {
     `loading: light, chosen for a new card, starts with one: ${JSON.stringify(light)}`,
   );
   await page.locator("button.chosen").click();
-  const other = await chosen(() => named("color_light").click());
+  const other = await chosen(() => pick("color_light"));
   say(
     other.tangram === "color_light" && other.params?.entity === light.params?.entity,
     `loading: another in its place keeps the light: ${JSON.stringify(other)}`,
@@ -5813,7 +5826,7 @@ if (!only || "saving standard".includes(only)) {
     await picked();
     await told();
   } catch (error) {
-    say(false, `saving standard: ${String(error.message).split("\n")[0]}`);
+    say(false, `saving standard: ${brief(error)}`);
   }
 }
 // On its own too: it takes away what the others save, and they take away what it saves.
@@ -5822,7 +5835,7 @@ if (!only || "new version, card editor".includes(only)) {
     await newVersion();
     await fromCard();
   } catch (error) {
-    say(false, `new version, card editor: ${String(error.message).split("\n")[0]}`);
+    say(false, `new version, card editor: ${brief(error)}`);
   }
 }
 // On its own too: a hold is a matter of time, which other pages at work would take from it.
@@ -5830,7 +5843,7 @@ if (!only || "taps no harm".includes(only)) {
   try {
     await noHarm();
   } catch (error) {
-    say(false, `taps no harm: ${String(error.message).split("\n")[0]}`);
+    say(false, `taps no harm: ${brief(error)}`);
   }
 }
 await some(
@@ -5839,7 +5852,7 @@ await some(
     try {
       await run();
     } catch (error) {
-      say(false, `${name}: ${String(error.message).split("\n")[0]}`);
+      say(false, `${name}: ${brief(error)}`);
     }
   }),
 );

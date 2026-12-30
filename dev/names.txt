@@ -90,7 +90,6 @@ option badges.when
 option button.area
 option button.artwork
 option button.ask_code
-option button.ask_first
 option button.bottom
 option button.bottom.ask_code
 option button.bottom.background
@@ -135,6 +134,8 @@ option button.bottom.width
 option button.bottom.with_parent
 option button.color
 option button.commands
+option button.confirmation
+option button.confirmation.text
 option button.contrast
 option button.disabled
 option button.double_tap_action
@@ -737,7 +738,6 @@ option picture.elements.animation: spin
 option picture.elements.area
 option picture.elements.artwork
 option picture.elements.ask_code
-option picture.elements.ask_first
 option picture.elements.background
 option picture.elements.badge
 option picture.elements.badge.color
@@ -788,6 +788,8 @@ option picture.elements.bottom.width
 option picture.elements.bottom.with_parent
 option picture.elements.color
 option picture.elements.commands
+option picture.elements.confirmation
+option picture.elements.confirmation.text
 option picture.elements.contrast
 option picture.elements.disabled
 option picture.elements.double_tap_action
@@ -1528,6 +1530,7 @@ option text_line.format: time_or_date
 option text_line.italic
 option text_line.last_changed
 option text_line.last_updated
+option text_line.many
 option text_line.map
 option text_line.name
 option text_line.none
@@ -1551,18 +1554,14 @@ option text_line: state
 option when.if
 option when.set
 tangram active
-tangram active input all_off (string)
-tangram active input all_off may be left out
-tangram active input classes (list)
-tangram active input classes item (string)
-tangram active input classes item may be left out
-tangram active input classes may be left out
+tangram active input device_classes (list)
+tangram active input device_classes item (string)
+tangram active input device_classes item may be left out
+tangram active input device_classes may be left out
 tangram active input domains (list)
 tangram active input domains item (string)
 tangram active input domains item may be left out
 tangram active input domains may be left out
-tangram active input empty (string)
-tangram active input empty may be left out
 tangram active input exclude (list)
 tangram active input exclude item (entity)
 tangram active input exclude item may be left out
@@ -1570,8 +1569,6 @@ tangram active input exclude item takes any
 tangram active input exclude may be left out
 tangram active input max (number)
 tangram active input max may be left out
-tangram active input others (string)
-tangram active input others may be left out
 tangram active input states (list)
 tangram active input states item (string)
 tangram active input states item may be left out
@@ -1605,8 +1602,6 @@ tangram alarm variant Every mode
 tangram alarm variant Triggered
 tangram alarm variant Unavailable
 tangram appliance
-tangram appliance input done (string)
-tangram appliance input done may be left out
 tangram appliance input ends (entity)
 tangram appliance input ends may be left out
 tangram appliance input ends takes input_datetime
@@ -1617,8 +1612,6 @@ tangram appliance input finished (list)
 tangram appliance input finished item (string)
 tangram appliance input finished item may be left out
 tangram appliance input finished may be left out
-tangram appliance input help (string)
-tangram appliance input help may be left out
 tangram appliance input icon (icon)
 tangram appliance input icon may be left out
 tangram appliance input name (string)
@@ -1674,8 +1667,6 @@ tangram badges variant With names
 tangram batteries
 tangram batteries input below (number)
 tangram batteries input below may be left out
-tangram batteries input empty (string)
-tangram batteries input empty may be left out
 tangram batteries input exclude (list)
 tangram batteries input exclude item (entity)
 tangram batteries input exclude item may be left out
@@ -1685,8 +1676,6 @@ tangram batteries input low (number)
 tangram batteries input low may be left out
 tangram batteries input max (number)
 tangram batteries input max may be left out
-tangram batteries input others (string)
-tangram batteries input others may be left out
 tangram batteries input title (string)
 tangram batteries input title may be left out
 tangram batteries slot more
@@ -1732,8 +1721,6 @@ tangram climate variant Range
 tangram climate variant Unavailable
 tangram climate variant With presets
 tangram color_light
-tangram color_light input color (string)
-tangram color_light input color may be left out
 tangram color_light input entity (entity)
 tangram color_light input entity takes light
 tangram color_light input icon (icon)
@@ -1742,8 +1729,6 @@ tangram color_light input name (string)
 tangram color_light input name may be left out
 tangram color_light input slider (slider)
 tangram color_light input slider may be left out
-tangram color_light input white (string)
-tangram color_light input white may be left out
 tangram color_light slot more
 tangram color_light slot more may be left out
 tangram color_light slot more takes divider
@@ -1775,8 +1760,6 @@ tangram cover variant Opening
 tangram cover variant Unavailable
 tangram cover variant With tilt
 tangram device_group
-tangram device_group input all_off (string)
-tangram device_group input all_off may be left out
 tangram device_group input columns (number)
 tangram device_group input columns may be left out
 tangram device_group input devices (list)
@@ -1842,29 +1825,6 @@ tangram heading variant Long
 tangram heading variant Plain
 tangram heading variant With a link
 tangram heading variant With sub-buttons
-tangram heating
-tangram heating input columns (number)
-tangram heating input columns may be left out
-tangram heating input cooling (string)
-tangram heating input cooling may be left out
-tangram heating input exclude (list)
-tangram heating input exclude item (entity)
-tangram heating input exclude item may be left out
-tangram heating input exclude item takes climate
-tangram heating input exclude may be left out
-tangram heating input heating (string)
-tangram heating input heating may be left out
-tangram heating input icon (icon)
-tangram heating input icon may be left out
-tangram heating input title (string)
-tangram heating input title may be left out
-tangram heating slot more
-tangram heating slot more may be left out
-tangram heating slot more takes card
-tangram heating variant All idle
-tangram heating variant One cooling
-tangram heating variant One in each row
-tangram heating variant Two heating
 tangram humidifier
 tangram humidifier input entity (entity)
 tangram humidifier input entity takes humidifier
@@ -1958,10 +1918,10 @@ tangram lights variant Two in a row
 tangram lock
 tangram lock input ask_code (boolean)
 tangram lock input ask_code may be left out
-tangram lock input ask_first (boolean)
-tangram lock input ask_first may be left out
 tangram lock input commands (commands)
 tangram lock input commands may be left out
+tangram lock input confirmation (boolean)
+tangram lock input confirmation may be left out
 tangram lock input entity (entity)
 tangram lock input entity takes lock
 tangram lock input icon (icon)
@@ -2027,8 +1987,6 @@ tangram needs_attention input low (number)
 tangram needs_attention input low may be left out
 tangram needs_attention input max (number)
 tangram needs_attention input max may be left out
-tangram needs_attention input others (string)
-tangram needs_attention input others may be left out
 tangram needs_attention input title (string)
 tangram needs_attention input title may be left out
 tangram needs_attention slot more
@@ -2042,8 +2000,8 @@ tangram needs_attention variant Water
 tangram now_playing
 tangram now_playing input card (enum)
 tangram now_playing input card may be left out
-tangram now_playing input card: std_media
-tangram now_playing input card: std_media_artwork
+tangram now_playing input card: media
+tangram now_playing input card: media_artwork
 tangram now_playing input columns (number)
 tangram now_playing input columns may be left out
 tangram now_playing input exclude (list)
@@ -2127,21 +2085,21 @@ tangram room input kinds (list)
 tangram room input kinds may be left out
 tangram room input kinds.card (enum)
 tangram room input kinds.card may be left out
-tangram room input kinds.card: std_alarm
-tangram room input kinds.card: std_camera
-tangram room input kinds.card: std_climate
-tangram room input kinds.card: std_cover
-tangram room input kinds.card: std_fan
-tangram room input kinds.card: std_humidifier
-tangram room input kinds.card: std_lawn_mower
-tangram room input kinds.card: std_light
-tangram room input kinds.card: std_lock
-tangram room input kinds.card: std_media
-tangram room input kinds.card: std_sensor
-tangram room input kinds.card: std_switch
-tangram room input kinds.card: std_vacuum
-tangram room input kinds.card: std_valve
-tangram room input kinds.card: std_water_heater
+tangram room input kinds.card: alarm
+tangram room input kinds.card: camera
+tangram room input kinds.card: climate
+tangram room input kinds.card: cover
+tangram room input kinds.card: fan
+tangram room input kinds.card: humidifier
+tangram room input kinds.card: lawn_mower
+tangram room input kinds.card: light
+tangram room input kinds.card: lock
+tangram room input kinds.card: media
+tangram room input kinds.card: sensor
+tangram room input kinds.card: switch
+tangram room input kinds.card: vacuum
+tangram room input kinds.card: valve
+tangram room input kinds.card: water_heater
 tangram room input kinds.domains (list)
 tangram room input kinds.domains item (string)
 tangram room input kinds.domains item may be left out
@@ -2152,8 +2110,6 @@ tangram room input sensors (list)
 tangram room input sensors item (string)
 tangram room input sensors item may be left out
 tangram room input sensors may be left out
-tangram room input sensors_title (string)
-tangram room input sensors_title may be left out
 tangram room input title (string)
 tangram room input title may be left out
 tangram room slot more
@@ -2164,32 +2120,28 @@ tangram room variant Appliances first
 tangram room variant Living room
 tangram room variant Nothing in it
 tangram room variant With sensors
-tangram room_summary
-tangram room_summary input area (area)
-tangram room_summary input exclude (list)
-tangram room_summary input exclude item (entity)
-tangram room_summary input exclude item may be left out
-tangram room_summary input exclude item takes light
-tangram room_summary input exclude may be left out
-tangram room_summary input icon (icon)
-tangram room_summary input icon may be left out
-tangram room_summary input many (string)
-tangram room_summary input many may be left out
-tangram room_summary input name (string)
-tangram room_summary input name may be left out
-tangram room_summary input one (string)
-tangram room_summary input one may be left out
-tangram room_summary input tap_action (action)
-tangram room_summary input tap_action may be left out
-tangram room_summary slot more
-tangram room_summary slot more may be left out
-tangram room_summary slot more takes divider
-tangram room_summary slot more takes sub_button
-tangram room_summary variant All off
-tangram room_summary variant Evening
-tangram room_summary variant Not there
-tangram room_summary variant Only lights
-tangram room_summary variant Window open, heating
+tangram room_card
+tangram room_card input area (area)
+tangram room_card input exclude (list)
+tangram room_card input exclude item (entity)
+tangram room_card input exclude item may be left out
+tangram room_card input exclude item takes light
+tangram room_card input exclude may be left out
+tangram room_card input icon (icon)
+tangram room_card input icon may be left out
+tangram room_card input name (string)
+tangram room_card input name may be left out
+tangram room_card input tap_action (action)
+tangram room_card input tap_action may be left out
+tangram room_card slot more
+tangram room_card slot more may be left out
+tangram room_card slot more takes divider
+tangram room_card slot more takes sub_button
+tangram room_card variant All off
+tangram room_card variant Evening
+tangram room_card variant Not there
+tangram room_card variant Only lights
+tangram room_card variant Window open, heating
 tangram rooms
 tangram rooms input columns (number)
 tangram rooms input columns may be left out
@@ -2317,12 +2269,12 @@ tangram status_strip input align: justify
 tangram status_strip input align: start
 tangram status_strip input items (list)
 tangram status_strip input items may be left out
-tangram status_strip input items.classes (list)
-tangram status_strip input items.classes item (string)
-tangram status_strip input items.classes item may be left out
-tangram status_strip input items.classes may be left out
 tangram status_strip input items.color (color)
 tangram status_strip input items.color may be left out
+tangram status_strip input items.device_classes (list)
+tangram status_strip input items.device_classes item (string)
+tangram status_strip input items.device_classes item may be left out
+tangram status_strip input items.device_classes may be left out
 tangram status_strip input items.domains (list)
 tangram status_strip input items.domains item (string)
 tangram status_strip input items.domains item may be left out
@@ -2368,6 +2320,25 @@ tangram switch variant Missing
 tangram switch variant Off
 tangram switch variant On
 tangram switch variant Unavailable
+tangram thermostats
+tangram thermostats input columns (number)
+tangram thermostats input columns may be left out
+tangram thermostats input exclude (list)
+tangram thermostats input exclude item (entity)
+tangram thermostats input exclude item may be left out
+tangram thermostats input exclude item takes climate
+tangram thermostats input exclude may be left out
+tangram thermostats input icon (icon)
+tangram thermostats input icon may be left out
+tangram thermostats input title (string)
+tangram thermostats input title may be left out
+tangram thermostats slot more
+tangram thermostats slot more may be left out
+tangram thermostats slot more takes card
+tangram thermostats variant All idle
+tangram thermostats variant One cooling
+tangram thermostats variant One in each row
+tangram thermostats variant Two heating
 tangram timer
 tangram timer input commands (commands)
 tangram timer input commands may be left out
@@ -2390,10 +2361,6 @@ tangram update input entity (entity)
 tangram update input entity takes update
 tangram update input icon (icon)
 tangram update input icon may be left out
-tangram update input install (string)
-tangram update input install may be left out
-tangram update input installing (string)
-tangram update input installing may be left out
 tangram update input name (string)
 tangram update input name may be left out
 tangram update slot more

@@ -61,10 +61,10 @@ const ASK_CODE = o(
   "`false`",
   "See [Actions](common.md#actions)",
 );
-const ASK_FIRST = o(
+const CONFIRMATION = o(
   "A lock's own buttons ask before they unlock it or open the door.",
   "`true`",
-  "Where `ask_code` asks for the code, that is the question",
+  'Or `{ text: "Is the dog inside?" }`. Where `ask_code` asks for the code, that is the question',
 );
 const ENTITY = o("The entity it shows and acts on.");
 const NAME = o("A name in place of the entity's own.", "the entity's name");
@@ -394,7 +394,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     line: o("A line from the text to the sub-buttons.", "`false`"),
     disabled: DISABLED,
     ask_code: ASK_CODE,
-    ask_first: ASK_FIRST,
+    confirmation: CONFIRMATION,
     ...press("on it", MORE_INFO),
     icon_tap_action: o(
       "What a tap on the icon does, as a button of its own.",

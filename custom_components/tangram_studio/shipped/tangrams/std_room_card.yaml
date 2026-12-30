@@ -1,4 +1,4 @@
-tangram: std_room_summary
+tangram: std_room_card
 description: "One room in one card: its temperature, how many lights are on, and what else is going on there. Tap it for everything in the room, or its lamp, in a narrow card its icon, to switch the lights."
 params:
   area: { type: area, required: true, description: "The room" }
@@ -12,8 +12,6 @@ params:
     type: action
     default: { action: popup, tangram: std_room, params: { area: { $param: area }, exclude: { $param: exclude } } }
     description: "What a tap opens: everything in the room unless set, or a page of your own"
-  one: { type: string, default: 1 light, name: For one light, group: Words, description: "What it says while one light is on" }
-  many: { type: string, default: lights, name: For more lights, group: Words, description: "What follows their number, as in 3 lights" }
 slots:
   more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, before the lights" }
 render:
@@ -24,7 +22,7 @@ render:
   color: amber
   subtitle:
     - { temperature: { $param: area } }
-    - { count: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude } }, one: { $param: one }, none: "", suffix: " ${many}" }
+    - { count: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude } }, one: 1 light, many: lights, none: "" }
   tap_action: { $param: tap_action }
   sub_position: side
   when:

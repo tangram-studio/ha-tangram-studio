@@ -135,6 +135,13 @@ node dev/speed.mjs          # cards drawn in time against Home Assistant's own
 node dev/live-snapshot.mjs  # what the site's live examples need from Home Assistant
 ```
 
+### Translations
+
+What the library's tangrams show is translated in `src/words/`, one file for each language, named as
+Home Assistant names it (`de.json`, `pt-BR.json`): the English text, then its translation. `{count}` is
+a number. Where a language has several plural forms, write it so that the number needs none, as in
+`"Światła: {count}"`. A new language is a new file with every text; `npm test` says what is missing.
+
 ### Code style
 
 - TypeScript and Lit 3 for the frontend, in `src/`; Python for the integration, in

@@ -350,6 +350,7 @@ abstract class TangramCardBase extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (changed.has("hass") && this.hass) registry.speak(this.hass);
     const { away } = this;
     this.dress();
     if (changed.has("resolved") || changed.has("preview") || away !== this.away) {

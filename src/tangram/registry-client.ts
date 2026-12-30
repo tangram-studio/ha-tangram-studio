@@ -5,6 +5,7 @@ import type { History } from "./history";
 import type { Tangrams } from "./resolve";
 import type { ThemeEntry, ThemeNames } from "./themes";
 import { VERSION } from "../version";
+import { translated, wordsIn, type Words } from "./words";
 
 /** Whether the card picker lists the tangrams somebody made, and the library's. */
 export interface Listed {
@@ -57,8 +58,13 @@ export function outdated(
 }
 
 /** What was sent, with every tangram whole, and an error for each that cannot be. */
-export function wholeSnapshot(sent: Snapshot): Snapshot {
-  const tangrams = complete(sent.tangrams, sent.aliases, sent.errors, sent.history);
+export function wholeSnapshot(sent: Snapshot, words?: Words): Snapshot {
+  const tangrams = complete(
+    translated(sent.tangrams, words),
+    sent.aliases,
+    sent.errors,
+    sent.history,
+  );
   const problems = Object.entries(tangrams).flatMap(([tangram, { file, problem }]) =>
     // What could not be read is among the errors already.
     problem && !sent.errors.some((error) => error.file === file && error.message === problem)
@@ -74,6 +80,9 @@ const RETRY_MS = 5000;
 /** One subscription per page, shared by every card. */
 class RegistryClient {
   private snapshot?: Snapshot;
+  /** The last one as it was sent, for another language. */
+  private sent?: Snapshot;
+  private language?: string | undefined;
   private connection?: HassConnection;
   /** The version a reload was offered for on this page. */
   private offered?: string;
@@ -81,6 +90,7 @@ class RegistryClient {
 
   subscribe(hass: Hass, listener: Listener): () => void {
     this.listeners.add(listener);
+    this.speak(hass);
     if (this.snapshot) listener(this.snapshot);
     if (this.connection !== hass.connection) {
       const connection = hass.connection;
@@ -110,6 +120,31 @@ class RegistryClient {
     });
   }
 
+  /** The library's words in the language of this `hass`, also when that changes on an open page. */
+  speak(hass: Hass): void {
+    const language = hass.locale?.language;
+    if (language === this.language) return;
+    this.language = language;
+    if (this.sent) this.take(this.sent);
+    // Asked for now, so they are here by the time the tangrams are.
+    else void wordsIn(language);
+  }
+
+  private take(sent: Snapshot): void {
+    this.sent = sent;
+    const { language } = this;
+    const give = (words: Words | undefined): void => {
+      // Another snapshot or language came while the words did.
+      if (this.sent !== sent || this.language !== language) return;
+      const whole = wholeSnapshot(sent, words);
+      this.snapshot = whole;
+      for (const listener of [...this.listeners]) listener(whole);
+    };
+    const words = wordsIn(language);
+    if (words instanceof Promise) void words.then(give);
+    else give(words);
+  }
+
   private async connect(connection: HassConnection): Promise<void> {
     try {
       await connection.subscribeMessage<Snapshot>(
@@ -127,9 +162,7 @@ class RegistryClient {
             }
             if (this.snapshot) return;
           }
-          const whole = wholeSnapshot(snapshot);
-          this.snapshot = whole;
-          for (const listener of [...this.listeners]) listener(whole);
+          this.take(snapshot);
         },
         { type: "tangram_studio/subscribe" },
         { resubscribe: false },

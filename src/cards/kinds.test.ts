@@ -26,7 +26,7 @@ describe("the cards offered in a home", () => {
       "badges",
       "heading",
       "needs_attention",
-      "room_summary",
+      "room_card",
       "rooms",
       "status_strip",
     ]);
@@ -39,7 +39,7 @@ describe("the cards offered in a home", () => {
       "light",
       "lights",
       "needs_attention",
-      "room_summary",
+      "room_card",
       "rooms",
       "run",
       "scenes",

@@ -115,7 +115,8 @@ const firstTab = (type: string, names: readonly string[]): Plan => {
     ["Text", TEXT.filter((name) => !seldom.includes(name)), seldom],
     ["Icon", ICON],
     [labelFor(type), own],
-    [CONTROLS, WORKED],
+    // A button's `confirmation` is about its lock's presses.
+    [CONTROLS, type === "button" ? [] : WORKED],
     ...PRESSES,
     ...CONDITIONS,
   ];
@@ -184,7 +185,7 @@ const PRESSES: Plan = [
       "icon_hold_action",
       "icon_double_tap_action",
       "ask_code",
-      "ask_first",
+      "confirmation",
       "open_action",
       "close_action",
     ],
@@ -385,14 +386,15 @@ export function needOf(
       return need("features", set(node.features), "it has no card features");
     case "frame":
       return stacked === undefined ? undefined : need(undefined, stacked, "it is not in a stack");
-    case "ask_first":
-      if (domain === "lock") return need("commands", set(node.commands), "it has no commands");
-      return domain ? need(undefined, false, "its entity is not a lock") : undefined;
     case "ask_code":
       return domain && domain !== "lock"
         ? need(undefined, false, "its entity is not a lock")
         : undefined;
     case "confirmation":
+      if (type === "button") {
+        if (domain === "lock") return need("commands", isNode(node.commands), "it has no commands");
+        return domain ? need(undefined, false, "its entity is not a lock") : undefined;
+      }
       return need(
         "input",
         node.input !== false && (!domain || domain === "button" || domain === "input_button"),

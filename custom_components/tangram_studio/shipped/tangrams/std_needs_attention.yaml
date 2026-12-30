@@ -8,7 +8,6 @@ params:
     type: list
     of: { type: entity }
     description: "Entities to leave out, such as a phone's battery"
-  others: { type: string, default: "and {count} more", name: For those left over, group: Words, description: "After those of a kind, while there are more than fit: {count} is how many" }
 slots:
   more: { accepts: row, description: "Rows of your own, after the rest. They keep the card in sight" }
 render:
@@ -27,12 +26,12 @@ render:
               state: "on"
               exclude: { $param: exclude }
             max: { $param: max }
-          more: { $param: others }
+          more: "and {count} more"
           render: { type: row, color: red, subtitle: { last_changed: true } }
         - $each:
             filter: { domain: binary_sensor, device_class: problem, state: "on", exclude: { $param: exclude } }
             max: { $param: max }
-          more: { $param: others }
+          more: "and {count} more"
           render: { type: row, color: orange, subtitle: { last_changed: true } }
         - $each:
             filter:
@@ -42,24 +41,24 @@ render:
               exclude: { $param: exclude }
             sort: last_changed
             max: { $param: max }
-          more: { $param: others }
+          more: "and {count} more"
           render: { type: row, color: orange, subtitle: { last_changed: true } }
         - $each:
             filter: { domain: lock, state: [unlocked, open, jammed], exclude: { $param: exclude } }
             max: { $param: max }
-          more: { $param: others }
+          more: "and {count} more"
           render: { type: row, color: orange, subtitle: { last_changed: true } }
         - $each:
             filter: { domain: sensor, device_class: battery, below: { $param: low }, exclude: { $param: exclude } }
             sort: state
             max: { $param: max }
-          more: { $param: others }
+          more: "and {count} more"
           render: { type: row, color: red }
         # Some devices only say whether their battery is low.
         - $each:
             filter: { domain: binary_sensor, device_class: battery, state: "on", exclude: { $param: exclude } }
             max: { $param: max }
-          more: { $param: others }
+          more: "and {count} more"
           render: { type: row, color: red }
         - $each:
             filter:
@@ -69,7 +68,7 @@ render:
             # A device that is away takes all it has with it: it is there once, by its own name.
             per: device
             max: { $param: max }
-          more: { $param: others }
+          more: "and {count} more"
           render: { type: row, color: disabled, title: device, subtitle: { last_changed: true } }
         - { $slot: more }
 variants:

@@ -25,7 +25,7 @@ const nameFor = ({ name }: { name?: string | undefined }, entity: HassEntity): s
 export function commandButtons(
   config: Pick<
     ButtonConfig,
-    "entity" | "commands" | "disabled" | "ask_code" | "ask_first" | "name"
+    "entity" | "commands" | "disabled" | "ask_code" | "confirmation" | "name"
   >,
   entity: HassEntity | undefined,
 ): SubButtonConfig[] {
@@ -73,8 +73,11 @@ export function commandButtons(
             target: { entity_id: config.entity },
             ...(command.data && { data: command.data(entity) }),
             ...(command.asks &&
-              config.ask_first !== false && {
-                confirmation: { text: `${command.label} ${nameFor(config, entity)}?` },
+              config.confirmation !== false && {
+                confirmation: {
+                  text: `${command.label} ${nameFor(config, entity)}?`,
+                  ...(typeof config.confirmation === "object" && config.confirmation),
+                },
               }),
           },
       hold_action: NONE,

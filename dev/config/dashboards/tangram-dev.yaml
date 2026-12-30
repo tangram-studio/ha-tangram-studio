@@ -89,7 +89,7 @@ views:
       - type: grid
         cards:
           - type: custom:tangram-card
-            tangram: room_summary
+            tangram: room_card
             params: { area: kitchen }
           - type: button
             name: HA navigate

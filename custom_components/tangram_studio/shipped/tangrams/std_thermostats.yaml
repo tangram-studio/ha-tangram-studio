@@ -1,4 +1,4 @@
-tangram: std_heating
+tangram: std_thermostats
 description: "Every thermostat, under a line that says how many are heating or cooling now. A thermostat added in Home Assistant appears by itself."
 params:
   title: { type: string, default: Heating, description: "The heading" }
@@ -8,8 +8,6 @@ params:
     type: list
     of: { type: entity, domain: climate }
     description: "Thermostats to leave out"
-  heating: { type: string, default: heating, name: For heating, group: Words, description: "What follows the number that heat now, as in 2 heating" }
-  cooling: { type: string, default: cooling, name: For cooling, group: Words, description: "What follows the number that cool now, as in 1 cooling" }
 slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
 render:
@@ -28,14 +26,14 @@ render:
           color: deep-orange
           title:
             count: &heats { domain: climate, attributes: { hvac_action: [heating, preheating] }, exclude: { $param: exclude } }
-            suffix: " ${heating}"
+            many: heating
           visibility: [{ condition: count, filter: *heats }]
         - type: sub_button
           icon: mdi:snowflake
           color: blue
           title:
             count: &cools { domain: climate, attributes: { hvac_action: cooling }, exclude: { $param: exclude } }
-            suffix: " ${cooling}"
+            many: cooling
           visibility: [{ condition: count, filter: *cools }]
     - $each: { filter: { domain: climate, exclude: { $param: exclude } } }
       as: thermostat
