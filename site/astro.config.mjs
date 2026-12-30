@@ -55,6 +55,7 @@ export default defineConfig({
             { slug: "room-popup" },
             { slug: "designing" },
             { slug: "updating" },
+            { slug: "upgrading" },
             { slug: "troubleshooting" },
             { slug: "glossary" },
           ],

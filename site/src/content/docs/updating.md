@@ -26,7 +26,8 @@ Version numbers follow [semantic versioning](https://semver.org/), shifted one p
   card may look a little different; its notes say so.
 - **A MAJOR release** (0.2.4 to 0.3.0) can break something: an option, input, card type or
   command renamed or removed, a configuration that worked no longer valid, or a change in behaviour.
-  Its notes say what to change.
+  Its notes say what to change; for this one, see
+  [From 0.7 to 0.8](/ha-tangram-studio/upgrading/).
 
 From 1.0 it is MAJOR.MINOR.PATCH, and what works keeps working at least until the next major version:
 
