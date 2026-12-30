@@ -23,7 +23,7 @@ export default defineConfig({
       title: "Tangram Studio",
       logo: { src: "./src/assets/logo.svg", alt: "" },
       description:
-        "Composable Home Assistant dashboard components built on blueprints, with a Studio to build and test them inside Home Assistant.",
+        "A library of reusable parts for Home Assistant dashboards, and a visual editor to make them your own.",
       social: [
         {
           icon: "github",
