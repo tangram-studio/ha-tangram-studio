@@ -55,6 +55,9 @@ A new major version from 1.0.0 on (1.0.0 itself too): raise `MAJOR` in `src/name
    frontend, writes the version into the zip's `manifest.json`, attaches `tangram_studio.zip`
    (`hacs.json`'s `filename`) and publishes the draft. The repository itself stays at 0.0.0.
    It then starts `docs.yaml` on `main`, which publishes the documentation site.
+   That keeps the site on the release too, as `docs.zip`, and puts the last release of each earlier
+   version beside it (`0.7/`), with a menu of versions on every page. From 1.0.0 what came before 1.0
+   is left out by itself, and there is one for each major version (`1/`).
 4. Check the release has the zip and the Docs run passed, then that the Marketplace offers the
    update.
 

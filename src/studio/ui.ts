@@ -1,5 +1,6 @@
 import { css, html, noChange, nothing, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
+import { docsFolder, VERSION } from "../version";
 
 export const ui = css`
   :host {
@@ -994,8 +995,8 @@ export class Fitter {
   }
 }
 
-/** Where the documentation is published. */
-export const DOCS = "https://tangram-studio.github.io/ha-tangram-studio/";
+/** Where the documentation of this version is published. */
+export const DOCS = `https://tangram-studio.github.io/ha-tangram-studio/${docsFolder(VERSION)}`;
 
 /** A link to a page of the documentation, `page` as `studio/preview/#demo-and-live`, in a new tab. */
 export const docsLink = (page: string, text: string): TemplateResult =>

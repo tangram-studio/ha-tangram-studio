@@ -61,6 +61,10 @@ asks. Your tangrams, themes and dashboards stay as
 they are. An earlier version does not know options added after it, and says so on the card that
 uses one; across a 0.MAJOR release, read its notes first.
 
+**Its documentation** is kept too: the number beside the name at the top of this site is the version you
+are reading about, and opens the others. The links in the Studio go to the documentation of the
+version you have.
+
 ## Removing it
 
 1. **Keep your tangrams**, if you may want them again: in the Studio, **Export** each one (it

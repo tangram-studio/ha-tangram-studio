@@ -11,6 +11,7 @@ export default tseslint.config(
       "custom_components/",
       "dev/config/",
       "site/dist/",
+      "site/preview/",
       "site/.astro/",
       "site/public/live/",
     ],

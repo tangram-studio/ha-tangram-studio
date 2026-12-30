@@ -53,15 +53,59 @@ jobs:
         working-directory: site
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
-      - uses: "actions/configure-pages@v6"
-        if: github.event_name == 'workflow_dispatch'
-      - uses: "actions/upload-pages-artifact@v5"
+      - uses: "actions/upload-artifact@v7"
         if: github.event_name == 'workflow_dispatch'
         with:
+          name: site
           path: site/dist
+          retention-days: 1
+
+  # The site as built is the latest release's. It is kept on that release, and put together with those
+  # of the versions before it, each in a folder of its own (site/scripts/versions.mjs).
+  versions:
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: write
+      pages: read
+    steps:
+      - uses: "actions/checkout@v7"
+      - uses: "actions/setup-node@v7"
+        with:
+          node-version: "26"
+      - uses: "actions/download-artifact@v8"
+        with:
+          name: site
+          path: site/dist
+      - name: Keep it on the release, and put the versions together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          (cd site/dist && zip -q -r -X ../../docs.zip .)
+          gh release upload "$latest" docs.zip --clobber
+          sites=("$latest=site/dist")
+          mapfile -t releases < <(gh release list --exclude-drafts --limit 500 --json tagName --jq '.[].tagName')
+          for version in $(node site/scripts/versions.mjs keep "${releases[@]}"); do
+            [ "$version" = "$latest" ] && continue
+            if ! gh release download "$version" --pattern docs.zip --output "$version.zip"; then
+              echo "::warning::$version has no docs.zip, so its documentation is left out"
+              continue
+            fi
+            mkdir -p "old/$version"
+            unzip -q "$version.zip" -d "old/$version"
+            sites+=("$version=old/$version")
+          done
+          node site/scripts/versions.mjs all "${sites[@]}"
+          node site/scripts/links.mjs all
+      - uses: "actions/configure-pages@v6"
+      - uses: "actions/upload-pages-artifact@v5"
+        with:
+          path: all
 
   deploy:
-    needs: build
+    needs: versions
     if: github.event_name == 'workflow_dispatch'
     runs-on: "ubuntu-latest"
     permissions:

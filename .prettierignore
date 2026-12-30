@@ -8,6 +8,7 @@ LICENSE
 custom_components/
 src/studio/dark-palette.ts
 site/dist/
+site/preview/
 site/.astro/
 site/public/screens/
 site/public/live/

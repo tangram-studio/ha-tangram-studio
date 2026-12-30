@@ -1,0 +1,91 @@
+/* The menu of versions and the line on an old one, for the pages of every version (versions.mjs). */
+.title-wrapper:has(.versions) {
+  align-items: center;
+  gap: 0.25rem;
+  overflow: visible;
+}
+.versions {
+  position: relative;
+  flex: none;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
+.versions summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.versions summary::-webkit-details-marker {
+  display: none;
+}
+.versions summary::after {
+  content: "";
+  width: 0.4em;
+  height: 0.4em;
+  margin-inline-start: 0.5em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+.versions summary:hover {
+  color: var(--sl-color-white);
+}
+.versions ul {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 100%;
+  z-index: 10;
+  min-width: 8rem;
+  max-height: 70vh;
+  margin: 0;
+  padding: 0.5rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background: var(--sl-color-bg-nav);
+  box-shadow: var(--sl-shadow-md);
+}
+.versions a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.25rem;
+  color: var(--sl-color-gray-2);
+  text-decoration: none;
+}
+.versions a:hover {
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+}
+.versions a[aria-current] {
+  font-weight: 600;
+  color: var(--sl-color-text-accent);
+}
+.versions a span {
+  font-weight: 400;
+  color: var(--sl-color-gray-3);
+}
+.old-version {
+  margin: 0;
+  padding: 0.75rem var(--sl-content-pad-x);
+  border-bottom: 1px solid var(--sl-color-hairline-light);
+  background: var(--sl-color-orange-low);
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-sm);
+}
+.old-version a {
+  color: inherit;
+}
+@media print {
+  .versions {
+    display: none;
+  }
+}

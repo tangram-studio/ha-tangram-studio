@@ -3,12 +3,13 @@
 // docs are checked too. Run by `npm run build`, after Astro; a broken link fails the build.
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
-const DIST = join(SITE, "dist");
+// Another folder is given to check the versions put together (versions.mjs).
+const DIST = process.argv[2] ? resolve(process.argv[2]) : join(SITE, "dist");
 const BASE = "/ha-tangram-studio";
 const ORIGIN = "https://tangram-studio.github.io";
 
