@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html } from "lit";
 import type { Action } from "../schema/components";
 import { iconButton } from "../studio/ui";
@@ -71,4 +72,4 @@ class OwnAction extends FormElement {
     </div>`;
   }
 }
-customElements.define("tgs-own-action", OwnAction);
+define("tgs-own-action", OwnAction);

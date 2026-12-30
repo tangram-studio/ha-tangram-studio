@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { placeNear } from "../components/menu";
 import { searchBox, ui } from "./ui";
@@ -256,4 +257,4 @@ export class AddOns extends LitElement {
     </div>`;
   }
 }
-customElements.define("tgs-add-ons", AddOns);
+define("tgs-add-ons", AddOns);

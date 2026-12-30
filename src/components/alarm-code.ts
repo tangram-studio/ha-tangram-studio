@@ -2,6 +2,7 @@
 // dialog that custom cards cannot open, so this is ours, by the same rules (frontend 2026.12): asked
 // only when the panel wants one, never when the entity has a default code, with a keypad when the
 // code is a number. The code is kept nowhere: it goes into the one service call it was typed for.
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { domainOf, type Hass, type HassEntity } from "../ha/types";
 import { wantsCode } from "../schema/alarm";
@@ -252,7 +253,7 @@ class AlarmCode extends LitElement {
     </dialog>`;
   }
 }
-customElements.define("tgs-alarm-code", AlarmCode);
+define("tgs-alarm-code", AlarmCode);
 
 /** Whether the entity has a code of its own in Home Assistant's settings, used when none is given. */
 async function hasDefaultCode(hass: Hass, entity: string): Promise<boolean> {

@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { Document } from "yaml";
 import type { Hass } from "../ha/types";
@@ -953,4 +954,4 @@ class ImportPage extends LitElement {
     }
   }
 }
-customElements.define("tgs-import-page", ImportPage);
+define("tgs-import-page", ImportPage);

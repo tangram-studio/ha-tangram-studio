@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { transfer, type DropDetail } from "./drag";
 import { LitElement, css, html, nothing } from "lit";
 import { likely } from "../ha/likely";
@@ -641,4 +642,4 @@ class TangramCardEditor extends LitElement {
   }
 }
 
-customElements.define("tangram-card-editor", TangramCardEditor);
+define("tangram-card-editor", TangramCardEditor);

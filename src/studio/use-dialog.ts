@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { openWithCard, pasteSteps } from "../ha/adapters/card-clipboard";
 import type { Hass } from "../ha/types";
@@ -179,4 +180,4 @@ class UseDialog extends LitElement {
     }
   }
 }
-customElements.define("tgs-use-dialog", UseDialog);
+define("tgs-use-dialog", UseDialog);

@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { inGroups, type Param } from "../schema/tangram";
 import { isNode, type Node } from "../schema/check";
@@ -82,4 +83,4 @@ class ParamsEditor extends FormElement {
     </div>`;
   }
 }
-customElements.define("tgs-params-editor", ParamsEditor);
+define("tgs-params-editor", ParamsEditor);

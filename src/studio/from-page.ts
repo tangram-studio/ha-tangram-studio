@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { kindName } from "../editor/parts-model";
 import type { Hass } from "../ha/types";
@@ -128,7 +129,7 @@ class FromPage extends LitElement {
     this.fitter.stop();
   }
 }
-customElements.define("tgs-from-page", FromPage);
+define("tgs-from-page", FromPage);
 
 /** The kind of card, in words: "Button", "Vertical stack", "bubble-card". */
 function cardName({ type }: Node): string {

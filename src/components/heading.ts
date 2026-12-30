@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { doesSomething } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
@@ -205,4 +206,4 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
     placeSubDividers(this.renderRoot);
   }
 }
-customElements.define("tgs-heading", TangramHeading);
+define("tgs-heading", TangramHeading);

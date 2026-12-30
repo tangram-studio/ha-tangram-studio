@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { note, ui } from "./ui";
 
@@ -165,7 +166,7 @@ class ThemeDialog extends LitElement {
     this.opened = false;
   }
 }
-customElements.define("tgs-theme-dialog", ThemeDialog);
+define("tgs-theme-dialog", ThemeDialog);
 
 /** Asks for a new theme's name and what it is to be, and saves it; whether it was saved. */
 export function askTheme(asked: Asked): Promise<boolean> {

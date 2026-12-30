@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { nameCard } from "../ha/adapters/app-root";
 import type { Hass } from "../ha/types";
@@ -172,14 +173,14 @@ class BadgeEditor extends PartCardEditor {
   }
 }
 
-customElements.define("tangram-button-editor", ButtonCardEditor);
-customElements.define("tangram-list-editor", ListCardEditor);
-customElements.define("tangram-badges-editor", BadgesCardEditor);
-customElements.define("tangram-popup-editor", PopupCardEditor);
-customElements.define("tangram-group-editor", GroupCardEditor);
-customElements.define("tangram-heading-editor", HeadingCardEditor);
-customElements.define("tangram-stack-editor", StackCardEditor);
-customElements.define("tangram-tabs-editor", TabsCardEditor);
-customElements.define("tangram-picture-editor", PictureCardEditor);
-customElements.define("tangram-nav-bar-editor", NavBarCardEditor);
-customElements.define("tangram-badge-editor", BadgeEditor);
+define("tangram-button-editor", ButtonCardEditor);
+define("tangram-list-editor", ListCardEditor);
+define("tangram-badges-editor", BadgesCardEditor);
+define("tangram-popup-editor", PopupCardEditor);
+define("tangram-group-editor", GroupCardEditor);
+define("tangram-heading-editor", HeadingCardEditor);
+define("tangram-stack-editor", StackCardEditor);
+define("tangram-tabs-editor", TabsCardEditor);
+define("tangram-picture-editor", PictureCardEditor);
+define("tangram-nav-bar-editor", NavBarCardEditor);
+define("tangram-badge-editor", BadgeEditor);

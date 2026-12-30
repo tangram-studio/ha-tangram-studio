@@ -3001,6 +3001,7 @@ export abstract class EditorInspector extends LitElement {
             : instances.length
               ? usesList(
                   instances,
+                  this.hass,
                   (value) => this.valueWords(value),
                   (place) => {
                     this.showVariant(undefined);

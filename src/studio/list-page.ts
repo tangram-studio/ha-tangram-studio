@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
@@ -1157,6 +1158,7 @@ class ListPage extends LitElement {
                   : instances.length
                     ? usesList(
                         instances,
+                        this.hass,
                         (value) => valueWords(value, this.hass),
                         (place) => {
                           this.see({ place });
@@ -1340,7 +1342,7 @@ class ListPage extends LitElement {
     }
   }
 }
-customElements.define("tgs-list-page", ListPage);
+define("tgs-list-page", ListPage);
 
 type Side = "yours" | "library";
 /** One preview of the chosen tangram. */

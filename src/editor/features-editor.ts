@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
@@ -237,4 +238,4 @@ class FeaturesEditor extends LitElement {
 
 const YAML = [{ name: "features", selector: { object: {} } }];
 
-customElements.define("tgs-features-editor", FeaturesEditor);
+define("tgs-features-editor", FeaturesEditor);

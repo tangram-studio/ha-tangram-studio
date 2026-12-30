@@ -652,6 +652,43 @@ export const editorStyles = css`
     background: var(--card-background-color);
     box-shadow: var(--ha-card-box-shadow, 0 4px 16px rgb(0 0 0 / 0.16));
   }
+  /* A few rows of it at most: the card under it stays in view. */
+  .look-panel {
+    flex: none;
+    display: grid;
+    gap: 8px;
+    max-height: min(40%, 260px);
+    margin: 8px 16px 0;
+    padding: 8px 12px;
+    overflow: auto;
+    border: 1px solid var(--divider-color);
+    border-radius: 12px;
+    background: var(--card-background-color);
+  }
+  .radios {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 110px), 1fr));
+    column-gap: 8px;
+  }
+  .radios label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 36px;
+    margin: 0;
+    cursor: pointer;
+  }
+  .radios label > span {
+    overflow-wrap: anywhere;
+  }
+  .radios input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--primary-color);
+  }
   .own-theme {
     display: flex;
     align-items: center;

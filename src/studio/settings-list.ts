@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { labelFor } from "../editor/forms";
 import { THEME_DEFAULTS } from "../tangram/theme-defaults";
@@ -575,4 +576,4 @@ export class SettingsList extends LitElement {
       line.querySelector<HTMLElement>("tgs-css-value")?.focus();
   }
 }
-customElements.define("tgs-settings", SettingsList);
+define("tgs-settings", SettingsList);

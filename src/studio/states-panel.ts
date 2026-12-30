@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
 import type { Hass } from "../ha/types";
@@ -383,4 +384,4 @@ export class StatesPanel extends LitElement {
     })}`;
   }
 }
-customElements.define("tgs-states-panel", StatesPanel);
+define("tgs-states-panel", StatesPanel);

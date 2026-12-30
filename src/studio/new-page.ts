@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { ICONS, kindName } from "../editor/parts-model";
 import { likely } from "../ha/likely";
@@ -295,4 +296,4 @@ const DOMAINS: Record<string, string> = {
 };
 /** Kinds of part that are nothing outside the part they belong to. */
 const NOT_ALONE = new Set(["tab", "icon", "text"]);
-customElements.define("tgs-new-page", NewPage);
+define("tgs-new-page", NewPage);

@@ -1,5 +1,6 @@
 // The coming days or hours of a weather entity, side by side. Home Assistant keeps forecasts out of
 // the entity's state: it sends them to whoever subscribes (`weather/subscribe_forecast`).
+import { define } from "../define";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { doesSomething, withDefaults } from "../ha/actions";
 import { describeActions } from "../ha/action-words";
@@ -210,4 +211,4 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
       <span id="actions" hidden>${describeActions(now)}</span>`;
   }
 }
-customElements.define("tgs-forecast", TangramForecast);
+define("tgs-forecast", TangramForecast);

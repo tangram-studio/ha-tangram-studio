@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import "../components/frame";
 import type { Hass } from "../ha/types";
@@ -174,4 +175,4 @@ export class StudioPreview extends LitElement {
     }`;
   }
 }
-customElements.define("tgs-studio-preview", StudioPreview);
+define("tgs-studio-preview", StudioPreview);

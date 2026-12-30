@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import { domainOf } from "../ha/types";
@@ -346,6 +347,6 @@ class MenuEditor extends FormElement {
       </ha-button>`;
   }
 }
-customElements.define("tgs-menu-editor", MenuEditor);
+define("tgs-menu-editor", MenuEditor);
 
 const newItem = (number: number): Node => ({ name: `Entry ${number}`, action: { action: "none" } });

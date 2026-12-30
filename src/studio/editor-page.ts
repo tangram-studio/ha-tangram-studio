@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { layoutStyles } from "../editor/rows";
 import { html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
@@ -100,16 +101,16 @@ import { drawnBy, rulesOf } from "./rules";
 import { WIDTHS } from "./widths";
 import { baseVariables, lookVariables, modesOf, pageVariables, themesOf } from "./themes";
 import {
-  choose,
   docsLink,
   iconButton,
   linkStyles,
   menuButton,
+  type MenuItem,
   moreMenu,
   note,
+  radios,
   toggle,
   ui,
-  type MenuItem,
 } from "./ui";
 import { headerStyles } from "./header-styles";
 import { themeBoxStyles } from "./theme-box";
@@ -263,12 +264,20 @@ class EditorPage extends EditorInspector {
     this.askLeave = false;
   }
 
-  /** Which popover over the card is open: how it looks, or its variants. */
-  private over?: "look" | "variants" | undefined;
-  private openPopover(which: "look" | "variants"): void {
-    this.over = this.over === which ? undefined : which;
+  /** Whether what the previews look like can be chosen, over the card. */
+  private looking = false;
+  private showLooks(on: boolean): void {
+    this.looking = on;
     this.requestUpdate();
-    if (this.over === "variants")
+    if (!on) this.renderRoot.querySelector<HTMLElement>(".look-button")?.focus();
+  }
+
+  /** Whether the list of variants is open. */
+  private over = false;
+  private openPopover(): void {
+    this.over = !this.over;
+    this.requestUpdate();
+    if (this.over)
       void this.updateComplete.then(() =>
         this.renderRoot.querySelector<HTMLElement>('.list .item[aria-current="true"]')?.focus(),
       );
@@ -278,7 +287,7 @@ class EditorPage extends EditorInspector {
     const button = this.renderRoot.querySelector<HTMLElement>(
       ".look:has(> .popover) > :first-child",
     );
-    this.over = undefined;
+    this.over = false;
     this.requestUpdate();
     button?.focus();
   }
@@ -328,9 +337,7 @@ class EditorPage extends EditorInspector {
   private readonly outside = (event: PointerEvent): void => {
     const look = this.renderRoot.querySelector(".look > .popover")?.parentElement;
     if (!look || event.composedPath().includes(look)) return;
-    // Its selects open their lists outside it.
-    if (event.composedPath().some((el) => (el as Element).localName === "ha-select")) return;
-    this.over = undefined;
+    this.over = false;
     this.requestUpdate();
   };
 
@@ -1784,7 +1791,7 @@ class EditorPage extends EditorInspector {
             : "Test: press the card as on a dashboard, and make up the states of its entities",
         )}
       </div>
-      ${this.variantStrip()}
+      ${this.looks()} ${this.variantStrip()}
       <div class=${together ? "canvas all" : "canvas"}>
         ${together ? this.allVariants(tangrams) : this.single(tangrams, instance)}
         ${
@@ -2053,29 +2060,33 @@ class EditorPage extends EditorInspector {
 
   /** How the previews look: the tangram theme, and the add-ons on top of it. */
   private lookMenu() {
-    return html`<span class="look">
-      <ha-button
-        size="s"
-        appearance="plain"
-        variant="neutral"
-        class="compact"
-        .withCaret=${true}
-        aria-label="Theme"
-        title="Theme"
-        aria-haspopup="dialog"
-        aria-expanded=${this.over === "look" ? "true" : "false"}
-        @click=${() => this.openPopover("look")}
-      >
-        <ha-icon slot="start" icon="mdi:palette-outline"></ha-icon>
-      </ha-button>
-      ${
-        this.over === "look"
-          ? html`<div class="popover" popover="manual" role="dialog" aria-label="Theme">
-              ${this.ownThemes()} ${this.tangramThemes()} ${this.lookAddOns()}
-            </div>`
-          : nothing
-      }
-    </span>`;
+    return html`<ha-button
+      size="s"
+      appearance=${this.looking ? "filled" : "plain"}
+      variant=${this.looking ? "brand" : "neutral"}
+      class="compact look-button"
+      aria-label="Theme"
+      title="Theme"
+      aria-expanded=${this.looking ? "true" : "false"}
+      @click=${() => this.showLooks(!this.looking)}
+    >
+      <ha-icon slot="start" icon="mdi:palette-outline"></ha-icon>
+    </ha-button>`;
+  }
+
+  /** Over the card and not on it: it stays open while one look after another is tried. */
+  private looks() {
+    if (!this.looking) return nothing;
+    return html`<div
+      class="look-panel"
+      role="group"
+      aria-label="Theme"
+      @keydown=${(event: KeyboardEvent) => {
+        if (event.key === "Escape" && !event.defaultPrevented) this.showLooks(false);
+      }}
+    >
+      ${this.ownThemes()} ${this.tangramThemes()} ${this.lookAddOns()}
+    </div>`;
   }
 
   /** Light or dark, as on the Studio's other pages. */
@@ -2102,7 +2113,7 @@ class EditorPage extends EditorInspector {
     const themes = this.snapshot.themes ?? {};
     const global = globalThemes(this.snapshot);
     const label = (id: string) => themeLabel(themes, id);
-    return choose(
+    return radios(
       "Tangram theme",
       this.look.tangram ?? "_global",
       [
@@ -2146,7 +2157,6 @@ class EditorPage extends EditorInspector {
           class="own-theme"
           title="It keeps this look, whichever is chosen here. Press to change it"
           @click=${() => {
-            this.closePopover();
             this.selection = { kind: "node", path: item.path };
             this.tab = "look";
             this.boxes = { ...this.boxes, Theme: "usual" };
@@ -2385,7 +2395,7 @@ class EditorPage extends EditorInspector {
     const naming = this.namingVariant;
     const at = variant === undefined ? -1 : names.indexOf(variant);
     const shown = sideBySide ? `All ${names.length}` : (variant ?? "Your home");
-    const open = this.over === "variants";
+    const open = this.over;
     return html`<div class="variants" role="group" aria-label="Variants">
         ${
           names.length
@@ -2396,7 +2406,7 @@ class EditorPage extends EditorInspector {
                     aria-label=${`Variant: ${shown}`}
                     aria-haspopup="dialog"
                     aria-expanded=${open ? "true" : "false"}
-                    @click=${() => this.openPopover("variants")}
+                    @click=${() => this.openPopover()}
                   >
                     <span class="dim">Variant</span><span class="name">${shown}</span>
                     <ha-icon icon="mdi:menu-down"></ha-icon>
@@ -3815,7 +3825,7 @@ class EditorPage extends EditorInspector {
     }
   }
 }
-customElements.define("tgs-editor-page", EditorPage);
+define("tgs-editor-page", EditorPage);
 
 /** What to save: the tangrams by id, and the name of the new one among them. */
 interface Storing {

@@ -2,6 +2,7 @@
 // layer, focus kept inside, Escape closes, the page behind inert). A pop-up opens while the
 // address ends in its `#hash`, when its trigger comes to hold, or when an action asks for it.
 // Every way of opening adds a history entry, so the phone's back button closes it.
+import { define } from "../define";
 import { onDomEvent } from "../ha/adapters/actions";
 import { announceLocation, appHass, appRoot, isAppRoot } from "../ha/adapters/app-root";
 import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues } from "lit";
@@ -140,7 +141,7 @@ class PopupBody extends Part<PopupConfig> {
       </div>`;
   }
 }
-customElements.define("tgs-popup-body", PopupBody);
+define("tgs-popup-body", PopupBody);
 
 /**
  * The dialog itself. It asks to close with `tgs-close`; whoever opened it moves the history and
@@ -394,7 +395,7 @@ export class PopupDialog extends LitElement {
     if (this.dialog) this.dialog.style.transform = "";
   };
 }
-customElements.define("tgs-popup-dialog", PopupDialog);
+define("tgs-popup-dialog", PopupDialog);
 
 /** Opens a dialog in a host, for `config`. */
 function openDialog(host: ParentNode, hass: Hass, config: PopupConfig): PopupDialog {
@@ -413,7 +414,7 @@ class PopupTrigger extends Part<Node> {
     return nothing;
   }
 }
-customElements.define("tgs-popup-trigger", PopupTrigger);
+define("tgs-popup-trigger", PopupTrigger);
 
 /**
  * A pop-up on a dashboard. While the dashboard is being edited (and in the Studio) it shows its
@@ -584,7 +585,7 @@ export class TangramPopup extends Part<PopupConfig> {
     this.by = undefined;
   }
 }
-customElements.define("tgs-popup", TangramPopup);
+define("tgs-popup", TangramPopup);
 
 // A tangram opened by an action: one at a time, with an entry of its own in the history.
 let opened: { dialog: PopupDialog; entry: number } | undefined;

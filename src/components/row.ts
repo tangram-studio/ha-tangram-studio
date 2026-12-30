@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { fireAction } from "../ha/adapters/actions";
@@ -411,7 +412,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
     />`;
   }
 }
-customElements.define("tgs-row", TangramRow);
+define("tgs-row", TangramRow);
 
 /** Rows, one under another; a heading over them is a part of a stack. */
 export class TangramList extends Part<Omit<ListConfig, "type">> {
@@ -505,4 +506,4 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
     if (box.style.maxHeight !== height) box.style.maxHeight = height;
   }
 }
-customElements.define("tgs-list", TangramList);
+define("tgs-list", TangramList);

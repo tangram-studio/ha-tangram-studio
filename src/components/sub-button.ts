@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { PLAIN_FILL, availability, domainOf, isActive, stateColor } from "../ha/types";
@@ -374,4 +375,4 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       }`;
   }
 }
-customElements.define("tgs-sub-button", TangramSubButton);
+define("tgs-sub-button", TangramSubButton);

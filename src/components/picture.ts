@@ -2,6 +2,7 @@
 // picture-entity card (a camera's still image or live stream, a media player's artwork), or an
 // address, with parts of ours over it: positioned elements, as Home Assistant's picture-elements
 // card, a button along the bottom, as its picture-glance card, and a media player's progress.
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { describeActions } from "../ha/action-words";
@@ -143,7 +144,7 @@ class TangramProgress extends LitElement {
     ></div>`;
   }
 }
-customElements.define("tgs-progress", TangramProgress);
+define("tgs-progress", TangramProgress);
 
 export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
   static override properties = { ...Part.properties, stretched: { state: true } };
@@ -344,4 +345,4 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
       }`;
   }
 }
-customElements.define("tgs-picture", TangramPicture);
+define("tgs-picture", TangramPicture);

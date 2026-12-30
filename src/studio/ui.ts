@@ -796,6 +796,27 @@ export const choose = (
     }}
   ></ha-select>`;
 
+/** One of a few, all in view: for going through them, each shown at once. */
+export const radios = (
+  label: string,
+  value: string,
+  options: readonly Choice[],
+  pick: (value: string) => void,
+): TemplateResult =>
+  html`<div class="radios" role="radiogroup" aria-label=${label}>
+    ${options.map(
+      (one) =>
+        html`<label
+          ><input
+            type="radio"
+            name=${label}
+            .checked=${one.value === value}
+            @change=${() => pick(one.value)}
+          /><span>${one.label}</span></label
+        >`,
+    )}
+  </div>`;
+
 /** Tabs, as Home Assistant's own; only the bar: what shows under it is the caller's. */
 export const tabs = <T extends string>(
   items: readonly { value: T; label: string }[],

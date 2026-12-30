@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
@@ -285,4 +286,4 @@ class ListParamEditor extends FormElement {
     );
   }
 }
-customElements.define("tgs-list-param-editor", ListParamEditor);
+define("tgs-list-param-editor", ListParamEditor);

@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { isColorVariable } from "../tangram/themes";
@@ -700,4 +701,4 @@ class CssValue extends LitElement {
     this.focus();
   }
 }
-customElements.define("tgs-css-value", CssValue);
+define("tgs-css-value", CssValue);

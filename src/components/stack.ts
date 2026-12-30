@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import type { StackConfig, StackPartConfig } from "../schema/components";
@@ -184,7 +185,7 @@ export class TangramStackPart extends Part<StackPartConfig> {
     }
   }
 }
-customElements.define("tgs-stack-part", TangramStackPart);
+define("tgs-stack-part", TangramStackPart);
 
 /**
  * Parts one after another in one card: what is a card on its own is drawn without its frame, and a
@@ -291,7 +292,7 @@ export class TangramStack extends Part<Omit<StackConfig, "type">> {
       }`;
   }
 }
-customElements.define("tgs-stack", TangramStack);
+define("tgs-stack", TangramStack);
 
 /** Whether a part of a stack is drawn as a card of its own. */
 const isFramed = (part: StackPartConfig | undefined): boolean =>

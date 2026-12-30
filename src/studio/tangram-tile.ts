@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { likely } from "../ha/likely";
 import type { Hass } from "../ha/types";
@@ -234,4 +235,4 @@ class TangramDrawing extends LitElement {
     return html`<div class="drawn" inert aria-hidden="true">${this.inside()}</div>`;
   }
 }
-customElements.define("tgs-tangram-drawing", TangramDrawing);
+define("tgs-tangram-drawing", TangramDrawing);

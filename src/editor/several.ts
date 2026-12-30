@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { isNode, type Node } from "../schema/check";
 import { iconButton } from "../studio/ui";
@@ -124,4 +125,4 @@ class Several extends FormElement {
       ${adding && !all ? picker(text === undefined ? "Or" : "Another") : nothing}`;
   }
 }
-customElements.define("tgs-several", Several);
+define("tgs-several", Several);

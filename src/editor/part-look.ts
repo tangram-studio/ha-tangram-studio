@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { isNode, type Node } from "../schema/check";
 import type { StyleConfig } from "../schema/components";
@@ -179,4 +180,4 @@ class PartLook extends FormElement {
       ></tgs-settings>`;
   }
 }
-customElements.define("tgs-part-look", PartLook);
+define("tgs-part-look", PartLook);

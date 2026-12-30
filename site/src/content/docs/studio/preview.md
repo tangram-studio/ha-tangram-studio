@@ -49,7 +49,7 @@ list of tangrams and on the Themes page.
 - The width menu: **Half**, **Section** and **Wide** set the width it is drawn at.
   Options that change with the width are the part's
   [rules](/ha-tangram-studio/studio/editor/#rules-options-that-change).
-- The palette opens the tangram theme and the add-ons on top of it, and **Light** and **Dark** are beside it. They change how the preview is drawn, not the dashboard's. Where every view the tangram is on has the
+- The palette opens the looks and the add-ons on top of them, over the card, and stays open while you go through them. **Light** and **Dark** are beside it. They change how the preview is drawn, not the dashboard's. Where every view the tangram is on has the
   same Home Assistant theme (`theme:` on the view), the preview is in it, as the dashboard
   draws it. A part with a theme of its own keeps that one: the palette names it, and a press there opens its **Style**.
 - **Variant**, on the line under them, is a list of the tangram's

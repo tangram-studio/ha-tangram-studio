@@ -351,6 +351,8 @@ try {
   await page.goto(`${BASE}/tangram-studio/room`);
   await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
   await page.waitForTimeout(1500);
+  await variant(page, "Living room");
+  await page.waitForTimeout(800);
   const light = await page
     .locator("tgs-studio-preview")
     .first()
@@ -370,6 +372,8 @@ try {
   const repeat = page.locator("nav.parts button.item").nth(2);
   await repeat.waitFor({ timeout: 30000 });
   await page.waitForTimeout(1500);
+  await variant(page, "Living room");
+  await page.waitForTimeout(800);
   await repeat.click();
   await page.waitForTimeout(500);
   await shoot(panel(page), "repeats");

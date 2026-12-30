@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { idsFound } from "../ha/entity-filter";
 import { domainOf, type Hass } from "../ha/types";
@@ -798,7 +799,7 @@ class RepeatEditor extends FormElement {
     >`;
   }
 }
-customElements.define("tgs-repeat-editor", RepeatEditor);
+define("tgs-repeat-editor", RepeatEditor);
 
 const without = (node: Node, key: string): Node =>
   Object.fromEntries(Object.entries(node).filter(([name]) => name !== key));

@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { appHass } from "../ha/adapters/app-root";
 import { likely } from "../ha/likely";
 import type { Hass } from "../ha/types";
@@ -58,14 +59,13 @@ class SectionEntry extends HTMLElement {
   }
 }
 
-function define(element: string, base: typeof CardEntry, id: string): void {
-  if (!customElements.get(element))
-    customElements.define(
-      element,
-      class extends base {
-        static override tangram = id;
-      },
-    );
+function defineEntry(element: string, base: typeof CardEntry, id: string): void {
+  define(
+    element,
+    class extends base {
+      static override tangram = id;
+    },
+  );
 }
 
 /** Changed in place: other cards' code may hold these lists. */
@@ -91,7 +91,7 @@ function offer({ tangrams, picker }: Snapshot): void {
   offered = { cards: offeredFor(tangrams, "card", entities), options: picker };
   const cards = listed(offered.cards, picker).map((one) => {
     const { id, definition } = one;
-    define(PREFIX + id, CardEntry, id);
+    defineEntry(PREFIX + id, CardEntry, id);
     return {
       type: PREFIX + id,
       name: name(id),
@@ -106,7 +106,7 @@ function offer({ tangrams, picker }: Snapshot): void {
   });
   const sections = listed(offeredFor(tangrams, "section", entities), picker).map(
     ({ id, definition }) => {
-      define(`ll-strategy-section-${PREFIX}${id}`, SectionEntry, id);
+      defineEntry(`ll-strategy-section-${PREFIX}${id}`, SectionEntry, id);
       return {
         type: PREFIX + id,
         strategyType: "section",

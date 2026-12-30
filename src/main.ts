@@ -1,3 +1,4 @@
+import { define } from "./define";
 import "./cards/cards";
 import type { StudioProps } from "./studio/studio-panel";
 import { VERSION } from "./version";
@@ -48,6 +49,6 @@ class StudioPanel extends HTMLElement {
   }
 }
 
-if (!customElements.get(PANEL_TAG)) customElements.define(PANEL_TAG, StudioPanel);
+define(PANEL_TAG, StudioPanel);
 
 console.info(`Tangram Studio ${VERSION} loaded`);

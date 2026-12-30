@@ -139,3 +139,21 @@ it.each([
   // A PNG's width and height are in its header, at bytes 16 and 20.
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
 });
+
+describe("elements", () => {
+  // A tab that was open before an update has the last version's: see src/define.ts.
+  it("are defined only where the page does not have them", () => {
+    const direct = readdirSync(__dirname, { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.ts$/.test(file) && !/\.test\.ts$|^define\.ts$/.test(file))
+      .filter((file) =>
+        read("src", file)
+          .split("\n")
+          .some(
+            (line, at, lines) =>
+              /customElements\.define\(/.test(line) &&
+              !/customElements\.get\(/.test(`${lines[at - 1]}${line}`),
+          ),
+      );
+    expect(direct).toEqual([]);
+  });
+});

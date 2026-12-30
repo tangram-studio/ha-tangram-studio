@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
 import type { Node } from "../schema/check";
@@ -372,4 +373,4 @@ class ExportDialog extends LitElement {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 }
-customElements.define("tgs-export-dialog", ExportDialog);
+define("tgs-export-dialog", ExportDialog);

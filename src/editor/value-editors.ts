@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { isNode, type Node } from "../schema/check";
 import { helpText } from "../schema/help";
@@ -462,7 +463,7 @@ class LineEditor extends FormElement {
     ${own} ${LINE_OPTIONS[kind].map((name) => FIELDS[name]!())}`;
   }
 }
-customElements.define("tgs-line-editor", LineEditor);
+define("tgs-line-editor", LineEditor);
 
 // --- a few options in one ------------------------------------------------------------------------
 
@@ -565,7 +566,7 @@ class GroupEditor extends FormElement {
   }
 }
 const ENTRIES = new Set(["options", "labels", "icons", "items"]);
-customElements.define("tgs-group-editor", GroupEditor);
+define("tgs-group-editor", GroupEditor);
 
 // --- small ones ----------------------------------------------------------------------------------
 
@@ -859,7 +860,7 @@ class SmallEditor extends FormElement {
     `,
   ];
 }
-customElements.define("tgs-small-editor", SmallEditor);
+define("tgs-small-editor", SmallEditor);
 
 // --- a card of Home Assistant's ------------------------------------------------------------------
 
@@ -944,7 +945,7 @@ class HaCardEditor extends FormElement {
       ></hui-card-element-editor>`;
   }
 }
-customElements.define("tgs-ha-card-editor", HaCardEditor);
+define("tgs-ha-card-editor", HaCardEditor);
 
 // --- a card's size in its section -----------------------------------------------------------------
 
@@ -969,7 +970,7 @@ class SizeEditor extends FormElement {
     });
   }
 }
-customElements.define("tgs-size-editor", SizeEditor);
+define("tgs-size-editor", SizeEditor);
 
 // --- what parameters give parts of ---------------------------------------------------------------
 
@@ -1076,7 +1077,7 @@ class MixedEditor extends FormElement {
     `,
   ];
 }
-customElements.define("tgs-mixed-editor", MixedEditor);
+define("tgs-mixed-editor", MixedEditor);
 
 /** What a card is, and where it is, no parameter gives. */
 const linkable = ({ path }: Place): boolean => path.at(-1) !== "type";

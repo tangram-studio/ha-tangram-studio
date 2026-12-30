@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { holds } from "../ha/conditions";
 import type { Hass } from "../ha/types";
@@ -527,7 +528,7 @@ class ConditionsEditor extends FormElement {
     );
   }
 }
-customElements.define("tgs-conditions-editor", ConditionsEditor);
+define("tgs-conditions-editor", ConditionsEditor);
 
 /** Options that change while conditions hold. */
 class WhenEditor extends FormElement {
@@ -784,4 +785,4 @@ class WhenEditor extends FormElement {
     </div>`;
   }
 }
-customElements.define("tgs-when-editor", WhenEditor);
+define("tgs-when-editor", WhenEditor);

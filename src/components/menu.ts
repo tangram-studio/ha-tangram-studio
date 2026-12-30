@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { runAction } from "../ha/actions";
 import { withCode } from "./alarm-code";
@@ -261,4 +262,4 @@ export class TangramMenu extends Part<{
     }
   }
 }
-customElements.define("tgs-menu", TangramMenu);
+define("tgs-menu", TangramMenu);

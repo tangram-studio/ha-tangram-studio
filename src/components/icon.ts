@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { doesSomething, withDefaults } from "../ha/actions";
@@ -233,4 +234,4 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
         ></ha-icon>`;
   }
 }
-customElements.define("tgs-icon", TangramIcon);
+define("tgs-icon", TangramIcon);

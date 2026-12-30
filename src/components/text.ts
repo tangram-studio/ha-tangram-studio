@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { isMap, mapValue } from "../ha/maps";
 import { areaTemperature, combined, howManyFit } from "../ha/entity-filter";
@@ -318,4 +319,4 @@ export class TangramLine extends Part<TextLineConfig> {
     return this.moment(new Date(stateObj[key]), item.format ?? "relative");
   }
 }
-customElements.define("tgs-line", TangramLine);
+define("tgs-line", TangramLine);

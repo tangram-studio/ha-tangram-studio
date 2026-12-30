@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type {
@@ -283,7 +284,7 @@ export class TangramFrame extends Part<ComponentConfig> {
     </ha-card>`;
   }
 }
-customElements.define("tgs-frame", TangramFrame);
+define("tgs-frame", TangramFrame);
 
 /**
  * The colour of what is on in a card: its entity's, or that of the first of its parts that is on. A
@@ -468,7 +469,7 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
       }`;
   }
 }
-customElements.define("tgs-section", TangramSection);
+define("tgs-section", TangramSection);
 
 /**
  * Cards on twelve columns of their own, standing on the view as a vertical stack does; a heading
@@ -519,7 +520,7 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
     </div>`;
   }
 }
-customElements.define("tgs-group", TangramGroup);
+define("tgs-group", TangramGroup);
 
 type Card = SectionConfig["cards"][number];
 

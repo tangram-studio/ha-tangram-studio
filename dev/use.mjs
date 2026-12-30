@@ -2091,10 +2091,8 @@ const lookDrawn = async () => {
   await page.getByRole("button", { name: "Light", exact: true }).click();
   await page.getByRole("button", { name: "Theme", exact: true }).click();
   await settle(page);
-  const field = await page
-    .locator(".look .popover ha-select")
-    .evaluateAll((all) => all.map(({ value, options }) => options.some((o) => o.value === value)));
-  say(same(field, [true]), `saving: each field of the Theme menu says what is chosen: ${field}`);
+  const chosenOnes = await page.locator(".look-panel input:checked").count();
+  say(chosenOnes === 1, `saving: the Theme panel says which look is chosen: ${chosenOnes}`);
   /** What of a list of themes, each over the last, is not what the card is drawn with. */
   const now = (names) =>
     page.evaluate((names) => {
@@ -2147,10 +2145,8 @@ const lookDrawn = async () => {
       .map(([id, { definition }]) => ({ id, name: definition.name, addOn: definition.add_on })),
   );
   const pick = async (name) => {
-    await page.locator(".look .popover ha-select").click();
-    await page
-      .locator(".look .popover ha-dropdown-item", { hasText: new RegExp(`^\\s*${name}\\s*$`) })
-      .click();
+    // One press each: the panel stays open from one to the next.
+    await page.getByRole("radio", { name, exact: true }).click({ timeout: 4000 });
     await settle(page, 200);
   };
   const looks = all.filter(({ addOn }) => !addOn);
@@ -2199,45 +2195,41 @@ const lookDrawn = async () => {
   await page.close();
 };
 
-/** The Theme menu is whole over the panes around it, and what is picked in it is shown. */
+/** The Theme panel stays open while one look after another is tried, with the card in view. */
 const lookMenu = async () => {
   const page = await open("/tangram-studio/fan", editorReady);
   await page.setViewportSize({ width: 1440, height: 640 });
   await page.getByRole("button", { name: "Theme", exact: true }).click();
   await settle(page);
   const cut = await page.evaluate(() => {
-    const popover = window.useAll(".look > .popover")[0];
-    const { left, right, top, bottom } = popover.getBoundingClientRect();
-    const seen = (x, y) => {
-      let at = document.elementFromPoint(x, y);
-      while (at?.shadowRoot?.elementFromPoint(x, y) && at.shadowRoot.elementFromPoint(x, y) !== at)
-        at = at.shadowRoot.elementFromPoint(x, y);
-      for (; at; at = at.assignedSlot ?? at.parentNode ?? at.host) if (at === popover) return true;
-      return false;
-    };
+    const card = window
+      .useAll("ha-card", window.useAll(".frame", window.useEditor().shadowRoot)[0])[0]
+      .getBoundingClientRect();
+    const canvas = window.useAll(".canvas")[0].getBoundingClientRect();
+    const panel = window.useAll(".look-panel")[0].getBoundingClientRect();
     return [
-      [left + 20, top + 3],
-      [right - 20, top + 3],
-      [left + 20, bottom - 3],
-      [right - 20, bottom - 3],
-    ].filter(([x, y]) => !seen(x, y));
+      card.top >= panel.bottom ? "" : "under the panel",
+      card.bottom <= canvas.bottom ? "" : "below the canvas",
+    ].filter(Boolean);
   });
-  say(!cut.length, `saving: the Theme menu is cut at ${JSON.stringify(cut)}`);
-  await page.locator(".look .popover ha-select").click();
-  await page
-    .locator(".look .popover ha-dropdown-item", { hasText: /^\s*Pill\s*$/ })
-    .click({ timeout: 4000 });
+  say(!cut.length, `saving: with the Theme panel open the card is ${cut}`);
+  for (const name of ["Glass", "Dusk"])
+    await page.getByRole("radio", { name, exact: true }).click({ timeout: 4000 });
+  // The arrow keys go through them too.
+  await page.keyboard.press("ArrowUp");
+  const other = await becomes(page, () => window.useEditor().look.tangram !== "dusk");
+  say(other, "saving: an arrow key shows the next look");
+  await page.getByRole("radio", { name: "Pill", exact: true }).click({ timeout: 4000 });
   const shown = await becomes(page, () => window.useEditor().look.tangram === "pill");
-  say(shown, "saving: a look picked in the Theme menu is shown");
+  say(shown, "saving: a look picked in the Theme panel is shown");
   // An add-on is put on beside the looks, is not one of them, and leaves the look as it was.
   const listed = await page.evaluate(() => {
     const { snapshot } = window.useAll("tangram-studio-app")[0];
-    const themes = window.useAll(".look .popover ha-select")[0];
-    return [...themes.querySelectorAll("ha-dropdown-item")].some(
-      (one) => one.textContent.trim() === snapshot.themes.high_contrast.definition.name,
-    );
+    return window
+      .useAll(".look-panel .radios label")
+      .some((one) => one.textContent.trim() === snapshot.themes.high_contrast.definition.name);
   });
-  say(!listed, "saving: the Theme menu's themes have no add-on among them");
+  say(!listed, "saving: the Theme panel's looks have no add-on among them");
   const style = () =>
     page.evaluate(() => {
       const vars = window.useEditor().lookStyle();
@@ -2248,6 +2240,9 @@ const lookMenu = async () => {
   await page.getByRole("button", { name: "Take off High contrast" }).click();
   await settle(page);
   say(same(await style(), ["initial", "28px"]), `saving: Pill without it: ${await style()}`);
+  await page.keyboard.press("Escape");
+  const closed = await becomes(page, () => !window.useAll(".look-panel").length);
+  say(closed, "saving: Escape closes the Theme panel");
   await page.close();
 };
 
@@ -4179,11 +4174,14 @@ const saving = async () => {
     };
     await some(
       Number(process.env.USE_PARTS ?? 5),
-      Object.entries(parts).map(
-        ([name, run]) =>
-          () =>
-            run(radius).catch((error) => say(false, `saving, ${name}: ${brief(error)}`)),
-      ),
+      // USE_ONLY=lookMenu,lookDrawn runs those parts of it alone, while working on them.
+      Object.entries(parts)
+        .filter(([name]) => !process.env.USE_ONLY || process.env.USE_ONLY.split(",").includes(name))
+        .map(
+          ([name, run]) =>
+            () =>
+              run(radius).catch((error) => say(false, `saving, ${name}: ${brief(error)}`)),
+        ),
     );
   } finally {
     await clear(page);

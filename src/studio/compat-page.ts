@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { ADAPTERS, checkAll, type Checked } from "../ha/adapters";
 import type { Hass } from "../ha/types";
@@ -123,4 +124,4 @@ class CompatPage extends LitElement {
         )}`;
   }
 }
-customElements.define("tgs-compat-page", CompatPage);
+define("tgs-compat-page", CompatPage);

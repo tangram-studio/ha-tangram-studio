@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, html, nothing, type PropertyValues } from "lit";
 import { createCard, type Made as CardElement } from "../ha/adapters/card-helpers";
 import { HassContexts } from "../ha/context";
@@ -92,4 +93,4 @@ export class TangramHaCard extends LitElement {
     return this.failed ? html`<p role="alert">${this.failed}</p>` : (this.element ?? nothing);
   }
 }
-customElements.define("tgs-ha-card", TangramHaCard);
+define("tgs-ha-card", TangramHaCard);

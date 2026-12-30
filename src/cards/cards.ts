@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { adoptThemes, Look, shared } from "../components/base";
 import { Dynamics } from "../components/dynamic";
@@ -730,21 +731,21 @@ class TangramSectionStrategy extends HTMLElement {
     };
   }
 }
-customElements.define("ll-strategy-section-tangram", TangramSectionStrategy);
+define("ll-strategy-section-tangram", TangramSectionStrategy);
 
-customElements.define("tangram-card", TangramCard);
-customElements.define("tangram-button", TangramButtonCard);
-customElements.define("tangram-list", TangramListCard);
-customElements.define("tangram-badge", TangramBadgeCard);
-customElements.define("tangram-badges", TangramBadgesCard);
-customElements.define("tangram-group", TangramGroupCard);
-customElements.define("tangram-stack", TangramStackCard);
-customElements.define("tangram-tabs", TangramTabsCard);
-customElements.define("tangram-heading", TangramHeadingCard);
-customElements.define("tangram-picture", TangramPictureCard);
-customElements.define("tangram-popup", TangramPopupCard);
-customElements.define("tangram-nav-bar", TangramNavBarCard);
-customElements.define("tangram-section-card", TangramSectionCard);
+define("tangram-card", TangramCard);
+define("tangram-button", TangramButtonCard);
+define("tangram-list", TangramListCard);
+define("tangram-badge", TangramBadgeCard);
+define("tangram-badges", TangramBadgesCard);
+define("tangram-group", TangramGroupCard);
+define("tangram-stack", TangramStackCard);
+define("tangram-tabs", TangramTabsCard);
+define("tangram-heading", TangramHeadingCard);
+define("tangram-picture", TangramPictureCard);
+define("tangram-popup", TangramPopupCard);
+define("tangram-nav-bar", TangramNavBarCard);
+define("tangram-section-card", TangramSectionCard);
 
 declare global {
   interface Window {

@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, nothing } from "lit";
 import type { DividerConfig } from "../schema/components";
 import { Part, shared } from "./base";
@@ -32,7 +33,7 @@ export class TangramDivider extends Part<DividerConfig> {
     return nothing;
   }
 }
-customElements.define("tgs-divider", TangramDivider);
+define("tgs-divider", TangramDivider);
 
 /**
  * Marks the dividers (elements with `divider`) that divide nothing `idle`: each is drawn only

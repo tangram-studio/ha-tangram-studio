@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
 import { FEATURES_TAG, loadFeatures } from "../ha/adapters/card-features";
 import { HassContexts } from "../ha/context";
@@ -103,4 +104,4 @@ export class TangramFeatures extends LitElement {
     return this.ready ? this.element : nothing;
   }
 }
-customElements.define("tgs-features", TangramFeatures);
+define("tgs-features", TangramFeatures);

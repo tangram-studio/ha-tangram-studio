@@ -46,6 +46,8 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | A view of 102 tangram cards, at 4x slower CPU, measured against the same cards as Home Assistant's own in the same run: its first card shown within 1.25 times Home Assistant's time to show all of theirs, never 1.6 times that without drawing, and every card within 3.5 times that | `dev/speed.mjs` |
 | Every line of text of the standard tangrams reaches 4.5:1 in every shipped theme (3:1 in Pill's dark mode, whose colours are strong on purpose, and for white in a sub-button tinted with its blue), and 7:1 with `high_contrast` over every look, Glass over a busy picture too, in light and dark | `dev/contrast.mjs` |
 | Every text field of the Studio and the card editors keeps what is typed while states change; every variant of every standard tangram, tapped on and off, stops moving, keeps its place and comes back the same; a variant, a theme and an import are saved as made, and what is wrong with them is said; a standard tangram changed is changed wherever it is used, and stores only the change; what a new version of the library renamed, retired or dropped still works or can be mended | `dev/use.mjs` |
+| A shipped tangram that gathers what can be switched leaves a device's settings out | `src/tangram/shipped.test.ts` |
+| An element is defined through `src/define.ts`, so that an update loaded into an open tab does not stop | `src/consistency.test.ts` |
 | The Themes page's preview shows every theme variable: each one, set alone, changes what it paints, as drawn or with a menu, the volume panel or the pop-up open, or the Press button pointed at; a variable no part reads changes nothing | `dev/theme-gallery.mjs` |
 
 ## By hand, until a check exists

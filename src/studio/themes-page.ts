@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
 import type { Hass } from "../ha/types";
@@ -1434,4 +1435,4 @@ const trimmed = ({ name, description, ...rest }: Theme): Theme => ({
   ...(name !== undefined && { name: name.trim() }),
   ...(description?.trim() && { description: description.trim() }),
 });
-customElements.define("tgs-themes-page", ThemesPage);
+define("tgs-themes-page", ThemesPage);

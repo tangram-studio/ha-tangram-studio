@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { loadWords } from "../ha/adapters/ha-editors";
 import { headerStyles } from "./header-styles";
@@ -352,7 +353,7 @@ class TangramStudioApp extends LitElement {
     ></tgs-editor-page>`;
   }
 }
-customElements.define("tangram-studio-app", TangramStudioApp);
+define("tangram-studio-app", TangramStudioApp);
 
 const TABS = [
   { path: "", label: "Tangrams", icon: "mdi:puzzle-outline" },

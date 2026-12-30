@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
@@ -316,4 +317,4 @@ export class PartPicker extends LitElement {
     </ha-dialog>`;
   }
 }
-customElements.define("tgs-part-picker", PartPicker);
+define("tgs-part-picker", PartPicker);

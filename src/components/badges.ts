@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { BadgesConfig } from "../schema/components";
@@ -114,4 +115,4 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
     }`;
   }
 }
-customElements.define("tgs-badges", TangramBadges);
+define("tgs-badges", TangramBadges);

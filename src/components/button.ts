@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
@@ -1315,7 +1316,7 @@ const iconOf = ({
   animation: icon_animation,
   badge: icon_badge,
 });
-customElements.define("tgs-button", TangramButton);
+define("tgs-button", TangramButton);
 
 /** An entity that is one number to set, so its state and its value are the same. */
 const isNumber = (entity: string | undefined): boolean =>

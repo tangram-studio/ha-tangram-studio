@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { COMPONENT_LEVEL, liveSourceSchema } from "../schema/components";
@@ -368,7 +369,7 @@ export class PartEditor extends FormElement {
     ></tgs-parts-editor>`;
   }
 }
-customElements.define("tgs-part-editor", PartEditor);
+define("tgs-part-editor", PartEditor);
 
 /** A list of parts, such as sub-buttons, rows or badges: add, open, move and remove each. */
 export class PartsEditor extends FormElement {
@@ -666,4 +667,4 @@ export class PartsEditor extends FormElement {
     );
   }
 }
-customElements.define("tgs-parts-editor", PartsEditor);
+define("tgs-parts-editor", PartsEditor);

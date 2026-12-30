@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { doesSomething, withDefaults } from "../ha/actions";
@@ -200,4 +201,4 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
       }`;
   }
 }
-customElements.define("tgs-badge", TangramBadge);
+define("tgs-badge", TangramBadge);

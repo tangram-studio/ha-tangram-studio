@@ -3,6 +3,7 @@
 // is drawn inside the `home-assistant` element (as pop-ups are, so its badges' actions reach Home
 // Assistant), beside the sidebar: it takes the left edge and width of the view (`hui-view`,
 // measured in 2026.11.2), and pads the view's bottom so the last cards are not under it.
+import { define } from "../define";
 import { appRoot, isView } from "../ha/adapters/app-root";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
@@ -65,7 +66,7 @@ class NavBarBadges extends LitElement {
     </nav>`;
   }
 }
-customElements.define("tgs-nav-bar-badges", NavBarBadges);
+define("tgs-nav-bar-badges", NavBarBadges);
 
 /** The bar fixed to the bottom of the view. */
 class NavBarPinned extends LitElement {
@@ -94,7 +95,7 @@ class NavBarPinned extends LitElement {
     ></tgs-nav-bar-badges>`;
   }
 }
-customElements.define("tgs-nav-bar-pinned", NavBarPinned);
+define("tgs-nav-bar-pinned", NavBarPinned);
 
 /** The nav bars on the page, in the order they came; only the first draws its bar. */
 const navBars = new Set<TangramNavBar>();
@@ -219,4 +220,4 @@ export class TangramNavBar extends Part<NavBarConfig> {
     document.documentElement.style.scrollPaddingBottom = height;
   };
 }
-customElements.define("tgs-nav-bar", TangramNavBar);
+define("tgs-nav-bar", TangramNavBar);

@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html } from "lit";
 import { actionChoices, type ActionChoice } from "../ha/action-words";
 import { runAction, withDefaults, type ActionHost } from "../ha/actions";
@@ -82,7 +83,7 @@ class ActionList extends LitElement {
     this.run?.(choice);
   }
 }
-customElements.define("tgs-action-list", ActionList);
+define("tgs-action-list", ActionList);
 
 /**
  * Opens the list of `host`'s actions beside `anchor`, the control that has focus; choosing one

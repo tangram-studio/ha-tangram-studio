@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { html } from "lit";
 import { isMap, type ValueMap } from "../ha/maps";
 import { iconButton } from "../studio/ui";
@@ -103,4 +104,4 @@ class MapEditor extends FormElement {
     </div>`;
   }
 }
-customElements.define("tgs-map-editor", MapEditor);
+define("tgs-map-editor", MapEditor);

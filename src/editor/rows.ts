@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { live } from "lit/directives/live.js";
@@ -163,7 +164,7 @@ export class FoldRow extends LitElement {
       }`;
   }
 }
-customElements.define("tgs-fold-row", FoldRow);
+define("tgs-fold-row", FoldRow);
 
 /** Options in groups: those in none as they are, and each group in one line that opens. */
 export const grouped = (

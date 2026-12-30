@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { haptic } from "../ha/adapters/actions";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
@@ -776,4 +777,4 @@ export class TangramSlider extends Part<SliderPartConfig> {
     haptic(this, type);
   }
 }
-customElements.define("tgs-slider", TangramSlider);
+define("tgs-slider", TangramSlider);

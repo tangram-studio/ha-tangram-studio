@@ -1,3 +1,4 @@
+import { define } from "../define";
 import { haptic } from "../ha/adapters/actions";
 import { css, html, nothing, type PropertyValues } from "lit";
 import type { StepperConfig } from "../schema/components";
@@ -194,4 +195,4 @@ export class TangramStepper extends Part<StepperPartConfig> {
     });
   }
 }
-customElements.define("tgs-stepper", TangramStepper);
+define("tgs-stepper", TangramStepper);

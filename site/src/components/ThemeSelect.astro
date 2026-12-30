@@ -5,7 +5,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import Default from "@astrojs/starlight/components/ThemeSelect.astro";
-import Select from "@astrojs/starlight/components/Select.astro";
 
 // Written by scripts/gather.mjs, Tile first.
 const themes = Object.entries(
@@ -19,15 +18,26 @@ const looks = themes
   .map(([value, { definition }]) => ({
     value,
     label: definition.name,
-    selected: value === "tile",
   }));
 const addOns = themes.filter(([, { definition }]) => definition.add_on);
 ---
 
 <tangram-theme-select>
-  <span title="Look of the live examples">
-    <Select label="Look of the live examples" icon="puzzle" options={looks} width="5.5em" />
-  </span>
+  {/* Both stay open while one after another is tried. */}
+  <details>
+    <summary title="Look of the live examples">Look: <span class="look">Tile</span></summary>
+    {/* A form of its own: this is on the page twice, and each has its own one checked. */}
+    <form role="radiogroup" aria-label="Look of the live examples" onsubmit="return false">
+      {
+        looks.map(({ value, label }) => (
+          <label>
+            <input type="radio" name="look" value={value} data-label={label} />
+            {label}
+          </label>
+        ))
+      }
+    </form>
+  </details>
   <details>
     <summary title="Add-ons on the live examples">Add-ons<span class="on"></span></summary>
     <div role="group" aria-label="Add-ons on the live examples">
@@ -78,6 +88,11 @@ const addOns = themes.filter(([, { definition }]) => definition.add_on);
   summary:hover {
     color: var(--sl-color-gray-2);
   }
+  /* As wide as the longest name, so that nothing beside it moves. */
+  .look {
+    min-width: 4.6em;
+    padding-inline-start: 0.35em;
+  }
   /* How many are on; its room is kept, so nothing beside it moves. */
   .on {
     min-width: 1.6em;
@@ -85,7 +100,7 @@ const addOns = themes.filter(([, { definition }]) => definition.add_on);
     font-weight: 600;
     color: var(--sl-color-text-accent);
   }
-  details > div {
+  details > :is(div, form) {
     position: absolute;
     inset-inline-end: 0;
     top: 100%;
@@ -108,7 +123,7 @@ const addOns = themes.filter(([, { definition }]) => definition.add_on);
   }
   /* At the foot of a phone's menu there is room above only. */
   @media (max-width: 50rem) {
-    details > div {
+    details > :is(div, form) {
       inset-inline: 0 auto;
       top: auto;
       bottom: 100%;
@@ -138,13 +153,18 @@ const addOns = themes.filter(([, { definition }]) => definition.add_on);
       }
     };
     const pick = (look) => {
-      const known = all("option").some((option) => option.value === look);
+      const choices = all("input[type=radio]");
+      const known = choices.some((one) => one.value === look);
       root.dataset.tangramTheme = known ? look : "tile";
-      for (const select of all("select")) select.value = root.dataset.tangramTheme;
+      for (const one of choices) {
+        one.checked = one.value === root.dataset.tangramTheme;
+        if (one.checked)
+          one.closest("details").querySelector(".look").textContent = one.dataset.label;
+      }
     };
     const put = (addOns) => {
       const on = (addOns ?? "").split(" ");
-      const boxes = all("input");
+      const boxes = all("input[type=checkbox]");
       for (const box of boxes) box.checked = on.includes(box.value);
       const known = new Set(boxes.filter((box) => box.checked).map((box) => box.value));
       root.dataset.tangramAddOns = [...known].join(" ");
@@ -158,15 +178,15 @@ const addOns = themes.filter(([, { definition }]) => definition.add_on);
     document.addEventListener("change", ({ target }) => {
       const picker = target.closest?.("tangram-theme-select");
       if (!picker) return;
-      if (target.matches("select")) {
+      if (target.matches("[type=radio]")) {
         pick(target.value);
         keep(LOOK, root.dataset.tangramTheme);
       } else {
-        put([...picker.querySelectorAll("input:checked")].map((box) => box.value).join(" "));
+        put([...picker.querySelectorAll("[type=checkbox]:checked")].map((box) => box.value).join(" "));
         keep(ADD_ONS, root.dataset.tangramAddOns);
       }
     });
-    // A press elsewhere, or Escape, closes the add-ons.
+    // A press elsewhere, or Escape, closes them.
     const close = (inside) => {
       for (const details of all("details[open]"))
         if (!inside || !details.contains(inside)) details.open = false;

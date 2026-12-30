@@ -2,6 +2,7 @@
 // own, so its `visibility` and `hidden` are worked out as any part's; its cards are a group's. A
 // tab's cards are drawn the first time it is shown, then kept, so a view opens as fast as with its
 // first tab alone. The bar follows the WAI-ARIA tabs pattern: arrows, Home and End move along it.
+import { define } from "../define";
 import { css, html, nothing, unsafeCSS, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
@@ -78,7 +79,7 @@ export class TangramTab extends Part<TabConfig> {
       >`;
   }
 }
-customElements.define("tgs-tab", TangramTab);
+define("tgs-tab", TangramTab);
 
 /** The tabs card: its bar, and the cards of the tabs shown so far. */
 export class TangramTabs extends Part<TabsConfig> {
@@ -472,4 +473,4 @@ export class TangramTabs extends Part<TabsConfig> {
       }`;
   }
 }
-customElements.define("tgs-tabs", TangramTabs);
+define("tgs-tabs", TangramTabs);
