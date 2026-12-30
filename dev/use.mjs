@@ -5051,17 +5051,20 @@ const pictures = async () => {
         .map((group) => window.useAll(".container, img:not(#image)", group.shadowRoot)[0])
         .map((drawn) => drawn?.getBoundingClientRect().height ?? "none")
         .join(" ");
-    for (let tries = 0, last = ""; tries < 25; tries++) {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      const now = look();
-      const loading = window.useAll(".progress-container", box).length > 0;
-      if (now === last && !loading && !now.includes("none")) break;
-      last = now;
-    }
+    const drawnAll = async () => {
+      for (let tries = 0, last = ""; tries < 25; tries++) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        const now = look();
+        const loading = window.useAll(".progress-container", box).length > 0;
+        if (now === last && !loading && !now.includes("none")) break;
+        last = now;
+      }
+    };
+    await drawnAll();
     const list = window.useAll("tgs-list", stack.shadowRoot)[0].getBoundingClientRect().height;
     const before = heights(passing);
     passing.setConfig(rows(1));
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await drawnAll();
     const others = {
       stack: [...heights(stack), Math.round(list)],
       before,
