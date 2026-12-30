@@ -8,10 +8,24 @@ const MOVE_PX = 10;
 /** How long after a press or a key the browser may still send its click. */
 const CLICK_MS = 700;
 
+/**
+ * Runs `held` once a press has lasted `ms`, unless what it returns is called first. A page that stood
+ * still meanwhile runs the timer before it hears that the finger has moved or gone, so it waits for the
+ * next frame, by which the browser has said so.
+ */
+export function afterHold(ms: number, held: () => void): () => void {
+  let frame = 0;
+  const timer = window.setTimeout(() => (frame = requestAnimationFrame(held)), ms);
+  return () => {
+    window.clearTimeout(timer);
+    cancelAnimationFrame(frame);
+  };
+}
+
 /** Pointer and keyboard gestures for one element; `host` is read afresh on every gesture. */
 export class Gestures {
   private start?: { x: number; y: number };
-  private holdTimer = 0;
+  private stopHold?: (() => void) | undefined;
   private tapTimer = 0;
   private held = false;
   private moved = false;
@@ -43,10 +57,10 @@ export class Gestures {
     this.held = false;
     this.moved = false;
     this.start = { x: event.clientX, y: event.clientY };
-    this.holdTimer = window.setTimeout(() => {
+    this.stopHold = afterHold(HOLD_MS, () => {
       this.held = true;
       this.run("hold");
-    }, HOLD_MS);
+    });
   };
 
   readonly move = (event: PointerEvent): void => {
@@ -87,16 +101,16 @@ export class Gestures {
     if (!doesSomething(withDefaults(this.host()).hold_action)) return this.tap();
     this.pressedKey = event.key;
     this.held = false;
-    this.holdTimer = window.setTimeout(() => {
+    this.stopHold = afterHold(HOLD_MS, () => {
       this.held = true;
       this.run("hold");
-    }, HOLD_MS);
+    });
     const release = (up: Event) => {
       if (up instanceof KeyboardEvent && up.key !== this.pressedKey) return;
       control.removeEventListener("keyup", release);
       control.removeEventListener("blur", release);
       const tapped = up.type === "keyup" && !this.held;
-      window.clearTimeout(this.holdTimer);
+      this.stopHold?.();
       this.pressedKey = undefined;
       if (tapped) this.tap();
     };
@@ -111,7 +125,7 @@ export class Gestures {
   }
 
   readonly cancel = (): void => {
-    window.clearTimeout(this.holdTimer);
+    this.stopHold?.();
     this.start = undefined;
   };
 

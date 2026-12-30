@@ -4448,6 +4448,23 @@ const stops = async () => {
   expect("a tap on a button is still its own", await set(), ["tap"]);
   await drag(at(0.3), at(0.65));
   expect("where a swipe picks", await set(), [60]);
+  // The page stands still between the press and the move, longer than a hold takes.
+  const [from, to] = [at(0.3), at(0.95)];
+  await page.mouse.move(...from);
+  await page.evaluate(() =>
+    window.addEventListener(
+      "pointerdown",
+      () =>
+        setTimeout(() => {
+          const end = performance.now() + 700;
+          while (performance.now() < end);
+        }),
+      { once: true },
+    ),
+  );
+  await Promise.all([page.mouse.down(), page.mouse.move(...to, { steps: 6 })]);
+  await page.mouse.up();
+  expect("a swipe that the page hears of late is no hold", await set(), [100]);
   await twice(at(0.9));
   expect("and a double tap frees", await calls(), []);
   await drag(at(0.3), at(0.43));

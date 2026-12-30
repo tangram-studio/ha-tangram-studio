@@ -2,6 +2,7 @@ import { haptic } from "../ha/adapters/actions";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { doesSomething } from "../ha/actions";
+import { afterHold } from "../ha/gestures";
 import { stateColor, type Hass } from "../ha/types";
 import {
   defaultActivation,
@@ -292,7 +293,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
   ];
 
   private press: Press | undefined;
-  private holdTimer = 0;
+  private stopHold?: (() => void) | undefined;
   private settleTimer = 0;
   private liveTimer = 0;
   private lastSent: number | undefined;
@@ -613,20 +614,20 @@ export class TangramSlider extends Part<SliderPartConfig> {
       this.haptic("light");
     } else if (this.activation === "tap") this.begin(event);
     else if (this.activation === "hold") {
-      this.holdTimer = window.setTimeout(() => this.begin(event), this.now.hold_time ?? HOLD_MS);
+      this.stopHold = afterHold(this.now.hold_time ?? HOLD_MS, () => this.begin(event));
     } else {
       const held = () => {
         if (this.press) this.press.used = true;
         this.ready = false;
         this.report("hold");
       };
-      this.holdTimer = !this.press.waits
-        ? window.setTimeout(held, PRESS_HOLD_MS)
-        : window.setTimeout(() => {
+      this.stopHold = !this.press.waits
+        ? afterHold(PRESS_HOLD_MS, held)
+        : afterHold(HOLD_MS, () => {
             this.ready = true;
             this.haptic("light");
-            this.holdTimer = window.setTimeout(held, READY_MS);
-          }, HOLD_MS);
+            this.stopHold = afterHold(READY_MS, held);
+          });
     }
   };
 
@@ -650,7 +651,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     if (press.waits) this.ready = event.timeStamp - press.at >= HOLD_MS;
     const vertical = this.upright;
     const along = vertical ? dy > dx : dx > dy;
-    window.clearTimeout(this.holdTimer);
+    this.stopHold?.();
     const drags = (this.activation === "swipe" && (!press.waits || this.ready)) || press.frees;
     if (drags && along && !press.used) this.begin(event);
     else {
@@ -684,7 +685,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
   };
 
   private release(): void {
-    window.clearTimeout(this.holdTimer);
+    this.stopHold?.();
     window.clearTimeout(this.liveTimer);
     this.liveTimer = 0;
     this.press = undefined;
