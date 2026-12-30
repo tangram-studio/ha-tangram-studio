@@ -1,6 +1,7 @@
 // Pictures of the dev dashboard's Showcase view, light and dark, for the README
 // (docs/images/showcase-light.png and showcase-dark.png), taken in the dev Home Assistant:
 //   node dev/showcase.mjs
+// They show no global theme, whatever the instance was last given; it is put back after.
 // Run it after the standard tangrams or the theme change how they look. Like dev/screens.mjs it
 // needs the dev instance running with a fresh build, the login in dev/config/.dev-login, and a
 // Chromium for playwright-core (`CHROMIUM=/path/to/chrome` if it is not where playwright-core looks).
@@ -18,7 +19,33 @@ const browser = await chromium.launch({
   args: ["--disable-lcd-text"],
   ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
 });
+let restore;
+/** Sets the instance's global theme, in a page of the Studio, and gives the one it had. */
+const globalTheme = async (theme) => {
+  const page = await browser.newPage();
+  await page.addInitScript((t) => (localStorage.hassTokens = JSON.stringify(t)), tokens);
+  await page.goto(`${BASE}/tangram-studio`);
+  await page.getByRole("button", { name: "New tangram" }).waitFor({ timeout: 30000 });
+  const before = await page.evaluate(async (theme) => {
+    const find = (root) => {
+      for (const node of root.querySelectorAll("*")) {
+        if (node.localName === "tangram-studio-app") return node;
+        const inner = node.shadowRoot && find(node.shadowRoot);
+        if (inner) return inner;
+      }
+      return undefined;
+    };
+    const app = find(document);
+    const before = app.snapshot?.theme ?? null;
+    await app.hass.connection.sendMessagePromise({ type: "tangram_studio/global_theme", theme });
+    return before;
+  }, theme);
+  await page.close();
+  return before;
+};
 try {
+  const before = await globalTheme(null);
+  if (before) restore = () => globalTheme(before);
   for (const scheme of ["light", "dark"]) {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 1100 },
@@ -79,5 +106,6 @@ try {
     await context.close();
   }
 } finally {
+  await restore?.();
   await browser.close();
 }

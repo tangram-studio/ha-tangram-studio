@@ -1,4 +1,4 @@
-// The YAML in the documentation is valid, and each example marked as live can be drawn without Home
+// The YAML in the documentation and on the development dashboards is valid, and each example marked as live can be drawn without Home
 // Assistant, so that nobody copies what is refused and no example on the site is blank.
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -89,6 +89,12 @@ function look(at: string, value: unknown): void {
   else Object.values(value).forEach((each) => look(at, each));
 }
 for (const { at, value } of blocks) look(at, value);
+// The development dashboards too, as the README's picture is of one, but for the two cards that are
+// there to show an error.
+const WRONG = /no_such_tangram|lihgt/;
+for (const file of yamlIn("dev/config/dashboards"))
+  look(basename(file), parse(readFileSync(file, "utf8"), { merge: true }));
+const cards = found.filter(({ card }) => card && !WRONG.test(JSON.stringify(card)));
 
 const sent = Object.fromEntries(
   Object.entries(definitions).map(([id, definition]) => [
@@ -107,7 +113,7 @@ describe("the documentation's YAML", () => {
     expect(whole.problem).toBeUndefined();
     expect(definitionSchema.safeParse(whole.definition).error?.issues ?? []).toEqual([]);
   });
-  it.each(found.filter((one) => one.card))("$at is a valid card", ({ card }) => {
+  it.each(cards)("$at is a valid card", ({ card }) => {
     expect(resolve(card!)).toMatchObject({ ok: true });
   });
 });
