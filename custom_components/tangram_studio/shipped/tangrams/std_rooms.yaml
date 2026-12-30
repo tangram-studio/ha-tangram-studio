@@ -31,7 +31,7 @@ render:
           - $each:
               areas:
                 floor: { $item: floor }
-                with: &something { domain: [light, switch, climate, water_heater, humidifier, fan, cover, valve, lock, alarm_control_panel, media_player, camera, vacuum, lawn_mower, sensor, binary_sensor] }
+                with: &something { domain: [light, switch, climate, water_heater, humidifier, fan, cover, valve, lock, alarm_control_panel, media_player, camera, vacuum, lawn_mower, sensor, binary_sensor], exclude_category: [config, diagnostic] }
                 exclude: { $param: exclude_areas }
             render: &room
               type: tangram

@@ -21,6 +21,36 @@ const tangrams: Tangrams = Object.fromEntries(
 );
 
 describe("the standard tangrams", () => {
+  // The development instance has no entity that Home Assistant files as a setting, such as a
+  // socket's child lock, so no picture would show one that is listed or switched with the rest.
+  it("leave a device's settings out wherever they gather what can be switched", () => {
+    const switched = ["light", "switch", "fan", "cover", "valve", "siren", "number", "select"];
+    // A device that is away is listed by its own name, whichever entity says so.
+    const meant = (tangram: string, filter: Record<string, unknown>) =>
+      tangram === "std_needs_attention" &&
+      (filter.state === "unavailable" || filter.device_class !== undefined);
+    const wrong: string[] = [];
+    let seen = 0;
+    const walk = (tangram: string, value: unknown): void => {
+      if (!value || typeof value !== "object") return;
+      for (const [key, inner] of Object.entries(value)) {
+        walk(tangram, inner);
+        if (!["filter", "count", "with"].includes(key) || !inner?.domain) continue;
+        const domains = [inner.domain].flat();
+        // One given by an input can be any.
+        if (!domains.some((one) => typeof one !== "string" || switched.includes(one))) continue;
+        // Doors and windows, by what they are.
+        if (Array.isArray(inner.device_class) && inner.device_class.includes("door")) continue;
+        seen += 1;
+        if (![inner.exclude_category].flat().includes("config") && !meant(tangram, inner))
+          wrong.push(`${tangram}: ${JSON.stringify(inner)}`);
+      }
+    };
+    for (const [name, definition] of Object.entries(tangrams)) walk(name, definition);
+    expect(seen).toBeGreaterThan(10);
+    expect(wrong).toEqual([]);
+  });
+
   it.each(files)("%s is named after its file, and is a valid tangram", (file) => {
     const definition = read(file);
     const parsed = definitionSchema.safeParse(definition);
