@@ -4,6 +4,11 @@
 // slot or variant that gets a new name keeps the old one in shipped/history.yaml, which counts; an
 // option of a component does in RENAMED (src/schema/deprecated.ts).
 //
+// Two more things are written there. What a library tangram draws at its root ("draws button") may not
+// change either: somebody's changed copy lays options over it, which another part may not have. And what
+// an input or an option is when left out ("default ..."): that may change in any release, but only
+// where the difference shows it was meant, and the release's note says so.
+//
 // After a change of names: `npx vitest run src/names.test.ts -u`, and read the difference.
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
@@ -12,6 +17,7 @@ import { expect, it } from "vitest";
 import { parse } from "yaml";
 import { isNode, type Node } from "./schema/check";
 import { RENAMED } from "./schema/deprecated";
+import { BLOCK_HELP, COMMON_HELP, COMPONENT_HELP, type Help } from "./schema/help";
 import { named } from "./schema/publish";
 import { complete } from "./tangram/extend";
 import type { History } from "./tangram/history";
@@ -56,6 +62,28 @@ function ofInput(at: string, param: Node): string[] {
   ];
 }
 
+/** What a tangram draws, which the options of a copy that extends it are laid over. */
+function rootOf(id: string): string {
+  const { type, tangram } = mapping(mapping(shipped[id]!.definition).render);
+  return type === "tangram" ? `tangram ${String(tangram)}` : String(type);
+}
+
+/** What the inputs of one tangram are when left out, and the fields of a list's items. */
+const defaultsOf = (at: string, params: Node): string[] =>
+  Object.entries(params).flatMap(([name, param]) => {
+    const { default: left, of } = mapping(param);
+    return [
+      ...(left === undefined ? [] : [`${at}${name} = ${JSON.stringify(left)}`]),
+      ...(isNode(of) && typeof of.type !== "string" ? defaultsOf(`${at}${name}.`, of) : []),
+    ];
+  });
+
+/** What the options are when left out, as the documentation says it. */
+const helpDefaults = (at: string, help: Record<string, Help>): string[] =>
+  Object.entries(help).flatMap(([name, one]) =>
+    one.default === undefined ? [] : [`default option ${at}.${name} = ${one.default}`],
+  );
+
 /** Every name of one tangram, and what its inputs take. */
 function ofTangram(id: string): string[] {
   const { params, slots, variants } = mapping(shipped[id]!.definition);
@@ -65,6 +93,7 @@ function ofTangram(id: string): string[] {
   ];
   return [
     "",
+    ` draws ${rootOf(id)}`,
     ...Object.entries(mapping(params)).flatMap(([name, param]) =>
       both(history.params?.[id], name).flatMap((one) => ofInput(` input ${one}`, mapping(param))),
     ),
@@ -114,18 +143,29 @@ const now = (): string[] => {
       ...THEME_GROUPS.flatMap(({ variables }) => variables).map((name) => `variable ${name}`),
       ...options,
       ...RENAMED.map(({ type, from }) => `option ${type}.${from}`),
+      ...plain.flatMap((id) =>
+        defaultsOf(
+          `default tangram ${id} input `,
+          mapping(mapping(shipped[id]!.definition).params),
+        ),
+      ),
+      ...helpDefaults("(any)", COMMON_HELP),
+      ...Object.entries(COMPONENT_HELP).flatMap(([type, help]) => helpDefaults(type, help)),
+      ...Object.entries(BLOCK_HELP).flatMap(([block, help]) =>
+        helpDefaults(`(${block} block)`, help),
+      ),
     ]),
   ].sort();
 };
 
 const majorOf = (text: string): number => Number(/^# Major version (\d+)/.exec(text)?.[1]);
 
-/** What worked before and does not now. An input that takes any entity takes each. */
+/** What worked before and does not now: no default. An input that takes any entity takes each. */
 export function gone(before: string, after: string): string[] {
   const there = new Set(after.split("\n"));
   return before
     .split("\n")
-    .filter((line) => line && !line.startsWith("#") && !there.has(line))
+    .filter((line) => line && !/^(#|default )/.test(line) && !there.has(line))
     .filter((line) => !there.has(line.replace(/( input .+ takes ).+$/, "$1any")));
 }
 
@@ -168,6 +208,12 @@ it("tells what is gone from what is only more", () => {
     "tangram a input b takes light",
     "tangram a input c",
   ]);
+});
+
+it("holds a tangram to what it draws, and lets a default change", () => {
+  const before = "tangram a draws button\ndefault tangram a input b = 1\n";
+  expect(gone(before, "tangram a draws button\ndefault tangram a input b = 2\n")).toEqual([]);
+  expect(gone(before, "tangram a draws stack\n")).toEqual(["tangram a draws button"]);
 });
 
 it("has a history that names what is there, and nothing old that is there too", () => {

@@ -43,6 +43,7 @@ changed. Names starting with `std_` are refused for anything else.
    dashboards, and what people changed of it: say so for the release note (0.MAJOR if a working
    configuration stops working). Before 1.0 a parameter, slot or variant renamed leaves their change
    behind. From 1.0 nothing of it goes away before the next major version: a new name keeps the old one
-   in `shipped/history.yaml`, and a tangram no longer wanted is retired there, its file kept.
+   in `shipped/history.yaml`, and a tangram no longer wanted is retired there, its file kept. Nor
+   may the component it draws at its root change, and a changed default goes in the release note.
    Either way `npx vitest run src/names.test.ts -u` writes `dev/names.txt` again: read its diff.
 10. The checks in CLAUDE.md.

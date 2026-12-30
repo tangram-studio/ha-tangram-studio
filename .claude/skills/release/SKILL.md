@@ -36,7 +36,8 @@ A new major version from 1.0.0 on (1.0.0 itself too): raise `MAJOR` in `src/name
 ## The release note
 
 - `npx vitest run src/names.test.ts` lists every name of the library, option and theme variable gone since
-  the last release: each one is in the note.
+  the last release: each one is in the note. So is each changed default:
+  `git diff LAST_TAG -- dev/names.txt | grep '^[-+]default'`.
 - The first line says whether anything in YAML has to change: "Nothing to change in YAML: every
   0.2.2 configuration stays valid", or what to change, with before and after.
 - Sections as needed: **New**, **Changed look**, **Fixed**, **Changed** (breaking, 0.MAJOR only). Every new

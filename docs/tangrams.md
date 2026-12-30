@@ -187,6 +187,19 @@ says `tangram: light` and `extends: std_light`, changes every card made from it,
 tangrams that hold it, such as `room`. `std_light` stays as it ships. A tangram named `light` that
 does not extend `std_light` is simply your own: it takes the name, and `room` keeps the original.
 
+What a tangram you changed still gets from a new release:
+
+| What | You did not change it | You changed it |
+|---|---|---|
+| An input, a slot, a variant | Follows the library | Yours, whole |
+| An option of `render` | Follows the library | Yours |
+| A block, such as `slider` | Follows the library | Your options in it are yours, the others follow |
+| A list, such as `sub_buttons`, `rows`, `cards` or `parts` | Follows the library | Yours, whole: what a release adds to the library's list is not in it |
+
+An input, an option or a variant that a release adds comes to your changed tangram by itself. So
+change as little of a list as you can: where the tangram has a slot for what you want to add, fill
+that. **Changed** in the editor shows what is yours, and puts any of it back to the library's.
+
 What the library's tangrams say by themselves, such as **All off** and **Batteries**, follows the
 language in your Home Assistant profile, and is English where it has no translation. For words of your
 own, change the tangram: what you write there stays as you wrote it, in every language. The

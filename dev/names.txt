@@ -1,4 +1,337 @@
 # Major version 0
+default option (any).grid_options = the section's whole width
+default option (any).hidden = `false`
+default option (any).theme = the dashboard's
+default option (any).visibility = always shown
+default option (commands block).buttons = every one the entity supports
+default option (commands block).enabled = `true`
+default option (commands block).position = `side`
+default option (menu block).enabled = `true`
+default option (menu block).list = the entity's first
+default option (menu block).options = all of the list
+default option (menu block).show_arrow = `true` where there is text
+default option (slider block).activation = `swipe` on a button, else `tap`
+default option (slider block).control = the entity's first
+default option (slider block).direction = the way the text reads
+default option (slider block).enabled = `true`
+default option (slider block).entity = the part's own
+default option (slider block).free = `true`
+default option (slider block).haptic = `true`
+default option (slider block).hold_time = `200`
+default option (slider block).invert = `false`
+default option (slider block).live = `false`
+default option (slider block).max = the entity's own
+default option (slider block).min = the entity's own
+default option (slider block).read_only = `false`
+default option (slider block).relative = `false`
+default option (slider block).saturation = the light's own
+default option (slider block).show_ticks = `false`
+default option (slider block).show_value = `dragging`
+default option (slider block).step = the entity's own
+default option (slider block).stops = any value
+default option (slider block).transition = the light's own
+default option (slider block).value_position = `end`
+default option (stepper block).control = the entity's first
+default option (stepper block).delay = `600`
+default option (stepper block).enabled = `true`
+default option (stepper block).haptic = `true`
+default option (stepper block).icon_minus = `mdi:minus`
+default option (stepper block).icon_plus = `mdi:plus`
+default option (stepper block).max = the entity's own
+default option (stepper block).min = the entity's own
+default option (stepper block).position = `side`
+default option (stepper block).show_value = `always`
+default option (stepper block).step = the entity's own
+default option badge.background = the theme's
+default option badge.color = its state's colour
+default option badge.disabled = `false`
+default option badge.double_tap_action = nothing
+default option badge.hold_action = opens more-info, with an entity
+default option badge.icon = the entity's icon
+default option badge.icon_animation = `none`
+default option badge.light_color = `true`
+default option badge.menu = none
+default option badge.name = the entity's name
+default option badge.picture = `false`
+default option badge.show_icon = `true`
+default option badge.state_color = `true`
+default option badge.subtitle = none
+default option badge.tap_action = opens more-info, with an entity
+default option badge.tint = `false`
+default option badge.title = the state
+default option badges.align = `start`
+default option badges.badges = none
+default option badges.bar = `false`
+default option badges.hide_empty = `false`
+default option badges.highlight = `none`
+default option badges.sort = as written
+default option button.artwork = `false`
+default option button.ask_code = `false`
+default option button.bottom = none
+default option button.color = its state's colour
+default option button.commands = none
+default option button.confirmation = `true`
+default option button.contrast = `false`
+default option button.disabled = `false`
+default option button.double_tap_action = nothing
+default option button.features = none
+default option button.features_position = `bottom`
+default option button.frame = `false`
+default option button.heading_level = no heading
+default option button.hold_action = opens more-info, with an entity
+default option button.icon = the entity's icon
+default option button.icon_animation = `none`
+default option button.icon_double_tap_action = nothing of its own
+default option button.icon_hold_action = nothing of its own
+default option button.icon_tap_action = nothing of its own
+default option button.layout = `horizontal`
+default option button.light_color = `true`
+default option button.line = `false`
+default option button.menu = none
+default option button.name = the entity's name
+default option button.picture = `false`
+default option button.scroll_text = `false`
+default option button.show_icon = `true`
+default option button.slider = none
+default option button.state_color = `true`
+default option button.stepper = none
+default option button.sub_buttons = none
+default option button.sub_position = beside it while there is room
+default option button.sub_rows = `1`
+default option button.subtitle = the state
+default option button.subtitle_animation = `none`
+default option button.tap_action = opens more-info, with an entity
+default option button.tint = `false`
+default option button.title = the name
+default option button.wrap = `false`
+default option forecast.double_tap_action = nothing
+default option forecast.forecast_slots = `5`
+default option forecast.forecast_type = the entity's first
+default option forecast.hold_action = opens more-info, with an entity
+default option forecast.tap_action = opens more-info, with an entity
+default option graph.color = the accent colour
+default option graph.detail = `1`
+default option graph.hours_to_show = `24`
+default option graph.limits = the values' own
+default option group.cards = none
+default option group.columns = `1`
+default option group.hide_empty = `false`
+default option group.min_width = none
+default option heading.area = none
+default option heading.double_tap_action = nothing
+default option heading.entity = none
+default option heading.heading_style = `title`
+default option heading.hold_action = nothing
+default option heading.icon = none
+default option heading.line = `false`
+default option heading.name = the entity's name
+default option heading.sub_buttons = none
+default option heading.tap_action = nothing
+default option heading.title = the name
+default option icon.animation = `none`
+default option icon.color = its state's colour
+default option icon.double_tap_action = nothing
+default option icon.hold_action = opens more-info, with an entity
+default option icon.icon = the entity's icon
+default option icon.light_color = `true`
+default option icon.picture = `false`
+default option icon.state_color = `true`
+default option icon.tap_action = opens more-info, with an entity
+default option list.bullet = none
+default option list.bullet_color = the text's
+default option list.disabled = `false`
+default option list.frame = `false`
+default option list.hide_empty = `false`
+default option list.rows = none
+default option list.visible_rows = all of them
+default option nav_bar.highlight = `current`
+default option nav_bar.sort = as written
+default option picture.aspect_ratio = the picture's own
+default option picture.camera_view = `auto`
+default option picture.double_tap_action = nothing
+default option picture.elements = none
+default option picture.filter_entity = the picture's own
+default option picture.fit_mode = `cover`
+default option picture.frame = `false`
+default option picture.hold_action = opens more-info, with an entity
+default option picture.info_entity = the picture's own
+default option picture.progress = `false`
+default option picture.state_filter = none
+default option picture.tap_action = opens more-info, with an entity
+default option popup.close_action = nothing
+default option popup.close_after = never
+default option popup.close_inside = `false`
+default option popup.close_outside = `true`
+default option popup.close_when = none
+default option popup.header = only the close button
+default option popup.open_action = nothing
+default option popup.show_close = `true`
+default option popup.show_header = `true`
+default option popup.trigger = none
+default option popup.trigger_close = `true`
+default option row.bullet = none
+default option row.bullet_color = the text's
+default option row.color = its state's colour
+default option row.confirmation = `false`
+default option row.disabled = `false`
+default option row.double_tap_action = nothing
+default option row.hold_action = opens more-info, with an entity
+default option row.icon = the entity's icon
+default option row.icon_animation = `none`
+default option row.input = `true`
+default option row.light_color = `true`
+default option row.name = the entity's name
+default option row.picture = `false`
+default option row.show_icon = `true`
+default option row.state_color = `false`
+default option row.sub_buttons = none
+default option row.subtitle = none
+default option row.tap_action = opens more-info, with an entity
+default option row.title = the name
+default option row.value = the state
+default option row.value_color = the text's
+default option row.wrap = `false`
+default option slider.activation = `tap`
+default option slider.color = its state's colour
+default option slider.control = the entity's first
+default option slider.direction = the way the text reads
+default option slider.disabled = `false`
+default option slider.frame = `false`
+default option slider.free = `true`
+default option slider.haptic = `true`
+default option slider.hold_time = `200`
+default option slider.invert = `false`
+default option slider.live = `false`
+default option slider.max = the entity's own
+default option slider.min = the entity's own
+default option slider.name = the entity's name
+default option slider.read_only = `false`
+default option slider.relative = `false`
+default option slider.saturation = the light's own
+default option slider.show_ticks = `false`
+default option slider.show_value = `dragging`
+default option slider.step = the entity's own
+default option slider.stops = any value
+default option slider.transition = the light's own
+default option slider.value_position = `end`
+default option stack.align = `stretch`
+default option stack.direction = `vertical`
+default option stack.frame = `false`
+default option stack.gap = `0`
+default option stack.hide_empty = `false`
+default option stepper.control = the entity's first
+default option stepper.delay = `600`
+default option stepper.disabled = `false`
+default option stepper.haptic = `true`
+default option stepper.icon_minus = `mdi:minus`
+default option stepper.icon_plus = `mdi:plus`
+default option stepper.max = the entity's own
+default option stepper.min = the entity's own
+default option stepper.name = the entity's name
+default option stepper.show_value = `always`
+default option stepper.step = the entity's own
+default option sub_button.ask_code = `false`
+default option sub_button.background = the theme's
+default option sub_button.color = its state's colour
+default option sub_button.disabled = `false`
+default option sub_button.double_tap_action = nothing
+default option sub_button.fill_width = `false`
+default option sub_button.height = the theme's
+default option sub_button.hold_action = opens more-info, with an entity
+default option sub_button.icon = the entity's icon
+default option sub_button.icon_animation = `none`
+default option sub_button.icon_position = `left`
+default option sub_button.light_color = `true`
+default option sub_button.menu = none
+default option sub_button.name = the entity's name
+default option sub_button.picture = `false`
+default option sub_button.show_background = `true`
+default option sub_button.show_icon = `true`
+default option sub_button.slider = none
+default option sub_button.state_color = `true`
+default option sub_button.tap_action = opens more-info, with an entity
+default option sub_button.tint = `false`
+default option sub_button.title = none
+default option sub_button.width = as wide as it needs
+default option sub_button.with_parent = `false`
+default option tab.cards = none
+default option tab.color = the accent colour
+default option tab.icon = none
+default option tabs.bar = `segmented`
+default option tabs.default = the first that shows
+default option tabs.position = `top`
+default option tabs.remember = not kept
+default option tabs.swipe = `false`
+default option text.name = the entity's name
+default option text.subtitle = none
+default option text.title = the name
+default tangram active input domains = ["light","switch","fan","cover","valve","lock","media_player"]
+default tangram active input max = 10
+default tangram active input states = ["on","open","opening","unlocked","playing"]
+default tangram active input title = "On now"
+default tangram active input turn_off = true
+default tangram alarm input commands = {}
+default tangram appliance input finished = ["finished","finish","end","ended","done","complete","completed"]
+default tangram appliance input icon = "mdi:washing-machine"
+default tangram appliance input problem = ["error","failed","failure","problem","action_required","actionrequired"]
+default tangram appliance input running = ["on","run","running","wash","washing","Washing","rinse","rinsing","spin","spinning","drying","cooling","printing","in_use","inuse"]
+default tangram appliance input tap_action = {"action":"more-info"}
+default tangram badges input align = "start"
+default tangram badges input bar = false
+default tangram batteries input low = 20
+default tangram batteries input max = 8
+default tangram batteries input title = "Batteries"
+default tangram camera input aspect_ratio = "16:9"
+default tangram camera input camera_view = "auto"
+default tangram color_light input slider = {"show_value":"always"}
+default tangram cover input commands = {}
+default tangram cover input slider = {"step":5,"show_value":"always"}
+default tangram device_group input columns = 2
+default tangram device_group input icon = "mdi:power-socket-eu"
+default tangram fan input commands = {}
+default tangram fan input slider = {"show_value":"always"}
+default tangram heading input tap_action = {"action":"none"}
+default tangram lawn_mower input commands = {}
+default tangram light input slider = {"show_value":"always"}
+default tangram lights input columns = 5
+default tangram lights input rest_first = false
+default tangram lock input commands = {}
+default tangram lock input confirmation = true
+default tangram media input commands = {"position":"bottom","buttons":["power","previous","play_pause","next","volume"]}
+default tangram media input slider = {"show_value":"always"}
+default tangram media_artwork input aspect_ratio = "16:9"
+default tangram media_artwork input commands = {"buttons":["previous","play_pause","next"]}
+default tangram needs_attention input low = 20
+default tangram needs_attention input max = 5
+default tangram needs_attention input title = "Needs attention"
+default tangram now_playing input card = "media_artwork"
+default tangram now_playing input columns = 1
+default tangram now_playing input states = ["playing","paused","buffering"]
+default tangram number input slider = {"show_value":"always"}
+default tangram number input stepper = {"enabled":false}
+default tangram people input columns = 4
+default tangram people input size = 42
+default tangram room input columns = 2
+default tangram room input kinds = [{"title":"Lights","icon":"mdi:lightbulb-group","domains":["light"],"card":"light"},{"title":"Heating","icon":"mdi:radiator","domains":["climate"],"card":"climate"},{"title":"Hot water","icon":"mdi:water-boiler","domains":["water_heater"],"card":"water_heater"},{"title":"Blinds and doors","icon":"mdi:blinds","domains":["cover"],"card":"cover"},{"title":"Locks","icon":"mdi:lock","domains":["lock"],"card":"lock"},{"title":"Alarm","icon":"mdi:shield-home","domains":["alarm_control_panel"],"card":"alarm"},{"title":"Media","icon":"mdi:speaker","domains":["media_player"],"card":"media"},{"title":"Fans","icon":"mdi:fan","domains":["fan"],"card":"fan"},{"title":"Humidity","icon":"mdi:water-percent","domains":["humidifier"],"card":"humidifier"},{"title":"Cleaning","icon":"mdi:robot-vacuum","domains":["vacuum"],"card":"vacuum"},{"title":"Garden","icon":"mdi:robot-mower","domains":["lawn_mower"],"card":"lawn_mower"},{"title":"Water","icon":"mdi:pipe-valve","domains":["valve"],"card":"valve"},{"title":"Appliances","icon":"mdi:power-socket-eu","domains":["switch"],"card":"switch"},{"title":"Cameras","icon":"mdi:cctv","domains":["camera"],"card":"camera"}]
+default tangram room input kinds.card = "switch"
+default tangram room input sensors = ["door","window","garage_door","opening","motion","occupancy","presence","moisture","smoke","gas","carbon_monoxide","temperature","humidity","carbon_dioxide","pm25","volatile_organic_compounds","illuminance"]
+default tangram room_card input tap_action = {"action":"popup","tangram":"std_room","params":{"area":{"$param":"area"},"exclude":{"$param":"exclude"}}}
+default tangram rooms input columns = 2
+default tangram scenes input columns = 4
+default tangram sensor_graph input hours_to_show = 24
+default tangram status_strip input align = "start"
+default tangram status_strip input items = [{"title":"Lights","icon":"mdi:lightbulb-group","color":"amber","domains":["light"],"states":["on"],"turn_off":true,"one":"1 light on","many":"lights on","none":"Lights off"},{"title":"Doors and windows","icon":"mdi:window-open-variant","none_icon":"mdi:window-closed-variant","color":"orange","domains":["binary_sensor","cover"],"device_classes":["door","window","garage_door","opening","garage","gate"],"states":["on","open","opening","closing"],"one":"1 open","many":"open","none":"All closed"},{"title":"Locks","icon":"mdi:lock-open-variant","none_icon":"mdi:lock","color":"orange","domains":["lock"],"states":["unlocked","open","jammed"],"one":"1 unlocked","many":"unlocked","none":"All locked"},{"title":"Playing","icon":"mdi:music","color":"light-blue","domains":["media_player"],"states":["playing"],"turn_off":true,"one":"1 playing","many":"playing","none":"Nothing playing"},{"title":"At home","icon":"mdi:account","color":"green","domains":["person"],"states":["home"],"one":"1 at home","many":"at home","none":"Nobody home"}]
+default tangram status_strip input items.color = "primary"
+default tangram status_strip input items.many = ""
+default tangram status_strip input items.turn_off = false
+default tangram thermostats input columns = 2
+default tangram thermostats input icon = "mdi:radiator"
+default tangram thermostats input title = "Heating"
+default tangram timer input commands = {"buttons":["start","pause","cancel"]}
+default tangram vacuum input commands = {}
+default tangram valve input commands = {}
+default tangram valve input slider = {"step":5,"show_value":"always"}
+default tangram weather input forecast_slots = 5
 option action.action
 option action.target
 option action.target.filter
@@ -1554,6 +1887,7 @@ option text_line: state
 option when.if
 option when.set
 tangram active
+tangram active draws group
 tangram active input device_classes (list)
 tangram active input device_classes item (string)
 tangram active input device_classes item may be left out
@@ -1584,6 +1918,7 @@ tangram active variant More than fit
 tangram active variant Nothing on
 tangram active variant Some on
 tangram alarm
+tangram alarm draws button
 tangram alarm input commands (commands)
 tangram alarm input commands may be left out
 tangram alarm input entity (entity)
@@ -1602,6 +1937,7 @@ tangram alarm variant Every mode
 tangram alarm variant Triggered
 tangram alarm variant Unavailable
 tangram appliance
+tangram appliance draws button
 tangram appliance input ends (entity)
 tangram appliance input ends may be left out
 tangram appliance input ends takes input_datetime
@@ -1642,6 +1978,7 @@ tangram appliance variant Only on and off
 tangram appliance variant Unavailable
 tangram appliance variant Washing
 tangram badges
+tangram badges draws badges
 tangram badges input align (enum)
 tangram badges input align may be left out
 tangram badges input align: center
@@ -1665,6 +2002,7 @@ tangram badges variant On a bar
 tangram badges variant One unavailable
 tangram badges variant With names
 tangram batteries
+tangram batteries draws stack
 tangram batteries input below (number)
 tangram batteries input below may be left out
 tangram batteries input exclude (list)
@@ -1686,6 +2024,7 @@ tangram batteries variant None low
 tangram batteries variant One low
 tangram batteries variant Only the low ones
 tangram camera
+tangram camera draws picture
 tangram camera input aspect_ratio (string)
 tangram camera input aspect_ratio may be left out
 tangram camera input camera_view (enum)
@@ -1703,6 +2042,7 @@ tangram camera slot more takes sub_button
 tangram camera variant Front door
 tangram camera variant Unavailable
 tangram climate
+tangram climate draws button
 tangram climate input entity (entity)
 tangram climate input entity takes climate
 tangram climate input icon (icon)
@@ -1721,6 +2061,7 @@ tangram climate variant Range
 tangram climate variant Unavailable
 tangram climate variant With presets
 tangram color_light
+tangram color_light draws tangram light
 tangram color_light input entity (entity)
 tangram color_light input entity takes light
 tangram color_light input icon (icon)
@@ -1738,6 +2079,7 @@ tangram color_light variant Off
 tangram color_light variant Unavailable
 tangram color_light variant White
 tangram cover
+tangram cover draws button
 tangram cover input commands (commands)
 tangram cover input commands may be left out
 tangram cover input entity (entity)
@@ -1760,6 +2102,7 @@ tangram cover variant Opening
 tangram cover variant Unavailable
 tangram cover variant With tilt
 tangram device_group
+tangram device_group draws section
 tangram device_group input columns (number)
 tangram device_group input columns may be left out
 tangram device_group input devices (list)
@@ -1790,6 +2133,7 @@ tangram device_group variant All off
 tangram device_group variant Sockets
 tangram device_group variant Three, one offline
 tangram fan
+tangram fan draws button
 tangram fan input commands (commands)
 tangram fan input commands may be left out
 tangram fan input entity (entity)
@@ -1809,6 +2153,7 @@ tangram fan variant Running
 tangram fan variant Speed only
 tangram fan variant Unavailable
 tangram heading
+tangram heading draws heading
 tangram heading input area (area)
 tangram heading input area may be left out
 tangram heading input icon (icon)
@@ -1826,6 +2171,7 @@ tangram heading variant Plain
 tangram heading variant With a link
 tangram heading variant With sub-buttons
 tangram humidifier
+tangram humidifier draws button
 tangram humidifier input entity (entity)
 tangram humidifier input entity takes humidifier
 tangram humidifier input icon (icon)
@@ -1840,6 +2186,7 @@ tangram humidifier variant Humidifying
 tangram humidifier variant Off
 tangram humidifier variant Unavailable
 tangram lawn_mower
+tangram lawn_mower draws button
 tangram lawn_mower input commands (commands)
 tangram lawn_mower input commands may be left out
 tangram lawn_mower input entity (entity)
@@ -1858,6 +2205,7 @@ tangram lawn_mower variant Mowing
 tangram lawn_mower variant Returning
 tangram lawn_mower variant Unavailable
 tangram light
+tangram light draws button
 tangram light input entity (entity)
 tangram light input entity takes light
 tangram light input icon (icon)
@@ -1883,6 +2231,7 @@ tangram light variant On or off only
 tangram light variant Unavailable
 tangram light variant White
 tangram lights
+tangram lights draws group
 tangram lights input area (area)
 tangram lights input area may be left out
 tangram lights input columns (number)
@@ -1916,6 +2265,7 @@ tangram lights variant Three
 tangram lights variant Two
 tangram lights variant Two in a row
 tangram lock
+tangram lock draws button
 tangram lock input ask_code (boolean)
 tangram lock input ask_code may be left out
 tangram lock input commands (commands)
@@ -1938,6 +2288,7 @@ tangram lock variant Unavailable
 tangram lock variant Unlocked
 tangram lock variant Without open
 tangram media
+tangram media draws button
 tangram media input artwork (boolean)
 tangram media input artwork may be left out
 tangram media input commands (commands)
@@ -1960,6 +2311,7 @@ tangram media variant Playing
 tangram media variant Unavailable
 tangram media variant With sources
 tangram media_artwork
+tangram media_artwork draws picture
 tangram media_artwork input aspect_ratio (string)
 tangram media_artwork input aspect_ratio may be left out
 tangram media_artwork input commands (commands)
@@ -1978,6 +2330,7 @@ tangram media_artwork variant Paused
 tangram media_artwork variant Playing
 tangram media_artwork variant Unavailable
 tangram needs_attention
+tangram needs_attention draws stack
 tangram needs_attention input exclude (list)
 tangram needs_attention input exclude item (entity)
 tangram needs_attention input exclude item may be left out
@@ -1998,6 +2351,7 @@ tangram needs_attention variant Garage door, a problem
 tangram needs_attention variant More than fit
 tangram needs_attention variant Water
 tangram now_playing
+tangram now_playing draws group
 tangram now_playing input card (enum)
 tangram now_playing input card may be left out
 tangram now_playing input card: media
@@ -2020,6 +2374,7 @@ tangram now_playing variant Low cards
 tangram now_playing variant Nothing playing
 tangram now_playing variant Two players
 tangram number
+tangram number draws button
 tangram number input entity (entity)
 tangram number input entity takes input_number
 tangram number input entity takes number
@@ -2040,6 +2395,7 @@ tangram number variant Buttons
 tangram number variant Slider
 tangram number variant Unavailable
 tangram people
+tangram people draws group
 tangram people input columns (number)
 tangram people input columns may be left out
 tangram people input exclude (list)
@@ -2056,6 +2412,7 @@ tangram people variant Five in two rows
 tangram people variant Three
 tangram people variant Without pictures
 tangram person
+tangram person draws button
 tangram person input entity (entity)
 tangram person input entity takes person
 tangram person input icon (icon)
@@ -2071,6 +2428,7 @@ tangram person variant Home
 tangram person variant In a zone
 tangram person variant Unknown
 tangram room
+tangram room draws section
 tangram room input area (area)
 tangram room input columns (number)
 tangram room input columns may be left out
@@ -2121,6 +2479,7 @@ tangram room variant Living room
 tangram room variant Nothing in it
 tangram room variant With sensors
 tangram room_card
+tangram room_card draws button
 tangram room_card input area (area)
 tangram room_card input exclude (list)
 tangram room_card input exclude item (entity)
@@ -2143,6 +2502,7 @@ tangram room_card variant Not there
 tangram room_card variant Only lights
 tangram room_card variant Window open, heating
 tangram rooms
+tangram rooms draws group
 tangram rooms input columns (number)
 tangram rooms input columns may be left out
 tangram rooms input exclude (list)
@@ -2161,6 +2521,7 @@ tangram rooms variant No floors
 tangram rooms variant Two floors
 tangram rooms variant Without the bathroom
 tangram run
+tangram run draws button
 tangram run input entity (entity)
 tangram run input entity takes automation
 tangram run input entity takes button
@@ -2181,6 +2542,7 @@ tangram run variant Script
 tangram run variant Script running
 tangram run variant Unavailable
 tangram scenes
+tangram scenes draws group
 tangram scenes input columns (number)
 tangram scenes input columns may be left out
 tangram scenes input scenes (list)
@@ -2203,6 +2565,7 @@ tangram scenes variant Four
 tangram scenes variant One unavailable
 tangram scenes variant Two in a row
 tangram select
+tangram select draws button
 tangram select input entity (entity)
 tangram select input entity takes input_select
 tangram select input entity takes select
@@ -2218,6 +2581,7 @@ tangram select variant Chosen
 tangram select variant Long options
 tangram select variant Unavailable
 tangram sensor
+tangram sensor draws button
 tangram sensor input entity (entity)
 tangram sensor input entity takes binary_sensor
 tangram sensor input entity takes counter
@@ -2244,6 +2608,7 @@ tangram sensor variant Temperature
 tangram sensor variant Unavailable
 tangram sensor variant Unknown
 tangram sensor_graph
+tangram sensor_graph draws stack
 tangram sensor_graph input color (color)
 tangram sensor_graph input color may be left out
 tangram sensor_graph input entity (entity)
@@ -2261,6 +2626,7 @@ tangram sensor_graph slot more takes sub_button
 tangram sensor_graph variant Temperature
 tangram sensor_graph variant Unavailable
 tangram status_strip
+tangram status_strip draws badges
 tangram status_strip input align (enum)
 tangram status_strip input align may be left out
 tangram status_strip input align: center
@@ -2302,6 +2668,7 @@ tangram status_strip variant Evening
 tangram status_strip variant Nobody home
 tangram status_strip variant With a temperature
 tangram switch
+tangram switch draws button
 tangram switch input entity (entity)
 tangram switch input entity takes automation
 tangram switch input entity takes input_boolean
@@ -2321,6 +2688,7 @@ tangram switch variant Off
 tangram switch variant On
 tangram switch variant Unavailable
 tangram thermostats
+tangram thermostats draws group
 tangram thermostats input columns (number)
 tangram thermostats input columns may be left out
 tangram thermostats input exclude (list)
@@ -2340,6 +2708,7 @@ tangram thermostats variant One cooling
 tangram thermostats variant One in each row
 tangram thermostats variant Two heating
 tangram timer
+tangram timer draws button
 tangram timer input commands (commands)
 tangram timer input commands may be left out
 tangram timer input entity (entity)
@@ -2357,6 +2726,7 @@ tangram timer variant Paused
 tangram timer variant Running
 tangram timer variant Unavailable
 tangram update
+tangram update draws button
 tangram update input entity (entity)
 tangram update input entity takes update
 tangram update input icon (icon)
@@ -2372,6 +2742,7 @@ tangram update variant Installing
 tangram update variant Unavailable
 tangram update variant Up to date
 tangram vacuum
+tangram vacuum draws button
 tangram vacuum input commands (commands)
 tangram vacuum input commands may be left out
 tangram vacuum input entity (entity)
@@ -2390,6 +2761,7 @@ tangram vacuum variant Error
 tangram vacuum variant Returning
 tangram vacuum variant Unavailable
 tangram valve
+tangram valve draws button
 tangram valve input commands (commands)
 tangram valve input commands may be left out
 tangram valve input entity (entity)
@@ -2409,6 +2781,7 @@ tangram valve variant Open
 tangram valve variant Unavailable
 tangram valve variant With position
 tangram water_heater
+tangram water_heater draws button
 tangram water_heater input entity (entity)
 tangram water_heater input entity takes water_heater
 tangram water_heater input icon (icon)
@@ -2423,6 +2796,7 @@ tangram water_heater variant Eco
 tangram water_heater variant Off
 tangram water_heater variant Unavailable
 tangram weather
+tangram weather draws stack
 tangram weather input entity (entity)
 tangram weather input entity takes weather
 tangram weather input forecast_slots (number)

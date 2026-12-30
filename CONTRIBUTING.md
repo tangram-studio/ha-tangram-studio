@@ -63,6 +63,10 @@ better name keeps the old one in `custom_components/tangram_studio/shipped/histo
 no longer wanted is listed there as retired, its file kept. After a change of names, write the list
 again with `npx vitest run src/names.test.ts -u`, and read what changed in it.
 
+The list also has what each library tangram draws at its root, which from 1.0.0 may not change either:
+people's own changes are laid over it. And it has every default. A default may change in any release,
+but only on purpose: the difference in `dev/names.txt` shows it, and the release note names it.
+
 ### Documentation
 
 The documentation site is built from the repository, so a change and its documentation go in the
