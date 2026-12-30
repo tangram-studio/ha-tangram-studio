@@ -497,6 +497,14 @@ class RepeatEditor extends FormElement {
       case "label":
       case "exclude_label":
         return many({ label: {} }, (one) => one.replaceAll("_", " "));
+      case "exclude_category":
+        return many(
+          typed([
+            { value: "config", label: "Settings" },
+            { value: "diagnostic", label: "Diagnostics" },
+          ]),
+          (one) => (one === "config" ? "Settings" : "Diagnostics"),
+        );
       case "exclude":
         return many({ entity: {} }, (one) =>
           String(hass.states[one]?.attributes.friendly_name ?? one),

@@ -52,7 +52,7 @@ render:
                   set: { layout: icon, style: { icon_size: 16 } }
     - $if: area
       render:
-        $each: { filter: { domain: light, area: { $param: area }, exclude: { $param: exclude } } }
+        $each: { filter: { domain: light, area: { $param: area }, exclude: { $param: exclude }, exclude_category: config } }
         split: { $param: columns }
         rest_first: { $param: rest_first }
         as: row

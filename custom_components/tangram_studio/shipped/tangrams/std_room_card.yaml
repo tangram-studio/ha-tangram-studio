@@ -22,23 +22,23 @@ render:
   color: amber
   subtitle:
     - { temperature: { $param: area } }
-    - { count: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude } }, one: 1 light, many: lights, none: "" }
+    - { count: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude }, exclude_category: config }, one: 1 light, many: lights, none: "" }
   tap_action: { $param: tap_action }
   sub_position: side
   when:
-    - if: { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude } }, below: 1 }
+    - if: { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude }, exclude_category: config }, below: 1 }
       set: { color: disabled }
     - if: { condition: count, filter: { area: { $param: area }, domain: binary_sensor, device_class: [motion, occupancy, presence], state: "on" } }
       set: { icon_badge: { icon: mdi:motion-sensor, color: blue, name: Motion } }
     # Little room: the room's icon does the lamp's work, and has a mark while a door or window is open.
     - if:
         - { condition: width, below: 300 }
-        - { condition: count, filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } }
-      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_on, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } } } }
+        - { condition: count, filter: { area: { $param: area }, domain: light, exclude: { $param: exclude }, exclude_category: config } }
+      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_on, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude }, exclude_category: config } } } }
     - if:
         - { condition: width, below: 300 }
-        - { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude } } }
-      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_off, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } } } }
+        - { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude }, exclude_category: config } }
+      set: { icon_tap_action: { action: perform-action, perform_action: light.turn_off, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude }, exclude_category: config } } } }
     - if:
         - { condition: width, below: 300 }
         - { condition: count, filter: &open { area: { $param: area }, domain: [binary_sensor, cover], device_class: [door, window, garage_door, opening, garage, gate], state: ["on", open, opening, closing] } }
@@ -68,13 +68,13 @@ render:
       name: Lights
       title: false
       color: amber
-      visibility: [{ condition: width, above: 299 }, { condition: count, filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } }]
-      tap_action: { action: perform-action, perform_action: light.turn_off, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } } }
+      visibility: [{ condition: width, above: 299 }, { condition: count, filter: { area: { $param: area }, domain: light, exclude: { $param: exclude }, exclude_category: config } }]
+      tap_action: { action: perform-action, perform_action: light.turn_off, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude }, exclude_category: config } } }
       when:
-        - if: { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude } }, below: 1 }
+        - if: { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude }, exclude_category: config }, below: 1 }
           set:
             color: disabled
-            tap_action: { action: perform-action, perform_action: light.turn_on, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude } } } }
+            tap_action: { action: perform-action, perform_action: light.turn_on, target: { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude }, exclude_category: config } } }
 variants:
   # A house of its own, made of these.
   Evening:

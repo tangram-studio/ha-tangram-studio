@@ -176,6 +176,13 @@ export function asItWorks(entity: HassEntity | undefined): HassEntity | undefine
   return { ...entity, attributes: { ...entity.attributes, hvac_action: "idle" } };
 }
 
+/** Whether an entity is on and at work: a thermostat that waits is on, but heats and cools nothing. */
+export function isAtWork(entity: HassEntity | undefined): boolean {
+  const action = asItWorks(entity)?.attributes.hvac_action;
+  const waits = !!entity && domainOf(entity.entity_id) === "climate" && typeof action === "string";
+  return isActive(entity) && !(waits && (HVAC_ACTION_COLOR[action] ?? "off") === "off");
+}
+
 /** Neither on nor off: an entity with a state but no on and off (a sensor, a number, a button). */
 export function isStateless(entity: HassEntity | undefined): boolean {
   if (!entity || entity.state === "unavailable") return false;

@@ -10,6 +10,11 @@ export const entityId = z
   .regex(/^[a-z0-9_]+\.[a-z0-9_]+$/, "must be an entity id such as light.kitchen");
 export const oneOrMore = z.union([z.string(), z.array(z.string()).min(1)]);
 
+/** Home Assistant's `entity_category`. */
+export const CATEGORIES = ["config", "diagnostic"] as const;
+const category = z.enum(CATEGORIES);
+const oneOrMoreCategories = z.union([category, z.array(category).min(1)]);
+
 const numberRange = z
   .strictObject({ above: z.number().optional(), below: z.number().optional() })
   .refine(({ above, below }) => above !== undefined || below !== undefined, {
@@ -41,6 +46,8 @@ export const entityFilterSchema = z
     /** Nor those in these areas, or with these labels. */
     exclude_area: oneOrMore.optional(),
     exclude_label: oneOrMore.optional(),
+    /** Nor those that Home Assistant files as a device's settings (`config`) or as `diagnostic`. */
+    exclude_category: oneOrMoreCategories.optional(),
   })
   .refine(
     (filter) =>

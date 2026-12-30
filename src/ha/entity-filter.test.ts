@@ -68,6 +68,23 @@ describe("entitiesThatFit", () => {
     expect(ids({ domain: "light", exclude_area: "kitchen" })).toEqual(["light.bed"]);
     expect(ids({ domain: "light", exclude_label: ["cosy", "main"] })).toEqual(["light.bed"]);
   });
+  it("leaves out a device's settings and diagnostics", () => {
+    const states = Object.fromEntries(
+      ["switch.pump", "switch.child_lock", "switch.probe"].map((id) => [id, entity(id, "on", id)]),
+    );
+    const entities = {
+      "switch.child_lock": { entity_category: "config" },
+      "switch.probe": { entity_category: "diagnostic" },
+    };
+    const left = (exclude_category?: EntityFilter["exclude_category"]) =>
+      entitiesThatFit({ ...hass, states, entities } as unknown as Hass, {
+        domain: "switch",
+        ...(exclude_category && { exclude_category }),
+      }).map((one) => one.entity_id);
+    expect(left()).toHaveLength(3);
+    expect(left("config")).toEqual(["switch.probe", "switch.pump"]);
+    expect(left(["config", "diagnostic"])).toEqual(["switch.pump"]);
+  });
   it("an entity's own area comes before its device's; floors and labels", () => {
     expect(ids({ area: "bedroom" })).toEqual(["light.bed"]);
     expect(ids({ floor: "ground" })).toEqual(["light.ceiling", "light.table"]);

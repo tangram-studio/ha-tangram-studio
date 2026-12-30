@@ -6,6 +6,7 @@ import {
   availability,
   domainOf,
   isActive,
+  isAtWork,
   isLocked,
   isOff,
   stateColor,
@@ -593,7 +594,7 @@ export class TangramButton extends Part<ButtonConfig> {
   /** The tint's colour while on; while off, the last one, so it fades out in its own colour. */
   private lastTint: string | undefined;
   private tintOf(config: ButtonConfig, stateObj: HassEntity | undefined): string {
-    const on = !config.entity || isActive(stateObj);
+    const on = !config.entity || isAtWork(stateObj);
     if (on || this.lastTint === undefined) {
       // A light is shaded as a slider's fill, as Bubble Card shades its background.
       const tint = `var(--tangram-tint-color, ${config.color ? cssColor(config.color) : stateColor(asItWorks(stateObj), "fill")})`;
@@ -611,7 +612,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const disabled = config.disabled === true;
     const sliding = slider !== undefined && !disabled && canSlide(hass, slider);
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
-    const tinted = config.tint === true && (!config.entity || isActive(stateObj));
+    const tinted = config.tint === true && (!config.entity || isAtWork(stateObj));
     // At its least, as a light that is off, a slider puts no colour behind the text.
     const filled = sliding && hasFill(hass, slider);
     const lightTint =

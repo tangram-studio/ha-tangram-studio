@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { PLAIN_LIGHT_COLOR, asItWorks, lightVariables, offIcon, stateColor } from "./types";
+import {
+  PLAIN_LIGHT_COLOR,
+  asItWorks,
+  isAtWork,
+  lightVariables,
+  offIcon,
+  stateColor,
+} from "./types";
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({
   entity_id,
@@ -149,4 +156,14 @@ describe("stateColor", () => {
       "--primary-color",
     ]);
   });
+});
+
+it("a thermostat is at work while it heats or cools, not while it waits or does not say", () => {
+  const climate = (state: string, hvac_action?: string) =>
+    isAtWork(entity("climate.hall", state, hvac_action ? { hvac_action } : {}));
+  expect(climate("heat", "heating")).toBe(true);
+  expect(climate("auto", "cooling")).toBe(true);
+  expect(climate("heat", "idle")).toBe(false);
+  expect(climate("auto")).toBe(false);
+  expect(climate("off")).toBe(false);
 });

@@ -39,11 +39,11 @@ render:
             icon: mdi:power
             name: All off
             title: name
-            visibility: [{ condition: count, filter: { domain: { $param: domains }, device_class: { $param: device_classes }, state: ["on", playing], exclude: { $param: exclude } } }]
+            visibility: [{ condition: count, filter: { domain: { $param: domains }, device_class: { $param: device_classes }, state: ["on", playing], exclude: { $param: exclude }, exclude_category: config } }]
             tap_action:
               action: perform-action
               perform_action: homeassistant.turn_off
-              target: { filter: { domain: { $param: domains }, device_class: { $param: device_classes }, state: { $param: states }, exclude: { $param: exclude } } }
+              target: { filter: { domain: { $param: domains }, device_class: { $param: device_classes }, state: { $param: states }, exclude: { $param: exclude }, exclude_category: config } }
               confirmation: true
     - type: list
       rows:
@@ -53,6 +53,7 @@ render:
               device_class: { $param: device_classes }
               state: { $param: states }
               exclude: { $param: exclude }
+              exclude_category: config
             sort: last_changed
             max: { $param: max }
           more: "and {count} more"

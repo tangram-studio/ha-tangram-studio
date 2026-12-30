@@ -39,11 +39,11 @@ render:
         icon: { $item: one.icon }
         color: { $item: one.color }
         title:
-          count: &those { domain: { $item: one.domains }, device_class: { $item: one.device_classes }, state: { $item: one.states } }
+          count: &those { domain: { $item: one.domains }, device_class: { $item: one.device_classes }, state: { $item: one.states }, exclude_category: config }
           one: { $item: one.one }
           none: { $item: one.none }
           many: { $item: one.many }
-        visibility: [{ condition: count, filter: { domain: { $item: one.domains }, device_class: { $item: one.device_classes } } }]
+        visibility: [{ condition: count, filter: { domain: { $item: one.domains }, device_class: { $item: one.device_classes }, exclude_category: config } }]
         tap_action:
           action: popup
           tangram: std_active

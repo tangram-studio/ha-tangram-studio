@@ -50,6 +50,7 @@ export const ASKS = [
   "exclude",
   "exclude_area",
   "exclude_label",
+  "exclude_category",
 ] as const;
 export type Ask = (typeof ASKS)[number];
 export const ASK_LABELS: Record<Ask, { name: string; icon: string; about: string }> = {
@@ -89,6 +90,11 @@ export const ASK_LABELS: Record<Ask, { name: string; icon: string; about: string
     name: "Not with label",
     icon: "mdi:label-off-outline",
     about: "Left out for a label of it, or of its device.",
+  },
+  exclude_category: {
+    name: "Not a setting",
+    icon: "mdi:cog-off-outline",
+    about: "Left out as a device's settings, such as a child lock, or its diagnostics.",
   },
 };
 

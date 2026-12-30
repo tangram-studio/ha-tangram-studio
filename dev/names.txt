@@ -633,6 +633,9 @@ option filter.device_class
 option filter.domain
 option filter.exclude
 option filter.exclude_area
+option filter.exclude_category
+option filter.exclude_category: config
+option filter.exclude_category: diagnostic
 option filter.exclude_label
 option filter.floor
 option filter.label

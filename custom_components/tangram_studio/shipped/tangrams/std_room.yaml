@@ -62,6 +62,8 @@ render:
                   area: { $param: area }
                   domain: { $item: kind.domains }
                   exclude: { $param: exclude }
+                  # Not its settings: a socket's child lock is no appliance.
+                  exclude_category: [config, diagnostic]
               as: device
               heading: { type: heading, heading_style: subtitle, title: { text: { $item: kind.title } }, icon: { $item: kind.icon }, grid_options: { columns: 12 } }
               render:
@@ -84,6 +86,7 @@ render:
                         domain: [binary_sensor, sensor]
                         device_class: { $param: sensors }
                         exclude: { $param: exclude }
+                        exclude_category: [config, diagnostic]
                     render: { type: row }
         - { $slot: more }
 variants:

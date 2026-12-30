@@ -65,7 +65,11 @@ export function fits(hass: Hass, entity: HassEntity | undefined, filter: EntityF
     oneOf(filter.label, ...labels) &&
     (filter.name === undefined || [filter.name].flat().some((one) => named(nameOf(entity), one))) &&
     !(filter.exclude_area !== undefined && oneOf(filter.exclude_area, area)) &&
-    !(filter.exclude_label !== undefined && oneOf(filter.exclude_label, ...labels))
+    !(filter.exclude_label !== undefined && oneOf(filter.exclude_label, ...labels)) &&
+    !(
+      filter.exclude_category !== undefined &&
+      oneOf(filter.exclude_category, entry?.entity_category)
+    )
   );
 }
 
@@ -126,7 +130,8 @@ export function areaTemperature(hass: Hass, area: string): string | undefined {
     area,
     domain: "sensor",
     device_class: "temperature",
-  }).filter(({ entity_id }) => !hass.entities?.[entity_id]?.entity_category);
+    exclude_category: ["config", "diagnostic"],
+  });
   return combined(hass, thermostats, "average", "current_temperature") ?? combinedOf(hass, sensors);
 }
 

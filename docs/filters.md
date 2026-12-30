@@ -56,6 +56,7 @@ there and choose **For each entity that fits**, **For each area** or **For each 
 | `name` | Its name has this text in it, or one of a list; with `*` for any text, it is the whole name: `Garden *`. Capitals make no difference |
 | `exclude` | It is not one of these entities |
 | `exclude_area`, `exclude_label` | It is not in this area, or does not have this label; one or a list |
+| `exclude_category` | Home Assistant does not list it on its device's page as one of its settings (`config`), such as a child lock, or as `diagnostic`; one or a list |
 
 Hidden entities never fit.
 
