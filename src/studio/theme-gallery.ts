@@ -277,7 +277,7 @@ export const GALLERY: GallerySample[] = [
             { entity: "sensor.preview_temperature", title: "state" },
             { entity: "switch.preview_heater", title: "name" },
             { entity: "switch.preview_kettle", title: "state" },
-            { entity: "switch.preview_router" },
+            { entity: "switch.preview_router", title: "name" },
           ],
         },
       ],

@@ -214,7 +214,8 @@ export function choiceControl(
   usual?: Usual,
 ): TemplateResult {
   const known = usual?.value !== undefined && options.some((one) => one.value === usual.value);
-  if (fits(options) && (known || value !== undefined)) {
+  // What it is when left out is one of the list where it is none of the choices, set or not.
+  if (fits(options) && (known || (value !== undefined && !usual?.words))) {
     const now = value ?? usual?.value;
     const at = options.findIndex((one) => one.value === now);
     const go = (event: KeyboardEvent) => {

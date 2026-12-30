@@ -1,5 +1,6 @@
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
+import { OVERFLOWS } from "../schema/components";
 import { helpFor } from "../schema/help";
 import { controlsOf } from "../schema/controls";
 import { isGiven } from "../studio/draft";
@@ -53,8 +54,18 @@ export const JOINED: Record<string, Joined> = {
         : { ...rest, picture: picture === undefined || picture === false ? true : picture };
     },
   },
+  long_text: {
+    about: "What becomes of text that does not fit: cut, on more lines, or sliding back and forth.",
+    parts: ["overflow"],
+    read: (node) => String(node.overflow ?? "cut"),
+    write: (node, value) => {
+      const rest = without(node, "overflow");
+      return value === "cut" ? rest : { ...rest, overflow: value };
+    },
+  },
 };
 const SHOWS: Field = { name: "shows", selector: choice(["icon", "picture", "none"]) };
+const LONG_TEXT: Field = { name: "long_text", selector: choice(["cut", ...OVERFLOWS]) };
 const SHOWS_ICON: Field = { name: "shows", selector: choice(["icon", "picture"]) };
 
 /** Asked apart where one of them is no plain value: an input, a template, or one for each state. */
@@ -144,7 +155,10 @@ const LOOKS: Plan = [
       "sub_rows",
     ],
   ],
-  ["Text and movement", ["overflow", "subtitle_animation", "icon_animation", "animation"]],
+  [
+    "Text and movement",
+    ["long_text", "overflow", "subtitle_animation", "icon_animation", "animation"],
+  ],
 ];
 const PRESSES: Plan = [
   [
@@ -195,6 +209,7 @@ export function layoutOf(
       .map((field) => [field.name, field]),
   );
   for (const field of [
+    ...(left.has("overflow") ? [LONG_TEXT] : []),
     ...(left.has("picture") ? [left.has("show_icon") ? SHOWS : SHOWS_ICON] : []),
   ]) {
     const joined = JOINED[field.name]!;
@@ -403,6 +418,7 @@ export function usualOf(
   block?: string,
 ): { words: string; value?: string } {
   if (name === "shows") return { words: "Icon", value: "icon" };
+  if (name === "long_text") return { words: "Cut", value: "cut" };
   // Of a slider on a button, not of the slider on its own.
   if (block === "slider" && name === "activation") return { words: "Swipe", value: "swipe" };
   const said = helpFor(type, name, block)?.default ?? "";
