@@ -126,7 +126,9 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
     const { entity } = this.now;
     const { connection } = this.hass;
     const type = ownForecast(this.hass.states[entity]) ? undefined : this.type;
-    const key = type && this.isConnected ? `${entity}|${type}` : "";
+    // One that comes back is asked again: what was refused or stopped while it was away starts then.
+    const away = !this.hass.states[entity] || this.hass.states[entity]?.state === "unavailable";
+    const key = type && this.isConnected ? `${entity}|${type}|${away}` : "";
     if (key === this.key && (!key || connection === this.source)) return;
     this.leave();
     this.items = undefined;
@@ -153,8 +155,15 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
           if (over) unsubscribe();
         },
         () => {
-          // Not an entity Home Assistant has, such as one made up in the Studio.
-          if (!over) this.items = [];
+          // Not an entity Home Assistant has, such as one made up in the Studio, or not one yet.
+          if (over) return;
+          this.items = [];
+          const again = () => {
+            this.key = "";
+            this.requestUpdate();
+          };
+          connection.addEventListener?.("ready", again);
+          end = () => connection.removeEventListener?.("ready", again);
         },
       );
   }
@@ -208,7 +217,7 @@ export class TangramForecast extends Part<Omit<ForecastConfig, "type">> {
             </div>`,
         )}
       </div>
-      <span id="actions" hidden>${describeActions(now)}</span>`;
+      <span id="actions" hidden>${describeActions(now, this.hass)}</span>`;
   }
 }
 define("tgs-forecast", TangramForecast);

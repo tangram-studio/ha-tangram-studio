@@ -14,6 +14,13 @@ export const isInstance = (node: Node): boolean =>
   node.type === "tangram" || INSTANCES.includes(String(node.type));
 
 /**
+ * Whether something uses a tangram: one put here, or a pop-up that an action opens, as
+ * `{ action: popup, tangram: room }` or under `tangram_popup` in an action of any other card.
+ */
+export const isUse = (node: Node, key?: string): boolean =>
+  isInstance(node) || node.action === "popup" || key === "tangram_popup";
+
+/**
  * Of each tangram, where in its parameters the names of tangrams stand: `open`, or `controls.part`
  * for a field of a list's items.
  */
@@ -82,7 +89,13 @@ function placesFor(tangram: unknown, { naming, tangrams }: Known): string[] {
   return [...new Set([...naming.values()].flatMap((places) => [...places]))];
 }
 
-function visit(value: unknown, loops: Loops, found: Found, known: Known | undefined): void {
+function visit(
+  value: unknown,
+  loops: Loops,
+  found: Found,
+  known: Known | undefined,
+  key?: string,
+): void {
   if (Array.isArray(value)) {
     for (const item of value) visit(item, loops, found, known);
     return;
@@ -93,7 +106,7 @@ function visit(value: unknown, loops: Loops, found: Found, known: Known | undefi
     visit(value.default, loops, found, known);
     return;
   }
-  if (isInstance(value) && value.tangram !== undefined) {
+  if (isUse(value, key) && value.tangram !== undefined) {
     named(value.tangram, [], loops, found);
     if (known && isNode(value.params))
       for (const place of placesFor(value.tangram, known)) {
@@ -101,7 +114,7 @@ function visit(value: unknown, loops: Loops, found: Found, known: Known | undefi
         named(value.params[param!], fields, loops, found);
       }
   }
-  for (const child of Object.values(value)) visit(child, loops, found, known);
+  for (const [name, child] of Object.entries(value)) visit(child, loops, found, known, name);
 }
 
 const nothing = (): Found => ({ names: new Set(), places: new Set() });
@@ -161,7 +174,8 @@ export function namesOfTangram(id: string, tangrams: Tangrams): ReadonlySet<stri
   const found = nothing();
   if (isNode(definition)) {
     const { params, render } = definition;
-    for (const name of mentions(render, tangrams)) found.names.add(name);
+    // What an input is when left out may be an action that opens one.
+    for (const name of mentions([render, params], tangrams)) found.names.add(name);
     for (const place of namingOf(tangrams).get(id) ?? []) {
       const param = paramAt(params, place);
       if (isNode(param)) named([param.options, param.default], [], {}, found);
@@ -239,13 +253,13 @@ export function withNames(
     }
     return out;
   };
-  const renamed = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(renamed);
+  const renamed = (value: unknown, key?: string): unknown => {
+    if (Array.isArray(value)) return value.map((item) => renamed(item));
     if (!isNode(value)) return value;
     const out = Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, renamed(item)]),
+      Object.entries(value).map(([name, item]) => [name, renamed(item, name)]),
     );
-    if (!isInstance(value) || value.tangram === undefined) return out;
+    if (!isUse(value, key) || value.tangram === undefined) return out;
     out.tangram = otherNames(value.tangram, [], to);
     if (isNode(out.params)) out.params = given(value.tangram, out.params);
     return out;

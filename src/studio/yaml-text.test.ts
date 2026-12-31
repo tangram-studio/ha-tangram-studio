@@ -122,3 +122,19 @@ test("variants take another order, each with its comment", () => {
   expect(out).toContain("  One: { params: { x: 1 } }\n");
   expect(patchText(out, read(out))).toBe(out);
 });
+
+describe("what a file says is what the integration reads", () => {
+  const cases = JSON.parse(
+    readFileSync(new URL("../../tests/states_as_text.json", import.meta.url), "utf8"),
+  ) as { what: string; yaml: string; read: Node }[];
+  test.each(cases)("$what", ({ yaml, read: expected }) => {
+    expect(read(yaml)).toEqual(expected);
+    expect(patchText(yaml, expected)).toBe(yaml);
+  });
+
+  test("a line added beside one keeps what it says", () => {
+    const text = "tangram: a\nwhen:\n  state: on\n  map: { off: x }\n";
+    const to = { ...read(text), description: "b" };
+    expect(read(patchText(text, to)!)).toEqual(to);
+  });
+});

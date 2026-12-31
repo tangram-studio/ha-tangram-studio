@@ -1,3 +1,4 @@
+import { said } from "../ha/said";
 import { define } from "../define";
 import { haptic } from "../ha/adapters/actions";
 import { css, html, nothing, type PropertyValues } from "lit";
@@ -133,7 +134,7 @@ export class TangramStepper extends Part<StepperPartConfig> {
     const name = entityName(this.hass, now.entity, now.name);
     const can = model.write !== undefined && now.disabled !== true;
     return html`<button
-        aria-label="Decrease ${name}"
+        aria-label=${said(this.hass, "Decrease {name}").replace("{name}", name)}
         ?disabled=${!can}
         aria-disabled=${!can || value <= model.min ? "true" : "false"}
         @click=${() => this.change(-1)}
@@ -150,7 +151,7 @@ export class TangramStepper extends Part<StepperPartConfig> {
             >`
       }
       <button
-        aria-label="Increase ${name}"
+        aria-label=${said(this.hass, "Increase {name}").replace("{name}", name)}
         ?disabled=${!can}
         aria-disabled=${!can || value >= model.max ? "true" : "false"}
         @click=${() => this.change(1)}

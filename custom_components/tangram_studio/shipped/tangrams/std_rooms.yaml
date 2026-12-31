@@ -1,7 +1,7 @@
 tangram: std_rooms
 description: "Every room, each with its temperature and what is on, under its floor if the home has floors. A room added in Home Assistant appears by itself."
 params:
-  exclude_areas:
+  exclude_area:
     type: list
     of: { type: area }
     name: Leave out rooms
@@ -32,13 +32,13 @@ render:
               areas:
                 floor: { $item: floor }
                 with: &something { domain: [light, switch, climate, water_heater, humidifier, fan, cover, valve, lock, alarm_control_panel, media_player, camera, vacuum, lawn_mower, sensor, binary_sensor], exclude_category: [config, diagnostic] }
-                exclude: { $param: exclude_areas }
+                exclude: { $param: exclude_area }
             render: &room
               type: tangram
               tangram: std_room_card
               params: { area: { $item: area }, exclude: { $param: exclude } }
     # Those on no floor, which is every room of a home without floors.
-    - $each: { areas: { floor: false, with: *something, exclude: { $param: exclude_areas } } }
+    - $each: { areas: { floor: false, with: *something, exclude: { $param: exclude_area } } }
       render: *room
     - { $slot: more }
 variants:
@@ -64,5 +64,5 @@ variants:
       light.demo_bedside: { state: "off", area: bedroom, attributes: { friendly_name: Bedside, supported_color_modes: [brightness] } }
       sensor.demo_bedroom: { state: "17.5", area: bedroom, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
   Without the bathroom:
-    params: { exclude_areas: [bathroom], columns: 1 }
+    params: { exclude_area: [bathroom], columns: 1 }
     states: *house

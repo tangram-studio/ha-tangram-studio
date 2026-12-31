@@ -47,6 +47,34 @@ export function wordsIn(
   );
 }
 
+/** What our own cards say that Home Assistant has no word for: `src/ha/said.ts` asks for these. */
+export const OWN_WORDS = [
+  "Clean spot",
+  "Locate",
+  "Area not found",
+  "Tap",
+  "Hold",
+  "Double tap",
+  "Details",
+  "Shift+F10 lists the actions.",
+  "Set the volume",
+  "Open pop-up",
+  "Open link",
+  "Go to {path}",
+  "Custom action",
+  "Decrease {name}",
+  "Increase {name}",
+  "Navigation",
+  "Progress",
+] as const;
+
+/** One of them in a language; English until its file is here, which is asked for. */
+export function ownWord(english: string, language: string): string {
+  const words = loaded.get(fileFor(language) ?? "");
+  if (!words) void wordsIn(language);
+  return words?.[english] ?? english;
+}
+
 /** Goes through the texts of a tangram, giving each what `say` makes of it. */
 function inWords(value: unknown, say: (text: string) => string, key?: string): unknown {
   if (typeof value === "string") return key !== undefined && READ.has(key) ? say(value) : value;

@@ -3,8 +3,10 @@
 from pathlib import Path
 
 import pytest
+import yaml
 from homeassistant.core import HomeAssistant
 
+from custom_components.tangram_studio import registry
 from custom_components.tangram_studio.const import DATA_REGISTRY, THEME_STORAGE_KEY
 from custom_components.tangram_studio.registry import SHIPPED_FOLDER, load_themes
 
@@ -143,6 +145,29 @@ async def test_studio_theme_and_global(hass: HomeAssistant, client, hass_storage
     assert (await _call(client, "delete_theme", theme="mine", revision=revision))["success"]
     assert _snapshot(hass)["themes"] == {}
     assert _snapshot(hass)["theme"] is None
+
+
+async def test_a_theme_that_ships_later_leaves_ones_own(hass: HomeAssistant, client) -> None:
+    """Somebody's own keeps its name, and can still be changed and deleted."""
+    saved = await _call(client, "save_theme", definition=BLUE)
+    theirs = {**BLUE, "values": {"slider-color": "red"}}
+
+    def ship() -> None:
+        path = registry.SHIPPED_FOLDER / "themes" / "mine.yaml"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(yaml.safe_dump(theirs))
+
+    await hass.async_add_executor_job(ship)
+    await hass.data[DATA_REGISTRY].async_reload()
+    assert _snapshot(hass)["themes"]["mine"]["definition"] == BLUE
+    assert _snapshot(hass)["errors"] == []
+    revision = saved["result"]["revision"]
+    again = await _call(client, "save_theme", definition=BLUE, revision=revision)
+    assert again["success"]
+    revision = again["result"]["revision"]
+    assert (await _call(client, "delete_theme", theme="mine", revision=revision))["success"]
+    assert _snapshot(hass)["themes"]["mine"]["definition"] == theirs
+    assert (await _call(client, "save_theme", definition=BLUE))["error"]["code"] == "exists"
 
 
 async def test_global_look_and_add_ons(hass: HomeAssistant, client) -> None:

@@ -1,7 +1,7 @@
 tangram: std_now_playing
 description: "What is playing now: a card for each player that plays or is paused. It hides while none is."
 params:
-  states:
+  state:
     type: list
     min: 1
     of: { type: string }
@@ -22,7 +22,7 @@ render:
   hide_empty: true
   cards:
     - $each:
-        filter: { domain: media_player, state: { $param: states }, exclude: { $param: exclude } }
+        filter: { domain: media_player, state: { $param: state }, exclude: { $param: exclude } }
       as: player
       render:
         type: tangram

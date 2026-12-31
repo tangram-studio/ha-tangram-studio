@@ -1,5 +1,6 @@
 import { define } from "../define";
 import { LitElement, css, html, nothing } from "lit";
+import { switchName } from "../editor/spoken";
 import { note, ui } from "./ui";
 
 /** What a theme is to be saved as. */
@@ -100,6 +101,7 @@ class ThemeDialog extends LitElement {
 
   override render() {
     const { asked } = this;
+    const now = this.whole || asked.look === undefined ? "Switch to it now" : "Apply it now";
     return html`<ha-dialog
       .open=${this.opened}
       headerTitle="Save your changes"
@@ -135,8 +137,9 @@ class ThemeDialog extends LitElement {
         <ha-switch
           .checked=${this.use}
           @change=${(event: Event) => (this.use = (event.target as HTMLInputElement).checked)}
-        ></ha-switch>
-        <span>${this.whole || asked.look === undefined ? "Switch to it now" : "Apply it now"}</span>
+          >${switchName(now)}</ha-switch
+        >
+        <span aria-hidden="true">${now}</span>
         <span class="dim">${asked.use}</span>
       </label>
       ${this.problem ? note("error", this.problem) : nothing}

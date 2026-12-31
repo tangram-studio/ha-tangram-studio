@@ -149,6 +149,44 @@ async def test_included_and_linked_files_are_not_writable(
     assert read["error"]["code"] == "invalid"
 
 
+def test_a_tangram_that_an_action_opens_is_used() -> None:
+    """A pop-up's, from a card of ours and from any other card."""
+    ours = {"action": "popup", "tangram": "a", "params": {}}
+    other = {"action": "fire-dom-event", "tangram_popup": {"tangram": "b"}}
+    card = {"type": "tile", "tap_action": other, "hold_action": ours}
+    assert mentions({"cards": [card]}) == {"a", "b"}
+    assert mentions({"action": "navigate", "tangram": "a"}) == set()
+    changed = with_name(with_name(card, "a", "x"), "b", "y")
+    assert mentions(changed) == {"x", "y"}
+    text = (
+        "one: { action: popup, tangram: a } # kept\n"
+        "two: { action: fire-dom-event, tangram_popup: { tangram: a } }\n"
+        "three: { tangram: a }\n"
+    )
+    assert text_with_name(text, "a", "x", own=False) == text.replace(
+        "popup, tangram: a", "popup, tangram: x"
+    ).replace("{ tangram: a } }", "{ tangram: x } }")
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        {"action": "popup", "tangram": "lamp"},
+        {"action": "fire-dom-event", "tangram_popup": {"tangram": "lamp"}},
+    ],
+)
+async def test_an_old_name_lives_while_an_action_opens_it(
+    hass: HomeAssistant, client, action: dict
+) -> None:
+    """What only a tap opens is used too."""
+    views = [{"cards": [{"type": "tile", "entity": "light.a", "tap_action": action}]}]
+    await hass.data[LOVELACE_DATA].dashboards[None].async_save({"views": views})
+    revision = _entry(hass, "lamp")["revision"]
+    assert (await _call(client, "rename", tangram="lamp", to="bulb", revision=revision))["success"]
+    await _later(hass)
+    assert _aliases(hass) == {"lamp": "bulb"}
+
+
 def test_rename_in_text_leaves_the_rest() -> None:
     """Only real uses change, quoting names that YAML would not read as text."""
     out = text_with_name(USER, "lamp", "on", own=False)

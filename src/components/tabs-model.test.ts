@@ -1,3 +1,4 @@
+import { tabKey } from "./tabs-model";
 import { describe, expect, it } from "vitest";
 import {
   nextShown,
@@ -72,4 +73,9 @@ it("finds the tabs a part is in", () => {
   expect(tabsOnPath(render, ["tabs", 0])).toEqual(["A"]);
   expect(tabsOnPath(render, [])).toEqual([]);
   expect(tabsOnPath({ tabs: [{ name: { $param: "n" } }] }, ["tabs", 0])).toEqual([]);
+});
+
+it("a tab is known by its id, or else its name", () => {
+  expect(tabKey({ id: "one", name: "First" })).toBe("one");
+  expect(tabKey({ name: "First" })).toBe("First");
 });

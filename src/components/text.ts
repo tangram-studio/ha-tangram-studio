@@ -1,3 +1,4 @@
+import { said } from "../ha/said";
 import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { isMap, mapValue } from "../ha/maps";
@@ -54,7 +55,7 @@ function sinceStart(hass: Hass, entity: HassEntity, when: string): boolean {
 /** An entity's state in words, for a part that shows it by its colour alone; none if it has none. */
 export function stateWords(hass: Hass, entity?: string): string {
   const stateObj = entity ? hass.states[entity] : undefined;
-  if (!stateObj) return entity ? NOT_FOUND : "";
+  if (!stateObj) return entity ? notFound(hass) : "";
   if (isStateless(stateObj) && stateObj.state !== "unavailable") return "";
   return hass.formatEntityState?.(stateObj) ?? stateObj.state;
 }
@@ -76,7 +77,7 @@ export const withCount = (text: string, number: string): string =>
   text.includes("{count}") ? text.replaceAll("{count}", number) : `${number} ${text}`.trim();
 
 const OFFLINE = new Set(["unavailable", "unknown"]);
-const NOT_FOUND = "Entity not found";
+const notFound = (hass: Hass) => said(hass, "Entity not found", "ui.card.common.entity_not_found");
 
 /** One line of text made of names, states, attributes, times and templates. */
 export class TangramLine extends Part<TextLineConfig> {
@@ -166,7 +167,8 @@ export class TangramLine extends Part<TextLineConfig> {
       }))
       .filter(
         ({ text }, at, all) =>
-          text && (text !== NOT_FOUND || all.findIndex((part) => part.text === text) === at),
+          text &&
+          (text !== notFound(this.hass) || all.findIndex((part) => part.text === text) === at),
       );
     // An entity without a value says so, rather than leaving a line that reads from it empty.
     const own = this.now.entity ? this.hass.states[this.now.entity] : undefined;
@@ -225,10 +227,12 @@ export class TangramLine extends Part<TextLineConfig> {
       const text = this.objectText(item);
       // Their own words, for one and for none, stand alone.
       if ("count" in item || "combine" in item) return text;
-      return text && text !== NOT_FOUND ? `${item.prefix ?? ""}${text}${item.suffix ?? ""}` : text;
+      return text && text !== notFound(hass)
+        ? `${item.prefix ?? ""}${text}${item.suffix ?? ""}`
+        : text;
     }
     const stateObj = entity ? hass.states[entity] : undefined;
-    if (!stateObj) return availability(hass, entity) === "missing" ? NOT_FOUND : "";
+    if (!stateObj) return availability(hass, entity) === "missing" ? notFound(hass) : "";
     if (item === "state") return hass.formatEntityState(stateObj);
     if (item === "device") return deviceName(hass, stateObj.entity_id);
     if (sinceStart(hass, stateObj, stateObj[item])) return "";
@@ -282,7 +286,7 @@ export class TangramLine extends Part<TextLineConfig> {
       return at ? hass.states[at] : undefined;
     };
     const missing = (target: string | true | undefined) =>
-      availability(hass, id(target)) === "missing" ? NOT_FOUND : "";
+      availability(hass, id(target)) === "missing" ? notFound(hass) : "";
     const time = (value: unknown, format: TimeFormat | undefined, fallback: () => string) => {
       if (!format) return fallback();
       const date = asDate(value);

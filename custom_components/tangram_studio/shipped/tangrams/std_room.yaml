@@ -2,7 +2,7 @@ tangram: std_room
 description: "Everything in a room, by kind: its lights, then its heating, then the rest, each under a heading, and its doors, windows and readings in a list. What the room has none of is left out, and what is added in Home Assistant appears by itself."
 params:
   area: { type: area, required: true, description: "The room" }
-  title: { type: string, description: "The area's own name unless set" }
+  name: { type: string, description: "The area's own name unless set" }
   icon: { type: icon, description: "The area's own icon unless set" }
   exclude:
     type: list
@@ -17,23 +17,23 @@ params:
     of:
       title: { type: string, required: true, description: "The heading" }
       icon: { type: icon, description: "The heading's icon" }
-      domains: { type: list, of: { type: string }, min: 1, required: true, description: "The kinds of entity, as Home Assistant's domains" }
+      domain: { type: list, of: { type: string }, min: 1, required: true, description: "The kinds of entity, as Home Assistant's domains" }
       card: { type: enum, options: [light, switch, climate, water_heater, humidifier, fan, cover, lock, alarm, valve, media, camera, vacuum, lawn_mower, sensor], default: switch, description: "The card for each; it has to take these domains" }
     default:
-      - { title: Lights, icon: mdi:lightbulb-group, domains: [light], card: light }
-      - { title: Heating, icon: mdi:radiator, domains: [climate], card: climate }
-      - { title: Hot water, icon: mdi:water-boiler, domains: [water_heater], card: water_heater }
-      - { title: Blinds and doors, icon: mdi:blinds, domains: [cover], card: cover }
-      - { title: Locks, icon: mdi:lock, domains: [lock], card: lock }
-      - { title: Alarm, icon: mdi:shield-home, domains: [alarm_control_panel], card: alarm }
-      - { title: Media, icon: mdi:speaker, domains: [media_player], card: media }
-      - { title: Fans, icon: mdi:fan, domains: [fan], card: fan }
-      - { title: Humidity, icon: mdi:water-percent, domains: [humidifier], card: humidifier }
-      - { title: Cleaning, icon: mdi:robot-vacuum, domains: [vacuum], card: vacuum }
-      - { title: Garden, icon: mdi:robot-mower, domains: [lawn_mower], card: lawn_mower }
-      - { title: Water, icon: mdi:pipe-valve, domains: [valve], card: valve }
-      - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch], card: switch }
-      - { title: Cameras, icon: mdi:cctv, domains: [camera], card: camera }
+      - { title: Lights, icon: mdi:lightbulb-group, domain: [light], card: light }
+      - { title: Heating, icon: mdi:radiator, domain: [climate], card: climate }
+      - { title: Hot water, icon: mdi:water-boiler, domain: [water_heater], card: water_heater }
+      - { title: Blinds and doors, icon: mdi:blinds, domain: [cover], card: cover }
+      - { title: Locks, icon: mdi:lock, domain: [lock], card: lock }
+      - { title: Alarm, icon: mdi:shield-home, domain: [alarm_control_panel], card: alarm }
+      - { title: Media, icon: mdi:speaker, domain: [media_player], card: media }
+      - { title: Fans, icon: mdi:fan, domain: [fan], card: fan }
+      - { title: Humidity, icon: mdi:water-percent, domain: [humidifier], card: humidifier }
+      - { title: Cleaning, icon: mdi:robot-vacuum, domain: [vacuum], card: vacuum }
+      - { title: Garden, icon: mdi:robot-mower, domain: [lawn_mower], card: lawn_mower }
+      - { title: Water, icon: mdi:pipe-valve, domain: [valve], card: valve }
+      - { title: Appliances, icon: mdi:power-socket-eu, domain: [switch], card: switch }
+      - { title: Cameras, icon: mdi:cctv, domain: [camera], card: camera }
   sensors:
     type: list
     of: { type: string }
@@ -47,7 +47,7 @@ render:
   cards:
     - type: tangram
       tangram: std_heading
-      params: { area: { $param: area }, title: { $param: title }, icon: { $param: icon } }
+      params: { area: { $param: area }, title: { $param: name }, icon: { $param: icon } }
       grid_options: { columns: 12 }
     - type: group
       columns: { $param: columns }
@@ -60,7 +60,7 @@ render:
             - $each:
                 filter:
                   area: { $param: area }
-                  domain: { $item: kind.domains }
+                  domain: { $item: kind.domain }
                   exclude: { $param: exclude }
                   # Not its settings: a socket's child lock is no appliance.
                   exclude_category: [config, diagnostic]
@@ -103,8 +103,8 @@ variants:
     params:
       area: living_room
       kinds:
-        - { title: Appliances, icon: mdi:power-socket-eu, domains: [switch] }
-        - { title: Lights, icon: mdi:lightbulb-group, domains: [light], card: light }
+        - { title: Appliances, icon: mdi:power-socket-eu, domain: [switch] }
+        - { title: Lights, icon: mdi:lightbulb-group, domain: [light], card: light }
     states: *living_room
   Another room:
     params: { area: kitchen }

@@ -1,21 +1,70 @@
-import { Document, isCollection, isMap, isScalar, isSeq, parseDocument } from "yaml";
+import { Document, isAlias, isCollection, isMap, isScalar, isSeq, parseDocument } from "yaml";
 import { isNode, type Node } from "../schema/check";
 import { same } from "../schema/same";
 
 export { same };
 
 // Changes the text of a tangram file so that it says something else, keeping what it can of the
-// rest. Read as Home Assistant reads it: YAML 1.1, where `on` and `yes` are true.
+// rest. Read as Home Assistant reads it: YAML 1.1, where `on` and `yes` are true, but for a state's
+// (statesAsText).
 
 const OPTIONS = { version: "1.1", merge: true, uniqueKeys: true } as const;
 const PRINT = { lineWidth: 0 } as const;
 
 type Path = (string | number)[];
 
+// Where `on` and `off` are what a state or a variant is called: as NAMES_A_STATE in registry.py.
+const NAMES_A_STATE = new Set(["state", "state_not", "exclude_state", "variant_order"]);
+
+/**
+ * Makes `on`, `off`, `yes` and `no` text where they can only be meant as text, as the integration
+ * does (`_states_as_text`): what the Studio reads is then what the file says once it is saved.
+ */
+function statesAsText(document: Document): void {
+  const seen = new Set<unknown>();
+  const real = (node: unknown) => (isAlias(node) ? node.resolve(document) : node);
+  const quote = (given: unknown): void => {
+    const node = real(given);
+    if (isSeq(node)) node.items.forEach(quote);
+    else if (
+      isScalar(node) &&
+      node.type === "PLAIN" &&
+      !node.tag &&
+      typeof node.value === "boolean" &&
+      node.source &&
+      !/^(true|false)$/i.test(node.source)
+    )
+      node.value = node.source;
+  };
+  const visit = (given: unknown): void => {
+    const node = real(given);
+    // PyYAML, which Home Assistant reads with, takes `y` and `n` for text everywhere.
+    if (isScalar(node) && /^[yn]$/i.test(node.source ?? "")) quote(node);
+    if (!isCollection(node) || seen.has(node)) return;
+    seen.add(node);
+    if (isSeq(node)) node.items.forEach(visit);
+    if (!isMap(node)) return;
+    const name = (key: unknown) => (isScalar(key) ? key.value : undefined);
+    const beside = node.items.some(({ key }) => name(key) === "attribute");
+    for (const { key, value } of node.items) {
+      quote(key);
+      if (!beside && NAMES_A_STATE.has(name(key) as string)) quote(value);
+      visit(value);
+    }
+  };
+  visit(document.contents);
+}
+
+function documentOf(text: string) {
+  const document = parseDocument(text, OPTIONS);
+  if (!document.errors.length) statesAsText(document);
+  return document;
+}
+
 /** What the text says, or why it says nothing. */
 export function parseText(text: string): { value: Node } | { error: string } {
   try {
-    const document = parseDocument(text, OPTIONS);
+    const document = documentOf(text);
     const [error] = document.errors;
     if (error) return { error: error.message };
     const value: unknown = document.toJS();
@@ -97,7 +146,7 @@ export function patchText(text: string, to: Node): string | undefined {
 }
 
 function inPlace(text: string, changes: Edit[]): string | undefined {
-  const document = parseDocument(text, OPTIONS);
+  const document = documentOf(text);
   const spans: [number, number, string][] = [];
   for (const { path, kind, value } of changes) {
     const node = document.getIn(path, true);
@@ -121,7 +170,7 @@ function inPlace(text: string, changes: Edit[]): string | undefined {
 }
 
 function laidOut(text: string, changes: Edit[], variants: string[]): string | undefined {
-  const document = parseDocument(text, OPTIONS);
+  const document = documentOf(text);
   for (const { path, kind, value } of changes) {
     if (kind === "remove") {
       document.deleteIn(path);

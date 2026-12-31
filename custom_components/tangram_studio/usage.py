@@ -10,20 +10,39 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from homeassistant.components.lovelace import LOVELACE_DATA
-from homeassistant.components.lovelace.const import MODE_STORAGE, ConfigNotFound
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.yaml import Secrets, load_yaml_dict
+
+# Home Assistant's own names, not an interface it promises: without them the cards and the Studio
+# still work, and only what looks at the dashboards does not.
+try:
+    from homeassistant.components.lovelace import LOVELACE_DATA
+    from homeassistant.components.lovelace.const import MODE_STORAGE, ConfigNotFound
+except ImportError:  # pragma: no cover
+    LOVELACE_DATA = None
 
 # The same types as in src/studio/named.ts (tests/test_guards.py checks it).
 USES = {"tangram", "custom:tangram-card", "custom:tangram-badge", "custom:tangram"}
 
 
-def _is_use(value: dict[str, Any]) -> bool:
-    """Whether this stands for a tangram. `type` can be anything: a parameter may have that name."""
+# And as in `isUse` there: the action that opens a tangram as a pop-up, and the key that does so in
+# an action of any other card.
+POPUP_ACTION = "popup"
+POPUP_KEY = "tangram_popup"
+
+
+def _is_use(value: dict[str, Any], key: str | None = None) -> bool:
+    """Whether this, under `key`, names a tangram that it puts here or opens.
+
+    `type` can be anything: a parameter may have that name.
+    """
     kind = value.get("type")
-    return isinstance(kind, str) and kind in USES
+    return (
+        (isinstance(kind, str) and kind in USES)
+        or value.get("action") == POPUP_ACTION
+        or key == POPUP_KEY
+    )
 
 
 def _extends(value: dict[str, Any]) -> bool:
@@ -35,14 +54,14 @@ def _extends(value: dict[str, Any]) -> bool:
     )
 
 
-def mentions(value: Any) -> set[str]:
+def mentions(value: Any, key: str | None = None) -> set[str]:
     """Return the ids of the tangrams named anywhere inside, one it extends among them."""
     if isinstance(value, list):
         return set().union(*map(mentions, value))
     if not isinstance(value, dict):
         return set()
-    found = set().union(*map(mentions, value.values()))
-    if _is_use(value) and isinstance(value.get("tangram"), str):
+    found = set().union(*(mentions(item, name) for name, item in value.items()))
+    if _is_use(value, key) and isinstance(value.get("tangram"), str):
         found.add(value["tangram"])
     if _extends(value):
         found.add(value["extends"])
@@ -91,14 +110,14 @@ def themes_in(value: Any) -> set[str]:
     return found | {name for name in listed if isinstance(name, str)}
 
 
-def with_name(value: Any, old: str, new: str) -> Any:
+def with_name(value: Any, old: str, new: str, key: str | None = None) -> Any:
     """Return a copy in which every use of one tangram names another."""
     if isinstance(value, list):
         return [with_name(item, old, new) for item in value]
     if not isinstance(value, dict):
         return value
-    result = {key: with_name(item, old, new) for key, item in value.items()}
-    if _is_use(value) and value.get("tangram") == old:
+    result = {name: with_name(item, old, new, name) for name, item in value.items()}
+    if _is_use(value, key) and value.get("tangram") == old:
         result["tangram"] = new
     if _extends(value) and value["extends"] == old:
         result["extends"] = new
@@ -118,7 +137,7 @@ def text_with_name(text: str, old: str, new: str, own: bool) -> str:
     spans: list[tuple[int, int]] = []
     seen: set[int] = set()
 
-    def visit(node: yaml.Node | None, top: bool) -> None:
+    def visit(node: yaml.Node | None, top: bool, key: str | None = None) -> None:
         if node is None or id(node) in seen:
             return
         seen.add(id(node))
@@ -132,8 +151,8 @@ def text_with_name(text: str, old: str, new: str, own: bool) -> str:
                 if isinstance(key, yaml.ScalarNode) and isinstance(value, yaml.ScalarNode)
             }
             target = scalars.get("tangram")
-            kind = scalars.get("type")
-            wanted = top if own else kind is not None and kind.value in USES
+            plain = {name: scalars[name].value for name in ("type", "action") if name in scalars}
+            wanted = top if own else _is_use(plain, key)
             if target is not None and target.value == old and wanted and id(target) not in seen:
                 seen.add(id(target))
                 spans.append((target.start_mark.index, target.end_mark.index))
@@ -142,8 +161,8 @@ def text_with_name(text: str, old: str, new: str, own: bool) -> str:
                 seen.add(id(base))
                 spans.append((base.start_mark.index, base.end_mark.index))
             if not own:
-                for _, value in node.value:
-                    visit(value, False)
+                for name, value in node.value:
+                    visit(value, False, name.value if isinstance(name, yaml.ScalarNode) else None)
 
     visit(yaml.compose(text, Loader=yaml.SafeLoader), True)
     for start, end in sorted(spans, reverse=True):
@@ -166,7 +185,7 @@ async def _async_read_dashboards(
 
     None when Home Assistant keeps no dashboards right now (recovery mode, or no dashboards at all).
     """
-    if hass.config.recovery_mode or LOVELACE_DATA not in hass.data:
+    if hass.config.recovery_mode or LOVELACE_DATA is None or LOVELACE_DATA not in hass.data:
         return None
     result: dict[str | None, dict[str, Any]] = {}
     unreadable: list[str | None] = []

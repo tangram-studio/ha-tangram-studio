@@ -1,3 +1,4 @@
+import { OPTION_WORDS, finds } from "./words";
 import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { labelFor } from "../editor/forms";
@@ -32,7 +33,8 @@ const wantedIn = (search: string): string =>
 
 const matches = (wanted: string, name: string, group: string): boolean =>
   name.includes(wanted.replaceAll(" ", "-")) ||
-  `${group} ${labelOf(name)}`.toLowerCase().includes(wanted);
+  `${group} ${labelOf(name)}`.toLowerCase().includes(wanted) ||
+  finds(wanted, `${group} ${labelOf(name)}`, OPTION_WORDS);
 
 /** Whether a part's style takes a value: a list offers no others. */
 const accepted = (name: string, text: string): boolean => styleProblem(name, text) === undefined;

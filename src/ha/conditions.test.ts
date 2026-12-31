@@ -33,6 +33,9 @@ const check = (condition: unknown, template?: unknown): boolean =>
 describe("conditions", () => {
   it.each([
     [{ condition: "state", state: "on" }, true],
+    // As YAML 1.1 reads an unquoted `on`.
+    [{ condition: "state", state: true }, true],
+    [{ condition: "state", state_not: [true, "unavailable"] }, false],
     [{ condition: "count", filter: { domain: "sensor" } }, true],
     [{ condition: "count", filter: { domain: "light" } }, false],
     [{ condition: "count", filter: { domain: "light" }, below: 1 }, true],

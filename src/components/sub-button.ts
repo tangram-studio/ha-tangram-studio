@@ -355,7 +355,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
       </button>
       <span id="name" hidden>${name || "Button"}</span>
       <span id="state" hidden>${stateWords(hass, config.entity)}</span>
-      <span id="actions" hidden>${describeActions(config)}</span>
+      <span id="actions" hidden>${describeActions(config, this.hass)}</span>
       ${
         sliding
           ? html`<tgs-slider

@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
+import { say } from "./spoken";
 import type { Node } from "../schema/check";
 import { isGiven, type Path } from "../studio/draft";
 import { linkStyles, moreMenu, ui } from "../studio/ui";
@@ -303,21 +304,6 @@ export abstract class FormElement extends LitElement {
     await new Promise((done) => setTimeout(done, 250));
     const cards = this.renderRoot.querySelectorAll(".card");
     cards[index]?.querySelector<HTMLElement>(":scope > .head ha-dropdown ha-icon-button")?.focus();
-    this.say(`Moved to ${index + 1} of ${length}`);
-  }
-
-  private told: HTMLElement | undefined;
-  /** Says it to screen readers. In here, not on the page: under a dialog, the page is not read. */
-  private say(words: string): void {
-    if (!this.told) {
-      this.told = document.createElement("div");
-      this.told.className = "spoken";
-      this.told.setAttribute("role", "status");
-      this.renderRoot.append(this.told);
-    }
-    const { told } = this;
-    // Heard only as a change, which the same words twice are not.
-    told.textContent = "";
-    window.setTimeout(() => (told.textContent = words), 50);
+    say(this.renderRoot, `Moved to ${index + 1} of ${length}`);
   }
 }

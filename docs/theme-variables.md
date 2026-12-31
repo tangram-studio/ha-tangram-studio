@@ -134,7 +134,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-volume-color` | Its fill, whatever the player's state | the slider's colour (`--tangram-slider-color`, then the entity's) |
 | `--tangram-volume-radius` | Its corners | 28px |
 
-A sub-button's own `width` and `height` options win over these.
+A sub-button's own `width` wins over these.
 
 A tinted sub-button whose colour comes within 15 of its card's fill (its slider's, else its tint),
 added over red, green and blue, is drawn 8% lighter, or 8% darker when the text is light, so it

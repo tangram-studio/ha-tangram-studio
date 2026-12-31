@@ -80,14 +80,16 @@ export const isShown = (hash: string | undefined, at: string): boolean =>
 
 /**
  * A name for the dialog, for screen readers: the title of the first part of its header that has
- * one, else that part's entity's name.
+ * one, else that part's entity's name. One card alone is looked at the same way, and `other` is what
+ * a pop-up that has no such name is called.
  */
-export function nameOf(config: PopupConfig, hass: Hass | undefined): string {
-  for (const part of (config.header ?? []) as unknown[]) {
+export function nameOf(config: PopupConfig, hass: Hass | undefined, other?: string): string {
+  const alone = config.cards?.length === 1 ? config.cards : [];
+  for (const part of [...(config.header ?? []), ...alone] as unknown[]) {
     if (!isNode(part)) continue;
     const first: unknown = [part.title].flat()[0];
     if (isNode(first) && typeof first.text === "string" && first.text) return first.text;
-    if (part.type === "heading" && typeof part.name === "string" && part.name) return part.name;
+    if (typeof part.name === "string" && part.name) return part.name;
     const area = [isNode(first) ? first.area : undefined, part.area].find(
       (one) => typeof one === "string",
     ) as string | undefined;
@@ -96,7 +98,7 @@ export function nameOf(config: PopupConfig, hass: Hass | undefined): string {
     const friendly = entity && hass?.states[entity]?.attributes.friendly_name;
     if (typeof friendly === "string") return friendly;
   }
-  return config.hash ? `Pop-up ${config.hash}` : "Pop-up";
+  return other ?? (config.hash ? `Pop-up ${config.hash}` : "Pop-up");
 }
 
 /** How far down a sheet has to be pulled to close, in pixels, or how fast (pixels a millisecond). */

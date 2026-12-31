@@ -54,5 +54,22 @@
   "cooling": "hűt",
   "Installing": "Telepítés folyamatban",
   "Install": "Telepítés",
-  "Suction": "Szívóerő"
+  "Suction": "Szívóerő",
+  "Clean spot": "Folt tisztítása",
+  "Locate": "Megkeresés",
+  "Area not found": "A terület nem található",
+  "Tap": "Koppintás",
+  "Hold": "Nyomva tartás",
+  "Double tap": "Dupla koppintás",
+  "Details": "Részletek",
+  "Shift+F10 lists the actions.": "A Shift+F10 megmutatja a műveleteket.",
+  "Set the volume": "Hangerő beállítása",
+  "Open pop-up": "Felugró ablak megnyitása",
+  "Open link": "Hivatkozás megnyitása",
+  "Go to {path}": "Ugrás ide: {path}",
+  "Custom action": "Egyéni művelet",
+  "Decrease {name}": "{name} csökkentése",
+  "Increase {name}": "{name} növelése",
+  "Navigation": "Navigáció",
+  "Progress": "Folyamat"
 }

@@ -54,5 +54,22 @@
   "cooling": "kyler",
   "Installing": "Installerar",
   "Install": "Installera",
-  "Suction": "Sugkraft"
+  "Suction": "Sugkraft",
+  "Clean spot": "Rengör fläck",
+  "Locate": "Hitta",
+  "Area not found": "Området hittades inte",
+  "Tap": "Tryck",
+  "Hold": "Håll in",
+  "Double tap": "Dubbeltryck",
+  "Details": "Detaljer",
+  "Shift+F10 lists the actions.": "Skift+F10 visar åtgärderna.",
+  "Set the volume": "Ställ in volymen",
+  "Open pop-up": "Öppna popup",
+  "Open link": "Öppna länk",
+  "Go to {path}": "Gå till {path}",
+  "Custom action": "Egen åtgärd",
+  "Decrease {name}": "Minska {name}",
+  "Increase {name}": "Öka {name}",
+  "Navigation": "Navigering",
+  "Progress": "Förlopp"
 }

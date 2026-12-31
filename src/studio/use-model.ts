@@ -18,6 +18,17 @@ export const useCard = (instance: Node): Node => ({
   ...bodyOf(instance),
 });
 
+/** The same with other entities in the place of some, wherever they are. */
+export function withEntities(value: unknown, instead: Readonly<Record<string, string>>): unknown {
+  if (typeof value === "string")
+    return Object.hasOwn(instead, value) && instead[value] ? instead[value] : value;
+  if (Array.isArray(value)) return value.map((one) => withEntities(one, instead));
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, one]) => [key, withEntities(one, instead)]),
+  );
+}
+
 /** What a use says, without what is empty. */
 const bodyOf = (instance: Node): Node =>
   Object.fromEntries(

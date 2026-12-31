@@ -54,5 +54,22 @@
   "cooling": "refredant",
   "Installing": "Instal·lant",
   "Install": "Instal·la",
-  "Suction": "Succió"
+  "Suction": "Succió",
+  "Clean spot": "Neteja un punt",
+  "Locate": "Localitza",
+  "Area not found": "No s'ha trobat l'àrea",
+  "Tap": "Toc",
+  "Hold": "Pulsació llarga",
+  "Double tap": "Doble toc",
+  "Details": "Detalls",
+  "Shift+F10 lists the actions.": "Maj+F10 mostra les accions.",
+  "Set the volume": "Ajusta el volum",
+  "Open pop-up": "Obre la finestra emergent",
+  "Open link": "Obre l'enllaç",
+  "Go to {path}": "Ves a {path}",
+  "Custom action": "Acció personalitzada",
+  "Decrease {name}": "Redueix {name}",
+  "Increase {name}": "Augmenta {name}",
+  "Navigation": "Navegació",
+  "Progress": "Progrés"
 }

@@ -1,3 +1,4 @@
+import { withEntities } from "./use-model";
 import { describe, expect, test } from "vitest";
 import { useSteps, useYaml } from "./use-model";
 
@@ -32,4 +33,12 @@ describe("use on a dashboard", () => {
     expect(useSteps("section", "hall")[0]).toContain("Tangram: hall");
     expect(useSteps("card", "light")[0]).toContain("Tangram: light");
   });
+});
+
+test("another entity takes the place of a made-up one, wherever it is", () => {
+  const instance = { params: { entity: "light.demo", list: ["light.demo", "light.b"] } };
+  expect(withEntities(instance, { "light.demo": "light.a" })).toEqual({
+    params: { entity: "light.a", list: ["light.a", "light.b"] },
+  });
+  expect(withEntities("light.demo", { "light.demo": "" })).toBe("light.demo");
 });

@@ -24,7 +24,7 @@ import "./export-dialog";
 import "./use-dialog";
 import { openAsking } from "./pending";
 import { ask } from "./dialog";
-import { openFresh } from "./fresh";
+import { changedIds, freshIds, openFresh } from "./fresh";
 import { panes } from "./panes";
 import {
   Fitter,
@@ -363,6 +363,8 @@ class ListPage extends LitElement {
       many: yours.filter(({ id }) => groupsOf.get(id) === one.group).length,
     })).filter(({ many }) => many);
     this.loose = false;
+    this.changed = new Set(changedIds(this.snapshot.tangrams));
+    this.unsaved = freshIds().filter((id) => !Object.hasOwn(this.snapshot.tangrams, id));
     if (this.search.trim()) {
       const texts = [...yours, ...shelf].map(({ id }) => this.texts(id));
       let found = rank(this.search, texts);
@@ -388,6 +390,10 @@ class ListPage extends LitElement {
     if (this.side && this.roots && !all.some(({ id }) => id === this.picked))
       this.choose(this.order[0]?.id, false);
   }
+  /** Those with changes that are not saved. */
+  private changed: ReadonlySet<string> = new Set();
+  /** New ones that are not saved. */
+  private unsaved: string[] = [];
   private many = { yours: 0, library: 0 };
   /** Yours, by id. */
   private mine: ReadonlySet<string> = new Set();
@@ -621,18 +627,20 @@ class ListPage extends LitElement {
   /** What the library's are for: a press makes one yours, and it is there from then on. */
   private adding(id: string) {
     const own = yoursOf(id, this.snapshot.tangrams, this.mine);
-    return html`<ha-button
-      class="edit"
-      ?disabled=${this.busy}
-      title=${own ? `Open ${own} in the editor` : "Yours to change; the library's stays as it is"}
-      @click=${(event: MouseEvent) => {
-        // The second press of a double one is not for what the first made of it.
-        if (event.detail > 1) return;
-        if (own) navigate(`/tangram-studio/${own}`);
-        else void this.add(id);
-      }}
-      >${own ? "Edit yours" : "Add to yours"}</ha-button
-    >`;
+    return html`<ha-button class="edit" appearance="plain" @click=${() => void this.act(id, "use")}
+        >Use on a dashboard</ha-button
+      ><ha-button
+        class="edit"
+        ?disabled=${this.busy}
+        title=${own ? `Open ${own} in the editor` : "Yours to change; the library's stays as it is"}
+        @click=${(event: MouseEvent) => {
+          // The second press of a double one is not for what the first made of it.
+          if (event.detail > 1) return;
+          if (own) navigate(`/tangram-studio/${own}`);
+          else void this.add(id);
+        }}
+        >${own ? "Edit yours" : "Add to yours"}</ha-button
+      >`;
   }
 
   private async add(id: string): Promise<void> {
@@ -745,6 +753,21 @@ class ListPage extends LitElement {
         : nothing;
     const levels = [{ group: "" as const, title: "All", many: this.many.yours }, ...this.groups];
     return html`${
+        !wanted && this.side === "yours" && this.unsaved.length
+          ? html`<p class="dim">
+              New, not saved yet:
+              ${this.unsaved.map(
+                (id) =>
+                  html`<ha-button
+                    size="s"
+                    appearance="plain"
+                    @click=${() => navigate(`/tangram-studio/${id}`)}
+                    >${id}</ha-button
+                  >`,
+              )}
+            </p>`
+          : nothing
+      }${
         !wanted && this.side === "yours" && this.groups.length > 1
           ? html`<div role="group" aria-label="Show" class="bar levels">
               ${levels.map(({ group, title, many }) =>
@@ -807,7 +830,9 @@ class ListPage extends LitElement {
         >
           ${this.mark(this.called(id))}
         </button>
-        <span class="uses dim">${added ? "In yours" : uses ? times(uses) : ""}</span>
+        <span class="uses dim"
+          >${this.changed.has(id) ? "Not saved" : added ? "In yours" : uses ? times(uses) : ""}</span
+        >
       </span>
       <span class="about dim" title=${about}>${this.mark(about)}</span>
     </div>`;

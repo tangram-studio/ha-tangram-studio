@@ -420,7 +420,8 @@ cards:
 `columns` is how many cards stand side by side. For one card of another width, give that card
 `grid_options: { columns: 12 }`: there it is Home Assistant's own count, 12 for the whole width and 6 for half.
 With `min_width: 150`, fewer stand side by side where each would be narrower than 150 px, so names stay
-readable on a phone.
+readable on a phone. A card that is the only one under a heading takes the whole row; one
+whose neighbour is only hidden keeps its share, so nothing moves when that comes back.
 
 While every card in it but its headings is hidden, a group is hidden too and takes no place.
 

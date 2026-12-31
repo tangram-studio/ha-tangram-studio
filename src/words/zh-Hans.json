@@ -54,5 +54,22 @@
   "cooling": "个正在制冷",
   "Installing": "正在安装",
   "Install": "安装",
-  "Suction": "吸力"
+  "Suction": "吸力",
+  "Clean spot": "定点清扫",
+  "Locate": "定位",
+  "Area not found": "未找到区域",
+  "Tap": "点按",
+  "Hold": "长按",
+  "Double tap": "双击",
+  "Details": "详情",
+  "Shift+F10 lists the actions.": "按 Shift+F10 列出操作。",
+  "Set the volume": "设置音量",
+  "Open pop-up": "打开弹窗",
+  "Open link": "打开链接",
+  "Go to {path}": "前往 {path}",
+  "Custom action": "自定义操作",
+  "Decrease {name}": "降低 {name}",
+  "Increase {name}": "提高 {name}",
+  "Navigation": "导航",
+  "Progress": "进度"
 }

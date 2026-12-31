@@ -54,5 +54,22 @@
   "cooling": "jäähdyttää",
   "Installing": "Asennetaan",
   "Install": "Asenna",
-  "Suction": "Imuteho"
+  "Suction": "Imuteho",
+  "Clean spot": "Puhdista kohta",
+  "Locate": "Paikanna",
+  "Area not found": "Aluetta ei löydy",
+  "Tap": "Napautus",
+  "Hold": "Pitkä painallus",
+  "Double tap": "Kaksoisnapautus",
+  "Details": "Tiedot",
+  "Shift+F10 lists the actions.": "Vaihto+F10 näyttää toiminnot.",
+  "Set the volume": "Säädä äänenvoimakkuutta",
+  "Open pop-up": "Avaa ponnahdusikkuna",
+  "Open link": "Avaa linkki",
+  "Go to {path}": "Siirry: {path}",
+  "Custom action": "Mukautettu toiminto",
+  "Decrease {name}": "Vähennä: {name}",
+  "Increase {name}": "Lisää: {name}",
+  "Navigation": "Navigointi",
+  "Progress": "Edistyminen"
 }

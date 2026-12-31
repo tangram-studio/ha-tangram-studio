@@ -1,4 +1,4 @@
-// Who uses a tangram or theme of the library keeps it as it was after an update, until they take the
+// From 1.0 (until then they are just changed): who uses a tangram or theme of the library keeps it as it was after an update, until they take the
 // new one (custom_components/tangram_studio/kept.py). So whoever changes one says which it is:
 //
 // - It looks or works another way: `node dev/keep.mjs std_light "What changed"` keeps the last
@@ -14,8 +14,9 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { isNode } from "./schema/check";
+import { isNode, type Node } from "./schema/check";
 import { definitionSchema } from "./schema/tangram";
+import { complete } from "./tangram/extend";
 import { resolveInstance, type Tangrams } from "./tangram/resolve";
 import { themeSchema } from "./tangram/themes";
 
@@ -57,7 +58,7 @@ const fingerprint = (value: unknown): string =>
 const text = (): string =>
   [
     "# The library's tangrams and themes: the version of each, and a fingerprint of what it draws.",
-    "# One that changed is kept as it was for those who use it, or is a fix: see src/kept.test.ts.",
+    "# From 1.0, one that changed is kept as it was for those who use it, or is a fix: see src/kept.test.ts.",
     ...KINDS.flatMap((kind) =>
       idsIn(kind).map(
         (id) =>
@@ -78,7 +79,7 @@ it("has every change of the library written down, as one to keep or as a fix", a
   const also = unfixed(fixed, text());
   await expect(
     text(),
-    "one of the library's changed: keep the one before (node dev/keep.mjs), or it is a fix; then -u" +
+    "one of the library's changed: from 1.0, keep the one before (node dev/keep.mjs) unless it is a fix; then -u" +
       (also.length ? `. A fix goes here too, where the fault is: ${also.join(", ")}` : ""),
   ).toMatchFileSnapshot(join(ROOT, FILE));
 });
@@ -143,6 +144,39 @@ describe("what is kept", () => {
     expect(Object.keys(changed).filter((kind) => !KINDS.includes(kind as Kind))).toEqual([]);
   });
 
+  /** What does not draw while one is kept: a variant of its own, or of any other that uses it. */
+  const brokenWith = (library: Tangrams, id: string, definition: unknown): string[] => {
+    const all = complete({ ...library, [id]: { ...library[id]!, definition, earlier: true } });
+    return Object.keys(library).flatMap((one) => {
+      const { variants } = all[one]!.definition as { variants?: Node };
+      return Object.entries(variants ?? {}).flatMap(([name, variant]) => {
+        const { params, slots } = (variant ?? {}) as Node;
+        const resolved = resolveInstance({ tangram: one, params, slots }, all);
+        return resolved.ok ? [] : resolved.errors.map((error) => `${one}, ${name}: ${error}`);
+      });
+    });
+  };
+
+  it("is used by newer cards, without what only the new one takes", () => {
+    const tangram = (id: string, render: Node, params: Node = {}) => ({
+      file: id,
+      origin: "shipped" as const,
+      definition: { tangram: id, params, render, variants: { One: {} } },
+    });
+    const lamp = (name: Node) => ({ type: "button", name });
+    const library: Tangrams = {
+      std_lamp: tangram("std_lamp", lamp({ $param: "name" }), { name: { type: "string" } }),
+      std_room: tangram("std_room", {
+        type: "group",
+        cards: [{ type: "tangram", tangram: "lamp", params: { name: "New" } }],
+      }),
+    };
+    const before = { tangram: "std_lamp", render: { type: "button", name: "Old" } };
+    expect(brokenWith(library, "std_lamp", before)).toEqual([]);
+    // It could say no.
+    expect(brokenWith(library, "std_lamp", { ...before, render: { type: "x" } })).not.toEqual([]);
+  });
+
   // Nobody who keeps one may be left with an error, whatever became of the rest.
   it("still works with the library as it is now", () => {
     const library: Tangrams = Object.fromEntries(
@@ -154,12 +188,7 @@ describe("what is kept", () => {
     for (const file of filesIn("before/tangrams")) {
       const id = file.split(".")[0]!;
       const definition = definitionSchema.parse(read(`before/tangrams/${file}`));
-      const tangrams = { ...library, [id]: { ...library[id]!, definition } };
-      for (const [name, variant] of Object.entries(definition.variants ?? {})) {
-        const { params, slots } = variant as { params?: unknown; slots?: unknown };
-        const resolved = resolveInstance({ tangram: id, params, slots }, tangrams);
-        expect(resolved.ok ? [] : resolved.errors, `${file}, ${name}`).toEqual([]);
-      }
+      expect(brokenWith(library, id, definition), file).toEqual([]);
     }
     for (const file of filesIn("before/themes")) themeSchema.parse(read(`before/themes/${file}`));
   });

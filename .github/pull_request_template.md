@@ -5,7 +5,7 @@
 ## Breaking?
 
 <!-- Does it break what works today (an option renamed or removed, a default changed)? If so, what
-do users have to change? Before 1.0.0 that goes in a 0.MAJOR release. -->
+do users have to change? Before 1.0.0 that goes in a 0.MAJOR release, from 1.0.0 in a MAJOR one. -->
 
 ## Checklist
 

@@ -2,15 +2,18 @@
 // Text contrast: every line of text of every standard tangram's variants, in each shipped theme, in
 // light and dark, against what is painted behind it. Each must reach 4.5:1 (WCAG AA), and 7:1 (AAA)
 // with high_contrast, which is checked over every look. Pill in dark mode, whose colours are strong
-// on purpose, must reach 3:1. Not a card that is unavailable or disabled, which is meant to fade.
+// on purpose, must reach 3:1. An icon must not vanish into what is behind it, and the ring round what
+// the keyboard is on must be seen, with every theme's borders. Not a card that is unavailable or disabled, which is meant to fade.
 //
 //   node dev/contrast.mjs            check, and list what is too faint (exit 1 if anything is)
 //   node dev/contrast.mjs pill       only what has this theme in it
+//   node dev/contrast.mjs std_alarm  only these tangrams; with a theme too, only them in it
 //
 // The tangrams and themes are read from the repository, not from the instance. It needs what
 // dev/screens.mjs needs: the dev Home Assistant running with a fresh build, the login in
 // dev/config/.dev-login, and a Chromium for playwright-core (`CHROMIUM=/path/to/chrome`).
 import { readdir, readFile } from "node:fs/promises";
+import { totalmem } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
@@ -19,6 +22,8 @@ import { BASE, login, withoutGlobalTheme } from "./login.mjs";
 import { PREVIEW, once } from "./unchanged.mjs";
 
 const LEAST = 4.5;
+/** An icon beside its text: seen at all, as white on white is not. High contrast's reach 3:1. */
+const ICON = 1.5;
 /** Pill in dark mode: strong colours were chosen over the text on them. */
 const STRONG = { "pill, dark": 3 };
 /** White in a sub-button tinted with Pill's own blue: 3:1, as on Home Assistant's blue. */
@@ -26,9 +31,11 @@ const ON_BLUE = { "pill, light": 3 };
 const SHIPPED = fileURLToPath(
   new URL("../custom_components/tangram_studio/shipped", import.meta.url),
 );
-const only = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+const named = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+const only = named.filter((arg) => !arg.startsWith("std_"));
+const cardsOnly = named.filter((arg) => arg.startsWith("std_"));
 // Themes named are looked at whatever passed before.
-const passed = only.length ? undefined : await once("contrast", { draws: [PREVIEW] });
+const passed = named.length ? undefined : await once("contrast", { draws: [PREVIEW] });
 
 const read = async (folder) =>
   Promise.all(
@@ -38,7 +45,9 @@ const read = async (folder) =>
         parse(await readFile(join(SHIPPED, folder, file), "utf8"), { merge: true }),
       ),
   );
-const tangrams = await read("tangrams");
+const tangrams = (await read("tangrams")).filter(
+  ({ tangram }) => !cardsOnly.length || ["std_light", ...cardsOnly].includes(tangram),
+);
 // What the standard ones do not have: a tinted sub-button with text, of an entity with no colour of
 // its own, on a plain card and on one filled with that colour too.
 tangrams.push({
@@ -176,8 +185,19 @@ function texts(onPicture) {
       const style = getComputedStyle(node);
       // Faded on purpose: unavailable, disabled, or not shown.
       if (style.display === "none" || Number(style.opacity) < 1) continue;
-      if (["STYLE", "SVG", "HA-ICON", "HA-STATE-ICON"].includes(node.nodeName.toUpperCase()))
+      if (["HA-ICON", "HA-STATE-ICON"].includes(node.nodeName)) {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        if (width > 2 && height > 2)
+          found.push({
+            card,
+            icon: true,
+            text: `icon ${node.icon ?? node.stateObj?.entity_id ?? ""}`,
+            box: [x, y, width, height].map(Math.round),
+            color: rgba(style.color),
+          });
         continue;
+      }
+      if (["STYLE", "SVG"].includes(node.nodeName.toUpperCase())) continue;
       if (node.nodeName === "SLOT") continue;
       let clip = seen.clip;
       if (style.overflowX !== "visible" && style.display !== "contents") {
@@ -238,6 +258,62 @@ const tokens = await login();
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
 });
+
+/** How much of the ring round a focused part differs by 3:1 from the card without it, 0 to 1. */
+async function ringSeen(page, tangram, part) {
+  const clip = await page.evaluate(
+    ([tangram, part]) => {
+      const find = (root) => {
+        for (const one of root.querySelectorAll("*")) {
+          if (one.matches(part)) return one;
+          const inside = one.shadowRoot && find(one.shadowRoot);
+          if (inside) return inside;
+        }
+        return undefined;
+      };
+      const card = [...document.getElementById("contrast-wall").children].find(({ dataset }) =>
+        dataset.name.startsWith(tangram),
+      );
+      const it = find(card.shadowRoot);
+      it.focus({ preventScroll: true });
+      const { x, y, width, height } = it.getBoundingClientRect();
+      return { x, y, width, height };
+    },
+    [tangram, part],
+  );
+  const take = async () =>
+    `data:image/png;base64,${(await page.screenshot({ clip, animations: "disabled" })).toString("base64")}`;
+  const on = await take();
+  await page.evaluate(() => {
+    let at = document.activeElement;
+    while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+    at?.blur();
+  });
+  return page.evaluate(
+    async (shots) => {
+      const [on, off] = await Promise.all(
+        shots.map(async (shot) => {
+          const image = await createImageBitmap(await (await fetch(shot)).blob());
+          const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d");
+          canvas.drawImage(image, 0, 0);
+          return canvas.getImageData(0, 0, image.width, image.height);
+        }),
+      );
+      const light = (data, i) =>
+        [0.2126, 0.7152, 0.0722].reduce((sum, part, c) => {
+          const v = data[i + c] / 255;
+          return sum + part * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        }, 0.05);
+      let seen = 0;
+      for (let i = 0; i < on.data.length; i += 4) {
+        const [a, b] = [light(on.data, i), light(off.data, i)];
+        if (Math.max(a, b) / Math.min(a, b) >= 3) seen++;
+      }
+      return seen / (4 * (on.width + on.height));
+    },
+    [on, await take()],
+  );
+}
 
 async function check(scheme) {
   const context = await browser.newContext({
@@ -303,7 +379,8 @@ async function check(scheme) {
     let shot;
     for (let tries = 0; ; tries++) {
       const hide = await page.addStyleTag({
-        content: "#contrast-wall{-webkit-text-fill-color:transparent}",
+        content:
+          "#contrast-wall{-webkit-text-fill-color:transparent;--icon-primary-color:transparent}",
       });
       shot = await page.screenshot({ animations: "disabled" });
       await hide.evaluate((e) => e.remove());
@@ -319,7 +396,15 @@ async function check(scheme) {
       shot: `data:image/png;base64,${shot.toString("base64")}`,
       found,
     });
+    // The keyboard's ring, on a card that is a slider and on one that is pressed.
+    const rings = [];
+    for (const [tangram, part] of [
+      ["std_light", '[role="slider"]'],
+      ["tinted_sub_buttons", ".surface"],
+    ])
+      rings.push({ tangram, seen: await ringSeen(page, tangram, part) });
     out.push({
+      rings,
       scheme,
       theme: theme.theme,
       least: theme.least ?? STRONG[`${theme.theme}, ${scheme}`] ?? LEAST,
@@ -333,12 +418,24 @@ async function check(scheme) {
 
 let failed = 0;
 try {
-  for (const { scheme, theme, least, cards, rows } of (
-    await Promise.all(["light", "dark"].map(check))
+  for (const {
+    scheme,
+    theme,
+    least,
+    cards,
+    rows,
+    rings,
+  } of // Both at once, where there is memory for two pages.
+  (totalmem() > 8 * 2 ** 30
+    ? await Promise.all(["light", "dark"].map(check))
+    : [await check("light"), await check("dark")]
   ).flat()) {
     const onBlue = ON_BLUE[`${theme}, ${scheme}`] ?? least;
     const faint = rows
-      .filter(({ ratio, text }) => ratio < (text === "Sub-button" ? onBlue : least))
+      .filter(
+        ({ ratio, text, icon }) =>
+          ratio < (icon ? (least === 7 ? 3 : ICON) : text === "Sub-button" ? onBlue : least),
+      )
       .sort((a, b) => a.ratio - b.ratio);
     console.log(
       `${faint.length ? "FAIL" : "ok  "} ${theme}, ${scheme}: ${rows.length} texts on ${cards} cards, ${faint.length} under ${least}:1`,
@@ -346,9 +443,16 @@ try {
     for (const { card, text, ratio } of faint)
       console.log(`       ${ratio.toFixed(2)}  ${card}: ${text}`);
     // With nothing to measure, the check could not say no.
-    const few = rows.length < 100 || !rows.some(({ text }) => text === "Sub-button");
+    const few =
+      rows.length < (cardsOnly.length ? 10 : 100) ||
+      !rows.some(({ text }) => text === "Sub-button");
     if (few) console.log(`       only ${rows.length} texts were found, or no tinted sub-button`);
-    failed += faint.length + (few ? 1 : 0);
+    const lost = rings.filter(({ seen }) => seen < 0.5);
+    for (const { tangram, seen } of lost)
+      console.log(
+        `       the keyboard's ring on ${tangram}: ${Math.round(seen * 100)}% of it is seen`,
+      );
+    failed += faint.length + lost.length + (few ? 1 : 0);
   }
 } finally {
   await browser.close();

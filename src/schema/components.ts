@@ -39,55 +39,69 @@ export const COMBINED = ["average", "lowest", "highest", "sum"] as const;
 // Another entity, or `true` for the component's own.
 const whose = z.union([entityId, z.literal(true)]);
 
-export const textItemSchema = z.union([
-  z.enum(["name", "device", "state", "last_changed", "last_updated"]),
-  z.strictObject({
-    attribute: z.string(),
-    entity: entityId.optional(),
-    format: timeFormat,
-    ...affixes,
-  }),
-  z.strictObject({ text: z.string(), italic: z.boolean().optional() }),
-  z.strictObject({ template: z.string(), italic: z.boolean().optional() }),
-  z.strictObject({ state: whose, format: timeFormat, ...affixes }),
-  z.strictObject({ name: whose, ...affixes }),
-  /** The name of the device an entity belongs to; its own where it has none. */
-  z.strictObject({ device: whose, ...affixes }),
-  z.strictObject({ last_changed: whose, format: timeFormat, ...affixes }),
-  z.strictObject({ last_updated: whose, format: timeFormat, ...affixes }),
-  z.strictObject({
-    map: z.record(z.string(), z.string()),
-    default: z.string().optional(),
-    entity: entityId.optional(),
-    attribute: z.string().optional(),
-    ...affixes,
-  }),
-  // How many entities fit a filter, with words of its own for none, for one and for more.
-  z.strictObject({
-    count: entityFilterSchema,
-    one: z.string().optional(),
-    none: z.string().optional(),
-    many: z.string().optional(),
-    ...affixes,
-  }),
-  // One number of the states, or of an attribute, of the entities that fit.
-  z.strictObject({
-    combine: entityFilterSchema,
-    to: z.enum(COMBINED).optional(),
-    attribute: z.string().optional(),
-    none: z.string().optional(),
-    ...affixes,
-  }),
-  /** An area's or a floor's name, by its id. */
-  z.strictObject({ area: z.string(), ...affixes }),
-  z.strictObject({ floor: z.string(), ...affixes }),
-  /** An area's temperature: its own sensor's, or else its thermostats', or else its sensors'. */
-  z.strictObject({ temperature: z.string(), ...affixes }),
-]);
+const TEXT_WORDS = ["name", "device", "state", "last_changed", "last_updated"] as const;
+/** What a line of text is, for what is none: the likeliest mistake is a text written as it is. */
+const lineHelp = {
+  error: ({ input }: { input?: unknown }): string | undefined =>
+    typeof input !== "string"
+      ? undefined
+      : input.includes("{{")
+        ? "a template is written { template: … }"
+        : `a text is written { text: ${input} }; a word alone is one of ${TEXT_WORDS.join(", ")}`,
+};
 
-export const textLineSchema = z.union([textItemSchema, z.array(textItemSchema)]);
+export const textItemSchema = z.union(
+  [
+    z.enum(TEXT_WORDS),
+    z.strictObject({
+      attribute: z.string(),
+      entity: entityId.optional(),
+      format: timeFormat,
+      ...affixes,
+    }),
+    z.strictObject({ text: z.string(), italic: z.boolean().optional() }),
+    z.strictObject({ template: z.string(), italic: z.boolean().optional() }),
+    z.strictObject({ state: whose, format: timeFormat, ...affixes }),
+    z.strictObject({ name: whose, ...affixes }),
+    /** The name of the device an entity belongs to; its own where it has none. */
+    z.strictObject({ device: whose, ...affixes }),
+    z.strictObject({ last_changed: whose, format: timeFormat, ...affixes }),
+    z.strictObject({ last_updated: whose, format: timeFormat, ...affixes }),
+    z.strictObject({
+      map: z.record(z.string(), z.string()),
+      default: z.string().optional(),
+      entity: entityId.optional(),
+      attribute: z.string().optional(),
+      ...affixes,
+    }),
+    // How many entities fit a filter, with words of its own for none, for one and for more.
+    z.strictObject({
+      count: entityFilterSchema,
+      one: z.string().optional(),
+      none: z.string().optional(),
+      many: z.string().optional(),
+      ...affixes,
+    }),
+    // One number of the states, or of an attribute, of the entities that fit.
+    z.strictObject({
+      combine: entityFilterSchema,
+      to: z.enum(COMBINED).optional(),
+      attribute: z.string().optional(),
+      none: z.string().optional(),
+      ...affixes,
+    }),
+    /** An area's or a floor's name, by its id. */
+    z.strictObject({ area: z.string(), ...affixes }),
+    z.strictObject({ floor: z.string(), ...affixes }),
+    /** An area's temperature: its own sensor's, or else its thermostats', or else its sensors'. */
+    z.strictObject({ temperature: z.string(), ...affixes }),
+  ],
+  lineHelp,
+);
+
+export const textLineSchema = z.union([textItemSchema, z.array(textItemSchema)], lineHelp);
 /** A line as an option: `false` draws none, also where one is drawn by itself. */
-const shownLine = z.union([textLineSchema, z.literal(false)]);
+const shownLine = z.union([textLineSchema, z.literal(false)], lineHelp);
 
 /** Stands in for an entity given by a template while the rest is checked. */
 export const TEMPLATED_ENTITY = "tangram_studio.template";
@@ -123,7 +137,10 @@ export const styleSchema = z.strictObject(styleShape);
 /** Options to change while conditions hold; later entries win. */
 export const whenSchema = z.array(
   z.strictObject({
-    if: z.union([conditionSchema, conditionsSchema]),
+    if: z.union([conditionSchema, conditionsSchema], {
+      error:
+        "is a condition, such as { condition: state, entity: light.desk, state: on }, or a list of them",
+    }),
     set: z.record(z.string(), z.unknown()),
   }),
 );
@@ -888,8 +905,10 @@ const tabBase = z.strictObject({
   /** For its button: its cards take their tabs card's. */
   theme: themeNames.optional(),
   style: styleSchema.optional(),
-  /** What its button says; also what `default` and `#name` call it. */
+  /** What its button says. */
   name: z.string().min(1),
+  /** What `default` and the address call it; its name unless given, so the name can change. */
+  id: z.string().min(1).optional(),
   icon: iconName.optional(),
   color: z.string().optional(),
   icon_badge: iconBadge,
@@ -909,9 +928,9 @@ export const TABS_REMEMBER = ["browser", "url"] as const;
 const tabsBase = z.strictObject({
   type: z.literal("tabs"),
   ...placed,
-  /** The tab shown first, by name; the first that shows unless given. */
+  /** The tab shown first, by its `id` or name; the first that shows unless given. */
   default: z.string().optional(),
-  /** `browser`: each browser keeps the tab last picked. `url`: the page's address does (`#name`). */
+  /** `browser`: each browser keeps the tab last picked. `url`: the page's address does (`#climate`). */
   remember: z.enum(TABS_REMEMBER).optional(),
   /** Swipe sideways to the next tab, on a touch screen. */
   swipe: z.boolean().optional(),
@@ -1247,10 +1266,13 @@ export function issues(
   at = "",
   /** Where a path really is, when what was checked is not quite what is written. */
   written: (path: PropertyKey[]) => PropertyKey[] = (path) => path,
+  /** What was checked, so that a line can say what is written there. */
+  whole?: unknown,
 ): string[] {
   return error.issues.map((issue) => {
     const path = [at, ...written(issue.path).map(String)].filter(Boolean).join(".");
-    const message = componentTypes(issue) ?? issue.message + quoteHint(issue);
+    const message =
+      componentTypes(issue, typeAt(whole, issue.path)) ?? issue.message + quoteHint(issue);
     return path ? `${path}: ${message}` : message;
   });
 }
@@ -1264,11 +1286,24 @@ const quoteHint = (issue: z.core.$ZodIssue): string =>
     ? ". A comma in a value inside { }? Put that value in quotes"
     : "";
 
+function typeAt(whole: unknown, path: PropertyKey[]): unknown {
+  let at = whole;
+  for (const key of path)
+    at =
+      typeof at === "object" && at !== null ? (at as Record<PropertyKey, unknown>)[key] : undefined;
+  return at;
+}
+
+/** Home Assistant's cards that are likely tried as parts. */
+const HA_CARDS =
+  /^(custom:(?!tangram-).+|alarm-panel|area|button-card|calendar|entit(y|ies)|gauge|glance|(horizontal|vertical)-stack|grid|history-graph|light|logbook|map|markdown|media-control|picture-(entity|glance|elements)|sensor|statistic|statistics-graph|thermostat|tile|todo-list|weather-forecast)$/;
+
 /**
  * A component of a type that is not taken there: the types that are, a tangram among them (a use of
- * one is replaced by what it draws before this check), and how a card's type is written here.
+ * one is replaced by what it draws before this check), and how what is written there would go in.
+ * An input's type is told from the others the same way.
  */
-function componentTypes(issue: z.core.$ZodIssue): string | undefined {
+function componentTypes(issue: z.core.$ZodIssue, type: unknown): string | undefined {
   if (
     issue.code !== "invalid_union" ||
     !("discriminator" in issue) ||
@@ -1278,9 +1313,15 @@ function componentTypes(issue: z.core.$ZodIssue): string | undefined {
   const options = (issue as { options?: unknown[] }).options;
   if (!Array.isArray(options) || !options.length) return undefined;
   // A type that may be left out has no name of its own in the list.
-  const types = [...options.filter((option) => option !== undefined).map(String), "tangram"];
-  return (
-    `must be one of ${types.slice(0, -1).join(", ")} or ${types.at(-1)}. ` +
-    "Inside a card, components are written without custom:tangram- (button, not custom:tangram-button)"
-  );
+  const named = options.filter((option) => option !== undefined).map(String);
+  const input = named.includes("enum");
+  const types = input ? named : [...named, "tangram"];
+  const list = `must be one of ${types.slice(0, -1).join(", ")} or ${types.at(-1)}`;
+  if (input) return type === undefined ? `${list}: an input is given whole, with its type` : list;
+  if (typeof type !== "string") return list;
+  if (type.startsWith("custom:tangram-"))
+    return `${list}. Inside a card, components are written without custom:tangram- (button, not custom:tangram-button)`;
+  return HA_CARDS.test(type) && named.includes("ha_card")
+    ? `${list}. A card of Home Assistant's, or another's, goes in { type: ha_card, card: { type: ${type}, … } }`
+    : list;
 }

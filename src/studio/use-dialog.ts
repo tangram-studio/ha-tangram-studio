@@ -6,7 +6,9 @@ import { isNode, type Node } from "../schema/check";
 import { loadDashboards } from "./backend";
 import { recall, remember } from "./remembered";
 import { choose, note, panel, ui } from "./ui";
-import { useCard, useSteps, useYaml } from "./use-model";
+import { useCard, useSteps, useYaml, withEntities } from "./use-model";
+
+const domainOf = (id: string): string => id.split(".")[0]!;
 
 /** The last dashboard opened with a card. */
 const LAST = "tangram-studio:use-on";
@@ -26,6 +28,7 @@ class UseDialog extends LitElement {
     opened: { state: true },
     dashboards: { state: true },
     on: { state: true },
+    mine: { state: true },
   };
   declare hass: Hass;
   declare tangram: string;
@@ -37,6 +40,8 @@ class UseDialog extends LitElement {
   declare opened: boolean;
   /** The dashboards the interface can change; undefined until they are read. */
   declare dashboards: { value: string; label: string }[] | undefined;
+  /** The entity of this home for each that was made up. */
+  declare mine: Record<string, string>;
   /** The one to open. */
   declare on: string;
 
@@ -56,6 +61,10 @@ class UseDialog extends LitElement {
         margin: 8px 0;
         padding-inline-start: 24px;
       }
+      ha-selector {
+        display: block;
+        margin-block: 8px;
+      }
       .copied {
         min-height: 20px;
       }
@@ -68,12 +77,21 @@ class UseDialog extends LitElement {
     this.opened = false;
     this.made = [];
     this.on = "";
+    this.mine = {};
   }
 
   /** Opens it afresh. */
   open(): void {
     this.copied = false;
     this.opened = true;
+    // Something to start from, of the same kind.
+    const { states } = this.hass;
+    this.mine = Object.fromEntries(
+      this.made.flatMap((id) => {
+        const like = Object.keys(states).find((one) => domainOf(one) === domainOf(id));
+        return like ? [[id, like]] : [];
+      }),
+    );
     if (this.level === "card") void this.read();
   }
 
@@ -95,8 +113,10 @@ class UseDialog extends LitElement {
 
   override render() {
     if (!this.instance) return nothing;
-    const text = useYaml(this.level, this.instance);
+    const instance = withEntities(this.instance, this.mine) as Node;
+    const text = useYaml(this.level, instance);
     const { made } = this;
+    const lacking = made.filter((id) => !this.mine[id]);
     const { tab, paste } = pasteSteps(this.hass);
     return html`<ha-dialog
       .open=${this.opened}
@@ -117,13 +137,22 @@ class UseDialog extends LitElement {
           : nothing
       }
       <p class="dim">With the values the preview uses; change them to the ones you want.</p>
+      ${made.map(
+        (id) =>
+          html`<ha-selector
+            .hass=${this.hass}
+            .label=${`Instead of ${id}, which is made up`}
+            .selector=${{ entity: { filter: { domain: domainOf(id) } } }}
+            .value=${this.mine[id]}
+            @value-changed=${(event: CustomEvent<{ value?: string }>) => {
+              event.stopPropagation();
+              this.mine = { ...this.mine, [id]: event.detail.value ?? "" };
+            }}
+          ></ha-selector>`,
+      )}
       ${
-        made.length
-          ? note(
-              "warning",
-              html`Not in this Home Assistant: ${made.join(", ")}. Replace
-              ${made.length === 1 ? "it with an entity" : "them with entities"} of yours.`,
-            )
+        lacking.length
+          ? note("warning", html`Not in this Home Assistant: ${lacking.join(", ")}.`)
           : nothing
       }
       ${this.pasted ? panel("Add it by hand", this.byHand(text), { icon: "mdi:code-braces" }) : this.byHand(text)}
@@ -138,7 +167,7 @@ class UseDialog extends LitElement {
                 ?disabled=${!this.on}
                 @click=${() => {
                   remember(LAST, this.on);
-                  if (!openWithCard(this.on, useCard(this.instance))) this.dashboards = [];
+                  if (!openWithCard(this.on, useCard(instance))) this.dashboards = [];
                 }}
               >
                 Open the dashboard

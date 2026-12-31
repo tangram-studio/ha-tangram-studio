@@ -54,5 +54,22 @@
   "cooling": "Охолодження: {count}",
   "Installing": "Встановлення",
   "Install": "Встановити",
-  "Suction": "Потужність всмоктування"
+  "Suction": "Потужність всмоктування",
+  "Clean spot": "Очистити місце",
+  "Locate": "Знайти",
+  "Area not found": "Область не знайдено",
+  "Tap": "Натискання",
+  "Hold": "Утримання",
+  "Double tap": "Подвійне натискання",
+  "Details": "Подробиці",
+  "Shift+F10 lists the actions.": "Shift+F10 показує дії.",
+  "Set the volume": "Налаштувати гучність",
+  "Open pop-up": "Відкрити спливне вікно",
+  "Open link": "Відкрити посилання",
+  "Go to {path}": "Перейти до {path}",
+  "Custom action": "Власна дія",
+  "Decrease {name}": "Зменшити: {name}",
+  "Increase {name}": "Збільшити: {name}",
+  "Navigation": "Навігація",
+  "Progress": "Перебіг відтворення"
 }

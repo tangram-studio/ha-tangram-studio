@@ -32,8 +32,8 @@ it was the tab shown, the next that shows is shown. With no tab to show, the car
 tab's `theme` and `style` are for its button; its cards take the tabs card's.
 
 A tab's cards are drawn the first time it is shown, then kept while others are shown, so a view
-opens as fast as with its first tab alone. With `remember: url`, the address names the tab as its
-name in lower case, with a `-` for each space or sign, and a pop-up's `#hash` of the same name opens
+opens as fast as with its first tab alone. With `remember: url`, the address names the tab by its
+`id`, or else its name, in lower case, with a `-` for each space or sign, and a pop-up's `#hash` of the same name opens
 both. While the dashboard is being edited, and in the Studio, a tab that would be hidden is shown,
 its name in italics, and picking a tab changes neither the address nor what the browser keeps.
 

@@ -28,11 +28,10 @@ Under the card, **Inputs** has `entity`, with the light the card is drawn with. 
 another on the right, under **In the preview**. This is only for the preview: the card has no light of
 its own. Its entity is an **input**, which each card made from the tangram fills in.
 
-Below, add `light` to **Only these domains**. A
-card made from the tangram can then only be given a light.
+Below, **Domain** already says `light`: a card made from the tangram can only be given a light.
 
-**Test**, above the card, lets you press it as on a dashboard. It is a **Demo**: press as much as you
-like, and your real light stays as it is. Press **Done** to go on.
+**Test**, above the card, lets you press it as on a dashboard. Press as much as you
+like: while the switch **Live** is off, your real light stays as it is. Press **Done** to go on.
 
 ## 3. Shape it
 
@@ -40,7 +39,8 @@ Press the card to select it. In the options on the right:
 
 - **Controls**: turn on **Slider**, so a swipe dims the light. Opening it shows how it slides.
 - **When pressed**: **Tap action** is already **Toggle**. Change it if you want something else.
-- **Style**, the tab beside **Options**: try other corners or colours.
+- **Style**, the tab beside **Options**: try other colours, or type "corner" in **Find an option** and
+  change how round they are.
 
 **Undo** takes back a step.
 
@@ -52,22 +52,22 @@ be given a name, and one that is not keeps the light's own.
 
 ## 5. Leave room for extras
 
-In the options, under **Controls**, press **Add** beside **Sub-buttons** and pick **Slot, filled in by
-each use**. It is named `extra`. A card can now add a sub-button of its own, such as a timer in the kitchen only.
+In the options, under **Controls**, press **Add** beside **Sub-buttons** and pick **Slot for each
+use**. It is named `extra`. A card can now add a sub-button of its own, such as a timer in the kitchen only.
 
 ## 6. Check it when the light is off
 
 Press **Test**. On the right, under **Entity states**, set the light to **Off**.
 Now press the **+** of **Variants**, above the card, and name it "Off". It is kept with the tangram,
-so you can look at that case again after every change. **All**, at the end of the row, shows every
-variant, one under the other.
+so you can look at that case again after every change. **Show all**, beside the variants, shows them
+all, one under the other.
 
 Press **Save**.
 
 ## 7. Put it on a dashboard
 
 Edit a dashboard, add a card and pick **Tangram: my_light**. Its editor asks for the light and the
-name. Below them is the slot, **Extra**: press **Add sub-button** there, then give it an icon, such as a
+name. Below them is the slot, **Extra**: press **Add** there and pick **Sub-button**, then give it an icon, such as a
 timer, and set its tap action. Only this card gets it.
 
 Add another card for a second light: it starts as a copy of the first, so change what differs.

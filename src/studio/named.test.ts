@@ -3,7 +3,7 @@ import type { Node } from "../schema/check";
 import { resolveInstance, type Tangrams } from "../tangram/resolve";
 import { asTangrams, mentions, namesOfTangram, namesWithVariants } from "./named";
 import { bundleOf, prepare, saveOrder } from "./share";
-import { breaks, firstUse, instancesOf, usagesOf, type Root } from "./usage";
+import { breaks, firstUse, instancesOf, rootsOf, usagesOf, type Root } from "./usage";
 
 const part = (tangram: string): Node => ({
   tangram,
@@ -183,5 +183,63 @@ describe("sharing one whose parts are chosen", () => {
       part("ask"),
     ]);
     expect([...namesWithVariants("outer", made)].sort()).toEqual(["ask", "card"]);
+  });
+});
+
+describe("one that a tap opens as a pop-up", () => {
+  const opens = { type: "button", tap_action: { action: "popup", tangram: "room", params: {} } };
+  const made = asTangrams([
+    { tangram: "room", level: "card", render: { ...opens, hold_action: undefined } },
+    { tangram: "door", level: "card", render: opens },
+    {
+      tangram: "by_input",
+      level: "card",
+      params: { tap: { type: "action", default: opens.tap_action } },
+      render: { type: "button", tap_action: { $param: "tap" } },
+    },
+  ]);
+  const tile = {
+    type: "tile",
+    tap_action: { action: "fire-dom-event", tangram_popup: { tangram: "room" } },
+  };
+  const roots = rootsOf([
+    { title: "Home", url: "/home", config: { views: [{ cards: [tile, { type: "tile" }] }] } },
+  ]);
+
+  it("is used, by a tangram, by what an input is when left out and by any other card", () => {
+    expect([...namesOfTangram("door", made)]).toEqual(["room"]);
+    expect([...namesOfTangram("by_input", made)]).toEqual(["room"]);
+    expect(usagesOf("room", roots, made).map(({ where }) => where)).toEqual([
+      "Home › view 1",
+      "Tangram door",
+      "Tangram by_input",
+    ]);
+    expect(instancesOf("room", roots, made)).toHaveLength(3);
+  });
+
+  it("is given its new name", () => {
+    const renamed = prepare(made.door!.definition as Node, {}, { room: "den" }, [
+      made.door!.definition as Node,
+      made.room!.definition as Node,
+    ]);
+    expect((renamed.render as Node).tap_action).toMatchObject({ tangram: "den" });
+  });
+
+  it("is shared along, also where two open each other", () => {
+    const both = asTangrams([
+      {
+        tangram: "a",
+        level: "card",
+        render: { ...opens, tap_action: { action: "popup", tangram: "b" } },
+      },
+      {
+        tangram: "b",
+        level: "card",
+        render: { ...opens, tap_action: { action: "popup", tangram: "a" } },
+      },
+    ]);
+    const bundle = bundleOf("a", both);
+    expect(bundle.map(({ tangram }) => tangram)).toEqual(["a", "b"]);
+    expect(saveOrder(bundle)).toHaveLength(2);
   });
 });

@@ -229,19 +229,42 @@ export const isColorVariable = (name: string): boolean => variableKind(name) ===
 /** A variable's key in a `style` block: `title-size` is `title_size`. */
 export const styleKey = (name: string): string => name.replaceAll("-", "_");
 
+const UNIT: Partial<Record<VariableKind, string>> = { length: "px", percent: "%" };
+
+const inPixels = (text: string): string => (/^-?\d*\.?\d+$/.test(text) ? `${text}px` : text);
+
+/** A number as CSS takes it for this variable: a size in px, an opacity in %, a weight as it is. */
+export function withUnit(name: string, text: string): string {
+  const kind = variableKind(name);
+  if (kind === "padding")
+    return text
+      .trim()
+      .split(/\s+/)
+      .map((side, _, sides) => (sides.every((s) => /^[\w.%-]+$/.test(s)) ? inPixels(side) : side))
+      .join(" ");
+  // A line height of 1.4 is that many times the text's size, as in CSS; one of 20 is in pixels.
+  if (name.endsWith("line-height") && Number(text) < 4) return text;
+  return /^\s*-?\d+(\.\d+)?\s*$/.test(text) ? `${text.trim()}${UNIT[kind] ?? ""}` : text;
+}
+
 const value = z.union([z.string(), z.number()]).transform(String).pipe(cssValue);
 
-const values = z.record(z.string(), value).superRefine((given, ctx) => {
-  for (const name of Object.keys(given)) {
-    if (!THEME_VARIABLES.has(name)) {
-      ctx.addIssue({
-        code: "custom",
-        path: [name],
-        message: `there is no variable --tangram-${name}; the Theming page lists them`,
-      });
+const values = z
+  .record(z.string(), value)
+  .superRefine((given, ctx) => {
+    for (const name of Object.keys(given)) {
+      if (!THEME_VARIABLES.has(name)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [name],
+          message: `there is no variable --tangram-${name}; the Theming page lists them`,
+        });
+      }
     }
-  }
-});
+  })
+  .transform((given) =>
+    Object.fromEntries(Object.entries(given).map(([name, text]) => [name, withUnit(name, text)])),
+  );
 
 export const themeSchema = z.strictObject({
   theme: z.string().regex(/^[a-z0-9_]+$/, "must be lower case letters, digits and _"),

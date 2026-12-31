@@ -15,7 +15,6 @@ from typing import Any
 
 import yaml
 from homeassistant.auth.models import User
-from homeassistant.components.lovelace.const import EVENT_LOVELACE_UPDATED
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CALLBACK_TYPE, CoreState, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -37,6 +36,9 @@ from .const import (
 from .kept import BEFORE_FOLDER, KINDS, library_used, load_before, name_now
 from .usage import async_dashboards, given, mentions, text_with_name, with_name
 
+# As Home Assistant's lovelace component names it; written here, so that its moving stops nothing.
+EVENT_LOVELACE_UPDATED = "lovelace_updated"
+
 _LOGGER = logging.getLogger(__name__)
 
 type Snapshot = dict[str, Any]
@@ -49,6 +51,8 @@ THEMES_FOLDER = "themes"
 # Names of the tangrams that ship; nothing else may take one.
 SHIPPED_PREFIX = "std_"
 MAX_DEFINITION = 256 * 1024
+# Home Assistant sends no more than 254 levels, those around a definition among them.
+MAX_LEVELS = 100
 TOO_LARGE = f"the file is larger than {MAX_DEFINITION // 1024} KB, the most that is read"
 
 
@@ -173,10 +177,88 @@ def _read_definition(text: str) -> Any:
     if node is not None and _expanded_size(node) > MAX_DEFINITION:
         # Aliases (`*a`) repeat what they point at: a small file can stand for a huge one.
         raise ValueError(TOO_LARGE)
-    plain = json.dumps(parse_yaml(text), allow_nan=False)
+    plain = json.dumps(parse_yaml(_states_as_text(text, node)), allow_nan=False)
     if len(plain) > MAX_DEFINITION:
         raise ValueError(TOO_LARGE)
-    return json.loads(plain)
+    read = json.loads(plain)
+    _check_can_be_sent(read)
+    return read
+
+
+def _check_can_be_sent(value: Any, level: int = 0) -> None:
+    """Refuse what Home Assistant cannot send to a page, which then would get no tangram at all."""
+    if level > MAX_LEVELS:
+        raise ValueError("it is nested too deeply to be read")
+    if isinstance(value, dict):
+        for key, item in value.items():
+            _check_can_be_sent(key, level + 1)
+            _check_can_be_sent(item, level + 1)
+    elif isinstance(value, list):
+        for item in value:
+            _check_can_be_sent(item, level + 1)
+    elif isinstance(value, int) and not -(2**63) <= value < 2**64:
+        raise ValueError(f"the number {value} is too long: put it in quotes")
+    elif isinstance(value, str) and not value.isascii():
+        try:
+            value.encode()
+        except UnicodeEncodeError:
+            raise ValueError("a text has half a character in it, such as \\ud83d") from None
+
+
+# Where `on` and `off` are what a state or a variant is called.
+NAMES_A_STATE = {"state", "state_not", "exclude_state", "variant_order"}
+
+
+def _states_as_text(text: str, root: yaml.Node | None) -> str:
+    """Put quotes around `on`, `off`, `yes` and `no` where they can only be meant as text.
+
+    YAML 1.1, which Home Assistant reads, takes them for true and false: a `state: on` would never
+    hold, and a variant called Off would be called false. A key is always text. An attribute's value
+    may well be true or false, so beside an `attribute` they stay.
+    """
+    found: dict[int, yaml.Node] = {}
+    seen: set[int] = set()
+
+    def quote(node: yaml.Node) -> None:
+        if isinstance(node, yaml.SequenceNode):
+            for item in node.value:
+                quote(item)
+        elif (
+            isinstance(node, yaml.ScalarNode)
+            and node.style is None
+            and node.tag == "tag:yaml.org,2002:bool"
+            and node.value.lower() not in ("true", "false")
+        ):
+            # From its end: its start is that of an anchor before it (`&a on`).
+            found[node.end_mark.index - len(node.value)] = node
+
+    def visit(node: yaml.Node | None) -> None:
+        if node is None or id(node) in seen:
+            return
+        seen.add(id(node))
+        if isinstance(node, yaml.SequenceNode):
+            for item in node.value:
+                visit(item)
+        elif isinstance(node, yaml.MappingNode):
+            keys = {key.value for key, _ in node.value if isinstance(key, yaml.ScalarNode)}
+            for key, value in node.value:
+                quote(key)
+                named = isinstance(key, yaml.ScalarNode) and key.value in NAMES_A_STATE
+                if named and "attribute" not in keys:
+                    quote(value)
+                visit(value)
+
+    visit(root)
+    for start, node in sorted(found.items(), reverse=True):
+        text = f'{text[:start]}"{node.value}"{text[node.end_mark.index :]}'
+    return text
+
+
+def _refuse_what_cannot_be_sent(definition: dict[str, Any]) -> None:
+    try:
+        _check_can_be_sent(definition)
+    except ValueError as err:
+        raise TangramError("invalid", str(err)) from None
 
 
 def _expanded_size(root: yaml.Node) -> int:
@@ -425,12 +507,14 @@ class TangramRegistry:
             sources = await self._sources()
             if sources is None:
                 return None
-            return library_used(
+            used = library_used(
                 sources,
                 [*self._files["tangrams"], *(self._managed or {}), *self._aliases],
                 [*_theme_names(state.get("global")), *(state.get("people") or {})],
                 self._shipped,
             )
+            used["themes"] -= {*self._theme_files["themes"], *(state.get("themes") or {})}
+            return used
         except Exception:
             # Other cards' configuration is read here, which may be anything: never a reason for the
             # integration not to load.
@@ -472,6 +556,7 @@ class TangramRegistry:
             raise TangramError("invalid", "the id must be lower case letters, digits and _")
         if len(json.dumps(definition)) > MAX_DEFINITION:
             raise TangramError("invalid", "the tangram is too large")
+        _refuse_what_cannot_be_sent(definition)
         _not_shipped(tangram_id)
         async with self._lock:
             managed = self._managed or {}
@@ -781,7 +866,7 @@ class TangramRegistry:
         await store.async_save(data)
         if self._hass.state is CoreState.stopping:
             return
-        if await Store(self._hass, 1, store.key).async_load() != data:
+        if await Store(self._hass, store.version, store.key).async_load() != data:
             message = "Home Assistant could not write it to its storage; its log says why"
             raise TangramError("failed", message)
 
@@ -812,7 +897,11 @@ class TangramRegistry:
                 **entry,
                 "origin": "shipped",
                 **(
-                    {"definition": before[item_id][kept[item_id] - 1]["definition"]}
+                    {
+                        "definition": before[item_id][kept[item_id] - 1]["definition"],
+                        # What only the new one takes is no mistake in a card of the library.
+                        "earlier": True,
+                    }
                     if item_id in kept
                     else {}
                 ),
@@ -837,8 +926,11 @@ class TangramRegistry:
         }
 
     def _all_themes(self) -> tuple[dict[str, Any], list[dict[str, str]]]:
-        """Shipped, file and Studio themes together; a shipped one wins, then a file."""
-        themes = self._library("themes")
+        """Shipped, file and Studio themes together; a file wins, then one made in the Studio.
+
+        So a theme that a later release ships never takes the place of somebody's own.
+        """
+        themes: dict[str, Any] = {}
         errors = [
             {**error, "file": f"{THEMES_FOLDER}/{error['file']}"}
             for error in self._theme_files["errors"]
@@ -860,7 +952,7 @@ class TangramRegistry:
                 errors.append({"file": entry["file"], "message": message})
             else:
                 themes[theme_id] = entry
-        return themes, errors
+        return {**self._library("themes"), **themes}, errors
 
     async def async_save_theme(self, definition: dict[str, Any], revision: str | None) -> str:
         """Store a theme made in the Studio; returns its new revision, as async_save does."""
@@ -869,11 +961,13 @@ class TangramRegistry:
             raise TangramError("invalid", "the id must be lower case letters, digits and _")
         if len(json.dumps(definition)) > MAX_DEFINITION:
             raise TangramError("invalid", "the theme is too large")
+        _refuse_what_cannot_be_sent(definition)
         async with self._lock:
             state = self._themes or {"themes": {}, "global": None}
             made = dict(state.get("themes") or {})
             current = made.get(theme_id)
-            if theme_id in self._shipped["themes"] or theme_id in self._theme_files["themes"]:
+            taken = theme_id in self._shipped["themes"] and current is None
+            if taken or theme_id in self._theme_files["themes"]:
                 raise TangramError("exists", f"there already is a theme '{theme_id}'")
             if revision is None and current is not None:
                 raise TangramError("exists", f"there already is a theme '{theme_id}'")

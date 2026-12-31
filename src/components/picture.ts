@@ -2,6 +2,7 @@
 // picture-entity card (a camera's still image or live stream, a media player's artwork), or an
 // address, with parts of ours over it: positioned elements, as Home Assistant's picture-elements
 // card, a button along the bottom, as its picture-glance card, and a media player's progress.
+import { said } from "../ha/said";
 import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
@@ -135,7 +136,7 @@ class TangramProgress extends LitElement {
     const { position, duration } = progress;
     return html`<div
       role="progressbar"
-      aria-label="Progress"
+      aria-label=${said(this.hass, "Progress")}
       aria-valuemin="0"
       aria-valuemax=${Math.round(duration)}
       aria-valuenow=${Math.round(position)}
@@ -168,7 +169,8 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         display: grid;
         grid-template: minmax(0, 1fr) / minmax(0, 1fr);
         position: relative;
-        overflow: hidden;
+        /* Not "hidden", with which what is along the bottom could not make it taller. */
+        overflow: clip;
         /* Home Assistant's card draws the picture only; the frame around it is ours. */
         --ha-card-border-radius: 0;
         --ha-card-border-width: 0;
@@ -183,13 +185,25 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         width: 100%;
         height: 100%;
       }
+      /* Shaped by its card alone: the picture fills it, as tall as what is over it may make it. */
+      .shaped > :is(tgs-ha-card, img) {
+        position: absolute;
+        inset: 0;
+      }
+      /* The icon, over the band across the bottom, where there is room for both. */
+      .picture.empty {
+        grid-template-rows: minmax(0, 1fr) auto;
+        background: var(--tangram-picture-background, var(--secondary-background-color));
+      }
+      @container (max-height: 47px) {
+        .bare tgs-icon {
+          display: none;
+        }
+      }
       .bare {
+        container-type: size;
         display: grid;
         place-items: center;
-        box-sizing: border-box;
-        /* In the middle of what the band across the bottom leaves. */
-        padding-bottom: 56px;
-        background: var(--tangram-picture-background, var(--secondary-background-color));
         --tgs-icon-size: 48px;
         --mdc-icon-size: 48px;
       }
@@ -204,8 +218,10 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         transform: translate(-50%, -50%);
       }
       .bottom {
-        position: absolute;
-        inset: auto 0 0;
+        position: relative;
+        grid-area: 1 / 1;
+        align-self: end;
+        min-width: 0;
         background: var(
           --tangram-picture-overlay,
           /* White text reads on it over a white picture too. */
@@ -216,6 +232,9 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         --tangram-subtitle-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
         --tangram-title-color: var(--tangram-picture-text-color, #fff);
         color: var(--tangram-picture-text-color, #fff);
+      }
+      .empty > .bottom {
+        grid-area: 2 / 1;
       }
       .problems {
         padding: 4px 8px;
@@ -289,13 +308,13 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
           .fallback=${image}
         ></tgs-ha-card>`
       : bare
-        ? html`<div class="bare" style=${styleMap({ aspectRatio: aspect ?? "16 / 9" })}>
+        ? html`<div class="bare">
             <tgs-icon .hass=${hass} .config=${{ entity: now.entity }}></tgs-icon>
           </div>`
         : image;
     return html`<div
-        class="picture"
-        style=${styleMap({ aspectRatio: missing ? undefined : aspect })}
+        class="picture ${aspect && !missing ? "shaped" : ""} ${bare ? "empty" : ""}"
+        style=${styleMap({ aspectRatio: missing ? undefined : (aspect ?? (bare ? "16 / 9" : undefined)) })}
       >
         ${picture}
         ${
@@ -315,7 +334,7 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
                   @click=${this.gestures.click}
                   @contextmenu=${(event: Event) => event.preventDefault()}
                 ></div>
-                <span id="actions" hidden>${describeActions(now)}</span>`
+                <span id="actions" hidden>${describeActions(now, this.hass)}</span>`
             : nothing
         }
         ${placed.map(({ position, ...element }) => {

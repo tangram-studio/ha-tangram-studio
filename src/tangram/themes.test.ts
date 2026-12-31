@@ -1,3 +1,4 @@
+import { withUnit } from "./themes";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -243,14 +244,14 @@ describe("add-ons used everywhere", () => {
       "--tangram-border-width": "2px",
     });
     expect(variablesOf(snapshot, ["strong", "square"], false)).toEqual({
-      "--tangram-border-radius": "0",
+      "--tangram-border-radius": "0px",
     });
   });
 
   it("stay on a card with a look of its own, under the card's own add-ons", () => {
-    expect(on("square")).toEqual(["0", "2px"]);
-    expect(on(["square", "thin"])).toEqual(["0", "1px"]);
-    expect(on(["thin", "square"])).toEqual(["0", "2px"]);
+    expect(on("square")).toEqual(["0px", "2px"]);
+    expect(on(["square", "thin"])).toEqual(["0px", "1px"]);
+    expect(on(["thin", "square"])).toEqual(["0px", "2px"]);
     // No look here: they come from around the card.
     expect(on("thin")).toEqual([undefined, "1px"]);
   });
@@ -299,4 +300,22 @@ it("offers this library's looks by name, its add-ons, then Home Assistant's them
     { value: "arc", label: "arc", addOn: true },
     { value: "Nord", label: "Nord (Home Assistant)" },
   ]);
+});
+
+describe("a number without a unit", () => {
+  it("gets the one its variable needs, and one that needs none stays", () => {
+    expect(withUnit("border-radius", "12")).toBe("12px");
+    expect(withUnit("title-weight", "500")).toBe("500");
+    expect(withUnit("border-radius", "1em")).toBe("1em");
+  });
+
+  it("gives padding one for each side, and leaves what is worked out alone", () => {
+    expect(withUnit("padding", "8  12px 0")).toBe("8px 12px 0px");
+    expect(withUnit("padding", "calc(2 * var(--x))")).toBe("calc(2 * var(--x))");
+  });
+
+  it("takes a small line height for so many times the text", () => {
+    expect(withUnit("row-line-height", "1.4")).toBe("1.4");
+    expect(withUnit("row-line-height", "20")).toBe("20px");
+  });
 });

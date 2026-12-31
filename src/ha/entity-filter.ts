@@ -1,4 +1,5 @@
 import type { AreasSource, EntityFilter, FloorsSource, LiveSource } from "../schema/components";
+import { asState } from "../schema/filter";
 import { domainOf, type Hass, type HassEntity } from "./types";
 
 /** Whether a value is a number in the range; no number, such as "unavailable", is in none. */
@@ -49,9 +50,11 @@ export function fits(hass: Hass, entity: HassEntity | undefined, filter: EntityF
     [wanted]
       .flat()
       .some((value) => has.some((own) => own != null && String(own) === String(value)));
+  const inState = (wanted: EntityFilter["state"]): boolean | undefined =>
+    wanted === undefined ? undefined : [wanted].flat().map(asState).includes(entity.state);
   return (
     oneOf(filter.domain, domainOf(entity.entity_id)) &&
-    oneOf(filter.state, entity.state) &&
+    inState(filter.state) !== false &&
     within(entity.state, filter.above, filter.below) &&
     Object.entries(filter.attributes ?? {}).every(([name, wanted]) => {
       const value = entity.attributes[name];
@@ -64,6 +67,7 @@ export function fits(hass: Hass, entity: HassEntity | undefined, filter: EntityF
     oneOf(filter.floor, area === undefined ? undefined : hass.areas?.[area]?.floor_id) &&
     oneOf(filter.label, ...labels) &&
     (filter.name === undefined || [filter.name].flat().some((one) => named(nameOf(entity), one))) &&
+    !inState(filter.exclude_state) &&
     !(filter.exclude_area !== undefined && oneOf(filter.exclude_area, area)) &&
     !(filter.exclude_label !== undefined && oneOf(filter.exclude_label, ...labels)) &&
     !(

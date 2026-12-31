@@ -1,5 +1,6 @@
 // A button's `commands` as ordinary sub-buttons, so they press, look and are mocked like the rest.
-import type { HassEntity } from "../ha/types";
+import { said } from "../ha/said";
+import type { Hass, HassEntity } from "../ha/types";
 import { shownCommands } from "../schema/commands";
 import type { ButtonConfig, SubButtonConfig } from "../schema/components";
 
@@ -28,14 +29,16 @@ export function commandButtons(
     "entity" | "commands" | "disabled" | "ask_code" | "confirmation" | "name"
   >,
   entity: HassEntity | undefined,
+  hass?: Pick<Hass, "localize" | "locale">,
 ): SubButtonConfig[] {
   const { commands } = config;
   if (!commands || commands.enabled === false || !config.entity || !entity) return [];
   return shownCommands(entity, commands.buttons).map(({ name, command, domain, idle, pressed }) => {
+    const label = said(hass, command.label, command.said);
     const button: SubButtonConfig = {
       type: "sub_button",
       entity: config.entity,
-      name: command.label,
+      name: label,
       icon: commands.icons?.[name] ?? command.iconFor?.(entity) ?? command.icon,
       show_icon: true,
       ...(idle && { disabled: true }),
@@ -75,7 +78,7 @@ export function commandButtons(
             ...(command.asks &&
               config.confirmation !== false && {
                 confirmation: {
-                  text: `${command.label} ${nameFor(config, entity)}?`,
+                  text: `${label} ${nameFor(config, entity)}?`,
                   ...(typeof config.confirmation === "object" && config.confirmation),
                 },
               }),

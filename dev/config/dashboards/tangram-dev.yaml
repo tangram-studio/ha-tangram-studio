@@ -120,7 +120,7 @@ views:
       - strategy:
           type: custom:tangram
           tangram: room
-          params: { area: bedroom, title: Bedroom }
+          params: { area: bedroom, name: Bedroom }
       - type: grid
         cards:
           - { type: custom:tangram-card, tangram: nav_bar }

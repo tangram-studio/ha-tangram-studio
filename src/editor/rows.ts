@@ -7,6 +7,7 @@ import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
 import { typed } from "../studio/typed";
 import type { Field } from "./forms";
+import { switchName } from "./spoken";
 
 // An option as one line: its name, its control, and room for the link that lets an input set it.
 // Every form of the Studio and of the card editors is made of these.
@@ -356,13 +357,13 @@ export function lineControl(
   if (field.as || field.schema) return undefined;
   if ("boolean" in selector) {
     return html`<ha-switch
-      aria-label=${name}
       .checked=${live(value === true)}
       @change=${(event: Event) => {
         event.stopPropagation();
         set((event.target as HTMLInputElement).checked);
       }}
-    ></ha-switch>`;
+      >${switchName(name)}</ha-switch
+    >`;
   }
   if ("time" in selector) {
     const now = typeof value === "string" ? value.split(":").slice(0, 2) : [];
@@ -388,7 +389,10 @@ export function lineControl(
     return choiceControl(name, choicesOf(select.options), value ?? undefined, set, usual);
   if (PICKERS.some((kind) => kind in selector) || (isNode(select) && !select.multiple)) {
     const empty = value === undefined || value === "" || value === null;
+    // Home Assistant's pickers are named by their value alone.
     return html`<ha-selector
+      role="group"
+      aria-label=${name}
       class=${empty ? "usual" : ""}
       .hass=${hass}
       .selector=${selector}

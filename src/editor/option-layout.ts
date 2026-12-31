@@ -140,7 +140,7 @@ const BLOCK_FIRST: Record<string, readonly string[] | undefined> = {
   commands: ["buttons", "position"],
 };
 const LOOKS: Plan = [
-  ["Colour", ["color", "tint", "contrast", "light_color", "background", "value_color", "artwork"]],
+  ["Color", ["color", "tint", "contrast", "light_color", "background", "value_color", "artwork"]],
   [
     "Layout",
     [

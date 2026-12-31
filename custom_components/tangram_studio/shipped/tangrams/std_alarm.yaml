@@ -22,7 +22,7 @@ render:
       set:
         subtitle: [state, { last_changed: true }]
         color: white
-        style: { background: "color-mix(in srgb, var(--error-color) 71%, black)", title_color: white, subtitle_color: white, icon_background: "rgb(255 255 255 / 20%)", sub_background: "rgb(255 255 255 / 20%)", sub_color: white, sub_icon_color: white }
+        style: { background: "color-mix(in srgb, var(--error-color) 71%, black)", title_color: white, subtitle_color: white, icon_background: "rgb(255 255 255 / 20%)", icon_on_tint_opacity: 0, icon_on_color: white, sub_background: "rgb(255 255 255 / 20%)", sub_color: white, sub_icon_color: white }
   sub_buttons: [{ $slot: more }]
 variants:
   Disarmed:

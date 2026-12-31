@@ -62,7 +62,7 @@ A tangram that is not listed is still in the **Tangram** entry. Picking an entit
 entity**, suggests the library's tangram for its kind and yours that are listed.
 
 A new card starts with what the tangram's first use gives it. One used nowhere starts with entities
-only where its inputs name a domain (**Only these domains**); the rest are for you to choose. A new
+only where its inputs name a domain (**Domain**, in the input's options); the rest are for you to choose. A new
 section takes the first use's inputs, not its cards.
 
 ## Building on the card
@@ -318,7 +318,7 @@ They are [`$each`, `$find` and `$if`](/ha-tangram-studio/components/tangrams/#li
 ## Slots: letting each use add its own parts
 
 A slot is a place in a list of parts where each use adds parts of its own, such as an extra
-sub-button. Add **Slot, filled in by each use** where it belongs, and name it in its options. Each
+sub-button. Add **Slot for each use** where it belongs, and name it in its options. Each
 use then fills it:
 
 ```yaml

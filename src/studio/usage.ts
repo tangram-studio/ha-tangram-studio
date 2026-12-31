@@ -11,7 +11,7 @@ import {
 } from "../tangram/resolve";
 import { isOriginal, isRetired } from "../tangram/extend";
 import { hasReference, sampleInstance } from "./draft";
-import { isInstance, mentions, namesOfTangram } from "./named";
+import { isUse, mentions, namesOfTangram } from "./named";
 
 // Where tangrams are used, and whether a change would break any of those places.
 
@@ -46,14 +46,19 @@ const isOurs = (type: unknown): boolean =>
 
 export function rootsOf(dashboards: readonly Dashboard[]): Root[] {
   const roots: Root[] = [];
-  const visit = (value: unknown, place: Usage): void => {
+  const visit = (value: unknown, place: Usage, inOurs = false): void => {
     if (Array.isArray(value)) {
-      for (const item of value) visit(item, place);
+      for (const item of value) visit(item, place, inOurs);
     } else if (isNode(value)) {
+      const ours = inOurs || isOurs(value.type);
       if (isOurs(value.type)) roots.push({ ...place, config: value });
+      // An action of any other card may open a tangram, which stands for a card of ours there.
+      const opens = value.tangram_popup;
+      if (!inOurs && isNode(opens) && opens.tangram !== undefined)
+        roots.push({ ...place, config: { type: "custom:tangram-card", ...opens } });
       // Cards of ours hold no dashboard cards, except as Home Assistant cards in a slot, whose
       // cards of ours are roots of their own.
-      for (const child of Object.values(value)) visit(child, place);
+      for (const child of Object.values(value)) visit(child, place, ours);
     }
   };
   for (const { title, url, config, fixed } of dashboards) {
@@ -217,11 +222,11 @@ export interface Instance extends Usage {
 /** Every instance of a tangram, by any of its names, with the values each gives. */
 export function instancesOf(id: string, roots: readonly Root[], tangrams: Tangrams): Instance[] {
   const names = new Set(namesOf(id, tangrams));
-  const within = (value: unknown, place: Usage, out: Instance[]): Instance[] => {
+  const within = (value: unknown, place: Usage, out: Instance[], key?: string): Instance[] => {
     if (Array.isArray(value)) value.forEach((v) => within(v, place, out));
     else if (isNode(value)) {
       const tangram = value.tangram;
-      if (typeof tangram === "string" && names.has(tangram) && isInstance(value)) {
+      if (typeof tangram === "string" && names.has(tangram) && isUse(value, key)) {
         out.push({
           ...place,
           ...(tangram === id ? {} : { as: tangram }),
@@ -229,7 +234,7 @@ export function instancesOf(id: string, roots: readonly Root[], tangrams: Tangra
           slots: isNode(value.slots) ? value.slots : {},
         });
       }
-      Object.values(value).forEach((v) => within(v, place, out));
+      Object.entries(value).forEach(([name, v]) => within(v, place, out, name));
     }
     return out;
   };

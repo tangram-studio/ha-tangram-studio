@@ -38,10 +38,13 @@ The integration adds:
 - the [standard tangrams](/ha-tangram-studio/examples/), `light` and the rest,
   ready to use, and six [looks](/ha-tangram-studio/themes/).
 
+The cards speak the language of whoever looks at them, in 20 languages and English. The Studio and the
+card editors are in English only.
+
 ## Your first card
 
 1. In a dashboard's editor, press **Add card** and pick a light.
-2. Choose **Tangram - light** among the suggestions. The card is on the dashboard.
+2. Scroll the suggestions to **Community**, and choose **Tangram - light**. The card is on the dashboard.
 
 Or start from the card: under **By card**, pick **Tangram**, and choose from everything there is, each
 as it looks.

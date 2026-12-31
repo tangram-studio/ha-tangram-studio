@@ -1,4 +1,74 @@
 # Major version 0
+card custom:tangram-badge
+card custom:tangram-badges
+card custom:tangram-button
+card custom:tangram-group
+card custom:tangram-heading
+card custom:tangram-list
+card custom:tangram-nav-bar
+card custom:tangram-picture
+card custom:tangram-popup
+card custom:tangram-stack
+card custom:tangram-tabs
+condition.above
+condition.after
+condition.attribute
+condition.away
+condition.before
+condition.below
+condition.condition
+condition.condition: and
+condition.condition: available
+condition.condition: count
+condition.condition: location
+condition.condition: not
+condition.condition: numeric_state
+condition.condition: or
+condition.condition: screen
+condition.condition: state
+condition.condition: template
+condition.condition: time
+condition.condition: user
+condition.condition: width
+condition.conditions
+condition.entity
+condition.filter
+condition.filter.above
+condition.filter.area
+condition.filter.attributes
+condition.filter.below
+condition.filter.device_class
+condition.filter.domain
+condition.filter.exclude
+condition.filter.exclude_area
+condition.filter.exclude_category
+condition.filter.exclude_category: config
+condition.filter.exclude_category: diagnostic
+condition.filter.exclude_label
+condition.filter.exclude_state
+condition.filter.floor
+condition.filter.label
+condition.filter.name
+condition.filter.state
+condition.locations
+condition.match_mode
+condition.match_mode: active_zone
+condition.match_mode: any_zone
+condition.media_query
+condition.state
+condition.state_not
+condition.target
+condition.target.entity_id
+condition.template
+condition.users
+condition.weekdays
+condition.weekdays: fri
+condition.weekdays: mon
+condition.weekdays: sat
+condition.weekdays: sun
+condition.weekdays: thu
+condition.weekdays: tue
+condition.weekdays: wed
 default option (any).grid_options = the section's whole width
 default option (any).hidden = `false`
 default option (any).theme = the dashboard's
@@ -251,6 +321,7 @@ default option sub_button.with_parent = `false`
 default option tab.cards = none
 default option tab.color = the accent colour
 default option tab.icon = none
+default option tab.id = its name
 default option tabs.default = the first that shows
 default option tabs.position = `top`
 default option tabs.remember = not kept
@@ -259,9 +330,10 @@ default option tabs.tabs_style = `segmented`
 default option text.name = the entity's name
 default option text.subtitle = none
 default option text.title = the name
-default tangram active input domains = ["light","switch","fan","cover","valve","lock","media_player"]
+default tangram active input domain = ["light","switch","fan","cover","valve","lock","media_player"]
+default tangram active input empty = "Nothing is on or open"
 default tangram active input max = 10
-default tangram active input states = ["on","open","opening","unlocked","playing"]
+default tangram active input state = ["on","open","opening","unlocked","playing"]
 default tangram active input title = "On now"
 default tangram active input turn_off = true
 default tangram alarm input commands = {}
@@ -300,13 +372,13 @@ default tangram needs_attention input max = 5
 default tangram needs_attention input title = "Needs attention"
 default tangram now_playing input card = "media_artwork"
 default tangram now_playing input columns = 1
-default tangram now_playing input states = ["playing","paused","buffering"]
+default tangram now_playing input state = ["playing","paused","buffering"]
 default tangram number input slider = {"show_value":"always"}
 default tangram number input stepper = {"enabled":false}
 default tangram people input columns = 4
 default tangram people input size = 42
 default tangram room input columns = 2
-default tangram room input kinds = [{"title":"Lights","icon":"mdi:lightbulb-group","domains":["light"],"card":"light"},{"title":"Heating","icon":"mdi:radiator","domains":["climate"],"card":"climate"},{"title":"Hot water","icon":"mdi:water-boiler","domains":["water_heater"],"card":"water_heater"},{"title":"Blinds and doors","icon":"mdi:blinds","domains":["cover"],"card":"cover"},{"title":"Locks","icon":"mdi:lock","domains":["lock"],"card":"lock"},{"title":"Alarm","icon":"mdi:shield-home","domains":["alarm_control_panel"],"card":"alarm"},{"title":"Media","icon":"mdi:speaker","domains":["media_player"],"card":"media"},{"title":"Fans","icon":"mdi:fan","domains":["fan"],"card":"fan"},{"title":"Humidity","icon":"mdi:water-percent","domains":["humidifier"],"card":"humidifier"},{"title":"Cleaning","icon":"mdi:robot-vacuum","domains":["vacuum"],"card":"vacuum"},{"title":"Garden","icon":"mdi:robot-mower","domains":["lawn_mower"],"card":"lawn_mower"},{"title":"Water","icon":"mdi:pipe-valve","domains":["valve"],"card":"valve"},{"title":"Appliances","icon":"mdi:power-socket-eu","domains":["switch"],"card":"switch"},{"title":"Cameras","icon":"mdi:cctv","domains":["camera"],"card":"camera"}]
+default tangram room input kinds = [{"title":"Lights","icon":"mdi:lightbulb-group","domain":["light"],"card":"light"},{"title":"Heating","icon":"mdi:radiator","domain":["climate"],"card":"climate"},{"title":"Hot water","icon":"mdi:water-boiler","domain":["water_heater"],"card":"water_heater"},{"title":"Blinds and doors","icon":"mdi:blinds","domain":["cover"],"card":"cover"},{"title":"Locks","icon":"mdi:lock","domain":["lock"],"card":"lock"},{"title":"Alarm","icon":"mdi:shield-home","domain":["alarm_control_panel"],"card":"alarm"},{"title":"Media","icon":"mdi:speaker","domain":["media_player"],"card":"media"},{"title":"Fans","icon":"mdi:fan","domain":["fan"],"card":"fan"},{"title":"Humidity","icon":"mdi:water-percent","domain":["humidifier"],"card":"humidifier"},{"title":"Cleaning","icon":"mdi:robot-vacuum","domain":["vacuum"],"card":"vacuum"},{"title":"Garden","icon":"mdi:robot-mower","domain":["lawn_mower"],"card":"lawn_mower"},{"title":"Water","icon":"mdi:pipe-valve","domain":["valve"],"card":"valve"},{"title":"Appliances","icon":"mdi:power-socket-eu","domain":["switch"],"card":"switch"},{"title":"Cameras","icon":"mdi:cctv","domain":["camera"],"card":"camera"}]
 default tangram room input kinds.card = "switch"
 default tangram room input sensors = ["door","window","garage_door","opening","motion","occupancy","presence","moisture","smoke","gas","carbon_monoxide","temperature","humidity","carbon_dioxide","pm25","volatile_organic_compounds","illuminance"]
 default tangram room_card input tap_action = {"action":"popup","tangram":"std_room","params":{"area":{"$param":"area"},"exclude":{"$param":"exclude"}}}
@@ -314,7 +386,7 @@ default tangram rooms input columns = 2
 default tangram scenes input columns = 4
 default tangram sensor_graph input hours_to_show = 24
 default tangram status_strip input align = "start"
-default tangram status_strip input items = [{"title":"Lights","icon":"mdi:lightbulb-group","color":"amber","domains":["light"],"states":["on"],"turn_off":true,"one":"1 light on","many":"lights on","none":"Lights off"},{"title":"Doors and windows","icon":"mdi:window-open-variant","none_icon":"mdi:window-closed-variant","color":"orange","domains":["binary_sensor","cover"],"device_classes":["door","window","garage_door","opening","garage","gate"],"states":["on","open","opening","closing"],"one":"1 open","many":"open","none":"All closed"},{"title":"Locks","icon":"mdi:lock-open-variant","none_icon":"mdi:lock","color":"orange","domains":["lock"],"states":["unlocked","open","jammed"],"one":"1 unlocked","many":"unlocked","none":"All locked"},{"title":"Playing","icon":"mdi:music","color":"light-blue","domains":["media_player"],"states":["playing"],"turn_off":true,"one":"1 playing","many":"playing","none":"Nothing playing"},{"title":"At home","icon":"mdi:account","color":"green","domains":["person"],"states":["home"],"one":"1 at home","many":"at home","none":"Nobody home"}]
+default tangram status_strip input items = [{"title":"Lights","icon":"mdi:lightbulb-group","color":"amber","domain":["light"],"state":["on"],"turn_off":true,"one":"1 light on","many":"lights on","none":"Lights off"},{"title":"Doors and windows","icon":"mdi:window-open-variant","none_icon":"mdi:window-closed-variant","color":"orange","domain":["binary_sensor","cover"],"device_class":["door","window","garage_door","opening","garage","gate"],"state":["on","open","opening","closing"],"one":"1 open","many":"open","none":"All closed"},{"title":"Locks","icon":"mdi:lock-open-variant","none_icon":"mdi:lock","color":"orange","domain":["lock"],"state":["unlocked","open","jammed"],"one":"1 unlocked","many":"unlocked","none":"All locked"},{"title":"Playing","icon":"mdi:music","color":"light-blue","domain":["media_player"],"state":["playing"],"turn_off":true,"one":"1 playing","many":"playing","none":"Nothing playing"},{"title":"At home","icon":"mdi:account","color":"green","domain":["person"],"state":["home"],"one":"1 at home","many":"at home","none":"Nobody home"}]
 default tangram status_strip input items.color = "primary"
 default tangram status_strip input items.many = ""
 default tangram status_strip input items.turn_off = false
@@ -617,6 +689,7 @@ option definition.render.type
 option definition.slots
 option definition.tangram
 option definition.thumbnail
+option definition.variant_order
 option definition.variants
 option divider.hidden
 option divider.style
@@ -637,6 +710,7 @@ option filter.exclude_category
 option filter.exclude_category: config
 option filter.exclude_category: diagnostic
 option filter.exclude_label
+option filter.exclude_state
 option filter.floor
 option filter.label
 option filter.name
@@ -1771,6 +1845,7 @@ option tab.icon_badge.color
 option tab.icon_badge.icon
 option tab.icon_badge.name
 option tab.icon_badge.text
+option tab.id
 option tab.name
 option tab.style
 option tab.theme
@@ -1802,6 +1877,7 @@ option tabs.tabs.icon_badge.color
 option tabs.tabs.icon_badge.icon
 option tabs.tabs.icon_badge.name
 option tabs.tabs.icon_badge.text
+option tabs.tabs.id
 option tabs.tabs.name
 option tabs.tabs.style
 option tabs.tabs.theme
@@ -1869,14 +1945,16 @@ option when.if
 option when.set
 tangram active
 tangram active draws group
-tangram active input device_classes (list)
-tangram active input device_classes item (string)
-tangram active input device_classes item may be left out
-tangram active input device_classes may be left out
-tangram active input domains (list)
-tangram active input domains item (string)
-tangram active input domains item may be left out
-tangram active input domains may be left out
+tangram active input device_class (list)
+tangram active input device_class item (string)
+tangram active input device_class item may be left out
+tangram active input device_class may be left out
+tangram active input domain (list)
+tangram active input domain item (string)
+tangram active input domain item may be left out
+tangram active input domain may be left out
+tangram active input empty (string)
+tangram active input empty may be left out
 tangram active input exclude (list)
 tangram active input exclude item (entity)
 tangram active input exclude item may be left out
@@ -1884,16 +1962,17 @@ tangram active input exclude item takes any
 tangram active input exclude may be left out
 tangram active input max (number)
 tangram active input max may be left out
-tangram active input states (list)
-tangram active input states item (string)
-tangram active input states item may be left out
-tangram active input states may be left out
+tangram active input state (list)
+tangram active input state item (string)
+tangram active input state item may be left out
+tangram active input state may be left out
 tangram active input title (string)
 tangram active input title may be left out
 tangram active input turn_off (boolean)
 tangram active input turn_off may be left out
 tangram active slot more
 tangram active slot more may be left out
+tangram active slot more takes items without a type
 tangram active slot more takes row
 tangram active variant More than fit
 tangram active variant Nothing on
@@ -1911,6 +1990,7 @@ tangram alarm input name may be left out
 tangram alarm slot more
 tangram alarm slot more may be left out
 tangram alarm slot more takes divider
+tangram alarm slot more takes items without a type
 tangram alarm slot more takes sub_button
 tangram alarm variant Armed away
 tangram alarm variant Disarmed
@@ -1951,6 +2031,7 @@ tangram appliance input tap_action may be left out
 tangram appliance slot more
 tangram appliance slot more may be left out
 tangram appliance slot more takes divider
+tangram appliance slot more takes items without a type
 tangram appliance slot more takes sub_button
 tangram appliance variant Finished
 tangram appliance variant Idle
@@ -1978,6 +2059,7 @@ tangram badges input entities.name may be left out
 tangram badges slot more
 tangram badges slot more may be left out
 tangram badges slot more takes badge
+tangram badges slot more takes items without a type
 tangram badges variant Home
 tangram badges variant On a bar
 tangram badges variant One unavailable
@@ -1999,6 +2081,7 @@ tangram batteries input title (string)
 tangram batteries input title may be left out
 tangram batteries slot more
 tangram batteries slot more may be left out
+tangram batteries slot more takes items without a type
 tangram batteries slot more takes row
 tangram batteries variant More than fit
 tangram batteries variant None low
@@ -2019,6 +2102,7 @@ tangram camera input name may be left out
 tangram camera slot more
 tangram camera slot more may be left out
 tangram camera slot more takes divider
+tangram camera slot more takes items without a type
 tangram camera slot more takes sub_button
 tangram camera variant Front door
 tangram camera variant Unavailable
@@ -2033,6 +2117,7 @@ tangram climate input name may be left out
 tangram climate slot more
 tangram climate slot more may be left out
 tangram climate slot more takes divider
+tangram climate slot more takes items without a type
 tangram climate slot more takes sub_button
 tangram climate variant Cooling
 tangram climate variant Heating
@@ -2054,6 +2139,7 @@ tangram color_light input slider may be left out
 tangram color_light slot more
 tangram color_light slot more may be left out
 tangram color_light slot more takes divider
+tangram color_light slot more takes items without a type
 tangram color_light slot more takes sub_button
 tangram color_light variant Colour
 tangram color_light variant Off
@@ -2074,6 +2160,7 @@ tangram cover input slider may be left out
 tangram cover slot more
 tangram cover slot more may be left out
 tangram cover slot more takes divider
+tangram cover slot more takes items without a type
 tangram cover slot more takes sub_button
 tangram cover variant Buttons only
 tangram cover variant Closed
@@ -2128,6 +2215,7 @@ tangram fan input slider may be left out
 tangram fan slot more
 tangram fan slot more may be left out
 tangram fan slot more takes divider
+tangram fan slot more takes items without a type
 tangram fan slot more takes sub_button
 tangram fan variant Off
 tangram fan variant Running
@@ -2146,6 +2234,7 @@ tangram heading input title may be left out
 tangram heading slot more
 tangram heading slot more may be left out
 tangram heading slot more takes divider
+tangram heading slot more takes items without a type
 tangram heading slot more takes sub_button
 tangram heading variant Long
 tangram heading variant Plain
@@ -2162,6 +2251,7 @@ tangram humidifier input name may be left out
 tangram humidifier slot more
 tangram humidifier slot more may be left out
 tangram humidifier slot more takes divider
+tangram humidifier slot more takes items without a type
 tangram humidifier slot more takes sub_button
 tangram humidifier variant Humidifying
 tangram humidifier variant Off
@@ -2179,6 +2269,7 @@ tangram lawn_mower input name may be left out
 tangram lawn_mower slot more
 tangram lawn_mower slot more may be left out
 tangram lawn_mower slot more takes divider
+tangram lawn_mower slot more takes items without a type
 tangram lawn_mower slot more takes sub_button
 tangram lawn_mower variant Docked
 tangram lawn_mower variant Error
@@ -2198,10 +2289,12 @@ tangram light input slider may be left out
 tangram light slot bottom
 tangram light slot bottom may be left out
 tangram light slot bottom takes divider
+tangram light slot bottom takes items without a type
 tangram light slot bottom takes sub_button
 tangram light slot more
 tangram light slot more may be left out
 tangram light slot more takes divider
+tangram light slot more takes items without a type
 tangram light slot more takes sub_button
 tangram light variant Colour
 tangram light variant Dimmed
@@ -2262,6 +2355,7 @@ tangram lock input name may be left out
 tangram lock slot more
 tangram lock slot more may be left out
 tangram lock slot more takes divider
+tangram lock slot more takes items without a type
 tangram lock slot more takes sub_button
 tangram lock variant Jammed
 tangram lock variant Locked
@@ -2285,6 +2379,7 @@ tangram media input slider may be left out
 tangram media slot more
 tangram media slot more may be left out
 tangram media slot more takes divider
+tangram media slot more takes items without a type
 tangram media slot more takes sub_button
 tangram media variant Off
 tangram media variant Paused
@@ -2304,6 +2399,7 @@ tangram media_artwork input name may be left out
 tangram media_artwork slot more
 tangram media_artwork slot more may be left out
 tangram media_artwork slot more takes divider
+tangram media_artwork slot more takes items without a type
 tangram media_artwork slot more takes sub_button
 tangram media_artwork variant No artwork
 tangram media_artwork variant Off
@@ -2325,6 +2421,7 @@ tangram needs_attention input title (string)
 tangram needs_attention input title may be left out
 tangram needs_attention slot more
 tangram needs_attention slot more may be left out
+tangram needs_attention slot more takes items without a type
 tangram needs_attention slot more takes row
 tangram needs_attention variant A few things
 tangram needs_attention variant All is well
@@ -2344,10 +2441,10 @@ tangram now_playing input exclude item (entity)
 tangram now_playing input exclude item may be left out
 tangram now_playing input exclude item takes media_player
 tangram now_playing input exclude may be left out
-tangram now_playing input states (list)
-tangram now_playing input states item (string)
-tangram now_playing input states item may be left out
-tangram now_playing input states may be left out
+tangram now_playing input state (list)
+tangram now_playing input state item (string)
+tangram now_playing input state item may be left out
+tangram now_playing input state may be left out
 tangram now_playing slot more
 tangram now_playing slot more may be left out
 tangram now_playing slot more takes card
@@ -2370,6 +2467,7 @@ tangram number input stepper may be left out
 tangram number slot more
 tangram number slot more may be left out
 tangram number slot more takes divider
+tangram number slot more takes items without a type
 tangram number slot more takes sub_button
 tangram number variant At the top
 tangram number variant Buttons
@@ -2403,6 +2501,7 @@ tangram person input name may be left out
 tangram person slot more
 tangram person slot more may be left out
 tangram person slot more takes divider
+tangram person slot more takes items without a type
 tangram person slot more takes sub_button
 tangram person variant Away
 tangram person variant Home
@@ -2439,18 +2538,18 @@ tangram room input kinds.card: switch
 tangram room input kinds.card: vacuum
 tangram room input kinds.card: valve
 tangram room input kinds.card: water_heater
-tangram room input kinds.domains (list)
-tangram room input kinds.domains item (string)
-tangram room input kinds.domains item may be left out
+tangram room input kinds.domain (list)
+tangram room input kinds.domain item (string)
+tangram room input kinds.domain item may be left out
 tangram room input kinds.icon (icon)
 tangram room input kinds.icon may be left out
 tangram room input kinds.title (string)
+tangram room input name (string)
+tangram room input name may be left out
 tangram room input sensors (list)
 tangram room input sensors item (string)
 tangram room input sensors item may be left out
 tangram room input sensors may be left out
-tangram room input title (string)
-tangram room input title may be left out
 tangram room slot more
 tangram room slot more may be left out
 tangram room slot more takes card
@@ -2476,6 +2575,7 @@ tangram room_card input tap_action may be left out
 tangram room_card slot more
 tangram room_card slot more may be left out
 tangram room_card slot more takes divider
+tangram room_card slot more takes items without a type
 tangram room_card slot more takes sub_button
 tangram room_card variant All off
 tangram room_card variant Evening
@@ -2491,10 +2591,10 @@ tangram rooms input exclude item (entity)
 tangram rooms input exclude item may be left out
 tangram rooms input exclude item takes light
 tangram rooms input exclude may be left out
-tangram rooms input exclude_areas (list)
-tangram rooms input exclude_areas item (area)
-tangram rooms input exclude_areas item may be left out
-tangram rooms input exclude_areas may be left out
+tangram rooms input exclude_area (list)
+tangram rooms input exclude_area item (area)
+tangram rooms input exclude_area item may be left out
+tangram rooms input exclude_area may be left out
 tangram rooms slot more
 tangram rooms slot more may be left out
 tangram rooms slot more takes card
@@ -2516,6 +2616,7 @@ tangram run input name may be left out
 tangram run slot more
 tangram run slot more may be left out
 tangram run slot more takes divider
+tangram run slot more takes items without a type
 tangram run slot more takes sub_button
 tangram run variant Button
 tangram run variant Scene
@@ -2557,6 +2658,7 @@ tangram select input name may be left out
 tangram select slot more
 tangram select slot more may be left out
 tangram select slot more takes divider
+tangram select slot more takes items without a type
 tangram select slot more takes sub_button
 tangram select variant Chosen
 tangram select variant Long options
@@ -2580,6 +2682,7 @@ tangram sensor input name may be left out
 tangram sensor slot more
 tangram sensor slot more may be left out
 tangram sensor slot more takes divider
+tangram sensor slot more takes items without a type
 tangram sensor slot more takes sub_button
 tangram sensor variant Door closed
 tangram sensor variant Door open
@@ -2603,6 +2706,7 @@ tangram sensor_graph input name may be left out
 tangram sensor_graph slot more
 tangram sensor_graph slot more may be left out
 tangram sensor_graph slot more takes divider
+tangram sensor_graph slot more takes items without a type
 tangram sensor_graph slot more takes sub_button
 tangram sensor_graph variant Temperature
 tangram sensor_graph variant Unavailable
@@ -2618,13 +2722,13 @@ tangram status_strip input items (list)
 tangram status_strip input items may be left out
 tangram status_strip input items.color (color)
 tangram status_strip input items.color may be left out
-tangram status_strip input items.device_classes (list)
-tangram status_strip input items.device_classes item (string)
-tangram status_strip input items.device_classes item may be left out
-tangram status_strip input items.device_classes may be left out
-tangram status_strip input items.domains (list)
-tangram status_strip input items.domains item (string)
-tangram status_strip input items.domains item may be left out
+tangram status_strip input items.device_class (list)
+tangram status_strip input items.device_class item (string)
+tangram status_strip input items.device_class item may be left out
+tangram status_strip input items.device_class may be left out
+tangram status_strip input items.domain (list)
+tangram status_strip input items.domain item (string)
+tangram status_strip input items.domain item may be left out
 tangram status_strip input items.icon (icon)
 tangram status_strip input items.many (string)
 tangram status_strip input items.many may be left out
@@ -2633,9 +2737,9 @@ tangram status_strip input items.none_icon (icon)
 tangram status_strip input items.none_icon may be left out
 tangram status_strip input items.one (string)
 tangram status_strip input items.one may be left out
-tangram status_strip input items.states (list)
-tangram status_strip input items.states item (string)
-tangram status_strip input items.states item may be left out
+tangram status_strip input items.state (list)
+tangram status_strip input items.state item (string)
+tangram status_strip input items.state item may be left out
 tangram status_strip input items.title (string)
 tangram status_strip input items.turn_off (boolean)
 tangram status_strip input items.turn_off may be left out
@@ -2645,6 +2749,7 @@ tangram status_strip input temperature takes sensor
 tangram status_strip slot more
 tangram status_strip slot more may be left out
 tangram status_strip slot more takes badge
+tangram status_strip slot more takes items without a type
 tangram status_strip variant Evening
 tangram status_strip variant Nobody home
 tangram status_strip variant With a temperature
@@ -2662,6 +2767,7 @@ tangram switch input name may be left out
 tangram switch slot more
 tangram switch slot more may be left out
 tangram switch slot more takes divider
+tangram switch slot more takes items without a type
 tangram switch slot more takes sub_button
 tangram switch variant Helper
 tangram switch variant Missing
@@ -2701,6 +2807,7 @@ tangram timer input name may be left out
 tangram timer slot more
 tangram timer slot more may be left out
 tangram timer slot more takes divider
+tangram timer slot more takes items without a type
 tangram timer slot more takes sub_button
 tangram timer variant Idle
 tangram timer variant Paused
@@ -2717,6 +2824,7 @@ tangram update input name may be left out
 tangram update slot more
 tangram update slot more may be left out
 tangram update slot more takes divider
+tangram update slot more takes items without a type
 tangram update slot more takes sub_button
 tangram update variant Available
 tangram update variant Installing
@@ -2735,6 +2843,7 @@ tangram vacuum input name may be left out
 tangram vacuum slot more
 tangram vacuum slot more may be left out
 tangram vacuum slot more takes divider
+tangram vacuum slot more takes items without a type
 tangram vacuum slot more takes sub_button
 tangram vacuum variant Cleaning
 tangram vacuum variant Docked
@@ -2756,6 +2865,7 @@ tangram valve input slider may be left out
 tangram valve slot more
 tangram valve slot more may be left out
 tangram valve slot more takes divider
+tangram valve slot more takes items without a type
 tangram valve slot more takes sub_button
 tangram valve variant Closed
 tangram valve variant Open
@@ -2772,6 +2882,7 @@ tangram water_heater input name may be left out
 tangram water_heater slot more
 tangram water_heater slot more may be left out
 tangram water_heater slot more takes divider
+tangram water_heater slot more takes items without a type
 tangram water_heater slot more takes sub_button
 tangram water_heater variant Eco
 tangram water_heater variant Off
@@ -2794,6 +2905,7 @@ tangram weather input name may be left out
 tangram weather slot more
 tangram weather slot more may be left out
 tangram weather slot more takes divider
+tangram weather slot more takes items without a type
 tangram weather slot more takes sub_button
 tangram weather variant Daily
 tangram weather variant Hourly
@@ -2801,6 +2913,14 @@ tangram weather variant No forecast
 tangram weather variant Twice daily
 tangram weather variant Unavailable
 theme dusk
+theme file.add_on
+theme file.description
+theme file.modes
+theme file.modes.dark
+theme file.modes.light
+theme file.name
+theme file.theme
+theme file.values
 theme glass
 theme glow
 theme high_contrast
@@ -2957,3 +3077,24 @@ variable value-size
 variable volume-background
 variable volume-color
 variable volume-radius
+word.$each
+word.$find
+word.$if
+word.$if.$item
+word.$index
+word.$item
+word.$param
+word.$slot
+word.as
+word.attribute
+word.default
+word.empty
+word.entity
+word.heading
+word.map
+word.more
+word.render
+word.rest_first
+word.split
+word.template
+word.where

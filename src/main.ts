@@ -27,10 +27,32 @@ class StudioPanel extends HTMLElement {
   }
 
   connectedCallback(): void {
-    void import("./studio/studio-panel").then(({ mountStudio }) => {
-      this.update ??= mountStudio(this);
-      this.update(this.props);
-    });
+    import("./studio/studio-panel").then(
+      ({ mountStudio }) => {
+        this.querySelector(":scope > [role=alert]")?.remove();
+        this.update ??= mountStudio(this);
+        this.update(this.props);
+      },
+      () => this.askReload(),
+    );
+  }
+
+  /** A page left open over an update asks for a file that is no longer there. */
+  private askReload(): void {
+    if (this.querySelector(":scope > [role=alert]")) return;
+    const said = document.createElement("div");
+    said.setAttribute("role", "alert");
+    said.style.cssText = "padding: 24px; color: var(--primary-text-color); font-size: 16px";
+    const text = document.createElement("p");
+    text.textContent =
+      "The Studio could not be loaded. Tangram Studio may have been updated since this page was opened.";
+    const button = document.createElement("button");
+    button.textContent = "Reload the page";
+    button.style.cssText =
+      "min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; font: inherit; cursor: pointer; background: var(--primary-color); color: var(--text-primary-color)";
+    button.addEventListener("click", () => location.reload());
+    said.append(text, button);
+    this.append(said);
   }
 
   set hass(hass: StudioProps["hass"]) {

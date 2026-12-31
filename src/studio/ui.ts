@@ -316,6 +316,37 @@ export const ui = css`
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
   }
+  /* Past a preview, for the keyboard: seen while it has the focus. */
+  .skip {
+    position: absolute;
+    z-index: 7;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--card-background-color);
+    color: var(--primary-color);
+  }
+  .skip:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+  /* The system's own few colours leave no tint to tell what is chosen by. */
+  @media (forced-colors: active) {
+    :is(button, a, .item):is(
+      [aria-pressed="true"],
+      [aria-selected="true"],
+      [aria-checked="true"],
+      [aria-current="true"],
+      [aria-current="page"]
+    ) {
+      background: Highlight !important;
+      color: HighlightText !important;
+      forced-color-adjust: none;
+    }
+    ha-button[aria-pressed="true"] {
+      outline: 3px solid Highlight;
+      border-radius: 999px;
+    }
+  }
   /* For screen readers alone. */
   .spoken {
     position: absolute;
@@ -553,11 +584,6 @@ const rowStyles = css`
   @media (forced-colors: active) {
     :is(.folded, .lines) > .option.row.set::before {
       background: Highlight;
-      forced-color-adjust: none;
-    }
-    .choices > button[aria-checked="true"] {
-      background: Highlight;
-      color: HighlightText;
       forced-color-adjust: none;
     }
   }
@@ -1019,7 +1045,7 @@ export class Fitter {
 /** Where the documentation of this version is published. */
 export const DOCS = `https://tangram-studio.github.io/ha-tangram-studio/${docsFolder(VERSION)}`;
 
-/** A link to a page of the documentation, `page` as `studio/preview/#demo-and-live`, in a new tab. */
+/** A link to a page of the documentation, `page` as `studio/preview/#what-a-press-does`, in a new tab. */
 export const docsLink = (page: string, text: string): TemplateResult =>
   html`<a href=${DOCS + page} target="_blank" rel="noreferrer">${text}</a>`;
 

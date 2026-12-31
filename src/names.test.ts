@@ -6,8 +6,8 @@
 //
 // Two more things are written there. What a library tangram draws at its root ("draws button") may not
 // change either: somebody's changed copy lays options over it, which another part may not have. And what
-// an input or an option is when left out ("default ..."): that may change in any release, but only
-// where the difference shows it was meant, and the release's note says so.
+// an input or an option is when left out ("default ..."): a component's option may not change it either
+// before the next major version; an input of a library tangram may, as who uses that keeps the earlier one.
 //
 // After a change of names: `npx vitest run src/names.test.ts -u`, and read the difference.
 import { execFileSync } from "node:child_process";
@@ -15,14 +15,17 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { parse } from "yaml";
+import { z } from "zod";
 import { isNode, type Node } from "./schema/check";
 import { RENAMED } from "./schema/deprecated";
 import { BLOCK_HELP, COMMON_HELP, COMPONENT_HELP, type Help } from "./schema/help";
-import { named } from "./schema/publish";
+import { localSchema } from "./schema/conditions";
+import { CARDS, named, tangramFile } from "./schema/publish";
+import { impliedType, type SlotAccepts } from "./schema/tangram";
 import { complete } from "./tangram/extend";
 import type { History } from "./tangram/history";
 import type { Tangrams } from "./tangram/resolve";
-import { THEME_GROUPS } from "./tangram/themes";
+import { THEME_GROUPS, themeSchema } from "./tangram/themes";
 
 const ROOT = join(__dirname, "..");
 const SHIPPED = join(ROOT, "custom_components/tangram_studio/shipped");
@@ -101,6 +104,10 @@ function ofTangram(id: string): string[] {
       both(history.slots?.[id], name).flatMap((one) => [
         ` slot ${one}`,
         ...(mapping(slot).required ? [] : [` slot ${one} may be left out`]),
+        // What takes more kinds of part than one no longer says which one an item without a type is.
+        ...(impliedType(mapping(slot).accepts as SlotAccepts)
+          ? [` slot ${one} takes items without a type`]
+          : []),
         ...[mapping(slot).accepts].flat().map((type) => ` slot ${one} takes ${String(type)}`),
       ]),
     ),
@@ -142,6 +149,20 @@ const now = (): string[] => {
       ...idsIn("themes").map((id) => `theme ${id}`),
       ...THEME_GROUPS.flatMap(({ variables }) => variables).map((name) => `variable ${name}`),
       ...options,
+      ...ofOptions(
+        z.toJSONSchema(localSchema, { io: "input", unrepresentable: "any" }),
+        "condition",
+      ),
+      ...ofOptions(
+        z.toJSONSchema(themeSchema, { io: "input", unrepresentable: "any" }),
+        "theme file",
+      ),
+      // The words of a tangram's file and of a dashboard: `$each`, `split`, `map` and the rest.
+      ...["filled", "live", "found", "computed"].flatMap((name) =>
+        ofOptions(mapping(tangramFile().definitions)[name], "word"),
+      ),
+      "option definition.variant_order",
+      ...Object.keys(CARDS).map((type) => `card ${type}`),
       ...RENAMED.map(({ type, from }) => `option ${type}.${from}`),
       ...plain.flatMap((id) =>
         defaultsOf(
@@ -167,6 +188,23 @@ export function gone(before: string, after: string): string[] {
     .split("\n")
     .filter((line) => line && !/^(#|default )/.test(line) && !there.has(line))
     .filter((line) => !there.has(line.replace(/( input .+ takes ).+$/, "$1any")));
+}
+
+/** What a component's option was when left out, and now is something else. Only plain values: words may be reworded. */
+export function otherDefaults(before: string, after: string): string[] {
+  const plainly = (list: string) =>
+    new Map(
+      list.split("\n").flatMap((line) => {
+        const [, option, value] = /^default option (.+?) = (`[^`]*`)$/.exec(line) ?? [];
+        return option && value ? [[option, value] as const] : [];
+      }),
+    );
+  const now = plainly(after);
+  return [...plainly(before)].flatMap(([option, value]) =>
+    now.has(option) && now.get(option) !== value
+      ? [`${option}: ${value} is ${now.get(option)}`]
+      : [],
+  );
 }
 
 const text = (): string => `# Major version ${MAJOR}\n${now().join("\n")}\n`;
@@ -199,6 +237,15 @@ it("takes no name away that the last release has, before a major version", () =>
     return;
   }
   expect(lost, `gone since ${tag}: keep the old name in shipped/history.yaml`).toEqual([]);
+  expect(otherDefaults(before, text()), "defaults that wait for the next major version").toEqual(
+    [],
+  );
+});
+
+it("tells a default that is another from one that is told in other words", () => {
+  const before = "default option a.b = `1`\ndefault option a.c = the entity's\n";
+  expect(otherDefaults(before, before.replace("the entity's", "its own"))).toEqual([]);
+  expect(otherDefaults(before, before.replace("`1`", "`2`"))).toEqual(["a.b: `1` is `2`"]);
 });
 
 it("tells what is gone from what is only more", () => {

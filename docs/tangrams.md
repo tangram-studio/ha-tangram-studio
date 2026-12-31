@@ -398,7 +398,7 @@ the middle of `room`, where each use can change the order of `kinds`:
 - $each: kinds
   as: kind
   render:
-    - $each: { filter: { area: { $param: area }, domain: { $item: kind.domains } } }
+    - $each: { filter: { area: { $param: area }, domain: { $item: kind.domain } } }
       as: device
       heading: { type: heading, title: { text: { $item: kind.title } } }
       render: { type: tangram, tangram: { $item: kind.card }, params: { entity: { $item: device } } }
@@ -449,7 +449,7 @@ In the Studio, a part's rules are a row under its name: **Always**, **Narrower t
 for another. Choosing one draws the card as if that rule held, whatever its width now, and what you
 then change in the options is written into that entry. An option the rule changes has a line beside it,
 and a button that leaves it as it always is. The first rule, for the width shown or any other
-condition, is added with **Change options when**.
+condition, is added with **Add a rule**.
 
 The Studio builds a tangram on the card itself, by pressing and dragging its parts: see
 [Building on the card](https://tangram-studio.github.io/ha-tangram-studio/studio/editor/#building-on-the-card).

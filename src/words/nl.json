@@ -54,5 +54,22 @@
   "cooling": "koelen",
   "Installing": "Wordt geïnstalleerd",
   "Install": "Installeren",
-  "Suction": "Zuigkracht"
+  "Suction": "Zuigkracht",
+  "Clean spot": "Plek schoonmaken",
+  "Locate": "Zoeken",
+  "Area not found": "Ruimte niet gevonden",
+  "Tap": "Tikken",
+  "Hold": "Vasthouden",
+  "Double tap": "Dubbeltikken",
+  "Details": "Details",
+  "Shift+F10 lists the actions.": "Shift+F10 toont de acties.",
+  "Set the volume": "Volume instellen",
+  "Open pop-up": "Pop-up openen",
+  "Open link": "Link openen",
+  "Go to {path}": "Ga naar {path}",
+  "Custom action": "Eigen actie",
+  "Decrease {name}": "{name} verlagen",
+  "Increase {name}": "{name} verhogen",
+  "Navigation": "Navigatie",
+  "Progress": "Voortgang"
 }

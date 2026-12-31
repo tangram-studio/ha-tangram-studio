@@ -48,6 +48,7 @@ export const ASKS = [
   "name",
   "attributes",
   "exclude",
+  "exclude_state",
   "exclude_area",
   "exclude_label",
   "exclude_category",
@@ -81,6 +82,11 @@ export const ASK_LABELS: Record<Ask, { name: string; icon: string; about: string
     about: "A part of its name. With * for any text, all of it: *battery*.",
   },
   exclude: { name: "Never", icon: "mdi:cancel", about: "Entities left out although they fit." },
+  exclude_state: {
+    name: "Not in state",
+    icon: "mdi:toggle-switch-off-outline",
+    about: "Left out while in this state, such as unavailable.",
+  },
   exclude_area: {
     name: "Not in area",
     icon: "mdi:sofa-outline",

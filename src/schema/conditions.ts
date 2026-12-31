@@ -104,7 +104,7 @@ export const isServer = (value: unknown): value is ServerCondition => {
   return !LOCAL_KINDS.has(kind) || SERVER_KEYS.some((key) => key in value);
 };
 
-const localSchema: z.ZodType<Condition> = z.lazy(() =>
+export const localSchema: z.ZodType<Condition> = z.lazy(() =>
   z.discriminatedUnion("condition", [
     z
       .strictObject({

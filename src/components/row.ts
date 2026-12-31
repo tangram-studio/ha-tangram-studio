@@ -244,7 +244,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
                   @contextmenu=${(event: Event) => event.preventDefault()}
                 ></div>
                 ${worded && name ? html`<span id="name" hidden>${name}</span>` : nothing}
-                <span id="actions" hidden>${describeActions(now)}</span>`
+                <span id="actions" hidden>${describeActions(now, this.hass)}</span>`
             : nothing
         }
         ${

@@ -12,7 +12,7 @@ body:
     attributes:
       label: Tangram Studio version
       description: Shown on its page in the Marketplace.
-      placeholder: 0.2.3
+      placeholder: 0.9.0
     validations:
       required: true
   - type: input
@@ -40,6 +40,12 @@ body:
       label: The card's YAML
       description: Cut down to the smallest that still shows the problem.
       render: yaml
+  - type: textarea
+    id: report
+    attributes:
+      label: Compatibility report
+      description: If you can open the Studio, choose Check compatibility in its menu, then Copy for a report, and paste it here.
+      render: text
   - type: textarea
     id: console
     attributes:

@@ -41,6 +41,7 @@ import {
   valueProblems,
   withValueOver,
 } from "./theme-draft";
+import { switchName } from "../editor/spoken";
 import { themesOf } from "./themes";
 import { after, type MockAction, type Mocks } from "./mock";
 import { ask } from "./dialog";
@@ -394,7 +395,12 @@ class ThemesPage extends LitElement {
       editable && !checked.success
         ? checked.error.issues.map((i) => [...i.path, i.message].join(": ")).join("; ")
         : undefined;
-    return html`${this.previews(theme)}
+    const toOptions = () =>
+      this.renderRoot
+        .querySelector<HTMLElement>('aside [role="tab"][aria-selected="true"]')
+        ?.focus();
+    return html`<button class="skip" @click=${toOptions}>Skip to the options</button>
+      ${this.previews(theme)}
       <aside
         class="editor"
         aria-label="Options"
@@ -537,8 +543,9 @@ class ThemesPage extends LitElement {
                     .checked=${live(has.length > 0)}
                     ?disabled=${this.busy || (Boolean(problem) && !has.length)}
                     @change=${() => void this.apply(id, has.length ? [] : [EVERYONE])}
-                  ></ha-switch>
-                  <span>Applied<span class="spoken">: ${this.label(id)}</span></span>
+                    >${switchName(`Applied: ${this.label(id)}`)}</ha-switch
+                  >
+                  <span aria-hidden="true">Applied</span>
                 </label>
                 ${problem ? nothing : this.whose(id, has)}`
             : look === id

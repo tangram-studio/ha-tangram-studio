@@ -53,6 +53,8 @@ export interface RegistryEntry {
   revision?: string;
   /** Whether the Studio can write the file it is in. */
   writable?: boolean;
+  /** One of the library's from before an update, kept as it was: a newer card may use it. */
+  earlier?: boolean;
   /** Why it cannot be put together with the tangram it extends. */
   problem?: string;
   /** Whole: what it extends is already in it. */
@@ -988,7 +990,11 @@ function applyTangram(
 
   const parsed = parsedDefinition(entry.definition);
   if (!parsed.success) {
-    throw new ResolveError(issues(parsed.error).map((error) => `${entry.file}: ${error}`));
+    throw new ResolveError(
+      issues(parsed.error, "", undefined, entry.definition).map(
+        (error) => `${entry.file}: ${error}`,
+      ),
+    );
   }
   const definition = parsed.data;
   // Of the library's, one that was renamed is given by its old name still.
@@ -997,6 +1003,20 @@ function applyTangram(
     warn(`${plainly(id)}: ${what} ${from} was replaced by ${to}; write ${to} instead`);
   params = byNewNames(params, old.params, said("input"));
   slots = byNewNames(slots, old.slots, said("slot"));
+  if (entry.earlier) {
+    const known = <T>(given: Record<string, T>, declared: object | undefined, what: string) =>
+      Object.fromEntries(
+        Object.entries(given).filter(([name]) => {
+          if (own(declared ?? {}, name)) return true;
+          warn(
+            `${plainly(id)}: the version kept from before has no ${what} "${name}"; it is left out`,
+          );
+          return false;
+        }),
+      );
+    params = known(params, definition.params, "input");
+    slots = known(slots, definition.slots, "slot");
+  }
   asked?.(id, params, slotsAsWritten(slots));
 
   const scope: Scope = {

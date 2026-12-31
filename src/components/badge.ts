@@ -190,7 +190,7 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
       </button>
       <span id="name" hidden>${name || "Badge"}</span>
       <span id="state" hidden>${stateWords(hass, now.entity)}</span>
-      <span id="actions" hidden>${describeActions(now)}</span>
+      <span id="actions" hidden>${describeActions(now, this.hass)}</span>
       ${
         menu
           ? html`<tgs-menu

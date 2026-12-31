@@ -250,6 +250,8 @@ For the look, add the [Bubble theme](#the-bubble-theme).
 
 What the same card does differently here when nothing is said:
 
+- **A template** is written `{ template: "{{ … }}" }`, in [most options](/ha-tangram-studio/components/common/#templates). Bubble Card takes one as a
+  plain text; here that is an error, which says so.
 - **A tap** on a button opens more-info. Bubble Card's `switch` button, the default, toggles: here
   that is `tap_action: { action: toggle }`, which the standard tangrams `switch` and `light` have.
 - **`tap_action`, `hold_action` and `double_tap_action` at the top of a Bubble Card button are its

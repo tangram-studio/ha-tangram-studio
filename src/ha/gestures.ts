@@ -1,3 +1,4 @@
+import type { Hass } from "./types";
 import { showActions } from "../components/action-list";
 import { doesSomething, runAction, withDefaults, type ActionHost } from "./actions";
 
@@ -22,6 +23,33 @@ export function afterHold(ms: number, held: () => void): () => void {
   };
 }
 
+let endGuard: (() => void) | undefined;
+
+/**
+ * A tap acts once the finger is lifted, and the browser sends its click only after that: to whatever is
+ * there by then, such as a pop-up that the tap opened, or the page under one that it closed. That click
+ * belongs to this press, so nothing but the element pressed gets it.
+ */
+function keepClickFrom(element: HTMLElement): void {
+  endGuard?.();
+  let last = performance.now();
+  const guard = new AbortController();
+  const { signal } = guard;
+  const on = (name: string, run: (event: Event) => void): void =>
+    window.addEventListener(name, run, { capture: true, signal });
+  endGuard = () => guard.abort();
+  on("pointerup", (event) => (last = event.timeStamp));
+  for (const name of ["pointerdown", "keydown"]) on(name, () => guard.abort());
+  on("click", (event) => {
+    // One without a pointer is a screen reader's, or a key's.
+    if (!event.isTrusted || !(event as MouseEvent).detail) return;
+    guard.abort();
+    if (event.timeStamp - last > CLICK_MS || event.composedPath().includes(element)) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  });
+}
+
 /** Pointer and keyboard gestures for one element; `host` is read afresh on every gesture. */
 export class Gestures {
   private start?: { x: number; y: number };
@@ -35,7 +63,7 @@ export class Gestures {
   private handled = -Infinity;
 
   constructor(
-    private readonly element: HTMLElement,
+    private readonly element: HTMLElement & { hass?: Hass },
     private readonly host: () => ActionHost,
   ) {}
 
@@ -89,7 +117,7 @@ export class Gestures {
     const control = event.currentTarget as HTMLElement;
     if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") {
       event.preventDefault();
-      showActions(control, this.element, this.host());
+      showActions(control, this.element, this.host(), this.element.hass);
       return;
     }
     if (event.key !== "Enter" && event.key !== " ") return;
@@ -144,6 +172,8 @@ export class Gestures {
 
   private run(gesture: "tap" | "hold" | "double_tap"): void {
     const host = withDefaults(this.host());
-    if (doesSomething(host[`${gesture}_action`])) runAction(this.element, host, gesture);
+    if (!doesSomething(host[`${gesture}_action`])) return;
+    keepClickFrom(this.element);
+    runAction(this.element, host, gesture);
   }
 }

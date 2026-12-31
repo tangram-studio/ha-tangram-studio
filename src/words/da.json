@@ -54,5 +54,22 @@
   "cooling": "køler",
   "Installing": "Installerer",
   "Install": "Installer",
-  "Suction": "Sugestyrke"
+  "Suction": "Sugestyrke",
+  "Clean spot": "Rengør plet",
+  "Locate": "Find",
+  "Area not found": "Området blev ikke fundet",
+  "Tap": "Tryk",
+  "Hold": "Hold",
+  "Double tap": "Dobbelttryk",
+  "Details": "Detaljer",
+  "Shift+F10 lists the actions.": "Skift+F10 viser handlingerne.",
+  "Set the volume": "Indstil lydstyrken",
+  "Open pop-up": "Åbn pop op-vindue",
+  "Open link": "Åbn link",
+  "Go to {path}": "Gå til {path}",
+  "Custom action": "Tilpasset handling",
+  "Decrease {name}": "Sænk {name}",
+  "Increase {name}": "Hæv {name}",
+  "Navigation": "Navigation",
+  "Progress": "Forløb"
 }

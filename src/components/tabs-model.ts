@@ -3,6 +3,10 @@
 
 import { readHash } from "./address";
 
+/** What a tab is called by `default`, the address and the browser: its `id`, or else its name. */
+export const tabKey = (tab: { id?: string | undefined; name: string }): string =>
+  tab.id ?? tab.name;
+
 /** A tab's name as it stands in the address: `Living room` is `#living-room`. */
 export const slugOf = (name: string): string =>
   name
@@ -67,7 +71,7 @@ export function tabsOnPath(root: unknown, path: readonly (string | number)[]): s
     at = at !== null && typeof at === "object" ? (at as Record<string, unknown>)[key] : undefined;
     const name =
       path[index - 1] === "tabs" && at !== null && typeof at === "object"
-        ? (at as Record<string, unknown>).name
+        ? tabKey(at as { id?: string; name: string })
         : undefined;
     if (typeof name === "string") names.push(name);
   });

@@ -1,5 +1,6 @@
 """Loading tangram files and pushing them to subscribers."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,11 @@ from homeassistant.core import Context, CoreState, HomeAssistant
 from homeassistant.exceptions import Unauthorized
 
 from custom_components.tangram_studio.const import DOMAIN
-from custom_components.tangram_studio.registry import TangramRegistry, load_folder
+from custom_components.tangram_studio.registry import (
+    TangramRegistry,
+    _plain_definition,
+    load_folder,
+)
 
 from .test_init import _add_entry
 
@@ -17,6 +22,22 @@ def _write(folder: Path, name: str, text: str) -> None:
     path = folder / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
+
+
+# What the Studio reads the same way: src/studio/yaml-text.test.ts has the same cases.
+STATES = json.loads((Path(__file__).parent / "states_as_text.json").read_text())
+
+
+@pytest.mark.parametrize("case", STATES, ids=lambda case: case["what"])
+def test_a_state_is_text(case: dict) -> None:
+    """`on` and `off` are text where they name a state, as the Studio reads them."""
+    assert _plain_definition(case["yaml"]) == case["read"]
+
+
+def test_a_template_without_quotes_says_what_is_wrong() -> None:
+    """The message is Home Assistant's own, with the line."""
+    with pytest.raises(Exception, match="line 1"):
+        _plain_definition('title: {{ states("x") }}')
 
 
 def test_loads_nested_folders(tmp_path: Path) -> None:

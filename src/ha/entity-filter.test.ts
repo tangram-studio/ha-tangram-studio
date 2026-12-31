@@ -67,6 +67,11 @@ describe("entitiesThatFit", () => {
   it("leaves out areas and labels, its device's too", () => {
     expect(ids({ domain: "light", exclude_area: "kitchen" })).toEqual(["light.bed"]);
     expect(ids({ domain: "light", exclude_label: ["cosy", "main"] })).toEqual(["light.bed"]);
+    expect(ids({ domain: "light", exclude_state: "on" })).toEqual(
+      ids({ domain: "light", state: "off" }),
+    );
+    // As YAML 1.1 reads an unquoted `on`.
+    expect(ids({ domain: "light", state: true })).toEqual(ids({ domain: "light", state: "on" }));
   });
   it("leaves out a device's settings and diagnostics", () => {
     const states = Object.fromEntries(

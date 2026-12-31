@@ -2,9 +2,11 @@
 // layer, focus kept inside, Escape closes, the page behind inert). A pop-up opens while the
 // address ends in its `#hash`, when its trigger comes to hold, or when an action asks for it.
 // Every way of opening adds a history entry, so the phone's back button closes it.
+import { said } from "../ha/said";
+import { inWords } from "../ha/action-words";
 import { define } from "../define";
 import { onDomEvent } from "../ha/adapters/actions";
-import { announceLocation, appHass, appRoot, isAppRoot } from "../ha/adapters/app-root";
+import { announceLocation, appHass, appRoot, isAppRoot, notify } from "../ha/adapters/app-root";
 import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues } from "lit";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
@@ -126,7 +128,7 @@ class PopupBody extends Part<PopupConfig> {
                 closable
                   ? html`<button
                       class="close"
-                      aria-label="Close"
+                      aria-label=${said(this.hass, "Close", "ui.common.close")}
                       @click=${() => this.dispatchEvent(new CustomEvent("tgs-close"))}
                     >
                       <ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>
@@ -152,9 +154,12 @@ export class PopupDialog extends LitElement {
     hass: { attribute: false },
     config: { attribute: false },
     look: { attribute: false },
+    label: { attribute: false },
   };
   declare hass: Hass;
   declare config: PopupConfig;
+  /** What it is called where nothing in it says: the tangram it was opened from. */
+  declare label: string | undefined;
   /**
    * The pop-up's options as they are now, for its `theme` and `style`: drawn at the end of the
    * page, the dialog is not inside the pop-up's element, so they are put on it too.
@@ -264,7 +269,7 @@ export class PopupDialog extends LitElement {
   override render() {
     if (!this.config) return nothing;
     return html`<dialog
-      aria-label=${nameOf(this.config, this.hass)}
+      aria-label=${nameOf(this.config, this.hass, this.label)}
       @cancel=${(event: Event) => {
         // Escape: closed the same way as by the button, so the history follows.
         event.preventDefault();
@@ -624,7 +629,9 @@ export async function openRequest(from: Element | null, request: PopupRequest): 
   const { tangram, params, slots } = request;
   const made = popupOf(resolveInstance({ tangram, params, slots }, tangrams));
   if ("error" in made) {
-    console.warn(`Tangram Studio: the pop-up ${request.tangram} cannot open: ${made.error}`);
+    const message = `The pop-up ${request.tangram} cannot open: ${made.error}`;
+    console.warn(`Tangram Studio: ${message}`);
+    notify("tangram-studio-popup", message, "OK", () => undefined, 10_000);
     return;
   }
   closeOpened();
@@ -632,6 +639,8 @@ export async function openRequest(from: Element | null, request: PopupRequest): 
   history.pushState({ ...(history.state as Node | null), tangramPopup: entry }, "");
   const host = hostOf(from);
   const dialog = openDialog(host, hass, made.config);
+  const { name } = params ?? {};
+  dialog.label = typeof name === "string" && name ? name : inWords(tangram);
   dialog.addEventListener("tgs-close", () => history.back());
   opened = { dialog, entry };
   // On a dashboard, its cards follow Home Assistant's states; in the Studio, the preview's.

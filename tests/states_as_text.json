@@ -1,0 +1,76 @@
+[
+  {
+    "what": "a state",
+    "yaml": "if: { state: on }",
+    "read": {
+      "if": {
+        "state": "on"
+      }
+    }
+  },
+  {
+    "what": "a list of states",
+    "yaml": "state: [on, Off, open]",
+    "read": {
+      "state": ["on", "Off", "open"]
+    }
+  },
+  {
+    "what": "true stays",
+    "yaml": "state: true",
+    "read": {
+      "state": true
+    }
+  },
+  {
+    "what": "beside an attribute",
+    "yaml": "{ attribute: heating, state: on }",
+    "read": {
+      "attribute": "heating",
+      "state": true
+    }
+  },
+  {
+    "what": "a key",
+    "yaml": "map: { on: a, no: b }",
+    "read": {
+      "map": {
+        "on": "a",
+        "no": "b"
+      }
+    }
+  },
+  {
+    "what": "another option",
+    "yaml": "tint: on",
+    "read": {
+      "tint": true
+    }
+  },
+  {
+    "what": "a letter",
+    "yaml": "axis: y",
+    "read": {
+      "axis": "y"
+    }
+  },
+  {
+    "what": "an anchor",
+    "yaml": "a: { state: &s on }\nb: { state: *s }",
+    "read": {
+      "a": {
+        "state": "on"
+      },
+      "b": {
+        "state": "on"
+      }
+    }
+  },
+  {
+    "what": "in quotes",
+    "yaml": "state: 'on'",
+    "read": {
+      "state": "on"
+    }
+  }
+]

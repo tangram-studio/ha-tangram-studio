@@ -1,3 +1,4 @@
+import { said } from "../ha/said";
 import type { Hass } from "../ha/types";
 import type { ButtonConfig, HeadingConfig } from "../schema/components";
 
@@ -14,7 +15,7 @@ export function withArea(hass: Hass, config: ButtonConfig): ButtonConfig {
     name: config.name ?? area?.name ?? config.area,
     // Home Assistant's own for an area without one.
     icon: config.icon ?? area?.icon ?? "mdi:texture-box",
-    ...(missing && { subtitle: { text: "Area not found" } }),
+    ...(missing && { subtitle: { text: said(hass, "Area not found") } }),
   };
 }
 

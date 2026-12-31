@@ -3,10 +3,13 @@ name: CI
 on:
   push:
   pull_request:
+  # Every Monday against Home Assistant's beta, when there is one, to know before its release.
+  schedule:
+    - cron: "23 4 * * 1"
   workflow_dispatch:
     inputs:
       releases:
-        description: 'Home Assistant releases for the ha job, as a JSON list: "latest", "previous", "floor" or a version'
+        description: 'Home Assistant releases for the ha job, as a JSON list: "latest", "previous", "floor", "beta" or a version'
         default: '["latest", "previous", "floor"]'
 
 permissions:
@@ -68,8 +71,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        release: ${{ fromJSON(inputs.releases || '["latest", "previous", "floor"]') }}
-    continue-on-error: ${{ !contains(fromJSON('["latest", "previous", "floor"]'), matrix.release) }}
+        release: ${{ fromJSON(inputs.releases || (github.event_name == 'schedule' && '["beta"]') || '["latest", "previous", "floor"]') }}
+    continue-on-error: ${{ !contains(fromJSON('["latest", "previous", "floor", "beta"]'), matrix.release) }}
     steps:
       - uses: "actions/checkout@v7"
       - uses: "actions/download-artifact@v8"
@@ -94,6 +97,9 @@ jobs:
           latest=$(jq -r '.[0]' <<<"$releases")
           if [ "$RELEASE" = latest ]; then
             version=$latest
+          elif [ "$RELEASE" = beta ]; then
+            # The newest of all: between betas, that is the latest release.
+            version=$(gh api 'repos/home-assistant/core/releases?per_page=1' --jq '.[0].tag_name')
           elif [ "$RELEASE" = floor ]; then
             floor=$(jq -r '.homeassistant' hacs.json)
             version=$(jq -r --arg minor "${floor%.*}" \

@@ -4,10 +4,11 @@ from pathlib import Path
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.json import json_bytes
 from homeassistant.helpers.storage import Store
 
 from custom_components.tangram_studio.const import DATA_REGISTRY, DOMAIN, STORAGE_KEY
-from custom_components.tangram_studio.registry import TangramRegistry
+from custom_components.tangram_studio.registry import TangramRegistry, _plain_definition
 
 from .test_init import _add_entry
 
@@ -138,6 +139,62 @@ async def test_a_write_that_fails_is_not_reported_as_saved(
     assert (entry["revision"], entry["definition"]) == (first, DEFINITION)
     monkeypatch.undo()
     assert (await _call(client, "save", definition=changed, revision=first))["success"]
+
+
+@pytest.mark.parametrize(
+    ("bad", "says"),
+    [
+        ("123456789012345678901234", "put it in quotes"),
+        ('"\\ud83d"', "half a character"),
+        ("[" * 150 + "]" * 150, "nested too deeply"),
+    ],
+)
+async def test_what_cannot_be_sent_is_reported_alone(
+    hass: HomeAssistant, client, tmp_path: Path, bad: str, says: str
+) -> None:
+    """One value that Home Assistant cannot send must not take every tangram from every page."""
+    folder = tmp_path / "tangram"
+
+    def write() -> None:
+        folder.mkdir()
+        (folder / "bad.yaml").write_text(f"tangram: bad\nrender: {{ name: {bad} }}\n")
+        (folder / "good.yaml").write_text("tangram: good\nlevel: card\nrender: {type: button}\n")
+
+    await hass.async_add_executor_job(write)
+    await hass.data[DATA_REGISTRY].async_reload()
+    snapshot = hass.data[DATA_REGISTRY].snapshot
+    assert "good" in snapshot["tangrams"]
+    (error,) = snapshot["errors"]
+    assert error["file"] == "bad.yaml"
+    assert says in error["message"]
+    json_bytes(snapshot)
+
+
+def test_on_and_off_are_text_where_they_name_a_state() -> None:
+    """Unquoted, YAML reads them as true and false; a switch of an option may still be `on`."""
+    text = """
+tangram: a
+render:
+  type: button
+  tint: on
+  map: { on: amber, off: grey }
+  when:
+    - if: { condition: state, state: on }   # said
+    - if: { condition: state, state_not: [off, "on", unavailable] }
+    - if: { condition: state, attribute: open, state: yes }
+variants:
+  Off: { states: { light.a: { state: off } } }
+variant_order: [Off, White]
+"""
+    read = _plain_definition(text)
+    assert read["render"]["tint"] is True
+    assert read["render"]["map"] == {"on": "amber", "off": "grey"}
+    said, not_said, attribute = (each["if"] for each in read["render"]["when"])
+    assert said["state"] == "on"
+    assert not_said["state_not"] == ["off", "on", "unavailable"]
+    assert attribute["state"] is True
+    assert read["variants"] == {"Off": {"states": {"light.a": {"state": "off"}}}}
+    assert read["variant_order"] == ["Off", "White"]
 
 
 async def test_nesting_too_deep_is_reported_alone(

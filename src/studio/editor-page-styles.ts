@@ -197,18 +197,6 @@ export const editorStyles = css`
     flex: none;
   }
   /* First by keyboard, and only then in sight. */
-  .skip {
-    position: absolute;
-    z-index: 7;
-    padding: 8px 12px;
-    border-radius: 8px;
-    background: var(--card-background-color);
-    color: var(--primary-color);
-  }
-  .skip:not(:focus) {
-    clip-path: inset(50%);
-    pointer-events: none;
-  }
   /* On a phone the row is the name, the menu and Save. */
   :host([layout="narrow"]) .status,
   :host([layout="narrow"]) .origin {

@@ -18,6 +18,7 @@ import {
   storageKey,
   swipeOf,
   tabInHash,
+  tabKey,
 } from "./tabs-model";
 import "./icon";
 
@@ -277,7 +278,7 @@ export class TangramTabs extends Part<TabsConfig> {
   };
 
   private get names(): string[] {
-    return (this.now?.tabs ?? []).map((tab) => tab.name);
+    return (this.now?.tabs ?? []).map(tabKey);
   }
 
   /** Whether each tab shows: a tab whose conditions do not hold has hidden its button. */
@@ -408,7 +409,7 @@ export class TangramTabs extends Part<TabsConfig> {
     if (!this.hass || !this.now) return nothing;
     const { tabs, tabs_style = "segmented", swipe } = this.now;
     const current = shownTab(this.names, this.shows, this.picked, this.now.default);
-    const name = tabs[current]?.name;
+    const name = this.names[current];
     if (name !== undefined) this.opened.add(name);
     const moved = this.moved;
     this.moved = false;
@@ -450,7 +451,7 @@ export class TangramTabs extends Part<TabsConfig> {
           tabs,
           (_, index) => index,
           (tab, index) =>
-            this.opened.has(tab.name)
+            this.opened.has(tabKey(tab))
               ? html`<div
                   role="tabpanel"
                   id="panel-${index}"

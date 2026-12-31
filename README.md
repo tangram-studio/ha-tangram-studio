@@ -141,12 +141,12 @@ Move one card at a time, and keep the rest as they are, inside tangrams.
 ## Versions
 
 Semantic versioning, shifted one place until 1.0: a 0.x.MINOR release (0.2.3 to 0.2.4) never breaks
-what works today, and a 0.MAJOR release says what to change. See
-[Versions](https://tangram-studio.github.io/ha-tangram-studio/updating/#versions).
+what works today, and a 0.MAJOR release says what to change. From 1.0, what works stays until 2.0. See
+[Versions](https://tangram-studio.github.io/ha-tangram-studio/updating/#until-10).
 
 ## Contributing
 
-Bug reports and feature requests help most: most of the library is built from them. See
+A clear bug report, or a card you miss, helps most. See
 [CONTRIBUTING.md](CONTRIBUTING.md), and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go privately, as
 [SECURITY.md](SECURITY.md) says.

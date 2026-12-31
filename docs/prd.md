@@ -26,8 +26,7 @@ declared parameters and slot content.
 The Studio plays the role Storybook plays for frontend teams: every component and blueprint can be
 rendered across its variants, sizes, themes and entity states. It runs inside Home Assistant.
 
-**Goals:** a useful open-source project with community adoption and portfolio value; donations of
-about £100–£200 per month are a welcome longer-term outcome, not the measure of success.
+**Goals:** a useful open-source project that people adopt and add to.
 
 ## 2. Problem statement
 
@@ -119,9 +118,8 @@ validation error with a clear message.
 card in a section or an extra control in a card. Slots are how instances vary structure without
 copying the definition.
 
-**Overrides.** Whether instances can override arbitrary keys of a blueprint is undecided. It will
-be decided once enough components exist to judge whether parameters and slots cover real needs. If
-added, overrides must be explicit and visible as divergence from the definition.
+**Overrides.** An instance sets what the blueprint offers as a parameter or a slot, and any option can be
+made one (decided 2026-11-24). It cannot override other keys.
 
 **Nesting.** A blueprint may reference blueprints at its own level or below (section → card →
 part), never above. Reference cycles are errors. Parameters reach a nested blueprint only when
@@ -221,9 +219,8 @@ versions stay backward compatible.
   and keep their last valid render (section 5.3).
 - **Running several library versions side by side** is desirable, so users can migrate dashboards
   gradually. It is to be explored, not a committed feature.
-- **Supported Home Assistant version:** the latest release at the time of the first release. The
-  declared minimum is lowered only if the finished implementation is shown to work on older
-  versions.
+- **Supported Home Assistant version:** 2026.10 and later (section 13). From 1.0 a minor version may raise
+  the oldest.
 
 ## 9. Distribution, naming and repository
 
@@ -234,7 +231,7 @@ versions stay backward compatible.
 | Repository layout | One repo for the component library and the Studio; they share the renderer, the schema and the version |
 | Distribution | The Home Assistant Marketplace, which replaces HACS from Home Assistant 2026.11 and keeps HACS's catalog (`hacs/default`) and `hacs.json` ([Marketplace publishing docs](https://contributors.home-assistant.io/marketplace/)). It ships as one custom integration that also carries the frontend (decided 2026-11-23) |
 | Packaging | One integration, domain `tangram_studio`, in `custom_components/tangram_studio/`. It serves the card code and the Studio's sidebar panel itself, so users install one thing and add no dashboard resource. The Marketplace allows one item of one type per repository, and a dashboard plugin cannot register a sidebar panel |
-| Licence | AGPL-3.0: free to use, copies and modified versions must stay AGPL and open; closed or commercial use needs a separate licence from the project. Contributions will need a contributor licence agreement so that separate licences stay possible |
+| Licence | AGPL-3.0: free to use, copies and modified versions must stay AGPL and open; use in closed software needs a separate licence from the project. Contributors sign an agreement (`CLA.md`) so that separate licences stay possible |
 | npm | Not needed for the first release. Scope `@tangram-studio` is registered for later use, e.g. an SDK or schema package for third-party components |
 
 Name checks, 2026-11-22: no "tangram" entry in the HACS default integration, plugin or theme
@@ -292,8 +289,8 @@ instances; and the Studio.
 
 ### 12.1 First release
 
-The first release proves the component blueprint model and the Studio with a small set of
-excellent components.
+The first releases proved the component blueprint model and the Studio with a small set of
+components; the library has grown since.
 
 - A small, useful set of configurable components.
 - Component blueprints at part, card and section level, with parameters, slots and nesting
@@ -351,8 +348,8 @@ To be answered through product exploration or by the implementer, not assumed he
 - **First components:** start from the basics. The inspiration is Bubble Card, taking the good
   parts of Mushroom and Ultra Card. Work begins with one simple card, then builds on it:
   sub-buttons, title and subtitle controls, a slider, icons and similar building blocks.
-- **Dashboard modes:** YAML first. UI-managed dashboards are required for v1, but designed later,
-  together with the maintainer, once there is real content to manage.
+- **Dashboard modes:** cards work on dashboards edited in Home Assistant and on those kept in YAML. Everything
+  can be set in the interface; YAML is there for those who want it (2026-12-25).
 - **UI-managed tangrams, 2026-11-25:** early rather than late, inspired by the component libraries
   above, starting from a working first version that is then improved.
 - **Studio actions:** the Studio can trigger real actions on entities. It is a playground for
@@ -377,10 +374,10 @@ To be answered through product exploration or by the implementer, not assumed he
   uses `probatio`), so the floor is 2026.10, and CI tests it with the latest and
   previous releases.
 - **Deprecation from 1.0:** an option or behaviour on its way out keeps working, with a warning in
-  the card editor and the browser's console, for at least one more major version before it is
-  removed. Stated in the documentation. Before 1.0 the 0.MAJOR.MINOR rule stands: a 0.MAJOR release
+  the card editor and the browser's console, until the next major version: what works in 1.0 works in every
+  1.x. A component's defaults stay as long. Stated in the documentation. Before 1.0 the 0.MAJOR.MINOR rule stands: a 0.MAJOR release
   may break, a 0.x.MINOR one never does.
-- **Updates do not change what is used, 2026-12-31:** a ready-made tangram or theme that somebody uses
+- **From 1.0, updates do not change what is used, 2026-12-31:** a ready-made tangram or theme that somebody uses
   stays as it was until they take the new version in the Studio, one at a time or all at once. Fixes reach
   everyone at once, and a major release moves everyone. How a component itself is drawn is not covered.
 - **No dashboard level, 2026-12-17:** tangrams stop at sections. A whole dashboard is views and a

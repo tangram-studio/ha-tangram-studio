@@ -10,7 +10,7 @@ import type {
 } from "../schema/components";
 import { asItWorks, isActive, stateColor, type Hass } from "../ha/types";
 import { inner, Part, shared } from "./base";
-import { thatFit, usualColumns } from "./columns";
+import { thatFit, aloneIn, columnsOf } from "./columns";
 import { keysOf } from "./made";
 import "./nav-bar";
 import "./ha-card";
@@ -430,14 +430,16 @@ export class TangramSection extends Part<Omit<SectionConfig, "type">> {
     const popups = cards.filter((card) => card.type === "popup");
     const placed = cards.filter((card) => !apart(card.type));
     const keys = keysOf(placed);
+    const beside = this.room ?? this.columns;
+    const alone = aloneIn(placed, beside);
     const navBars = cards.filter((card) => card.type === "nav_bar");
     return html`<div class="grid" @tgs-hidden=${this.cardHidden}>
         ${repeat(
           placed,
           (_, index) => keys[index],
-          (card) =>
+          (card, index) =>
             html`<tgs-frame
-              style=${placeOf(card, this.room ?? this.columns)}
+              style=${placeOf(card, alone.has(index) ? 1 : beside)}
               .hass=${this.hass}
               .config=${card}
               .editing=${this.editing}
@@ -523,15 +525,6 @@ export class TangramGroup extends Part<Omit<GroupConfig, "type">> {
 define("tgs-group", TangramGroup);
 
 type Card = SectionConfig["cards"][number];
-
-/**
- * How many of the twelve columns a card takes: what it says, or else its share where so many stand
- * side by side. All of them by default, as Home Assistant's cards, and for a heading.
- */
-export function columnsOf(card: Card, sideBySide = 1): number {
-  const columns = "grid_options" in card ? card.grid_options?.columns : undefined;
-  return typeof columns === "number" ? Math.min(12, columns) : usualColumns(card.type, sideBySide);
-}
 
 /** Its place on the grid: its columns, and as tall as Home Assistant draws that many rows. */
 export function placeOf(card: Card, sideBySide?: number): string {

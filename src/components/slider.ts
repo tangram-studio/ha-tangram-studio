@@ -176,8 +176,18 @@ export class TangramSlider extends Part<SliderPartConfig> {
       .track[aria-disabled="true"] {
         cursor: default;
       }
-      :focus-visible {
-        outline-offset: -2px;
+      /* Over the fill, and clear of the border: a theme can give both the same colour. */
+      .track:focus-visible {
+        outline: none;
+      }
+      .track:focus-visible::after {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        z-index: 1;
+        border: 2px solid var(--tangram-focus-color, var(--primary-color));
+        border-radius: calc(var(--tgs-radius) - 3px);
+        pointer-events: none;
       }
       .gradient {
         position: absolute;

@@ -5,6 +5,7 @@ import {
   type Condition,
   type ServerCondition,
 } from "../schema/conditions";
+import { asState } from "../schema/filter";
 import { howManyFit } from "./entity-filter";
 import { availability, type Hass } from "./types";
 
@@ -31,6 +32,8 @@ export interface ConditionContext {
  */
 export function forServer(condition: ServerCondition, entity: string | undefined): ServerCondition {
   const { entity: own, ...rest } = condition;
+  if (rest.condition === "state" && rest.attribute === undefined && rest.state !== undefined)
+    rest.state = Array.isArray(rest.state) ? rest.state.map(asState) : asState(rest.state);
   if (rest.entity_id !== undefined) return rest;
   const id = own ?? (["state", "numeric_state"].includes(rest.condition) ? entity : undefined);
   return id === undefined ? rest : { ...rest, entity_id: id };
@@ -181,8 +184,9 @@ export function holds(any: AnyCondition, context: ConditionContext): boolean {
       if (!entity) return false;
       const raw = valueOf(context, entity, condition.attribute);
       const value = raw == null ? (condition.attribute ? "" : "unavailable") : String(raw);
+      const said = condition.attribute === undefined ? asState : String;
       const isOneOf = (list: string | number | boolean | (string | number | boolean)[]) =>
-        [list].flat().some((item) => value === resolved(hass, String(item)));
+        [list].flat().some((item) => value === resolved(hass, said(item)));
       if (condition.state !== undefined && !isOneOf(condition.state)) return false;
       return condition.state_not === undefined || !isOneOf(condition.state_not);
     }

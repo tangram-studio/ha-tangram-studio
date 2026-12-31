@@ -110,5 +110,5 @@ look**, with the rest of the look under it too.
 
 ## In the editor
 
-**Theme** above the preview shows it in another theme of this library's, which changes no
+The palette above the preview shows it in another theme of this library's, which changes no
 dashboard. The add-ons that are on are under it, those applied to every card to begin with: the **×** takes one off, and **Add** lists the others.

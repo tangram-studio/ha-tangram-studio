@@ -1,20 +1,47 @@
 ---
-title: From 0.7 to 0.8
-description: Every name that changed in Tangram Studio 0.8, what to write in its place, and what works differently.
+title: Upgrading
+description: What to change in your dashboards and your own tangrams when you update Tangram Studio, version by version.
 sidebar:
   order: 3
 ---
 
-Version 0.8 gives many options, inputs and standard tangrams clearer names, before 1.0 fixes them for
-good. Nothing is renamed for you, so a dashboard or a tangram of your own that uses an old name has to
-be changed by hand. Coming from an earlier version, read the
-[notes of the releases](https://github.com/tangram-studio/ha-tangram-studio/releases) between, too.
+Before 1.0, a 0.MAJOR release may rename things or change how they work, so that 1.0 starts with names that
+stay. Nothing is renamed for you: what uses an old name has to be changed by hand. Coming from an earlier
+version than these, read the [notes of the releases](https://github.com/tangram-studio/ha-tangram-studio/releases)
+between, too.
+
+Coming from 0.7, make the changes of both sections below: some names that 0.8 brought are other names
+in 0.9.
 
 **How to find them.** A card that uses an old name shows an error in its place, which says which
 name it does not know. Look through your dashboards after the update, and open each of your own
 tangrams in the Studio. To search a dashboard for a name, open its **Raw configuration editor**.
 
-## Standard tangrams
+## From 0.8 to 0.9
+
+Lists of kinds are now named as in Home Assistant and in [filters](/ha-tangram-studio/components/filters/):
+
+| Tangram | In 0.8 | In 0.9 |
+|---|---|---|
+| `active` | `domains`, `device_classes`, `states` | `domain`, `device_class`, `state` |
+| `status_strip`, in `items` | `domains`, `device_classes`, `states` | `domain`, `device_class`, `state` |
+| `now_playing` | `states` | `state` |
+| `rooms` | `exclude_areas` | `exclude_area` |
+| `room` | `title` | `name` |
+| `room`, in `kinds` | `domains` | `domain` |
+
+What works differently:
+
+- **`active`** has the input `empty` again: what it says while nothing is on.
+- **A number without a unit** in a theme or a `style`, such as `border_radius: 12`, gets the unit it needs.
+- **A device that is the only one of its kind** in a `room` has a card across the whole row, as any only
+  card under a heading in a [group](/ha-tangram-studio/components/group/) with `columns`.
+
+## From 0.7 to 0.8
+
+Version 0.8 gave many options, inputs and standard tangrams clearer names.
+
+### Standard tangrams
 
 Names are given without `std_`: what is said of `room_summary` is also true of `std_room_summary`.
 
@@ -27,7 +54,7 @@ Names are given without `std_`: what is said of `room_summary` is also true of `
 | `device_group` | `devices`: [below](#a-group-of-devices) |
 | `heating` | `thermostats` |
 
-### Their inputs
+#### Their inputs
 
 | In 0.7 | In 0.8 |
 |---|---|
@@ -41,14 +68,14 @@ Names are given without `std_`: what is said of `room_summary` is also true of `
 | `now_playing`, in `card`: `std_media`, `std_media_artwork` | `media`, `media_artwork` |
 | `room` (was `area_devices`), in `kinds`: `card: std_light` | `card: light`, and so for every card |
 
-### Words that are no longer inputs
+#### Words that are no longer inputs
 
 These tangrams now say what they say in the language of whoever looks at them, so the inputs for their
 words are gone. Take them out:
 
 | Tangram | Gone |
 |---|---|
-| `active` | `empty` |
+| `active` | `empty`. 0.9 has it again: going straight to 0.9, leave it in |
 | `appliance` | `done`, `help` |
 | `batteries` | `empty` |
 | `color_light` | `white`, `colour` |
@@ -57,13 +84,13 @@ words are gone. Take them out:
 | `thermostats` (was `heating`) | `heating`, `cooling` |
 | `update` | `install`, `installing` |
 
-### Only the entities they are for
+#### Only the entities they are for
 
 `number`, `select`, `sensor`, `switch` and `run` took any entity. Now each takes only its own kinds,
 such as a `number` or an `input_number` for `number`. For any other entity, use a
 [button](/ha-tangram-studio/components/button/).
 
-### A room
+#### A room
 
 `room` took a name, a list of lights and a thermostat. Now it takes an area, and shows everything in it,
 by kind:
@@ -76,11 +103,11 @@ params:
   exclude: [light.hallway]
 ```
 
-`title` and `icon` are the area's own unless set, and what you added in the slot `more` stays as it is.
+`title` (`name` from 0.9) and `icon` are the area's own unless set, and what you added in the slot `more` stays as it is.
 For a card with only what you choose, use `lights` and `climate` in a
 [section](/ha-tangram-studio/components/section/).
 
-### A group of devices
+#### A group of devices
 
 `name` is now `title`, and in the list `switch` is `entity`, as it takes more than switches:
 
@@ -94,7 +121,7 @@ params:
     - { entity: switch.monitor, icon: "mdi:monitor" }
 ```
 
-## Options of the components
+### Options of the components
 
 | In 0.7 | In 0.8 |
 |---|---|
@@ -111,7 +138,7 @@ params:
 `bar` on [badges](/ha-tangram-studio/components/badges/) and `line` on a heading are other options, and stay
 as they are.
 
-### A camera that opens another
+#### A camera that opens another
 
 `info_entity` is now the `entity` of the action, as in Home Assistant. A press and a hold each have
 their own:
@@ -123,7 +150,7 @@ tap_action: { action: more-info, entity: camera.front_door_hd }
 hold_action: { action: more-info, entity: camera.front_door_hd }
 ```
 
-## What works differently
+### What works differently
 
 Nothing has to be changed for these, but a card may not do or look as it did.
 

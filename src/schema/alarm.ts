@@ -7,30 +7,52 @@ export interface AlarmMode {
   feature?: number;
   icon: string;
   label: string;
+  /** Home Assistant's own word for it, by its key, in other languages. */
+  said?: string;
 }
 
 export const ALARM_MODES = {
-  armed_home: { service: "alarm_arm_home", feature: 1, icon: "mdi:home", label: "Arm home" },
-  armed_away: { service: "alarm_arm_away", feature: 2, icon: "mdi:lock", label: "Arm away" },
+  armed_home: {
+    service: "alarm_arm_home",
+    said: "ui.card.alarm_control_panel.arm_home",
+    feature: 1,
+    icon: "mdi:home",
+    label: "Arm home",
+  },
+  armed_away: {
+    service: "alarm_arm_away",
+    said: "ui.card.alarm_control_panel.arm_away",
+    feature: 2,
+    icon: "mdi:lock",
+    label: "Arm away",
+  },
   armed_night: {
     service: "alarm_arm_night",
+    said: "ui.card.alarm_control_panel.arm_night",
     feature: 4,
     icon: "mdi:moon-waning-crescent",
     label: "Arm night",
   },
   armed_vacation: {
     service: "alarm_arm_vacation",
+    said: "ui.card.alarm_control_panel.arm_vacation",
     feature: 32,
     icon: "mdi:airplane",
     label: "Arm vacation",
   },
   armed_custom_bypass: {
     service: "alarm_arm_custom_bypass",
+    said: "ui.card.alarm_control_panel.arm_custom_bypass",
     feature: 16,
     icon: "mdi:shield",
     label: "Custom bypass",
   },
-  disarmed: { service: "alarm_disarm", icon: "mdi:shield-off", label: "Disarm" },
+  disarmed: {
+    service: "alarm_disarm",
+    said: "ui.card.alarm_control_panel.disarm",
+    icon: "mdi:shield-off",
+    label: "Disarm",
+  },
 } as const satisfies Record<string, AlarmMode>;
 
 const modes: [string, AlarmMode][] = Object.entries(ALARM_MODES);

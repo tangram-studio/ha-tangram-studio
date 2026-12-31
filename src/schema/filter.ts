@@ -4,6 +4,9 @@ import { z } from "zod";
 
 const stateValue = z.union([z.string(), z.number(), z.boolean()]);
 export const stateText = z.union([stateValue, z.array(stateValue)]);
+/** What a state is compared with: YAML 1.1 reads `on` and `off` as true and false. */
+export const asState = (value: unknown): string =>
+  value === true ? "on" : value === false ? "off" : String(value);
 /** An entity's id. */
 export const entityId = z
   .string()
@@ -43,6 +46,8 @@ export const entityFilterSchema = z
     attributes: z.record(z.string(), z.union([stateText, numberRange])).optional(),
     /** Entities left out although they fit. */
     exclude: z.union([entityId, z.array(entityId).min(1)]).optional(),
+    /** Nor those in one of these states, such as `unavailable`. */
+    exclude_state: stateText.optional(),
     /** Nor those in these areas, or with these labels. */
     exclude_area: oneOrMore.optional(),
     exclude_label: oneOrMore.optional(),

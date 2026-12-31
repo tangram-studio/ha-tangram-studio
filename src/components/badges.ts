@@ -1,3 +1,4 @@
+import { said } from "../ha/said";
 import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
@@ -107,7 +108,7 @@ export class TangramBadges extends Part<Omit<BadgesConfig, "type">> {
           ${badges}
         </div>`;
     // Badges that say where the page is are a way around, as the nav bar is.
-    return html`${highlight === "current" ? html`<nav aria-label="Navigation">${drawn}</nav>` : drawn}
+    return html`${highlight === "current" ? html`<nav aria-label=${said(this.hass, "Navigation")}>${drawn}</nav>` : drawn}
     ${
       this.problems.length
         ? html`<div class="problems" role="alert">${this.problems.join("; ")}</div>`

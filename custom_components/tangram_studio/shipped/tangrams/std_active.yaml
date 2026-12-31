@@ -2,19 +2,19 @@ tangram: std_active
 description: "What is on or open now: lights, switches, fans, covers, valves, locks and media players, with a button that turns off all that can be. Each comes and goes by itself. Tap one for its details."
 params:
   title: { type: string, default: On now, description: "The heading" }
-  domains:
+  domain:
     type: list
     min: 1
     of: { type: string }
     default: [light, switch, fan, cover, valve, lock, media_player]
     description: "The kinds of entity to look for, as Home Assistant's domains"
-  states:
+  state:
     type: list
     min: 1
     of: { type: string }
     default: ["on", open, opening, unlocked, playing]
     description: "The states that count as on"
-  device_classes:
+  device_class:
     type: list
     of: { type: string }
     description: "Only these kinds of sensor or cover, as Home Assistant's device classes, such as window"
@@ -23,6 +23,7 @@ params:
     type: list
     of: { type: entity }
     description: "Entities to leave out, such as a fridge's switch. The button leaves them on, too"
+  empty: { type: string, default: Nothing is on or open, name: When there are none, description: "What it says while there are none" }
   turn_off: { type: boolean, default: true, name: Button to turn them off, description: "A button that turns off all of them that can be, once you say yes; doors and locks stay as they are" }
 slots:
   more: { accepts: row, description: "Rows of your own, after the rest" }
@@ -39,40 +40,40 @@ render:
             icon: mdi:power
             name: All off
             title: name
-            visibility: [{ condition: count, filter: { domain: { $param: domains }, device_class: { $param: device_classes }, state: ["on", playing], exclude: { $param: exclude }, exclude_category: config } }]
+            visibility: [{ condition: count, filter: { domain: { $param: domain }, device_class: { $param: device_class }, state: ["on", playing], exclude: { $param: exclude }, exclude_category: config } }]
             tap_action:
               action: perform-action
               perform_action: homeassistant.turn_off
-              target: { filter: { domain: { $param: domains }, device_class: { $param: device_classes }, state: { $param: states }, exclude: { $param: exclude }, exclude_category: config } }
+              target: { filter: { domain: { $param: domain }, device_class: { $param: device_class }, state: { $param: state }, exclude: { $param: exclude }, exclude_category: config } }
               confirmation: true
     - type: list
       rows:
         - $each:
             filter:
-              domain: { $param: domains }
-              device_class: { $param: device_classes }
-              state: { $param: states }
+              domain: { $param: domain }
+              device_class: { $param: device_class }
+              state: { $param: state }
               exclude: { $param: exclude }
               exclude_category: config
             sort: last_changed
             max: { $param: max }
           more: "and {count} more"
-          empty: Nothing is on or open
+          empty: { $param: empty }
           render: { type: row }
         - { $slot: more }
 variants:
   # Of kinds that are seldom on, so that what is on at home is not in the picture.
   Some on:
-    params: { domains: [fan, group] }
+    params: { domain: [fan, group] }
     states:
       fan.demo_bathroom: { state: "on", attributes: { friendly_name: Bathroom fan }, last_changed: 4m }
       group.demo_lights: { state: "on", attributes: { friendly_name: Kitchen lights, icon: "mdi:lightbulb-group" }, last_changed: 25m }
       fan.demo_bedroom: { state: "on", attributes: { friendly_name: Bedroom fan }, last_changed: 2h }
   More than fit:
-    params: { domains: [fan, group], max: 1 }
+    params: { domain: [fan, group], max: 1 }
     states:
       fan.demo_bathroom: { state: "on", attributes: { friendly_name: Bathroom fan }, last_changed: 4m }
       group.demo_lights: { state: "on", attributes: { friendly_name: Kitchen lights, icon: "mdi:lightbulb-group" }, last_changed: 25m }
       fan.demo_bedroom: { state: "on", attributes: { friendly_name: Bedroom fan }, last_changed: 2h }
   Nothing on:
-    params: { domains: [group] }
+    params: { domain: [group] }

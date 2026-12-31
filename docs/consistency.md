@@ -26,8 +26,8 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | From 1.0, a renamed option has an entry in `RENAMED` (`src/schema/deprecated.ts`) until the next major version, from a name the component no longer takes to one it does | `src/schema/deprecated.test.ts` |
 | From 1.0, no tangram, input, slot or variant of the library, theme, theme variable or component option goes away before the next major version: `dev/names.txt` is compared with the last release's | `src/names.test.ts` |
 | From 1.0, no tangram of the library draws another component at its root before the next major version: people's changes are laid over its options | `src/names.test.ts` |
-| A default of an input or an option changes only on purpose: each is written in `dev/names.txt`, and a change of one is in the release note | `src/names.test.ts` |
-| A tangram or theme of the library that looks or works another way is kept as it was for those who use it (`shipped/before/`), or is a fix: `dev/shipped.txt` holds a fingerprint of each | `src/kept.test.ts`, `tests/test_kept.py` |
+| A default of an input or an option changes only on purpose: each is written in `dev/names.txt`, and a change of one is in the release note. From 1.0, none of a component's does before the next major version | `src/names.test.ts` |
+| From 1.0, a tangram or theme of the library that looks or works another way is kept as it was for those who use it (`shipped/before/`), or is a fix: `dev/shipped.txt` holds a fingerprint of each | `src/kept.test.ts`, `tests/test_kept.py` |
 | What the library renamed (`shipped/history.yaml`) is followed by cards and by people's own tangrams, and names what there is | `src/tangram/history.test.ts`, `src/names.test.ts` |
 
 ## Checked by the Python tests (`.venv/bin/pytest`)

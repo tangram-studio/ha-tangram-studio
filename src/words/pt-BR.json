@@ -54,5 +54,22 @@
   "cooling": "resfriando",
   "Installing": "Instalando",
   "Install": "Instalar",
-  "Suction": "Sucção"
+  "Suction": "Sucção",
+  "Clean spot": "Limpar um ponto",
+  "Locate": "Localizar",
+  "Area not found": "Área não encontrada",
+  "Tap": "Tocar",
+  "Hold": "Manter pressionado",
+  "Double tap": "Tocar duas vezes",
+  "Details": "Detalhes",
+  "Shift+F10 lists the actions.": "Shift+F10 mostra as ações.",
+  "Set the volume": "Ajustar o volume",
+  "Open pop-up": "Abrir pop-up",
+  "Open link": "Abrir link",
+  "Go to {path}": "Ir para {path}",
+  "Custom action": "Ação personalizada",
+  "Decrease {name}": "Diminuir {name}",
+  "Increase {name}": "Aumentar {name}",
+  "Navigation": "Navegação",
+  "Progress": "Progresso"
 }

@@ -11,7 +11,7 @@ states you make up.
 ## Testing
 
 While you build, a press on the card selects a part. **Test**, above the card, makes it a card
-again: a press does what it would on a dashboard, in a [demo](#demo-and-live). On the right are then
+again: a press does what it would on a dashboard, but only on [the preview's own copies](#what-a-press-does). On the right are then
 **Live**, what the last press did, and the states of its entities, to make up others. **Done**, or
 **Test** again, goes back to building; so does picking a part from the list.
 
@@ -25,17 +25,17 @@ state does not reach Home Assistant. Unavailable keeps only what Home Assistant 
 unavailable entity, such as its name, icon and unit. A long name shows where a card uses the
 entity's own name, not where an input gives it one.
 
-## Demo and Live
+## What a press does
 
-What a press does depends on **Demo** and **Live**, a switch that is there while you test:
+While you test, the switch **Live** says how far a press goes:
 
-- **Demo**, the default: the preview works on its own copies of the entities. Pressing a light
+- **Off**, as it starts: the preview works on its own copies of the entities. Pressing a light
   turns the copy on, and **Last press** says what Home Assistant would have been asked to
   do. Nothing reaches Home Assistant: no action, no page change, no link. **Back to the real
   states**, under it, drops the copies.
-- **Live**: pressing really does what it says, and the light turns on. The preview is outlined in
+- **On**: pressing really does what it says, and the light turns on. The preview is outlined in
   red and marked **Live**. Entities with a made-up state still stay in the preview.
-  It goes back to **Demo** when you stop testing.
+  It goes off again when you stop testing.
 
 A card that a dashboard would hide right now, by its `visibility` or its `hidden` option, is still
 drawn in the preview, so it can be edited: it is outlined with dashes and marked **Hidden**, with

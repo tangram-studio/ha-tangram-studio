@@ -54,5 +54,22 @@
   "cooling": "Chladí: {count}",
   "Installing": "Instaluje se",
   "Install": "Nainstalovat",
-  "Suction": "Sání"
+  "Suction": "Sání",
+  "Clean spot": "Vyčistit místo",
+  "Locate": "Najít",
+  "Area not found": "Oblast nenalezena",
+  "Tap": "Klepnutí",
+  "Hold": "Podržení",
+  "Double tap": "Dvojité klepnutí",
+  "Details": "Podrobnosti",
+  "Shift+F10 lists the actions.": "Shift+F10 zobrazí akce.",
+  "Set the volume": "Nastavit hlasitost",
+  "Open pop-up": "Otevřít vyskakovací okno",
+  "Open link": "Otevřít odkaz",
+  "Go to {path}": "Přejít na {path}",
+  "Custom action": "Vlastní akce",
+  "Decrease {name}": "Snížit {name}",
+  "Increase {name}": "Zvýšit {name}",
+  "Navigation": "Navigace",
+  "Progress": "Průběh"
 }

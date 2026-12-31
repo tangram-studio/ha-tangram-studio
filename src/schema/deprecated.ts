@@ -1,6 +1,6 @@
 import type { ComponentType } from "./components";
 
-// An option on its way out keeps working for one more major version (docs/prd.md, section 13): its
+// From 1.0, an option on its way out keeps working until the next major version (docs/prd.md, section 13): its
 // value moves to the option that replaced it, and the card editor and the browser's console say what
 // to write instead. Each entry names the component, the old option and the new one; an option inside
 // a block is written with a dot, such as `stepper.show_value`.

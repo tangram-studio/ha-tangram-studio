@@ -12,6 +12,7 @@ import "../editor/params-editor";
 import { withDefaults } from "../editor/defaults";
 import { drawBox } from "../editor/options-panel";
 import { optionRow } from "../editor/rows";
+import { switchName } from "../editor/spoken";
 import { labelFor } from "../editor/forms";
 import type { Hass } from "../ha/types";
 import { isLive } from "../schema/found";
@@ -125,6 +126,7 @@ import {
   WIDE,
   MEDIUM,
   OUTSIDE_POPUPS,
+  behindKey,
   draftKey,
   eachText,
   same,
@@ -206,6 +208,8 @@ class EditorPage extends EditorInspector {
   protected baseText: string | undefined;
   /** The last text that said something. */
   protected goodText: string | undefined;
+  /** Unsaved changes to what somebody has saved since. */
+  private behind: Node | undefined;
   private patched: { text: string; draft: Draft; result: string | undefined } | undefined;
   /** For after the page has moved to another tangram. */
   private nextMessage: string | undefined;
@@ -670,10 +674,18 @@ class EditorPage extends EditorInspector {
         this.draft = wholeOf(kept.draft, this.tangrams).definition as Draft;
         this.text = this.goodText = kept.text;
         this.message = { text: "Your unsaved changes are still here." };
+      } else if (kept && entry && isNode(kept.draft)) {
+        // It was saved by someone else meanwhile, and the page loaded again.
+        sessionStorage.setItem(
+          behindKey(this.tangram),
+          JSON.stringify(wholeOf(kept.draft, this.tangrams).definition),
+        );
+        sessionStorage.removeItem(draftKey(this.tangram));
       }
     } catch {
       // Storage that cannot be read holds no draft.
     }
+    this.behind = this.behindNow();
     // One that says another level than what it draws draws nothing until that goes.
     if (this.draft && wrongLevel(this.draft, this.tangrams) && this.editable) {
       this.message = {
@@ -1374,8 +1386,39 @@ class EditorPage extends EditorInspector {
   private messages() {
     const { message, entry } = this;
     const foreign = this.editable && entry?.revision !== this.base?.revision && !this.busy;
-    if (!foreign && !message) return nothing;
+    const { behind } = this;
+    if (!foreign && !message && !behind) return nothing;
+    const drop = () => {
+      sessionStorage.removeItem(behindKey(this.tangram));
+      this.behind = undefined;
+    };
     return html`<div class="messages">
+      ${
+        behind
+          ? note(
+              "warning",
+              html`This tangram was saved elsewhere after you changed it here. This is how it is
+                now; your unsaved changes can be opened as a copy.
+                <div class="bar">
+                  <ha-button appearance="plain" @click=${drop}>Discard mine</ha-button>
+                  <ha-button
+                    appearance="plain"
+                    @click=${() => {
+                      drop();
+                      openFresh(namesIn(this.tangrams), {
+                        definition: behind,
+                        samples: {},
+                        touched: true,
+                        message: `Your unsaved changes to ${this.tangram}, as a copy.`,
+                      });
+                    }}
+                  >
+                    Open as a copy
+                  </ha-button>
+                </div>`,
+            )
+          : nothing
+      }
       ${
         foreign
           ? note(
@@ -1837,7 +1880,7 @@ class EditorPage extends EditorInspector {
       </div>
       <p class="dim">
         Press the card as on a dashboard.
-        ${docsLink("studio/preview/#demo-and-live", "How it works")}
+        ${docsLink("studio/preview/#what-a-press-does", "How it works")}
       </p>
       ${drawBox(this.lists, {
         title: "Presses",
@@ -1850,11 +1893,11 @@ class EditorPage extends EditorInspector {
               about: `Presses really act in Home Assistant${made ? ", except on made-up states" : ""}. Off, they change only the preview's copies of the entities.`,
               classes: live && !demo ? "set" : "",
               control: html`<ha-switch
-                aria-label="Live"
                 .checked=${live && !demo}
                 ?disabled=${demo}
                 @change=${(event: Event) => setLive((event.target as HTMLInputElement).checked)}
-              ></ha-switch>`,
+                >${switchName("Live")}</ha-switch
+              >`,
             })}
             ${optionRow({
               name: "Last press",
@@ -2600,7 +2643,8 @@ class EditorPage extends EditorInspector {
         params.length || slots.length
           ? nothing
           : html`<p class="dim">
-              None: every use is the same. Use the link beside an option to let each use set it.
+              None: every use is the same. Point at an option and press the link beside it to let
+              each use set it.
             </p>`
       }
       ${params.map(([name, param]) => {
@@ -3334,8 +3378,18 @@ class EditorPage extends EditorInspector {
       textError,
     };
   }
+  /** Those of this one, kept apart until they are discarded or opened as a copy. */
+  private behindNow(): Node | undefined {
+    try {
+      const kept: unknown = JSON.parse(sessionStorage.getItem(behindKey(this.tangram)) ?? "null");
+      return isNode(kept) ? kept : undefined;
+    } catch {
+      return undefined;
+    }
+  }
   private resume(work: Work): void {
     Object.assign(this, work);
+    this.behind = this.behindNow();
     this.opened = work.base;
     this.lastEdit = { key: "", time: 0 };
     this.copies = {};

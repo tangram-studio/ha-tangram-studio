@@ -208,10 +208,18 @@ export const BLOCK_KEYS = new Set(["style", "slider", "menu", "stepper", "comman
 export function checkComponent(config: Node, at = ""): string[] {
   const problems = checkLive(config, at);
   for (let turn = 0; turn < turnsOf(config); turn++) {
-    const parsed = componentSchema.safeParse(stripComponent(config, turn));
+    const read = stripComponent(config, turn);
+    const parsed = componentSchema.safeParse(read);
     if (!parsed.success)
-      problems.push(...issues(parsed.error, at, (path) => writtenAt(config, path, turn)));
+      problems.push(...issues(parsed.error, at, (path) => writtenAt(config, path, turn), read));
   }
+  // Said once, and by what it is: the schema may have found no fault, or another one.
+  const templates = bareTemplates(config, at);
+  if (templates.length)
+    return [
+      ...templates,
+      ...problems.filter((one) => !templates.some((t) => one.startsWith(t.split(": ")[0]! + ":"))),
+    ];
   if (problems.length) return [...new Set(problems)];
   return [...unknownTemplates(config, at), ...mapProblems(config, at), ...checkWhen(config, at)];
 }
@@ -322,6 +330,28 @@ function unknownTemplates(config: Node, at: string): string[] {
     }
   }
   return problems;
+}
+
+/** Options that go to Home Assistant or to CSS as they are, or hold a text with templates of its own. */
+const AS_THEY_ARE = /(^|_)(action|card|trigger|when|visibility|close_when|hidden)$/;
+
+/** Templates written as plain texts, as other cards take them: here they would be drawn as they are. */
+function bareTemplates(config: Node, at: string): string[] {
+  const visit = (value: unknown, path: string, key: string): string[] =>
+    typeof value === "string"
+      ? /\{\{|\{%/.test(value) && !LINES.has(key)
+        ? [`${path}: a template is written { template: "${value.trim()}" }`]
+        : []
+      : Array.isArray(value)
+        ? value.flatMap((one, index) =>
+            isNode(one) && checked.has(one) ? [] : visit(one, `${path}.${index}`, key),
+          )
+        : isNode(value) && !isTemplate(value) && !LINES.has(key)
+          ? Object.entries(value).flatMap(([name, one]) =>
+              AS_THEY_ARE.test(name) ? [] : visit(one, path ? `${path}.${name}` : name, name),
+            )
+          : [];
+  return visit(config, at, "");
 }
 
 function checkWhen(config: Node, at: string): string[] {

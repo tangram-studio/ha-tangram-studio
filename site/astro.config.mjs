@@ -54,10 +54,6 @@ export default defineConfig({
             { slug: "first-tangram" },
             { slug: "room-popup" },
             { slug: "designing" },
-            { slug: "updating" },
-            { slug: "upgrading" },
-            { slug: "troubleshooting" },
-            { slug: "glossary" },
           ],
         },
         {
@@ -71,7 +67,12 @@ export default defineConfig({
           ),
         },
         { label: "Components", items: [{ autogenerate: { directory: "components" } }] },
-        { slug: "accessibility" },
+        {
+          label: "Help",
+          items: ["troubleshooting", "updating", "upgrading", "glossary", "accessibility"].map(
+            (slug) => ({ slug }),
+          ),
+        },
         { label: "Compared with", items: [{ autogenerate: { directory: "compare" } }] },
         {
           label: "Examples",

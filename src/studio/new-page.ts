@@ -24,7 +24,7 @@ const STARTS: { type: string; about: string }[] = [
   { type: "button", about: "An entity, with actions and a slider" },
   { type: "list", about: "Rows of readouts" },
   { type: "section", about: "A whole section of cards" },
-  { type: "group", about: "Cards under a title" },
+  { type: "group", about: "Cards under a title, such as a room" },
   { type: "tabs", about: "Cards in tabs, one tab's at a time" },
   { type: "picture", about: "A camera or an image, with parts over it" },
 ];

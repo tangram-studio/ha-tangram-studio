@@ -154,7 +154,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
     const name = entity
       ? [entityName(this.hass, entity), stateWords(this.hass, entity)].filter(Boolean).join(", ")
       : does
-        ? actionWords(does)
+        ? actionWords(does, this.hass)
         : (icon ?? "");
     return html`<span
       class="press"

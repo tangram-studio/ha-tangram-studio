@@ -29,10 +29,11 @@ const browser = await chromium.launch({
   ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
 });
 /** A browser of its own, logged in, with what the checks look things up with. */
-const loggedIn = async () => {
+const loggedIn = async (as = {}) => {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     reducedMotion: "no-preference",
+    ...as,
   });
   await context.addInitScript((tokens) => {
     localStorage.hassTokens = JSON.stringify(tokens);
@@ -1980,6 +1981,30 @@ const popupLeaves = async () => {
   );
   say(page.url().endsWith("/_themes"), "saving: and stays on the page it went to");
   await page.close();
+};
+
+/** A finger's tap: the click that the browser sends after it does not land on what the tap opened. */
+const touched = async () => {
+  const phone = await loggedIn({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await phone.newPage();
+  try {
+    await page.goto(`${BASE}/tangram-dev/popups`);
+    const card = page.getByText("Tangram action").first();
+    await card.waitFor({ timeout: 60000 });
+    await card.scrollIntoViewIfNeeded();
+    await settle(page);
+    const { x, y } = await card.boundingBox();
+    await page.touchscreen.tap(x + 20, y + 5);
+    await settle(page, 1500);
+    const open = await page.evaluate(() => window.useAll("tgs-popup-dialog").length);
+    say(open === 1, `saving: a pop-up opened with a finger stays open: ${open} of them`);
+  } finally {
+    await phone.close();
+  }
 };
 
 /** The list: what is looked for is found and shown, one chosen is told about before it is opened. */
@@ -4152,6 +4177,7 @@ const saving = async () => {
       partStyle,
       lookDrawn,
       popupLeaves,
+      touched,
       catalog,
       holders,
       building,

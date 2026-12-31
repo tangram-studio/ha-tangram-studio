@@ -144,7 +144,7 @@ const SLIDER: Options = {
   activation: o(
     "What starts it: a sideways swipe, holding first, or any tap.",
     "`swipe` on a button, else `tap`",
-    "With `tap`, the part cannot also have a tap, hold or double-tap action, or a menu; with `hold`, no hold action",
+    "With `tap`, the part cannot also have a tap, hold or double-tap action, or a menu; with `hold`, no hold action. On an upright slider, `tap` also takes a touch that was meant to scroll the page",
   ),
   hold_time: o("With `hold`, how long to wait, in milliseconds.", "`200`"),
   direction: o(
@@ -580,7 +580,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     columns: o(
       "How many cards stand side by side, 1 to 4.",
       "`1`",
-      "Headings, and cards with a width of their own in `grid_options`, keep theirs",
+      "Headings, and cards with a width of their own in `grid_options`, keep theirs; the only card under a heading takes the row",
     ),
     min_width: o(
       "The least width of a card, in pixels: where there is less room, fewer stand side by side.",
@@ -670,7 +670,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       undefined,
       "Each with the options below; its `type` can be left out",
     ),
-    default: o("The name of the tab shown first.", "the first that shows"),
+    default: o("The tab shown first, by its `id` or its name.", "the first that shows"),
     remember: o(
       "Where the tab last picked is kept: in each browser, or in the page's address.",
       "not kept",
@@ -689,11 +689,8 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ),
   },
   tab: {
-    name: o(
-      "What its button says. Required.",
-      undefined,
-      "Also how `default` and the address name it",
-    ),
+    name: o("What its button says. Required.", undefined),
+    id: o("What `default` and the address call it, so that its name can change.", "its name"),
     icon: o("An icon before the name.", "none"),
     color: o("Its colour while it is picked.", "the accent colour"),
     icon_badge: ICON_BADGE,

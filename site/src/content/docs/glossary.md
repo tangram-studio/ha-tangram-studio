@@ -37,8 +37,8 @@ description: The words Tangram Studio uses, such as tangram, part, input, slot a
   [tangrams are made](/ha-tangram-studio/studio/).
 - **Made-up state**: a state that only a preview sees, to look at a card while its light is off, or
   unavailable, without touching the light.
-- **Demo** and **Live**: whether a press in the preview is
-  [only played, or really done](/ha-tangram-studio/studio/preview/#demo-and-live).
+- **Live**: the switch that makes a press in the preview
+  [really act](/ha-tangram-studio/studio/preview/#what-a-press-does), not only on the preview's copies.
 
 ## Looks
 

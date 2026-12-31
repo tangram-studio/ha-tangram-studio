@@ -54,5 +54,22 @@
   "cooling": "בקירור: {count}",
   "Installing": "בהתקנה",
   "Install": "התקנה",
-  "Suction": "עוצמת שאיבה"
+  "Suction": "עוצמת שאיבה",
+  "Clean spot": "ניקוי נקודתי",
+  "Locate": "איתור",
+  "Area not found": "האזור לא נמצא",
+  "Tap": "הקשה",
+  "Hold": "לחיצה ארוכה",
+  "Double tap": "הקשה כפולה",
+  "Details": "פרטים",
+  "Shift+F10 lists the actions.": "Shift+F10 מציג את הפעולות.",
+  "Set the volume": "כוונון עוצמת הקול",
+  "Open pop-up": "פתיחת חלון קופץ",
+  "Open link": "פתיחת קישור",
+  "Go to {path}": "מעבר אל {path}",
+  "Custom action": "פעולה מותאמת אישית",
+  "Decrease {name}": "הפחתת {name}",
+  "Increase {name}": "הגברת {name}",
+  "Navigation": "ניווט",
+  "Progress": "התקדמות"
 }

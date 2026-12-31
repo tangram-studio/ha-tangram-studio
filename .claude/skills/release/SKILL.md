@@ -22,18 +22,20 @@ Until 1.0.0, versions are 0.MAJOR.MINOR, with no patch number: 0.2.3 is MAJOR 2,
 
 - **0.MAJOR** (0.2.3 → 0.3.0): a breaking change. Behaviour that changes in a way people rely on,
   or a broken API: an option, parameter, card type or command renamed or removed, a working
-  configuration no longer valid, the oldest supported Home Assistant moved up.
+  configuration no longer valid.
 - **MINOR** (0.2.3 → 0.2.4): everything else. New components and options, fixes, documentation, and
   small changes of look or behaviour, which are improvements or fixes; the note names them under
   **Changed look**.
 
-From 1.0.0: MAJOR.MINOR.PATCH, and what is on its way out is deprecated first.
+From 1.0.0: MAJOR.MINOR.PATCH. What works in one major version works until the next: old names stay, with a
+warning, and a component's defaults do not change. A MINOR release may move the oldest supported Home
+Assistant up.
 
 A new major version from 1.0.0 on (1.0.0 itself too): raise `MAJOR` in `src/names.test.ts` and write
 `dev/names.txt` again (`npx vitest run src/names.test.ts -u`); the release stops where they differ. For
 2.0.0 and later, take what the last major version retired or renamed out of `shipped/history.yaml` first.
 
-A release that raises MAJOR (0.MAJOR before 1.0.0) moves everyone to the newest cards and themes: empty the
+Earlier versions of cards and themes are kept from 1.0.0 on, not before. A release that raises MAJOR moves everyone to the newest cards and themes: empty the
 lists in `shipped/before/changed.yaml`, delete the files beside it, and `npx vitest run src/kept.test.ts -u`.
 
 ## The release note
@@ -42,7 +44,7 @@ lists in `shipped/before/changed.yaml`, delete the files beside it, and `npx vit
   the last release: each one is in the note. So is each changed default:
   `git diff LAST_TAG -- dev/names.txt | grep '^[-+]default'`.
 - `npx vitest run src/kept.test.ts` lists each tangram and theme of the library that changes for everyone at
-  once: read what changed in each since the last release. All must be fixes, and the note names them.
+  once: read what changed in each since the last release. The note names them, and from 1.0.0 all must be fixes.
   `shipped/before/changed.yaml` has the others, which people take when they want: the note names those too.
 - The first line says whether anything in YAML has to change: "Nothing to change in YAML: every
   0.2.2 configuration stays valid", or what to change, with before and after.

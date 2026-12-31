@@ -1,7 +1,7 @@
 # The library's tangrams and themes: the version of each, and a fingerprint of what it draws.
-# One that changed is kept as it was for those who use it, or is a fix: see src/kept.test.ts.
-tangrams/std_active 1 ef3b89e6d3fd
-tangrams/std_alarm 1 764882a903a3
+# From 1.0, one that changed is kept as it was for those who use it, or is a fix: see src/kept.test.ts.
+tangrams/std_active 1 7fadca1cd146
+tangrams/std_alarm 1 56d67c566e27
 tangrams/std_appliance 1 3f618e918645
 tangrams/std_badges 1 fca5e1d52375
 tangrams/std_batteries 1 7669c7960af3
@@ -20,19 +20,19 @@ tangrams/std_lock 1 46ef212d91bf
 tangrams/std_media 1 cd047f3da92e
 tangrams/std_media_artwork 1 7d8f8ace67ea
 tangrams/std_needs_attention 1 07c3c29b72e8
-tangrams/std_now_playing 1 327e4cf0aa20
+tangrams/std_now_playing 1 107287b36160
 tangrams/std_number 1 c1796af64137
 tangrams/std_people 1 0a4364025897
 tangrams/std_person 1 d79db356dc41
-tangrams/std_room 1 937937390501
+tangrams/std_room 1 089ed1264f41
 tangrams/std_room_card 1 75d5be971642
-tangrams/std_rooms 1 3b8b4dd2181d
+tangrams/std_rooms 1 628b403fe880
 tangrams/std_run 1 5915b1871f21
 tangrams/std_scenes 1 cf2671f063a6
 tangrams/std_select 1 ad8e43b748b0
 tangrams/std_sensor 1 762fe62edd97
 tangrams/std_sensor_graph 1 75e1c53858dc
-tangrams/std_status_strip 1 dbf08b7a0093
+tangrams/std_status_strip 1 d1d24c9f495c
 tangrams/std_switch 1 3997b33f8148
 tangrams/std_thermostats 1 9a018421c2bf
 tangrams/std_timer 1 56fdf661cdf7

@@ -54,5 +54,22 @@
   "cooling": "Охлаждение: {count}",
   "Installing": "Установка",
   "Install": "Установить",
-  "Suction": "Мощность всасывания"
+  "Suction": "Мощность всасывания",
+  "Clean spot": "Очистить участок",
+  "Locate": "Найти",
+  "Area not found": "Пространство не найдено",
+  "Tap": "Нажатие",
+  "Hold": "Удержание",
+  "Double tap": "Двойное нажатие",
+  "Details": "Подробности",
+  "Shift+F10 lists the actions.": "Shift+F10 показывает действия.",
+  "Set the volume": "Настроить громкость",
+  "Open pop-up": "Открыть всплывающее окно",
+  "Open link": "Открыть ссылку",
+  "Go to {path}": "Перейти к {path}",
+  "Custom action": "Своё действие",
+  "Decrease {name}": "Уменьшить: {name}",
+  "Increase {name}": "Увеличить: {name}",
+  "Navigation": "Навигация",
+  "Progress": "Ход воспроизведения"
 }

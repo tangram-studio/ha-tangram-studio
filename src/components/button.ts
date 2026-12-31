@@ -1,3 +1,4 @@
+import { said } from "../ha/said";
 import { define } from "../define";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { repeat } from "lit/directives/repeat.js";
@@ -187,8 +188,9 @@ export class TangramButton extends Part<ButtonConfig> {
       .surface[role="button"] {
         cursor: pointer;
       }
+      /* Clear of the border, however wide: a theme can give both the same colour. */
       :focus-visible {
-        outline-offset: -2px;
+        outline-offset: -5px;
       }
       .row {
         display: flex;
@@ -624,7 +626,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const menu = hasMenu(config.menu) ? config.menu : undefined;
     const vertical = config.layout === "vertical";
     const centred = config.slider?.value_position === "center";
-    const commands = commandButtons(config, stateObj);
+    const commands = commandButtons(config, stateObj, hass);
     const commandsBelow = config.commands?.position === "bottom";
     const steps = config.stepper && config.stepper.enabled !== false && config.entity;
     // Left to itself (no position), it is beside the text only where the card is wide enough.
@@ -867,7 +869,7 @@ export class TangramButton extends Part<ButtonConfig> {
     return html`<div
       class="panel"
       role="group"
-      aria-label="Volume"
+      aria-label=${said(this.hass, "Volume", "ui.card.media_player.volume")}
       @keydown=${(event: KeyboardEvent) => {
         if (event.key === "Escape") close();
       }}
@@ -879,7 +881,11 @@ export class TangramButton extends Part<ButtonConfig> {
       <div class="track">
         <tgs-slider .hass=${hass} .config=${{ ...slider, show_value: "always" }}></tgs-slider>
       </div>
-      <button class="close" aria-label="Close" @click=${close}>
+      <button
+        class="close"
+        aria-label=${said(this.hass, "Close", "ui.common.close")}
+        @click=${close}
+      >
         <ha-icon icon="mdi:close"></ha-icon>
       </button>
     </div>`;
@@ -958,7 +964,7 @@ export class TangramButton extends Part<ButtonConfig> {
       ></div>
       ${worded && name ? html`<span id="name" hidden>${name}</span>` : nothing}
       ${mark ? html`<span id="mark" hidden>${mark}</span>` : nothing}
-      <span id="actions" hidden>${describeActions(this.now)}</span>`;
+      <span id="actions" hidden>${describeActions(this.now, this.hass)}</span>`;
   }
 
   /** The icon; a button of its own when it has actions of its own. */
@@ -996,9 +1002,11 @@ export class TangramButton extends Part<ButtonConfig> {
     }
     const gestures = this.iconGestures;
     const host = withDefaults(this.iconHost());
-    const does = doesSomething(host.tap_action) ? actionWords(host.tap_action!) : "Actions";
+    const does = doesSomething(host.tap_action)
+      ? actionWords(host.tap_action!, this.hass)
+      : "Actions";
     const label = `${entityName(hass, config.entity, config.name) || "Icon"}: ${does}`;
-    return html`<span id="icon-actions" hidden>${describeActions(this.iconHost())}</span>
+    return html`<span id="icon-actions" hidden>${describeActions(this.iconHost(), this.hass)}</span>
       <button
         class="icon own ${classes}"
         style=${style}

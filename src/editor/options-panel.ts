@@ -18,6 +18,7 @@ import {
   type Item,
 } from "./option-layout";
 import type { Usual } from "./rows";
+import { switchName } from "./spoken";
 import { label } from "./values";
 
 // The options of a part, drawn: what is in which group is `option-layout.ts`'s, what a line does is
@@ -198,7 +199,6 @@ function blockRow(host: Host, group: OptionGroup): TemplateResult {
         .head=${
           toggle && !given
             ? html`<ha-switch
-                aria-label=${title}
                 .checked=${on}
                 @change=${(event: Event) => {
                   event.stopPropagation();
@@ -206,7 +206,8 @@ function blockRow(host: Host, group: OptionGroup): TemplateResult {
                   host.setOpen(key, now);
                   host.switch(toggle, block!, now);
                 }}
-              ></ha-switch>`
+                >${switchName(title)}</ha-switch
+              >`
             : undefined
         }
         @fold-toggled=${(event: CustomEvent<boolean>) => {

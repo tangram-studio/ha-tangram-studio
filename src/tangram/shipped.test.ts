@@ -51,6 +51,30 @@ describe("the standard tangrams", () => {
     expect(wrong).toEqual([]);
   });
 
+  // A tap that opens a tangram gives it inputs, which nothing else resolves before that tap.
+  it("open with a tap only what takes what it is given", () => {
+    let seen = 0;
+    const walk = (value: unknown): void => {
+      if (!value || typeof value !== "object") return;
+      const { action, tangram, params, slots } = value as Record<string, unknown>;
+      if (action === "popup" && tangram) {
+        seen += 1;
+        const opened = resolveInstance({ tangram, params, slots }, tangrams);
+        expect(opened.ok ? [] : opened.errors, String(tangram)).toEqual([]);
+      }
+      Object.values(value).forEach(walk);
+    };
+    for (const [id, { definition }] of Object.entries(tangrams)) {
+      const { variants = {} } = definitionSchema.parse(definition);
+      for (const variant of Object.values(variants)) {
+        const { params, slots } = variant as Record<string, unknown>;
+        const resolved = resolveInstance({ tangram: id, params, slots }, tangrams);
+        if (resolved.ok) walk(resolved.config);
+      }
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+
   it.each(files)("%s is named after its file, and is a valid tangram", (file) => {
     const definition = read(file);
     const parsed = definitionSchema.safeParse(definition);

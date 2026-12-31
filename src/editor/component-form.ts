@@ -467,7 +467,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       return [
         {
           title: "Tab",
-          fields: [text("name"), icon("icon"), color("color"), badgeForm("icon_badge")],
+          fields: [text("name"), icon("icon"), color("color"), badgeForm("icon_badge"), text("id")],
         },
         // A tab's cards are its tabs card's: it takes no `when`, theme or style of its own.
         { title: "Conditions", fields: [bool("hidden"), conditionsOf("visibility")] },

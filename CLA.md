@@ -5,8 +5,8 @@ Version 1.0
 Thank you for contributing to Tangram Studio (the "Project",
 https://github.com/tangram-studio/ha-tangram-studio). This agreement says what rights you give the
 Project's maintainer in what you contribute. You keep the copyright in your contributions; this is
-a licence, not a transfer of ownership. Please read it before signing: you sign once, by commenting
-on your first pull request as the CLA Assistant bot asks, and it covers everything you contribute
+a licence, not a transfer of ownership. Please read it before signing: you sign once, through
+the link that the CLA Assistant bot puts on your first pull request, and it covers everything you contribute
 afterwards.
 
 ## 1. Definitions

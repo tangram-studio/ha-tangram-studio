@@ -24,11 +24,11 @@ cards:
 | Key | What it does |
 |---|---|
 | `$each` | `filter`: what an entity has to fit, all of it ([below](#what-a-filter-asks)); or `areas` or `floors`, to go through [those](#areas-and-floors) |
-| `split` | How many go in one part, given as a list: `split: 4` for [rows of four](tangrams.md#so-many-at-a-time). One each unless set |
-| `rest_first` | `true`: with `split`, the smaller group comes first, not last |
-| | `sort`: `name` (the default), `state` (numbers from the lowest, then text) or `last_changed` (the latest first) |
+| | Inside `$each` too, beside `filter`: `sort`: `name` (the default), `state` (numbers from the lowest, then text) or `last_changed` (the latest first) |
 | | `per: device`: only the first of each device, so that one that is away is there once, not once for all it has. With a filter |
 | | `max`: at most this many |
+| `split` | How many go in one part, given as a list: `split: 4` for [rows of four](tangrams.md#so-many-at-a-time). One each unless set |
+| `rest_first` | `true`: with `split`, the smaller group comes first, not last |
 | `render` | The part, or a list of parts, for each |
 | `heading` | A part that stands before what is found, while anything is: a `heading`, or a tangram |
 | `as` | What the entity found is called in the part; `entity` if left out |
@@ -55,6 +55,7 @@ there and choose **For each entity that fits**, **For each area** or **For each 
 | `attributes` | Each attribute named has this value, one of a list, or is in a range: `{ hvac_action: heating, current_temperature: { below: 18 } }` |
 | `name` | Its name has this text in it, or one of a list; with `*` for any text, it is the whole name: `Garden *`. Capitals make no difference |
 | `exclude` | It is not one of these entities |
+| `exclude_state` | It is not in this state, or one of a list. `exclude_state: unavailable` leaves out what cannot be reached, before `max` and a count |
 | `exclude_area`, `exclude_label` | It is not in this area, or does not have this label; one or a list |
 | `exclude_category` | Home Assistant does not list it on its device's page as one of its settings (`config`), such as a child lock, or as `diagnostic`; one or a list |
 

@@ -1,7 +1,6 @@
 # Contributing to Tangram Studio
 
-Thank you for helping. Bug reports and feature requests help most: most of the library is built
-from them. This page says how to report a problem, suggest something, and send a change. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Thank you for helping. A clear bug report, or a card you miss, helps most. This page says how to report a problem, suggest something, and send a change. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting a bug
 
@@ -41,9 +40,9 @@ One change per pull request. A change to how something looks needs a screenshot,
 
 Tangram Studio is licensed under the [AGPL-3.0](LICENSE). Before your first pull request can be
 merged, you sign the [Contributor License Agreement](CLA.md), once: the CLA Assistant bot comments
-on the pull request with a link, and signing takes a GitHub login. You keep the copyright in what
-you contribute; the agreement licenses it to the project, including the right to release it under
-other licences as well as the AGPL.
+on the pull request with a link, where you sign with your GitHub login. You keep the copyright in what
+you contribute. The agreement lets the maintainer release it under other licences as well as the AGPL,
+closed ones included.
 
 ### Versions and breaking changes
 
@@ -52,9 +51,11 @@ command renamed or removed, a working configuration no longer valid, or a change
 in a 0.MAJOR release, and its pull request says what users have to change. Everything else goes in
 a 0.x.MINOR release, a small change of look included. There is no patch number before
 1.0.0. Backward compatibility is not kept before 1.0.0, so a better design is preferred to an old
-option kept alive. From 1.0.0, an option or behaviour on its way out is deprecated first: it keeps
-working, with a warning in the card editor and the browser's console, for at least one more major
-version.
+option kept alive.
+
+From 1.0.0, what works in one major version works until the next: an option with a new name keeps the old
+one until 2.0.0, with a warning in the card editor and the browser's console, and a component's defaults do
+not change before it. A MINOR release may raise the oldest Home Assistant that is supported.
 
 The same goes for every name in the library. `dev/names.txt` lists them, with each input's type and
 what it is when left out, and the theme variables and options too. `src/names.test.ts` compares it with
@@ -64,12 +65,16 @@ no longer wanted is listed there as retired, its file kept. After a change of na
 again with `npx vitest run src/names.test.ts -u`, and read what changed in it.
 
 The list also has what each library tangram draws at its root, which from 1.0.0 may not change either:
-people's own changes are laid over it. And it has every default. A default may change in any release,
-but only on purpose: the difference in `dev/names.txt` shows it, and the release note names it.
+people's own changes are laid over it. And it has every default. From 1.0.0 the test fails where a
+component's changes; a library tangram's input may, as who uses that tangram [keeps the earlier
+one](#changing-a-ready-made-card-or-a-theme).
 
 ### Changing a ready-made card or a theme
 
-Who uses one of the library's tangrams or themes keeps it as it was after an update, until they take the
+**Until 1.0.0, just change it**, and write `dev/shipped.txt` again with `npx vitest run src/kept.test.ts -u`.
+Nothing is kept.
+
+From 1.0.0, who uses one of the library's tangrams or themes keeps it as it was after an update, until they take the
 new one in the Studio. So before you change how one looks or works, keep the last release's:
 
 ```sh
@@ -87,7 +92,7 @@ rename a tangram that has earlier versions, rename its files there, the `tangram
 
 Then `npx vitest run src/kept.test.ts -u` writes `dev/shipped.txt` again; the test fails until it is. This
 covers the library's own files, not how a component is drawn: a change to that is for everyone, and the
-release note says so. For a 0.MAJOR release (from 1.0.0 a MAJOR one), empty the lists in
+release note says so. For a MAJOR release, empty the lists in
 `shipped/before/changed.yaml`, keep that file, and delete the others in the folder.
 
 ### Documentation

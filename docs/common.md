@@ -101,7 +101,7 @@ Used by `visibility`, `when` and a tangram's conditions. A list means all of the
 
 | `condition` | Holds while |
 |---|---|
-| `state` | `entity` (or its `attribute`) is `state` (one or a list), or is not `state_not`. Text, a number or `true`/`false`, compared as text: `state: true` matches the attribute `true` |
+| `state` | `entity` (or its `attribute`) is `state` (one or a list), or is not `state_not`. Text, a number or `true`/`false`, compared as text: with an `attribute`, `state: true` matches `true`. Without one, `on` and `off` need no quotes |
 | `numeric_state` | `entity` (or its `attribute`) is `above` and/or `below` |
 | `count` | the number of entities that fit `filter` is `above` and/or `below`; with neither, at least one. See [filters](filters.md#counting-what-fits) |
 | `available` | `entity` (the component's own if left out) is neither unavailable nor missing |

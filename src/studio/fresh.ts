@@ -67,6 +67,13 @@ export function freshIds(): string[] {
   return [...new Set([...here.keys(), ...kept])].filter((id) => freshOf(id)?.touched).sort();
 }
 
+/** The saved ones with changes that are not saved, in this browser's tab. */
+export const changedIds = (saved: Readonly<Record<string, unknown>>): string[] =>
+  Object.keys(sessionStorage)
+    .filter((key) => key.startsWith(PREFIX))
+    .map((key) => key.slice(PREFIX.length))
+    .filter((id) => Object.hasOwn(saved, id));
+
 /** An id no tangram has, saved or not. */
 export function freshId(taken: readonly string[]): string {
   const used = new Set([...taken, ...here.keys(), ...freshIds()]);

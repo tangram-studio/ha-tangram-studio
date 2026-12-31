@@ -318,6 +318,7 @@ export function complete(
       if (from && !loop) visit(from, [...stack, id]);
       out[id] = {
         ...raw[id]!,
+        ...(from && out[from]?.earlier && { earlier: true }),
         ...(loop
           ? { problem: `it extends itself, through ${[...stack, id, from].join(" → ")}` }
           : wholeOf(definition, out)),

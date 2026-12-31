@@ -35,7 +35,7 @@ import { kindsOf, type Kinds } from "../editor/kinds";
 import "../editor/params-editor";
 import "../editor/value-editors";
 import { isLine, optionLine, valueEditor } from "../editor/values";
-import { usualColumns } from "../components/columns";
+import { aloneIn, usualColumns } from "../components/columns";
 import { sizeLine, sizeOf } from "../editor/size";
 import { CONTROLS, JOINED, SHOWN, layoutOf } from "../editor/option-layout";
 import {
@@ -51,6 +51,7 @@ import {
 } from "../editor/options-panel";
 import { listControl, optionRow, lineControl } from "../editor/rows";
 import { labelFor, styleField, type Field } from "../editor/forms";
+import { say } from "../editor/spoken";
 import type { Links } from "../editor/form-element";
 import type { Hass } from "../ha/types";
 import { CHILDREN as LISTS, isNode, type Node } from "../schema/check";
@@ -1555,8 +1556,15 @@ export abstract class EditorInspector extends LitElement {
     if (name !== "columns" || at < 0) return undefined;
     const holder = d.getAt(this.draft?.render, path.slice(0, at));
     if (!isNode(holder) || holder.type !== "group") return undefined;
-    const sideBySide = Number(this.filled(holder.columns, this.itemsAround(path)));
-    return usualColumns(node.type, sideBySide >= 1 ? sideBySide : 1);
+    const filled = Number(this.filled(holder.columns, this.itemsAround(path)));
+    const sideBySide = filled >= 1 ? filled : 1;
+    const cards = holder.cards;
+    // Not for one inside a repeat, of which there are as many as there are entities.
+    if (Array.isArray(cards) && path.length === at + 2 && cards.every(isNode)) {
+      const alone = aloneIn(cards as unknown as Parameters<typeof aloneIn>[0], sideBySide);
+      if (alone.has(Number(path[at + 1]))) return 12;
+    }
+    return usualColumns(node.type, sideBySide);
   }
 
   /** Leaves an option out again, all of it where it is several asked as one. */
@@ -1984,6 +1992,10 @@ export abstract class EditorInspector extends LitElement {
     this.edit(moved);
     const { list, index } = d.placeIn(path);
     this.selection = { kind: "node", path: [...list, index + by] };
+    say(
+      this.renderRoot,
+      `Moved to ${index + by + 1} of ${d.itemsIn(this.draft!.render, list).length}`,
+    );
   }
 
   private rawNode(path: Path, node: unknown) {
@@ -2695,7 +2707,8 @@ export abstract class EditorInspector extends LitElement {
               ${uses.map((path) => html`<li>${this.usePlace(path)}</li>`)}
             </ul>`
           : html`<p class="dim">
-              Choose it with the link beside an option, or write \${${name}} inside a text.
+              Point at an option and choose it with the link beside it, or write \${${name}} inside
+              a text.
             </p>`,
     })}`;
   }

@@ -10,19 +10,19 @@ params:
       icon: { type: icon, required: true, description: "The badge's icon" }
       none_icon: { type: icon, description: "Its icon while there are none, such as a closed lock" }
       color: { type: color, default: primary, description: "Its colour while there are any" }
-      domains: { type: list, of: { type: string }, min: 1, required: true, description: "The kinds of entity, as Home Assistant's domains" }
-      device_classes: { type: list, of: { type: string }, description: "Only these device classes, such as window" }
-      states: { type: list, of: { type: string }, min: 1, required: true, description: "The states that count" }
+      domain: { type: list, of: { type: string }, min: 1, required: true, description: "The kinds of entity, as Home Assistant's domains" }
+      device_class: { type: list, of: { type: string }, description: "Only these device classes, such as window" }
+      state: { type: list, of: { type: string }, min: 1, required: true, description: "The states that count" }
       turn_off: { type: boolean, default: false, name: Button to turn them off, description: "After a tap, a button that turns all of them off" }
       none: { type: string, required: true, name: For none, description: "What it says for none, such as Lights off" }
       one: { type: string, name: For one, description: "What it says for one, such as 1 light on" }
       many: { type: string, default: "", name: For more, description: "What it says for more, such as lights on after their number; {count} in it is where the number goes instead" }
     default:
-      - { title: Lights, icon: mdi:lightbulb-group, color: amber, domains: [light], states: ["on"], turn_off: true, one: 1 light on, many: lights on, none: Lights off }
-      - { title: Doors and windows, icon: mdi:window-open-variant, none_icon: mdi:window-closed-variant, color: orange, domains: [binary_sensor, cover], device_classes: [door, window, garage_door, opening, garage, gate], states: ["on", open, opening, closing], one: 1 open, many: open, none: All closed }
-      - { title: Locks, icon: mdi:lock-open-variant, none_icon: mdi:lock, color: orange, domains: [lock], states: [unlocked, open, jammed], one: 1 unlocked, many: unlocked, none: All locked }
-      - { title: Playing, icon: mdi:music, color: light-blue, domains: [media_player], states: [playing], turn_off: true, one: 1 playing, many: playing, none: Nothing playing }
-      - { title: At home, icon: mdi:account, color: green, domains: [person], states: [home], one: 1 at home, many: at home, none: Nobody home }
+      - { title: Lights, icon: mdi:lightbulb-group, color: amber, domain: [light], state: ["on"], turn_off: true, one: 1 light on, many: lights on, none: Lights off }
+      - { title: Doors and windows, icon: mdi:window-open-variant, none_icon: mdi:window-closed-variant, color: orange, domain: [binary_sensor, cover], device_class: [door, window, garage_door, opening, garage, gate], state: ["on", open, opening, closing], one: 1 open, many: open, none: All closed }
+      - { title: Locks, icon: mdi:lock-open-variant, none_icon: mdi:lock, color: orange, domain: [lock], state: [unlocked, open, jammed], one: 1 unlocked, many: unlocked, none: All locked }
+      - { title: Playing, icon: mdi:music, color: light-blue, domain: [media_player], state: [playing], turn_off: true, one: 1 playing, many: playing, none: Nothing playing }
+      - { title: At home, icon: mdi:account, color: green, domain: [person], state: [home], one: 1 at home, many: at home, none: Nobody home }
   temperature: { type: entity, domain: sensor, description: "A temperature to show first, such as outside" }
   align: { type: enum, options: [start, center, end, justify], default: start, description: "Where they sit" }
 slots:
@@ -39,19 +39,19 @@ render:
         icon: { $item: one.icon }
         color: { $item: one.color }
         title:
-          count: &those { domain: { $item: one.domains }, device_class: { $item: one.device_classes }, state: { $item: one.states }, exclude_category: config }
+          count: &those { domain: { $item: one.domain }, device_class: { $item: one.device_class }, state: { $item: one.state }, exclude_category: config }
           one: { $item: one.one }
           none: { $item: one.none }
           many: { $item: one.many }
-        visibility: [{ condition: count, filter: { domain: { $item: one.domains }, device_class: { $item: one.device_classes }, exclude_category: config } }]
+        visibility: [{ condition: count, filter: { domain: { $item: one.domain }, device_class: { $item: one.device_class }, exclude_category: config } }]
         tap_action:
           action: popup
           tangram: std_active
           params:
             title: { $item: one.title }
-            domains: { $item: one.domains }
-            device_classes: { $item: one.device_classes }
-            states: { $item: one.states }
+            domain: { $item: one.domain }
+            device_class: { $item: one.device_class }
+            state: { $item: one.state }
             turn_off: { $item: one.turn_off }
             empty: { $item: one.none }
             max: 50

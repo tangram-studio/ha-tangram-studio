@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { parse } from "yaml";
 import { wholeSnapshot } from "./registry-client";
 import { resolveInstance, type Tangrams } from "./resolve";
-import { fileFor, reworded, wordsIn, type Words } from "./words";
+import { OWN_WORDS, fileFor, reworded, wordsIn, type Words } from "./words";
 
 const SHIPPED = join(__dirname, "../../custom_components/tangram_studio/shipped/tangrams");
 const WORDS = join(__dirname, "../words");
@@ -31,11 +31,12 @@ it.each(readdirSync(WORDS).filter((file) => file !== "en-GB.json"))(
   "%s has every text of the library, and nothing else",
   (file) => {
     const words = JSON.parse(readFileSync(join(WORDS, file), "utf8")) as Words;
-    expect(Object.keys(words).sort()).toEqual([...texts].sort());
+    expect(Object.keys(words).sort()).toEqual([...new Set([...texts, ...OWN_WORDS])].sort());
     for (const [text, said] of Object.entries(words)) {
       expect(said.trim(), text).toBe(said);
       expect(said, text).not.toBe("");
-      if (text.startsWith("and {count}")) expect(said).toContain("{count}");
+      for (const [gap] of text.matchAll(/\{\w+\}/g))
+        if (gap !== "{count}" || text.startsWith("and")) expect(said).toContain(gap);
     }
   },
 );
@@ -86,7 +87,7 @@ it("draws a room's cards from the library, whoever else has a tangram of that na
       tangrams: { ...shipped, light: light(own) },
       errors: [],
     });
-    const kinds = [{ title: "Lights", domains: ["light"], card: "light" }];
+    const kinds = [{ title: "Lights", domain: ["light"], card: "light" }];
     return JSON.stringify(
       resolveInstance({ tangram: "room", params: { area: "a", kinds } }, tangrams),
     );

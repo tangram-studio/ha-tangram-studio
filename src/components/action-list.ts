@@ -1,4 +1,5 @@
 import { define } from "../define";
+import type { Hass } from "../ha/types";
 import { LitElement, css, html } from "lit";
 import { actionChoices, type ActionChoice } from "../ha/action-words";
 import { runAction, withDefaults, type ActionHost } from "../ha/actions";
@@ -89,8 +90,13 @@ define("tgs-action-list", ActionList);
  * Opens the list of `host`'s actions beside `anchor`, the control that has focus; choosing one
  * runs it as that gesture would, from `element`.
  */
-export function showActions(anchor: HTMLElement, element: HTMLElement, host: ActionHost): void {
-  const choices = actionChoices(host);
+export function showActions(
+  anchor: HTMLElement,
+  element: HTMLElement,
+  host: ActionHost,
+  hass?: Hass,
+): void {
+  const choices = actionChoices(host, hass);
   if (!choices.length) return;
   const root = anchor.getRootNode();
   const parent = root instanceof ShadowRoot ? root : document.body;

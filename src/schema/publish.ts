@@ -26,7 +26,7 @@ import { definitionSchema, instanceSchema, paramSchema } from "./tangram";
 const SITE = "https://tangram-studio.github.io/ha-tangram-studio";
 
 /** The cards of the library, and the component each is. */
-const CARDS: Record<string, ComponentType> = {
+export const CARDS: Record<string, ComponentType> = {
   "custom:tangram-button": "button",
   "custom:tangram-list": "list",
   "custom:tangram-badges": "badges",
@@ -414,6 +414,16 @@ export function tangramFile(): Node {
     items: { type: "string" },
     description: "With `extends`: the names of the variants in the order to show them in.",
   };
+  // `null` takes away what the tangram it extends has.
+  const nullable = ["params", "slots", "variants"];
+  for (const name of nullable) {
+    const own = definition.properties[name]!;
+    const each = own.additionalProperties as Node;
+    definition.properties[name] = {
+      ...own,
+      additionalProperties: { anyOf: [each, { type: "null" }] },
+    };
+  }
   return document(
     "tangram.json",
     {
@@ -424,7 +434,12 @@ export function tangramFile(): Node {
       then: { properties: { render: { anyOf: [ref("part"), {}] } } },
       else: {
         required: ["render"],
-        properties: { render: { anyOf: [ref("part"), ref("filled")] } },
+        properties: {
+          render: { anyOf: [ref("part"), ref("filled")] },
+          ...Object.fromEntries(
+            nullable.map((name) => [name, { additionalProperties: { not: { type: "null" } } }]),
+          ),
+        },
       },
     },
     all,

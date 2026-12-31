@@ -3,6 +3,7 @@
 // is drawn inside the `home-assistant` element (as pop-ups are, so its badges' actions reach Home
 // Assistant), beside the sidebar: it takes the left edge and width of the view (`hui-view`,
 // measured in 2026.11.2), and pads the view's bottom so the last cards are not under it.
+import { said } from "../ha/said";
 import { define } from "../define";
 import { appRoot, isView } from "../ha/adapters/app-root";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
@@ -53,7 +54,7 @@ class NavBarBadges extends LitElement {
   override render() {
     if (!this.hass || !this.config) return nothing;
     const { highlight = "current", sort, badges } = this.config;
-    return html`<nav aria-label="Navigation">
+    return html`<nav aria-label=${said(this.hass, "Navigation")}>
       <ul class="bar">
         ${ordered(badges, sort, this.hass).map((badge) => {
           const current =

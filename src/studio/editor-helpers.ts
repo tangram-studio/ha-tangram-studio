@@ -35,6 +35,8 @@ export const MEDIUM = 760;
 export const OUTSIDE_POPUPS = ["popup", "nav_bar"];
 
 export const draftKey = (id: string): string => `tangram-studio-draft:${id}`;
+/** Unsaved changes to what somebody has saved since: apart, so what is changed next leaves them. */
+export const behindKey = (id: string): string => `tangram-studio-behind:${id}`;
 /** A value in a few words. */
 export const short = (value: unknown): string => {
   const text = typeof value === "string" ? value : JSON.stringify(value);
@@ -176,4 +178,4 @@ export function fieldsOfParam(param: Node): Field[] {
 
 /** A parameter's type as a person says it: YAML's "string" is text. */
 export const typeWord = (type: unknown): string =>
-  type === "string" ? "text" : String(type ?? "").replaceAll("_", " ");
+  type === "string" ? "text" : type === "enum" ? "choice" : String(type ?? "").replaceAll("_", " ");
