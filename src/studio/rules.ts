@@ -1,6 +1,6 @@
 import { joined, summary } from "../editor/conditions-model";
 import { BLOCK_KEYS, isNode, overlay, type Node } from "../schema/check";
-import { isGiven } from "./draft";
+import { askOf, isGiven, type Ask, type Path } from "./draft";
 
 /**
  * A part's rules: the entries of its `when`, each a few options that change while its conditions
@@ -9,6 +9,10 @@ import { isGiven } from "./draft";
 export interface Rule {
   /** In `when`. */
   index: number;
+  /** Where the rule itself is, from the part: inside the `$if`s that leave it out or in. */
+  at: Path;
+  /** What those ask, such as a choice of the tangram's. */
+  asks: Ask[];
   if: unknown;
   set: Node;
 }
@@ -17,11 +21,19 @@ const whenOf = (node: Node): unknown[] => (Array.isArray(node.when) ? node.when 
 
 /** The rules that can be shown so; the rest, such as one a parameter gives, are left out. */
 export const rulesOf = (node: Node): Rule[] =>
-  whenOf(node).flatMap((entry, index) =>
-    isNode(entry) && isNode(entry.set) && !isGiven(entry.set)
-      ? [{ index, if: entry.if, set: entry.set }]
-      : [],
-  );
+  whenOf(node).flatMap((entry, index) => {
+    const at: Path = ["when", index];
+    const asks: Ask[] = [];
+    let rule = entry;
+    while (isNode(rule) && "$if" in rule) {
+      asks.push(askOf(rule));
+      at.push("render");
+      rule = rule.render;
+    }
+    return isNode(rule) && isNode(rule.set) && !isGiven(rule.set)
+      ? [{ index, at, asks, if: rule.if, set: rule.set }]
+      : [];
+  });
 
 const listOf = (value: unknown): unknown[] => (value === undefined ? [] : [value].flat());
 
@@ -55,11 +67,25 @@ function follows(one: unknown, from: unknown): boolean {
 const holdsWith = (one: unknown, from: unknown): boolean =>
   !isGiven(one) && listOf(one).every((each) => listOf(from).some((other) => follows(each, other)));
 
+/** Whether what one rule asks can be so while another is there: no other choice of the same input. */
+const besides = (one: Rule, other: Rule): boolean =>
+  one.asks.every((ask) =>
+    other.asks.every(
+      ({ $if, is }) =>
+        !same($if, ask.$if) ||
+        is === undefined ||
+        ask.is === undefined ||
+        [is].flat().some((choice) => [ask.is].flat().includes(choice)),
+    ),
+  );
+
 /** The rules before this one that hold wherever it does: it changes what they leave. */
 const under = (node: Node, index: number): Rule[] => {
   const rules = rulesOf(node);
   const own = rules.find((rule) => rule.index === index);
-  return own ? rules.filter((rule) => rule.index < index && holdsWith(rule.if, own.if)) : [];
+  return own
+    ? rules.filter((rule) => rule.index < index && besides(rule, own) && holdsWith(rule.if, own.if))
+    : [];
 };
 
 /** What a parameter or an item gives, as the value it has now, so that a rule can change it. */
@@ -86,10 +112,12 @@ const setOf = (node: Node, index: number): Node =>
 export const viewOf = (node: Node, index: number, resolve: (value: unknown) => unknown): Node =>
   overlay(before(node, index, resolve), setOf(node, index));
 
-/** The part with other options in a rule. */
-export function withSet(node: Node, index: number, set: Node): Node {
+/** The part with something else in a rule: other conditions, or other options. */
+export function withRule(node: Node, index: number, change: { if?: unknown; set?: Node }): Node {
+  const inside = (entry: Node): Node =>
+    "$if" in entry ? { ...entry, render: inside(entry.render as Node) } : { ...entry, ...change };
   const when = whenOf(node).slice();
-  when[index] = { ...(when[index] as Node), set };
+  when[index] = inside(when[index] as Node);
   return { ...node, when };
 }
 
@@ -118,7 +146,7 @@ export function setIn(
   )
     delete set[key];
   else set[key] = changed;
-  return withSet(node, index, set);
+  return withRule(node, index, { set });
 }
 
 /**

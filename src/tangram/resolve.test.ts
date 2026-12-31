@@ -708,7 +708,28 @@ describe("$if", () => {
     expect(bad({ $if: "nope", render: { type: "sub_button" } })).toMatch(
       /\$if: input "nope" is not declared/,
     );
-    expect(bad({ $if: "nope", render: {}, as: "x" })).toMatch(/\$if takes only render, not as/);
+    expect(bad({ $if: "nope", render: {}, as: "x" })).toMatch(
+      /\$if takes only is and render, not as/,
+    );
+  });
+
+  it("asks which of its options an input is", () => {
+    const sized = (is: unknown, params: object = {}) =>
+      tangrams({
+        tangram: "sized",
+        level: "card",
+        params: { size: { type: "enum", options: ["small", "large"], default: "small" } },
+        render: { type: "button", name: { $if: "size", is, render: "Shown" } },
+        ...params,
+      });
+    const name = (is: unknown, params: object) =>
+      (config({ tangram: "sized", params }, sized(is)) as { name?: string }).name;
+    expect(name("small", {})).toBe("Shown");
+    expect(name("large", {})).toBeUndefined();
+    expect(name(["small", "large"], { size: "large" })).toBe("Shown");
+    const wrong = (is: unknown) => errors({ tangram: "sized", params: {} }, sized(is));
+    expect(wrong("tiny")).toMatch(/is: "size" is never "tiny"/);
+    expect(wrong({ a: 1 })).toMatch(/is takes one plain value/);
   });
 });
 

@@ -67,7 +67,6 @@ it("has every shipped look in the order of the lists, Tile first", () => {
     ...THEME_ORDER,
     "mine",
     "glow",
-    "high_contrast",
     "paper",
     "small_corners",
   ]);
@@ -80,7 +79,6 @@ it("reads every shipped theme", () => {
     "dusk.yaml",
     "glass.yaml",
     "glow.yaml",
-    "high_contrast.yaml",
     "midnight.yaml",
     "paper.yaml",
     "pill.yaml",
@@ -102,8 +100,8 @@ it("has no shadow as one that can stand beside another", () => {
   });
 });
 
-it("reads the Bubble theme the documentation offers", () => {
-  const text = readFileSync(join(root, "site", "themes", "bubble.yaml"), "utf8");
+it.each(["bubble", "high_contrast"])("reads %s, a theme the documentation offers", (name) => {
+  const text = readFileSync(join(root, "site", "themes", `${name}.yaml`), "utf8");
   expect(themeSchema.safeParse(parse(text)).success).toBe(true);
 });
 

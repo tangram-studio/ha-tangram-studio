@@ -1,6 +1,6 @@
 # The library's tangrams and themes: the version of each, and a fingerprint of what it draws.
 # From 1.0, one that changed is kept as it was for those who use it, or is a fix: see src/kept.test.ts.
-tangrams/std_active 1 7fadca1cd146
+tangrams/std_active 1 a1ff5f1de01b
 tangrams/std_alarm 1 56d67c566e27
 tangrams/std_appliance 1 3f618e918645
 tangrams/std_badges 1 fca5e1d52375
@@ -15,7 +15,7 @@ tangrams/std_heading 1 22d86eb28f2c
 tangrams/std_humidifier 1 ce03510f863a
 tangrams/std_lawn_mower 1 c8f2fd82b5b5
 tangrams/std_light 1 b70639cdb6e8
-tangrams/std_lights 1 3b721af4539a
+tangrams/std_lights 1 33921162c484
 tangrams/std_lock 1 46ef212d91bf
 tangrams/std_media 1 cd047f3da92e
 tangrams/std_media_artwork 1 7d8f8ace67ea
@@ -44,7 +44,6 @@ tangrams/std_weather 1 d3df8c43f5fc
 themes/dusk 1 31fdc3cc1019
 themes/glass 1 8259e24c3c89
 themes/glow 1 93904c639312
-themes/high_contrast 1 eb2ef4cdaae1
 themes/midnight 1 c524eb6b30a0
 themes/paper 1 a21cad24329b
 themes/pill 1 ec8990de7cc0

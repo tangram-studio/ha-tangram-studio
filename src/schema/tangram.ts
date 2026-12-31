@@ -172,6 +172,15 @@ export function inGroups(
   return [...groups].map(([title, names]) => ({ title, names }));
 }
 
+/**
+ * Whether a `$if` draws its part: while what it asks for is given (a list: has items; a boolean: is
+ * on), or, with `is`, while it is that, or one of those.
+ */
+export function isMet(value: unknown, is?: unknown): boolean {
+  if (is !== undefined) return ([is].flat() as unknown[]).includes(value);
+  return value != null && value !== false && !(Array.isArray(value) && value.length === 0);
+}
+
 /** Whether a list's items are a few fields, rather than one value each. */
 export const hasFields = (of: ListParam["of"]): of is Record<string, Param> =>
   typeof (of as { type?: unknown }).type !== "string";

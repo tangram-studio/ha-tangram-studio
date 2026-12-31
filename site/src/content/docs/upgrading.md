@@ -41,6 +41,11 @@ What works differently:
   Tile, the default, does not. `tint: false` leaves the colour out.
 - **Command buttons**, such as a lock's or a cover's, and sub-buttons with a menu have their icons in the text colour, not the
   state's. For another colour, set `--tangram-sub-icon-color`.
+- **`lights`** looks alike in all its rows: a shorter row no longer lies flat under one that stands
+  upright. Its input `direction` makes every row one or the other.
+- **`active`** has its title in the card, as `batteries` and `needs_attention` do.
+- **High contrast** no longer comes with Tangram Studio. [Add it](/ha-tangram-studio/theming/#high-contrast)
+  from the documentation, and what says `theme: high_contrast` works again.
 - **A light or a fan that is off** no longer has "0%" beside "Off".
 
 ## From 0.7 to 0.8

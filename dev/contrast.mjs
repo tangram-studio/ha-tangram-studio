@@ -81,6 +81,10 @@ tangrams.push({
 });
 /** The looks, and each add-on over each look: an add-on decides its text. */
 const shipped = await read("themes");
+// The site's own, to be added.
+shipped.push(
+  parse(await readFile(new URL("../site/themes/high_contrast.yaml", import.meta.url), "utf8")),
+);
 const looks = shipped.filter(({ add_on }) => !add_on);
 /** The add-ons that can change how text reads: not one of corners or shadows only. */
 const addOns = shipped.filter(

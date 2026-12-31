@@ -46,7 +46,6 @@ async def test_shipped_tangrams_and_themes_load(hass: HomeAssistant, client) -> 
         "dusk",
         "glass",
         "glow",
-        "high_contrast",
         "midnight",
         "paper",
         "pill",
@@ -221,7 +220,7 @@ async def test_theme_admin_only(
     assert reply["error"]["code"] == "unauthorized"
     reply = await _call(user, "global_theme", theme=None)
     assert reply["error"]["code"] == "unauthorized"
-    reply = await _call(user, "theme_people", theme="high_contrast", users=[])
+    reply = await _call(user, "theme_people", theme="paper", users=[])
     assert reply["error"]["code"] == "unauthorized"
 
 

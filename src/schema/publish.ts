@@ -312,6 +312,9 @@ function filled(): Node {
             ],
             description: "An input, or a field of an item: the part is there while it is given.",
           },
+          is: {
+            description: "What it has to be instead: one value, or a list of them.",
+          },
           render,
         },
         ["$if", "render"],

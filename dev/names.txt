@@ -360,6 +360,7 @@ default tangram heading input tap_action = {"action":"none"}
 default tangram lawn_mower input commands = {}
 default tangram light input slider = {"show_value":"always"}
 default tangram lights input columns = 5
+default tangram lights input direction = "best_fit"
 default tangram lights input rest_first = false
 default tangram lock input commands = {}
 default tangram lock input confirmation = true
@@ -1944,7 +1945,7 @@ option text_line: state
 option when.if
 option when.set
 tangram active
-tangram active draws group
+tangram active draws stack
 tangram active input device_class (list)
 tangram active input device_class item (string)
 tangram active input device_class item may be left out
@@ -2310,6 +2311,11 @@ tangram lights input area (area)
 tangram lights input area may be left out
 tangram lights input columns (number)
 tangram lights input columns may be left out
+tangram lights input direction (enum)
+tangram lights input direction may be left out
+tangram lights input direction: best_fit
+tangram lights input direction: horizontal
+tangram lights input direction: vertical
 tangram lights input exclude (list)
 tangram lights input exclude item (entity)
 tangram lights input exclude item may be left out
@@ -2328,6 +2334,7 @@ tangram lights input rest_first may be left out
 tangram lights slot more
 tangram lights slot more may be left out
 tangram lights slot more takes card
+tangram lights variant Always upright
 tangram lights variant Every light of an area
 tangram lights variant Five
 tangram lights variant Five in two rows
@@ -2923,7 +2930,6 @@ theme file.theme
 theme file.values
 theme glass
 theme glow
-theme high_contrast
 theme midnight
 theme paper
 theme pill
@@ -3091,6 +3097,7 @@ word.default
 word.empty
 word.entity
 word.heading
+word.is
 word.map
 word.more
 word.render

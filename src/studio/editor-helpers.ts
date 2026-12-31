@@ -71,7 +71,8 @@ export const eachText = (item: string): string => {
 };
 
 /** When a part that depends on a parameter is shown: `climate is given`. */
-export const givenText = (name: string, param: unknown): string => {
+export const givenText = (name: string, param: unknown, is?: unknown): string => {
+  if (is !== undefined) return `${name} is ${[is].flat().map(String).join(" or ")}`;
   const type = isNode(param) ? param.type : undefined;
   return `${name} ${type === "boolean" ? "is on" : type === "list" ? "has items" : "is given"}`;
 };

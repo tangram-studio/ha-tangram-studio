@@ -1,6 +1,7 @@
 import { CHILDREN, isNode, type Node } from "../schema/check";
 import { HEADER_PARTS, SAMPLE_PICTURE, STACK_PARTS } from "../schema/components";
 import {
+  isMet,
   acceptedTypes,
   definitionSchema,
   impliedType,
@@ -970,11 +971,36 @@ export const itemConditionsAt = (draft: Draft, path: Path): { $item: string }[] 
     .filter(({ item }) => item.includes("."))
     .map(({ item }) => ({ $item: item }));
 
-/** Shows the part at `path` only if a parameter, or a field of an item, is given. */
-export const showIf = (draft: Draft, path: Path, name: string | { $item: string }): Draft => ({
+/** What a `$if` asks: an input, or a field of an item, and what it has to be where that is said. */
+export interface Ask {
+  $if: unknown;
+  is?: unknown;
+}
+
+export const askOf = ({ $if, is }: Node): Ask => ({ $if, ...(is !== undefined && { is }) });
+
+/** What can be asked for a part at `path`: that something is given, or which choice was made. */
+export const asksAt = (draft: Draft, path: Path): Ask[] => {
+  const choices = (kind: unknown): string[] =>
+    isNode(kind) && kind.type === "enum" && Array.isArray(kind.options)
+      ? (kind.options as string[])
+      : [];
+  return [
+    ...[...conditionsOf(draft), ...itemConditionsAt(draft, path)].map(($if) => ({ $if })),
+    ...Object.entries(paramsOf(draft)).flatMap(([name, param]) =>
+      choices(param).map((is) => ({ $if: name, is })),
+    ),
+    ...itemsAt(draft, path).flatMap(({ item, kind }) =>
+      choices(kind).map((is) => ({ $if: { $item: item }, is })),
+    ),
+  ];
+};
+
+/** Shows the part at `path` only if what is asked is so. */
+export const showIf = (draft: Draft, path: Path, ask: Ask): Draft => ({
   ...draft,
   render: setAt(draft.render, path, {
-    $if: name,
+    ...ask,
     render: getAt(draft.render, path),
   }),
 });
@@ -1108,8 +1134,7 @@ function overItems(
       const part = mapNodes(node.render, visit, text);
       if (itemOf(asked) !== undefined) return { ...node, $if: asked, render: part };
       // No longer a question: it is there, or it is not.
-      const off = asked == null || asked === false || (Array.isArray(asked) && !asked.length);
-      return off ? undefined : part;
+      return isMet(asked, node.is) ? part : undefined;
     }
     if (!isLoop(node) || loopName(node) !== name) return node;
     // Its own items have the name from here on.

@@ -28,9 +28,11 @@ params:
 slots:
   more: { accepts: row, description: "Rows of your own, after the rest" }
 render:
-  type: group
-  cards:
+  type: stack
+  style: { header_size: 16, header_weight: 500 }
+  parts:
     - type: heading
+      heading_style: card
       title: { text: { $param: title } }
       icon: mdi:lightning-bolt
       sub_buttons:

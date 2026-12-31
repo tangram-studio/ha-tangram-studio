@@ -14,6 +14,8 @@ import {
 import { conditionsSchema } from "../schema/conditions";
 import {
   foundName,
+  alike,
+  fullestOf,
   inGroups,
   isLive,
   kindOfLive,
@@ -29,6 +31,7 @@ import { fillText } from "./texts";
 import { asThemeNames, themeList } from "./themes";
 import { CHILDREN, checkComponent, isTemplate, markChecked, normalize } from "../schema/check";
 import {
+  isMet,
   acceptedTypes,
   acceptsInWords,
   definitionSchema,
@@ -599,18 +602,24 @@ function asName(as: unknown, where: string): string {
   return as;
 }
 
+const PLAIN: ReadonlySet<string> = new Set(["string", "number", "boolean"]);
+
 /**
  * `{ $if: name, render: part }`: the part while the parameter, or a field of a loop's item
  * (`$if: { $item: room.lights }`), is given (a list: has items; a
  * boolean: is true), and nothing otherwise, so a part of an optional parameter goes away with it.
+ * With `is: value`, or a list of them, only while it is that.
  */
 function given(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown {
   const where = `${scope.where}: ${at}`;
-  const extra = Object.keys(node).filter((key) => key !== "$if" && key !== "render");
+  const extra = Object.keys(node).filter((key) => !["$if", "is", "render"].includes(key));
   if (extra.length)
-    throw new ResolveError([`${where}: $if takes only render, not ${extra.join(", ")}`]);
+    throw new ResolveError([`${where}: $if takes only is and render, not ${extra.join(", ")}`]);
   if (!own(node, "render")) throw new ResolveError([`${where}: $if needs a render`]);
   const asked = node.$if;
+  const wanted = node.is === undefined ? [] : [node.is].flat();
+  if (own(node, "is") && !(wanted.length && wanted.every((one) => PLAIN.has(typeof one))))
+    throw new ResolveError([`${where}: is takes one plain value, or a list of them`]);
   let value: unknown;
   if (isNode(asked) && own(asked, "$item")) {
     value = itemValue(reference(asked, "$item", where)!, scope, at);
@@ -624,10 +633,13 @@ function given(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknow
       const said = typeof asked === "string" ? asked : JSON.stringify(asked);
       throw new ResolveError([`${where}: $if: input "${said}" is not declared${meant}`]);
     }
+    const param = scope.definition!.params![asked]!;
+    const unknown =
+      param.type === "enum" && wanted.find((one) => !param.options.includes(String(one)));
+    if (unknown) throw new ResolveError([`${where}: is: "${asked}" is never "${String(unknown)}"`]);
     value = scope.params[asked];
   }
-  if (value === undefined || value === false) return undefined;
-  if (Array.isArray(value) && value.length === 0) return undefined;
+  if (!isMet(value, node.is)) return undefined;
   return expand(node.render, scope, tangrams, at);
 }
 
@@ -733,13 +745,16 @@ function each(node: Node, scope: Scope, tangrams: Tangrams, at: string): unknown
   const { as, items } = itemsOf(node, "$each", scope, tangrams, at);
   const split = splitOf(node, scope, tangrams, at);
   const restFirst = isRestFirst(node, scope, tangrams, at);
-  const groups = split === undefined ? items : inGroups(items, split, restFirst);
+  const rows = split === undefined ? undefined : inGroups(items, split, restFirst);
+  const groups = rows ?? items;
+  const fullest = fullestOf(rows ?? []);
   const made = groups.flatMap((value, index) => {
     const inner = withItem(scope, as, value, index);
     return [node.render]
       .flat()
       .flatMap((part) => expandItem(part, inner, tangrams, `${at}.${index}`))
-      .flat();
+      .flat()
+      .map((part) => (rows ? alike(part, rows[index]!.length, fullest) : part));
   });
   return made.length && own(node, "heading")
     ? [...expandItem(node.heading, scope, tangrams, `${at}.heading`), ...made]

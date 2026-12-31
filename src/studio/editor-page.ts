@@ -2813,7 +2813,7 @@ class EditorPage extends EditorInspector {
 
   /** What repeats a part or shows it only sometimes, in a few words. */
   protected override aroundText({ kind, node, path }: TreeNode): string {
-    if (kind === "if") return `if ${this.conditionText((node as Node).$if, path)}`;
+    if (kind === "if") return `if ${this.conditionText(d.askOf(node as Node), path)}`;
     const source = d.sourceOf(node as Node);
     const { split } = node as Node;
     const some =

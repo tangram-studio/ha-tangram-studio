@@ -59,7 +59,7 @@ import { isLibrary, listedBy } from "../cards/kinds";
 import { COMPONENT_LEVEL, liveSourceSchema, type Level } from "../schema/components";
 import { inGroups, isLive } from "../schema/found";
 import { helpText } from "../schema/help";
-import { definitionSchema, rootPart } from "../schema/tangram";
+import { isMet, definitionSchema, rootPart } from "../schema/tangram";
 import { levelOf } from "../tangram/level";
 import type { Snapshot } from "../tangram/registry-client";
 import { idOf, MOST_AT_A_TIME, type RegistryEntry, type Tangrams } from "../tangram/resolve";
@@ -72,7 +72,7 @@ import { type MockAction, type Mocks } from "./mock";
 import "./export-dialog";
 import "./preview";
 import "./states-panel";
-import { addRule, dropRule, ruleText, rulesOf, setIn, viewOf, withSet, type Rule } from "./rules";
+import { addRule, dropRule, ruleText, rulesOf, setIn, viewOf, withRule, type Rule } from "./rules";
 import { CHILDREN, kindName, kindsInWords } from "../editor/parts-model";
 import { findNode, trail } from "./builder-model";
 import { themesOf, type Look } from "./themes";
@@ -579,7 +579,7 @@ export abstract class EditorInspector extends LitElement {
           set: true,
         })),
         said: ifs
-          .map(({ path, node }) => `If ${this.conditionText((node as Node).$if, path)}`)
+          .map(({ path, node }) => `If ${this.conditionText(d.askOf(node as Node), path)}`)
           .join(", "),
       };
     if (!inList(this.draft?.render, path).length) return { added: [] };
@@ -739,13 +739,13 @@ export abstract class EditorInspector extends LitElement {
   }
 
   /** What a `$if` asks, in words. */
-  protected conditionText(asked: unknown, path: Path): string {
+  protected conditionText({ $if: asked, is }: d.Ask, path: Path): string {
     const item = d.itemOf(asked);
-    if (item === undefined) return givenText(String(asked), this.params[String(asked)]);
+    if (item === undefined) return givenText(String(asked), this.params[String(asked)], is);
     const kind =
       this.draft &&
       d.itemsAt(this.draft, path, this.tangrams).find((one) => one.item === item)?.kind;
-    return givenText(item.replace(".", "'s ").replaceAll("_", " "), kind);
+    return givenText(item.replace(".", "'s ").replaceAll("_", " "), kind, is);
   }
 
   /** A value as the preview has it: the parameter's or the item's, where one of them gives it. */
@@ -1228,17 +1228,18 @@ export abstract class EditorInspector extends LitElement {
    */
   private dependsLine(at: Path, node: Node | undefined, what = "it") {
     const draft = this.draft!;
-    const keyOf = (asked: unknown) => (typeof asked === "string" ? asked : JSON.stringify(asked));
-    const name = node ? keyOf(node.$if) : undefined;
+    const keyOf = (ask: d.Ask) => JSON.stringify(ask);
+    const now = node && d.askOf(node);
+    const said = now && keyOf(now);
+    const name = String(node?.$if);
     const item = node && d.itemOf(node.$if);
-    const asks: unknown[] = [...d.conditionsOf(draft), ...d.itemConditionsAt(draft, at)];
-    const always = node !== undefined && !asks.some((asked) => keyOf(asked) === name);
-    if (always) asks.push(node.$if);
+    const asks = d.asksAt(draft, at);
+    const other = now !== undefined && !asks.some((ask) => keyOf(ask) === said);
+    if (other) asks.push(now);
+    const always = other && now.is === undefined;
     const value =
       item === undefined ? this.sample(name) : d.valueOfItem(item, this.itemsAround(at));
-    const off =
-      node !== undefined &&
-      (value === undefined || value === false || (Array.isArray(value) && value.length === 0));
+    const off = now !== undefined && !isMet(value, now.is);
     return html`<div class="lines" data-around=${at.join(".")}>
       ${optionRow({
         name: "Show if",
@@ -1250,23 +1251,24 @@ export abstract class EditorInspector extends LitElement {
             ...asks.map((one) => ({ value: keyOf(one), label: this.conditionText(one, at) })),
             { value: "new:", label: "A new switch is on" },
           ],
-          name,
+          said,
           (to) => {
             if (to === undefined) return this.unwrap(at);
-            const asked = asks.find((one) => keyOf(one) === to) as string | { $item: string };
+            const asked = asks.find((one) => keyOf(one) === to);
             if (asked && !node) {
               this.edit(d.showIf(draft, at, asked));
               return this.goInside(at);
             }
-            if (asked) return this.setNode(at, { ...node, $if: asked }, `${at.join(".")}.$if`);
+            if (asked)
+              return this.setNode(at, { ...asked, render: node!.render }, `${at.join(".")}.$if`);
             const made = d.addSwitch(draft, what, this.held);
             if (!node) {
-              this.edit(d.showIf(made.draft, at, made.name));
+              this.edit(d.showIf(made.draft, at, { $if: made.name }));
               return this.goInside(at);
             }
             this.edit({
               ...made.draft,
-              render: d.setAt(made.draft.render, at, { ...node, $if: made.name }),
+              render: d.setAt(made.draft.render, at, { $if: made.name, render: node.render }),
             });
           },
           "Always there",
@@ -1274,7 +1276,7 @@ export abstract class EditorInspector extends LitElement {
         end: node ? this.toInput(node.$if) : undefined,
       })}
       ${
-        always && Object.hasOwn(this.params, String(name))
+        always && Object.hasOwn(this.params, name)
           ? note("info", `${name} always has a value, so this is always shown.`)
           : off
             ? note(
@@ -1392,7 +1394,7 @@ export abstract class EditorInspector extends LitElement {
 
   private showIfMenu(path: Path, what: string, menu: MenuOf) {
     const draft = this.draft!;
-    const asks = [...d.conditionsOf(draft), ...d.itemConditionsAt(draft, path)];
+    const asks = d.asksAt(draft, path);
     return menu(
       [
         ...asks.map((asked, i) => ({
@@ -1405,7 +1407,7 @@ export abstract class EditorInspector extends LitElement {
       (value) => {
         if (value !== "new") return this.edit(d.showIf(draft, path, asks[Number(value.slice(1))]!));
         const made = d.addSwitch(draft, what, this.held);
-        this.edit(d.showIf(made.draft, path, made.name));
+        this.edit(d.showIf(made.draft, path, { $if: made.name }));
       },
     );
   }
@@ -1439,7 +1441,7 @@ export abstract class EditorInspector extends LitElement {
         ? [
             {
               title: "This rule applies when",
-              said: this.ruleName(rule).replace(/^When /, ""),
+              said: this.ruleName(rule, path).replace(/^When /, ""),
               own: 1,
               open: true,
               content: () => this.ruleForm(path, base, rule),
@@ -1623,9 +1625,12 @@ export abstract class EditorInspector extends LitElement {
     return isNode(node) ? rulesOf(node).find(({ index }) => index === ruled.index) : undefined;
   }
 
-  private ruleName(rule: Rule): string {
-    if (d.isGiven(rule.if)) return `When ${this.valueWords(rule.if)}`;
-    return ruleText(rule.if, (id) => String(this.hass.states[id]?.attributes.friendly_name ?? id));
+  private ruleName(rule: Rule, path: Path): string {
+    const text = d.isGiven(rule.if)
+      ? `When ${this.valueWords(rule.if)}`
+      : ruleText(rule.if, (id) => String(this.hass.states[id]?.attributes.friendly_name ?? id));
+    // What decides whether the tangram has the rule at all comes after what it asks of the card.
+    return [text, ...rule.asks.map((ask) => `if ${this.conditionText(ask, path)}`)].join(", ");
   }
 
   /** Which options are shown: those the part always has, or what one of its rules changes. */
@@ -1641,7 +1646,7 @@ export abstract class EditorInspector extends LitElement {
     return html`<div class="rules" role="group" aria-label="When these options apply">
       ${chip("Always", !shown, () => pick(undefined))}
       ${rules.map((rule) =>
-        chip(this.ruleName(rule), rule.index === shown?.index, () => pick(rule.index)),
+        chip(this.ruleName(rule, path), rule.index === shown?.index, () => pick(rule.index)),
       )}
       ${
         this.editable
@@ -1707,7 +1712,7 @@ export abstract class EditorInspector extends LitElement {
 
   /** When a rule applies. */
   private ruleForm(path: Path, node: Node, rule: Rule) {
-    const at: Path = [...path, "when", rule.index, "if"];
+    const at: Path = [...path, ...rule.at, "if"];
     const single = !Array.isArray(rule.if);
     const link = this.link(at, { type: "conditions" }, rule.if);
     const set = (event: CustomEvent<{ value: unknown[] | undefined }>) => {
@@ -1715,12 +1720,8 @@ export abstract class EditorInspector extends LitElement {
       const list = event.detail.value ?? [];
       // Without a condition it would always apply: with its last one, the rule goes.
       if (!list.length) return this.removeRule(path, node, rule.index);
-      const when = (node.when as Node[]).slice();
-      when[rule.index] = {
-        ...when[rule.index],
-        if: single && list.length === 1 ? list[0] : list,
-      };
-      this.setNode(path, { ...node, when }, at.join("."));
+      const conditions = single && list.length === 1 ? list[0] : list;
+      this.setNode(path, withRule(node, rule.index, { if: conditions }), at.join("."));
     };
     return html`${listHead("Conditions", "The changes below apply while these hold.", link)}
     ${
@@ -2050,8 +2051,7 @@ export abstract class EditorInspector extends LitElement {
       const item = d.itemOf(node.$if);
       const asked =
         item === undefined ? this.sample(stringOf(node.$if)) : d.valueOfItem(item, items);
-      const off = asked == null || asked === false || (Array.isArray(asked) && !asked.length);
-      return off ? [] : inside({});
+      return isMet(asked, node.is) ? inside({}) : [];
     }
     const found = this.itemsOf(node, items);
     if ("$find" in node && !found.length) return node.default == null ? [] : [node.default];
@@ -2314,7 +2314,7 @@ export abstract class EditorInspector extends LitElement {
   /** Where a part's options are written: in the part, or in the rule shown. */
   private placeOf(path: Path): Path {
     const rule = this.ruleAt(path);
-    return rule ? [...path, "when", rule.index, "set"] : path;
+    return rule ? [...path, ...rule.at, "set"] : path;
   }
 
   /** Leaves an option as the part always has it; its room is kept, so nothing moves. */
@@ -2328,11 +2328,9 @@ export abstract class EditorInspector extends LitElement {
           if (isNode(base))
             this.setNode(
               path,
-              withSet(
-                base,
-                rule.index,
-                targets.reduce((set, target) => unsetTarget(set, target), rule.set),
-              ),
+              withRule(base, rule.index, {
+                set: targets.reduce((set, target) => unsetTarget(set, target), rule.set),
+              }),
               "",
             );
         },

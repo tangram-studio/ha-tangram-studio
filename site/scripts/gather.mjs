@@ -267,7 +267,7 @@ async function theming() {
   for (const name of ["theming", "theme-variables"]) {
     const text = await readFile(join(ROOT, `docs/${name}.md`), "utf8");
     const [, title] = /^# (.+)\n/.exec(text);
-    const body = text
+    const body = (name === "theming" ? await withOffered(text, "high_contrast") : text)
       .replace(/^# .+\n/, "")
       .replace(/\]\(components\.md#([^)]+)\)/g, (_, id) => `](${BASE}/components/${id}/)`)
       .replace(/\]\(components\.md\)/g, `](${BASE}/components/)`)
@@ -296,23 +296,29 @@ async function theming() {
 
 // --- bubble-card.md -------------------------------------------------------------------------------
 
-/** The comparison with Bubble Card, with its look as a theme to add. */
-async function bubbleCard() {
-  const text = await readFile(join(ROOT, "docs/bubble-card.md"), "utf8");
-  const yaml = (await readFile(join(SITE, "themes/bubble.yaml"), "utf8")).trim();
-  const mark = "<!-- theme: bubble -->";
-  if (!text.includes(mark)) throw new Error(`docs/bubble-card.md has no ${mark}`);
+/** A page with one of the site's own themes (site/themes/) where its mark is: drawn, and to add. */
+async function withOffered(text, theme) {
+  const yaml = (await readFile(join(SITE, `themes/${theme}.yaml`), "utf8")).trim();
+  const mark = `<!-- theme: ${theme} -->`;
+  if (!text.includes(mark)) throw new Error(`no ${mark}`);
   const offered = [
     `<script type="module" src="${BASE}/live/live.js"></script>`,
     await themed([parse(yaml)]),
     addsYaml(yaml),
     folded("Its YAML", fenced(yaml)),
   ].join("\n\n");
+  return text.replace(mark, () => offered);
+}
+
+/** The comparison with Bubble Card, with its look as a theme to add. */
+async function bubbleCard() {
+  const text = await readFile(join(ROOT, "docs/bubble-card.md"), "utf8");
   await writeFile(
     join(DOCS, "compare/bubble-card.md"),
-    text
-      .replace("---\n", () => `---\neditUrl: ${EDIT}/docs/bubble-card.md\n`)
-      .replace(mark, () => offered),
+    (await withOffered(text, "bubble")).replace(
+      "---\n",
+      () => `---\neditUrl: ${EDIT}/docs/bubble-card.md\n`,
+    ),
   );
 }
 

@@ -76,7 +76,8 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
 
 ## Colours and motion
 
-- **High contrast** (`high_contrast`) is a theme that goes on top of any other: black or white text,
+- **[High contrast](/ha-tangram-studio/theming/#high-contrast)** (`high_contrast`), which you add from
+  this site, is a theme that goes on top of any other: black or white text,
   a little larger, borders on every card and button, weaker fills and nothing faded. The standard
   tangrams' text then has at least 7:1 contrast (WCAG AAA) in light and dark mode. For every card,
   turn on **Applied** on it in the Studio's **Themes** page: it stays on top of whichever
@@ -98,7 +99,7 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
   `--tangram-error-text-color`, which can be set if a theme's error colour is too light (see
   [Theme variables](/ha-tangram-studio/theme-variables/)).
 - **The ring around what has the focus** is Home Assistant's primary colour, or the text colour in the
-  Soft, Pill, Glass, Midnight, Dusk, High contrast and Paper themes. `--tangram-focus-color` changes it.
+  Soft, Pill, Glass, Midnight, Dusk and Paper themes, and in High contrast. `--tangram-focus-color` changes it.
 - With the system's own **forced colours** (Windows' contrast themes), cards, sub-buttons, badges and
   steppers are outlined, a slider's fill and what is on are in the system's highlight, and a fill
   ends in a line.

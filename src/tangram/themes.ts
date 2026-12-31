@@ -411,7 +411,7 @@ export function variablesOf(
 }
 
 /**
- * An add-on used everywhere is over a card's own look too: someone who needs High contrast needs it
+ * An add-on used everywhere is over a card's own look too: someone who needs clearer text needs it
  * on every card. It goes right after the look, which would clear it, and under the card's add-ons.
  */
 function withGlobalAddOns(snapshot: Snapshot | undefined, names: string[]): string[] {

@@ -45,6 +45,6 @@ description: The words Tangram Studio uses, such as tangram, part, input, slot a
 - **Theme**: a named set of colours, sizes and corners for tangram cards, such as **Tile** or
   **Pill**. Home Assistant has themes of its own, for the whole page; a tangram theme goes on top.
 - **Add-on**: a theme with your own changes only. It goes
-  [on top of another](/ha-tangram-studio/theming/#how-they-combine), such as **High contrast**.
+  [on top of another](/ha-tangram-studio/theming/#how-they-combine), such as **Paper**.
 - **Theme variable**: one colour or size of a theme, such as `border-radius`; in CSS,
   `--tangram-border-radius`.

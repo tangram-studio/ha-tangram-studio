@@ -95,6 +95,50 @@ export function inGroups<T>(items: readonly T[], size: number, restFirst = false
   );
 }
 
+/** Between the parts of a row. */
+const GAP = 8;
+
+/**
+ * A row made for a group, as the fullest row of its loop goes: in a row of fewer, each part is wider,
+ * so what is set for a width would hold in one row and not in the next. The widths its parts ask for
+ * are raised by as much.
+ */
+export function alike<T>(row: T, size: number, fullest: number): T {
+  if (size >= fullest || !size || !isNode(row)) return row;
+  if (row.type !== "stack" || row.direction !== "horizontal" || !Array.isArray(row.parts))
+    return row;
+  const wider = (width: unknown) =>
+    typeof width === "number" ? (fullest * width + (fullest - size) * GAP) / size : width;
+  const raised = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(raised);
+    if (!isNode(value)) return value;
+    if (value.condition === "width")
+      return {
+        ...value,
+        ...(value.above !== undefined && { above: wider(value.above) }),
+        ...(value.below !== undefined && { below: wider(value.below) }),
+      };
+    return Array.isArray(value.conditions)
+      ? { ...value, conditions: raised(value.conditions) }
+      : value;
+  };
+  const parts = (row.parts as unknown[]).map((part) =>
+    isNode(part) && Array.isArray(part.when)
+      ? {
+          ...part,
+          when: part.when.map((rule: unknown) =>
+            isNode(rule) ? { ...rule, if: raised(rule.if) } : rule,
+          ),
+        }
+      : part,
+  );
+  return { ...row, parts };
+}
+
+/** The most in one of the groups. */
+export const fullestOf = (groups: readonly (readonly unknown[])[]): number =>
+  Math.max(0, ...groups.map((group) => group.length));
+
 /** Whether something is about one of the group that is there, and about one that is not. */
 function about(value: unknown, there: number): { some: boolean; none: boolean } {
   const found = { some: false, none: false };

@@ -1405,7 +1405,7 @@ const addOns = async () => {
   for (const [id, width] of [
     ["glass", 1100],
     ["midnight", 390],
-    ["high_contrast", 390],
+    ["paper", 390],
   ]) {
     await page.setViewportSize({ width, height: 1000 });
     await pressTheme(page, id);
@@ -1758,16 +1758,13 @@ const everywhere = async () => {
         .map((one) => one.dataset.id)
         .join(" "),
     );
-  const toggle = tile("high_contrast").locator("ha-switch");
+  const toggle = tile("paper").locator("ha-switch");
   try {
     await call(page, { type: "tangram_studio/global_theme", theme: "midnight" });
     await used("midnight");
-    say(same(await drawn(), [false, false]), "saving: High contrast is off to start with");
+    say(same(await drawn(), [false, false]), "saving: Paper is off to start with");
     await toggle.click();
-    say(
-      await used(["midnight", "high_contrast"]),
-      "saving: an add-on goes on beside the look in use",
-    );
+    say(await used(["midnight", "paper"]), "saving: an add-on goes on beside the look in use");
     for (const look of ["midnight", "pill", "tile"]) {
       await pressTheme(page, look);
       say(same(await drawn(), [true, true]), `saving: an add-on that is on shows over ${look}`);
@@ -1775,13 +1772,13 @@ const everywhere = async () => {
     await tile("pill")
       .getByRole("button", { name: /^Switch to/ })
       .click();
-    say(await used(["pill", "high_contrast"]), "saving: another look keeps the add-on on");
+    say(await used(["pill", "paper"]), "saving: another look keeps the add-on on");
     // On every card, it cannot be shown as left out: a press shows its values and no more.
     for (const press of ["one", "another"]) {
-      await pressTheme(page, "high_contrast");
+      await pressTheme(page, "paper");
       await settle(page);
       say(
-        (await marked()) === "pill high_contrast",
+        (await marked()) === "pill paper",
         `saving: an add-on that is on stays marked after ${press} press: ${await marked()}`,
       );
     }
@@ -1792,32 +1789,32 @@ const everywhere = async () => {
     say((await marked()) === "pill", `saving: and it is not selected: ${await marked()}`);
     // Also while its own values are the ones open, by Undo, and from another page.
     await toggle.click();
-    await used(["pill", "high_contrast"]);
-    await pressTheme(page, "high_contrast");
+    await used(["pill", "paper"]);
+    await pressTheme(page, "paper");
     await toggle.click();
     await used("pill");
     await settle(page);
     say((await marked()) === "pill", `saving: off while it is open, too: ${await marked()}`);
     await toggle.click();
-    await used(["pill", "high_contrast"]);
+    await used(["pill", "paper"]);
     await page.getByRole("button", { name: "Undo" }).first().click();
     await used("pill");
     await settle(page);
     say((await marked()) === "pill", `saving: and by Undo: ${await marked()}`);
     await call(page, {
       type: "tangram_studio/global_theme",
-      theme: ["pill", "high_contrast"],
+      theme: ["pill", "paper"],
     });
-    await used(["pill", "high_contrast"]);
-    await pressTheme(page, "high_contrast");
+    await used(["pill", "paper"]);
+    await pressTheme(page, "paper");
     await call(page, { type: "tangram_studio/global_theme", theme: "pill" });
     await used("pill");
     await settle(page);
     say((await marked()) === "pill", `saving: and from another page: ${await marked()}`);
     // With changes that are not saved, it asks first.
     await toggle.click();
-    await used(["pill", "high_contrast"]);
-    await pressTheme(page, "high_contrast");
+    await used(["pill", "paper"]);
+    await pressTheme(page, "paper");
     await press(page, /^Edit$/);
     await into(page, "--tangram-title-size", "22px");
     await page.keyboard.press("Tab");
@@ -1826,7 +1823,7 @@ const everywhere = async () => {
     await page.getByRole("button", { name: "Cancel", exact: true }).last().click();
     await settle(page);
     say(
-      (await toggle.evaluate((one) => one.checked)) && (await marked()).includes("high_contrast"),
+      (await toggle.evaluate((one) => one.checked)) && (await marked()).includes("paper"),
       "saving: with unsaved changes it asks, and Cancel leaves it on",
     );
     await toggle.click();
@@ -1836,7 +1833,7 @@ const everywhere = async () => {
     say((await marked()) === "pill", `saving: Leave takes it off: ${await marked()}`);
     // Open without being on: it is shown over the look last shown.
     await pressTheme(page, "midnight");
-    await pressTheme(page, "high_contrast");
+    await pressTheme(page, "paper");
     await settle(page);
     const over = await page.evaluate(() => {
       const style = getComputedStyle(window.useAll(".previews")[0]);
@@ -1850,21 +1847,18 @@ const everywhere = async () => {
       `saving: an add-on is previewed over the look shown before it: ${JSON.stringify(over)}`,
     );
     // The look and the add-on are selected apart: neither takes the other's mark, or its preview.
-    say(
-      (await marked()) === "midnight high_contrast",
-      `saving: both stay marked: ${await marked()}`,
-    );
+    say((await marked()) === "midnight paper", `saving: both stay marked: ${await marked()}`);
     await pressTheme(page, "pill");
-    say((await marked()) === "pill high_contrast", `saving: another look: ${await marked()}`);
+    say((await marked()) === "pill paper", `saving: another look: ${await marked()}`);
     say(same(await drawn(), [true, false]), "saving: the selected add-on shows over another look");
     await pressTheme(page, "small_corners");
     say(
-      (await marked()) === "pill high_contrast small_corners",
+      (await marked()) === "pill paper small_corners",
       `saving: two add-ons at once: ${await marked()}`,
     );
     say(same(await drawn(), [true, false]), "saving: a second add-on leaves the first one on");
     await pressTheme(page, "small_corners");
-    await pressTheme(page, "high_contrast");
+    await pressTheme(page, "paper");
     say((await marked()) === "pill", `saving: a second press takes it off: ${await marked()}`);
     say(same(await drawn(), [false, false]), "saving: an add-on taken off leaves the preview");
     // Saved and applied in one go, over the look that was changed.
@@ -1931,7 +1925,7 @@ const everywhere = async () => {
             const radius = getComputedStyle(sample).getPropertyValue("--tangram-border-radius");
             return `${radius.trim()} ${sample.classList.contains("picture")}`;
           }),
-        [selected, "high_contrast"],
+        [selected, "paper"],
       );
       say(
         corners[0] === corners[1],
@@ -2252,19 +2246,19 @@ const lookMenu = async () => {
     const { snapshot } = window.useAll("tangram-studio-app")[0];
     return window
       .useAll(".look-panel .radios label")
-      .some((one) => one.textContent.trim() === snapshot.themes.high_contrast.definition.name);
+      .some((one) => one.textContent.trim() === snapshot.themes.paper.definition.name);
   });
   say(!listed, "saving: the Theme panel's looks have no add-on among them");
   const style = () =>
     page.evaluate(() => {
       const vars = window.useEditor().lookStyle();
-      return [vars["--tangram-title-size"], vars["--tangram-border-radius"]];
+      return [vars["--tangram-border-width"], vars["--tangram-border-radius"]];
     });
-  await putOn(page, "High contrast");
-  say(same(await style(), ["15px", "28px"]), `saving: an add-on over Pill: ${await style()}`);
-  await page.getByRole("button", { name: "Take off High contrast" }).click();
+  await putOn(page, "Paper");
+  say(same(await style(), ["2px", "28px"]), `saving: an add-on over Pill: ${await style()}`);
+  await page.getByRole("button", { name: "Take off Paper" }).click();
   await settle(page);
-  say(same(await style(), ["initial", "28px"]), `saving: Pill without it: ${await style()}`);
+  say(same(await style(), ["0px", "28px"]), `saving: Pill without it: ${await style()}`);
   await page.keyboard.press("Escape");
   const closed = await becomes(page, () => !window.useAll(".look-panel").length);
   say(closed, "saving: Escape closes the Theme panel");
@@ -2332,14 +2326,14 @@ const partStyle = async () => {
   await line.click();
   await page.locator(".look-tile", { hasText: "Glass" }).click();
   await settle(page);
-  await putOn(page, "High contrast");
+  await putOn(page, "Paper");
   const { theme } = await node();
   say(
-    same(theme, ["glass", "high_contrast"]),
+    same(theme, ["glass", "paper"]),
     `saving: a look and an add-on are picked: ${JSON.stringify(theme)}`,
   );
   say(
-    /Glass \+ High contrast/.test(await line.innerText()),
+    /Glass \+ Paper/.test(await line.innerText()),
     "saving: the line says the theme and what is on top",
   );
   await page.evaluate(() => {

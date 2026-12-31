@@ -1,5 +1,5 @@
 tangram: std_lights
-description: "Lights side by side, those of a list or every light of an area: one row of up to five, or as many rows as it takes. Tap to switch, swipe to dim. As they get narrow, a row joins into one card, each light standing upright: hold it a moment, then swipe up."
+description: "Lights side by side, those of a list or every light of an area: one row of up to five, or as many rows as it takes. Tap to switch, swipe to dim. Where they get narrow, each row joins into one card, its lights standing upright: hold one a moment, then swipe up."
 params:
   lights:
     type: list
@@ -14,6 +14,7 @@ params:
     of: { type: entity, domain: light }
     description: "Lights of the area to leave out, such as a group of lights that are there themselves"
   columns: { type: number, default: 5, min: 1, max: 5, description: "How many lights stand side by side, 1 to 5" }
+  direction: { type: enum, options: [best_fit, horizontal, vertical], default: best_fit, description: "How the lights stand, alike in every row: flat (horizontal), upright (vertical), or upright only where the fullest row has no room for them flat" }
   rest_first: { type: boolean, default: false, name: Shorter row first, description: "A shorter row comes first, not last" }
 slots:
   more: { accepts: card, description: "Cards of your own, after the rest" }
@@ -43,13 +44,22 @@ render:
               tap_action: { action: toggle }
               icon_tap_action: { action: more-info }
               when: &narrow
-                - if: { condition: width, below: 160 }
-                  set:
-                    frame: false
-                    layout: vertical
-                    slider: { direction: up, show_value: dragging }
-                - if: { condition: width, below: 60 }
-                  set: { layout: icon, style: { icon_size: 16 } }
+                - $if: direction
+                  is: best_fit
+                  render:
+                    if: { condition: width, below: 160 }
+                    set: &upright
+                      frame: false
+                      layout: vertical
+                      slider: { direction: up, show_value: dragging }
+                - $if: direction
+                  is: vertical
+                  render: { if: { condition: width, above: 0 }, set: *upright }
+                - $if: direction
+                  is: [best_fit, vertical]
+                  render:
+                    if: { condition: width, below: 60 }
+                    set: { layout: icon, style: { icon_size: 16 } }
     - $if: area
       render:
         $each: { filter: { domain: light, area: { $param: area }, exclude: { $param: exclude }, exclude_category: config } }
@@ -122,6 +132,11 @@ variants:
   Shorter row first:
     params: { columns: 3, rest_first: true, lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }, { entity: light.demo_shelf }, { entity: light.demo_desk }, { entity: light.demo_window }] }
     states: *five
+  Always upright:
+    params: { direction: vertical, lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }] }
+    states:
+      light.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling, brightness: 230, color_mode: color_temp, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, rgb_color: [255, 167, 87], supported_color_modes: [color_temp] } }
+      light.demo_lamp: { state: "on", attributes: { friendly_name: Lamp, brightness: 110, color_mode: brightness, supported_color_modes: [brightness] } }
   Two in a row:
     params: { columns: 2, lights: [{ entity: light.demo_ceiling }, { entity: light.demo_lamp }, { entity: light.demo_shelf }, { entity: light.demo_desk }] }
     states: *five

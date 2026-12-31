@@ -741,7 +741,7 @@ describe("repeats and conditions as parts", () => {
       { item: "light", kind: { type: "entity", domain: "light" } },
     ]);
     expect(d.itemsAt(room, ["cards", 2, "entity"])).toEqual([]);
-    const strips = d.showIf(room, ["cards", 2], "on");
+    const strips = d.showIf(room, ["cards", 2], { $if: "on" });
     const over = d.repeat(strips, ["cards", 2], "strips", {});
     expect(d.listsAt(over, ["cards", 2, "render"])).toEqual([
       "lights",
@@ -917,7 +917,7 @@ describe("finding an item, and conditions on one", () => {
     const at = ["render"];
     const asks = d.itemConditionsAt(found(), at);
     expect(asks).toEqual([{ $item: "title.title" }, { $item: "title.lights" }]);
-    const draft = d.showIf(found(), at, asks[1]!);
+    const draft = d.showIf(found(), at, { $if: asks[1]! });
     const inside = d.getAt(draft.render, ["render"]);
     expect(inside).toMatchObject({ $if: { $item: "title.lights" }, render: { type: "button" } });
     expect(d.renameItem(draft, [], "one").render).toMatchObject({

@@ -388,6 +388,23 @@ items; a boolean: is on), anywhere a value or a list item stands. In a list, `re
 same tangram is a single socket when `right` is left out. `$if: { $item: room.lights }` asks the same of a
 field of the item it is drawn for.
 
+With `is`, it asks what the input is, not only whether it is given: one value, or a list of them. So an
+input with a few options can change anything:
+
+```yaml
+params:
+  size: { type: enum, options: [small, medium, large], default: medium }
+render:
+  type: button
+  layout: { $if: size, is: small, render: icon }
+  sub_buttons:
+    - $if: size
+      is: [medium, large]
+      render: { icon: mdi:cog, tap_action: { action: more-info } }
+```
+
+In the Studio, **Show if** lists each option of such an input.
+
 #### A heading for what is there
 
 `heading` is a part that stands before what `$each` makes, and only while it makes something. So one
@@ -421,7 +438,8 @@ when:
     set: { sub_position: bottom }
 ```
 
-A button in a row goes by its own width there, so one rule fits any number of them. The standard
+A button in a row goes by its own width there, so one rule fits any number of them. In rows made with
+[`split`](#so-many-at-a-time), a row of fewer goes by the fullest one, so that all of them look alike. The standard
 `lights` draws each row so: cards of their own while there is room, and one card in which each light
 stands upright once they are narrow:
 

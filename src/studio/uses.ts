@@ -2,7 +2,7 @@ import { css, html, nothing } from "lit";
 import { labelFor } from "../editor/forms";
 import type { Hass } from "../ha/types";
 import * as d from "./draft";
-import { eachText, short } from "./editor-helpers";
+import { eachText, givenText, short } from "./editor-helpers";
 import type { Instance } from "./usage";
 
 /** What a use gives, for people: an entity by its name, and what sets it where something does. */
@@ -10,8 +10,8 @@ export function valueWords(
   value: unknown,
   hass: Hass,
   /** What a `$if` asks, in words. */
-  asks: (condition: unknown) => string = (condition) =>
-    `${d.itemOf(condition) ?? String(condition)} is given`,
+  asks: (ask: d.Ask) => string = ({ $if, is }) =>
+    givenText(d.itemOf($if) ?? String($if), undefined, is),
 ): string {
   const param = d.paramOf(value);
   if (param !== undefined) return `input ${param}`;
@@ -20,7 +20,7 @@ export function valueWords(
   if (d.isAround(value)) {
     const source = d.sourceOf(value);
     const from = d.itemOf(source);
-    if ("$if" in value) return `only if ${asks(value.$if)}`;
+    if ("$if" in value) return `only if ${asks(d.askOf(value))}`;
     const list = from === undefined ? String(source) : eachText(from);
     return "$find" in value ? `one of ${list}` : `each of ${list}`;
   }

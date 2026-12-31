@@ -151,7 +151,7 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-slider-tint-opacity` | A tinted button's tint under its slider, whose fill already shows the state | `--tangram-tint-opacity` |
 | `--tangram-number-slider-color` | The fill of a number's slider, which has no colour of its own | `--tangram-active-color`; without it, `--tangram-plain-active-color` |
 | `--tangram-slider-handle-color` | The handle, and the line at the end of the fill | `--primary-text-color` |
-| `--tangram-slider-edge-width` | A line where the fill ends, for a fill too faint to show its end, as `high_contrast` has | 0px |
+| `--tangram-slider-edge-width` | A line where the fill ends, for a fill too faint to show its end, as `paper` has | 0px |
 | `--tangram-value-background` | Behind the value shown over the slider | `--card-background-color` |
 | `--tangram-light-fill-factor` | A light's fill and tint: its icon colour times this, see [Icon](#icon) | 1.16, in dark mode 0.84 |
 

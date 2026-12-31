@@ -37,8 +37,8 @@ Six ship with Tangram Studio, [drawn live beside each other](https://tangram-stu
 |---|---|---|
 | Tile | `tile` | Home Assistant's tile look: plain cards, with the entity's colour in the circle behind its icon. What has no colour of its own, as a switch, is blue rather than Home Assistant's amber, which is left to lights. The default: every card has it until another is chosen |
 | Soft | `soft` | Cards in the page's own colour, raised out of it by light and shadow, with no lines |
-| Pill | `pill` | Grey pill cards with round icons and buttons, filled with each entity's own colour while it is on, and blue for what has none and for sub-buttons. Strong colours in dark mode, with white text of at least 3:1; add `high_contrast` for more |
-| Glass | `glass` | See-through cards that blur what is behind them, for a dashboard with a background picture; on a plain page they are only paler. Its text is as easy to read as the picture allows: with a busy one, look at it in light and dark, or add `high_contrast`, which puts plain white or black behind each card. A heading has no card: it stands on the picture itself. Many cards of it can be slow on a weak tablet |
+| Pill | `pill` | Grey pill cards with round icons and buttons, filled with each entity's own colour while it is on, and blue for what has none and for sub-buttons. Strong colours in dark mode, with white text of at least 3:1; add [High contrast](#high-contrast) for more |
+| Glass | `glass` | See-through cards that blur what is behind them, for a dashboard with a background picture; on a plain page they are only paler. Its text is as easy to read as the picture allows: with a busy one, look at it in light and dark, or add [High contrast](#high-contrast), which puts plain white or black behind each card. A heading has no card: it stands on the picture itself. Many cards of it can be slow on a weak tablet |
 | Midnight | `midnight` | Plain cards drawn with thin lines, the colour of what is on only in its icon's circle and its slider. Pure black in dark mode, for OLED screens |
 | Dusk | `dusk` | Deep blue cards in dark mode and pale blue ones in light mode, with clear colours for what is on. With the Glow add-on on top it looks like neon |
 
@@ -46,13 +46,12 @@ Bubble Card's look is one more, to [add yourself](bubble-card.md#the-bubble-them
 
 ### Add-ons
 
-Four ship with Tangram Studio. Put one on a single card, as `theme: [pill, small_corners]`, or apply it to
+Three ship with Tangram Studio. Put one on a single card, as `theme: [pill, small_corners]`, or apply it to
 every card in the Studio:
 
 | Add-on | Id | What it changes |
 |---|---|---|
 | Glow | `glow` | A card whose light or device is on has a line and a soft glow around it, in its own colour. The rest of the look stays, its own shadow too |
-| High contrast | `high_contrast` | Black or white text, a little larger, borders on every card and button, weaker fills and nothing faded. Text reaches 7:1 in light and dark, over Glass too |
 | Paper | `paper` | Ink on paper: black lines on white, or white on black in dark mode, with no colour and no shadow, for an e-ink screen or a calm wall. What is on has a filled icon. Pictures and a light's colour slider are grey too. It keeps the look's corners and sizes |
 | Small corners | `small_corners` | Slightly rounded corners on cards, icons, sub-buttons, menus, badges, pictures, tabs and input boxes, in place of round ones |
 
@@ -66,7 +65,7 @@ A theme is one of two kinds:
   so is every theme that does not say otherwise.
 - **An add-on** has `add_on: true`. It changes only what it lists, on top of the theme the card
   already has. `small_corners` gives a Pill card small corners, and a Glass one too;
-  `high_contrast` makes either easier to read.
+  `paper` takes the colour from either.
 
 A card takes one theme, or a list. The first is at the bottom, and each goes on top of those before
 it:
@@ -100,13 +99,24 @@ makes the one the other later. In an add-on, the value `initial` takes a variabl
 default.
 
 An add-on can be applied to every card, beside the current look. It then stays on
-top of every look: the global one, whichever that is, and a card's own. With High contrast
-applied, a card with `theme: pill` is Pill with High contrast. An add-on the card names itself
+top of every look: the global one, whichever that is, and a card's own. With Paper
+applied, a card with `theme: pill` is Pill with Paper on top. An add-on the card names itself
 goes on top of it.
 
-It can also be for some people only, such as High contrast for someone who reads better with it: the
+It can also be for some people only, such as [High contrast](#high-contrast) for someone who reads better with it: the
 menu beside **Applied**, on the **Themes** page, has everyone who can log in. They then have it on every
 tangram card, on every device where they are logged in as themselves. A look is always everyone's.
+
+### High contrast
+
+An add-on for whoever needs clearer text. It does not come with Tangram Studio, so add it once: press
+**Add to my Studio**, then **Import it**. It has black or white text, a little larger, borders on every
+card and button, weaker fills and nothing faded. Text reaches 7:1 in light and dark, over Glass too.
+
+<!-- theme: high_contrast -->
+
+**Paper** comes close by itself, without the colour. For the same fills in grey, open Paper on the
+**Themes** page and set **Tint opacity** to 20%.
 
 ### Making your own
 

@@ -36,6 +36,41 @@ describe("a part's rules", () => {
     expect(rulesOf({ when: { $param: "rules" } })).toEqual([]);
   });
 
+  test("are found inside what leaves them out or in, and changed there", () => {
+    const upright = { layout: "vertical" };
+    const asked = (is: unknown, below: number, set: Node) => ({
+      $if: "direction",
+      is,
+      render: { if: width(below), set },
+    });
+    const node: Node = {
+      type: "button",
+      when: [
+        asked("best_fit", 160, upright),
+        asked("vertical", 9000, { layout: "bar" }),
+        asked(["best_fit"], 60, { layout: "icon" }),
+      ],
+    };
+    const [first, , last] = rulesOf(node);
+    expect(first).toEqual({
+      index: 0,
+      at: ["when", 0, "render"],
+      asks: [{ $if: "direction", is: "best_fit" }],
+      if: width(160),
+      set: upright,
+    });
+    // Another choice's rule is never there with it.
+    expect(drawnBy(node, last!.index).when).toEqual([
+      { if: [], set: upright },
+      { if: [], set: { layout: "icon" } },
+    ]);
+    const changed = setIn(node, 0, "columns", 6, resolve);
+    expect((changed.when as Node[])[0]).toEqual(
+      asked("best_fit", 160, { layout: "vertical", columns: 6 }),
+    );
+    expect(dropRule(node, 1).when).toHaveLength(2);
+  });
+
   test("show the part as it is then, with the rules that hold wherever they do", () => {
     expect(viewOf(row, 0, resolve)).toMatchObject({
       entity: { $param: "light" },

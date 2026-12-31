@@ -86,7 +86,7 @@ each release.
 ## 3. Switch looks, and keep your changes
 
 Press **Switch to** under another look. Your add-on stays on top of it. Any number of add-ons can be
-applied at once: **Glow**, **High contrast**, **Paper** and **Small corners** come with Tangram Studio.
+applied at once: **Glow**, **Paper** and **Small corners** come with Tangram Studio.
 
 To have a whole look of your own instead, choose **Make a look of its own** when you save, or later in
 the **⋮** menu of your add-on. It does not change when the look it came from does.

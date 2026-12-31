@@ -2,6 +2,8 @@ import { allFound } from "../ha/entity-filter";
 import type { Hass } from "../ha/types";
 import type { LiveSource } from "../schema/components";
 import {
+  alike,
+  fullestOf,
   inGroups,
   isLive,
   kindOfLive,
@@ -42,13 +44,18 @@ const groups = new WeakMap<object, Map<number, { of: string; part: object }>>();
  * What a part is made from, for one group of entities: the same object while the group at its place
  * is the same. A group is known by its place, so a row stays when one of its entities changes.
  */
-function forGroup<T extends object>(from: T, group: readonly string[], place: number): T {
+function forGroup<T extends object>(
+  from: T,
+  group: readonly string[],
+  place: number,
+  fullest: number,
+): T {
   let known = groups.get(from);
   if (!known) groups.set(from, (known = new Map()));
-  const of = group.join(" ");
+  const of = `${fullest} ${group.join(" ")}`;
   const before = known.get(place);
   if (before?.of === of) return before.part as T;
-  const part = replaceGroup(from, group) as T;
+  const part = alike(replaceGroup(from, group) as T, group.length, fullest);
   known.set(place, { of, part });
   entities.set(part, `group ${place}`);
   return part;
@@ -134,13 +141,16 @@ function drawn(hass: Hass, live: Live): { parts: Node[]; more: number } {
   const all = allFound(hass, from);
   const ids = all.slice(0, from.max);
   const more = over(all.length);
-  if (live.split !== undefined)
+  if (live.split !== undefined) {
+    const groups = inGroups(ids, live.split, live.rest_first);
+    const fullest = fullestOf(groups);
     return {
-      parts: inGroups(ids, live.split, live.rest_first).flatMap((group, place) =>
-        parts.map((part) => forGroup(part, group, place)),
+      parts: groups.flatMap((group, place) =>
+        parts.map((part) => forGroup(part, group, place, fullest)),
       ),
       more,
     };
+  }
   return { parts: ids.flatMap((id) => parts.map((part) => forEntity(part, id))), more };
 }
 
