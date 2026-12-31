@@ -27,6 +27,7 @@ import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { fileOf, needsHomeAssistant, serialize } from "./frozen.mjs";
 import { VARIATIONS } from "../site/examples.mjs";
+import { FRAMES } from "../site/home.mjs";
 import { fillAreas } from "./areas.mjs";
 import { login } from "./login.mjs";
 import { variant } from "./studio-menus.mjs";
@@ -122,6 +123,19 @@ for (const variation of Object.values(VARIATIONS).flat()) {
   for (const [icon] of variation.yaml.matchAll(/\bmdi:[a-z0-9-]{2,}/g)) iconNames.add(icon);
   madeUp(variation.states);
 }
+
+// And those of the main page's frames.
+for (const { component, states: made } of Object.values(FRAMES).flat()) {
+  for (const text of strings(component ?? {}))
+    for (const [icon] of text.matchAll(/\bmdi:[a-z0-9-]{2,}/g)) iconNames.add(icon);
+  madeUp(made);
+}
+
+// And the icons of made-up rooms.
+for (const [icon] of (await readFile(join(ROOT, "src/studio/mock.ts"), "utf8")).matchAll(
+  /\bmdi:[a-z0-9-]{2,}/g,
+))
+  iconNames.add(icon);
 
 const tokens = await login();
 const browser = await chromium.launch(

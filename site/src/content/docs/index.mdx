@@ -16,6 +16,7 @@ hero:
 ---
 
 import { Card, CardGrid } from "@astrojs/starlight/components";
+import Showcase from "../../components/Showcase.astro";
 
 <script type="module" src="/ha-tangram-studio/live/live.js"></script>
 
@@ -60,14 +61,33 @@ Until 1.0, an update can change how something works; its notes say what to do. S
     ></tangram-live>
   </div>
   <p>
-    It is one card, used three times, and each use only says which light. They are live: press one,
-    or swipe it to dim.
+    This is one card, used three times. Each use only says which light it is for. Change the card,
+    and all three follow. They are live: press one, or swipe it to dim.
   </p>
 </section>
 <script type="module" src="/ha-tangram-studio/once.js"></script>
 
 A card with a name, made to be used in many places, is a **tangram**. You make and change them in the
 **Studio**, a page in Home Assistant's sidebar, by pressing the card itself. No YAML is needed.
+
+<Showcase />
+
+## Install it
+
+You need Home Assistant 2026.10 or later. Install Tangram Studio from the Marketplace (on 2026.10,
+from HACS) and set it up in the dialog that opens next. There is nothing to fill in, and a first
+install needs no restart.
+
+<p class="marketplace">
+  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration">
+    <img
+      src="https://my.home-assistant.io/badges/marketplace_repository.svg"
+      alt="Open Tangram Studio in your Home Assistant Marketplace"
+    />
+  </a>
+</p>
+
+Then [Get started](/ha-tangram-studio/getting-started/) shows your first card and your first tangram.
 
 ## Where to start
 
@@ -78,8 +98,8 @@ A card with a name, made to be used in many places, is a **tangram**. You make a
     title='<a class="card-link" href="/ha-tangram-studio/getting-started/">Use the ready-made cards</a>'
     icon="rocket"
   >
-    Install it, press **Add card** on a dashboard, pick a light and choose **Tangram - light**. The
-    ready-made cards cover lights, covers, climate, media, whole rooms and more.
+    On a dashboard, press **Add card**, pick a light and choose **Tangram - light**. That is your
+    first card.
   </Card>
   <Card
     title='<a class="card-link" href="/ha-tangram-studio/first-tangram/">Make a card of your own</a>'
@@ -92,123 +112,17 @@ A card with a name, made to be used in many places, is a **tangram**. You make a
     title='<a class="card-link" href="/ha-tangram-studio/designing/">Tidy up a large dashboard</a>'
     icon="open-book"
   >
-    Turn ten cards that are nearly alike into one. The Studio finds what repeats, says where each
-    tangram is used, and shares it with others.
+    Turn ten cards that are nearly alike into one. The Studio lists what repeats on your dashboards,
+    and shows everywhere a card is used before you change it.
   </Card>
   <Card
     title='<a class="card-link" href="/ha-tangram-studio/themes/">Choose a look</a>'
     icon="setting"
   >
-    Pick a theme for everything at once, add small changes on top, or design one of your own. A
-    single card can have its own look too.
+    In the Studio, open **Themes** and press **Switch to** on the look you like. A single card can
+    have its own.
   </Card>
 </CardGrid>
-
-## Ready-made, and live here
-
-<div class="examples four">
-  <tangram-live
-    tangram="climate"
-    variant="Heating"
-    bare
-    tangrams="/ha-tangram-studio/live/tangrams.json"
-  ></tangram-live>
-  <tangram-live
-    tangram="cover"
-    variant="Half open"
-    bare
-    tangrams="/ha-tangram-studio/live/tangrams.json"
-  ></tangram-live>
-  <tangram-live
-    tangram="media"
-    variant="Playing"
-    bare
-    tangrams="/ha-tangram-studio/live/tangrams.json"
-  ></tangram-live>
-  <tangram-live
-    tangram="lights"
-    variant="Three"
-    bare
-    tangrams="/ha-tangram-studio/live/tangrams.json"
-  ></tangram-live>
-</div>
-
-[All the examples](/ha-tangram-studio/examples/) say when each is of use. They look like Home
-Assistant's own cards until you [choose another look, or design your own](/ha-tangram-studio/themes/),
-for all of them at once.
-
-## Made and changed by clicking
-
-<figure class="studio">
-  <img
-    class="dark:sl-hidden"
-    src="/ha-tangram-studio/studio/home-studio-light.png"
-    width="2048"
-    height="1600"
-    loading="lazy"
-    alt="The Studio with a thermostat card open: the card on the left with its parts and inputs under it, and its options on the right"
-  />
-  <img
-    class="light:sl-hidden"
-    src="/ha-tangram-studio/studio/home-studio-dark.png"
-    width="2048"
-    height="1600"
-    loading="lazy"
-    alt="The Studio with a thermostat card open: the card on the left with its parts and inputs under it, and its options on the right"
-  />
-  <figcaption>
-    [The Studio](/ha-tangram-studio/studio/): the card on the left, its options on the right. What
-    you change shows at once.
-  </figcaption>
-</figure>
-
-<div class="studios">
-  <figure class="studio">
-    <img
-      class="dark:sl-hidden"
-      src="/ha-tangram-studio/studio/home-themes-light.png"
-      width="2048"
-      height="1600"
-      loading="lazy"
-      alt="The Themes page with the Glass theme picked: a preview of cards in it on the left, and the themes to choose from on the right"
-    />
-    <img
-      class="light:sl-hidden"
-      src="/ha-tangram-studio/studio/home-themes-dark.png"
-      width="2048"
-      height="1600"
-      loading="lazy"
-      alt="The Themes page with the Dusk theme picked: a preview of cards in it on the left, and the themes to choose from on the right"
-    />
-    <figcaption>
-      [Themes](/ha-tangram-studio/themes/) set the look of every card. Take one as it is, or change
-      its colours, corners and sizes.
-    </figcaption>
-  </figure>
-  <figure class="studio">
-    <img
-      class="dark:sl-hidden"
-      src="/ha-tangram-studio/studio/home-choose-light.png"
-      width="2048"
-      height="1312"
-      loading="lazy"
-      alt="The list that opens when a Tangram card is added to a dashboard: a search, and each ready-made card as it looks"
-    />
-    <img
-      class="light:sl-hidden"
-      src="/ha-tangram-studio/studio/home-choose-dark.png"
-      width="2048"
-      height="1312"
-      loading="lazy"
-      alt="The list that opens when a Tangram card is added to a dashboard: a search, and each ready-made card as it looks"
-    />
-    <figcaption>
-      Adding a card to a dashboard: [pick
-      **Tangram**](/ha-tangram-studio/studio/editor/#in-the-card-picker), then the one you want,
-      yours or ready-made, as it looks.
-    </figcaption>
-  </figure>
-</div>
 
 ## One example, from start to end
 
@@ -248,18 +162,3 @@ and each card says only which light it is:
 - { type: custom:tangram-card, tangram: my_light, params: { entity: light.kitchen } }
 - { type: custom:tangram-card, tangram: my_light, params: { entity: light.hallway } }
 ```
-
-## Install it
-
-It installs from Home Assistant's Marketplace, needs no restart and has nothing to fill in:
-
-<p class="marketplace">
-  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=tangram-studio&repository=ha-tangram-studio&category=integration">
-    <img
-      src="https://my.home-assistant.io/badges/marketplace_repository.svg"
-      alt="Open Tangram Studio in your Home Assistant Marketplace"
-    />
-  </a>
-</p>
-
-Then [Get started](/ha-tangram-studio/getting-started/) shows your first card and your first tangram.

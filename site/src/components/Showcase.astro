@@ -1,0 +1,436 @@
+---
+// The main page's three sections: each one frame, with a named button for each thing it shows. The
+// cards are live (site/home.mjs). Without scripts, each section shows its first.
+import { FRAMES } from "../../home.mjs";
+
+type Item = {
+  label?: string;
+  tangram?: string;
+  variant?: string;
+  component?: object;
+  states?: object;
+  theme?: string;
+  addOns?: string;
+  wide?: boolean;
+};
+const base = "/ha-tangram-studio";
+const frames = FRAMES as Record<string, Item[]>;
+const sections = [
+  {
+    id: "cards",
+    title: "Ready-made cards",
+    more: ["See all the ready-made cards, more than forty", `${base}/examples/`],
+    tabs: [
+      {
+        id: "room",
+        name: "A room",
+        says: "Pick a room, and its lights, heating and blinds are there. It reads your areas in Home Assistant, so a device you add to one appears by itself.",
+      },
+      {
+        id: "rooms",
+        name: "Every room",
+        says: "The whole home, floor by floor, with each room's temperature and how many lights are on. Press a room to open it.",
+      },
+      {
+        id: "glance",
+        name: "At a glance",
+        says: "The weather, who is home, and what needs you: an open window, a low battery, a device that does not answer.",
+      },
+      {
+        id: "devices",
+        name: "Single devices",
+        says: "A card for each kind of device: lights, blinds, heating, music, locks and more. Press them, they are live.",
+      },
+    ],
+  },
+  {
+    id: "studio",
+    title: "The Studio",
+    more: ["Look around the Studio", `${base}/studio/`],
+    tabs: [
+      {
+        id: "change",
+        name: "Change a card",
+        says: "The Studio is a page in Home Assistant's sidebar. Press a part of a card, and its options open beside it. What you change shows at once.",
+      },
+      {
+        id: "states",
+        name: "See it in every case",
+        says: "One light card, in the cases worth checking: dimmed, off, unavailable, or with a very long name. The states are made up, so your real lights stay as they are. Add cases of your own.",
+      },
+      {
+        id: "grow",
+        name: "Build it up",
+        says: "Start with one button and keep adding: a heading, another light, the radiator, then a tab for each room. Save it at any point, and use it on as many dashboards as you like.",
+      },
+    ],
+  },
+  {
+    id: "themes",
+    title: "Themes",
+    more: ["Make a theme on this site", `${base}/themes/`],
+    tabs: [
+      {
+        id: "looks",
+        name: "Six looks",
+        says: "Choose a look, and every Tangram card follows. Each has a light and a dark version.",
+      },
+      {
+        id: "value",
+        name: "Change a value",
+        says: "Move a slider or pick a colour, and every card follows. The Studio has the rest, such as text sizes and shadows, and saves them as a theme of your own.",
+      },
+      {
+        id: "addOns",
+        name: "Theme add-ons",
+        says: "Small changes to put on top of any look: a glow around what is on, smaller corners, stronger contrast, or black on white for an e-ink screen. Use several together. They stay when you change looks.",
+      },
+    ],
+  },
+];
+const json = (value?: object) => (value ? JSON.stringify(value) : undefined);
+---
+
+{
+  sections.map(({ id, title, more, tabs }) => (
+    <section class:list={["show", id]}>
+      <h2 id={`show-${id}`}>{title}</h2>
+      <div class="bar">
+        <div class="tabs" role="tablist" aria-labelledby={`show-${id}`}>
+          {tabs.map((tab, index) => (
+            <button
+              type="button"
+              role="tab"
+              id={`tab-${tab.id}`}
+              aria-controls={`show-${tab.id}`}
+              aria-selected={index ? "false" : "true"}
+              tabindex={index ? -1 : 0}
+            >
+              {tab.name}
+            </button>
+          ))}
+        </div>
+        {id === "themes" && (
+          <div class="modes" role="radiogroup" aria-label="Light or dark">
+            {["Light", "Dark"].map((mode) => (
+              <label>
+                <input type="radio" name="show-mode" value={mode.toLowerCase()} />
+                {mode}
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+      <div class="frames">
+        {tabs.map((tab, index) => (
+          <figure
+            role="tabpanel"
+            id={`show-${tab.id}`}
+            aria-labelledby={`tab-${tab.id}`}
+            class:list={{ on: !index }}
+          >
+            <div class:list={["stage", tab.id]}>
+              {tab.id === "change" ? (
+                ["light", "dark"].flatMap((mode) => {
+                  const alt =
+                    "The Studio: a living room on the left, with its thermostat picked, and the thermostat's options on the right";
+                  const hidden = mode === "light" ? "dark:sl-hidden" : "light:sl-hidden";
+                  return [
+                    <img
+                      class:list={["desk", hidden]}
+                      src={`${base}/studio/home-studio-${mode}.png`}
+                      width="2048"
+                      height="1520"
+                      loading="lazy"
+                      alt={alt}
+                    />,
+                    <img
+                      class:list={["hand", hidden]}
+                      src={`${base}/studio/home-studio-phone-${mode}.png`}
+                      width="780"
+                      height="1400"
+                      loading="lazy"
+                      alt="The Studio on a phone, with a living room open"
+                    />,
+                  ];
+                })
+              ) : (
+                frames[tab.id].map((item) => (
+                  <div class:list={["one", item.theme, { wide: item.wide }]}>
+                    {item.label && <p>{item.label}</p>}
+                    <tangram-live
+                      bare
+                      hiding
+                      tangram={item.tangram}
+                      variant={item.variant}
+                      component={json(item.component)}
+                      states={json(item.states)}
+                      theme={item.theme}
+                      add-ons={item.addOns}
+                      tangrams={`${base}/live/tangrams.json`}
+                    />
+                  </div>
+                ))
+              )}
+              {tab.id === "value" && (
+                <form class="values" onsubmit="return false">
+                  <label>
+                    Corners <output>12px</output>
+                    <input type="range" name="corners" min="0" max="28" value="12" />
+                  </label>
+                  <label>
+                    Icon corners <output>18px</output>
+                    <input type="range" name="icon" min="0" max="18" value="18" />
+                  </label>
+                  <label>
+                    Colour when on <output />
+                    <input type="color" name="active" value="#ffaa5a" />
+                  </label>
+                  <label>
+                    Cards <output />
+                    <input type="color" name="card" value="#ffffff" />
+                  </label>
+                  <label>
+                    Border <output>1px</output>
+                    <input type="range" name="border" min="0" max="4" value="1" />
+                  </label>
+                </form>
+              )}
+            </div>
+            <figcaption>{tab.says}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <p class="more">
+        <a href={more[1]}>{more[0]}</a>
+      </p>
+    </section>
+  ))
+}
+<script type="module" src="/ha-tangram-studio/show.js" is:inline></script>
+
+<style>
+  .show {
+    margin-top: 3.5rem;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-block: 1rem;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .bar * {
+    margin: 0;
+  }
+  [role="tab"] {
+    min-height: 2.75rem;
+    padding: 0.25rem 1.1rem;
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-white);
+    background: none;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  [role="tab"]:hover {
+    border-color: var(--sl-color-gray-2);
+  }
+  [role="tab"][aria-selected="true"] {
+    color: var(--sl-color-text-invert);
+    background: var(--sl-color-text-accent);
+    border-color: transparent;
+  }
+  .modes {
+    display: flex;
+    padding: 0.2rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 999px;
+  }
+  .modes label {
+    display: flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding-inline: 1rem;
+    font-size: var(--sl-text-sm);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .modes input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .modes label:has(:checked) {
+    color: var(--sl-color-text-invert);
+    background: var(--sl-color-text-accent);
+  }
+  .modes label:has(:focus-visible) {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+
+  /* All on one another, so that the page stays still while one after another is looked at. */
+  .frames {
+    display: grid;
+    margin: 0;
+  }
+  figure {
+    display: flex;
+    flex-direction: column;
+    grid-area: 1 / 1;
+    min-width: 0;
+    margin: 0;
+    visibility: hidden;
+  }
+  figure.on {
+    visibility: visible;
+  }
+  figcaption {
+    max-width: 46rem;
+    margin-top: 1rem;
+    color: var(--sl-color-gray-1);
+  }
+  .more {
+    margin-top: 0.5rem;
+  }
+
+  .stage {
+    --frame-width: 100%;
+    --frame-padding: 0px;
+    --frame-border: 0;
+    --behind: transparent;
+    display: grid;
+    flex: 1;
+    gap: 1.25rem;
+    align-content: center;
+    padding: clamp(1rem, 4vw, 2.5rem);
+    overflow: hidden;
+    color: light-dark(#23263a, #eef0fb);
+    background:
+      radial-gradient(90% 120% at 0% 0%, light-dark(#cfe0ff, #24386e), transparent 70%),
+      radial-gradient(90% 120% at 100% 0%, light-dark(#eadcff, #45296b), transparent 70%),
+      radial-gradient(120% 120% at 60% 100%, light-dark(#ffdcc9, #5a2c40), transparent 75%),
+      light-dark(#f3ecff, #1b1b30);
+    border-radius: 1.25rem;
+  }
+  .stage > * {
+    min-width: 0;
+    margin: 0;
+  }
+  .one p {
+    margin: 0 0 0.5rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    color: inherit;
+  }
+  .rooms > .one {
+    width: 100%;
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+  .change {
+    flex: none;
+    height: 34rem;
+    padding-bottom: 0;
+    align-content: start;
+  }
+  .change img {
+    width: 100%;
+    max-width: 60rem;
+    height: auto;
+    margin-inline: auto;
+    border-radius: 0.75rem 0.75rem 0 0;
+    box-shadow: 0 1rem 3rem rgb(20 20 60 / 35%);
+  }
+  .values {
+    display: grid;
+    gap: 0.25rem;
+    padding: 1rem 1.25rem;
+    font-size: var(--sl-text-sm);
+    background: light-dark(rgb(255 255 255 / 70%), rgb(20 20 34 / 60%));
+    border-radius: 1rem;
+  }
+  .values label {
+    display: grid;
+    grid-template-columns: 1fr auto 8rem;
+    gap: 1rem;
+    align-items: center;
+    min-height: 2.75rem;
+    margin: 0;
+  }
+  .values output {
+    font-family: var(--__sl-font-mono);
+    font-size: var(--sl-text-xs);
+  }
+  .values input {
+    width: 100%;
+    accent-color: light-dark(#4b4acf, #a9b0ff);
+  }
+  .values input[type="color"] {
+    height: 2rem;
+    padding: 2px;
+    background: none;
+    border: 1px solid light-dark(#8b8fa8, #7c80a0);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+
+  @media (min-width: 50rem) {
+    .hand {
+      display: none;
+    }
+    .room,
+    .value {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5rem;
+    }
+    .value {
+      align-items: center;
+    }
+    .states {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem 2.5rem;
+    }
+    .looks,
+    .addOns,
+    .grow {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem;
+    }
+    .glance,
+    .devices {
+      display: block;
+      columns: 3;
+      column-gap: 1.25rem;
+    }
+    .glance {
+      columns: 2;
+    }
+    :is(.glance, .devices) .one {
+      margin-bottom: 1.25rem;
+      break-inside: avoid;
+    }
+  }
+  @media (max-width: 49.99rem) {
+    .wide,
+    .desk {
+      display: none;
+    }
+    .change .hand {
+      max-width: 20rem;
+    }
+    .looks,
+    .addOns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem 0.75rem;
+    }
+  }
+</style>

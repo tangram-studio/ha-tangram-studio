@@ -46,8 +46,11 @@ The integration adds:
 Or start from the card: under **By card**, pick **Tangram**, and choose from everything there is, each
 as it looks.
 
-That is a **tangram**: a card with a name, to use in many places. Over forty come ready-made, one for
-each common kind of device; [Examples](/ha-tangram-studio/examples/) shows them all, live. To have
+<img class="dark:sl-hidden" src="/ha-tangram-studio/studio/choose-light.png" width="1024" height="656" loading="lazy" alt="The list that opens when a Tangram card is added to a dashboard: a search, and each ready-made card as it looks" />
+<img class="light:sl-hidden" src="/ha-tangram-studio/studio/choose-dark.png" width="1024" height="656" loading="lazy" alt="The list that opens when a Tangram card is added to a dashboard: a search, and each ready-made card as it looks" />
+
+That is a **tangram**: a card with a name, to use in many places. Over forty come ready-made, for
+single devices, whole rooms and more; [Examples](/ha-tangram-studio/examples/) shows them all, live. To have
 every light card another way, [change `light` in the Studio](/ha-tangram-studio/studio/#changing-one-from-the-library)
 once.
 

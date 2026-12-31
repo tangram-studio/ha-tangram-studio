@@ -26,6 +26,7 @@ export class StudioPreview extends LitElement {
     mocks: { attribute: false },
     builder: { type: Boolean },
     demo: { type: Boolean },
+    hiding: { type: Boolean },
   };
   declare hass: Hass;
   declare tangrams: Tangrams;
@@ -41,6 +42,8 @@ export class StudioPreview extends LitElement {
   declare builder: boolean;
   /** Always a demo, whatever the Studio's switch says, as a variant is. */
   declare demo: boolean;
+  /** What a dashboard hides is hidden here too, in place of being shown and marked. */
+  declare hiding: boolean;
   /** An error in the words of the page it is on, such as with a way to the part it is about. */
   declare explain: ((error: string) => unknown) | undefined;
   private readonly switch = new LiveController(this);
@@ -148,7 +151,7 @@ export class StudioPreview extends LitElement {
             .hass=${this.shownHass}
             .config=${this.builder ? this.markedConfig(this.good) : this.good}
             dir=${document.documentElement.dir === "rtl" ? "rtl" : "ltr"}
-            editing
+            ?editing=${!this.hiding}
           ></tgs-frame>`
         : nothing
     }

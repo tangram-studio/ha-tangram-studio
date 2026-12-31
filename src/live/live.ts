@@ -205,9 +205,13 @@ export class TangramLive extends LitElement {
     frozen: {},
     /** The card alone, without what each press does: in the list of examples. */
     bare: { type: Boolean, reflect: true },
+    hiding: { type: Boolean },
     component: {},
     states: {},
     look: { type: Object },
+    theme: {},
+    addOn: { attribute: "add-ons" },
+    mode: {},
     picked: { state: true },
     addOns: { state: true },
     themes: { state: true },
@@ -223,6 +227,8 @@ export class TangramLive extends LitElement {
   declare tangrams: string;
   declare held: string | null;
   declare bare: boolean;
+  /** What a dashboard hides is hidden, in place of being shown and marked. */
+  declare hiding: boolean;
   /** Where the variant as Home Assistant drew it is, for a variant that needs Home Assistant. */
   declare frozen: string | null;
   /** A component used directly, as JSON (an example on a Components page), in place of `tangram`. */
@@ -231,6 +237,11 @@ export class TangramLive extends LitElement {
   declare states: string | null;
   /** A theme to draw it in, whatever the reader picked: its values, and those of one mode. */
   declare look: Look | null;
+  /** A look by name, and add-ons with spaces between them, whatever the reader picked. */
+  declare theme: string | null;
+  declare addOn: string | null;
+  /** Light or dark, whatever the page is in. */
+  declare mode: "light" | "dark" | null;
   /** The theme picked for the site's examples, in its top bar (ThemeSelect.astro). */
   declare picked: string | undefined;
   /** The add-ons picked beside it, with spaces between them. */
@@ -263,6 +274,9 @@ export class TangramLive extends LitElement {
     this.component = null;
     this.states = null;
     this.look = null;
+    this.theme = null;
+    this.addOn = null;
+    this.mode = null;
     this.dark = false;
     this.live = false;
     this.settled = false;
@@ -279,10 +293,10 @@ export class TangramLive extends LitElement {
       }
       .frame {
         box-sizing: border-box;
-        width: 404px;
+        width: var(--frame-width, 404px);
         max-width: 100%;
-        padding: 16px;
-        border: 1px dashed var(--divider-color);
+        padding: var(--frame-padding, 16px);
+        border: var(--frame-border, 1px dashed var(--divider-color));
         border-radius: 12px;
         /* A page can put a picture behind a see-through look. */
         background: var(--behind, var(--primary-background-color));
@@ -395,7 +409,7 @@ export class TangramLive extends LitElement {
 
   private readTheme(): void {
     const { theme, tangramTheme, tangramAddOns } = document.documentElement.dataset;
-    this.dark = theme === "dark";
+    this.dark = (this.mode ?? theme) === "dark";
     this.picked = tangramTheme;
     this.addOns = tangramAddOns;
   }
@@ -435,6 +449,7 @@ export class TangramLive extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("mode")) this.readTheme();
     if (!this.isConnected || !this.all) return;
     // Another card for the same entities keeps what was pressed.
     if (changed.has("component")) void this.load(this.shown?.mocks);
@@ -530,7 +545,7 @@ export class TangramLive extends LitElement {
     const all = { themes: this.themes ?? {} } as unknown as Parameters<typeof readTheme>[0];
     // The look, then each add-on over it.
     const vars: Record<string, string> = {};
-    for (const id of [this.picked, ...(this.addOns ?? "").split(" ")]) {
+    for (const id of [this.theme ?? this.picked, ...(this.addOn ?? this.addOns ?? "").split(" ")]) {
       const theme = id ? readTheme(all, id).theme : undefined;
       if (theme) Object.assign(vars, themeVariables(theme, this.dark));
     }
@@ -563,6 +578,7 @@ export class TangramLive extends LitElement {
                   .instance=${shown.instance}
                   .mocks=${shown.mocks}
                   quiet
+                  ?hiding=${this.hiding}
                   @mock-action=${this.played}
                 ></tgs-studio-preview>`,
               )}

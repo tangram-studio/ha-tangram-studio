@@ -201,21 +201,121 @@ try {
     await inApp("delete", FIRST);
   }
 
-  // The homepage's, each in light and dark: a card in the Studio, a look, and the list to choose from.
-  for (const [mode, look] of [
-    ["light", "Glass"],
-    ["dark", "Dusk"],
-  ]) {
+  // The homepage's Studio, in light and dark, at a desk and on a phone: a new living room, with
+  // its thermostat picked. And the list to choose from, for Getting started.
+  const sofa = { type: "heading", title: { text: "Living room" }, icon: "mdi:sofa" };
+  const lamp = (entity, name) => ({
+    type: "button",
+    entity,
+    name,
+    slider: {},
+    tap_action: { action: "toggle" },
+    grid_options: { columns: 6 },
+  });
+  const on = (brightness, rgb_color) => ({
+    state: "on",
+    attributes: { brightness, color_mode: "hs", rgb_color, supported_color_modes: ["hs"] },
+  });
+  const ROOM = {
+    params: {},
+    render: {
+      type: "section",
+      cards: [
+        { ...sofa, grid_options: { columns: 12 } },
+        lamp("light.demo_a", "Ceiling"),
+        lamp("light.demo_b", "Reading"),
+        {
+          type: "button",
+          entity: "climate.demo_a",
+          name: "Radiator",
+          icon: "mdi:radiator",
+          tint: true,
+          subtitle: ["state", { attribute: "current_temperature" }],
+          stepper: {},
+          sub_buttons: [
+            {
+              entity: "climate.demo_a",
+              icon: "mdi:fire",
+              tint: true,
+              menu: { list: "hvac_modes" },
+            },
+          ],
+          grid_options: { columns: 12 },
+        },
+        {
+          type: "button",
+          entity: "cover.demo_a",
+          name: "Garden blind",
+          slider: {},
+          grid_options: { columns: 12 },
+        },
+      ],
+    },
+    variants: {
+      Evening: {
+        states: {
+          "light.demo_a": on(180, [255, 200, 90]),
+          "light.demo_b": on(110, [255, 102, 153]),
+          "climate.demo_a": {
+            state: "heat",
+            attributes: {
+              hvac_action: "heating",
+              hvac_modes: ["heat", "off"],
+              current_temperature: 20.5,
+              temperature: 21.5,
+              min_temp: 7,
+              max_temp: 30,
+              target_temp_step: 0.5,
+              supported_features: 385,
+            },
+          },
+          "cover.demo_a": {
+            state: "open",
+            attributes: { device_class: "blind", current_position: 60, supported_features: 15 },
+          },
+        },
+      },
+    },
+  };
+  for (const mode of ["light", "dark"]) {
+    for (const [name, width, height] of [
+      ["home-studio", 1280, 860],
+      ["home-studio-phone", 390, 700],
+    ]) {
+      const room = await open(width, height, mode);
+      await room.goto(`${BASE}/tangram-studio/_new`);
+      await room
+        .locator("tgs-new-page button.kind")
+        .filter({ has: room.locator("strong", { hasText: /^Button$/ }) })
+        .click({ timeout: 30000 });
+      await room.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
+      await room.waitForTimeout(1000);
+      await room.evaluate((made) => {
+        const find = (root) => {
+          for (const node of root.querySelectorAll("*")) {
+            if (node.localName === "tgs-editor-page") return node;
+            const inner = node.shadowRoot && find(node.shadowRoot);
+            if (inner) return inner;
+          }
+          return undefined;
+        };
+        const page = find(document);
+        page.edit({ ...page.draft, ...made });
+      }, ROOM);
+      await room.waitForTimeout(800);
+      await variant(room, "Evening");
+      await room.waitForTimeout(500);
+      const radiator = room.locator("tgs-studio-preview .surface[aria-label=Radiator]").first();
+      await radiator.click({ position: { x: 20, y: 20 } });
+      await room.waitForTimeout(800);
+      await room.mouse.move(0, 0);
+      await shoot(panel(room), `${name}-${mode}`);
+      await room.close();
+    }
     const home = await open(1280, 800, mode);
-    await home.goto(`${BASE}/tangram-studio/climate`);
-    await home.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
+    await home.goto(`${BASE}/tangram-studio`);
+    await home.getByRole("button", { name: "New tangram" }).waitFor({ timeout: 30000 });
     await home.waitForTimeout(1500);
-    await shoot(panel(home), `home-studio-${mode}`);
-    await home.goto(`${BASE}/tangram-studio/_themes`);
-    await home.locator("tgs-themes-page button.name", { hasText: look }).click({ timeout: 30000 });
-    await home.waitForTimeout(1500);
-    await home.mouse.move(0, 0);
-    await shoot(panel(home), `home-themes-${mode}`);
     // What a new Tangram card opens, over nothing of the instance's own.
     await home.evaluate(async () => {
       const app = document.querySelector("home-assistant");
@@ -253,7 +353,7 @@ try {
     });
     await home.waitForTimeout(2500);
     await home.mouse.move(0, 0);
-    await shoot(home, `home-choose-${mode}`, { clip: dialog });
+    await shoot(home, `choose-${mode}`, { clip: dialog });
     await home.close();
   }
 

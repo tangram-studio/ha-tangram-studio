@@ -24,12 +24,6 @@ div.examples > * {
   margin: 0;
   min-width: 0;
 }
-/* The four on the main page: two and two. */
-div.examples.four {
-  max-width: 52rem;
-  margin: 1.5rem auto;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-}
 div.examples :is(h3, h4) {
   font-size: var(--sl-text-base);
 }
