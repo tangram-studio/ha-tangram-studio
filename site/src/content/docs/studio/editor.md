@@ -78,8 +78,9 @@ A press on the card selects a part and opens its options, instead of doing what 
   Group**. Such a part also lists what it holds in its options, with an **Add** there.
 - **Move**: drag a part to another place that takes it, with a line where it lands (Escape
   cancels). On a touch screen, hold it first.
-- **Go in**: a press selects a whole card, and a double press the part inside it, such as a
-  sub-button. The card's other parts then take a single press.
+- **Go in**: the first press selects a whole card. Another press goes to what is there inside it: a
+  part, such as a sub-button, or a piece of the card itself, such as its title or its icon. The name
+  of what a press would select is over it as you point.
 - **Set the width**: a selected card in a section has a handle on its edge, for the section's twelve
   columns (`grid_options.columns`).
 - **The buttons beside the part's name**, on the right, act on it: ⇄ **Replace with…**, **Put it in…**
@@ -180,6 +181,10 @@ groups the part draws itself with come first, and **More, for what is inside it*
 tangram used inside another has its theme and style too. A card in a section also has its **size in
 the section** here: its width, such as **Half**, and its height, which is that of its content until
 you choose a number of rows. The width can also be dragged on the preview.
+
+To change one piece of a part, press it on the card, or its name at the top of **Style**: **Icon**,
+**Title**, **Value**. The options and settings are then only those that shape that piece as it is
+now. **Whole part** has all of them again.
 
 A bar and a number, such as 2 / 4, say how many of a box's options are set, and a line before an option
 that it is. The buttons after the search leave only what is set, and open or close every box.

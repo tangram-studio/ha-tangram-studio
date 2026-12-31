@@ -151,16 +151,11 @@ export function trail(tree: TreeNode, path: Path): TreeNode[] {
 const same = (a: Path, b: Path): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * The part a press on `hit` is for. A card is one thing: a press anywhere on it is for the card, not
- * for what is inside it, until a double press (`deeper`) goes one part further in. From a part
- * inside a card, a press on another part of the same card is for that one.
+ * The part a press on `hit` is for. A card is one thing: a press anywhere on it is for the card, and
+ * once that is selected, a press goes one part further in. From a part inside a card, a press on
+ * another part of the same card is for that one.
  */
-export function pressed(
-  tree: TreeNode,
-  hit: Path,
-  selected: Path | undefined,
-  deeper = false,
-): Path {
+export function pressed(tree: TreeNode, hit: Path, selected: Path | undefined): Path {
   let at = hit;
   while (at.length && !findNode(tree, at)) at = parentOf(tree, at);
   // The outermost part is around everything: a press is for it only where nothing else is.
@@ -171,7 +166,7 @@ export function pressed(
     .map((node) => node.path);
   if (!chain.length) return [];
   const now = selected ? chain.findIndex((path) => same(path, selected)) : -1;
-  if (now >= 0) return chain[Math.min(now + (deeper ? 1 : 0), chain.length - 1)]!;
+  if (now >= 0) return chain[Math.min(now + 1, chain.length - 1)]!;
   const around = chain.filter((path) => path.every((key, i) => selected?.[i] === key)).length;
   return chain[Math.min(around, chain.length - 1)]!;
 }

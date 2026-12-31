@@ -76,7 +76,9 @@ import { addRule, dropRule, ruleText, rulesOf, setIn, viewOf, withRule, type Rul
 import { CHILDREN, kindName, kindsInWords } from "../editor/parts-model";
 import { findNode, trail } from "./builder-model";
 import { themesOf, type Look } from "./themes";
-import { hasSetting } from "./settings-list";
+import { same } from "../schema/same";
+import { optionsOf, pieceName, type PartPiece } from "./piece-options";
+import { hasSetting, type SettingsList } from "./settings-list";
 import { asStyleValue, styleAsTheme, styleProblem, themeOfModes, styledAs } from "./style-values";
 import { themeBox } from "./theme-box";
 import {
@@ -225,6 +227,8 @@ export abstract class EditorInspector extends LitElement {
     tab: { state: true },
     listed: { state: true },
     boxes: { state: true },
+    pieces: { state: true },
+    shaping: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -238,6 +242,10 @@ export abstract class EditorInspector extends LitElement {
   declare listed: Listed | undefined;
   /** The boxes that list others than the rest; they stay so from part to part. */
   declare boxes: Readonly<Record<string, Listed>>;
+  /** The pieces of the part selected, as they are drawn. */
+  declare pieces: PartPiece[];
+  /** The values of a theme that shape the piece selected; `of` says which piece that is. */
+  declare shaping: { of: string; names: string[] } | undefined;
   declare samples: Node;
   declare width: number;
   /** The rule whose options are shown, and the part it is of (`rules.ts`); none is always. */
@@ -356,6 +364,7 @@ export abstract class EditorInspector extends LitElement {
   /** The inspector's title: where the part sits, from the top, the part itself last. */
   private where(steps: TreeNode[]): TemplateResult {
     const shown = steps.slice(-3);
+    const { piece } = this;
     return html`<h2
       class="where"
       tabindex="-1"
@@ -363,7 +372,7 @@ export abstract class EditorInspector extends LitElement {
     >
       ${steps.length > shown.length ? html`<span class="dim">…</span><span class="dim">›</span>` : nothing}
       ${shown.map((step, at) =>
-        at === shown.length - 1
+        at === shown.length - 1 && !piece
           ? html`<span class="here">${this.titleOf(step)}</span>`
           : html`<a
                 class="dim"
@@ -375,6 +384,7 @@ export abstract class EditorInspector extends LitElement {
                 >${this.titleOf(step)}</a
               ><span class="dim">›</span>`,
       )}
+      ${piece ? html`<span class="here">${pieceName(piece)}</span>` : nothing}
     </h2>`;
   }
   protected abstract typed(text: string): void;
@@ -1508,18 +1518,73 @@ export abstract class EditorInspector extends LitElement {
     const tab = tabs.includes(this.tab) ? this.tab : tabs[0]!;
     const shown = groups.filter((group) => tabOf(group) === tab);
     // One template, whether it is searched or not: the search box stays, and keeps what is typed.
+    const { piece } = this;
+    const found = this.finding.trim();
     return html`${rules}${this.optionsBar(tabs, tab)}
+    ${tab === "look" && !found ? this.piecesRow(path, piece) : nothing}
     ${
-      this.finding.trim()
-        ? html`${first.before?.map((box) => drawBox(this.lists, box))}
-          ${
-            finds(this.finding, "Repeat, for each item of a list, filter, loop", OPTION_WORDS)
-              ? first.after?.map((box) => drawBox(this.lists, { ...box, open: true }))
-              : nothing
-          }
-          ${this.foundIn(path, node, groups, type)}`
-        : this.tabOf(tab, path, node, shown, tab === "general" ? first : {}, type)
+      piece && !found
+        ? this.pieceOptions(piece, tab, path, node, shown as OptionGroup[], type)
+        : found
+          ? html`${first.before?.map((box) => drawBox(this.lists, box))}
+            ${
+              finds(this.finding, "Repeat, for each item of a list, filter, loop", OPTION_WORDS)
+                ? first.after?.map((box) => drawBox(this.lists, { ...box, open: true }))
+                : nothing
+            }
+            ${this.foundIn(path, node, groups, type)}`
+          : this.tabOf(tab, path, node, shown, tab === "general" ? first : {}, type)
     }`;
+  }
+
+  /** The piece of a part that is selected, as its title. */
+  private get piece(): PartPiece | undefined {
+    return this.selection.kind === "node" ? this.selection.piece : undefined;
+  }
+
+  /** What the style is of: the whole part or a piece of it, as a press on the card chooses too. */
+  private piecesRow(path: Path, piece: PartPiece | undefined) {
+    const { pieces } = this;
+    if (!pieces.length) return nothing;
+    const chip = (text: string, on: boolean, chosen?: PartPiece) =>
+      html`<button
+        class="rule"
+        aria-pressed=${on ? "true" : "false"}
+        @click=${() => (this.selection = { kind: "node", path, ...(chosen && { piece: chosen }) })}
+      >
+        ${text}
+      </button>`;
+    return html`<div class="rules pieces" role="group" aria-label="What to style">
+      ${chip("Whole part", !piece)}
+      ${pieces.map((one) => chip(pieceName(one), same(one, piece), one))}
+    </div>`;
+  }
+
+  /** What shapes one piece of a part: the options that do, and the values of a theme. */
+  private pieceOptions(
+    piece: PartPiece,
+    tab: Tab,
+    path: Path,
+    node: Node,
+    groups: OptionGroup[],
+    type: string,
+  ) {
+    const own = optionsOf(piece.name, groups);
+    // They are few, so all of them are there.
+    const host: Host = {
+      ...this.host(path, node, type),
+      listedIn: (title) => this.boxes[title] ?? "all",
+    };
+    if (tab !== "look")
+      return own.length
+        ? optionsPanel(host, tab, own)
+        : html`<p class="dim">No option here is about it. What shapes it is under Style.</p>`;
+    const { shaping } = this;
+    const of = JSON.stringify([path, piece]);
+    const names = shaping?.of === of ? shaping.names : undefined;
+    return html`${own.length ? optionsPanel(host, tab, own) : nothing}
+    ${names?.length ? this.styleSettings(path, node, type, { names: new Set(names), card: {}, of }) : nothing}
+    ${names && !names.length ? html`<p class="dim">No value of a theme shapes it.</p>` : nothing}`;
   }
 
   /** What the lines of a part's options need to know and to do. */
@@ -1826,7 +1891,7 @@ export abstract class EditorInspector extends LitElement {
   protected styleFolds: Readonly<Record<string, Listed>> = {};
 
   /** A part's style, as the settings of a theme: what it sets over the theme it is drawn in. */
-  private styleSettings(path: Path, node: Node, type: string) {
+  private styleSettings(path: Path, node: Node, type: string, only?: SettingsList["only"]) {
     const { first, holds } = styledAs(type);
     if (!first.length && node.style === undefined) return nothing;
     const rule = this.ruleAt(path);
@@ -1835,7 +1900,7 @@ export abstract class EditorInspector extends LitElement {
     const whole = rule ? nothing : this.link(at, { type: "style" }, holder);
     const head = html`<div class="theme-head">
       <h3>Theme values, for this part</h3>
-      ${whole}
+      ${only ? nothing : whole}
     </div>`;
     if (d.isGiven(holder)) return html`${head}${this.bound(holder, "Style")}`;
     // In a rule, what it changes is set, and what the part always has is under it.
@@ -1856,6 +1921,7 @@ export abstract class EditorInspector extends LitElement {
         .editable=${true}
         .first=${first}
         .holds=${holds}
+        .only=${only}
         .search=${this.finding}
         .listed=${this.listed ?? "none"}
         .cards=${this.styleFolds}

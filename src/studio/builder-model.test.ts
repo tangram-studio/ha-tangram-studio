@@ -275,13 +275,13 @@ describe("pressed", () => {
     expect(pressed(tree, first!, undefined)).toEqual(card);
     expect(pressed(tree, first!, [])).toEqual(card);
     expect(pressed(tree, first!, ["cards", 1])).toEqual(card);
-    expect(pressed(tree, first!, card)).toEqual(card);
+    expect(pressed(tree, card, card)).toEqual(card);
     expect(pressed(tree, [], card)).toEqual([]);
   });
 
-  it("goes in with a double press, and stays in the card", () => {
-    expect(pressed(tree, first!, card, true)).toEqual(first);
-    expect(pressed(tree, first!, first, true)).toEqual(first);
+  it("goes in once the card is selected, and stays in it", () => {
+    expect(pressed(tree, first!, card)).toEqual(first);
+    expect(pressed(tree, first!, first)).toEqual(first);
     expect(pressed(tree, second!, first)).toEqual(second);
     expect(pressed(tree, card, first)).toEqual(card);
   });
@@ -289,7 +289,7 @@ describe("pressed", () => {
   it("is for the picture where a part of it is not in the structure", () => {
     const inside = ["cards", 1, "elements", 0];
     expect(pressed(tree, inside, undefined)).toEqual(["cards", 1]);
-    expect(pressed(tree, inside, ["cards", 1], true)).toEqual(["cards", 1]);
+    expect(pressed(tree, inside, ["cards", 1])).toEqual(["cards", 1]);
   });
 });
 

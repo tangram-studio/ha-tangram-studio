@@ -1,5 +1,5 @@
 // The visual builder (S11): in the Studio's preview, presses build. A press selects a card, whose
-// options are beside it, a double press a part inside it; a drag moves what a press there is for to
+// options are beside it, another press a part inside it, or a piece of it, as its title; a drag moves what a press there is for to
 // another place that takes it; the plus on a part's edge adds one there; and a card in a section gets
 // a handle on its far edge that sets its width in the twelve columns. No free positioning: parts go
 // into the lists that take them, as in the list of parts, which with the menu of a part's options
@@ -23,6 +23,8 @@ import {
   standing,
 } from "./builder-model";
 import type { Sources } from "../tangram/resolve";
+import { pieceAt, piecesIn, placeOf, shapedBy, type Piece } from "./pieces";
+import type { PartPiece } from "./piece-options";
 import { inList } from "./grow";
 import { childrenOf, isAround, placeIn, type Group, type Path, type TreeNode } from "./draft";
 
@@ -67,7 +69,9 @@ export interface BuilderHost {
   /** A part in a few words. */
   title(node: TreeNode): string;
   selected(): Path | undefined;
-  select(path: Path): void;
+  /** The piece of it that is selected. */
+  piece(): PartPiece | undefined;
+  select(path: Path, piece?: PartPiece): void;
   /** Whether a list takes what is dragged. */
   takes(group: Group, dragged: Dragged): boolean;
   put(dragged: Dragged, list: Path, index: number): void;
@@ -81,8 +85,6 @@ export interface BuilderHost {
 }
 
 const START = 4;
-/** Two presses closer than this, in milliseconds, are a double press. */
-const TWICE = 400;
 const Z = "10000";
 /** A finger held this long on a part takes it along; one that moves sooner scrolls. */
 const HOLD = 350;
@@ -148,6 +150,32 @@ function box(style: Partial<CSSStyleDeclaration>): HTMLDivElement {
   return element;
 }
 
+/** The name over a box. */
+function named(on: HTMLDivElement): HTMLSpanElement {
+  const name = document.createElement("span");
+  // Over the line of a plus.
+  on.style.zIndex = `${Number(Z) + 1}`;
+  Object.assign(name.style, {
+    position: "absolute",
+    insetBlockEnd: "100%",
+    insetInlineStart: "-1px",
+    marginBlockEnd: "4px",
+    padding: "0 8px",
+    borderRadius: "8px",
+    font: "12px/16px var(--ha-font-family-body, Roboto, sans-serif)",
+    whiteSpace: "nowrap",
+    background: "var(--primary-color, #03a9f4)",
+    color: "var(--text-primary-color, #fff)",
+  });
+  on.append(name);
+  return name;
+}
+
+const asPartPiece = (piece: Piece, among: readonly Piece[]): PartPiece => ({
+  name: piece.name,
+  nth: among.filter(({ name }) => name === piece.name).indexOf(piece),
+});
+
 /** A line on a part's edge with a plus on it. */
 interface Plus {
   line: HTMLDivElement;
@@ -192,6 +220,8 @@ export class Builder {
   private loop = 0;
   private count = 0;
   private hover: Path | undefined;
+  /** The piece under the pointer, in the part that is selected. */
+  private over: Piece | undefined;
   /** Of a part drawn several times, by a repeat around it, the one under the pointer or pressed. */
   private copy = { hover: 0, selected: 0 };
   private readonly hoverBox = box({
@@ -202,6 +232,12 @@ export class Builder {
     border: "2px solid var(--primary-color, #03a9f4)",
     borderRadius: "6px",
   });
+  /** Around the piece that is selected, inside its part. */
+  private readonly pieceBox = box({
+    border: "2px solid var(--primary-color, #03a9f4)",
+    borderRadius: "6px",
+  });
+  private readonly names = [this.hoverBox, this.pieceBox].map(named);
   private readonly handle = box({
     width: "12px",
     cursor: "ew-resize",
@@ -256,11 +292,18 @@ export class Builder {
     }
     this.frame = frame;
     if (!frame) {
-      for (const element of [this.hoverBox, this.selectBox, this.handle, this.label, this.line]) {
+      for (const element of [
+        this.hoverBox,
+        this.selectBox,
+        this.pieceBox,
+        this.handle,
+        this.label,
+        this.line,
+      ]) {
         element.style.display = "none";
       }
       this.pluses.forEach((one) => this.showPlus(one, undefined));
-      this.pointer = this.hover = undefined;
+      this.pointer = this.hover = this.over = undefined;
       return;
     }
     for (const [name, handler] of this.events)
@@ -274,6 +317,7 @@ export class Builder {
     for (const element of [
       this.hoverBox,
       this.selectBox,
+      this.pieceBox,
       this.handle,
       this.label,
       this.line,
@@ -300,7 +344,7 @@ export class Builder {
           // Onto the plus it shows is not away.
           const to = (event as PointerEvent).relatedTarget;
           if (this.pluses.some(({ button }) => button === to)) return;
-          this.hover = this.pointer = undefined;
+          this.hover = this.pointer = this.over = undefined;
         },
       ],
       // A finger that has taken a part along does not scroll.
@@ -343,28 +387,81 @@ export class Builder {
       : draftPathOf(this.host.render(), resolved, this.host.sources());
   }
 
-  /** The part a press at a point is for: a whole card, or, once inside one, a part of it. */
-  private pressedAt(x: number, y: number, deeper = false): Path | undefined {
+  /** The part a press at a point is for: a whole card, or, once that is selected, a part of it. */
+  private pressedAt(x: number, y: number): Path | undefined {
     const hit = this.partAt(x, y);
-    return hit && pressed(this.host.tree(), hit, this.host.selected(), deeper);
+    return hit && pressed(this.host.tree(), hit, this.host.selected());
   }
 
-  /** The last press that selected: another at once, in the same place, goes in. */
-  private last = { at: -Infinity, x: 0, y: 0 };
-
-  /** A press selects the part it is for; a second one at once, what is inside that part. */
+  /** A press selects the part it is for; on the one selected, the piece of it that is there. */
   private choose(event: PointerEvent, path: Path): void {
-    const { timeStamp: at, clientX: x, clientY: y } = event;
-    const twice =
-      at - this.last.at < TWICE && Math.hypot(x - this.last.x, y - this.last.y) < 2 * START;
-    this.last = { at: twice ? -Infinity : at, x, y };
-    const chosen = (twice && this.pressedAt(x, y, true)) || path;
-    this.copy.selected = this.copyAt(chosen, x, y);
-    this.host.select(chosen);
+    const { clientX: x, clientY: y } = event;
+    this.copy.selected = this.copyAt(path, x, y);
+    const pieces = this.isSelected(path) ? this.piecesOf(path) : [];
+    const piece = pieceAt(pieces, x, y);
+    this.host.select(path, piece && asPartPiece(piece, pieces));
+  }
+
+  /** Whether a part is in the selected one, where that is not all there is. */
+  private isInSelected(path: Path): boolean {
+    const selected = this.host.selected();
+    return Boolean(selected?.length) && selected!.every((key, i) => path[i] === key);
+  }
+
+  private isSelected(path: Path | undefined): boolean {
+    return path !== undefined && JSON.stringify(path) === JSON.stringify(this.host.selected());
+  }
+
+  /** The pieces of the selected part itself, not of the parts in it; read again with the parts. */
+  private pieces: { of: string; found: Piece[] } | undefined;
+  private piecesOf(path: Path): Piece[] {
+    const of = `${JSON.stringify(path)} ${this.copy.selected}`;
+    if (this.pieces?.of !== of) this.pieces = { of, found: this.lookIn(path) };
+    return this.pieces.found;
+  }
+
+  private lookIn(path: Path): Piece[] {
+    const { frame } = this;
+    const element = this.elementOf(path);
+    if (!frame || !element) return [];
+    const [render, sources] = [this.host.render(), this.host.sources()];
+    const own = piecesIn(element).filter((piece) => {
+      const at = resolvedAt(piece.element, frame);
+      const part = at && partOf(render, at, sources);
+      return part?.whole && JSON.stringify(part.path) === JSON.stringify(path);
+    });
+    // One that all others are in is the part itself.
+    const [first, ...rest] = own;
+    return first && rest.every(({ within }) => within.includes(first)) ? rest : own;
+  }
+
+  /** What the pieces of the selected part are, for the list beside the options. */
+  partPieces(): PartPiece[] {
+    const path = this.host.selected();
+    if (!path) return [];
+    this.read();
+    const pieces = this.piecesOf(path);
+    return pieces.map((piece) => asPartPiece(piece, pieces));
+  }
+
+  private pieceOf({ name, nth }: PartPiece, path: Path): Piece | undefined {
+    return this.piecesOf(path).filter((one) => one.name === name)[nth];
+  }
+
+  /** The settings that shape the piece selected, or undefined while it is not drawn. */
+  shaping(): string[] | undefined {
+    const path = this.host.selected();
+    const chosen = this.host.piece();
+    const on = path && this.elementOf(path);
+    if (!path || !chosen || !on) return undefined;
+    this.pieces = undefined;
+    const piece = this.pieceOf(chosen, path);
+    return piece && shapedBy(piece, piecesIn(on), on);
   }
 
   private read(): void {
     this.map = new Map();
+    this.pieces = undefined;
     if (!this.frame) return;
     const render = this.host.render();
     const sources = this.host.sources();
@@ -441,16 +538,31 @@ export class Builder {
   private outline(): void {
     const selected = this.host.selected();
     place(this.selectBox, selected && this.inView(this.rectOf(selected, this.copy.selected)));
+    const chosen = this.host.piece();
+    const piece = chosen && selected && this.pieceOf(chosen, selected);
+    // The piece has the thicker line, and its part stays marked.
+    this.selectBox.style.border = `${piece ? 1 : 2}px solid var(--primary-color, #03a9f4)`;
+    this.names[1]!.textContent = piece?.name ?? "";
+    place(this.pieceBox, piece && this.inView(placeOf(piece)));
   }
 
   /** The boxes around the part under the pointer and the selected one, and the width handle. */
   private show(): void {
     const selected = this.host.selected();
     // One box on a part: none for the pointer where a press would change nothing.
-    const other = this.hover && JSON.stringify(this.hover) !== JSON.stringify(selected);
+    const other = this.hover && !this.isSelected(this.hover);
+    const { over } = this;
+    const node = other ? findNode(this.host.tree(), this.hover!) : undefined;
+    this.names[0]!.textContent = node ? this.host.title(node) : (over?.name ?? "");
     place(
       this.hoverBox,
-      other ? this.inView(this.rectOf(this.hover!, this.copy.hover)) : undefined,
+      this.inView(
+        other
+          ? this.rectOf(this.hover!, this.copy.hover)
+          : over?.element.isConnected
+            ? placeOf(over)
+            : undefined,
+      ),
     );
     this.outline();
     this.placePluses();
@@ -640,6 +752,10 @@ export class Builder {
     this.pointer = { x: event.clientX, y: event.clientY };
     this.hover = this.pressedAt(event.clientX, event.clientY);
     this.copy.hover = this.copyAt(this.hover, event.clientX, event.clientY);
+    this.over =
+      this.hover && this.isSelected(this.hover) && !this.finger
+        ? pieceAt(this.piecesOf(this.hover), event.clientX, event.clientY)
+        : undefined;
   }
 
   private down(event: PointerEvent): void {
@@ -653,7 +769,9 @@ export class Builder {
     if (path === undefined) return;
     const x0 = event.clientX;
     const y0 = event.clientY;
-    const node = findNode(this.host.tree(), path);
+    // A press goes into the part that is selected, and a drag takes that part along.
+    const taken = this.isInSelected(path) ? this.host.selected()! : path;
+    const node = findNode(this.host.tree(), taken);
     const done = () => {
       clearTimeout(held);
       removeEventListener("pointermove", move, true);
@@ -665,7 +783,7 @@ export class Builder {
       if (Math.hypot(end.clientX - x0, end.clientY - y0) < START) this.choose(end, path);
     };
     // Only a part in a list can be moved: with one that is repeated, the repeat.
-    const own = standing(this.host.render(), path);
+    const own = standing(this.host.render(), taken);
     const take = (from: PointerEvent) => {
       const whole = node && findNode(this.host.tree(), own);
       if (!whole || !own.length || !this.host.editable() || !this.movable(own)) return;
@@ -724,7 +842,7 @@ export class Builder {
   private drag(event: PointerEvent, dragged: Dragged): void {
     this.dragging = true;
     this.read();
-    this.hoverBox.style.display = "none";
+    this.hoverBox.style.display = this.pieceBox.style.display = "none";
     this.handle.style.display = "none";
     this.pluses.forEach((one) => this.showPlus(one, undefined));
     this.ghost.textContent = dragged.label;

@@ -92,8 +92,8 @@ const where = (error) =>
     .join(" < ");
 /** What a promise was refused with where that is no error, which a page error says nothing about. */
 const REJECTED = "use.mjs, refused:";
-const open = async (path, ready) => {
-  const page = await context.newPage();
+const open = async (path, ready, within = context) => {
+  const page = await within.newPage();
   page.setDefaultTimeout(15000);
   page.on("pageerror", (error) =>
     say(false, `${path}: ${error.message.slice(0, 200)} ${where(error)}`),
@@ -1169,7 +1169,9 @@ const pieces = async () => {
 
 /** The preview of one's own cards on the Themes page: one for each variant ticked, on made-up entities. */
 const myCards = async () => {
-  const page = await open("/tangram-studio/_themes", listed);
+  // What it keeps in the browser is not for the parts that run beside it.
+  const alone = await loggedIn();
+  const page = await open("/tangram-studio/_themes", listed, alone);
   const cards = () =>
     page.evaluate(() =>
       window.useAll("figcaption.caption .grow").map((one) => one.textContent.trim()),
@@ -1239,13 +1241,13 @@ const myCards = async () => {
   await press("Remove: climate, Idle");
   say(same(await cards(), ["climate, Heating"]), `my cards: one taken out: ${await cards()}`);
   await press("Remove: climate, Heating");
-  await page.getByRole("tab", { name: "All parts" }).click();
-  await page.close();
+  await alone.close();
 };
 
 /** From a piece of a card to the tangram that draws it, and back to the theme as it was left. */
 const thereAndBack = async () => {
-  const page = await open("/tangram-studio/_themes", listed);
+  const alone = await loggedIn();
+  const page = await open("/tangram-studio/_themes", listed, alone);
   const id = "zz_use_there";
   await call(page, {
     type: "tangram_studio/save",
@@ -1343,13 +1345,7 @@ const thereAndBack = async () => {
   );
   say(before.changed && after.changed, "there and back: the theme's unsaved change is still there");
   say(after.said === "After", `there and back: the card is as it was saved: ${after.said}`);
-  await page.evaluate(() => {
-    localStorage.removeItem("tangram-studio:theme-cards");
-    localStorage.removeItem("tangram-studio:theme-preview");
-  });
-  await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
-  await settle(page);
-  await page.close();
+  await alone.close();
 };
 
 /** An add-on for some people: on their cards alone, and everyone's or nobody's again. */
@@ -3754,7 +3750,7 @@ const iconGradient = async () => {
 
 /**
  * Building: a card is one thing wherever it is held, however small, also with parts inside it; a
- * double press goes in. Nothing is saved.
+ * press on it goes in, to a part and then to a piece of that. Nothing is saved.
  */
 const buildingCards = async () => {
   const page = await open("/tangram-studio/zz_use_room", editorReady);
@@ -3832,12 +3828,37 @@ const buildingCards = async () => {
   await page.mouse.click(...(await middle("In")));
   await settle(page);
   const card = await selected();
-  await page.mouse.dblclick(...(await middle("In")));
+  await page.mouse.click(...(await middle("In")));
   await settle(page);
   say(
     same(card, ["cards", 1]) && same(await selected(), ["cards", 1, "sub_buttons", 0]),
-    `saving: building, a double press goes in: ${card}, then ${await selected()}`,
+    `saving: building, another press goes in: ${card}, then ${await selected()}`,
   );
+  await page.evaluate(() => (window.useEditor().tab = "look"));
+  await page.mouse.click(...(await middle("One")));
+  await page.mouse.click(...(await middle("One")));
+  await becomes(page, () => window.useEditor().shaping);
+  await settle(page);
+  const piece = () => page.evaluate(() => window.useEditor().selection.piece?.name);
+  const listed = await page.locator("tgs-settings .row code").allInnerTexts();
+  say(
+    (await piece()) === "Title" &&
+      same(
+        listed.sort(),
+        ["color", "size", "style", "weight"].map((n) => `--tangram-title-${n}`),
+      ),
+    `saving: building, then to its title, with what shapes it: ${await piece()}: ${listed}`,
+  );
+  await page.locator(".pieces button", { hasText: "Icon" }).first().click();
+  await becomes(page, () => window.useEditor().shaping?.names.includes("icon-size"));
+  const color = page.locator(`${ASIDE} .option.row > .name`, { hasText: /^\s*Color/ });
+  say(
+    (await piece()) === "Icon" && (await color.count()) === 1,
+    `saving: building, a piece is chosen beside the card too: ${await piece()}`,
+  );
+  await page.locator(".pieces button", { hasText: "Whole part" }).click();
+  await settle(page);
+  say((await piece()) === undefined, "saving: building, and the whole part again");
   await page.close();
 };
 

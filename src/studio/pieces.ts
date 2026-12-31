@@ -336,6 +336,13 @@ export function shapingOf(piece: Piece, pieces: readonly Piece[], root: HTMLElem
   });
 }
 
+/** The settings that shape a piece, when the part `on` that it is of has values of its own for them. */
+export function shapedBy(piece: Piece, pieces: readonly Piece[], on: HTMLElement): string[] {
+  const others = new Set(pieces.filter((one) => one !== piece).map((one) => one.element));
+  const drawn = drawnBy(piece, others);
+  return hidden(on, () => changing(on, [...THEME_VARIABLES], () => looksOf(drawn)));
+}
+
 /**
  * Says which of the pieces that `root` draws a setting of the theme shapes. All are read at once, and
  * an answer is kept: it is true for as long as `root` draws the same.

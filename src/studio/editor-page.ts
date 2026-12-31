@@ -19,6 +19,7 @@ import { isLive } from "../schema/found";
 import { repeatWords } from "../editor/filter-model";
 import { isNode, type Node } from "../schema/check";
 import { same as sameValue } from "../schema/same";
+import type { PartPiece } from "./piece-options";
 import { COMPONENT_LEVEL, issues } from "../schema/components";
 import { ICONS, capital, kindName, kindsInWords, nounOf, severalOf } from "../editor/parts-model";
 import { acceptedTypes, definitionSchema, impliedType, type Param } from "../schema/tangram";
@@ -195,6 +196,12 @@ const focusLost = (): boolean => {
   return !at || at === document.body;
 };
 
+/** What the preview is drawn with: with another one, the pieces of a part can be others. */
+const DRAWN_WITH = new Set([
+  ...["draft", "selection", "variant", "look", "samples", "mocks", "copies", "testing", "pane"],
+  ...["sideBySide", "width", "snapshot", "layout"],
+]);
+
 /** Edits one tangram: its outline, its options and inputs, and a live preview. */
 class EditorPage extends EditorInspector {
   private readonly studio = new LiveController(this);
@@ -259,6 +266,7 @@ class EditorPage extends EditorInspector {
     this.unfolded = [];
     this.listed = undefined;
     this.boxes = {};
+    this.pieces = [];
     this.mocks = {};
     this.copies = {};
     this.look = {};
@@ -407,9 +415,11 @@ class EditorPage extends EditorInspector {
       this.refocus();
     if (this.draft && changed.has("draft") && !this.selectedAfter.has(this.draft))
       this.selectedAfter.set(this.draft, this.selection);
-    const frame = this.renderRoot.querySelector<HTMLElement>(".stage .frame.building");
+    const frame = this.renderRoot.querySelector<HTMLElement>(".frame.building");
     if (frame && !this.builder) this.builder = new Builder(this.builderHost);
     this.builder?.attach(frame ?? undefined);
+    // Other states come all the time, and change no name of a piece.
+    if ([...changed.keys()].some((key) => DRAWN_WITH.has(String(key)))) this.lookAgain();
     const { states } = this.formHass;
     if (states !== this.sampledOf) this.sampled?.update();
     this.sampledOf = states;
@@ -429,6 +439,28 @@ class EditorPage extends EditorInspector {
           this.renderRoot.querySelector<HTMLElement>("aside h2")?.focus({ preventScroll: true });
       }, wait),
     );
+  }
+
+  private reading = 0;
+  /** Which pieces the part selected has, and what shapes the one chosen, once all is drawn. */
+  private lookAgain(): void {
+    cancelAnimationFrame(this.reading);
+    this.reading = requestAnimationFrame(() => {
+      this.reading = requestAnimationFrame(() => {
+        const { builder, selection } = this;
+        if (!builder || selection.kind !== "node" || !this.isConnected) return;
+        const pieces = builder.partPieces();
+        if (!sameValue(pieces, this.pieces)) this.pieces = pieces;
+        const { path, piece } = selection;
+        const names = piece && builder.shaping();
+        if (!names) return;
+        const before = this.shaping;
+        const of = JSON.stringify([path, piece]);
+        // A line stays while its piece is selected, though a change made it do nothing.
+        const all = [...new Set([...(before?.of === of ? before.names : []), ...names])];
+        if (before?.of !== of || !sameValue(all, before.names)) this.shaping = { of, names: all };
+      });
+    });
   }
 
   // --- the visual builder (S11) ----------------------------------------------------------------
@@ -458,7 +490,9 @@ class EditorPage extends EditorInspector {
     title: (node: TreeNode) => this.titleOf(node),
     selected: () => (this.selection.kind === "node" ? this.selection.path : undefined),
     // On a phone the card stays, to go on building; its options are a tab away.
-    select: (path: Path) => (this.selection = { kind: "node", path }),
+    piece: () => (this.selection.kind === "node" ? this.selection.piece : undefined),
+    select: (path: Path, piece?: PartPiece) =>
+      (this.selection = { kind: "node", path, ...(piece && { piece }) }),
     takes: (group: Group, dragged: Dragged) => this.takes(group, dragged),
     put: (dragged: Dragged, list: Path, index: number) => this.place(dragged, list, index),
     resize: (path: Path, columns: number) => this.resize(path, columns),

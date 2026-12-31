@@ -7,10 +7,12 @@ import { PARAM_TYPE_NAMES, paramSchema, slotKindSchema, type Param } from "../sc
 import { without } from "../tangram/extend";
 import type { RegistryEntry } from "../tangram/resolve";
 import type { Path } from "./draft";
+import type { PartPiece } from "./piece-options";
 
 export type Change = CustomEvent<{ value: Node }>;
 export type Selection =
-  | { kind: "node"; path: Path }
+  /** A part, or a piece of it. */
+  | { kind: "node"; path: Path; piece?: PartPiece }
   | { kind: "param"; name: string }
   | { kind: "slot"; name: string }
   | { kind: "about" }
