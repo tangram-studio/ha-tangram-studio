@@ -244,11 +244,14 @@ function hidden<T>(root: HTMLElement, measure: () => T): T {
   const room = root.parentElement;
   if (room) room.style.height = `${room.offsetHeight}px`;
   root.style.display = "none";
+  // A text that turns to be read on its card is not shaped by what is under it.
+  root.style.setProperty("--tgs-plain-text", "var(--primary-text-color)");
   for (const [element] of moved) element.style.animation = "none";
   try {
     return measure();
   } finally {
     root.style.display = display;
+    root.style.removeProperty("--tgs-plain-text");
     for (const [element, animation] of moved) element.style.animation = animation;
     if (room) room.style.height = "";
     for (const [element, left, top] of scrolled) {

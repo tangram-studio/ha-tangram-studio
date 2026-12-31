@@ -1362,7 +1362,8 @@ const isNumber = (entity: string | undefined): boolean =>
 function contrasting(tint: string, always: boolean): Record<string, string> {
   const under = `color-mix(in srgb, ${tint} var(--tgs-tint-opacity), var(--tgs-card-color))`;
   if (!always) {
-    const text = readableOn(under, "var(--tgs-text-color)");
+    // The Studio sets the first while it measures what shapes a text: the card's colour does not.
+    const text = `var(--tgs-plain-text, ${readableOn(under, "var(--tgs-text-color)")})`;
     // The second line over a tint is worked out from the first (--tgs-over-color).
     return { ...CARD_COLOR, color: "var(--primary-text-color)", "--primary-text-color": text };
   }

@@ -147,8 +147,14 @@ try {
       const button = await handle.evaluateHandle(opener, what);
       if (!(await button.evaluate((e) => !!e))) return undefined;
       // The Press button shows its corners only while pointed at.
-      if (what === "Press button") await button.asElement().hover();
-      else if (what === "focus") {
+      if (what === "Press button") {
+        // What is still being drawn can move it from under the pointer: then once more.
+        for (let i = 0; i < 5; i++) {
+          await button.asElement().hover();
+          await page.waitForTimeout(500);
+          if (await button.evaluate((e) => e.matches(":hover"))) break;
+        }
+      } else if (what === "focus") {
         // The ring shows only for the keyboard: Tab moves on from a part focused by the script.
         await button.asElement().focus();
         await page.keyboard.press("Tab");
