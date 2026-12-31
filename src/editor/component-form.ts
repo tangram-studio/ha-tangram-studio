@@ -423,7 +423,10 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
       ];
     case "ha_card":
       return [
-        { title: "Card", fields: [{ name: "card", as: "card", selector: { object: {} } }] },
+        {
+          title: "Card",
+          fields: [{ name: "card", as: "card", selector: { object: {} } }, px("width")],
+        },
         conditions(),
       ];
     case "popup":

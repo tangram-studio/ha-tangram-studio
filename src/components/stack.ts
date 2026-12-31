@@ -7,6 +7,7 @@ import type { Node } from "../schema/check";
 import { inner, Part, shared } from "./base";
 import { placeDividers } from "./divider";
 import "./picture";
+import { unframed } from "./held-card";
 import { renderComponent } from "./render";
 import { isWide } from "./shape-model";
 
@@ -30,6 +31,7 @@ export class TangramStackPart extends Part<StackPartConfig> {
 
   static override styles = [
     shared,
+    unframed,
     css`
       :host {
         display: block;
@@ -116,19 +118,6 @@ export class TangramStackPart extends Part<StackPartConfig> {
       }
       :host([placed][tall]) .padded {
         grid-template-rows: minmax(0, 1fr);
-      }
-      /* Whole cards in it stand on the stack's own: no fill, line or shadow around each. */
-      tgs-frame.unframed {
-        height: auto;
-        --tangram-background: transparent;
-        --ha-card-background: transparent;
-        --tangram-border-width: 0px;
-        --ha-card-border-width: 0px;
-        --tangram-box-shadow: none;
-        --ha-card-box-shadow: none;
-        --tangram-on-shadow: none;
-        --tangram-backdrop-filter: none;
-        --ha-card-backdrop-filter: none;
       }
       /* A sub-button of width: fill takes the width of its place here, as in a card's row. */
       .padded:has(> [fill]) {

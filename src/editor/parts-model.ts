@@ -5,9 +5,11 @@ import {
   CANVAS_PARTS,
   COMPONENT_LEVEL,
   HEADER_PARTS,
+  LIST_PARTS,
   PICTURE_PARTS,
   SECTION_CARDS,
   STACK_PARTS,
+  SUB_PARTS,
 } from "../schema/components";
 import { labelFor } from "./forms";
 
@@ -26,13 +28,13 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
     {
       key: "sub_buttons",
       title: "Sub-buttons",
-      accepts: ["sub_button", "divider"],
+      accepts: SUB_PARTS,
       implied: "sub_button",
     },
     {
       key: "bottom",
       title: "Sub-buttons below",
-      accepts: ["sub_button", "divider"],
+      accepts: SUB_PARTS,
       implied: "sub_button",
     },
   ],
@@ -40,7 +42,7 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
     {
       key: "sub_buttons",
       title: "Sub-buttons",
-      accepts: ["sub_button", "divider"],
+      accepts: SUB_PARTS,
       implied: "sub_button",
     },
   ],
@@ -48,11 +50,11 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
     {
       key: "sub_buttons",
       title: "Sub-buttons",
-      accepts: ["sub_button", "divider"],
+      accepts: SUB_PARTS,
       implied: "sub_button",
     },
   ],
-  list: [{ key: "rows", title: "Rows", accepts: ["row"], implied: "row" }],
+  list: [{ key: "rows", title: "Rows", accepts: LIST_PARTS, implied: "row" }],
   badges: [{ key: "badges", title: "Badges", accepts: ["badge", "spacer"], implied: "badge" }],
   section: [{ key: "cards", title: "Cards", accepts: SECTION_CARDS }],
   nav_bar: [{ key: "badges", title: "Badges", accepts: ["badge"], implied: "badge" }],

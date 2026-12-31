@@ -2,7 +2,15 @@ import { describe, expect, test } from "vitest";
 import type { Node } from "../schema/check";
 import { COMPONENT_LEVEL, STILL } from "../schema/components";
 import { TABS, optionGroups } from "./component-form";
-import { JOINED, blockLayout, blockSays, layoutOf, needOf, usualOf } from "./option-layout";
+import {
+  JOINED,
+  amongSubs,
+  blockLayout,
+  blockSays,
+  layoutOf,
+  needOf,
+  usualOf,
+} from "./option-layout";
 
 const types = Object.keys(COMPONENT_LEVEL);
 /** Asked by the line itself, which can say nothing. */
@@ -141,4 +149,16 @@ test("every part has its groups in the same order", () => {
     const known = sections.map(({ title }) => (order.includes(title) ? title : "own"));
     expect(known, type).toEqual(order.filter((title) => known.includes(title)));
   }
+});
+
+test("the width of another card is asked only among small buttons", () => {
+  expect(amongSubs(["parts", 0, "sub_buttons", 1])).toBe(true);
+  expect(amongSubs(["bottom", 0, "render"])).toBe(true);
+  expect(amongSubs(["rows", 0])).toBe(false);
+  expect(amongSubs([])).toBeUndefined();
+  // What takes a slot's parts is not known there.
+  expect(amongSubs(["sub_buttons", 0, "slots", "more", 0])).toBeUndefined();
+  const width = (small?: boolean) =>
+    needOf({ type: "ha_card" }, "width", undefined, { small })?.met;
+  expect([width(false), width(true), width()]).toEqual([false, undefined, undefined]);
 });

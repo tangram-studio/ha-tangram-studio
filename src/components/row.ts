@@ -8,6 +8,7 @@ import { Gestures } from "../ha/gestures";
 import { availability } from "../ha/types";
 import type { ListConfig, RowConfig } from "../schema/components";
 import { Part, shared } from "./base";
+import { heldCard, heldCardIn, unframed } from "./held-card";
 import { placeSubDividers } from "./divider";
 import "./icon";
 import { inputOf, inputProblem, pressCall, setValueCall, type InputSpec } from "./input-model";
@@ -23,6 +24,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
   declare typed: string | undefined;
   static override styles = [
     shared,
+    heldCard,
     css`
       :host {
         display: block;
@@ -177,6 +179,7 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
       .subs {
         display: flex;
         flex: none;
+        align-items: center;
         gap: 6px;
       }
       .subs > :not(tgs-divider) {
@@ -330,7 +333,9 @@ export class TangramRow extends Part<Omit<RowConfig, "type">> {
                 ${now.sub_buttons.map((item) =>
                   item.type === "divider"
                     ? html`<tgs-divider divider .hass=${hass} .config=${item}></tgs-divider>`
-                    : html`<tgs-sub-button .hass=${hass} .config=${item}></tgs-sub-button>`,
+                    : item.type === "ha_card"
+                      ? heldCardIn(hass, item)
+                      : html`<tgs-sub-button .hass=${hass} .config=${item}></tgs-sub-button>`,
                 )}
               </div>`
             : nothing
@@ -418,6 +423,7 @@ define("tgs-row", TangramRow);
 export class TangramList extends Part<Omit<ListConfig, "type">> {
   static override styles = [
     shared,
+    unframed,
     css`
       :host {
         display: block;
@@ -426,7 +432,10 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
         padding: var(--tangram-padding, 8px);
       }
       /* As Home Assistant's entities card: 8px between rows. */
-      tgs-row + tgs-row {
+      tgs-frame[inert] {
+        opacity: var(--tgs-off-opacity);
+      }
+      .rows > * + * {
         margin-top: var(--tangram-row-gap, 8px);
       }
       .rows {
@@ -456,19 +465,31 @@ export class TangramList extends Part<Omit<ListConfig, "type">> {
     };
     // A repeated row stays its entity's when others come, go or change places.
     const keys = keysOf(now.rows);
-    const rows = now.rows.map((row) => ({
-      ...bullets,
-      ...row,
-      // Each says so itself, and can still be read.
-      ...(now.disabled === true && { disabled: true }),
-    }));
+    const rows = now.rows.map((row) =>
+      row.type === "ha_card"
+        ? row
+        : {
+            ...bullets,
+            ...row,
+            // Each says so itself, and can still be read.
+            ...(now.disabled === true && { disabled: true }),
+          },
+    );
     const scrolls = now.visible_rows !== undefined && rows.length > now.visible_rows;
     return html`<div class="list">
       <div class="rows ${scrolls ? "scrolls" : ""}">
         ${repeat(
           rows,
           (_, index) => keys[index],
-          (row) => html`<tgs-row .hass=${hass} .config=${row}></tgs-row>`,
+          (row) =>
+            row.type === "ha_card"
+              ? html`<tgs-frame
+                  class="unframed"
+                  ?inert=${now.disabled === true}
+                  .hass=${hass}
+                  .config=${row}
+                ></tgs-frame>`
+              : html`<tgs-row .hass=${hass} .config=${row}></tgs-row>`,
         )}
       </div>
       ${

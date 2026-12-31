@@ -1,0 +1,42 @@
+# Cards of Home Assistant's where small buttons and rows go: under a button's text, at a row's end and
+# among a list's rows. A custom card goes there the same way.
+tangram: cards_inside
+description: A button and a list with other cards inside them.
+params:
+  washer: { type: entity, required: true }
+  light: { type: entity, domain: light, required: true }
+render:
+  type: stack
+  parts:
+    - type: button
+      entity: { $param: washer }
+      icon: mdi:washing-machine
+      bottom:
+        - type: ha_card
+          card:
+            type: markdown
+            content: |
+              | Program | Spin | Ready |
+              |:--|:--|:--|
+              | Cotton 40 | 1400 | 14:30 |
+    - type: divider
+    - type: list
+      rows:
+        - entity: { $param: light }
+          icon: mdi:lamp
+          value: false
+          sub_buttons:
+            - type: ha_card
+              width: 150
+              card: { type: markdown, content: "Warm **2700 K**" }
+        - type: ha_card
+          card:
+            type: tile
+            entity: { $param: light }
+            features: [{ type: light-brightness }]
+variants:
+  "On":
+    params: { washer: sensor.demo_washer, light: light.demo_lamp }
+    states:
+      sensor.demo_washer: { state: Washing, attributes: { friendly_name: Washing machine } }
+      light.demo_lamp: { state: "on", attributes: { friendly_name: Reading lamp, brightness: 153, color_mode: brightness, supported_color_modes: [brightness] } }

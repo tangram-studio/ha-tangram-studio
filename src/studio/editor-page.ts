@@ -558,8 +558,13 @@ class EditorPage extends EditorInspector {
     const inPopup =
       (isNode(holder) && (holder.type === "popup" || holder.type === "group")) ||
       d.listOf(key.slice(0, -1)).at(-1) === "tabs";
+    // What an attribute lists makes rows, and nothing else.
+    const around = group.key.lastIndexOf("render");
+    const ofRows =
+      around > 0 &&
+      d.liveKind(d.getAt(this.draft?.render, group.key.slice(0, around))) === "attribute";
     return acceptedTypes(group.accepts).filter(
-      (type) => !(inPopup && OUTSIDE_POPUPS.includes(type)),
+      (type) => !(inPopup && OUTSIDE_POPUPS.includes(type)) && (!ofRows || type === "row"),
     );
   }
 
@@ -3106,7 +3111,9 @@ class EditorPage extends EditorInspector {
   /** A list of parts, for those dragged in and out of it. */
   protected override dragListOf({ key, accepts }: Group): DragList {
     const items = d.getAt(this.draft?.render, key);
-    return { path: key, kind: accepts as string, single: isNode(items) };
+    // Lists of the same small parts take each other's, whatever else each takes.
+    const kind = impliedType(accepts) ?? JSON.stringify(accepts);
+    return { path: key, kind, single: isNode(items) };
   }
 
   /** Adds to the outermost part, or something under it that holds both. */

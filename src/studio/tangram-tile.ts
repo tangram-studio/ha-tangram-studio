@@ -100,6 +100,8 @@ export const tileStyles = css`
     border-radius: 8px;
     overflow: hidden;
     background: var(--primary-background-color);
+    /* Its height is its own, so one out of sight is not laid out. */
+    content-visibility: auto;
   }
   .drawn > p {
     margin: 0;
@@ -142,20 +144,72 @@ export const tileStyles = css`
     font-size: 12px;
     line-height: 16px;
   }
+  /* Until the dashboards are read, and with them what to draw it with: nothing for the moment
+     that usually takes, then a card's faint outline, which stays as it is. */
+  .waiting {
+    height: 56px;
+    border-radius: 12px;
+    background: var(--divider-color);
+    opacity: 0.4;
+    animation: appear 1s ease-out 1.2s backwards;
+  }
+  .waiting.tall {
+    height: 174px;
+  }
+  .drawn > .waiting {
+    position: absolute;
+    inset: 50% 12px auto;
+    transform: translateY(-50%);
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .waiting {
+      animation: none;
+    }
+  }
 `;
 
-/** A tangram drawn on its tile once that comes near the window, so a long list opens at once. */
-class TangramDrawing extends LitElement {
+/** Drawings that came into sight, one drawn in each frame, so that the page answers meanwhile. */
+const due = new Set<() => void>();
+function inTurn(draw: () => void): void {
+  if (!due.size) requestAnimationFrame(next);
+  due.add(draw);
+}
+function next(): void {
+  const [draw] = due;
+  if (!draw) return;
+  due.delete(draw);
+  if (due.size) requestAnimationFrame(next);
+  draw();
+}
+
+/**
+ * A tangram drawn on its tile once that comes near the window, so a long list opens at once. Out of
+ * sight it stays as it was drawn, whatever changes, until it is seen again.
+ */
+export class TangramDrawing extends LitElement {
   static override properties = {
     hass: { attribute: false },
     tangrams: { attribute: false },
     tangram: {},
+    sampled: { attribute: false },
+    waiting: { type: Boolean },
     near: { state: true },
   };
   declare hass: Hass;
   declare tangrams: Tangrams;
   declare tangram: string;
+  /** What to draw it with, where the page knows; with none, what `sampleOf` finds. */
+  declare sampled: ((id: string) => Sample | undefined) | undefined;
+  /** Whether it is not known yet what to draw it with. */
+  declare waiting: boolean;
+  /** Whether it has been near the window, and so is drawn. */
   declare near: boolean;
+  private seen = false;
 
   static override styles = [
     tileStyles,
@@ -173,26 +227,37 @@ class TangramDrawing extends LitElement {
   constructor() {
     super();
     this.near = false;
+    this.waiting = false;
   }
 
   private readonly fitter = new Fitter();
-  private readonly seen = new IntersectionObserver(
+  private readonly draw = (): void => {
+    this.near = true;
+    this.requestUpdate();
+  };
+  private readonly sight = new IntersectionObserver(
     (entries) => {
-      if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
-      this.near = true;
-      this.seen.disconnect();
+      this.seen = entries.at(-1)!.isIntersecting;
+      if (this.seen) inTurn(this.draw);
+      else due.delete(this.draw);
     },
-    { rootMargin: "200px" },
+    // The second is for a list that scrolls within the page.
+    { rootMargin: "200px", scrollMargin: "200px" } as IntersectionObserverInit,
   );
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (!this.near) this.seen.observe(this);
+    this.sight.observe(this);
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.seen.disconnect();
+    this.sight.disconnect();
+    this.seen = false;
+    due.delete(this.draw);
     this.fitter.stop();
+  }
+  protected override shouldUpdate(): boolean {
+    return this.seen || !this.near;
   }
   protected override updated(): void {
     this.fitter.watch(this.renderRoot);
@@ -201,6 +266,7 @@ class TangramDrawing extends LitElement {
   /** Kept for as long as the tangram is: a new one would be drawn again. */
   private kept?: { of: RegistryEntry; sample: Sample | undefined };
   private get sample(): Sample | undefined {
+    if (this.sampled) return this.sampled(this.tangram);
     const of = this.tangrams[this.tangram]!;
     if (this.kept?.of !== of) {
       const parsed = definitionSchema.safeParse(of.definition);
@@ -214,6 +280,7 @@ class TangramDrawing extends LitElement {
   }
 
   private inside() {
+    if (this.waiting) return html`<div class="waiting"></div>`;
     if (!this.near || !this.tangrams[this.tangram]) return nothing;
     const { sample } = this;
     if (!sample) return html`<p>This tangram has an error.</p>`;

@@ -25,3 +25,20 @@ test("says how a condition is written", () => {
 test("names the way to a card of Home Assistant's in a group", () => {
   expect(said({ type: "group", cards: [{ type: "weather-forecast" }] })).toContain("ha_card");
 });
+
+test("takes another card among small buttons and rows, and says how one is written", () => {
+  const card = { type: "ha_card", card: { type: "custom:mini-graph-card" } };
+  const icon = { icon: "mdi:fan" };
+  expect(
+    said({ type: "button", sub_buttons: [icon, card], bottom: [{ ...card, width: 90 }] }),
+  ).toBe("");
+  expect(said({ type: "row", entity: "light.a", sub_buttons: [card] })).toBe("");
+  expect(said({ type: "heading", sub_buttons: [card] })).toBe("");
+  expect(said({ type: "list", rows: [{ entity: "light.a" }, card] })).toBe("");
+  expect(said({ type: "badges", badges: [card] })).not.toBe("");
+  expect(said({ type: "button", bottom: [{ type: "custom:mini-graph-card" }] })).toContain(
+    "ha_card",
+  );
+  // One that names no type is still a small button, or a row.
+  expect(said({ type: "button", sub_buttons: [{ rows: [] }] })).toContain("rows");
+});

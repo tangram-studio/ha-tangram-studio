@@ -1,5 +1,5 @@
 import { same } from "../schema/same";
-import { acceptedTypes } from "../schema/tangram";
+import { impliedType } from "../schema/tangram";
 import type { Group, Path, TreeNode } from "./draft";
 
 // What the editor's list of parts shows of a tangram: its parts, and nothing that only stands around
@@ -27,8 +27,7 @@ export function partOf(item: TreeNode): Part {
 
 /** Whether a list is among the options of the part that has it: small parts, or a pop-up's header. */
 export const isSide = ({ key, accepts }: Group): boolean =>
-  key.at(-1) === "header" ||
-  acceptedTypes(accepts).every((type) => type === "sub_button" || type === "divider");
+  key.at(-1) === "header" || impliedType(accepts) === "sub_button";
 
 /** The lists whose parts stand under this one in the list of parts. */
 export const mainLists = (item: TreeNode): Items[] => item.groups.filter((one) => !isSide(one));

@@ -1,4 +1,4 @@
-import { isNode, isTemplate, type Node } from "../schema/check";
+import { CHILDREN, isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
 import { kindOf } from "../components/shape-model";
 import { isSwitched } from "../ha/types";
@@ -8,6 +8,7 @@ import { controlsOf } from "../schema/controls";
 import { isGiven } from "../studio/draft";
 import type { OptionGroup, Tab } from "./component-form";
 import { choice, labelFor, type Field } from "./forms";
+import { kindName } from "./parts-model";
 
 // How the options of a part are laid out: in groups by what they mean, the most used first, and
 // what an option needs before it can do anything. The Studio and the card editors draw from it.
@@ -118,7 +119,7 @@ const firstTab = (type: string, names: readonly string[]): Plan => {
   return [
     ["Text", TEXT.filter((name) => !seldom.includes(name) && !own.includes(name)), seldom],
     ["Icon", ICON],
-    [labelFor(type), own],
+    [kindName(type), own],
     // A button's `confirmation` is about its lock's presses.
     [CONTROLS, type === "button" ? [] : WORKED],
     ...PRESSES,
@@ -238,7 +239,7 @@ export function layoutOf(
     rare: take(rare),
   }));
   // What has no place of its own is with what only this kind of part has, or with its layout.
-  const own = sections.find(({ title }) => title === (tab === "look" ? "Layout" : labelFor(type)));
+  const own = sections.find(({ title }) => title === (tab === "look" ? "Layout" : kindName(type)));
   own!.rare.push(...take([...left.keys()]));
   sections
     .find(({ title }) => title === CONTROLS)
@@ -281,6 +282,19 @@ export interface Around {
   entity?: string | undefined;
   /** Whether it stands in a stack; undefined where that is not known. */
   stacked?: boolean | undefined;
+  /** Whether it stands among sub-buttons; undefined where that is not known. */
+  small?: boolean | undefined;
+}
+
+/** Whether the part at a path stands among sub-buttons, or in a repeat among them. */
+export function amongSubs(path: readonly unknown[]): boolean | undefined {
+  const list = path.findLast(
+    (key) => typeof key === "string" && (key === "slots" || Object.hasOwn(CHILDREN, key)),
+  );
+  // In a slot, or the outermost part of a tangram: that depends on where it is used.
+  return list === undefined || list === "slots"
+    ? undefined
+    : list === "sub_buttons" || list === "bottom";
 }
 
 /** Entities whose row has a box to type in or a Press button (`input-model.ts`, `row.ts`). */
@@ -306,7 +320,7 @@ export function needOf(
   node: Node,
   name: string,
   block: string | undefined,
-  { entity, stacked }: Around = {},
+  { entity, stacked, small }: Around = {},
 ): Need | undefined {
   const type = String(node.type);
   const domain = entity?.split(".")[0];
@@ -390,6 +404,10 @@ export function needOf(
       return need("features", set(node.features), "it has no card features");
     case "frame":
       return stacked === undefined ? undefined : need(undefined, stacked, "it is not in a stack");
+    case "width":
+      return type === "ha_card" && small === false
+        ? need(undefined, false, "it is not among sub-buttons")
+        : undefined;
     case "ask_code":
       return domain && domain !== "lock"
         ? need(undefined, false, "its entity is not a lock")

@@ -2,9 +2,11 @@ import { CHILDREN, isNode, type Node } from "../schema/check";
 import {
   CANVAS_PARTS,
   HEADER_PARTS,
+  LIST_PARTS,
   PICTURE_PARTS,
   SAMPLE_PICTURE,
   STACK_PARTS,
+  SUB_PARTS,
 } from "../schema/components";
 import {
   isMet,
@@ -463,16 +465,15 @@ export const definitionOf = (tangrams: Tangrams, id: unknown): Node | undefined 
 };
 
 export function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] {
-  const accepts = ["sub_button", "divider"] as const;
-  const subs: Group = { key: ["sub_buttons"], label: "Sub-buttons", accepts };
+  const subs: Group = { key: ["sub_buttons"], label: "Sub-buttons", accepts: SUB_PARTS };
   switch (type) {
     case "button":
-      return [subs, { key: ["bottom"], label: "Bottom sub-buttons", accepts }];
+      return [subs, { key: ["bottom"], label: "Bottom sub-buttons", accepts: SUB_PARTS }];
     case "row":
     case "heading":
       return [subs];
     case "list":
-      return [{ key: ["rows"], label: "Rows", accepts: "row" }];
+      return [{ key: ["rows"], label: "Rows", accepts: LIST_PARTS }];
     case "badges":
       return [
         {

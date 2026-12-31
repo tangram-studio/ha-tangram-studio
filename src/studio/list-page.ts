@@ -27,7 +27,6 @@ import { ask } from "./dialog";
 import { changedIds, freshIds, openFresh } from "./fresh";
 import { panes } from "./panes";
 import {
-  Fitter,
   menuButton,
   moreMenu,
   note,
@@ -171,11 +170,6 @@ class ListPage extends LitElement {
         border-color: var(--primary-color);
         box-shadow: 0 0 0 1px var(--primary-color);
       }
-      .drawn > .waiting {
-        position: absolute;
-        inset: 50% 12px auto;
-        transform: translateY(-50%);
-      }
       .uses {
         font-size: 12px;
         line-height: 16px;
@@ -245,28 +239,6 @@ class ListPage extends LitElement {
         margin-top: 12px;
         font-size: 14px;
       }
-      /* Until the dashboards are read, and with them what to draw it with: nothing for the moment
-         that usually takes, then a card's faint outline, which stays as it is. */
-      .waiting {
-        height: 56px;
-        border-radius: 12px;
-        background: var(--divider-color);
-        opacity: 0.4;
-        animation: appear 1s ease-out 1.2s backwards;
-      }
-      .waiting.tall {
-        height: 174px;
-      }
-      @keyframes appear {
-        from {
-          opacity: 0;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .waiting {
-          animation: none;
-        }
-      }
       /* Where there is no room for its words, the button is its plus. */
       @container (max-width: 480px) {
         .new .label {
@@ -297,10 +269,7 @@ class ListPage extends LitElement {
     this.busy = false;
   }
 
-  /** Makes each drawing small enough to fit its tile. */
-  private readonly fitter = new Fitter();
   protected override updated(): void {
-    this.fitter.watch(this.renderRoot);
     const drawn = this.renderRoot.querySelector(".shown > *");
     if (drawn === this.measured) return;
     this.tall.disconnect();
@@ -320,7 +289,6 @@ class ListPage extends LitElement {
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.fitter.stop();
     this.tall.disconnect();
     this.measured = null;
   }
@@ -789,12 +757,12 @@ class ListPage extends LitElement {
                 order.filter(({ id }) => !this.mine.has(id)),
               )}`
             : this.side === "yours"
-              ? tiles("Yours", yours)
-              : library.map(
+              ? html`${tiles("Yours", yours)}`
+              : html`${library.map(
                   ({ title, of }) =>
                     html`<h3 class="shelf">${title}</h3>
                       ${tiles(title, of)}`,
-                )
+                )}`
         }
       </div>`;
   }
@@ -817,7 +785,13 @@ class ListPage extends LitElement {
     // One of them is in the tab order, or none could be reached with Tab.
     const reached = chosen || (this.order[0]?.id === id && !this.shows(this.picked));
     return html`<div class="tile ${chosen ? "open" : ""}" role="listitem">
-      <div class="drawn" inert aria-hidden="true">${this.drawing(id, entry)}</div>
+      <tgs-tangram-drawing
+        .hass=${this.hass}
+        .tangrams=${this.snapshot.tangrams}
+        .tangram=${id}
+        .sampled=${this.sampled}
+        ?waiting=${!this.roots}
+      ></tgs-tangram-drawing>
       <span class="line">
         <button
           class="name grow"
@@ -838,25 +812,12 @@ class ListPage extends LitElement {
     </div>`;
   }
 
-  /** How it looks, made to fit its tile. */
-  private drawing(id: string, entry: RegistryEntry) {
-    const parsed = definitionSchema.safeParse(entry.definition);
-    if (!parsed.success) return html`<p class="dim">This tangram has an error.</p>`;
-    if (!this.roots) return html`<div class="waiting"></div>`;
-    const { instance, mocks, missing } = this.sample(id, entry, parsed.data);
-    if (missing.length)
-      return html`<p class="dim">Nothing in this house fits ${missing.join(", ")}.</p>`;
-    return html`<div class="fit">
-      <tgs-studio-preview
-        quiet
-        demo
-        .hass=${this.hass}
-        .tangrams=${this.snapshot.tangrams}
-        .instance=${instance}
-        .mocks=${mocks}
-      ></tgs-studio-preview>
-    </div>`;
-  }
+  /** What a tile is drawn with. */
+  private readonly sampled = (id: string): Sample | undefined => {
+    const entry = this.snapshot.tangrams[id];
+    const parsed = definitionSchema.safeParse(entry?.definition);
+    return entry && parsed.success ? this.sample(id, entry, parsed.data) : undefined;
+  };
 
   private shows(id: string | undefined): boolean {
     return this.order.some((one) => one.id === id);

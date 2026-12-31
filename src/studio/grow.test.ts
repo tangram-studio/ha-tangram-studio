@@ -48,6 +48,11 @@ describe("growing outwards", () => {
     expect(holderFor("row", "row")).toBe("list");
     expect(holderFor("row", "heading")).toBe("stack");
     expect(holderFor("button", "divider")).toBe("stack");
+    expect(holderFor("ha_card", "ha_card")).toBe("group");
+    expect(holderFor("ha_card", "divider")).toBe("stack");
+    expect(holderFor("ha_card", "row")).toBe("list");
+    expect(holderFor("ha_card", "sub_button")).toBe("button");
+    expect(holdersOf("ha_card").slice(-2)).toEqual(["list", "button"]);
     expect(holderFor("button", "nav_bar")).toBe("section");
     expect(holderFor("section", "button")).toBeUndefined();
     expect(besideOf("section")).toEqual([]);

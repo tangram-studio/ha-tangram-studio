@@ -226,13 +226,16 @@ export function acceptedTypes(accepts: unknown): ComponentType[] {
   return [...new Set(types)];
 }
 
+const NAMED: ReadonlySet<string> = new Set(["divider", "spacer", "ha_card"]);
+
 /**
  * The type an item that names none is taken to be: the one type the slot takes, if just one.
- * Dividers and spacers, which are nothing but their type, do not count.
+ * Dividers and spacers, which are nothing but their type, do not count, nor do other cards, which
+ * always say theirs.
  */
 export function impliedType(accepts: unknown): ComponentType | undefined {
   const all = acceptedTypes(accepts);
-  const types = all.length > 1 ? all.filter((t) => t !== "divider" && t !== "spacer") : all;
+  const types = all.length > 1 ? all.filter((t) => !NAMED.has(t)) : all;
   return types.length === 1 ? types[0] : undefined;
 }
 

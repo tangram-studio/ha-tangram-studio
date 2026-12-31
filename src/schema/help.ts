@@ -473,7 +473,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     sub_buttons: o(
       "Small buttons beside the text.",
       "none",
-      "[Sub-buttons](#sub-button), with [dividers](#divider) between them if wanted",
+      "[Sub-buttons](#sub-button), with [dividers](#divider) between them if wanted, and [other cards](#a-card-inside-a-button-or-a-row)",
     ),
     sub_rows: o("How many rows the sub-buttons beside the text take.", "`1`"),
     sub_position: o(
@@ -526,16 +526,16 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "cut",
       "With `wrap` the row grows with its text; `scroll` stands still with reduced motion",
     ),
-    sub_buttons: o(
-      "Small buttons at the row's end.",
-      "none",
-      "[Sub-buttons](#sub-button), with [dividers](#divider) between them if wanted",
-    ),
+    sub_buttons: o("Small buttons at the row's end.", "none", "As a button's `sub_buttons`"),
     disabled: DISABLED,
     ...press("on it", MORE_INFO),
   },
   list: {
-    rows: o("Its rows.", "none", "[Rows](#row); `type: row` can be left out"),
+    rows: o(
+      "Its rows.",
+      "none",
+      "[Rows](#row), whose `type: row` can be left out, and [other cards](#a-card-inside-a-button-or-a-row)",
+    ),
     visible_rows: o(
       "How many rows show before the rest scroll.",
       "all of them",
@@ -603,12 +603,16 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     sub_buttons: o(
       "Small buttons at its end.",
       "none",
-      "[Sub-buttons](#sub-button), with [dividers](#divider) between them if wanted. They move below the text when it would get under `--tangram-text-min-width`",
+      "As a button's `sub_buttons`. They move below the text when it would get under `--tangram-text-min-width`",
     ),
     ...press("on it", "nothing"),
   },
   ha_card: {
     card: o("The card, as on a dashboard. Required.", undefined, "With its own `type`"),
+    width: o(
+      "How wide it is among sub-buttons, in pixels.",
+      "`110`; in `bottom`, or with `sub_position: bottom`, all the room there is",
+    ),
   },
   picture: {
     entity: o(

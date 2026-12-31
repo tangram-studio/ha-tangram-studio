@@ -600,13 +600,28 @@ export const subButtonSchema = subButtonObject.superRefine(checkSliderHost);
  */
 export const dividerSchema = z.strictObject({ type: z.literal("divider"), ...still });
 
+/** Any other card, Home Assistant's own or a custom one, passed on as it is. */
+export const haCardSchema = z.strictObject({
+  type: z.literal("ha_card"),
+  ...placed,
+  card: z.looseObject({ type: z.string() }),
+  /** Among sub-buttons: in pixels. */
+  width: z.number().positive().optional(),
+});
+
 // Written inside a button or a row, a sub-button does not need to repeat its type; `optional` is
 // what lets the union pick it for an item that has none.
 const nestedSubButton = subButtonObject
   .extend({ type: z.literal("sub_button").optional().default("sub_button") })
   .superRefine(checkSliderHost);
-/** Sub-buttons, and dividers between them. */
-const subButtonList = z.array(z.discriminatedUnion("type", [nestedSubButton, dividerSchema]));
+/** Sub-buttons, dividers between them, and other cards. */
+const subButtonList = z.array(
+  z.discriminatedUnion("type", [nestedSubButton, dividerSchema, haCardSchema]),
+);
+/** What stands among a card's sub-buttons. */
+export type SubItem = z.infer<typeof subButtonList>[number];
+/** The types a list of sub-buttons takes. */
+export const SUB_PARTS = ["sub_button", "divider", "ha_card"] as const;
 
 /** `true`, or `{ text }`, as an action's `confirmation` in Home Assistant. */
 const confirmationSchema = z.union([z.boolean(), z.looseObject({ text: z.string().optional() })]);
@@ -706,7 +721,9 @@ const rowObject = z.strictObject({
 });
 export const rowSchema = rowObject;
 
-const nestedRow = rowObject.extend({ type: z.literal("row").default("row") });
+const nestedRow = rowObject.extend({ type: z.literal("row").optional().default("row") });
+/** The types a list takes as rows: another card, such as one made for an entities card, too. */
+export const LIST_PARTS = ["row", "ha_card"] as const;
 
 export const SORTS = ["name", "state", "last_changed"] as const;
 export type Sort = (typeof SORTS)[number];
@@ -778,7 +795,7 @@ export const listSchema = z.strictObject({
   type: z.literal("list"),
   ...framed,
   disabled: z.boolean().optional(),
-  rows: z.array(nestedRow).default([]),
+  rows: z.array(z.discriminatedUnion("type", [nestedRow, haCardSchema])).default([]),
   /** Not there while its repeats find nothing, however it would say so. */
   hide_empty: z.boolean().optional(),
   /** Every row's bullet and its colour, unless the row gives its own. */
@@ -939,13 +956,6 @@ export const headingSchema = z.strictObject({
   line: z.boolean().optional(),
   sub_buttons: subButtonList.optional(),
   ...actions,
-});
-
-/** Any other card, Home Assistant's own or a custom one, passed on as it is. */
-export const haCardSchema = z.strictObject({
-  type: z.literal("ha_card"),
-  ...placed,
-  card: z.looseObject({ type: z.string() }),
 });
 
 const groupBase = z.strictObject({

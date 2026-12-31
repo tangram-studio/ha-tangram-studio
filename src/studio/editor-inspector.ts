@@ -41,7 +41,7 @@ import "../editor/value-editors";
 import { isLine, optionLine, valueEditor } from "../editor/values";
 import { aloneIn, usualColumns } from "../components/columns";
 import { sizeLine, sizeOf } from "../editor/size";
-import { CONTROLS, JOINED, SHOWN, layoutOf } from "../editor/option-layout";
+import { amongSubs, CONTROLS, JOINED, SHOWN, layoutOf } from "../editor/option-layout";
 import {
   drawBox,
   lineOf,
@@ -960,6 +960,9 @@ export abstract class EditorInspector extends LitElement {
     // One in no list is put in one as it is repeated.
     const inAList = listed || this.canList(at);
     const key = this.listName(at);
+    const other = [node ? node.render : d.getAt(draft.render, at)]
+      .flat()
+      .some((part) => isNode(part) && part.type === "ha_card");
     const parts = !listed || Object.hasOwn(LISTS, key) || at.includes("slots");
     const lists = listed ? d.listsAt(draft, at) : [];
     const tables = d.tablesAt(draft, at);
@@ -982,7 +985,8 @@ export abstract class EditorInspector extends LitElement {
             { value: "filter", label: "For each entity that fits" },
             { value: "areas", label: "For each area" },
             { value: "floors", label: "For each floor" },
-            ...(key === "rows" || d.liveKind(node) === "attribute"
+            // What an attribute lists makes rows, and nothing else.
+            ...((key === "rows" && !other) || d.liveKind(node) === "attribute"
               ? [{ value: "attribute", label: "For each item of an attribute" }]
               : []),
           ]
@@ -1607,6 +1611,7 @@ export abstract class EditorInspector extends LitElement {
       around: {
         entity: this.entityOf(node),
         stacked: path.length > 1 && isNode(holder) && holder.type === "stack",
+        small: amongSubs(path),
       },
       row: (field, block, extra) => this.option(path, node, field, block, extra, type),
       clear: (field, block) => this.leaveOut(path, node, field, block),

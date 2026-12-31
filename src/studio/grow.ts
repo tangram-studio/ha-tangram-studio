@@ -84,9 +84,18 @@ function takenBy({ type, at }: (typeof HOLDERS)[number]): string[] {
     : types.filter((one) => !OUTSIDE.includes(one));
 }
 
+/** What a holder is there for, where it takes other cards too. */
+const FOR: Partial<Record<ComponentType, string>> = { list: "row", button: "sub_button" };
+const madeFor = ({ type }: (typeof HOLDERS)[number], types: string[]): boolean => {
+  const own = FOR[type];
+  return own === undefined || types.includes(own);
+};
+
 /** The kinds of part that a part of this type can be put in, where `accepts` is taken, or anywhere. */
 export const holdersOf = (type: string, accepts?: readonly string[]): ComponentType[] =>
   HOLDERS.filter((holder) => takenBy(holder).includes(type))
+    // What is made for small parts comes last for a card that can stand in it too.
+    .sort((a, b) => Number(!madeFor(a, [type])) - Number(!madeFor(b, [type])))
     .map((holder) => holder.type)
     .filter((one) => !accepts || accepts.includes(one));
 
@@ -98,7 +107,10 @@ export const besideOf = (type: string): ComponentType[] => {
 
 /** What holds two parts of these types, the likeliest one; undefined if nothing does. */
 export const holderFor = (type: string, other: string): ComponentType | undefined =>
-  HOLDERS.find((holder) => [type, other].every((one) => takenBy(holder).includes(one)))?.type;
+  HOLDERS.find(
+    (holder) =>
+      madeFor(holder, [type, other]) && [type, other].every((one) => takenBy(holder).includes(one)),
+  )?.type;
 
 /** The type a part draws: its own, or what the tangram draws; around it, what is repeated. */
 export function typeOf(node: unknown, tangrams: Tangrams, implied?: string): string | undefined {

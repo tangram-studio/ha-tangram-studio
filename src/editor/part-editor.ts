@@ -37,7 +37,7 @@ import { transfer, type DropDetail } from "./drag";
 import { FormElement } from "./form-element";
 import { addMenu, listHead, panel, segments, type Listed } from "../studio/ui";
 import type { Field } from "./forms";
-import { CONTROLS, JOINED } from "./option-layout";
+import { amongSubs, CONTROLS, JOINED } from "./option-layout";
 import { cssBox, optionsPanel, type Added, type Box, type Extra, type Host } from "./options-panel";
 import { listControl, optionRow } from "./rows";
 import "./menu-editor";
@@ -200,7 +200,7 @@ export class PartEditor extends FormElement {
       type,
       node,
       resolved: { ...node, type },
-      around: { entity: this.own, stacked: false },
+      around: { entity: this.own, stacked: false, small: amongSubs(this.path) },
       row: (field, block, extra) => this.option(type, field, block, extra),
       clear: (field, block) => this.leaveOut(field, block),
       switch: (field, block, on) => this.emit(withField(node, field, on, block)),
@@ -623,7 +623,9 @@ export class PartsEditor extends FormElement {
           { value: "filter", label: "For each entity that fits" },
           { value: "areas", label: "For each area" },
           { value: "floors", label: "For each floor" },
-          ...(this.path.at(-1) === "rows" || kind === "attribute"
+          ...((this.path.at(-1) === "rows" &&
+            ((kind ? (item.render as Node) : item).type ?? this.implied) === "row") ||
+          kind === "attribute"
             ? [{ value: "attribute", label: "For each item of an attribute" }]
             : []),
         ],

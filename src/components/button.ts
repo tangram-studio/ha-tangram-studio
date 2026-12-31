@@ -18,7 +18,7 @@ import {
 import { doesSomething, withDefaults, type ActionHost } from "../ha/actions";
 import { actionWords, describeActions } from "../ha/action-words";
 import { Gestures } from "../ha/gestures";
-import type { ButtonConfig, DividerConfig, SubButtonConfig } from "../schema/components";
+import type { ButtonConfig, HaCardConfig, SubItem } from "../schema/components";
 import { mostCommands } from "../schema/commands";
 import { withArea } from "./area";
 import { Part, shared } from "./base";
@@ -35,6 +35,7 @@ import "./stepper";
 import { cssColor } from "./style";
 import { canSlide, hasFill, sliderFor, type PressEvent, type SliderValue } from "./slider";
 import { COMMAND_LOOKS, commandButtons, isCommand } from "./command-buttons";
+import { BESIDE, heldCard, heldCardIn } from "./held-card";
 import { splitFeatures, type FeatureConfig } from "./features-model";
 import "./features";
 import "./sub-button";
@@ -43,6 +44,7 @@ import { entityName, spokenDisabled } from "./text";
 export class TangramButton extends Part<ButtonConfig> {
   static override styles = [
     shared,
+    heldCard,
     css`
       :host {
         display: block;
@@ -97,12 +99,14 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       /* Disabled: everything in it greys, its own colours too, and nothing takes input. */
       .disabled tgs-sub-button,
+      .disabled tgs-frame.held,
       .disabled tgs-stepper,
       .disabled .arrow {
         opacity: var(--tgs-off-opacity);
       }
       .disabled .icon,
       .disabled tgs-sub-button,
+      .disabled tgs-frame.held,
       .disabled .tint {
         filter: grayscale(1);
       }
@@ -511,9 +515,6 @@ export class TangramButton extends Part<ButtonConfig> {
         align-self: stretch;
         height: auto;
       }
-      .subs > tgs-divider {
-        align-self: stretch;
-      }
       .subs > :not(tgs-divider) {
         pointer-events: auto;
       }
@@ -641,10 +642,22 @@ export class TangramButton extends Part<ButtonConfig> {
     // As many as there can be beside the text in any one state, so that where they go does not
     // change with the state. Two that never show together need room once.
     this.mostBeside =
-      mostShown((config.sub_buttons ?? []).filter((one) => !neverOffers(hass, one))) +
+      mostShown(
+        (config.sub_buttons ?? []).filter(
+          (one) => one.type === "divider" || (one.type === "sub_button" && !neverOffers(hass, one)),
+        ),
+      ) +
       (commandsBelow || !stateObj || !config.commands || config.commands.enabled === false
         ? 0
         : mostCommands(stateObj, config.commands.buttons));
+    // A card is as wide as it says, shown or not.
+    const cards = (config.sub_buttons ?? []).filter(
+      (one) => one.type === "ha_card" && one.hidden !== true,
+    ) as HaCardConfig[];
+    this.cardsBeside = cards
+      .map(({ width }) => width ?? BESIDE)
+      .sort((a, b) => b - a)
+      .slice(0, mostShown(cards));
     // Left to itself (no sub_position), a group that would crowd the text out goes below whole.
     const movable = this.movable(config, beside);
     const moved = this.crowded && movable;
@@ -1194,11 +1207,17 @@ export class TangramButton extends Part<ButtonConfig> {
       .filter((item) => (item as HTMLElement).offsetWidth > 0);
     // Those not there now count as wide as the shown ones on average: one that comes with a state
     // (a player's previous and next) then does not move the group, nor change the card's height.
-    const count = Math.max(shown.length, this.mostBeside);
-    const each = shown.reduce((sum, item) => sum + (item as HTMLElement).offsetWidth, 0);
+    const wide = (items: Element[]) =>
+      items.reduce((sum, item) => sum + (item as HTMLElement).offsetWidth, 0);
+    const small = shown.filter((item) => !item.matches(".held"));
+    const count = Math.max(small.length, this.mostBeside);
+    const cards = this.cardsBeside;
     return {
-      shown: each + gap * Math.max(0, shown.length - 1),
-      most: (shown.length ? (each / shown.length) * count : 0) + gap * Math.max(0, count - 1),
+      shown: wide(shown) + gap * Math.max(0, shown.length - 1),
+      most:
+        (small.length ? (wide(small) / small.length) * count : 0) +
+        cards.reduce((sum, width) => sum + width, 0) +
+        gap * Math.max(0, count + cards.length - 1),
     };
   }
 
@@ -1206,14 +1225,14 @@ export class TangramButton extends Part<ButtonConfig> {
    * Whether the sub-buttons beside the text may move below on their own: one line of plain ones
    * (no slider, no `sub_rows`), in a horizontal card, where nothing says that they stay.
    */
-  private movable(config: ButtonConfig, beside: (SubButtonConfig | DividerConfig)[]): boolean {
+  private movable(config: ButtonConfig, beside: SubItem[]): boolean {
     return (
       config.sub_position === undefined &&
       config.commands?.position !== "side" &&
       (config.sub_rows ?? 1) === 1 &&
       (config.layout ?? "horizontal") === "horizontal" &&
       beside.some((item) => item.type !== "divider") &&
-      !beside.some((item) => item.type !== "divider" && sliderFor(item, "sub_button") !== undefined)
+      !beside.some(slides)
     );
   }
 
@@ -1271,24 +1290,20 @@ export class TangramButton extends Part<ButtonConfig> {
 
   private movedAt = "";
   private mostBeside = 0;
+  /** The widths of the cards that can be beside the text in one moment. */
+  private cardsBeside: number[] = [];
   private moves = 0;
 
   /** How many of the bottom row's sub-buttons moved there from beside the text. */
   private movedCount = 0;
 
-  private subs(
-    list: (SubButtonConfig | DividerConfig)[],
-    extra: string,
-    rows = 1,
-    moved = 0,
-    before: unknown = nothing,
-  ) {
+  private subs(list: SubItem[], extra: string, rows = 1, moved = 0, before: unknown = nothing) {
     if (extra === "bottom") this.movedCount = moved;
     const parent = availability(this.hass, this.now.entity);
     const offline = parent === "unavailable" || parent === "missing";
-    const shown = list.filter((item) => item.type === "divider" || !(offline && item.with_parent));
-    const slides = (item: SubButtonConfig | DividerConfig) =>
-      item.type !== "divider" && sliderFor(item, "sub_button") !== undefined;
+    const shown = list.filter(
+      (item) => item.type !== "sub_button" || !(offline && item.with_parent),
+    );
     // Dividers alone divide nothing.
     if (before === nothing && shown.every((item) => item.type === "divider")) return nothing;
     return html`<div
@@ -1300,16 +1315,22 @@ export class TangramButton extends Part<ButtonConfig> {
       ${shown.map((item) =>
         item.type === "divider"
           ? html`<tgs-divider divider .hass=${this.hass} .config=${item}></tgs-divider>`
-          : html`<tgs-sub-button
-              class="${slides(item) ? "wide" : ""} ${COMMAND_LOOKS.get(item) ?? ""}"
-              .command=${isCommand(item)}
-              .hass=${this.hass}
-              .config=${item}
-            ></tgs-sub-button>`,
+          : item.type === "ha_card"
+            ? heldCardIn(this.hass, item, extra === "bottom" && list.indexOf(item) >= moved)
+            : html`<tgs-sub-button
+                class="${slides(item) ? "wide" : ""} ${COMMAND_LOOKS.get(item) ?? ""}"
+                .command=${isCommand(item)}
+                .hass=${this.hass}
+                .config=${item}
+              ></tgs-sub-button>`,
       )}
     </div>`;
   }
 }
+/** A sub-button that is a slider too, which shares the room there is. */
+const slides = (item: SubItem): boolean =>
+  item.type === "sub_button" && sliderFor(item, "sub_button") !== undefined;
+
 /** Only what the icon itself is about. */
 const iconOf = ({
   entity,

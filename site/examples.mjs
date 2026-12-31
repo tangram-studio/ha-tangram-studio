@@ -44,6 +44,10 @@ export const GROUPS = {
       title: "Where power goes, in circles and lines",
       use: "you want a picture of how things connect, from shapes on a canvas.",
     },
+    cards_inside: {
+      title: "Other cards inside a button and a list",
+      use: "a card you already use should be part of a button, or stand between rows.",
+    },
     hazard: {
       title: "A garage door with hazard stripes",
       use: "you want something no option draws, in a few lines of CSS.",

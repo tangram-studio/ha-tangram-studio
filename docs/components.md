@@ -104,7 +104,7 @@ sub_buttons:
 <!-- options: sub_button -->
 
 Inside a button, `type: sub_button` can be left out. A sub-button with nothing to show or do is
-hidden.
+hidden. Another [card](#a-card-inside-a-button-or-a-row) can stand among them.
 
 ## Row
 
@@ -154,6 +154,8 @@ parts:
 ```
 
 <!-- options: list -->
+
+Another [card](#a-card-inside-a-button-or-a-row) can stand between the rows.
 
 ### Rows for what fits now
 
@@ -380,7 +382,7 @@ sub_buttons:
 ## Other cards
 
 Any card, Home Assistant's own or a custom one, inside one of ours or a tangram, passed on as it
-is. Level: card.
+is. Level: card, and it can also stand [inside a button or a row](#a-card-inside-a-button-or-a-row).
 
 <!-- live: { light.kitchen: { state: "on", attributes: { friendly_name: Kitchen, brightness: 150, color_mode: color_temp, color_temp_kelvin: 3000, rgb_color: [255, 180, 107], min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: [color_temp] } } } -->
 
@@ -401,6 +403,51 @@ moved to the `ha_card` (both `visibility` lists hold).
 In a tangram, the card inside takes inputs as any part does, so any card can be made
 a tangram, with variants and made-up states in the Studio: see
 [Any card in a tangram](tangrams.md#any-card-in-a-tangram).
+
+### A card inside a button or a row
+
+A button that does most of what you want need not be given up for the one thing it does not draw. Let
+the other card do that, inside it: put it where a [sub-button](#sub-button) goes, in a button's
+`sub_buttons` or `bottom`, or in a row's or a heading's `sub_buttons`. In the Studio, **Other card** is
+in the menu that adds one. Here a washing machine's button has a small table under its text, from Home
+Assistant's markdown card:
+
+```yaml
+type: custom:tangram-button
+entity: sensor.washing_machine
+bottom:
+  - type: ha_card
+    card:
+      type: markdown
+      content: |
+        | Program | Spin | Ready |
+        |:--|:--|:--|
+        | Cotton 40 | 1400 | 14:30 |
+```
+
+<!-- example: cards_inside card -->
+
+It stands on the button itself: its own background, border and shadow are left out, as long as it takes
+them from Home Assistant's theme, as most cards do. In `sub_buttons` it is 110 px wide; in `bottom`, or
+with `sub_position: bottom`, as wide as there is room; `width` sets another. It is as tall as it draws
+itself, and the button grows with it. A press on it is for it, and one beside it is for the button.
+
+First look whether a part does it: for a sensor's graph, a [stack](#stack) of a button and a
+[graph](#graph) needs no other card. And if several buttons have the same card in them, make that button
+[a tangram](tangrams.md), so that it is written once.
+
+A [list](#list) takes one among its `rows` too:
+
+```yaml
+type: custom:tangram-list
+rows:
+  - entity: light.kitchen
+  - type: ha_card
+    card: { type: tile, entity: light.kitchen, features: [{ type: light-brightness }] }
+```
+
+The special rows of Home Assistant's entities card, such as `type: attribute`, are not cards and do not
+work here.
 
 ## Picture
 

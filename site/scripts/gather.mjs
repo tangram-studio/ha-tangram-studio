@@ -158,13 +158,26 @@ async function components() {
       .replace(/^###/gm, "##")
       .replace(/^####/gm, "###");
   // One of the tangrams, drawn here: `<!-- example: name -->`, or `name card` without its YAML.
+  // One that Home Assistant is needed for shows its picture.
   const tangrams = await allTangrams();
+  const pictures = new Map();
+  for (const [mark, name] of pages.flatMap(({ body }) => [
+    ...body.matchAll(/<!-- example: (\w+)( card)? -->/g),
+  ])) {
+    const one = tangrams.find((each) => each.name === name);
+    if (!one) throw new Error(`no tangram for ${mark}`);
+    const [first] = await picturesOf(one);
+    const needed = needsHomeAssistant(one.tangram);
+    if (needed && !first?.png)
+      throw new Error(`${mark} cannot be drawn on the page, and has no picture in dev/screens`);
+    pictures.set(name, needed ? first : { variant: first?.variant });
+  }
   const shown = (body) =>
-    body.replace(/<!-- example: (\w+)( card)? -->/g, (mark, name, card) => {
+    body.replace(/<!-- example: (\w+)( card)? -->/g, (_, name, card) => {
       const one = tangrams.find((each) => each.name === name);
-      if (!one) throw new Error(`no tangram for ${mark}`);
+      const first = pictures.get(name);
       return [
-        liveVariant(one, Object.keys(one.tangram.variants ?? {})[0]),
+        liveVariant(one, first?.variant, first),
         ...(one.standard ? [] : [addButton(one, tangrams)]),
         ...(card ? [] : [folded("Its YAML", fenced(ownYaml(one)))]),
       ].join("\n\n");

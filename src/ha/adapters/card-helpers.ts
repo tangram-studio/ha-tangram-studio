@@ -21,7 +21,13 @@ declare global {
   }
 }
 
+/** How long to wait for them, in ms: outside a dashboard its code may still be on its way. */
+const PATIENCE = 5000;
+
 async function helpers(): Promise<CardHelpers | undefined> {
+  const until = Date.now() + PATIENCE;
+  while (!window.loadCardHelpers && Date.now() < until)
+    await new Promise((resolve) => setTimeout(resolve, 50));
   try {
     return await window.loadCardHelpers?.();
   } catch {

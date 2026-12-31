@@ -2336,6 +2336,24 @@ const catalog = async () => {
   const search = page.locator("tgs-list-page input[type=search]");
   // Busy, the page may still be drawing the list anew.
   await search.waitFor();
+  // In sight, as its stage is; drawn, as it holds a preview or says why it has none.
+  await page.evaluate(() => {
+    window.useTiles = (list) => {
+      const pane = list.renderRoot.querySelector("aside > .scroll").getBoundingClientRect();
+      const tiles = [...list.renderRoot.querySelectorAll("tgs-tangram-drawing")];
+      const seen = tiles.filter((tile) => {
+        const { top, bottom } = tile.getBoundingClientRect();
+        return bottom > Math.max(pane.top, 0) && top < Math.min(pane.bottom, innerHeight);
+      });
+      const has = (what) => (tile) => tile.renderRoot.querySelector(what);
+      return {
+        tiles: tiles.length,
+        drawn: tiles.filter(has("tgs-studio-preview, p")).length,
+        blank: seen.filter((tile) => !has("tgs-studio-preview, p")(tile)).length,
+        waiting: tiles.filter(has(".waiting")).length,
+      };
+    };
+  });
   const now = () =>
     page.evaluate(() => {
       const [list] = window.useAll("tgs-list-page");
@@ -2348,8 +2366,7 @@ const catalog = async () => {
         why: root.querySelector(".tile.open .about")?.textContent.trim(),
         told: root.querySelector(".look").textContent,
         shown: root.querySelector(".shown tgs-studio-preview")?.instance.params.zz_shine,
-        drawn: root.querySelectorAll(".drawn tgs-studio-preview").length,
-        waiting: root.querySelectorAll(".drawn .waiting").length,
+        ...window.useTiles(list),
       };
     });
   const find = async (text) => {
@@ -2357,8 +2374,68 @@ const catalog = async () => {
     await settle(page, 400);
     return now();
   };
+  await becomes(page, () => {
+    const { drawn, blank } = window.useTiles(window.useAll("tgs-list-page")[0]);
+    return drawn && !blank;
+  });
   const all = await now();
-  say(all.drawn > 20 && !all.waiting, `saving: the list draws its tangrams: ${all.drawn}`);
+  say(
+    all.drawn > 3 && !all.blank && !all.waiting,
+    `saving: the list draws the tangrams in sight: ${JSON.stringify({ ...all, told: "" })}`,
+  );
+  // Yours and the library: the other side is there at once, its drawings one in a frame, and only
+  // of those in sight; one that is scrolled to is drawn then, and not again while it is away.
+  const turned = await page.evaluate(async () => {
+    const [list] = window.useAll("tgs-list-page");
+    const root = list.renderRoot;
+    const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+    const turn = async (side) => {
+      const button = [...root.querySelectorAll(".sides ha-button")].find((one) =>
+        one.textContent.trim().startsWith(side),
+      );
+      button.click();
+      await list.updateComplete;
+      const first = window.useTiles(list);
+      let most = 0;
+      for (let before = first.drawn, still = 0; still < 20;) {
+        await frame();
+        const { drawn } = window.useTiles(list);
+        most = Math.max(most, drawn - before);
+        still = drawn === before ? still + 1 : 0;
+        before = drawn;
+      }
+      return { first, most, last: window.useTiles(list) };
+    };
+    const library = await turn("Library");
+    const last = [...root.querySelectorAll("tgs-tangram-drawing")].at(-1);
+    const before = !!last.renderRoot.querySelector("tgs-studio-preview, p");
+    last.scrollIntoView();
+    for (let i = 0; i < 30; i++) await frame();
+    const reached = window.useTiles(list);
+    const [away] = root.querySelectorAll("tgs-tangram-drawing");
+    let again = 0;
+    const { updated } = away;
+    away.updated = function (...all) {
+      again++;
+      return updated.apply(this, all);
+    };
+    list.hass = { ...list.hass };
+    await list.updateComplete;
+    await frame();
+    delete away.updated;
+    return { library, before, reached, again, yours: await turn("Yours") };
+  });
+  for (const side of ["library", "yours"]) {
+    const { first, most, last } = turned[side];
+    say(
+      first.tiles > 20 && !first.drawn && most === 1 && !last.blank && last.drawn < last.tiles,
+      `saving: turning to ${side} draws what is in sight, one in a frame: ${JSON.stringify(turned[side])}`,
+    );
+  }
+  say(
+    !turned.before && !turned.reached.blank && !turned.again,
+    `saving: a tile is drawn when it is scrolled to, and rests out of sight: ${JSON.stringify({ ...turned, library: 0, yours: 0 })}`,
+  );
   const named = await find("zz use listed");
   say(
     named.ids[0] === "zz_use_listed" &&
@@ -5806,11 +5883,15 @@ const moving = async () => {
     );
   const before = await loops();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await settle(page);
-  const less = await loops();
+  // The page hears of it with its next frame, which a busy one takes its time for.
+  let less = await loops();
+  for (let i = 0; less && i < 20; i++) {
+    await settle(page, 100);
+    less = await loops();
+  }
   say(
     before >= 4 && less === 0,
-    `moving: less motion asked for, it stops at once: ${before}, then ${less}`,
+    `moving: less motion asked for, it stops: ${before}, then ${less}`,
   );
   await page.close();
 };
@@ -5989,6 +6070,160 @@ const shapes = async () => {
     calm.length >= 2 && !calm.some(Boolean),
     `shapes: no dashes run with reduced motion: ${calm}`,
   );
+  await page.close();
+};
+
+/** Another card among small buttons and rows: how wide it is, without a frame, and with its own presses. */
+const cardsInside = async () => {
+  const page = await open("/tangram-studio");
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    window.zzPressed = [];
+    // As custom cards are made: Home Assistant's own frame, with what it draws in it.
+    if (!customElements.get("zz-use-card"))
+      customElements.define(
+        "zz-use-card",
+        class extends HTMLElement {
+          setConfig() {
+            this.innerHTML = `<ha-card><div style="height:70px">Card</div></ha-card>`;
+            this.onclick = () => window.zzPressed.push("card");
+          }
+        },
+      );
+    const box = document.createElement("div");
+    box.style.cssText =
+      "position:fixed;inset:0;z-index:9999;background:#ddd;display:grid;gap:8px;align-content:start";
+    document.querySelector("home-assistant").shadowRoot.append(box);
+    const id = "sensor.zz_use_inside";
+    const at = (state) => ({
+      ...hass,
+      states: { ...hass.states, [id]: { entity_id: id, state, attributes: {}, context: {} } },
+    });
+    const draw = (type, config, width = 400) => {
+      const card = document.createElement(`tangram-${type}`);
+      card.setConfig({ type: `custom:tangram-${type}`, ...config });
+      card.hass = at("1");
+      card.style.cssText = `display:block;width:${width}px`;
+      box.append(card);
+      return card;
+    };
+    const inside = (more = {}) => ({
+      type: "ha_card",
+      card: { type: "custom:zz-use-card" },
+      ...more,
+    });
+    const small = { icon: "mdi:fan" };
+    const press = { action: "navigate", navigation_path: "#zz-inside" };
+    const button = { entity: id, name: "One", tap_action: press };
+    const later = [{ condition: "state", entity: id, state: "2" }];
+    const cards = {
+      beside: draw("button", { ...button, sub_buttons: [small, { type: "divider" }, inside()] }),
+      below: draw("button", { ...button, bottom: [inside()] }),
+      sized: draw("button", { ...button, bottom: [inside({ width: 150 }), small] }),
+      crowded: draw("button", { ...button, sub_buttons: [inside({ width: 200 })] }, 260),
+      row: draw("list", { rows: [{ entity: id, sub_buttons: [inside({ width: 90 })] }, inside()] }),
+      off: draw("list", { disabled: true, rows: [inside()] }),
+      heading: draw("heading", { title: { text: "One" }, sub_buttons: [small, inside()] }),
+      greyed: draw("button", { ...button, disabled: true, bottom: [inside()] }),
+      // Its width is known before it shows, so it does not move the group when it comes.
+      coming: draw(
+        "button",
+        { ...button, sub_buttons: [small, inside({ width: 200, visibility: later })] },
+        360,
+      ),
+      // One small button that is not there now is not taken to be as wide as the card.
+      roomy: draw("button", {
+        ...button,
+        sub_buttons: [inside({ width: 200 }), { ...small, visibility: later }],
+      }),
+      hidden: draw("button", {
+        ...button,
+        bottom: [inside({ visibility: [{ condition: "state", entity: id, state: "2" }] })],
+      }),
+    };
+    const all = (what, card) => window.useAll(what, card.shadowRoot);
+    for (let tries = 0; tries < 100 && all("zz-use-card", cards.heading).length < 1; tries++)
+      await wait(100);
+    await wait(400);
+    const wide = (card) => all("zz-use-card", card).map((one) => Math.round(one.offsetWidth));
+    const middle = (one) => {
+      const { top, height } = one.getBoundingClientRect();
+      return Math.round(top + height / 2);
+    };
+    const widths = Object.fromEntries(
+      Object.entries(cards).map(([name, card]) => [name, wide(card).join()]),
+    );
+    const frame = getComputedStyle(all("ha-card", cards.below).at(-1));
+    const middles = ["beside", "heading"].map((name) =>
+      all("tgs-divider, tgs-sub-button, zz-use-card", cards[name]).map(middle),
+    );
+    const below = (card) => all(".subs.bottom tgs-sub-button, .subs.bottom tgs-frame", card).length;
+    const moved = [below(cards.coming), below(cards.roomy)];
+    cards.coming.hass = at("2");
+    const before = cards.hidden.offsetHeight;
+    cards.hidden.hass = at("2");
+    await wait(400);
+    const after = cards.hidden.offsetHeight;
+    moved.push(below(cards.coming));
+    const faded = getComputedStyle(all("tgs-frame.held", cards.greyed)[0]);
+    const point = (one) => {
+      const { left, top } = one.getBoundingClientRect();
+      return [left + 20, top + 20];
+    };
+    return {
+      widths,
+      middles,
+      grows: [before, after],
+      moved,
+      faded: [Number(faded.opacity) < 1, faded.filter],
+      drawn: [frame.backgroundColor, frame.borderTopWidth],
+      small: all("tgs-sub-button", cards.heading)[0].offsetHeight,
+      inert: all("tgs-frame", cards.off).some((one) => one.inert),
+      card: point(all("zz-use-card", cards.below)[0]),
+      button: point(cards.below),
+    };
+  });
+  const wanted = { beside: 110, below: 384, sized: 150, crowded: 200, heading: 110, row: "90,382" };
+  const off = Object.entries(wanted).filter(([name, width]) => {
+    const is = got.widths[name].split(",").map(Number);
+    return !String(width)
+      .split(",")
+      .every((one, at) => Math.abs(one - is[at]) <= 4);
+  });
+  say(!off.length, `inside: as wide as asked: ${JSON.stringify([off, got.widths])}`);
+  say(
+    got.drawn.join() === "rgba(0, 0, 0, 0),0px",
+    `inside: no card is drawn around it: ${got.drawn}`,
+  );
+  say(
+    got.middles.every((all) => Math.max(...all) - Math.min(...all) <= 1),
+    `inside: small buttons and lines stand in the middle beside it: ${JSON.stringify(got.middles)}`,
+  );
+  say(got.small === 36, `inside: a small button beside it keeps its height: ${got.small}`);
+  say(
+    got.grows[0] === 56 && got.grows[1] > 120,
+    `inside: a hidden one takes no room: ${got.grows}`,
+  );
+  say(
+    got.moved[0] === 2 && got.moved[1] === 0 && got.moved[2] === 2,
+    `inside: one that comes with a state does not move the others: ${got.moved}`,
+  );
+  say(
+    got.faded.join() === "true,grayscale(1)",
+    `inside: one in a disabled button greys with it: ${got.faded}`,
+  );
+  say(got.inert, "inside: one in a disabled list cannot be used");
+  await page.evaluate(() => (window.zzPressed = []));
+  await page.mouse.click(...got.card);
+  await settle(page);
+  const pressed = () => page.evaluate(() => [window.zzPressed.join(), location.hash].join("|"));
+  const first = await pressed();
+  say(first === "card|", `inside: a press on it is for it alone: ${first}`);
+  await page.mouse.click(...got.button);
+  await settle(page);
+  const second = await pressed();
+  say(second === "card|#zz-inside", `inside: a press beside it is for the button: ${second}`);
   await page.close();
 };
 
@@ -6279,6 +6514,9 @@ const once = async () => {
     });
     await page.goto(BASE + path);
     await page.waitForFunction(() => window.useSeen.size > 0, null, { timeout: 30000 });
+    // A tile is drawn once it is in sight.
+    if (there === "tgs-list-page")
+      await page.locator('tgs-list-page button.name[data-id="machine"]').scrollIntoViewIfNeeded();
     // Longer than the dashboards are held back, so a second drawing would be seen.
     await settle(page, 5000);
     const { waited, twice, count, used } = await page.evaluate(() => ({
@@ -6907,6 +7145,7 @@ const jobs = [
   ["loading once", once],
   ["moving", moving],
   ["shapes", shapes],
+  ["cards inside", cardsInside],
   ["css", customCss],
   ["loading badges", badgeBar],
   ["loading counting", counting],

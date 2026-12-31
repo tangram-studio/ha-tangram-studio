@@ -5,6 +5,7 @@ import { Gestures } from "../ha/gestures";
 import type { HeadingConfig } from "../schema/components";
 import { headingOfArea } from "./area";
 import { Part, shared } from "./base";
+import { heldCard, heldCardIn } from "./held-card";
 import { placeSubDividers } from "./divider";
 import "./icon";
 import "./sub-button";
@@ -23,6 +24,7 @@ const NONE = { action: "none" } as const;
 export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
   static override styles = [
     shared,
+    heldCard,
     css`
       :host {
         display: flex;
@@ -50,6 +52,7 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
         display: flex;
         flex: 0 1 auto;
         flex-wrap: wrap;
+        align-items: center;
         justify-content: flex-end;
         gap: var(--tangram-sub-gap, 8px);
         min-width: 0;
@@ -193,7 +196,9 @@ export class TangramHeading extends Part<Omit<HeadingConfig, "type">> {
               ${now.sub_buttons.map((item) =>
                 item.type === "divider"
                   ? html`<tgs-divider divider .hass=${hass} .config=${item}></tgs-divider>`
-                  : html`<tgs-sub-button .hass=${hass} .config=${item}></tgs-sub-button>`,
+                  : item.type === "ha_card"
+                    ? heldCardIn(hass, item)
+                    : html`<tgs-sub-button .hass=${hass} .config=${item}></tgs-sub-button>`,
               )}
             </div>`
           : nothing

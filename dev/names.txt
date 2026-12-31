@@ -202,6 +202,7 @@ default option group.cards = none
 default option group.columns = `1`
 default option group.hide_empty = `false`
 default option group.min_width = none
+default option ha_card.width = `110`; in `bottom`, or with `sub_position: bottom`, all the room there is
 default option heading.area = none
 default option heading.double_tap_action = nothing
 default option heading.entity = none
@@ -1084,6 +1085,7 @@ option ha_card.type
 option ha_card.type: ha_card
 option ha_card.visibility
 option ha_card.when
+option ha_card.width
 option heading.animation
 option heading.animation: blink
 option heading.animation: float
