@@ -18,7 +18,7 @@ on 2026-12-09.
 | Where templates live | `decluttering_templates` at the top of each dashboard's configuration | Files in `config/tangram/`, or the Studio; every dashboard sees every tangram |
 | Variables | Untyped text, given in YAML | Typed and checked, with a picker for each in the card editor |
 | Defaults | A `default:` list per template | A `default` per input, and inputs marked `required` |
-| Logic | None of its own | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates |
+| Logic | None of its own | [`when`](/ha-tangram-studio/components/common/#changing-options-with-when), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates |
 | Places for parts | None | [Slots](/ha-tangram-studio/components/tangrams/) |
 | Templates in templates | Not documented | Tangrams use tangrams, with `$each` and `$if` |
 | Sizes | A card, an element of picture-elements | A part, a card, a section, a badge |

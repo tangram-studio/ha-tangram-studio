@@ -1,6 +1,7 @@
 {
   "On now": "当前开启",
   "All off": "全部关闭",
+  "Turn off {names}?": "关闭{names}？",
   "and {count} more": "还有 {count} 个",
   "Nothing is on or open": "没有开启或打开的设备",
   "Done": "已完成",

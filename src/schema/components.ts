@@ -35,7 +35,7 @@ const affixes = {
   italic: z.boolean().optional(),
 };
 /** What `combine` makes of the numbers of the entities that fit. */
-export const COMBINED = ["average", "lowest", "highest", "sum"] as const;
+export const COMBINED = ["mean", "min", "max", "sum"] as const;
 // Another entity, or `true` for the component's own.
 const whose = z.union([entityId, z.literal(true)]);
 
@@ -224,7 +224,7 @@ const iconFields = {
    */
   state_color: z.boolean().optional(),
   /** `false`: a light that is on is Home Assistant's amber, or the theme's one colour, not its own. */
-  light_color: z.boolean().optional(),
+  use_light_color: z.boolean().optional(),
 };
 
 /** A small mark on the icon's corner: an icon, a few characters, or both. */
@@ -263,7 +263,7 @@ const sliderFields = {
   step: z.number().positive().optional(),
   /** hold: press, wait, drag. swipe: drag at once. tap: any press sets the value. */
   activation: z.enum(["hold", "swipe", "tap"]).optional(),
-  hold_time: z.number().min(50).max(2000).optional(),
+  hold_time: z.number().min(0.05).max(2).optional(),
   direction: z.enum(["right", "left", "up", "down"]).optional(),
   invert: z.boolean().optional(),
   /** Drag from the current value instead of jumping to the finger. */
@@ -309,8 +309,8 @@ const stepperFields = {
   step: z.number().positive().optional(),
   /** Its value between the buttons (the default), or not. */
   show_value: z.enum(["always", "never"]).optional(),
-  /** How long to wait after the last press before the value is sent, in milliseconds. */
-  delay: z.number().min(0).max(5000).optional(),
+  /** How long to wait after the last press before the value is sent, in seconds. */
+  delay: z.number().min(0).max(5).optional(),
   icon_minus: iconName.optional(),
   icon_plus: iconName.optional(),
   haptic: z.boolean().optional(),
@@ -528,7 +528,7 @@ export const shapeSchema = z
     opacity: z.number().min(0).max(100).optional(),
     size: z.number().min(1).optional(),
     thickness: z.number().positive().optional(),
-    dash: z.number().positive().optional(),
+    dash: z.number().min(0).optional(),
     variation: z.number().int().min(1).optional(),
     rotate: z.number().optional(),
   })
@@ -623,6 +623,18 @@ export type SubItem = z.infer<typeof subButtonList>[number];
 /** The types a list of sub-buttons takes. */
 export const SUB_PARTS = ["sub_button", "divider", "ha_card"] as const;
 
+/**
+ * A shape: `16:9`, `1`, `1.78`, `50%`. Without quotes, YAML reads `16:9` as minutes and seconds,
+ * the number 969: no shape is that wide.
+ */
+const aspectSchema = z.union([
+  z.string(),
+  z
+    .number()
+    .positive()
+    .refine((shape) => shape < 60, { message: 'put it in quotes, as "16:9"' }),
+]);
+
 /** `true`, or `{ text }`, as an action's `confirmation` in Home Assistant. */
 const confirmationSchema = z.union([z.boolean(), z.looseObject({ text: z.string().optional() })]);
 
@@ -640,7 +652,7 @@ const buttonObject = z.strictObject({
   /** Its presses that lock, unlock or open a lock ask for the lock's code first, if it takes one. */
   ask_code: z.boolean().optional(),
   /** `false`: a lock's own buttons unlock it and open the door at one press, unasked. */
-  confirmation: confirmationSchema.optional(),
+  confirm_unlock: confirmationSchema.optional(),
   entity: entityId.optional(),
   /** An area's id: its name and icon where none are given, and what the card features are about. */
   area: z.string().min(1).optional(),
@@ -650,7 +662,7 @@ const buttonObject = z.strictObject({
   /** The entity's own, or an address. */
   picture: z.union([z.boolean(), z.string().min(1)]).optional(),
   state_color: z.boolean().optional(),
-  light_color: z.boolean().optional(),
+  use_light_color: z.boolean().optional(),
   show_icon: z.boolean().optional(),
   icon_animation: animation,
   icon_badge: iconBadge,
@@ -675,7 +687,7 @@ const buttonObject = z.strictObject({
   /** Colour the whole body while the entity is on. */
   tint: z.boolean().optional(),
   /** Over the tint, the text turns dark or light, whichever reads better. */
-  contrast: z.boolean().optional(),
+  contrast: z.enum(["auto", "always", "never"]).optional(),
   /** The entity's picture, such as a media player's artwork, blurred behind the card. */
   artwork: z.boolean().optional(),
   sub_buttons: subButtonList.optional(),
@@ -893,6 +905,8 @@ const onCanvas = { place: z.union([z.enum(PLACES), placeSchema]).optional() };
  * line; several there go one above the other.
  */
 const overPicture = { place: z.union([z.enum([...PLACES, "band"]), placeSchema]).optional() };
+/** What `place` takes where something may change it: the band is not one to move to or from. */
+export const movingPlaceSchema = onCanvas.place;
 
 /** A picture, an entity's (a camera's, a media player's artwork) or an address, with parts over it. */
 export const pictureSchema = z.strictObject({
@@ -905,7 +919,7 @@ export const pictureSchema = z.strictObject({
   /** A camera's still image, refreshed, or its live stream. */
   camera_view: z.enum(["auto", "live"]).optional(),
   /** Its shape, as Home Assistant's cards take it: `16:9`, `1`, `50%`. */
-  aspect_ratio: z.string().optional(),
+  aspect_ratio: aspectSchema.optional(),
   /**
    * How it fills a space of another shape, as CSS `object-fit` and Home Assistant's cards:
    * `cover` (the default) cuts its edges, `contain` shows it whole, `fill` stretches it.
@@ -1173,7 +1187,7 @@ const canvasBase = z.strictObject({
   /** In px; it is as tall as its tallest part unless this is more. */
   min_height: pixels.optional(),
   /** Its shape, as a picture's: `16:9`, `1`, `50%`. A part that needs more room makes it taller. */
-  aspect_ratio: z.string().optional(),
+  aspect_ratio: aspectSchema.optional(),
   ...actions,
 });
 type CanvasElement = Exclude<StackPartConfig, { type: "divider" | "spacer" }> & {
@@ -1247,9 +1261,9 @@ export const popupSchema = z.strictObject({
   show_close: z.boolean().optional(),
   cards: z.array(popupCard),
   /** Opens when these come to hold. */
-  trigger: conditionsSchema.optional(),
-  /** Closes when the trigger stops holding; on unless false. */
-  trigger_close: z.boolean().optional(),
+  open_when: conditionsSchema.optional(),
+  /** Stays open when `open_when` stops holding, which else closes it. */
+  stay_open: z.boolean().optional(),
   /**
    * Closes when these come to hold while it is open, however it was opened; never opens it. Already
    * holding when it opens, they wait for the next change.
@@ -1508,6 +1522,8 @@ function componentTypes(issue: z.core.$ZodIssue, type: unknown): string | undefi
   if (typeof type !== "string") return list;
   if (type.startsWith("custom:tangram-"))
     return `${list}. Inside a card, components are written without custom:tangram- (button, not custom:tangram-button)`;
+  if (named.includes("row") && !named.includes("button") && STACK_PARTS.includes(type as never))
+    return `${list}. A list holds rows: put a ${type} in a stack`;
   return HA_CARDS.test(type) && named.includes("ha_card")
     ? `${list}. A card of Home Assistant's, or another's, goes in { type: ha_card, card: { type: ${type}, … } }`
     : list;

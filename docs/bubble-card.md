@@ -17,7 +17,7 @@ its README, read on 2026-12-09.
 | What it is | One card, `custom:bubble-card`, in about a dozen `card_type`s | [Components](/ha-tangram-studio/components/) that fit inside one another (a slider in a sub-button, a list in a pop-up), and [tangrams](/ha-tangram-studio/components/tangrams/) made of them |
 | Reuse | Modules: styles and templates applied to cards, many shared in its Module Store | Tangrams with typed inputs and slots, used on any dashboard, and themes |
 | Look | Its own, set with `--bubble-*` variables and `styles` (CSS, with JavaScript in `${ }`) | Home Assistant's theme by default; `--tangram-*` [variables](/ha-tangram-studio/theme-variables/), set by a theme for every card, for one card, or by `style` on one part. No CSS or JavaScript in the configuration |
-| Logic | Jinja in names, icons and `styles`; JavaScript in `styles` | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
+| Logic | Jinja in names, icons and `styles`; JavaScript in `styles` | [`when`](/ha-tangram-studio/components/common/#changing-options-with-when), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
 | Building and trying | Its card editor | An editor for every card, and the [Studio](/ha-tangram-studio/studio/), with variants in made-up states |
 | Home Assistant versions | From 2023.9 | From 2026.10: see [Updating and removing](/ha-tangram-studio/updating/#when-home-assistant-updates) |
 | Age | Years, with a large community | New, at 0.x |
@@ -192,7 +192,7 @@ What the same card does differently here when nothing is said:
 | `tap_action`, `double_tap_action`, `hold_action` at the top | `icon_tap_action`, `icon_double_tap_action`, `icon_hold_action` |
 | `card_layout: large-2-rows` | `sub_rows: 2` |
 | `card_layout: normal`, `large` | No counterpart, and none needed: a button is as high as Bubble Card's `large`. Shorter, set `style: { min_height: 50 }` |
-| `use_accent_color` | `light_color: false` on one card, or `--tangram-active-color` in a theme for every card |
+| `use_accent_color` | `use_light_color: false` on one card, or `--tangram-active-color` in a theme for every card |
 | `sub_button` (or its `main` section) | `sub_buttons` |
 | `sub_button`'s `bottom` section | `bottom` |
 | A sub-button's `sub_button_type: slider` or `select` | The sub-button's `slider` or `menu` |
@@ -223,7 +223,7 @@ On Tangram Studio they sit in the button's `slider` block.
 | `hash: '#kitchen'` | `hash: kitchen`, opened the same way, by going to `#kitchen` |
 | The header's button options | `header`: a [button](/ha-tangram-studio/components/button/), or any parts side by side |
 | `cards` | `cards` |
-| `trigger` (`trigger_entity`, `trigger_state`), `trigger_close` | `trigger`, a list of [conditions](/ha-tangram-studio/components/common/#conditions); `trigger_close` |
+| `trigger` (`trigger_entity`, `trigger_state`), `trigger_close` | `open_when`, a list of [conditions](/ha-tangram-studio/components/common/#conditions); `stay_open` for `trigger_close: false` |
 | `auto_close` (milliseconds) | `close_after` (seconds) |
 | `close_on_click`, `close_by_clicking_outside` | `close_inside`, `close_outside` |
 | `open_action`, `close_action`, `show_header`, `show_close_button` | `open_action`, `close_action`, `show_header`, `show_close` |

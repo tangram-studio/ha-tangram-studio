@@ -8,7 +8,7 @@ params:
   left: { type: entity, required: true, description: "The left outlet" }
   right: { type: entity, description: Left out for a single socket. }
   status:
-    type: line
+    type: text_line
     default: [{ last_changed: true, format: time_or_date, prefix: "Since " }]
     description: The line under the name.
 render:

@@ -171,7 +171,7 @@ function checkParam(param: Exclude<Param, ListParam>, value: unknown): string | 
       return text && param.options.includes(value)
         ? undefined
         : `must be one of ${param.options.join(", ")}`;
-    case "line":
+    case "text_line":
       // `false` (or `[]`) is no line, as a button's `subtitle: false`.
       return value === false || textLineSchema.safeParse(value).success
         ? undefined

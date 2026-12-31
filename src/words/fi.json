@@ -1,6 +1,7 @@
 {
   "On now": "Päällä nyt",
   "All off": "Kaikki pois",
+  "Turn off {names}?": "Sammutetaanko: {names}?",
   "and {count} more": "ja {count} muuta",
   "Nothing is on or open": "Mikään ei ole päällä tai auki",
   "Done": "Valmis",

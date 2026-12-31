@@ -47,7 +47,7 @@ render:
               action: perform-action
               perform_action: homeassistant.turn_off
               target: { filter: { domain: { $param: domain }, device_class: { $param: device_class }, state: { $param: state }, exclude: { $param: exclude }, exclude_category: config } }
-              confirmation: true
+              confirmation: { text: "Turn off {names}?" }
     - type: list
       rows:
         - $each:

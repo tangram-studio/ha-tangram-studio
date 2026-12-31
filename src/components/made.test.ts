@@ -243,12 +243,12 @@ describe("a row for each item of an attribute's list", () => {
       },
     );
     expect(first?.bullet).toEqual({
-      template: `{% set item = '"Alarm \\'x\\'"' | from_json %}{% set index = '0' | from_json %}{{ item }}`,
+      template: `{% set item = '"Alarm \\'x\\'"' | from_json %}{% set index = '1' | from_json %}{{ item }}`,
     });
     expect(second?.visibility).toEqual([
       {
         condition: "template",
-        value_template: `{% set item = '{"what":"Armed"}' | from_json %}{% set index = '1' | from_json %}{{ index }}`,
+        value_template: `{% set item = '{"what":"Armed"}' | from_json %}{% set index = '2' | from_json %}{{ index }}`,
       },
     ]);
   });

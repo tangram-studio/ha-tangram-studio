@@ -43,6 +43,14 @@ tap_action:
   target: { filter: { domain: light, area: kitchen, exclude: light.hood } }
 ```
 
+An action's `confirmation: { text: … }` can say what it is about: `{names}` stands for the names of what
+the action acts on, `{count}` for how many they are. With this one, the press above asks
+"Turn off Kitchen table, Kitchen counter?":
+
+```yaml
+confirmation: { text: "Turn off {names}?" }
+```
+
 Any other action is handed to Home Assistant as its
 own cards hand theirs, so `fire-dom-event` (used by browser_mod and similar) passes on too. A slider or menu that already uses a press
 makes the action that press would start an error, so nothing is silently ignored.
@@ -56,7 +64,7 @@ or one of its `commands`, locks, unlocks or opens a lock that takes a code. The 
 hold, and the code is kept nowhere. Without it, a lock that needs a code refuses the press.
 
 The buttons that a lock's `commands` give to unlock it or open the door ask "Unlock Front door?"
-first. `confirmation: false` on the button turns that off, and `confirmation: { text: "Is the dog inside?" }` asks in your words. A code that is typed is answer enough.
+first. `confirm_unlock: false` on the button turns that off, and `confirm_unlock: { text: "Is the dog inside?" }` asks in your words. A code that is typed is answer enough.
 
 **Defaults.** An action left out does what Home Assistant's own cards do: a tap and a hold open the
 entity's more-info, and a double tap does nothing. A part without an entity does nothing unless an
@@ -79,7 +87,7 @@ of items shown joined by ` · `. `false` shows no line, also where one would com
 | `{ text: "Hello" }` | fixed text; `italic: true` sets it in italics |
 | `{ template: "{{ ... }}" }` | a Home Assistant template, kept up to date |
 | `{ count: { domain: light, state: "on" } }` | how many entities fit a [filter](filters.md#counting-what-fits); `many` is what it says after their number, or around it: `"Lights: {count}"`; `one` and `none` are what it says for one and for none, whole, and `none: ""` leaves the item out |
-| `{ combine: { domain: sensor, device_class: temperature }, to: average }` | the `average` (the default), `lowest`, `highest` or `sum` of the numbers that fit, with their unit; `attribute:` for that of an attribute, `none` for when there are none |
+| `{ combine: { domain: sensor, device_class: temperature }, to: mean }` | the `mean` (their average, the default), `min` (the lowest), `max` (the highest) or `sum` of the numbers that fit, with their unit; `attribute:` for that of an attribute, `none` for when there are none |
 | `{ area: living_room }`, `{ floor: ground }` | the name of an area or a floor |
 | `{ temperature: living_room }` | an area's temperature: that of the sensor chosen in the area's settings in Home Assistant, or else its thermostats', or else the average of its temperature sensors, without diagnostic ones |
 | `{ map: { "on": Open, "off": Shut }, default: "?" }` | a word picked by the state |
@@ -147,6 +155,28 @@ visibility:
 The editors use Home Assistant's own conditions editor wherever it can say what is meant. This
 library's editor stays for a value an input gives, a condition about the component's own entity,
 and a template that reads `entity`; the button under each list switches between the two.
+
+### Changing options with `when`
+
+`when` is a list of rules. While the [conditions](#conditions) in `if` hold, the options in `set` replace
+the part's own; where several rules hold, the later one wins. It suits a change of several options at
+once, or one that depends on more than a state:
+
+```yaml
+type: custom:tangram-button
+entity: binary_sensor.front_door
+name: Front door
+when:
+  - if: { condition: state, state: "on" }
+    set: { icon: mdi:door-open, color: red, tint: true }
+  - if: { condition: screen, media_query: "(max-width: 600px)" }
+    set: { subtitle: false }
+```
+
+`style`, `slider`, `menu`, `stepper` and `commands` are laid over the part's own, key by key; every
+other option is replaced whole, a list too. `set: { hidden: true }` hides the part. A rule cannot
+change `type`, `visibility`, `grid_options` or `when` itself. In the Studio and the card editors it is
+**Changes when**. For one option that follows a state, a map is shorter:
 
 ### Values that change with the state
 
@@ -295,7 +325,7 @@ editor also says which properties your browser does not know.
 picker (`primary`, `amber`...), which follows the theme, or any CSS colour. Left out,
 or empty, an icon's colour follows `state_color`, as on Home Assistant's own cards. On, it is the
 colour Home Assistant gives the entity's state: grey while off, a light's own
-colour while on ([the light shade](theme-variables.md#icon); `light_color: false` draws an on light, and its
+colour while on ([the light shade](theme-variables.md#icon); `use_light_color: false` draws an on light, and its
 sub-buttons', in Home Assistant's amber, or the theme's one colour). Off, it is `--state-icon-color`, as on the entities card's
 rows. What Home Assistant draws in its one amber, such as a switch, is blue here
 ([`--tangram-plain-active-color`](theme-variables.md#card)). It is on for buttons, sub-buttons, badges and icons, and off for a list's rows.

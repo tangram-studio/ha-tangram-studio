@@ -94,7 +94,7 @@ const iconFields = [
   color("color"),
   picture,
   { ...bool("state_color"), on: true },
-  { ...bool("light_color"), on: true },
+  { ...bool("use_light_color"), on: true },
 ];
 // A list's rows are not state coloured unless asked, as Home Assistant's entities card.
 const rowIconFields = [
@@ -103,7 +103,7 @@ const rowIconFields = [
   color("color"),
   picture,
   bool("state_color"),
-  { ...bool("light_color"), on: true },
+  { ...bool("use_light_color"), on: true },
 ];
 const animation = (name: string): Field => ({ name, selector: choice([...ICON_ANIMATIONS]) });
 /** How any part moves; an icon's `animation` is its own. */
@@ -136,7 +136,7 @@ const LOOK = new Set([
   "thickness",
   "dash",
   "rotate",
-  "light_color",
+  "use_light_color",
   "icon_animation",
   "animation",
   "layout",
@@ -446,11 +446,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           ],
         },
         actions("open_action", "close_action"),
-        conditions([
-          conditionsOf("trigger"),
-          { ...bool("trigger_close"), on: true },
-          conditionsOf("close_when"),
-        ]),
+        conditions([conditionsOf("open_when"), bool("stay_open"), conditionsOf("close_when")]),
       ];
     case "picture":
       return [
@@ -641,7 +637,7 @@ export function paramFor(field: Field, value?: unknown): Node | undefined {
   if (isTemplate(value) || isMap(value) || Array.isArray(value)) return undefined;
   if (name === "entity") return { type: "entity" };
   if (field.as === "conditions") return { type: "conditions" };
-  if (field.as === "line") return { type: "line" };
+  if (field.as === "line") return { type: "text_line" };
   if (field.as === "width" && value === "fill") return undefined;
   if (field.as && field.as !== "address" && field.as !== "width" && field.as !== "sides")
     return undefined;

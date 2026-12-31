@@ -13,7 +13,7 @@ params:
     name: States that run
     group: What its states mean
     of: { type: string }
-    default: ["on", run, running, wash, washing, Washing, rinse, rinsing, spin, spinning, drying, cooling, printing, in_use, inuse]
+    default: ["on", run, running, wash, washing, rinse, rinsing, spin, spinning, drying, cooling, printing, in_use, inuse, Run, Running, Washing, Rinsing, Spinning, Drying]
     description: "The states in which it runs"
   finished:
     type: list
@@ -21,7 +21,7 @@ params:
     name: States that are done
     group: What its states mean
     of: { type: string }
-    default: [finished, finish, end, ended, done, complete, completed]
+    default: [finished, finish, end, ended, done, complete, completed, Finished, Done, Complete, Completed]
     description: "The states in which it is done, and waits to be emptied"
   problem:
     type: list
@@ -41,7 +41,7 @@ render:
   color: disabled
   subtitle: state
   # The card fills as it runs.
-  slider: { $if: progress, render: { entity: { $param: progress }, min: 0, max: 100, read_only: true } }
+  slider: { $if: progress, render: { entity: { $param: progress }, min: 0, max: 100, read_only: true, show_value: never } }
   tap_action: { $param: tap_action }
   sub_buttons: [{ $slot: more }]
   when:

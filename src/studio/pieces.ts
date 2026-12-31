@@ -301,7 +301,7 @@ function ownOf(element: HTMLElement): string[] {
   // A card's play button is as large as the part makes it: nobody set that.
   if (command) return [];
   const outer = outOf(element);
-  if (!outer || !["style", "theme", "light_color"].some((key) => config?.[key] !== undefined))
+  if (!outer || !["style", "theme", "use_light_color"].some((key) => config?.[key] !== undefined))
     return [];
   return [...THEME_VARIABLES].filter((name) => valueOn(element, name) !== valueOn(outer, name));
 }

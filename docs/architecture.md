@@ -410,7 +410,7 @@ making one from a component or a copy, or by import (S14); and the editor:
   readers read, since the arrow buttons beside it do the same from the keyboard.
 - **Pop-ups (S9):** `src/components/popup.ts`. A `popup`
   component (card level, also a section's card, and `custom:tangram-popup`) opens while the address
-  ends in its `#hash`, when its `trigger` comes to hold, or by `{ action: popup }`, which our
+  ends in its `#hash`, when its `open_when` comes to hold, or by `{ action: popup }`, which our
   `runAction` hands on as a `tgs-popup-open` event; Home Assistant's cards reach the same listener
   through `fire-dom-event` (`ll-custom` on the window). Every opening adds a history entry, so back
   closes it; one opened from a link ending in its hash closes with `replaceState` instead. It is

@@ -1,6 +1,7 @@
 {
   "On now": "Most bekapcsolva",
   "All off": "Mind ki",
+  "Turn off {names}?": "Kikapcsolod: {names}?",
   "and {count} more": "és még {count}",
   "Nothing is on or open": "Semmi sincs bekapcsolva vagy nyitva",
   "Done": "Kész",

@@ -1666,6 +1666,10 @@ class ThemesPage extends LitElement {
     const under = this.under(draft);
     const id = unique(slug(name) || "my_theme", Object.keys(this.themes));
     const made = { ...(whole && under ? joined(draft, under) : draft), theme: id, name };
+    // What is said of a look is not said of a few changes on top of it.
+    const { from } = this;
+    if (!whole && draft.add_on && from !== undefined && !isAddOn(this.themes[from]))
+      if (made.description === this.base?.theme.description) delete made.description;
     const problem = await this.store(made);
     if (problem) return problem;
     // It is shown in the place of what it was made from.

@@ -1,3 +1,4 @@
+import { NEW_CARD } from "./parts-model";
 import { define } from "../define";
 import { css, html, nothing } from "lit";
 import { isNode, type Node } from "../schema/check";
@@ -322,7 +323,8 @@ class LineEditor extends FormElement {
     if (links && isAround(item)) return links.around([...this.path, ...at]);
     if (links && isGiven(item))
       return html`<div class="option">
-        ${links.bound(item, "Item")} ${links.link([...this.path, ...at], { type: "line" }, item)}
+        ${links.bound(item, "Item")}
+        ${links.link([...this.path, ...at], { type: "text_line" }, item)}
       </div>`;
     return this.yaml(item, (next) => this.put(replaced(items, index, next)));
   }
@@ -884,12 +886,14 @@ class HaCardEditor extends FormElement {
     this.picking = false;
   }
 
+  /** One just added is only something to look at: which card it is to be is asked first. */
   protected override reset(): void {
-    this.picking = false;
+    this.picking = JSON.stringify(this.value) === JSON.stringify(NEW_CARD);
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.reset();
     if (this.ready === undefined)
       void Promise.all([
         loadHaEditor(this.hass, "hui-card-picker"),

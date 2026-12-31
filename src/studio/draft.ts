@@ -29,7 +29,7 @@ import {
   type Live,
   type LiveKind,
 } from "../schema/found";
-import { severalOf } from "../editor/parts-model";
+import { NEW_CARD, severalOf } from "../editor/parts-model";
 import {
   besides,
   inVariants,
@@ -1334,7 +1334,7 @@ export const starter = (type: string, entity?: string): Node => {
         cards: [{ type: "heading", title: { text: "Section" } }, starter("button", entity)],
       };
     case "ha_card":
-      return { type, card: { type: "heading", heading: "Heading" } };
+      return { type, card: NEW_CARD };
     case "heading":
       return { type, title: { text: "Heading" } };
     case "nav_bar":
@@ -1495,7 +1495,7 @@ export function sampleFor(
       return "Example";
     case "action":
       return { action: "none" };
-    case "line":
+    case "text_line":
       return "name";
     case "conditions":
       return [];

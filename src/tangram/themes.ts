@@ -245,6 +245,9 @@ export function withUnit(name: string, text: string): string {
       .join(" ");
   // A line height of 1.4 is that many times the text's size, as in CSS; one of 20 is in pixels.
   if (name.endsWith("line-height") && Number(text) < 4) return text;
+  // CSS writes an opacity of 60% as 0.6 too; less than 1% is never meant.
+  if (kind === "percent" && Number(text) > 0 && Number(text) < 1)
+    return `${Number((Number(text) * 100).toFixed(2))}%`;
   return /^\s*-?\d+(\.\d+)?\s*$/.test(text) ? `${text.trim()}${UNIT[kind] ?? ""}` : text;
 }
 

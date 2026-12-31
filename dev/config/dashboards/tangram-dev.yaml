@@ -113,7 +113,7 @@ views:
                 icon: mdi:shield-home
                 title: { text: Alarm armed }
                 tap_action: { action: toggle }
-            trigger: [{ condition: state, entity: input_boolean.armed, state: "on" }]
+            open_when: [{ condition: state, entity: input_boolean.armed, state: "on" }]
             close_after: 5
             cards:
               - { type: list, rows: [{ entity: input_boolean.armed }] }

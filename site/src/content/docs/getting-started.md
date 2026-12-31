@@ -116,6 +116,7 @@ adds a slot and a variant.
 - **Change how everything looks:** [Change the look of every card](/ha-tangram-studio/change-the-look/),
   by clicking.
 - **One card per room:** [A room with a pop-up](/ha-tangram-studio/room-popup/).
+- **The whole house:** [A dashboard with several views](/ha-tangram-studio/several-views/).
 - **A whole room at once:** a tangram such as
   [`room`](/ha-tangram-studio/examples/room/) fills a section. In a dashboard's editor,
   press **Create section**, then **Automatic section**, pick **Tangram** under **Community

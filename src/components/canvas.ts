@@ -5,7 +5,6 @@ import type { CanvasConfig, StackPartConfig } from "../schema/components";
 import { Gestures } from "../ha/gestures";
 import { Part, shared } from "./base";
 import { aspectOf } from "./picture";
-import { placeOf, standing } from "./place";
 import { surface, surfaceStyles } from "./surface";
 import { entityName } from "./text";
 import "./stack";
@@ -80,16 +79,14 @@ export class TangramCanvas extends Part<Omit<CanvasConfig, "type">> {
         @tgs-hidden=${this.partHidden}
       >
         ${surface(hass, now, this.gestures, entityName(hass, now.entity, now.name) || "Card")}
-        ${now.elements.map((part) => {
-          const { place } = part;
-          return html`<tgs-stack-part
-            placed
-            ?tall=${placeOf(place).height !== undefined}
-            style=${styleMap(standing(part))}
-            .hass=${hass}
-            .config=${part as StackPartConfig}
-          ></tgs-stack-part>`;
-        })}
+        ${now.elements.map(
+          (part) =>
+            html`<tgs-stack-part
+              placed="canvas"
+              .hass=${hass}
+              .config=${part as StackPartConfig}
+            ></tgs-stack-part>`,
+        )}
       </div>
       ${
         this.problems.length

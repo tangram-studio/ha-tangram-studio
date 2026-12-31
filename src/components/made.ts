@@ -89,7 +89,7 @@ const jinjaSet = (name: string, value: unknown): string =>
     .replaceAll("'", "\\'")}' | from_json %}`;
 
 /**
- * The row's templates, each reading its own line as `item` and its place as `index` (from 0), so
+ * The row's templates, each reading its own line as `item` and its place as `index` (from 1), so
  * each row can choose its own bullet, icon or colour. Conditions' `value_template` too.
  */
 function withItem(value: unknown, prefix: string): unknown {
@@ -119,7 +119,7 @@ function rowsOfAttribute(hass: Hass, from: LiveSource, row: Node): Node[] {
     const subtitle = field(from.subtitle);
     return {
       value: false,
-      ...(withItem(row, jinjaSet("item", item) + jinjaSet("index", index)) as Node),
+      ...(withItem(row, jinjaSet("item", item) + jinjaSet("index", index + 1)) as Node),
       ...(title !== undefined && { title: { text: title } }),
       ...(subtitle !== undefined && { subtitle: { text: subtitle } }),
     };

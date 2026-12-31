@@ -1,6 +1,7 @@
 {
   "On now": "Teraz włączone",
   "All off": "Wyłącz wszystko",
+  "Turn off {names}?": "Wyłączyć: {names}?",
   "and {count} more": "i jeszcze {count}",
   "Nothing is on or open": "Nic nie jest włączone ani otwarte",
   "Done": "Gotowe",

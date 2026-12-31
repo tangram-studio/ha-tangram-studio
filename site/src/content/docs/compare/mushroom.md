@@ -16,7 +16,7 @@ documentation, read on 2026-12-09.
 | What it is | About twenty cards (`custom:mushroom-*`), one per kind of entity, plus a template card and chips | [Components](/ha-tangram-studio/components/) that fit inside one another, and [standard tangrams](/ha-tangram-studio/examples/), one per kind of entity, made of them |
 | Changing a card | Its options. Its README says deep customisation is not its aim | Any card can be changed part by part in the Studio, standard ones included, for every place that uses it or as a copy |
 | Reuse | None of its own | [Tangrams](/ha-tangram-studio/components/tangrams/) with typed inputs and slots, used on any dashboard |
-| Logic | The template card, with Home Assistant's templates | [`when`](/ha-tangram-studio/components/common/), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
+| Logic | The template card, with Home Assistant's templates | [`when`](/ha-tangram-studio/components/common/#changing-options-with-when), [values that change with the state](/ha-tangram-studio/components/common/#values-that-change-with-the-state), conditions, and Home Assistant's templates in any value |
 | Look | Home Assistant's, with Mushroom themes, which its newer template card does not take | Home Assistant's by default, with `--tangram-*` [variables](/ha-tangram-studio/theme-variables/) and themes for every card or for one |
 | Age | Years, with a large community | New, at 0.x |
 
@@ -140,7 +140,7 @@ params: { entity: light.kitchen }
 | `fill_container` | `grid_options` |
 | `show_brightness_control` | `slider: { control: brightness }` |
 | `show_color_temp_control`, `show_color_control` | A [sub-button](/ha-tangram-studio/components/sub-button/) with `slider: { control: color_temp }`, or `hue` |
-| `use_light_color: true` | The default: a light that is on is drawn in its own colour. `light_color: false` turns it off |
+| `use_light_color: true` | The default: a light that is on is drawn in its own colour. `use_light_color: false` turns it off |
 | `tap_action`, `hold_action`, `double_tap_action` | The same names |
 
 ### The template card

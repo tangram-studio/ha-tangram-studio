@@ -1,8 +1,9 @@
 import { fireAction } from "./adapters/actions";
 import { asksCode, lockService, withCode } from "../components/alarm-code";
 import type { Action } from "../schema/components";
-import type { Node } from "../schema/check";
+import { isNode, type Node } from "../schema/check";
 import { entitiesThatFit } from "./entity-filter";
+import { said } from "./said";
 import { domainOf, type Hass } from "./types";
 import type { EntityFilter } from "../schema/components";
 
@@ -71,6 +72,30 @@ export function aimed(hass: Hass, action: Action): Action | undefined {
     : undefined;
 }
 
+/** So many names a question gives; the rest are counted. */
+const NAMED = 6;
+
+/** An action whose question says what it is about: `{names}` and `{count}` of what it acts on. */
+export function asking(hass: Hass, action: Action, own: string | undefined): Action {
+  const { confirmation } = action;
+  const text = isNode(confirmation) ? confirmation.text : undefined;
+  if (typeof text !== "string" || !/\{(names|count)\}/.test(text)) return action;
+  const data = { ...(action.service_data as object), ...(action.data as object) } as Node;
+  const given = (action.target as Node | undefined)?.entity_id ?? data.entity_id ?? action.entity;
+  const about = [given ?? own ?? []].flat().map(String);
+  const names = about.map((id) => String(hass.states[id]?.attributes.friendly_name ?? id));
+  const more = names.length - NAMED;
+  // One more is named, as "and 1 more" takes as much room.
+  const list =
+    more > 1
+      ? `${names.slice(0, NAMED).join(", ")} ${said(hass, "and {count} more").replace("{count}", String(more))}`
+      : names.join(", ");
+  const asked = text.replace(/\{(names|count)\}/g, (_, what) =>
+    what === "names" ? list : String(names.length),
+  );
+  return { ...action, confirmation: { ...(confirmation as Node), text: asked } };
+}
+
 // Home Assistant runs the action itself, through its `hass-action` event (./adapters/actions).
 export function runAction(element: HTMLElement, host: ActionHost, gesture: Gesture): void {
   const given = host[`${gesture}_action`];
@@ -80,6 +105,7 @@ export function runAction(element: HTMLElement, host: ActionHost, gesture: Gestu
   else if (given?.target?.filter && hass) action = aimed(hass, given);
   // Nothing to do it to.
   if (given && !action) return;
+  if (action && hass) action = asking(hass, action, host.entity);
   if (action !== given) host = { ...host, [`${gesture}_action`]: action };
   if (action?.action === "menu") {
     element.dispatchEvent(new CustomEvent("tgs-menu"));

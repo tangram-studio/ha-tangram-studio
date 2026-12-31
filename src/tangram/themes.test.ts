@@ -312,6 +312,12 @@ describe("a number without a unit", () => {
     expect(withUnit("padding", "calc(2 * var(--x))")).toBe("calc(2 * var(--x))");
   });
 
+  it("takes a fraction of an opacity as CSS writes it", () => {
+    expect(withUnit("off-opacity", "0.6")).toBe("60%");
+    expect(withUnit("off-opacity", "60")).toBe("60%");
+    expect(withUnit("off-opacity", "0")).toBe("0%");
+  });
+
   it("takes a small line height for so many times the text", () => {
     expect(withUnit("row-line-height", "1.4")).toBe("1.4");
     expect(withUnit("row-line-height", "20")).toBe("20px");

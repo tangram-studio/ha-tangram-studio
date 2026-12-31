@@ -1,6 +1,6 @@
 // Pop-ups (S9): cards that open over the dashboard, drawn with the browser's own `<dialog>` (top
 // layer, focus kept inside, Escape closes, the page behind inert). A pop-up opens while the
-// address ends in its `#hash`, when its trigger comes to hold, or when an action asks for it.
+// address ends in its `#hash`, when its `open_when` comes to hold, or when an action asks for it.
 // Every way of opening adds a history entry, so the phone's back button closes it.
 import { said } from "../ha/said";
 import { inWords } from "../ha/action-words";
@@ -513,11 +513,11 @@ export class TangramPopup extends Part<PopupConfig> {
 
   override render() {
     if (!this.hass || !this.now) return nothing;
-    const { trigger, hash } = this.now;
-    const watch = trigger?.length
+    const { open_when, hash } = this.now;
+    const watch = open_when?.length
       ? html`<tgs-popup-trigger
           .hass=${this.hass}
-          .config=${{ type: "trigger", visibility: trigger }}
+          .config=${{ type: "trigger", visibility: open_when }}
           @tgs-hidden=${this.triggered}
         ></tgs-popup-trigger>`
       : nothing;
@@ -548,13 +548,13 @@ export class TangramPopup extends Part<PopupConfig> {
     } else if (!shown && this.by === "hash") this.close();
   };
 
-  /** The trigger opens it when its conditions come to hold, not while they go on holding. */
+  /** `open_when` opens it when its conditions come to hold, not while they go on holding. */
   private readonly triggered = (event: Event): void => {
     const holds = !(event.target as HTMLElement).hidden;
     const before = this.holds;
     this.holds = holds;
-    // Stopped holding: closes, as Bubble Card's `trigger_close`, on unless set false.
-    if (!holds && before === true && this.dialog && this.config.trigger_close !== false) {
+    // Stopped holding: closes, unless it says `stay_open`.
+    if (!holds && before === true && this.dialog && !this.config.stay_open) {
       this.ask();
       return;
     }

@@ -1,6 +1,7 @@
 {
   "On now": "Právě zapnuto",
   "All off": "Vypnout vše",
+  "Turn off {names}?": "Vypnout: {names}?",
   "and {count} more": "a další: {count}",
   "Nothing is on or open": "Nic není zapnuté ani otevřené",
   "Done": "Hotovo",

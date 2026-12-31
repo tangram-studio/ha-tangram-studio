@@ -59,7 +59,16 @@ export function sliderFor(
   // A double tap that does something of its own does not free the slider too.
   const free = doesSomething(double_tap_action) ? false : slider.free;
   // Another entity's value goes by that entity's name.
-  return { ...slider, activation, free, entity, name: entity === own ? name : undefined, color };
+  return {
+    ...slider,
+    activation,
+    free,
+    entity,
+    name: entity === own ? name : undefined,
+    color,
+    // A button has the room to write it.
+    show_value: slider.show_value ?? (host === "button" ? "always" : "dragging"),
+  };
 }
 
 /** `freed`: its whole range, whatever its stops. */
@@ -646,7 +655,10 @@ export class TangramSlider extends Part<SliderPartConfig> {
       this.haptic("light");
     } else if (this.activation === "tap") this.begin(event);
     else if (this.activation === "hold") {
-      this.stopHold = afterHold(this.now.hold_time ?? HOLD_MS, () => this.begin(event));
+      this.stopHold = afterHold(
+        this.now.hold_time !== undefined ? this.now.hold_time * 1000 : HOLD_MS,
+        () => this.begin(event),
+      );
     } else {
       const held = () => {
         if (this.press) this.press.used = true;

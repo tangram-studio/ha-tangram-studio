@@ -75,7 +75,7 @@ import {
 import { LiveController, setLive } from "./live";
 import { Builder, asDragged, type Dragged } from "./builder";
 import { draftPathOf, findNode, findParent } from "./builder-model";
-import { isSide, listToAddTo, mainLists, markedFor, partOf } from "./parts";
+import { cardsIn, isSide, listToAddTo, mainLists, markedFor, partOf, sideLists } from "./parts";
 import { dropFresh, freshOf, keepFresh, openFresh } from "./fresh";
 import { keepSeen, seenOf } from "./seen";
 import { beginning } from "./trip";
@@ -94,7 +94,7 @@ import {
   type Grow,
 } from "./grow";
 import "./part-picker";
-import type { PartPicker } from "./part-picker";
+import type { Asking, PartPicker } from "./part-picker";
 import { canSave, inFile, inOrder, isChanged, isFresh, textOf, withWork, type Work } from "./work";
 import { takeAsked } from "./pending";
 import { addToYours, heldIn, nameToUse, yoursIn, yoursOf } from "./library";
@@ -1757,7 +1757,7 @@ class EditorPage extends EditorInspector {
       `Rename ${this.tangram}`,
       html`<ha-input
           autofocus
-          label="New id"
+          label="New name"
           .value=${live(renaming?.id ?? "")}
           @input=${(event: Event) => {
             if (renaming)
@@ -2927,7 +2927,13 @@ class EditorPage extends EditorInspector {
   /** A part, and under it those in its lists; its small parts are among its options. */
   private branch(row: TreeNode, marked: Path | undefined): TemplateResult {
     const lists = mainLists(partOf(row).item);
+    const cards = cardsIn(partOf(row).item);
     return html`${this.partRow(row, marked)}
+    ${
+      cards.length
+        ? html`<div class="children">${cards.map((card) => this.branch(card, marked))}</div>`
+        : nothing
+    }
     ${lists.map(
       (group) =>
         html`<div class="children">
@@ -2987,7 +2993,7 @@ class EditorPage extends EditorInspector {
     }
     if (type === "ha_card" && isNode(node.card)) {
       const heading = stringOf(this.shownOf(node.card.heading, path));
-      return `${String(node.card.type)}${heading ? `: ${heading}` : ""}`;
+      return `${kindName(type)}: ${heading || String(node.card.type).replace(/^custom:/, "")}`;
     }
     // One that each item gives is not any one of them.
     const each = d.itemOf(node.entity);
@@ -3076,7 +3082,7 @@ class EditorPage extends EditorInspector {
   }
 
   /** Asks for a part to put right before or after one. */
-  private askBeside(item: TreeNode, after: boolean): void {
+  private askBeside(item: TreeNode, after: boolean, places?: Asking["places"]): void {
     const { group } = this.heldBy(item);
     const title = `${this.sidesOf(item)[after ? 1 : 0]} ${this.titleOf(item)}`;
     const own = inList(this.draft?.render, item.path);
@@ -3084,13 +3090,24 @@ class EditorPage extends EditorInspector {
       this.askFor(group, title, d.placeIn(own).index + (after ? 1 : 0));
       return;
     }
-    this.pickPart(title, this.besides(item), (kind, value) =>
-      this.grow(item.path, { how: after ? "after" : "before", item: this.starting(kind, value) }),
+    this.pickPart(
+      title,
+      this.besides(item),
+      (kind, value) =>
+        this.grow(item.path, { how: after ? "after" : "before", item: this.starting(kind, value) }),
+      undefined,
+      undefined,
+      places,
     );
   }
 
   /** Asks for a part to put in a list, at its end unless a place is given. */
-  protected override askFor(group: Group, title?: string, index?: number): void {
+  protected override askFor(
+    group: Group,
+    title?: string,
+    index?: number,
+    places?: Asking["places"],
+  ): void {
     const holder = findParent(this.tree, group.key);
     this.pickPart(
       title ??
@@ -3099,6 +3116,7 @@ class EditorPage extends EditorInspector {
       (kind, value) => this.add(group, kind, value, index),
       undefined,
       [...AROUND, { value: "slot:", label: "Slot for each use", icon: ICONS.slot! }],
+      places,
     );
   }
 
@@ -3126,9 +3144,29 @@ class EditorPage extends EditorInspector {
     // Into a part of the card, it says which.
     const holder = list && list.key.length > 1 ? findParent(tree, list.key) : undefined;
     const text = holder ? `Add to ${this.holderName(holder)}` : "Add";
-    return this.adds(text, holder ? text : "Add a part", () =>
-      list && item.kind !== "tangram" ? this.askFor(list) : this.askBeside(item, true),
-    );
+    // A button or a row takes small parts and other cards itself: that is asked in the same place.
+    const { selection } = this;
+    const chosen =
+      (selection.kind === "node" && findNode(tree, markedFor(tree, selection.path))) || tree;
+    const part = partOf(chosen).item;
+    const inside = sideLists(part).findLast(({ key }) => key.at(-1) !== "header");
+    const beside = list && item.kind !== "tangram" ? list : undefined;
+    const ask = (within: boolean): void => {
+      const places = inside && [
+        {
+          label: beside
+            ? `In ${this.holderName(findParent(tree, beside.key) ?? item)}`
+            : "Under it",
+          on: !within,
+          go: () => ask(false),
+        },
+        { label: `Inside ${this.titleOf(part)}`, on: within, go: () => ask(true) },
+      ];
+      if (within) this.askFor(inside!, `Add inside ${this.titleOf(part)}`, undefined, places);
+      else if (beside) this.askFor(beside, undefined, undefined, places);
+      else this.askBeside(item, true, places);
+    };
+    return this.adds(text, holder ? text : "Add a part", () => ask(false));
   }
 
   /** What a part can be put in. */
@@ -3274,11 +3312,13 @@ class EditorPage extends EditorInspector {
     pick: (what: string, value: string) => void,
     about?: string,
     more?: MenuItem[],
+    places?: Asking["places"],
   ): void {
     this.renderRoot.querySelector<PartPicker>("tgs-part-picker")?.ask({
       title,
       ...(about && { about }),
       ...(more && { more }),
+      ...(places && { places }),
       ...this.choicesOf(kinds),
       pick: (picked) => {
         const [what, value = ""] = picked.split(":");

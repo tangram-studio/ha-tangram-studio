@@ -4,7 +4,7 @@ params:
   switch: { type: entity, required: true, description: "The switch" }
   name: { type: string, description: "The entity's own name unless set" }
   icon: { type: icon, description: "The entity's own icon unless set" }
-  status: { type: line, default: state, description: "The line under the name" }
+  status: { type: text_line, default: state, description: "The line under the name" }
 slots:
   extra: { accepts: sub_button, description: "Sub-buttons of your own, at its end" }
 render:

@@ -5,6 +5,8 @@ import type { ShapeConfig } from "../schema/components";
 type Kind = NonNullable<ShapeConfig["shape"]>;
 export const SIZE = 48;
 export const THICKNESS = 4;
+/** How long the dashes of what flows are. */
+export const DASH = 8;
 
 export const kindOf = ({ shape = "circle" }: Partial<ShapeConfig>): Kind => shape;
 

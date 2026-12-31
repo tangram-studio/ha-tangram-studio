@@ -4614,7 +4614,7 @@ const told = async () => {
       const config = { type: "button", entity: "switch.zz", name: "Contrast" };
       Object.assign(card, {
         hass: { ...hass, states },
-        config: { ...config, tint: true, contrast: true },
+        config: { ...config, tint: true, contrast: "always" },
       });
       box.append(card);
       document.body.append(box);
@@ -5396,8 +5396,8 @@ const noHarm = async () => {
   const off = await press(/All off/);
   say(
     same(off?.target?.entity_id, ["light.a", "light.b", "light.c", "media_player.f"]) &&
-      off.confirmation === true,
-    `taps: All off asks, and turns off what can be: ${off?.target?.entity_id}`,
+      off.confirmation?.text === "Turn off light.a, light.b, light.c, media_player.f?",
+    `taps: All off names what it turns off, and turns off what can be: ${off?.confirmation?.text}`,
   );
 
   const garage = {
@@ -6118,8 +6118,8 @@ const overTint = async () => {
       weak: draw(light, black, "amber", 20),
       blue: draw(light, black, "blue", 100),
       off: draw(light, black, "amber", 100, {}, "off"),
-      kept: draw(light, black, "amber", 100, { contrast: false }),
-      better: draw(light, black, "blue", 100, { contrast: true }),
+      kept: draw(light, black, "amber", 100, { contrast: "never" }),
+      better: draw(light, black, "blue", 100, { contrast: "always" }),
       day: draw(dark, white, "amber", 100),
       purple: draw(dark, white, "deep-purple", 100),
       clear: draw("rgba(20, 21, 22, 0.5)", white, "amber", 20),
@@ -6310,6 +6310,32 @@ const cardsInside = async () => {
   await settle(page);
   const second = await pressed();
   say(second === "card|#zz-inside", `inside: a press beside it is for the button: ${second}`);
+  await page.close();
+};
+
+/** In the Studio: a card is put in a button from the same dialog, and stands under it in the list. */
+const cardsInsideStudio = async () => {
+  const page = await open("/tangram-studio/cards_inside", editorReady);
+  const part = (text) => page.locator("nav.parts button.item", { hasText: text });
+  await part("Button:").first().click();
+  const under = await part("Other card").count();
+  await page.locator("nav.parts .list-head").locator("ha-button, button").first().click();
+  const picker = page.locator("tgs-part-picker");
+  await picker.locator(".search input:focus").waitFor();
+  await page.keyboard.type("ring");
+  const cells = picker.locator(".grid button");
+  const found = (await cells.allTextContents()).map((text) => text.trim());
+  say(found.join() === "Shape", `cards inside: a shape is found by what it draws: ${found}`);
+  await picker
+    .locator("button, ha-button", { hasText: /^\s*Inside Button/ })
+    .first()
+    .click();
+  await picker.locator(".search input").fill("");
+  await cells.filter({ hasText: "Other card" }).click();
+  await page.locator("hui-card-picker").waitFor();
+  await settle(page);
+  const now = await part("Other card").count();
+  say(now === under + 1, `cards inside: it stands under its button: ${under}, then ${now}`);
   await page.close();
 };
 
@@ -7232,6 +7258,7 @@ const jobs = [
   ["moving", moving],
   ["shapes", shapes],
   ["cards inside", cardsInside],
+  ["cards inside in the Studio", cardsInsideStudio],
   ["over a tint", overTint],
   ["css", customCss],
   ["loading badges", badgeBar],

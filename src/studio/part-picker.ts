@@ -1,5 +1,5 @@
 import { define } from "../define";
-import { LitElement, css, html, nothing, type TemplateResult } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
 import type { Tangrams } from "../tangram/resolve";
@@ -23,11 +23,31 @@ export interface Asking {
   more?: readonly MenuItem[];
   /** Where the tangrams are what is asked for, and a part is the other way. */
   partsLast?: boolean;
+  /** Where it would go, when there is more than one place: each asks again, for what goes there. */
+  places?: readonly { label: string; on: boolean; go: () => void }[] | undefined;
   /** What is shown first, whatever was the last time. */
   show?: Show;
   /** `tangram:light`, or the value of a part. */
   pick: (value: string) => void;
 }
+
+/** What a part is looked for by, besides its name. */
+const ALSO: Record<string, string | undefined> = {
+  "new:shape": "circle ring line blob wave path drawing svg",
+  "new:stepper": "stepper number counter temperature",
+  "new:list": "rows entities table",
+  "new:badges": "chips pills",
+  "new:badge": "chip pill",
+  "new:popup": "popup dialog",
+  "new:canvas": "free layers place overlay",
+  "new:stack": "column rows together",
+  "new:ha_card": "home assistant custom hacs marketplace",
+  "new:picture": "image camera photo",
+  "new:graph": "history chart line",
+  "new:text": "label words",
+  "new:tabs": "pages switch",
+  "new:nav_bar": "navigation menu",
+};
 
 type Show = "all" | "parts" | "yours" | "library";
 const SHOWN = "tangram-studio:picker-shown";
@@ -144,10 +164,26 @@ export class PartPicker extends LitElement {
   }
 
   ask(asking: Asking): void {
-    this.find = "";
+    // What was typed is looked for in the other place too.
+    if (!this.asking || !asking.places) this.find = "";
     const last = recall(SHOWN) as Show | null;
     this.show = asking.show ?? last ?? "all";
     this.asking = asking;
+  }
+
+  /**
+   * What is typed goes in the search where there are keys, once the dialog is there to be typed in. A
+   * finger wants the list, not a keyboard over it.
+   */
+  protected override async updated(changed: PropertyValues): Promise<void> {
+    if (!changed.has("asking") || !this.asking || !matchMedia("(pointer: fine)").matches) return;
+    const { asking } = this;
+    for (let i = 0; i < 40 && this.asking === asking; i++) {
+      const search = this.renderRoot.querySelector<HTMLElement>(".search input");
+      search?.focus();
+      if (search?.matches(":focus") && i > 5) return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
   }
 
   private choose(value: string): void {
@@ -158,7 +194,9 @@ export class PartPicker extends LitElement {
 
   private cells(title: string, items: readonly MenuItem[]) {
     const wanted = this.find.trim().toLowerCase();
-    const found = items.filter(({ label }) => label.toLowerCase().includes(wanted));
+    const found = items.filter(({ value, label }) =>
+      `${label} ${ALSO[value] ?? ""}`.toLowerCase().includes(wanted),
+    );
     if (!found.length) return undefined;
     return html`<h3>${title}</h3>
       <div class="grid" role="group" aria-label=${title}>
@@ -288,6 +326,13 @@ export class PartPicker extends LitElement {
       }}
     >
       ${asking?.about ? html`<p class="dim">${asking.about}</p>` : nothing}
+      ${
+        asking?.places
+          ? html`<div role="group" aria-label="Where" class="bar shows">
+              ${asking.places.map(({ label, on, go }) => toggle(label, on, go))}
+            </div>`
+          : nothing
+      }
       <div class="search">
         ${searchBox(asking?.tangrams.length ? "Find by name or what it does" : "Find by name", this.find, (text) => (this.find = text))}
       </div>

@@ -11,6 +11,7 @@ import {
   kindOf,
   lineBox,
   SIZE,
+  DASH,
   THICKNESS,
   type Box,
 } from "./shape-model";
@@ -132,7 +133,8 @@ export class TangramShape extends Part<Omit<ShapeConfig, "type">> {
 
     /** The line it is drawn with, in dashes that run along it where it flows. */
     const stroke = (round?: number) => {
-      const dash = dashes(now.dash, round);
+      // What flows does so in dashes.
+      const dash = dashes(now.dash ?? (now.animation === "flow" ? DASH : undefined), round);
       return {
         class: dash && now.animation === "flow" ? "stroke flow" : "stroke",
         style: styleMap({

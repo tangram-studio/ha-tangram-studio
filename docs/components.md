@@ -155,7 +155,8 @@ parts:
 
 <!-- options: list -->
 
-Another [card](#a-card-inside-a-button-or-a-row) can stand between the rows.
+Another [card](#a-card-inside-a-button-or-a-row) can stand between the rows. A button, or a tangram that
+draws one, is not a row: put those in a [stack](#stack).
 
 ### Rows for what fits now
 
@@ -173,7 +174,7 @@ rows:
 
 With `entity` and `attribute` in place of a filter, there is a row for each item of the list that
 attribute holds. A text item is the row's title; for items that are mappings, `title` and `subtitle`
-name the fields shown. A template in the row reads its item as `item` and its place, from 0, as
+name the fields shown. A template in the row reads its item as `item` and its place, from 1, as
 `index`:
 
 ```yaml
@@ -635,7 +636,7 @@ elements:
 It takes what a stack does, but dividers and spacers. A card in it, such as a list, is drawn without
 its frame, unless it has `frame: true`. The later ones in the list are on top. It is as tall as its
 tallest part with its offset in pixels, or `min_height` or `aspect_ratio` where that is more. An
-offset in percent, or from the middle, adds no height. What goes past its edges is cut off at the card's corners.
+offset or a height in percent, or an offset from the middle, adds none. What goes past its edges is cut off at the card's corners.
 With `tap_action` a press anywhere beside the parts does something too, such as opening the room's page.
 
 <!-- options: canvas -->
@@ -653,9 +654,19 @@ In YAML, `place` is a word where that is all: `top_left`, `top`, `top_right`, `l
 
 <!-- options: place block -->
 
-A place may be a template or a [map by state](common.md#values-that-change-with-the-state), so that a part moves as something changes.
-A part's own `when` cannot change it, as the canvas reads it. Right to left, `left` and `right`
-change over, as everything in a card does.
+A part moves with its own entity: with a rule, `when` sets another `place`, and any of its values can be a
+[map by state](common.md#values-that-change-with-the-state). One that follows a number, such as a
+level that rises, needs a template, which Home Assistant works out: made-up states do not reach it. Right
+to left, `left` and `right` change over, as everything in a card does; over a picture they stay.
+
+```yaml
+type: icon
+entity: cover.garage
+place: { at: bottom, y: 8 }
+when:
+  - if: { condition: state, state: open }
+    set: { place: { at: top, y: 8 } }
+```
 
 ## Divider
 
@@ -762,7 +773,7 @@ header:                       # parts side by side, before the close button
     tap_action: { action: toggle }
 cards:                        # what a section takes, except another pop-up
   - { type: tangram, tangram: light, params: { entity: light.kitchen } }
-trigger: [{ condition: state, entity: binary_sensor.door, state: "on" }]
+open_when: [{ condition: state, entity: binary_sensor.door, state: "on" }]
 close_after: 30
 ```
 
@@ -771,8 +782,8 @@ close_after: 30
 **Its size and look** are the theme's: `--tangram-popup-width`, `--tangram-popup-radius`,
 `--tangram-popup-background` and `--tangram-popup-backdrop-color`.
 
-**Opening by itself.** `trigger` opens the pop-up when its conditions come to hold, not when the
-page opens while they already do, and closes it when they stop. `close_when` closes it however it was
+**Opening by itself.** `open_when` opens the pop-up when its conditions come to hold, not when the
+page opens while they already do, and closes it when they stop, unless it says `stay_open: true`. `close_when` closes it however it was
 opened; conditions that hold already when it opens wait for the next change. So a pop-up can close on
 success and stay open on a failure:
 `close_when: [{ condition: state, entity: sensor.sign_in, state: success }]`.
@@ -789,7 +800,7 @@ back gesture) closes it:
   `{ action: fire-dom-event, tangram_popup: { tangram: room, params: {...} } }` or
   `tangram_popup: { popup: kitchen }`.
 
-**Closing it:** the close button, Escape, a click outside it (unless `close_outside: false`), its trigger stopping, `close_inside`, `close_after`, going back, or, on a narrow screen
+**Closing it:** the close button, Escape, a click outside it (unless `close_outside: false`), its `open_when` stopping, `close_inside`, `close_after`, going back, or, on a narrow screen
 where it is a sheet from the bottom, pulling it down by its grip. A pop-up opened from a link that
 ends in its hash closes to the same page without the hash. A pop-up in a section tangram is part of
 the section, so a room can carry its own pop-up.
@@ -818,7 +829,8 @@ sort: last_changed
 
 <!-- options: nav_bar -->
 
-To share one nav bar between views, make it a tangram and put an instance of it on each view. One
+To share one nav bar between views, make it a tangram and put an instance of it on each view, as in
+[A dashboard with several views](/ha-tangram-studio/several-views/). One
 nav bar is drawn per page: a second shows in the editor with a note and draws nothing. On a wide
 screen the bar sits beside the sidebar, as wide as the view, and the view leaves room at its end
 so its last cards are not under it; on a narrow one it spans the screen and scrolls sideways when

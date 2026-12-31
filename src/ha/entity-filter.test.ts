@@ -163,8 +163,8 @@ describe("combined", () => {
   );
   it("makes one number of those that have one, in the first one's unit", () => {
     expect(combined(warm, filter)).toBe("21.3 °C");
-    expect(combined(warm, filter, "lowest")).toBe("20.5 °C");
-    expect(combined(warm, filter, "highest")).toBe("22 °C");
+    expect(combined(warm, filter, "min")).toBe("20.5 °C");
+    expect(combined(warm, filter, "max")).toBe("22 °C");
     expect(combined(warm, filter, "sum")).toBe("42.5 °C");
   });
   it("gives whole numbers one decimal in an average, and none in a sum", () => {
@@ -177,7 +177,7 @@ describe("combined", () => {
       temperature("climate.a", "heat", "", { current_temperature: 19 }),
       temperature("climate.b", "heat", "", { current_temperature: 21 }),
     );
-    expect(combined(heating, { domain: "climate" }, "average", "current_temperature")).toBe(
+    expect(combined(heating, { domain: "climate" }, "mean", "current_temperature")).toBe(
       "current_temperature 20",
     );
     expect(combined(heating, { domain: "climate" })).toBeUndefined();

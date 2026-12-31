@@ -183,12 +183,12 @@ const CARDS = {
   },
   /**
    * TS-61 (HA-1): Bubble Card's light_background: false draws a light's sub-button as any other
-   * that is on; light_color: false, as the switch beside it. The last keeps the light's own colour.
+   * that is on; use_light_color: false, as the switch beside it. The last keeps the light's own colour.
    */
   lightsub: {
     entity: "switch.parity_off",
     sub_buttons: [
-      { entity: "light.parity_rgb", tint: true, light_color: false },
+      { entity: "light.parity_rgb", tint: true, use_light_color: false },
       { entity: "switch.parity_on", tint: true },
       { entity: "light.parity_rgb", tint: true },
     ],
@@ -197,7 +197,7 @@ const CARDS = {
     entity: "media_player.parity",
     commands: { buttons: ["power", "previous", "next", "volume", "play_pause"] },
     // Bubble Card's min_volume and max_volume, and its cover_background.
-    slider: { activation: "swipe", min: 10, max: 80 },
+    slider: { activation: "swipe", min: 10, max: 80, show_value: "never" },
     artwork: true,
   },
   cover: {
@@ -389,7 +389,7 @@ const CHECKS = (dark) => [
     (a, b) => a.length === 2 && a.every((x, i) => x === b[i]),
   ],
   [
-    "light_color: false: a light's sub-button as a switch's, not the light's own",
+    "use_light_color: false: a light's sub-button as a switch's, not the light's own",
     [true, false],
     (m) => [sameRgb(m.lightsub[0], m.lightsub[1]), sameRgb(m.lightsub[2], m.lightsub[1])],
     same,

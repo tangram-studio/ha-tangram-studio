@@ -13,7 +13,7 @@ render:
   type: button
   entity: { $param: light }
   name: { $param: name }
-  subtitle: [state, { attribute: brightness }]
+  subtitle: state
   slider: { enabled: { $param: slide }, activation: swipe }
   style: { border_radius: { $param: radius } }
   tap_action: { action: toggle }

@@ -5,9 +5,11 @@ import { upgrade } from "./deprecated";
 import {
   COMPONENT_SCHEMA,
   TEMPLATED_ENTITY,
+  PLACES,
   componentSchema,
   issues,
   liveSourceSchema,
+  movingPlaceSchema,
   type ComponentType,
   type Template,
 } from "./components";
@@ -68,13 +70,45 @@ export const partsIn = (list: unknown[]): { at: (string | number)[]; part: Node 
         : [],
   );
 
-/** A part without its place on a canvas or a picture: that is theirs to read, not its own. */
+/** A part without its place, which only one on a canvas or a picture has: its schema has none. */
 const unplaced = (key: string, part: Node): Node => {
-  if (key !== "elements" || part.place === undefined) return part;
+  if (key !== "elements") return part;
   const own = { ...part };
   delete own.place;
+  if (Array.isArray(own.when))
+    own.when = own.when.map((entry: unknown) => {
+      if (!isNode(entry) || !isNode(entry.set)) return entry;
+      const set = { ...entry.set };
+      delete set.place;
+      return { ...entry, set };
+    });
   return own;
 };
+
+/** What a part's place may become, by a map in it or by its `when`. */
+function checkPlaces(part: Node, at: string): string[] {
+  const { place } = part;
+  const moves = (Array.isArray(part.when) ? part.when : []).flatMap((entry: unknown, index) =>
+    isNode(entry) && isNode(entry.set) && "place" in entry.set
+      ? [{ to: entry.set.place, where: `${at}.when.${index}.set.place` }]
+      : [],
+  );
+  const becomes = [
+    ...(isMap(place) ? [{ to: place as unknown, where: `${at}.place` }] : []),
+    ...moves,
+  ];
+  if (place === "band" && moves.length)
+    return [`${moves[0]!.where}: a part in the band stays there; hide it, and show another`];
+  return becomes.flatMap(({ to, where }) =>
+    (isMap(to) ? [...Object.values(to.map), ...("default" in to ? [to.default] : [])] : [to])
+      .filter((one) => !movingPlaceSchema.safeParse(strip(one)).success)
+      .map((one) =>
+        one === "band"
+          ? `${where}: a part cannot move to the band; hide it, and show another there`
+          : `${where}: is ${PLACES.join(", ")}, or a block with at, x, y, width and height`,
+      ),
+  );
+}
 
 /** Where a card stands is its wrapper's: Home Assistant's card inside does not read them. */
 const PLACING = ["grid_options", "visibility"] as const;
@@ -345,7 +379,7 @@ function unknownTemplates(config: Node, at: string): string[] {
 }
 
 /** Options that go to Home Assistant or to CSS as they are, or hold a text with templates of its own. */
-const AS_THEY_ARE = /(^|_)(action|card|trigger|when|visibility|close_when|hidden)$/;
+const AS_THEY_ARE = /(^|_)(action|card|when|visibility|open_when|close_when|hidden)$/;
 
 /** Templates written as plain texts, as other cards take them: here they would be drawn as they are. */
 function bareTemplates(config: Node, at: string): string[] {
@@ -390,8 +424,11 @@ function checkWhen(config: Node, at: string): string[] {
     const list = config[key];
     if (!Array.isArray(list)) continue;
     for (const { at: inside, part } of partsIn(list))
-      if (!checked.has(part))
-        problems.push(...checkWhen(unplaced(key, part), path(key, ...inside)));
+      if (!checked.has(part)) {
+        const where = path(key, ...inside);
+        if (key === "elements") problems.push(...checkPlaces(part, where));
+        problems.push(...checkWhen(unplaced(key, part), where));
+      }
   }
   return problems;
 }

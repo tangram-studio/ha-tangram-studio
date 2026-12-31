@@ -53,6 +53,7 @@ export default defineConfig({
             { slug: "getting-started" },
             { slug: "first-tangram" },
             { slug: "room-popup" },
+            { slug: "several-views" },
             { slug: "designing" },
           ],
         },

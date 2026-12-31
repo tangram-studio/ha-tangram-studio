@@ -3,7 +3,7 @@ description: "Every thermostat, under a line that says how many are heating or c
 params:
   title: { type: string, default: Heating, description: "The heading" }
   icon: { type: icon, default: mdi:radiator, description: "The heading's icon" }
-  columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4; fewer where there is no room" }
+  columns: { type: number, default: 2, min: 1, max: 4, description: "How many cards stand side by side, 1 to 4; fewer where there is no room, as on a phone" }
   exclude:
     type: list
     of: { type: entity, domain: climate }
@@ -13,7 +13,8 @@ slots:
 render:
   type: group
   columns: { $param: columns }
-  min_width: 150
+  # Room for the target, the mode and the presets on one line; on a phone, one in each row.
+  min_width: 225
   hide_empty: true
   cards:
     - type: heading
@@ -42,17 +43,13 @@ render:
         tangram: std_climate
         params: { entity: { $item: thermostat } }
     - { $slot: more }
-thumbnail: One in each row
 variants:
   Two heating:
-    states: &two
+    states:
       climate.demo_bathroom: { state: heat, area: bathroom, attributes: &heat { friendly_name: Bathroom, hvac_action: heating, hvac_modes: ["off", heat], current_temperature: 19.5, temperature: 22, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385 } }
       climate.demo_bedroom: { state: heat, area: bedroom, attributes: { <<: *heat, friendly_name: Bedroom, hvac_action: idle, current_temperature: 18.5, temperature: 18 } }
       climate.demo_living: { state: heat, area: living_room, attributes: { <<: *heat, friendly_name: Living room, current_temperature: 20.5, temperature: 21.5 } }
       climate.demo_office: { state: "off", area: office, attributes: { <<: *heat, friendly_name: Office, hvac_action: "off", current_temperature: 17 } }
-  One in each row:
-    params: { columns: 1 }
-    states: *two
   One cooling:
     params: { title: Climate, icon: mdi:thermostat }
     states:

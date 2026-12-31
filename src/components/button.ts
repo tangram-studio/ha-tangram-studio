@@ -11,7 +11,7 @@ import {
   isAtWork,
   isLocked,
   isOff,
-  isSwitched,
+  isTinted,
   stateColor,
   type HassEntity,
 } from "../ha/types";
@@ -621,7 +621,7 @@ export class TangramButton extends Part<ButtonConfig> {
     const disabled = config.disabled === true;
     const sliding = slider !== undefined && !disabled && canSlide(hass, slider);
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
-    const tints = config.tint ?? isSwitched(config.entity);
+    const tints = config.tint ?? isTinted(config.entity);
     const tinted = tints && (!config.entity || isAtWork(stateObj));
     // At its least, as a light that is off, a slider puts no colour behind the text.
     const filled = sliding && hasFill(hass, slider);
@@ -710,7 +710,7 @@ export class TangramButton extends Part<ButtonConfig> {
 
     return html`<div
         class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""} ${filled ? "filled" : ""} ${lightTint ? "light-tint" : ""}"
-        style=${styleMap(tinted && config.contrast !== false ? contrasting(this.tintOf(config, stateObj), config.contrast === true) : {})}
+        style=${styleMap(tinted && config.contrast !== "never" ? contrasting(this.tintOf(config, stateObj), config.contrast === "always") : {})}
         ?inert=${disabled}
       >
         ${this.artwork(stateObj)}

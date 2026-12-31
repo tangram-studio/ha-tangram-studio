@@ -50,7 +50,9 @@ export function placeStyle(place: unknown, turns = true): Record<string, string>
     edges.y === "end" ? "bottom" : "top",
   );
   if (width !== undefined) style.width = css(width)!;
-  if (height !== undefined) style.height = css(height)!;
+  // Of a share of the canvas's height, nothing is asked: it would be as tall as what is in the part.
+  if (typeof height === "string") Object.assign(style, { height: "0", minHeight: height });
+  else if (height !== undefined) style.height = css(height)!;
   // The whole width less where it starts, so that `100%` with an offset does not run out.
   if (edges.x !== "center" && x && !String(x).startsWith("-"))
     style.maxWidth = `calc(100% - ${css(x)})`;
@@ -79,3 +81,12 @@ export function standing(part: { type?: unknown; place?: unknown; parts?: unknow
   }
   return fills(part) ? { width: "100%", ...style } : style;
 }
+
+/** Styles by their names in CSS, as `style.setProperty` takes them: `justify-self`. */
+export const written = (style: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(style).map(([name, value]) => [
+      name.startsWith("--") ? name : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+      value,
+    ]),
+  );

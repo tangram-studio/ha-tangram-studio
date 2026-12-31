@@ -11,16 +11,16 @@ import type { Hass } from "../ha/types";
 import type { PictureConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./ha-card";
-import { placeOf, standing } from "./place";
 import { clock, mediaProgress } from "./progress-model";
 import "./icon";
-import { renderComponent } from "./render";
+import "./stack";
 import { surface, surfaceStyles } from "./surface";
 import { entityName } from "./text";
 
 /** Home Assistant's `aspect_ratio` (`16:9`, `16x9`, `1.78`, `50%`) as a CSS `aspect-ratio`. */
-export function aspectOf(text: string | undefined): string | undefined {
-  if (!text) return undefined;
+export function aspectOf(shape: string | number | undefined): string | undefined {
+  if (!shape) return undefined;
+  const text = String(shape);
   const pair = /^\s*(\d+(?:\.\d+)?)\s*[:x]\s*(\d+(?:\.\d+)?)\s*$/.exec(text);
   if (pair) return `${pair[1]} / ${pair[2]}`;
   const percent = /^\s*(\d+(?:\.\d+)?)\s*%\s*$/.exec(text);
@@ -56,7 +56,7 @@ export function pictureCard(config: PictureConfig): Record<string, unknown> | un
       ? { image: config.image }
       : !config.entity.startsWith("camera.") && { show_entity_picture: true }),
     ...(config.camera_view && { camera_view: config.camera_view }),
-    ...(config.aspect_ratio && { aspect_ratio: config.aspect_ratio }),
+    ...(config.aspect_ratio && { aspect_ratio: String(config.aspect_ratio) }),
     ...(config.fit_mode && { fit_mode: config.fit_mode }),
     // By another entity's state, the filter is ours (`pictureFilter`); Home Assistant's card
     // filters by its own entity only.
@@ -226,11 +226,25 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         max-width: 100%;
         pointer-events: auto;
       }
-      .over > .shape {
+      .over > [shape] {
         pointer-events: var(--tgs-shape-press, none);
       }
-      .over > .shape:has(> [wide]) {
-        width: 100%;
+      /* What has nothing behind it but the picture is read on any of them. */
+      .over > :is(.text, .icon) {
+        filter: drop-shadow(0 0 3px rgb(0 0 0 / 65%));
+      }
+      .over > :is(.text, .icon),
+      .bottom {
+        --primary-text-color: var(--tangram-picture-text-color, #fff);
+        --secondary-text-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
+        --tangram-subtitle-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
+        --tangram-title-color: var(--tangram-picture-text-color, #fff);
+        color: var(--tangram-picture-text-color, #fff);
+      }
+      /* So is an icon that is off, or has no colour of its own. */
+      :is(.over, .bottom) > .icon {
+        --state-icon-color: var(--tangram-picture-text-color, #fff);
+        --state-inactive-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
       }
       .bottom {
         position: relative;
@@ -242,11 +256,6 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
           /* White text reads on it over a white picture too. */
           linear-gradient(to bottom, transparent, rgb(0 0 0 / 56%) 14%, rgb(0 0 0 / 70%))
         );
-        --primary-text-color: var(--tangram-picture-text-color, #fff);
-        --secondary-text-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
-        --tangram-subtitle-color: var(--tangram-picture-text-color, rgb(255 255 255 / 80%));
-        --tangram-title-color: var(--tangram-picture-text-color, #fff);
-        color: var(--tangram-picture-text-color, #fff);
       }
       .empty > .bottom {
         grid-area: 2 / 1;
@@ -288,19 +297,13 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
     this.stretched = stretchedShape(aspectOf(this.now?.aspect_ratio), offsetWidth, offsetHeight);
   }
 
-  /**
-   * A text is only its lines, with nobody to hide, colour or move them: it has a place as in a stack.
-   * So has a shape, which lets a press through.
-   */
-  private over(element: NonNullable<PictureConfig["elements"]>[number]) {
-    return element.type === "text" || element.type === "shape"
-      ? html`<tgs-stack-part
-          placed
-          ?tall=${placeOf(element.place).height !== undefined}
-          .hass=${this.hass}
-          .config=${element}
-        ></tgs-stack-part>`
-      : renderComponent(this.hass, element);
+  private over(element: NonNullable<PictureConfig["elements"]>[number], on: "picture" | "band") {
+    return html`<tgs-stack-part
+      class=${element.type}
+      placed=${on}
+      .hass=${this.hass}
+      .config=${element}
+    ></tgs-stack-part>`;
   }
 
   override render() {
@@ -346,22 +349,11 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
       >
         ${picture}
         ${surface(hass, now, this.gestures, entityName(hass, now.entity, undefined) || "Picture")}
-        <div class="over">
-          ${placed.map(
-            (element) =>
-              html`<div
-                class=${element.type === "shape" ? "shape" : nothing}
-                .config=${element}
-                style=${styleMap(standing(element, false))}
-              >
-                ${this.over(element)}
-              </div>`,
-          )}
-        </div>
+        <div class="over">${placed.map((element) => this.over(element, "picture"))}</div>
         ${
           bottom.length || (now.progress && !missing)
             ? html`<div class="bottom">
-                ${bottom.map((element) => html`<div .config=${element}>${this.over(element)}</div>`)}
+                ${bottom.map((element) => this.over(element, "band"))}
                 ${
                   now.progress && now.entity
                     ? html`<tgs-progress .hass=${hass} .entity=${now.entity}></tgs-progress>`

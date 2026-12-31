@@ -96,7 +96,7 @@ default option (slider block).enabled = `true`
 default option (slider block).entity = the part's own
 default option (slider block).free = `true`
 default option (slider block).haptic = `true`
-default option (slider block).hold_time = `200`
+default option (slider block).hold_time = `0.2`
 default option (slider block).invert = `false`
 default option (slider block).live = `false`
 default option (slider block).max = the entity's own
@@ -105,13 +105,13 @@ default option (slider block).read_only = `false`
 default option (slider block).relative = `false`
 default option (slider block).saturation = the light's own
 default option (slider block).show_ticks = `false`
-default option (slider block).show_value = `dragging`
+default option (slider block).show_value = `always` on a button, else `dragging`
 default option (slider block).step = the entity's own
 default option (slider block).stops = any value
 default option (slider block).transition = the light's own
 default option (slider block).value_position = `end`
 default option (stepper block).control = the entity's first
-default option (stepper block).delay = `600`
+default option (stepper block).delay = `0.6`
 default option (stepper block).enabled = `true`
 default option (stepper block).haptic = `true`
 default option (stepper block).icon_minus = `mdi:minus`
@@ -128,7 +128,6 @@ default option badge.double_tap_action = nothing
 default option badge.hold_action = opens more-info, with an entity
 default option badge.icon = the entity's icon
 default option badge.icon_animation = `none`
-default option badge.light_color = `true`
 default option badge.menu = none
 default option badge.name = the entity's name
 default option badge.picture = `false`
@@ -138,6 +137,7 @@ default option badge.subtitle = none
 default option badge.tap_action = opens more-info, with an entity
 default option badge.tint = `false`
 default option badge.title = the state
+default option badge.use_light_color = `true`
 default option badges.align = `start`
 default option badges.badges = none
 default option badges.bar = `false`
@@ -149,8 +149,8 @@ default option button.ask_code = `false`
 default option button.bottom = none
 default option button.color = its state's colour
 default option button.commands = none
-default option button.confirmation = `true`
-default option button.contrast = only where the theme's colour would not read
+default option button.confirm_unlock = `true`
+default option button.contrast = `auto`: only where the theme's colour would not read
 default option button.disabled = `false`
 default option button.double_tap_action = nothing
 default option button.features = none
@@ -164,7 +164,6 @@ default option button.icon_double_tap_action = nothing of its own
 default option button.icon_hold_action = nothing of its own
 default option button.icon_tap_action = nothing of its own
 default option button.layout = `horizontal`
-default option button.light_color = `true`
 default option button.menu = none
 default option button.name = the entity's name
 default option button.overflow = cut
@@ -179,8 +178,9 @@ default option button.sub_rows = `1`
 default option button.subtitle = the state
 default option button.subtitle_animation = `none`
 default option button.tap_action = opens more-info, with an entity
-default option button.tint = `true` for a light, switch, fan, humidifier, siren or toggle helper, else `false`
+default option button.tint = `true` for a light, switch, fan, thermostat, humidifier, water heater, valve, vacuum, lawn mower, timer, siren or toggle helper, else `false`
 default option button.title = the name
+default option button.use_light_color = `true`
 default option canvas.aspect_ratio = none
 default option canvas.double_tap_action = nothing
 default option canvas.frame = `false`
@@ -219,10 +219,10 @@ default option icon.color = its state's colour
 default option icon.double_tap_action = nothing
 default option icon.hold_action = opens more-info, with an entity
 default option icon.icon = the entity's icon
-default option icon.light_color = `true`
 default option icon.picture = `false`
 default option icon.state_color = `true`
 default option icon.tap_action = opens more-info, with an entity
+default option icon.use_light_color = `true`
 default option list.bullet = none
 default option list.bullet_color = the text's
 default option list.disabled = `false`
@@ -250,10 +250,10 @@ default option popup.close_outside = `true`
 default option popup.close_when = none
 default option popup.header = only the close button
 default option popup.open_action = nothing
+default option popup.open_when = none
 default option popup.show_close = `true`
 default option popup.show_header = `true`
-default option popup.trigger = none
-default option popup.trigger_close = `true`
+default option popup.stay_open = `false`
 default option row.bullet = none
 default option row.bullet_color = the text's
 default option row.color = its state's colour
@@ -264,7 +264,6 @@ default option row.hold_action = opens more-info, with an entity
 default option row.icon = the entity's icon
 default option row.icon_animation = `none`
 default option row.input = `true`
-default option row.light_color = `true`
 default option row.name = the entity's name
 default option row.overflow = cut
 default option row.picture = `false`
@@ -274,6 +273,7 @@ default option row.sub_buttons = none
 default option row.subtitle = none
 default option row.tap_action = opens more-info, with an entity
 default option row.title = the name
+default option row.use_light_color = `true`
 default option row.value = the state
 default option row.value_color = the text's
 default option shape.color = the primary colour
@@ -292,7 +292,7 @@ default option slider.disabled = `false`
 default option slider.frame = `false`
 default option slider.free = `true`
 default option slider.haptic = `true`
-default option slider.hold_time = `200`
+default option slider.hold_time = `0.2`
 default option slider.invert = `false`
 default option slider.live = `false`
 default option slider.max = the entity's own
@@ -302,7 +302,7 @@ default option slider.read_only = `false`
 default option slider.relative = `false`
 default option slider.saturation = the light's own
 default option slider.show_ticks = `false`
-default option slider.show_value = `dragging`
+default option slider.show_value = `always` on a button, else `dragging`
 default option slider.step = the entity's own
 default option slider.stops = any value
 default option slider.transition = the light's own
@@ -313,7 +313,7 @@ default option stack.frame = `false`
 default option stack.gap = `0`
 default option stack.hide_empty = `false`
 default option stepper.control = the entity's first
-default option stepper.delay = `600`
+default option stepper.delay = `0.6`
 default option stepper.disabled = `false`
 default option stepper.haptic = `true`
 default option stepper.icon_minus = `mdi:minus`
@@ -332,7 +332,6 @@ default option sub_button.hold_action = opens more-info, with an entity
 default option sub_button.icon = the entity's icon
 default option sub_button.icon_animation = `none`
 default option sub_button.icon_position = `left`
-default option sub_button.light_color = `true`
 default option sub_button.menu = none
 default option sub_button.name = the entity's name
 default option sub_button.picture = `false`
@@ -342,6 +341,7 @@ default option sub_button.state_color = `true`
 default option sub_button.tap_action = opens more-info, with an entity
 default option sub_button.tint = `false`
 default option sub_button.title = none
+default option sub_button.use_light_color = `true`
 default option sub_button.width = as wide as it needs
 default option sub_button.with_parent = `false`
 default option tab.cards = none
@@ -363,10 +363,10 @@ default tangram active input state = ["on","open","opening","unlocked","playing"
 default tangram active input title = "On now"
 default tangram active input turn_off = true
 default tangram alarm input commands = {}
-default tangram appliance input finished = ["finished","finish","end","ended","done","complete","completed"]
+default tangram appliance input finished = ["finished","finish","end","ended","done","complete","completed","Finished","Done","Complete","Completed"]
 default tangram appliance input icon = "mdi:washing-machine"
 default tangram appliance input problem = ["error","failed","failure","problem","action_required","actionrequired"]
-default tangram appliance input running = ["on","run","running","wash","washing","Washing","rinse","rinsing","spin","spinning","drying","cooling","printing","in_use","inuse"]
+default tangram appliance input running = ["on","run","running","wash","washing","rinse","rinsing","spin","spinning","drying","cooling","printing","in_use","inuse","Run","Running","Washing","Rinsing","Spinning","Drying"]
 default tangram appliance input tap_action = {"action":"more-info"}
 default tangram badges input align = "start"
 default tangram badges input bar = false
@@ -389,7 +389,7 @@ default tangram lights input columns = 5
 default tangram lights input direction = "best_fit"
 default tangram lights input rest_first = false
 default tangram lock input commands = {}
-default tangram lock input confirmation = true
+default tangram lock input confirm_unlock = true
 default tangram media input commands = {"position":"bottom","buttons":["power","previous","play_pause","next","volume"]}
 default tangram media input slider = {"show_value":"always"}
 default tangram media_artwork input aspect_ratio = "16:9"
@@ -405,9 +405,9 @@ default tangram number input stepper = {"enabled":false}
 default tangram people input columns = 4
 default tangram people input size = 42
 default tangram room input columns = 2
+default tangram room input device_class = ["door","window","garage_door","opening","motion","occupancy","presence","moisture","smoke","gas","carbon_monoxide","temperature","humidity","carbon_dioxide","pm25","volatile_organic_compounds","illuminance"]
 default tangram room input kinds = [{"title":"Lights","icon":"mdi:lightbulb-group","domain":["light"],"card":"light"},{"title":"Heating","icon":"mdi:radiator","domain":["climate"],"card":"climate"},{"title":"Hot water","icon":"mdi:water-boiler","domain":["water_heater"],"card":"water_heater"},{"title":"Blinds and doors","icon":"mdi:blinds","domain":["cover"],"card":"cover"},{"title":"Locks","icon":"mdi:lock","domain":["lock"],"card":"lock"},{"title":"Alarm","icon":"mdi:shield-home","domain":["alarm_control_panel"],"card":"alarm"},{"title":"Media","icon":"mdi:speaker","domain":["media_player"],"card":"media"},{"title":"Fans","icon":"mdi:fan","domain":["fan"],"card":"fan"},{"title":"Humidity","icon":"mdi:water-percent","domain":["humidifier"],"card":"humidifier"},{"title":"Cleaning","icon":"mdi:robot-vacuum","domain":["vacuum"],"card":"vacuum"},{"title":"Garden","icon":"mdi:robot-mower","domain":["lawn_mower"],"card":"lawn_mower"},{"title":"Water","icon":"mdi:pipe-valve","domain":["valve"],"card":"valve"},{"title":"Appliances","icon":"mdi:power-socket-eu","domain":["switch"],"card":"switch"},{"title":"Cameras","icon":"mdi:cctv","domain":["camera"],"card":"camera"}]
 default tangram room input kinds.card = "switch"
-default tangram room input sensors = ["door","window","garage_door","opening","motion","occupancy","presence","moisture","smoke","gas","carbon_monoxide","temperature","humidity","carbon_dioxide","pm25","volatile_organic_compounds","illuminance"]
 default tangram room_card input tap_action = {"action":"popup","tangram":"std_room","params":{"area":{"$param":"area"},"exclude":{"$param":"exclude"}}}
 default tangram rooms input columns = 2
 default tangram scenes input columns = 4
@@ -464,7 +464,6 @@ option badge.icon_animation: none
 option badge.icon_animation: pulse
 option badge.icon_animation: shake
 option badge.icon_animation: spin
-option badge.light_color
 option badge.menu
 option badge.name
 option badge.picture
@@ -478,6 +477,7 @@ option badge.tint
 option badge.title
 option badge.type
 option badge.type: badge
+option badge.use_light_color
 option badge.visibility
 option badge.when
 option badges.align
@@ -536,7 +536,6 @@ option badges.badges.icon_animation: none
 option badges.badges.icon_animation: pulse
 option badges.badges.icon_animation: shake
 option badges.badges.icon_animation: spin
-option badges.badges.light_color
 option badges.badges.menu
 option badges.badges.name
 option badges.badges.picture
@@ -550,6 +549,7 @@ option badges.badges.tint
 option badges.badges.title
 option badges.badges.type
 option badges.badges.type: badge
+option badges.badges.use_light_color
 option badges.badges.visibility
 option badges.badges.when
 option badges.bar
@@ -637,7 +637,6 @@ option button.bottom.icon_position: bottom
 option button.bottom.icon_position: left
 option button.bottom.icon_position: right
 option button.bottom.icon_position: top
-option button.bottom.light_color
 option button.bottom.menu
 option button.bottom.name
 option button.bottom.picture
@@ -651,6 +650,7 @@ option button.bottom.tint
 option button.bottom.title
 option button.bottom.type
 option button.bottom.type: sub_button
+option button.bottom.use_light_color
 option button.bottom.visibility
 option button.bottom.when
 option button.bottom.width
@@ -663,9 +663,12 @@ option button.change_animation: none
 option button.change_animation: roll
 option button.color
 option button.commands
-option button.confirmation
-option button.confirmation.text
+option button.confirm_unlock
+option button.confirm_unlock.text
 option button.contrast
+option button.contrast: always
+option button.contrast: auto
+option button.contrast: never
 option button.css
 option button.disabled
 option button.double_tap_action
@@ -705,7 +708,6 @@ option button.layout
 option button.layout: horizontal
 option button.layout: icon
 option button.layout: vertical
-option button.light_color
 option button.menu
 option button.name
 option button.overflow
@@ -760,7 +762,6 @@ option button.sub_buttons.icon_position: bottom
 option button.sub_buttons.icon_position: left
 option button.sub_buttons.icon_position: right
 option button.sub_buttons.icon_position: top
-option button.sub_buttons.light_color
 option button.sub_buttons.menu
 option button.sub_buttons.name
 option button.sub_buttons.picture
@@ -774,6 +775,7 @@ option button.sub_buttons.tint
 option button.sub_buttons.title
 option button.sub_buttons.type
 option button.sub_buttons.type: sub_button
+option button.sub_buttons.use_light_color
 option button.sub_buttons.visibility
 option button.sub_buttons.when
 option button.sub_buttons.width
@@ -794,6 +796,7 @@ option button.tint
 option button.title
 option button.type
 option button.type: button
+option button.use_light_color
 option button.visibility
 option button.when
 option canvas.animation
@@ -1167,7 +1170,6 @@ option heading.sub_buttons.icon_position: bottom
 option heading.sub_buttons.icon_position: left
 option heading.sub_buttons.icon_position: right
 option heading.sub_buttons.icon_position: top
-option heading.sub_buttons.light_color
 option heading.sub_buttons.menu
 option heading.sub_buttons.name
 option heading.sub_buttons.picture
@@ -1181,6 +1183,7 @@ option heading.sub_buttons.tint
 option heading.sub_buttons.title
 option heading.sub_buttons.type
 option heading.sub_buttons.type: sub_button
+option heading.sub_buttons.use_light_color
 option heading.sub_buttons.visibility
 option heading.sub_buttons.when
 option heading.sub_buttons.width
@@ -1223,7 +1226,6 @@ option icon.entity
 option icon.hidden
 option icon.hold_action
 option icon.icon
-option icon.light_color
 option icon.picture
 option icon.state_color
 option icon.style
@@ -1231,6 +1233,7 @@ option icon.tap_action
 option icon.theme
 option icon.type
 option icon.type: icon
+option icon.use_light_color
 option icon.visibility
 option icon.when
 option instance.grid_options
@@ -1316,7 +1319,6 @@ option list.rows.icon_animation: pulse
 option list.rows.icon_animation: shake
 option list.rows.icon_animation: spin
 option list.rows.input
-option list.rows.light_color
 option list.rows.name
 option list.rows.overflow
 option list.rows.overflow: scroll
@@ -1368,7 +1370,6 @@ option list.rows.sub_buttons.icon_position: bottom
 option list.rows.sub_buttons.icon_position: left
 option list.rows.sub_buttons.icon_position: right
 option list.rows.sub_buttons.icon_position: top
-option list.rows.sub_buttons.light_color
 option list.rows.sub_buttons.menu
 option list.rows.sub_buttons.name
 option list.rows.sub_buttons.picture
@@ -1382,6 +1383,7 @@ option list.rows.sub_buttons.tint
 option list.rows.sub_buttons.title
 option list.rows.sub_buttons.type
 option list.rows.sub_buttons.type: sub_button
+option list.rows.sub_buttons.use_light_color
 option list.rows.sub_buttons.visibility
 option list.rows.sub_buttons.when
 option list.rows.sub_buttons.width
@@ -1393,6 +1395,7 @@ option list.rows.theme
 option list.rows.title
 option list.rows.type
 option list.rows.type: row
+option list.rows.use_light_color
 option list.rows.value
 option list.rows.value_color
 option list.rows.visibility
@@ -1485,7 +1488,6 @@ option nav_bar.badges.icon_animation: none
 option nav_bar.badges.icon_animation: pulse
 option nav_bar.badges.icon_animation: shake
 option nav_bar.badges.icon_animation: spin
-option nav_bar.badges.light_color
 option nav_bar.badges.menu
 option nav_bar.badges.name
 option nav_bar.badges.picture
@@ -1499,6 +1501,7 @@ option nav_bar.badges.tint
 option nav_bar.badges.title
 option nav_bar.badges.type
 option nav_bar.badges.type: badge
+option nav_bar.badges.use_light_color
 option nav_bar.badges.visibility
 option nav_bar.badges.when
 option nav_bar.hidden
@@ -1565,7 +1568,6 @@ option parameter.type: conditions
 option parameter.type: entity
 option parameter.type: enum
 option parameter.type: icon
-option parameter.type: line
 option parameter.type: list
 option parameter.type: menu
 option parameter.type: number
@@ -1574,6 +1576,7 @@ option parameter.type: stepper
 option parameter.type: string
 option parameter.type: style
 option parameter.type: template
+option parameter.type: text_line
 option picture.animation
 option picture.animation: blink
 option picture.animation: float
@@ -1666,7 +1669,6 @@ option picture.elements.bottom.icon_position: bottom
 option picture.elements.bottom.icon_position: left
 option picture.elements.bottom.icon_position: right
 option picture.elements.bottom.icon_position: top
-option picture.elements.bottom.light_color
 option picture.elements.bottom.menu
 option picture.elements.bottom.name
 option picture.elements.bottom.picture
@@ -1680,6 +1682,7 @@ option picture.elements.bottom.tint
 option picture.elements.bottom.title
 option picture.elements.bottom.type
 option picture.elements.bottom.type: sub_button
+option picture.elements.bottom.use_light_color
 option picture.elements.bottom.visibility
 option picture.elements.bottom.when
 option picture.elements.bottom.width
@@ -1692,9 +1695,12 @@ option picture.elements.change_animation: none
 option picture.elements.change_animation: roll
 option picture.elements.color
 option picture.elements.commands
-option picture.elements.confirmation
-option picture.elements.confirmation.text
+option picture.elements.confirm_unlock
+option picture.elements.confirm_unlock.text
 option picture.elements.contrast
+option picture.elements.contrast: always
+option picture.elements.contrast: auto
+option picture.elements.contrast: never
 option picture.elements.css
 option picture.elements.dash
 option picture.elements.disabled
@@ -1740,7 +1746,6 @@ option picture.elements.layout
 option picture.elements.layout: horizontal
 option picture.elements.layout: icon
 option picture.elements.layout: vertical
-option picture.elements.light_color
 option picture.elements.menu
 option picture.elements.name
 option picture.elements.opacity
@@ -1816,7 +1821,6 @@ option picture.elements.sub_buttons.icon_position: bottom
 option picture.elements.sub_buttons.icon_position: left
 option picture.elements.sub_buttons.icon_position: right
 option picture.elements.sub_buttons.icon_position: top
-option picture.elements.sub_buttons.light_color
 option picture.elements.sub_buttons.menu
 option picture.elements.sub_buttons.name
 option picture.elements.sub_buttons.picture
@@ -1830,6 +1834,7 @@ option picture.elements.sub_buttons.tint
 option picture.elements.sub_buttons.title
 option picture.elements.sub_buttons.type
 option picture.elements.sub_buttons.type: sub_button
+option picture.elements.sub_buttons.use_light_color
 option picture.elements.sub_buttons.visibility
 option picture.elements.sub_buttons.when
 option picture.elements.sub_buttons.width
@@ -1856,6 +1861,7 @@ option picture.elements.type: icon
 option picture.elements.type: shape
 option picture.elements.type: sub_button
 option picture.elements.type: text
+option picture.elements.use_light_color
 option picture.elements.variation
 option picture.elements.visibility
 option picture.elements.when
@@ -1910,12 +1916,12 @@ option popup.hash
 option popup.header
 option popup.hidden
 option popup.open_action
+option popup.open_when
 option popup.show_close
 option popup.show_header
+option popup.stay_open
 option popup.style
 option popup.theme
-option popup.trigger
-option popup.trigger_close
 option popup.type
 option popup.type: popup
 option popup.visibility
@@ -1960,7 +1966,6 @@ option row.icon_animation: pulse
 option row.icon_animation: shake
 option row.icon_animation: spin
 option row.input
-option row.light_color
 option row.name
 option row.overflow
 option row.overflow: scroll
@@ -2012,7 +2017,6 @@ option row.sub_buttons.icon_position: bottom
 option row.sub_buttons.icon_position: left
 option row.sub_buttons.icon_position: right
 option row.sub_buttons.icon_position: top
-option row.sub_buttons.light_color
 option row.sub_buttons.menu
 option row.sub_buttons.name
 option row.sub_buttons.picture
@@ -2026,6 +2030,7 @@ option row.sub_buttons.tint
 option row.sub_buttons.title
 option row.sub_buttons.type
 option row.sub_buttons.type: sub_button
+option row.sub_buttons.use_light_color
 option row.sub_buttons.visibility
 option row.sub_buttons.when
 option row.sub_buttons.width
@@ -2037,6 +2042,7 @@ option row.theme
 option row.title
 option row.type
 option row.type: row
+option row.use_light_color
 option row.value
 option row.value_color
 option row.visibility
@@ -2555,7 +2561,6 @@ option sub_button.icon_position: bottom
 option sub_button.icon_position: left
 option sub_button.icon_position: right
 option sub_button.icon_position: top
-option sub_button.light_color
 option sub_button.menu
 option sub_button.name
 option sub_button.picture
@@ -2569,6 +2574,7 @@ option sub_button.tint
 option sub_button.title
 option sub_button.type
 option sub_button.type: sub_button
+option sub_button.use_light_color
 option sub_button.visibility
 option sub_button.when
 option sub_button.width
@@ -2710,9 +2716,9 @@ option text_line.temperature
 option text_line.template
 option text_line.text
 option text_line.to
-option text_line.to: average
-option text_line.to: highest
-option text_line.to: lowest
+option text_line.to: max
+option text_line.to: mean
+option text_line.to: min
 option text_line.to: sum
 option text_line: device
 option text_line: last_changed
@@ -3128,8 +3134,8 @@ tangram lock input ask_code (boolean)
 tangram lock input ask_code may be left out
 tangram lock input commands (commands)
 tangram lock input commands may be left out
-tangram lock input confirmation (boolean)
-tangram lock input confirmation may be left out
+tangram lock input confirm_unlock (boolean)
+tangram lock input confirm_unlock may be left out
 tangram lock input entity (entity)
 tangram lock input entity takes lock
 tangram lock input icon (icon)
@@ -3296,6 +3302,10 @@ tangram room draws section
 tangram room input area (area)
 tangram room input columns (number)
 tangram room input columns may be left out
+tangram room input device_class (list)
+tangram room input device_class item (string)
+tangram room input device_class item may be left out
+tangram room input device_class may be left out
 tangram room input exclude (list)
 tangram room input exclude item (entity)
 tangram room input exclude item may be left out
@@ -3330,10 +3340,6 @@ tangram room input kinds.icon may be left out
 tangram room input kinds.title (string)
 tangram room input name (string)
 tangram room input name may be left out
-tangram room input sensors (list)
-tangram room input sensors item (string)
-tangram room input sensors item may be left out
-tangram room input sensors may be left out
 tangram room slot more
 tangram room slot more may be left out
 tangram room slot more takes card
@@ -3581,7 +3587,6 @@ tangram thermostats slot more may be left out
 tangram thermostats slot more takes card
 tangram thermostats variant All idle
 tangram thermostats variant One cooling
-tangram thermostats variant One in each row
 tangram thermostats variant Two heating
 tangram timer
 tangram timer draws button

@@ -62,7 +62,7 @@ it("saves only what differs from a tangram's defaults, per block option", () => 
   const declared = {
     style: { type: "style", default: { padding: 4 } },
     n: { type: "number", default: 1 },
-    title: { type: "line", default: { text: "A", italic: true } },
+    title: { type: "text_line", default: { text: "A", italic: true } },
   };
   const given = { style: { border_radius: 2 } };
   const shown = withDefaults(declared, given);

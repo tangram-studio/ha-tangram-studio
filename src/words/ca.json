@@ -1,6 +1,7 @@
 {
   "On now": "Encès ara",
   "All off": "Apaga-ho tot",
+  "Turn off {names}?": "Apagar: {names}?",
   "and {count} more": "i {count} més",
   "Nothing is on or open": "No hi ha res encès ni obert",
   "Done": "Acabat",

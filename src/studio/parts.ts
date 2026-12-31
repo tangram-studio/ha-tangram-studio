@@ -34,12 +34,18 @@ export const mainLists = (item: TreeNode): Items[] => item.groups.filter((one) =
 /** The lists that are among its options. */
 export const sideLists = (item: TreeNode): Items[] => item.groups.filter(isSide);
 
+/** The cards among its small parts, which are parts like any other: they stand under it too. */
+export const cardsIn = (item: TreeNode): TreeNode[] =>
+  sideLists(item)
+    .flatMap(({ items }) => items)
+    .filter((one) => partOf(one).item.type === "ha_card");
+
 /** The part that the list of parts marks for a selected one: itself, or the one it is an option of. */
 export function markedFor(tree: TreeNode, selected: Path): Path {
   const { item } = partOf(tree);
   const within = (path: Path) => path.every((key, i) => same(selected[i], key));
-  for (const list of mainLists(item)) {
-    const next = list.items.find((one) => within(one.path));
+  for (const items of [...mainLists(item).map((list) => list.items), cardsIn(item)]) {
+    const next = items.find((one) => within(one.path));
     if (next) return markedFor(next, selected);
   }
   return item.path;

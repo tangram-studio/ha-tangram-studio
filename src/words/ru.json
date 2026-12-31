@@ -1,6 +1,7 @@
 {
   "On now": "Сейчас включено",
   "All off": "Выключить всё",
+  "Turn off {names}?": "Выключить: {names}?",
   "and {count} more": "и ещё {count}",
   "Nothing is on or open": "Ничего не включено и не открыто",
   "Done": "Готово",

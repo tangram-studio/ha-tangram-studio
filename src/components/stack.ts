@@ -4,9 +4,11 @@ import { styleMap } from "lit/directives/style-map.js";
 import type { StackConfig, StackPartConfig } from "../schema/components";
 import { COMPONENT_LEVEL } from "../schema/components";
 import type { Node } from "../schema/check";
+import { setVariables } from "../tangram/themes";
 import { inner, Part, shared } from "./base";
 import { placeDividers } from "./divider";
 import "./picture";
+import { placeOf, standing, written } from "./place";
 import { unframed } from "./held-card";
 import { renderComponent } from "./render";
 import { isWide } from "./shape-model";
@@ -26,8 +28,18 @@ const movesIn = ({ type, animation, change_animation, css }: Node): Node => ({
 });
 
 export class TangramStackPart extends Part<StackPartConfig> {
-  static override properties = { ...Part.properties, across: { type: Boolean, reflect: true } };
+  static override properties = {
+    ...Part.properties,
+    across: { type: Boolean, reflect: true },
+    placed: { type: String, reflect: true },
+  };
   declare across: boolean;
+  /**
+   * What its place is on: a `canvas`, or a `picture`, where left and right stay as they are right to
+   * left. It puts itself there, so that its own state and conditions can move it.
+   */
+  declare placed: "canvas" | "picture" | "band" | undefined;
+  private stands: Record<string, string> = {};
 
   static override styles = [
     shared,
@@ -106,6 +118,19 @@ export class TangramStackPart extends Part<StackPartConfig> {
       :host([placed][wide]) {
         width: 100%;
       }
+      /* A text's lines, as those of a button or a row. */
+      .title {
+        font-size: var(--tangram-title-size, inherit);
+        font-weight: var(--tangram-title-weight, inherit);
+        font-style: var(--tangram-title-style, inherit);
+        color: var(--tangram-title-color, inherit);
+      }
+      .subtitle {
+        font-size: var(--tangram-subtitle-size, 12px);
+        font-weight: var(--tangram-subtitle-weight, normal);
+        font-style: var(--tangram-subtitle-style, normal);
+        color: var(--tangram-subtitle-color, var(--secondary-text-color));
+      }
       :host([shape]) {
         pointer-events: var(--tgs-shape-press, none);
       }
@@ -161,6 +186,7 @@ export class TangramStackPart extends Part<StackPartConfig> {
     this.toggleAttribute("shape", !!drawing);
     this.toggleAttribute("wide", !!drawing && isWide(drawing));
     this.toggleAttribute("heading", this.now?.type === "heading");
+    this.takePlace();
     const { style } = (this.now ?? {}) as { style?: { filter?: unknown } };
     this.toggleAttribute("filtered", style?.filter !== undefined);
     const framed = isFramed(this.now);
@@ -171,6 +197,17 @@ export class TangramStackPart extends Part<StackPartConfig> {
     this.toggleAttribute(
       "part",
       this.now !== undefined && COMPONENT_LEVEL[this.now.type] === "part",
+    );
+  }
+
+  private takePlace(): void {
+    const on = this.placed === "canvas" || this.placed === "picture";
+    const part = (this.now ?? {}) as Parameters<typeof standing>[0];
+    this.toggleAttribute("tall", on && placeOf(part.place).height !== undefined);
+    this.stands = setVariables(
+      this,
+      this.stands,
+      on && this.now ? written(standing(part, this.placed === "canvas")) : {},
     );
   }
 

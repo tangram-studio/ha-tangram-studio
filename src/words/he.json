@@ -1,6 +1,7 @@
 {
   "On now": "פועל עכשיו",
   "All off": "כיבוי הכול",
+  "Turn off {names}?": "לכבות: {names}?",
   "and {count} more": "ועוד {count}",
   "Nothing is on or open": "שום דבר לא פועל או פתוח",
   "Done": "הסתיים",

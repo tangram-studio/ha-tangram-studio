@@ -112,7 +112,7 @@ const ICON: Options = {
     "`true`",
     "`false`: without a `color`, it is `--state-icon-color`",
   ),
-  light_color: o(
+  use_light_color: o(
     "Draws a light that is on in the light's own colour.",
     "`true`",
     "`false`: Home Assistant's amber, or the theme's colour",
@@ -169,7 +169,7 @@ const SLIDER: Options = {
     "`swipe` on a button, else `tap`",
     "With `tap`, the part cannot also have a tap, hold or double-tap action, or a menu; with `hold`, no hold action. On an upright slider, `tap` also takes a touch that was meant to scroll the page",
   ),
-  hold_time: o("With `hold`, how long to wait, in milliseconds.", "`200`"),
+  hold_time: o("With `hold`, how long to wait, in seconds.", "`0.2`"),
   direction: o(
     "Which way it fills.",
     "the way the text reads",
@@ -180,7 +180,7 @@ const SLIDER: Options = {
   live: o("Sends values while dragging, not only on release.", "`false`"),
   show_value: o(
     "When its value is written out.",
-    "`dragging`",
+    "`always` on a button, else `dragging`",
     "A light's or a fan's is not while it is off, `always` or not",
   ),
   value_position: o(
@@ -210,8 +210,8 @@ const STEPPER: Options = {
   step: o("How much one press changes it.", "the entity's own"),
   show_value: o("Whether the value stands between the buttons.", "`always`"),
   delay: o(
-    "How long after the last press the value is sent, in milliseconds.",
-    "`600`",
+    "How long after the last press the value is sent, in seconds.",
+    "`0.6`",
     "So that five presses send one value",
   ),
   icon_minus: o("The icon of the minus button.", "`mdi:minus`"),
@@ -356,7 +356,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     dash: o(
       "Draws a ring, a line or an outline in dashes this long, in pixels.",
       "none",
-      "With `animation: flow` they run along it",
+      "With `animation: flow` they run along it, and are `8` long unless set. `0` for none",
     ),
     variation: o("Another blob for each number.", "`1`"),
     rotate: o(
@@ -443,13 +443,13 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ),
     tint: o(
       "Colours the whole card while the entity is on.",
-      "`true` for a light, switch, fan, humidifier, siren or toggle helper, else `false`",
+      "`true` for a light, switch, fan, thermostat, humidifier, water heater, valve, vacuum, lawn mower, timer, siren or toggle helper, else `false`",
       "As strongly as the [theme](theming.md) says: not at all in the default look",
     ),
     contrast: o(
       "The text over the tint is dark or light, whichever reads better.",
-      "only where the theme's colour would not read",
-      "`false` keeps the theme's",
+      "`auto`: only where the theme's colour would not read",
+      "`always`, or `never`, which keeps the theme's",
     ),
     artwork: o(
       "The entity's picture, such as an album cover, blurred behind the card.",
@@ -488,7 +488,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     bottom: o("Small buttons in a row below the text.", "none", "As `sub_buttons`"),
     disabled: DISABLED,
     ask_code: ASK_CODE,
-    confirmation: CONFIRMATION,
+    confirm_unlock: CONFIRMATION,
     ...press("on it", MORE_INFO),
     icon_tap_action: o(
       "What a tap on the icon does, as a button of its own.",
@@ -657,7 +657,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     elements: o(
       "Parts over the picture.",
       "none",
-      "Icons, texts, badges, sub-buttons and [buttons](#button), each with a [`place`](#where-a-part-stands)",
+      "Icons, texts, [shapes](#shape), badges, sub-buttons and [buttons](#button), or tangrams that draw one, each with a [`place`](#where-a-part-stands)",
     ),
     ...press("on the picture", MORE_INFO),
     frame: o(
@@ -766,8 +766,8 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       undefined,
       "What a section takes, except another pop-up",
     ),
-    trigger: o("Opens it when these conditions come to hold.", "none"),
-    trigger_close: o("Closes it again when the trigger stops holding.", "`true`"),
+    open_when: o("Opens it when these conditions come to hold.", "none"),
+    stay_open: o("Stays open when the conditions of `open_when` stop holding.", "`false`"),
     close_when: o("Closes it when these conditions come to hold.", "none"),
     close_after: o("Closes it after this many seconds without a touch or a key.", "never"),
     close_inside: o("Closes it after any press on its cards.", "`false`"),

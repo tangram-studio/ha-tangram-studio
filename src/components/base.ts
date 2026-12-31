@@ -19,7 +19,7 @@ import { Dynamics, PART } from "./dynamic";
 import { changed as hasChanged, Motion } from "./motion";
 
 /**
- * What a part's `theme`, `style` and `light_color` put on its element: the theme's class, and the
+ * What a part's `theme`, `style` and `use_light_color` put on its element: the theme's class, and the
  * variables inline, so its own `style` beats its theme. Each reaches everything inside it.
  */
 export class Look {
@@ -29,9 +29,9 @@ export class Look {
 
   /** Puts them on `element`; says why the theme cannot be used, if it cannot. */
   apply(element: HTMLElement, hass: Hass, config: Node): string | undefined {
-    const { theme, light_color, style } = config as {
+    const { theme, use_light_color, style } = config as {
       theme?: unknown;
-      light_color?: unknown;
+      use_light_color?: unknown;
       style?: StyleConfig;
     };
     const applied = themeClass(hass, registry.current, themeList(theme));
@@ -41,7 +41,7 @@ export class Look {
       this.className = applied.className;
     }
     this.inline = setVariables(element, this.inline, {
-      ...lightVariables(light_color),
+      ...lightVariables(use_light_color),
       ...(isStyle(style) ? styleVariables(style) : {}),
     });
     return applied.problem;

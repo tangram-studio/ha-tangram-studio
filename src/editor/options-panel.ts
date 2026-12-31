@@ -324,6 +324,8 @@ export function optionsPanel(
     const [common, seldom] = [useful(items), useful(rare)];
     const extra = added[title] ?? [];
     const all = [...common, ...seldom];
+    // Every one of its options is for something this part is not.
+    if (!all.length && !extra.length && !said[title]) return nothing;
     const count = all.filter(isSet).length + extra.filter(({ set }) => set).length;
     const words = said[title] ?? saysOf(title, node);
     return boxOf(

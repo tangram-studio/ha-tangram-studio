@@ -27,7 +27,8 @@ Lists of kinds are now named as in Home Assistant and in [filters](/ha-tangram-s
 | `status_strip`, in `items` | `domains`, `device_classes`, `states` | `domain`, `device_class`, `state` |
 | `now_playing` | `states` | `state` |
 | `rooms` | `exclude_areas` | `exclude_area` |
-| `room` | `title` | `name` |
+| `room` | `title`, `sensors` | `name`, `device_class` |
+| `lock` | `confirmation` | `confirm_unlock` |
 | `room`, in `kinds` | `domains` | `domain` |
 
 What goes over a [picture](/ha-tangram-studio/components/picture/) has a `place`, as on the new
@@ -42,16 +43,38 @@ A `position` gave the part's middle, in percent from the top left. A `place` wit
 the middle of the picture, so take 50 from each number. Write the `%`: a number alone is now pixels.
 Often a corner is simpler, such as `place: { at: top_right, x: 8, y: 8 }`.
 
+Options with a clearer name, or the one Home Assistant has:
+
+| In | In 0.8 | In 0.9 |
+|---|---|---|
+| A button for a lock | `confirmation` | `confirm_unlock` |
+| Anything that draws a light | `light_color: false` | `use_light_color: false` |
+| A button | `contrast: true`, `contrast: false` | `contrast: always`, `contrast: never` |
+| A pop-up | `trigger`; `trigger_close: false` | `open_when`; `stay_open: true` |
+| A text line's `combine` | `to: average`, `lowest`, `highest` | `to: mean`, `min`, `max` |
+| A tangram's inputs | `type: line` | `type: text_line` |
+| A slider | `hold_time`, in milliseconds: `200` | in seconds: `0.2` |
+| A stepper | `delay`, in milliseconds: `600` | in seconds: `0.6` |
+
 What works differently:
 
 - **`active`** has the input `empty` again: what it says while nothing is on.
 - **A number without a unit** in a theme or a `style`, such as `border_radius: 12`, gets the unit it needs.
 - **A device that is the only one of its kind** in a `room` has a card across the whole row, as any only
   card under a heading in a [group](/ha-tangram-studio/components/group/) with `columns`.
-- **A [button](/ha-tangram-studio/components/button/) for a light, a switch, a fan, a humidifier, a siren
-  or a toggle helper** is coloured while it is on, without `tint: true`. Pill and Dusk show it, and
+- **A [button](/ha-tangram-studio/components/button/) for what is on or off, or at work,** such as a light, a
+  thermostat or a vacuum, is coloured while it is on, without `tint: true`. Pill and Dusk show it, and
   Tile, the default, does not. If its `color` was only meant for the icon, write `tint: false`.
-- **Text over a tint** turns dark or light where the theme's colour would not read on it. `contrast: false`
+- **A button's slider** writes its value out always, as the ready-made cards do. For the old way, set
+  `show_value: dragging` in its `slider`. Where the value leaves too little room for the buttons at its end,
+  they go under it.
+- **Texts and icons on a [picture](/ha-tangram-studio/components/picture/)** are white with a shadow, in light
+  mode too. For another colour, set `--tangram-picture-text-color`.
+- **A [text](/ha-tangram-studio/components/text/)'s second line** has the size and colour of every other
+  second line, and follows the same theme variables.
+- **`index`** in the rows made from an attribute's list counts from 1, as `$index` does.
+- **`thermostats`** puts one card in each row on a phone, and two where both have room for all they hold.
+- **Text over a tint** turns dark or light where the theme's colour would not read on it. `contrast: never`
   keeps the theme's.
 - **Command buttons**, such as a lock's or a cover's, and sub-buttons with a menu have their icons in the text colour, not the
   state's. For another colour, set `--tangram-sub-icon-color`.
@@ -180,7 +203,7 @@ hold_action: { action: more-info, entity: camera.front_door_hd }
 Nothing has to be changed for these, but a card may not do or look as it did.
 
 - **Unlocking asks first.** A lock's **Unlock** and **Open door** buttons ask before they do it. To have
-  them do it at one press, set `confirmation: false`, on the `lock` tangram or on a button with a lock's
+  them do it at one press, set `confirm_unlock: false` (in 0.8, `confirmation`), on the `lock` tangram or on a button with a lock's
   `commands`.
 - **`position: side`** of a stepper or of `commands` now means beside the name however narrow the card is.
   Leave it out, and they move below where there is no room.

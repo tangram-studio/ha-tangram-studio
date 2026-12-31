@@ -1,6 +1,7 @@
 {
   "On now": "På nå",
   "All off": "Slå av alt",
+  "Turn off {names}?": "Slå av: {names}?",
   "and {count} more": "og {count} til",
   "Nothing is on or open": "Ingenting er på eller åpent",
   "Done": "Ferdig",

@@ -184,11 +184,24 @@ export function isAtWork(entity: HassEntity | undefined): boolean {
   return isActive(entity) && !(waits && (HVAC_ACTION_COLOR[action] ?? "off") === "off");
 }
 
-const SWITCHED = new Set(["light", "switch", "input_boolean", "fan", "humidifier", "siren"]);
+const TINTED = new Set([
+  "light",
+  "switch",
+  "input_boolean",
+  "fan",
+  "humidifier",
+  "siren",
+  "climate",
+  "water_heater",
+  "valve",
+  "vacuum",
+  "lawn_mower",
+  "timer",
+]);
 
-/** Whether an entity is one that is switched on and off, by its domain. */
-export const isSwitched = (entity: string | undefined): boolean =>
-  entity !== undefined && SWITCHED.has(domainOf(entity));
+/** Whether a card for the entity is coloured while it is on, unless `tint` says: by its domain. */
+export const isTinted = (entity: string | undefined): boolean =>
+  entity !== undefined && TINTED.has(domainOf(entity));
 
 /** Neither on nor off: an entity with a state but no on and off (a sensor, a number, a button). */
 export function isStateless(entity: HassEntity | undefined): boolean {
@@ -255,20 +268,20 @@ const slug = (text: string): string => text.toLowerCase().replaceAll(/[^a-z0-9]+
 
 /**
  * A light's own colour, unless a theme (`--tangram-light-color`, and `--tangram-sub-light-color`
- * through a sub-button's `--tgs-light-color`) or a part's `light_color` gives another.
+ * through a sub-button's `--tgs-light-color`) or a part's `use_light_color` gives another.
  */
 const lightColor = (own: string): string =>
   `var(--tgs-light-color, var(--tangram-light-color, ${own}))`;
 
 /**
- * What an on light is drawn in with `light_color: false`, and one that reports no colour unless a
+ * What an on light is drawn in with `use_light_color: false`, and one that reports no colour unless a
  * theme gives it one (`--tangram-plain-light-color`): any entity's colour while on.
  */
 export const PLAIN_LIGHT_COLOR =
   "var(--tangram-active-color, var(--state-light-on-color, var(--state-light-active-color, " +
   "var(--state-active-color, var(--primary-color)))))";
 
-/** The variables a part's `light_color` sets on it, for itself and the parts inside it. */
+/** The variables a part's `use_light_color` sets on it, for itself and the parts inside it. */
 export function lightVariables(lightColorOption: unknown): Record<string, string> {
   if (typeof lightColorOption !== "boolean") return {};
   const value = lightColorOption ? "initial" : PLAIN_LIGHT_COLOR;

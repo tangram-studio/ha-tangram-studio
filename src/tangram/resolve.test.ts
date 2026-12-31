@@ -53,7 +53,7 @@ describe("parameters", () => {
     const guarded = {
       tangram: "guarded",
       level: "card",
-      params: { status: { type: "line", default: "state" } },
+      params: { status: { type: "text_line", default: "state" } },
       render: { type: "button", entity: "switch.x", subtitle: { $param: "status" } },
     };
     const card = (params: Record<string, unknown>) => ({ tangram: "guarded", params });

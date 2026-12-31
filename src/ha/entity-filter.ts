@@ -136,7 +136,7 @@ export function areaTemperature(hass: Hass, area: string): string | undefined {
     device_class: "temperature",
     exclude_category: ["config", "diagnostic"],
   });
-  return combined(hass, thermostats, "average", "current_temperature") ?? combinedOf(hass, sensors);
+  return combined(hass, thermostats, "mean", "current_temperature") ?? combinedOf(hass, sensors);
 }
 
 /**
@@ -150,11 +150,11 @@ export const combined = (
   attribute?: string,
 ): string | undefined => combinedOf(hass, fitting(hass, filter), to, attribute);
 
-type Combined = "average" | "lowest" | "highest" | "sum";
+type Combined = "mean" | "min" | "max" | "sum";
 function combinedOf(
   hass: Hass,
   entities: HassEntity[],
-  to: Combined = "average",
+  to: Combined = "mean",
   attribute?: string,
 ): string | undefined {
   const read = (entity: HassEntity): unknown =>
@@ -172,14 +172,14 @@ function combinedOf(
   const values = same.map(({ text }) => Number(text));
   const sum = values.reduce((all, value) => all + value, 0);
   const value = {
-    average: sum / values.length,
-    lowest: Math.min(...values),
-    highest: Math.max(...values),
+    mean: sum / values.length,
+    min: Math.min(...values),
+    max: Math.max(...values),
     sum,
   }[to];
   const places = same.map(({ text }) => /\.(\d+)$/.exec(text)?.[1]?.length ?? 0);
   // An average of whole numbers is seldom whole; more places than what it is made of say nothing.
-  const kept = Math.min(3, Math.max(to === "average" ? 1 : 0, ...places));
+  const kept = Math.min(3, Math.max(to === "mean" ? 1 : 0, ...places));
   const said = Number(value.toFixed(kept));
   return attribute === undefined
     ? hass.formatEntityState(first.entity, String(said))

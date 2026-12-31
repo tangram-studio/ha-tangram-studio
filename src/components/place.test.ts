@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeOf, placeStyle, standing } from "./place";
+import { placeOf, placeStyle, standing, written } from "./place";
 
 describe("the place of a part", () => {
   it("is the middle, or a word, or that with its offset and size", () => {
@@ -53,6 +53,15 @@ describe("the place of a part", () => {
       width: "50%",
       height: "40px",
       maxWidth: "calc(100% - 10%)",
+    });
+  });
+  it("asks for no room of its own by a height that is a share of the canvas", () => {
+    expect(placeStyle({ height: "100%" })).toMatchObject({ height: "0", minHeight: "100%" });
+  });
+  it("is written by the names CSS has", () => {
+    expect(written({ insetInlineStart: "4px", "--tgs-shape-turns": "-1" })).toEqual({
+      "inset-inline-start": "4px",
+      "--tgs-shape-turns": "-1",
     });
   });
   it("stays on the side of a picture it names, right to left too", () => {

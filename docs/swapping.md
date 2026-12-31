@@ -94,7 +94,7 @@ params:
 Two parts whose `state` conditions exclude each other need room for one: a button keeps its
 sub-buttons beside the name for as long as those that can show together fit.
 
-To change only an option, not the whole part, use [`when`](common.md) instead.
+To change only an option, not the whole part, use [`when`](common.md#changing-options-with-when) instead.
 
 ### A whole room from one list
 

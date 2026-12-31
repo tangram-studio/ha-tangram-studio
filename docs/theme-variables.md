@@ -57,7 +57,7 @@ One variable is written in three ways:
 | `--tangram-icon-on-color` | A button's icon while its entity is on, such as one that stands out from a filled circle. `--tangram-tinted-icon-color` goes over it on a tinted button | the icon's own colour |
 | `--tangram-icon-on-tint-opacity` | How much of the icon's own colour is in the circle while its entity is on: 100% fills it | `--tangram-icon-tint-opacity` |
 | `--tangram-icon-off-color` | The icon of an entity that is off, unavailable or missing, unless a `color` is given, as Bubble Card's. Not on list rows, which keep Home Assistant's icon colour | the text colour; a locked lock's is Home Assistant's green |
-| `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; as `style.icon_off_opacity` in %, 100 for no fade | 0.6; a locked lock does not fade |
+| `--tangram-icon-off-opacity` | How far that icon fades, with a `color` given too; 100% for no fade | 60%; a locked lock does not fade |
 | `--tangram-light-color` | Every light that is on, in place of its own colour: `var(--tangram-active-color)` draws lights as any entity | the light's own |
 | `--tangram-plain-light-color` | A light that is on and reports no colour, such as one that only dims, as icon and tint | Home Assistant's amber; `--tangram-active-color` where a theme sets it |
 | `--tangram-plain-light-fill-color` | The same light's slider and a button's tint | `--tangram-plain-light-color` |
@@ -70,7 +70,7 @@ A light that is on is drawn in its own colour, shaded as Bubble Card shades it: 
 sub-buttons; that times `--tangram-light-fill-factor`, rounded, for a slider's fill and a button's tint. A light within
 40 of white on every channel uses `rgb(225, 225, 210)` instead. Set both factors to 1 to draw the
 colour as the light reports it. A light that reports no colour is drawn in Home Assistant's amber, or in the
-theme's `--tangram-active-color` (`--tangram-plain-light-color` changes it). A part's `light_color: false` draws its light so too, over these variables; `true` keeps the light's own colour.
+theme's `--tangram-active-color` (`--tangram-plain-light-color` changes it). A part's `use_light_color: false` draws its light so too, over these variables; `true` keeps the light's own colour.
 
 ## Text
 
@@ -80,11 +80,11 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 
 | Variable | Changes | Default |
 |---|---|---|
-| `--tangram-title-size` | Title (name) size, on buttons and rows | 14px |
+| `--tangram-title-size` | Title (name) size, on buttons, rows and texts | 14px |
 | `--tangram-title-color` | Title colour. Over a colour, the second line and the percentage follow it | the text colour |
-| `--tangram-title-weight` | Title weight, a number from 100 to 900 | 500 on buttons, 400 on rows |
-| `--tangram-subtitle-size` | Subtitle (state) size, on buttons and rows | 12px |
-| `--tangram-subtitle-weight` | Subtitle weight, on buttons and rows | 400 |
+| `--tangram-title-weight` | Title weight, a number from 100 to 900 | 500 on buttons, 400 on rows and texts |
+| `--tangram-subtitle-size` | Subtitle (state) size, on buttons, rows and texts | 12px |
+| `--tangram-subtitle-weight` | Subtitle weight, on buttons, rows and texts | 400 |
 | `--tangram-subtitle-color` | Subtitle colour, also of a forecast's days and lows, a badge's second line and the tabs not picked | `--secondary-text-color`; over a button's tint or its slider's fill, the text colour at 92% |
 | `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal |
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
@@ -122,7 +122,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-sub-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px |
 | `--tangram-sub-divider-height` | Height of a [divider](components.md#divider) between sub-buttons; its colour and thickness are the [stack's](#stacks) | 24px |
 | `--tangram-sub-divider-spacing` | Space on each side of it, added to the space between sub-buttons | 0 |
-| `--tangram-sub-icon-off-opacity` | How far a sub-button's icon fades when off; Bubble Card fades only the card's own | 1 |
+| `--tangram-sub-icon-off-opacity` | How far a sub-button's icon fades when off; Bubble Card fades only the card's own | 100% |
 | `--tangram-sub-text-icon-size` | A sub-button's icon beside its text, as Bubble Card's | 16px |
 | `--tangram-arrow-size` | A menu's arrow, `mdi:chevron-down` | 24px |
 | `--tangram-arrow-background` | The circle behind a button's menu arrow; a sub-button's arrow has none, as on Bubble Card | `--tangram-icon-background` |
@@ -206,7 +206,7 @@ stands apart from the card, as on Bubble Card.
 | `--tangram-picture-border-width` | A picture card's border, in place of the card border | Home Assistant's (`--ha-card-border-width`, 1px) |
 | `--tangram-picture-background` | Behind the icon of a player without artwork | `var(--secondary-background-color)` |
 | `--tangram-picture-overlay` | Behind the button along a picture's bottom | a gradient to 70% black |
-| `--tangram-picture-text-color` | That button's text and icons | white |
+| `--tangram-picture-text-color` | That button's text and icons, and a text or an icon anywhere over it that has no colour of its own | white |
 | `--tangram-progress-height` | A media player's progress bar | 4px |
 | `--tangram-progress-color` | Its filled part | `--primary-color` |
 | `--tangram-progress-background` | The rest of it | 30% white |

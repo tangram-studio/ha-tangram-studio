@@ -4,7 +4,7 @@ import { MENU_LISTS, menusOf } from "../schema/menus";
 import { ALL_COMMANDS, commandsOf } from "../schema/commands";
 import { isTemplate } from "../schema/check";
 import { isMap } from "../ha/maps";
-import { isSwitched } from "../ha/types";
+import { isTinted } from "../ha/types";
 import type { Definition, ListParam, Param } from "../schema/tangram";
 import {
   THEME_GROUPS,
@@ -199,7 +199,7 @@ const sliderSelectors = (domain: string | undefined): Record<string, Record<stri
     min: { number: { mode: "box", step: "any" } },
     max: { number: { mode: "box", step: "any" } },
     step: { number: { mode: "box", step: "any", min: 0 } },
-    hold_time: { number: { mode: "box", min: 50, max: 2000, unit_of_measurement: "ms" } },
+    hold_time: { number: { mode: "box", min: 0.05, max: 2, step: 0.05, unit_of_measurement: "s" } },
     transition: { number: { mode: "box", step: "any", min: 0, unit_of_measurement: "s" } },
     live: { boolean: {} },
     relative: { boolean: {} },
@@ -259,7 +259,7 @@ const stepperSelectors = (domain: string | undefined): Record<string, Record<str
   min: { number: { mode: "box", step: "any" } },
   max: { number: { mode: "box", step: "any" } },
   step: { number: { mode: "box", step: "any", min: 0 } },
-  delay: { number: { mode: "box", min: 0, max: 5000, unit_of_measurement: "ms" } },
+  delay: { number: { mode: "box", min: 0, max: 5, step: 0.1, unit_of_measurement: "s" } },
   show_value: choice(["always", "never"]),
   icon_minus: { icon: {} },
   icon_plus: { icon: {} },
@@ -345,11 +345,11 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "show_icon", selector: { boolean: {} } },
     picture,
     { name: "state_color", selector: { boolean: {} }, on: true },
-    { name: "light_color", selector: { boolean: {} }, on: true },
+    { name: "use_light_color", selector: { boolean: {} }, on: true },
     // On unless set for what is switched on and off: a light, a switch.
-    { name: "tint", selector: { boolean: {} }, on: isSwitched(entity) },
+    { name: "tint", selector: { boolean: {} }, on: isTinted(entity) },
     { name: "frame", selector: { boolean: {} } },
-    { name: "contrast", selector: { boolean: {} } },
+    { name: "contrast", selector: choice(["auto", "always", "never"]) },
     { name: "artwork", selector: { boolean: {} } },
     { name: "disabled", selector: { boolean: {} } },
     { name: "icon_animation", selector: choice([...ICON_ANIMATIONS]) },
@@ -428,7 +428,7 @@ export const buttonForm = (entity?: string): Field[] => [
         entity === undefined || entity.startsWith("lock.")
           ? [
               {
-                name: "confirmation",
+                name: "confirm_unlock",
                 title: "Ask before unlocking",
                 as: "confirmation",
                 on: true,
@@ -504,7 +504,7 @@ export function paramSelector(param: Exclude<Param, BlockParam>): Record<string,
         },
       };
     // In editors of their own (see `paramField`).
-    case "line":
+    case "text_line":
     case "conditions":
     case "list":
       return { object: {} };
@@ -530,7 +530,8 @@ export function paramField(name: string, param: Param): Field {
     selector: paramSelector(param),
   };
   if (param.type === "list") return { ...field, as: "list", param };
-  if (param.type === "line" || param.type === "conditions") return { ...field, as: param.type };
+  if (param.type === "text_line") return { ...field, as: "line" };
+  if (param.type === "conditions") return { ...field, as: param.type };
   return field;
 }
 

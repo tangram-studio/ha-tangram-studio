@@ -104,7 +104,7 @@ class ThemeDialog extends LitElement {
     const now = this.whole || asked.look === undefined ? "Switch to it now" : "Apply it now";
     return html`<ha-dialog
       .open=${this.opened}
-      headerTitle="Save your changes"
+      .headerTitle=${"Save your changes"}
       width="small"
       @closed=${() => this.dispatchEvent(new CustomEvent("done"))}
     >

@@ -1,6 +1,7 @@
 {
   "On now": "Nu aan",
   "All off": "Alles uit",
+  "Turn off {names}?": "Uitzetten: {names}?",
   "and {count} more": "en nog {count}",
   "Nothing is on or open": "Er is niets aan of open",
   "Done": "Klaar",

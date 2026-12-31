@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { sliderSchema } from "../schema/components";
 import { stopColor } from "../schema/light-colors";
 import { formatValue, fraction, snap, valueAt } from "./slider-model";
@@ -112,4 +112,16 @@ it("reads a colour's hue and saturation", () => {
   expect(stopColor("magenta")).toMatchObject({ hue: 300, saturation: 100 });
   expect(stopColor("3000 K")).toEqual({ kelvin: 3000 });
   expect(stopColor("0K")).toBeUndefined();
+});
+
+it("writes its value on a button, and on a sub-button only while it is dragged", async () => {
+  vi.stubGlobal("customElements", { get: () => undefined, define: () => undefined });
+  const { sliderFor } = await import("./slider");
+  const slider = { control: "level" } as never;
+  const shown = (host: "button" | "sub_button", more = {}) =>
+    sliderFor({ entity: "light.a", slider: { ...(slider as object), ...more } as never }, host)
+      ?.show_value;
+  expect(shown("button")).toBe("always");
+  expect(shown("sub_button")).toBe("dragging");
+  expect(shown("button", { show_value: "never" })).toBe("never");
 });

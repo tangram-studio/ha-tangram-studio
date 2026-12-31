@@ -1,6 +1,7 @@
 {
   "On now": "Tændt nu",
   "All off": "Sluk alt",
+  "Turn off {names}?": "Sluk: {names}?",
   "and {count} more": "og {count} mere",
   "Nothing is on or open": "Intet er tændt eller åbent",
   "Done": "Færdig",

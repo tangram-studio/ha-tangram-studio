@@ -25,7 +25,7 @@ const ITEMS: unknown[] = [
   { last_changed: true, format: "time_or_date", prefix: "since " },
   { map: { "1": "One" }, entity: "sensor.x", attribute: "n", prefix: "(", suffix: ")" },
   { count: { domain: "light", state: "on" }, one: "1 light on", none: "All off", suffix: " on" },
-  { combine: { device_class: "temperature" }, to: "highest", none: "No idea" },
+  { combine: { device_class: "temperature" }, to: "max", none: "No idea" },
   { combine: { domain: "climate" }, attribute: "current_temperature" },
   { area: "kitchen", prefix: "In " },
   { floor: "ground" },

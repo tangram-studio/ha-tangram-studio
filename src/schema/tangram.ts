@@ -93,7 +93,7 @@ const PARAMS = [
     ...common,
   }),
   z.strictObject({
-    type: z.literal("line"),
+    type: z.literal("text_line"),
     default: z.union([textLineSchema, z.literal(false)]).optional(),
     ...common,
   }),

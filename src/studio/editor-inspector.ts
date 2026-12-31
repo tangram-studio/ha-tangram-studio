@@ -2548,7 +2548,7 @@ export abstract class EditorInspector extends LitElement {
   /** Chooses between a value of its own, in one of `kinds`, a parameter and an item of a repeat. */
   private link(at: Path, kind: Node | undefined, value: unknown, kinds?: Kinds) {
     const option = labelFor(String(at.at(-1)));
-    const line = kind?.type === "line";
+    const line = kind?.type === "text_line";
     const given = line ? d.givenLine(value) : value;
     const bound = d.paramOf(given);
     const item = d.itemOf(given);
@@ -2609,7 +2609,7 @@ export abstract class EditorInspector extends LitElement {
   private choose(at: Path, kind: Node, value: string): void {
     const draft = this.draft!;
     const now = d.getAt(draft.render, at);
-    if (kind.type === "line" && this.chooseText(at, now, value)) return;
+    if (kind.type === "text_line" && this.chooseText(at, now, value)) return;
     if (value.startsWith("@")) {
       if (d.itemOf(now) === value.slice(1)) return;
       this.edit({ ...draft, render: d.setAt(draft.render, at, { $item: value.slice(1) }) });

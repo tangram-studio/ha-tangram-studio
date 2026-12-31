@@ -7,7 +7,7 @@ export interface PartPiece {
 }
 
 const TEXT = ["long_text", "overflow", "align", "contrast"];
-const ICON = ["shows", "show_icon", "picture", "icon_position", "color", "light_color", "tint"];
+const ICON = ["shows", "show_icon", "picture", "icon_position", "color", "use_light_color", "tint"];
 
 /** What it is called; one of several says which. */
 export const pieceName = ({ name, nth }: PartPiece): string => (nth ? `${name} ${nth + 1}` : name);
@@ -25,7 +25,7 @@ const OPTIONS: Readonly<Record<string, readonly string[]>> = {
   Icon: ["icon", "state_color", "icon_animation", "animation", ...ICON],
   Picture: ["image", "aspect_ratio", "fit_mode", "camera_view", ...ICON],
   "Icon badge": ["icon_badge", "badge"],
-  Slider: ["slider", "color", "light_color"],
+  Slider: ["slider", "color", "use_light_color"],
   "Plus and minus": ["stepper"],
   "Progress bar": ["progress", "color"],
   Artwork: ["artwork"],

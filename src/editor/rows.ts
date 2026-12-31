@@ -254,7 +254,11 @@ export function choiceControl(
       )}
     </div>`;
   }
-  return listControl(name, options, value, set, usual?.words || "Not set");
+  // One that says what it is when left out would be there twice.
+  const others = options.filter(
+    (one) => one.value === value || one.label.toLowerCase() !== usual?.words?.toLowerCase(),
+  );
+  return listControl(name, others, value, set, usual?.words || "Not set");
 }
 
 /** One of a list, however short; `words` are for none of them, where that can be. */

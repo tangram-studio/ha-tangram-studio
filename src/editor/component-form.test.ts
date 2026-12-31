@@ -13,7 +13,7 @@ const SAMPLE: Record<string, unknown> = {
   boolean: true,
   icon: "mdi:a",
   color: "red",
-  line: "name",
+  text_line: "name",
   conditions: [{ condition: "state", entity: "light.a", state: "on" }],
   action: { action: "none" },
   entity: "light.a",

@@ -174,18 +174,18 @@ describe("templates", () => {
     );
   });
 
-  it("fills in where a part stands over a picture, and leaves the part's own options to it", () => {
-    const s = setup();
-    const subtitle = [{ template: "S" }];
-    const part = { type: "button", entity: "light.a", subtitle, color: { template: "C" } };
-    const raw = {
-      type: "picture",
-      elements: [{ ...part, place: { template: "T" } }, part],
-    };
-    s.compute(raw);
-    expect([...s.subscriptions.keys()]).toEqual(["T"]);
+  it("works out where a part stands with its own state and conditions, not its holder's", () => {
+    const s = setup({ "light.a": "on", "light.b": "off" });
+    const lamp = { type: "icon", entity: "light.a", place: { template: "T" } };
+    s.compute({ type: "picture", entity: "light.b", elements: [lamp] });
+    expect([...s.subscriptions.keys()]).toEqual([]);
+    s.compute(lamp);
     s.give("T", "bottom");
-    expect(s.compute(raw).config.elements).toEqual([{ ...part, place: "bottom" }, part]);
+    expect(s.compute(lamp).config.place).toBe("bottom");
+    const place = { at: "left", x: { map: { on: 40 }, default: 0 } };
+    expect(s.compute({ ...lamp, place }).config.place).toEqual({ at: "left", x: 40 });
+    const when = [{ if: { condition: "state", state: "on" }, set: { place: "top" } }];
+    expect(s.compute({ ...lamp, place, when }).config.place).toBe("top");
   });
 
   it("says when a template fails or gives what the option cannot be, and goes on without it", () => {

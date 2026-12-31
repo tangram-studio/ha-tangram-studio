@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { outline } from "./draft";
-import { isSide, listToAddTo, mainLists, markedFor, partOf, sideLists } from "./parts";
+import { cardsIn, isSide, listToAddTo, mainLists, markedFor, partOf, sideLists } from "./parts";
 
 const button = { type: "button", entity: "light.a", sub_buttons: [{ icon: "mdi:x" }] };
 const room = {
@@ -38,6 +38,14 @@ describe("the list of parts", () => {
     const find = { $find: "lights", where: { id: "a" }, as: "light", render: button };
     const part = partOf(outline({ type: "section", cards: [find] }, {}).groups[0]!.items[0]!);
     expect([part.item.path, part.around[0]!.kind]).toEqual([["cards", 0, "render"], "find"]);
+  });
+
+  test("another card in a button stands under it, unlike its sub-buttons", () => {
+    const card = { type: "ha_card", card: { type: "gauge" } };
+    const tree = outline({ ...button, bottom: [{ icon: "mdi:x" }, card] }, {});
+    expect(cardsIn(tree).map(({ path }) => path)).toEqual([["bottom", 1]]);
+    expect(markedFor(tree, ["bottom", 1])).toEqual(["bottom", 1]);
+    expect(markedFor(tree, ["bottom", 0])).toEqual([]);
   });
 
   test("sub-buttons and a pop-up's header are options of what has them", () => {

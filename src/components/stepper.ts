@@ -176,16 +176,19 @@ export class TangramStepper extends Part<StepperPartConfig> {
     }
     window.clearTimeout(this.timer);
     this.sending = true;
-    this.timer = window.setTimeout(() => {
-      this.sending = false;
-      if (this.pending === undefined) return;
-      this.send(this.pending);
-      // If the entity doesn't follow, fall back to what it reports.
-      this.timer = window.setTimeout(() => {
-        this.timer = 0;
-        this.pending = undefined;
-      }, SETTLE_MS);
-    }, this.now.delay ?? 600);
+    this.timer = window.setTimeout(
+      () => {
+        this.sending = false;
+        if (this.pending === undefined) return;
+        this.send(this.pending);
+        // If the entity doesn't follow, fall back to what it reports.
+        this.timer = window.setTimeout(() => {
+          this.timer = 0;
+          this.pending = undefined;
+        }, SETTLE_MS);
+      },
+      (this.now.delay ?? 0.6) * 1000,
+    );
   }
 
   private send(value: number): void {

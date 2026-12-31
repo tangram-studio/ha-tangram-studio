@@ -1,7 +1,7 @@
 import { CHILDREN, isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
 import { kindOf } from "../components/shape-model";
-import { isSwitched } from "../ha/types";
+import { isTinted } from "../ha/types";
 import { OVERFLOWS } from "../schema/components";
 import { helpFor } from "../schema/help";
 import { controlsOf } from "../schema/controls";
@@ -120,8 +120,7 @@ const firstTab = (type: string, names: readonly string[]): Plan => {
     ["Text", TEXT.filter((name) => !seldom.includes(name) && !own.includes(name)), seldom],
     ["Icon", ICON],
     [kindName(type), own],
-    // A button's `confirmation` is about its lock's presses.
-    [CONTROLS, type === "button" ? [] : WORKED],
+    [CONTROLS, WORKED],
     ...PRESSES,
     ...CONDITIONS,
   ];
@@ -145,7 +144,10 @@ const BLOCK_FIRST: Record<string, readonly string[] | undefined> = {
   commands: ["buttons", "position"],
 };
 const LOOKS: Plan = [
-  ["Color", ["color", "tint", "contrast", "light_color", "background", "value_color", "artwork"]],
+  [
+    "Color",
+    ["color", "tint", "contrast", "use_light_color", "background", "value_color", "artwork"],
+  ],
   [
     "Layout",
     [
@@ -178,14 +180,14 @@ const PRESSES: Plan = [
       "icon_hold_action",
       "icon_double_tap_action",
       "ask_code",
-      "confirmation",
+      "confirm_unlock",
       "open_action",
       "close_action",
     ],
   ],
 ];
 const CONDITIONS: Plan = [
-  ["Opens by itself", ["trigger", "trigger_close", "close_when"]],
+  ["Opens by itself", ["open_when", "stay_open", "close_when"]],
   [SHOWN, ["hidden", "hide_empty", "visibility"]],
   [CHANGES, ["when"]],
 ];
@@ -362,7 +364,7 @@ export function needOf(
       case "badge":
       case "icon_animation":
         return need(undefined, shows !== "none", "no icon is shown");
-      case "light_color":
+      case "use_light_color":
         return domain && domain !== "light"
           ? need(undefined, false, "its entity is not a light")
           : undefined;
@@ -374,6 +376,10 @@ export function needOf(
     const only = (of: readonly string[], why: string): Need =>
       need("shape", of.includes(kind), why);
     switch (name) {
+      case "size":
+        return isNode(node.place) && (set(node.place.width) || set(node.place.height))
+          ? need(undefined, false, "its place gives it a width or a height")
+          : undefined;
       case "path":
         return only(["path"], "only a path has one");
       case "thickness":
@@ -390,7 +396,7 @@ export function needOf(
   }
   switch (name) {
     case "contrast":
-      return need("tint", set(node.tint ?? isSwitched(entity)), "the card is not coloured");
+      return need("tint", set(node.tint ?? isTinted(entity)), "the card is not coloured");
     case "bullet_color":
       return need("bullet", set(node.bullet), "it has no bullet");
     case "value_color":
@@ -412,11 +418,10 @@ export function needOf(
       return domain && domain !== "lock"
         ? need(undefined, false, "its entity is not a lock")
         : undefined;
+    case "confirm_unlock":
+      if (domain === "lock") return need("commands", isNode(node.commands), "it has no commands");
+      return domain ? need(undefined, false, "its entity is not a lock") : undefined;
     case "confirmation":
-      if (type === "button") {
-        if (domain === "lock") return need("commands", isNode(node.commands), "it has no commands");
-        return domain ? need(undefined, false, "its entity is not a lock") : undefined;
-      }
       return need(
         "input",
         node.input !== false && (!domain || domain === "button" || domain === "input_button"),
@@ -428,8 +433,8 @@ export function needOf(
         : undefined;
     case "show_close":
       return need("show_header", node.show_header !== false, "it has no header");
-    case "trigger_close":
-      return need("trigger", set(node.trigger), "nothing opens it by itself");
+    case "stay_open":
+      return need("open_when", set(node.open_when), "nothing opens it by itself");
     case "camera_view":
       return need(undefined, !domain || domain === "camera", "its entity is not a camera");
     case "progress":

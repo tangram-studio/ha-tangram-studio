@@ -159,6 +159,9 @@ export function partRow(item: unknown, hass: Hass | undefined, implied?: string)
   };
 }
 
+/** What another card is until one is chosen. */
+export const NEW_CARD = { type: "heading", heading: "Heading" };
+
 export const ICONS: Record<string, string | undefined> = {
   button: "mdi:gesture-tap-button",
   sub_button: "mdi:circle-medium",

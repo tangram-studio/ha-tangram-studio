@@ -27,7 +27,7 @@ import type { PartPicker } from "./part-picker";
 import { recall, remember } from "./remembered";
 import { keepSeen } from "./seen";
 import { choose, tick } from "./ui";
-import type { Root } from "./usage";
+import { choicesIn, type Root } from "./usage";
 
 const CARDS = "tangram-studio:theme-cards";
 
@@ -158,7 +158,7 @@ export class MyCards {
     const { tangrams } = this.host.snapshot;
     this.host.renderRoot.querySelector<PartPicker>("tgs-part-picker")?.ask({
       title: "Add a card",
-      tangrams: Object.keys(tangrams),
+      tangrams: choicesIn(tangrams),
       parts: [],
       partsLast: true,
       pick: (picked) => {
@@ -197,7 +197,10 @@ export class MyCards {
     const { hass, snapshot } = this.host;
     if (this.empty)
       return html`<div class="nothing-yet">
-        <p class="dim">See a theme on the cards you use. They are drawn with made-up entities.</p>
+        <p class="dim">
+          See a theme on tangrams of your choice. They are drawn with made-up entities, and kept in
+          this browser.
+        </p>
         <ha-button @click=${() => this.add()}>
           <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add a card
         </ha-button>

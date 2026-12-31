@@ -4,7 +4,6 @@ import { isMap, mapValue } from "../ha/maps";
 import type { Hass } from "../ha/types";
 import {
   CHILDREN,
-  partsIn,
   coerce,
   isNode,
   isStatic,
@@ -38,7 +37,7 @@ const listOf = (value: unknown): AnyCondition[] =>
 const givenAway = (holder: Node, key: string): boolean =>
   key === "slots" && (holder.action === "popup" || typeof holder.tangram === "string");
 
-/** Where templates stand in a component's own options, and in the places it gives its parts. */
+/** Where templates stand in a component's own options. */
 function templatesIn(config: Node): string[] {
   const found: string[] = [];
   const visit = (value: unknown): void => {
@@ -48,8 +47,6 @@ function templatesIn(config: Node): string[] {
       for (const [key, child] of Object.entries(value)) if (!givenAway(value, key)) visit(child);
   };
   for (const [key, value] of Object.entries(config)) if (!isStatic(key)) visit(value);
-  if (Array.isArray(config.elements))
-    for (const { part } of partsIn(config.elements)) visit(part.place);
   return found;
 }
 
@@ -170,15 +167,6 @@ export class Dynamics implements ReactiveController {
       }
       return result;
     };
-    // Each part computes its own options, but its place on a canvas or a picture is theirs.
-    const placed = (item: unknown, index: number): unknown => {
-      if (!isNode(item) || item.place === undefined) return item;
-      const { place, ...part } = item;
-      const now = fill(place, ["elements", String(index), "place"]);
-      // As it is written, the part is the same object, and is not drawn again for it.
-      if (JSON.stringify(now) === JSON.stringify(place)) return item;
-      return now === undefined ? part : { ...part, place: now };
-    };
     const filled: Node = {};
     for (const [key, value] of Object.entries(config)) {
       const now = isStatic(key)
@@ -186,8 +174,7 @@ export class Dynamics implements ReactiveController {
           ? partsNow(hass, key, value)
           : value
         : fill(value, [key]);
-      if (now !== undefined)
-        filled[key] = key === "elements" && Array.isArray(now) ? now.map(placed) : now;
+      if (now !== undefined) filled[key] = now;
     }
 
     const shown = listOf(visibility).every((condition) => holds(condition, context));

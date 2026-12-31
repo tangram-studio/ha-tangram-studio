@@ -3,6 +3,7 @@ import {
   PLAIN_LIGHT_COLOR,
   asItWorks,
   isAtWork,
+  isTinted,
   lightVariables,
   offIcon,
   stateColor,
@@ -16,6 +17,12 @@ const entity = (entity_id: string, state: string, attributes: Record<string, unk
   last_updated: "",
 });
 const names = (css: string) => [...css.matchAll(/--[a-z0-9_-]+/g)].map((m) => m[0]);
+
+it("colours the cards of what is on or at work, not of what only says something", () => {
+  const tinted = (id: string) => isTinted(`${id}.a`);
+  expect(["light", "climate", "vacuum", "timer", "valve"].every(tinted)).toBe(true);
+  expect(["sensor", "binary_sensor", "media_player", "cover"].some(tinted)).toBe(false);
+});
 
 describe("stateColor", () => {
   it("names Home Assistant's variables with underscores, device class first", () => {

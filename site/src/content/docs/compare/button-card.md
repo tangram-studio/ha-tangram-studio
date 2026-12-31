@@ -127,7 +127,7 @@ write a [button](/ha-tangram-studio/components/button/).
 | `state_display` | `subtitle: { map: { "on": Open, "off": Shut } }` |
 | `show_entity_picture` | `picture: true` |
 | `color` | `color`, in every state, faded while the entity is off. For one state only, `{ map: { "on": orange }, default: disabled }` |
-| `color_type: card` | `tint: true`, as strong as the theme says; `contrast: true` for text that stays readable on it |
+| `color_type: card` | `tint: true`, as strong as the theme says; `contrast: always` for text that stays readable on it |
 | `layout: vertical` and the others | `layout`: `vertical`, `horizontal` or `icon` |
 | `rotate`, a blinking style | `icon_animation`: `spin`, `blink`, `pulse` or `shake` |
 | `tap_action`, `hold_action`, `double_tap_action`, `icon_tap_action` and its kin | The same names, with Home Assistant's own actions |

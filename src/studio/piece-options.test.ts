@@ -9,7 +9,7 @@ const names = (type: string, piece: string): string[] =>
 
 it("has the options of a part that shape one piece of it", () => {
   expect(names("button", "Icon")).toEqual(
-    expect.arrayContaining(["icon", "color", "tint", "light_color"]),
+    expect.arrayContaining(["icon", "color", "tint", "use_light_color"]),
   );
   expect(names("button", "Icon")).not.toContain("subtitle");
   expect(names("button", "Subtitle")).toContain("subtitle");
