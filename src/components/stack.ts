@@ -3,6 +3,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import { styleMap } from "lit/directives/style-map.js";
 import type { StackConfig, StackPartConfig } from "../schema/components";
 import { COMPONENT_LEVEL } from "../schema/components";
+import type { Node } from "../schema/check";
 import { inner, Part, shared } from "./base";
 import { placeDividers } from "./divider";
 import "./picture";
@@ -15,6 +16,12 @@ import { renderComponent } from "./render";
  * A divider is drawn here too: a line as Home Assistant's entities card draws the one above its
  * footer, 1px of `--divider-color` across the whole card.
  */
+/** What `inner` leaves out, and the part drawn here does itself (see `moving`). */
+const movesIn = ({ type, animation, change_animation }: Node): Node => ({
+  ...(type !== "text" && animation !== undefined && { animation }),
+  ...(type !== "text" && change_animation !== undefined && { change_animation }),
+});
+
 export class TangramStackPart extends Part<StackPartConfig> {
   static override properties = { ...Part.properties, across: { type: Boolean, reflect: true } };
   declare across: boolean;
@@ -128,6 +135,11 @@ export class TangramStackPart extends Part<StackPartConfig> {
       null) as HTMLElement | null;
   }
 
+  /** What it draws moves by itself, in its own shape; only a text's lines have nobody to move them. */
+  protected override get moving(): Node {
+    return this.now?.type === "text" ? super.moving : {};
+  }
+
   protected override offers(): boolean {
     return this.drawn()?.hidden !== true;
   }
@@ -158,7 +170,7 @@ export class TangramStackPart extends Part<StackPartConfig> {
     if (!this.hass || !this.now) return nothing;
     // Its style and theme are on this element, as on its frame were it a card on its own.
     return html`<div class="inner" @tgs-hidden=${this.drawnHidden}>
-      ${this.drawPart(inner(this.now))}
+      ${this.drawPart({ ...inner(this.now), ...movesIn(this.now as Node) } as StackPartConfig)}
     </div>`;
   }
 

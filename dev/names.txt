@@ -70,6 +70,9 @@ condition.weekdays: sun
 condition.weekdays: thu
 condition.weekdays: tue
 condition.weekdays: wed
+default option (any).animation = `none`
+default option (any).appear_animation = `none`
+default option (any).change_animation = `none`
 default option (any).grid_options = the section's whole width
 default option (any).hidden = `false`
 default option (any).theme = the dashboard's
@@ -416,7 +419,26 @@ default tangram weather input forecast_slots = 5
 option action.action
 option action.target
 option action.target.filter
+option badge.animation
+option badge.animation: blink
+option badge.animation: float
+option badge.animation: flow
+option badge.animation: glow
+option badge.animation: none
+option badge.animation: pulse
+option badge.animation: shake
+option badge.animation: spin
+option badge.appear_animation
+option badge.appear_animation: fade
+option badge.appear_animation: grow
+option badge.appear_animation: none
+option badge.appear_animation: slide
 option badge.background
+option badge.change_animation
+option badge.change_animation: bump
+option badge.change_animation: flash
+option badge.change_animation: none
+option badge.change_animation: roll
 option badge.color
 option badge.disabled
 option badge.double_tap_action
@@ -426,6 +448,8 @@ option badge.hold_action
 option badge.icon
 option badge.icon_animation
 option badge.icon_animation: blink
+option badge.icon_animation: float
+option badge.icon_animation: glow
 option badge.icon_animation: none
 option badge.icon_animation: pulse
 option badge.icon_animation: shake
@@ -451,8 +475,41 @@ option badges.align: center
 option badges.align: end
 option badges.align: justify
 option badges.align: start
+option badges.animation
+option badges.animation: blink
+option badges.animation: float
+option badges.animation: flow
+option badges.animation: glow
+option badges.animation: none
+option badges.animation: pulse
+option badges.animation: shake
+option badges.animation: spin
+option badges.appear_animation
+option badges.appear_animation: fade
+option badges.appear_animation: grow
+option badges.appear_animation: none
+option badges.appear_animation: slide
 option badges.badges
+option badges.badges.animation
+option badges.badges.animation: blink
+option badges.badges.animation: float
+option badges.badges.animation: flow
+option badges.badges.animation: glow
+option badges.badges.animation: none
+option badges.badges.animation: pulse
+option badges.badges.animation: shake
+option badges.badges.animation: spin
+option badges.badges.appear_animation
+option badges.badges.appear_animation: fade
+option badges.badges.appear_animation: grow
+option badges.badges.appear_animation: none
+option badges.badges.appear_animation: slide
 option badges.badges.background
+option badges.badges.change_animation
+option badges.badges.change_animation: bump
+option badges.badges.change_animation: flash
+option badges.badges.change_animation: none
+option badges.badges.change_animation: roll
 option badges.badges.color
 option badges.badges.disabled
 option badges.badges.double_tap_action
@@ -462,6 +519,8 @@ option badges.badges.hold_action
 option badges.badges.icon
 option badges.badges.icon_animation
 option badges.badges.icon_animation: blink
+option badges.badges.icon_animation: float
+option badges.badges.icon_animation: glow
 option badges.badges.icon_animation: none
 option badges.badges.icon_animation: pulse
 option badges.badges.icon_animation: shake
@@ -483,6 +542,11 @@ option badges.badges.type: badge
 option badges.badges.visibility
 option badges.badges.when
 option badges.bar
+option badges.change_animation
+option badges.change_animation: bump
+option badges.change_animation: flash
+option badges.change_animation: none
+option badges.change_animation: roll
 option badges.grid_options
 option badges.grid_options.columns
 option badges.grid_options.columns: full
@@ -501,12 +565,45 @@ option badges.type
 option badges.type: badges
 option badges.visibility
 option badges.when
+option button.animation
+option button.animation: blink
+option button.animation: float
+option button.animation: flow
+option button.animation: glow
+option button.animation: none
+option button.animation: pulse
+option button.animation: shake
+option button.animation: spin
+option button.appear_animation
+option button.appear_animation: fade
+option button.appear_animation: grow
+option button.appear_animation: none
+option button.appear_animation: slide
 option button.area
 option button.artwork
 option button.ask_code
 option button.bottom
+option button.bottom.animation
+option button.bottom.animation: blink
+option button.bottom.animation: float
+option button.bottom.animation: flow
+option button.bottom.animation: glow
+option button.bottom.animation: none
+option button.bottom.animation: pulse
+option button.bottom.animation: shake
+option button.bottom.animation: spin
+option button.bottom.appear_animation
+option button.bottom.appear_animation: fade
+option button.bottom.appear_animation: grow
+option button.bottom.appear_animation: none
+option button.bottom.appear_animation: slide
 option button.bottom.ask_code
 option button.bottom.background
+option button.bottom.change_animation
+option button.bottom.change_animation: bump
+option button.bottom.change_animation: flash
+option button.bottom.change_animation: none
+option button.bottom.change_animation: roll
 option button.bottom.color
 option button.bottom.disabled
 option button.bottom.double_tap_action
@@ -516,6 +613,8 @@ option button.bottom.hold_action
 option button.bottom.icon
 option button.bottom.icon_animation
 option button.bottom.icon_animation: blink
+option button.bottom.icon_animation: float
+option button.bottom.icon_animation: glow
 option button.bottom.icon_animation: none
 option button.bottom.icon_animation: pulse
 option button.bottom.icon_animation: shake
@@ -544,6 +643,11 @@ option button.bottom.when
 option button.bottom.width
 option button.bottom.width: fill
 option button.bottom.with_parent
+option button.change_animation
+option button.change_animation: bump
+option button.change_animation: flash
+option button.change_animation: none
+option button.change_animation: roll
 option button.color
 option button.commands
 option button.confirmation
@@ -569,6 +673,8 @@ option button.hold_action
 option button.icon
 option button.icon_animation
 option button.icon_animation: blink
+option button.icon_animation: float
+option button.icon_animation: glow
 option button.icon_animation: none
 option button.icon_animation: pulse
 option button.icon_animation: shake
@@ -598,8 +704,27 @@ option button.state_color
 option button.stepper
 option button.style
 option button.sub_buttons
+option button.sub_buttons.animation
+option button.sub_buttons.animation: blink
+option button.sub_buttons.animation: float
+option button.sub_buttons.animation: flow
+option button.sub_buttons.animation: glow
+option button.sub_buttons.animation: none
+option button.sub_buttons.animation: pulse
+option button.sub_buttons.animation: shake
+option button.sub_buttons.animation: spin
+option button.sub_buttons.appear_animation
+option button.sub_buttons.appear_animation: fade
+option button.sub_buttons.appear_animation: grow
+option button.sub_buttons.appear_animation: none
+option button.sub_buttons.appear_animation: slide
 option button.sub_buttons.ask_code
 option button.sub_buttons.background
+option button.sub_buttons.change_animation
+option button.sub_buttons.change_animation: bump
+option button.sub_buttons.change_animation: flash
+option button.sub_buttons.change_animation: none
+option button.sub_buttons.change_animation: roll
 option button.sub_buttons.color
 option button.sub_buttons.disabled
 option button.sub_buttons.double_tap_action
@@ -609,6 +734,8 @@ option button.sub_buttons.hold_action
 option button.sub_buttons.icon
 option button.sub_buttons.icon_animation
 option button.sub_buttons.icon_animation: blink
+option button.sub_buttons.icon_animation: float
+option button.sub_buttons.icon_animation: glow
 option button.sub_buttons.icon_animation: none
 option button.sub_buttons.icon_animation: pulse
 option button.sub_buttons.icon_animation: shake
@@ -654,7 +781,26 @@ option button.type
 option button.type: button
 option button.visibility
 option button.when
+option canvas.animation
+option canvas.animation: blink
+option canvas.animation: float
+option canvas.animation: flow
+option canvas.animation: glow
+option canvas.animation: none
+option canvas.animation: pulse
+option canvas.animation: shake
+option canvas.animation: spin
+option canvas.appear_animation
+option canvas.appear_animation: fade
+option canvas.appear_animation: grow
+option canvas.appear_animation: none
+option canvas.appear_animation: slide
 option canvas.aspect_ratio
+option canvas.change_animation
+option canvas.change_animation: bump
+option canvas.change_animation: flash
+option canvas.change_animation: none
+option canvas.change_animation: roll
 option canvas.double_tap_action
 option canvas.elements
 option canvas.entity
@@ -782,6 +928,25 @@ option filter.floor
 option filter.label
 option filter.name
 option filter.state
+option forecast.animation
+option forecast.animation: blink
+option forecast.animation: float
+option forecast.animation: flow
+option forecast.animation: glow
+option forecast.animation: none
+option forecast.animation: pulse
+option forecast.animation: shake
+option forecast.animation: spin
+option forecast.appear_animation
+option forecast.appear_animation: fade
+option forecast.appear_animation: grow
+option forecast.appear_animation: none
+option forecast.appear_animation: slide
+option forecast.change_animation
+option forecast.change_animation: bump
+option forecast.change_animation: flash
+option forecast.change_animation: none
+option forecast.change_animation: roll
 option forecast.double_tap_action
 option forecast.entity
 option forecast.forecast_slots
@@ -798,6 +963,25 @@ option forecast.type
 option forecast.type: forecast
 option forecast.visibility
 option forecast.when
+option graph.animation
+option graph.animation: blink
+option graph.animation: float
+option graph.animation: flow
+option graph.animation: glow
+option graph.animation: none
+option graph.animation: pulse
+option graph.animation: shake
+option graph.animation: spin
+option graph.appear_animation
+option graph.appear_animation: fade
+option graph.appear_animation: grow
+option graph.appear_animation: none
+option graph.appear_animation: slide
+option graph.change_animation
+option graph.change_animation: bump
+option graph.change_animation: flash
+option graph.change_animation: none
+option graph.change_animation: roll
 option graph.color
 option graph.detail
 option graph.entity
@@ -812,7 +996,26 @@ option graph.type
 option graph.type: graph
 option graph.visibility
 option graph.when
+option group.animation
+option group.animation: blink
+option group.animation: float
+option group.animation: flow
+option group.animation: glow
+option group.animation: none
+option group.animation: pulse
+option group.animation: shake
+option group.animation: spin
+option group.appear_animation
+option group.appear_animation: fade
+option group.appear_animation: grow
+option group.appear_animation: none
+option group.appear_animation: slide
 option group.cards
+option group.change_animation
+option group.change_animation: bump
+option group.change_animation: flash
+option group.change_animation: none
+option group.change_animation: roll
 option group.columns
 option group.grid_options
 option group.grid_options.columns
@@ -828,8 +1031,27 @@ option group.type
 option group.type: group
 option group.visibility
 option group.when
+option ha_card.animation
+option ha_card.animation: blink
+option ha_card.animation: float
+option ha_card.animation: flow
+option ha_card.animation: glow
+option ha_card.animation: none
+option ha_card.animation: pulse
+option ha_card.animation: shake
+option ha_card.animation: spin
+option ha_card.appear_animation
+option ha_card.appear_animation: fade
+option ha_card.appear_animation: grow
+option ha_card.appear_animation: none
+option ha_card.appear_animation: slide
 option ha_card.card
 option ha_card.card.type
+option ha_card.change_animation
+option ha_card.change_animation: bump
+option ha_card.change_animation: flash
+option ha_card.change_animation: none
+option ha_card.change_animation: roll
 option ha_card.grid_options
 option ha_card.grid_options.columns
 option ha_card.grid_options.columns: full
@@ -842,7 +1064,26 @@ option ha_card.type
 option ha_card.type: ha_card
 option ha_card.visibility
 option ha_card.when
+option heading.animation
+option heading.animation: blink
+option heading.animation: float
+option heading.animation: flow
+option heading.animation: glow
+option heading.animation: none
+option heading.animation: pulse
+option heading.animation: shake
+option heading.animation: spin
+option heading.appear_animation
+option heading.appear_animation: fade
+option heading.appear_animation: grow
+option heading.appear_animation: none
+option heading.appear_animation: slide
 option heading.area
+option heading.change_animation
+option heading.change_animation: bump
+option heading.change_animation: flash
+option heading.change_animation: none
+option heading.change_animation: roll
 option heading.double_tap_action
 option heading.entity
 option heading.grid_options
@@ -861,8 +1102,27 @@ option heading.line
 option heading.name
 option heading.style
 option heading.sub_buttons
+option heading.sub_buttons.animation
+option heading.sub_buttons.animation: blink
+option heading.sub_buttons.animation: float
+option heading.sub_buttons.animation: flow
+option heading.sub_buttons.animation: glow
+option heading.sub_buttons.animation: none
+option heading.sub_buttons.animation: pulse
+option heading.sub_buttons.animation: shake
+option heading.sub_buttons.animation: spin
+option heading.sub_buttons.appear_animation
+option heading.sub_buttons.appear_animation: fade
+option heading.sub_buttons.appear_animation: grow
+option heading.sub_buttons.appear_animation: none
+option heading.sub_buttons.appear_animation: slide
 option heading.sub_buttons.ask_code
 option heading.sub_buttons.background
+option heading.sub_buttons.change_animation
+option heading.sub_buttons.change_animation: bump
+option heading.sub_buttons.change_animation: flash
+option heading.sub_buttons.change_animation: none
+option heading.sub_buttons.change_animation: roll
 option heading.sub_buttons.color
 option heading.sub_buttons.disabled
 option heading.sub_buttons.double_tap_action
@@ -872,6 +1132,8 @@ option heading.sub_buttons.hold_action
 option heading.sub_buttons.icon
 option heading.sub_buttons.icon_animation
 option heading.sub_buttons.icon_animation: blink
+option heading.sub_buttons.icon_animation: float
+option heading.sub_buttons.icon_animation: glow
 option heading.sub_buttons.icon_animation: none
 option heading.sub_buttons.icon_animation: pulse
 option heading.sub_buttons.icon_animation: shake
@@ -909,15 +1171,27 @@ option heading.visibility
 option heading.when
 option icon.animation
 option icon.animation: blink
+option icon.animation: float
+option icon.animation: glow
 option icon.animation: none
 option icon.animation: pulse
 option icon.animation: shake
 option icon.animation: spin
+option icon.appear_animation
+option icon.appear_animation: fade
+option icon.appear_animation: grow
+option icon.appear_animation: none
+option icon.appear_animation: slide
 option icon.badge
 option icon.badge.color
 option icon.badge.icon
 option icon.badge.name
 option icon.badge.text
+option icon.change_animation
+option icon.change_animation: bump
+option icon.change_animation: flash
+option icon.change_animation: none
+option icon.change_animation: roll
 option icon.color
 option icon.double_tap_action
 option icon.entity
@@ -945,8 +1219,27 @@ option instance.theme
 option instance.type
 option instance.visibility
 option instance.when
+option list.animation
+option list.animation: blink
+option list.animation: float
+option list.animation: flow
+option list.animation: glow
+option list.animation: none
+option list.animation: pulse
+option list.animation: shake
+option list.animation: spin
+option list.appear_animation
+option list.appear_animation: fade
+option list.appear_animation: grow
+option list.appear_animation: none
+option list.appear_animation: slide
 option list.bullet
 option list.bullet_color
+option list.change_animation
+option list.change_animation: bump
+option list.change_animation: flash
+option list.change_animation: none
+option list.change_animation: roll
 option list.disabled
 option list.frame
 option list.grid_options
@@ -957,8 +1250,27 @@ option list.grid_options.rows: auto
 option list.hidden
 option list.hide_empty
 option list.rows
+option list.rows.animation
+option list.rows.animation: blink
+option list.rows.animation: float
+option list.rows.animation: flow
+option list.rows.animation: glow
+option list.rows.animation: none
+option list.rows.animation: pulse
+option list.rows.animation: shake
+option list.rows.animation: spin
+option list.rows.appear_animation
+option list.rows.appear_animation: fade
+option list.rows.appear_animation: grow
+option list.rows.appear_animation: none
+option list.rows.appear_animation: slide
 option list.rows.bullet
 option list.rows.bullet_color
+option list.rows.change_animation
+option list.rows.change_animation: bump
+option list.rows.change_animation: flash
+option list.rows.change_animation: none
+option list.rows.change_animation: roll
 option list.rows.color
 option list.rows.confirmation
 option list.rows.confirmation.text
@@ -970,6 +1282,8 @@ option list.rows.hold_action
 option list.rows.icon
 option list.rows.icon_animation
 option list.rows.icon_animation: blink
+option list.rows.icon_animation: float
+option list.rows.icon_animation: glow
 option list.rows.icon_animation: none
 option list.rows.icon_animation: pulse
 option list.rows.icon_animation: shake
@@ -985,8 +1299,27 @@ option list.rows.show_icon
 option list.rows.state_color
 option list.rows.style
 option list.rows.sub_buttons
+option list.rows.sub_buttons.animation
+option list.rows.sub_buttons.animation: blink
+option list.rows.sub_buttons.animation: float
+option list.rows.sub_buttons.animation: flow
+option list.rows.sub_buttons.animation: glow
+option list.rows.sub_buttons.animation: none
+option list.rows.sub_buttons.animation: pulse
+option list.rows.sub_buttons.animation: shake
+option list.rows.sub_buttons.animation: spin
+option list.rows.sub_buttons.appear_animation
+option list.rows.sub_buttons.appear_animation: fade
+option list.rows.sub_buttons.appear_animation: grow
+option list.rows.sub_buttons.appear_animation: none
+option list.rows.sub_buttons.appear_animation: slide
 option list.rows.sub_buttons.ask_code
 option list.rows.sub_buttons.background
+option list.rows.sub_buttons.change_animation
+option list.rows.sub_buttons.change_animation: bump
+option list.rows.sub_buttons.change_animation: flash
+option list.rows.sub_buttons.change_animation: none
+option list.rows.sub_buttons.change_animation: roll
 option list.rows.sub_buttons.color
 option list.rows.sub_buttons.disabled
 option list.rows.sub_buttons.double_tap_action
@@ -996,6 +1329,8 @@ option list.rows.sub_buttons.hold_action
 option list.rows.sub_buttons.icon
 option list.rows.sub_buttons.icon_animation
 option list.rows.sub_buttons.icon_animation: blink
+option list.rows.sub_buttons.icon_animation: float
+option list.rows.sub_buttons.icon_animation: glow
 option list.rows.sub_buttons.icon_animation: none
 option list.rows.sub_buttons.icon_animation: pulse
 option list.rows.sub_buttons.icon_animation: shake
@@ -1086,7 +1421,26 @@ option menu_options.list: swing_modes
 option menu_options.options
 option menu_options.show_arrow
 option nav_bar.badges
+option nav_bar.badges.animation
+option nav_bar.badges.animation: blink
+option nav_bar.badges.animation: float
+option nav_bar.badges.animation: flow
+option nav_bar.badges.animation: glow
+option nav_bar.badges.animation: none
+option nav_bar.badges.animation: pulse
+option nav_bar.badges.animation: shake
+option nav_bar.badges.animation: spin
+option nav_bar.badges.appear_animation
+option nav_bar.badges.appear_animation: fade
+option nav_bar.badges.appear_animation: grow
+option nav_bar.badges.appear_animation: none
+option nav_bar.badges.appear_animation: slide
 option nav_bar.badges.background
+option nav_bar.badges.change_animation
+option nav_bar.badges.change_animation: bump
+option nav_bar.badges.change_animation: flash
+option nav_bar.badges.change_animation: none
+option nav_bar.badges.change_animation: roll
 option nav_bar.badges.color
 option nav_bar.badges.disabled
 option nav_bar.badges.double_tap_action
@@ -1096,6 +1450,8 @@ option nav_bar.badges.hold_action
 option nav_bar.badges.icon
 option nav_bar.badges.icon_animation
 option nav_bar.badges.icon_animation: blink
+option nav_bar.badges.icon_animation: float
+option nav_bar.badges.icon_animation: glow
 option nav_bar.badges.icon_animation: none
 option nav_bar.badges.icon_animation: pulse
 option nav_bar.badges.icon_animation: shake
@@ -1189,18 +1545,45 @@ option parameter.type: stepper
 option parameter.type: string
 option parameter.type: style
 option parameter.type: template
+option picture.animation
+option picture.animation: blink
+option picture.animation: float
+option picture.animation: flow
+option picture.animation: glow
+option picture.animation: none
+option picture.animation: pulse
+option picture.animation: shake
+option picture.animation: spin
+option picture.appear_animation
+option picture.appear_animation: fade
+option picture.appear_animation: grow
+option picture.appear_animation: none
+option picture.appear_animation: slide
 option picture.aspect_ratio
 option picture.camera_view
 option picture.camera_view: auto
 option picture.camera_view: live
+option picture.change_animation
+option picture.change_animation: bump
+option picture.change_animation: flash
+option picture.change_animation: none
+option picture.change_animation: roll
 option picture.double_tap_action
 option picture.elements
 option picture.elements.animation
 option picture.elements.animation: blink
+option picture.elements.animation: float
+option picture.elements.animation: flow
+option picture.elements.animation: glow
 option picture.elements.animation: none
 option picture.elements.animation: pulse
 option picture.elements.animation: shake
 option picture.elements.animation: spin
+option picture.elements.appear_animation
+option picture.elements.appear_animation: fade
+option picture.elements.appear_animation: grow
+option picture.elements.appear_animation: none
+option picture.elements.appear_animation: slide
 option picture.elements.area
 option picture.elements.artwork
 option picture.elements.ask_code
@@ -1211,8 +1594,27 @@ option picture.elements.badge.icon
 option picture.elements.badge.name
 option picture.elements.badge.text
 option picture.elements.bottom
+option picture.elements.bottom.animation
+option picture.elements.bottom.animation: blink
+option picture.elements.bottom.animation: float
+option picture.elements.bottom.animation: flow
+option picture.elements.bottom.animation: glow
+option picture.elements.bottom.animation: none
+option picture.elements.bottom.animation: pulse
+option picture.elements.bottom.animation: shake
+option picture.elements.bottom.animation: spin
+option picture.elements.bottom.appear_animation
+option picture.elements.bottom.appear_animation: fade
+option picture.elements.bottom.appear_animation: grow
+option picture.elements.bottom.appear_animation: none
+option picture.elements.bottom.appear_animation: slide
 option picture.elements.bottom.ask_code
 option picture.elements.bottom.background
+option picture.elements.bottom.change_animation
+option picture.elements.bottom.change_animation: bump
+option picture.elements.bottom.change_animation: flash
+option picture.elements.bottom.change_animation: none
+option picture.elements.bottom.change_animation: roll
 option picture.elements.bottom.color
 option picture.elements.bottom.disabled
 option picture.elements.bottom.double_tap_action
@@ -1222,6 +1624,8 @@ option picture.elements.bottom.hold_action
 option picture.elements.bottom.icon
 option picture.elements.bottom.icon_animation
 option picture.elements.bottom.icon_animation: blink
+option picture.elements.bottom.icon_animation: float
+option picture.elements.bottom.icon_animation: glow
 option picture.elements.bottom.icon_animation: none
 option picture.elements.bottom.icon_animation: pulse
 option picture.elements.bottom.icon_animation: shake
@@ -1250,6 +1654,11 @@ option picture.elements.bottom.when
 option picture.elements.bottom.width
 option picture.elements.bottom.width: fill
 option picture.elements.bottom.with_parent
+option picture.elements.change_animation
+option picture.elements.change_animation: bump
+option picture.elements.change_animation: flash
+option picture.elements.change_animation: none
+option picture.elements.change_animation: roll
 option picture.elements.color
 option picture.elements.commands
 option picture.elements.confirmation
@@ -1275,6 +1684,8 @@ option picture.elements.hold_action
 option picture.elements.icon
 option picture.elements.icon_animation
 option picture.elements.icon_animation: blink
+option picture.elements.icon_animation: float
+option picture.elements.icon_animation: glow
 option picture.elements.icon_animation: none
 option picture.elements.icon_animation: pulse
 option picture.elements.icon_animation: shake
@@ -1320,8 +1731,27 @@ option picture.elements.state_color
 option picture.elements.stepper
 option picture.elements.style
 option picture.elements.sub_buttons
+option picture.elements.sub_buttons.animation
+option picture.elements.sub_buttons.animation: blink
+option picture.elements.sub_buttons.animation: float
+option picture.elements.sub_buttons.animation: flow
+option picture.elements.sub_buttons.animation: glow
+option picture.elements.sub_buttons.animation: none
+option picture.elements.sub_buttons.animation: pulse
+option picture.elements.sub_buttons.animation: shake
+option picture.elements.sub_buttons.animation: spin
+option picture.elements.sub_buttons.appear_animation
+option picture.elements.sub_buttons.appear_animation: fade
+option picture.elements.sub_buttons.appear_animation: grow
+option picture.elements.sub_buttons.appear_animation: none
+option picture.elements.sub_buttons.appear_animation: slide
 option picture.elements.sub_buttons.ask_code
 option picture.elements.sub_buttons.background
+option picture.elements.sub_buttons.change_animation
+option picture.elements.sub_buttons.change_animation: bump
+option picture.elements.sub_buttons.change_animation: flash
+option picture.elements.sub_buttons.change_animation: none
+option picture.elements.sub_buttons.change_animation: roll
 option picture.elements.sub_buttons.color
 option picture.elements.sub_buttons.disabled
 option picture.elements.sub_buttons.double_tap_action
@@ -1331,6 +1761,8 @@ option picture.elements.sub_buttons.hold_action
 option picture.elements.sub_buttons.icon
 option picture.elements.sub_buttons.icon_animation
 option picture.elements.sub_buttons.icon_animation: blink
+option picture.elements.sub_buttons.icon_animation: float
+option picture.elements.sub_buttons.icon_animation: glow
 option picture.elements.sub_buttons.icon_animation: none
 option picture.elements.sub_buttons.icon_animation: pulse
 option picture.elements.sub_buttons.icon_animation: shake
@@ -1441,8 +1873,27 @@ option popup.type
 option popup.type: popup
 option popup.visibility
 option popup.when
+option row.animation
+option row.animation: blink
+option row.animation: float
+option row.animation: flow
+option row.animation: glow
+option row.animation: none
+option row.animation: pulse
+option row.animation: shake
+option row.animation: spin
+option row.appear_animation
+option row.appear_animation: fade
+option row.appear_animation: grow
+option row.appear_animation: none
+option row.appear_animation: slide
 option row.bullet
 option row.bullet_color
+option row.change_animation
+option row.change_animation: bump
+option row.change_animation: flash
+option row.change_animation: none
+option row.change_animation: roll
 option row.color
 option row.confirmation
 option row.confirmation.text
@@ -1454,6 +1905,8 @@ option row.hold_action
 option row.icon
 option row.icon_animation
 option row.icon_animation: blink
+option row.icon_animation: float
+option row.icon_animation: glow
 option row.icon_animation: none
 option row.icon_animation: pulse
 option row.icon_animation: shake
@@ -1469,8 +1922,27 @@ option row.show_icon
 option row.state_color
 option row.style
 option row.sub_buttons
+option row.sub_buttons.animation
+option row.sub_buttons.animation: blink
+option row.sub_buttons.animation: float
+option row.sub_buttons.animation: flow
+option row.sub_buttons.animation: glow
+option row.sub_buttons.animation: none
+option row.sub_buttons.animation: pulse
+option row.sub_buttons.animation: shake
+option row.sub_buttons.animation: spin
+option row.sub_buttons.appear_animation
+option row.sub_buttons.appear_animation: fade
+option row.sub_buttons.appear_animation: grow
+option row.sub_buttons.appear_animation: none
+option row.sub_buttons.appear_animation: slide
 option row.sub_buttons.ask_code
 option row.sub_buttons.background
+option row.sub_buttons.change_animation
+option row.sub_buttons.change_animation: bump
+option row.sub_buttons.change_animation: flash
+option row.sub_buttons.change_animation: none
+option row.sub_buttons.change_animation: roll
 option row.sub_buttons.color
 option row.sub_buttons.disabled
 option row.sub_buttons.double_tap_action
@@ -1480,6 +1952,8 @@ option row.sub_buttons.hold_action
 option row.sub_buttons.icon
 option row.sub_buttons.icon_animation
 option row.sub_buttons.icon_animation: blink
+option row.sub_buttons.icon_animation: float
+option row.sub_buttons.icon_animation: glow
 option row.sub_buttons.icon_animation: none
 option row.sub_buttons.icon_animation: pulse
 option row.sub_buttons.icon_animation: shake
@@ -1530,6 +2004,25 @@ option slider.activation
 option slider.activation: hold
 option slider.activation: swipe
 option slider.activation: tap
+option slider.animation
+option slider.animation: blink
+option slider.animation: float
+option slider.animation: flow
+option slider.animation: glow
+option slider.animation: none
+option slider.animation: pulse
+option slider.animation: shake
+option slider.animation: spin
+option slider.appear_animation
+option slider.appear_animation: fade
+option slider.appear_animation: grow
+option slider.appear_animation: none
+option slider.appear_animation: slide
+option slider.change_animation
+option slider.change_animation: bump
+option slider.change_animation: flash
+option slider.change_animation: none
+option slider.change_animation: roll
 option slider.color
 option slider.control
 option slider.control: brightness
@@ -1653,6 +2146,25 @@ option stack.align: center
 option stack.align: end
 option stack.align: start
 option stack.align: stretch
+option stack.animation
+option stack.animation: blink
+option stack.animation: float
+option stack.animation: flow
+option stack.animation: glow
+option stack.animation: none
+option stack.animation: pulse
+option stack.animation: shake
+option stack.animation: spin
+option stack.appear_animation
+option stack.appear_animation: fade
+option stack.appear_animation: grow
+option stack.appear_animation: none
+option stack.appear_animation: slide
+option stack.change_animation
+option stack.change_animation: bump
+option stack.change_animation: flash
+option stack.change_animation: none
+option stack.change_animation: roll
 option stack.direction
 option stack.direction: horizontal
 option stack.direction: vertical
@@ -1672,6 +2184,25 @@ option stack.type
 option stack.type: stack
 option stack.visibility
 option stack.when
+option stepper.animation
+option stepper.animation: blink
+option stepper.animation: float
+option stepper.animation: flow
+option stepper.animation: glow
+option stepper.animation: none
+option stepper.animation: pulse
+option stepper.animation: shake
+option stepper.animation: spin
+option stepper.appear_animation
+option stepper.appear_animation: fade
+option stepper.appear_animation: grow
+option stepper.appear_animation: none
+option stepper.appear_animation: slide
+option stepper.change_animation
+option stepper.change_animation: bump
+option stepper.change_animation: flash
+option stepper.change_animation: none
+option stepper.change_animation: roll
 option stepper.control
 option stepper.control: brightness
 option stepper.control: color_temp
@@ -1804,6 +2335,8 @@ option style.menu_border_color
 option style.menu_radius
 option style.menu_selected_color
 option style.min_height
+option style.motion_speed
+option style.motion_strength
 option style.nav_bar_background
 option style.nav_bar_shadow
 option style.number_slider_color
@@ -1886,8 +2419,27 @@ option style.value_size
 option style.volume_background
 option style.volume_color
 option style.volume_radius
+option sub_button.animation
+option sub_button.animation: blink
+option sub_button.animation: float
+option sub_button.animation: flow
+option sub_button.animation: glow
+option sub_button.animation: none
+option sub_button.animation: pulse
+option sub_button.animation: shake
+option sub_button.animation: spin
+option sub_button.appear_animation
+option sub_button.appear_animation: fade
+option sub_button.appear_animation: grow
+option sub_button.appear_animation: none
+option sub_button.appear_animation: slide
 option sub_button.ask_code
 option sub_button.background
+option sub_button.change_animation
+option sub_button.change_animation: bump
+option sub_button.change_animation: flash
+option sub_button.change_animation: none
+option sub_button.change_animation: roll
 option sub_button.color
 option sub_button.disabled
 option sub_button.double_tap_action
@@ -1897,6 +2449,8 @@ option sub_button.hold_action
 option sub_button.icon
 option sub_button.icon_animation
 option sub_button.icon_animation: blink
+option sub_button.icon_animation: float
+option sub_button.icon_animation: glow
 option sub_button.icon_animation: none
 option sub_button.icon_animation: pulse
 option sub_button.icon_animation: shake
@@ -1941,6 +2495,25 @@ option tab.theme
 option tab.type
 option tab.type: tab
 option tab.visibility
+option tabs.animation
+option tabs.animation: blink
+option tabs.animation: float
+option tabs.animation: flow
+option tabs.animation: glow
+option tabs.animation: none
+option tabs.animation: pulse
+option tabs.animation: shake
+option tabs.animation: spin
+option tabs.appear_animation
+option tabs.appear_animation: fade
+option tabs.appear_animation: grow
+option tabs.appear_animation: none
+option tabs.appear_animation: slide
+option tabs.change_animation
+option tabs.change_animation: bump
+option tabs.change_animation: flash
+option tabs.change_animation: none
+option tabs.change_animation: roll
 option tabs.default
 option tabs.grid_options
 option tabs.grid_options.columns
@@ -1981,6 +2554,25 @@ option tabs.type
 option tabs.type: tabs
 option tabs.visibility
 option tabs.when
+option text.animation
+option text.animation: blink
+option text.animation: float
+option text.animation: flow
+option text.animation: glow
+option text.animation: none
+option text.animation: pulse
+option text.animation: shake
+option text.animation: spin
+option text.appear_animation
+option text.appear_animation: fade
+option text.appear_animation: grow
+option text.appear_animation: none
+option text.appear_animation: slide
+option text.change_animation
+option text.change_animation: bump
+option text.change_animation: flash
+option text.change_animation: none
+option text.change_animation: roll
 option text.entity
 option text.hidden
 option text.name
@@ -3098,6 +3690,8 @@ variable menu-border-color
 variable menu-radius
 variable menu-selected-color
 variable min-height
+variable motion-speed
+variable motion-strength
 variable nav-bar-background
 variable nav-bar-shadow
 variable number-slider-color

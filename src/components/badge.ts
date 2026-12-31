@@ -101,6 +101,10 @@ export class TangramBadge extends Part<Omit<BadgeConfig, "type">> {
     });
   }
 
+  protected override get face(): HTMLElement {
+    return this.renderRoot.querySelector("button") ?? this;
+  }
+
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;

@@ -222,6 +222,7 @@ export class Dynamics implements ReactiveController {
     this.watched = card;
     this.width = undefined;
     if (atOnce && card.isConnected) this.width = card.getBoundingClientRect().width || undefined;
+    else this.width = expectedWidth(card);
     this.answers = answersAt(this.width, widths);
     if (typeof ResizeObserver === "undefined") return;
     this.resizes = new ResizeObserver(([entry]) => {
@@ -244,6 +245,19 @@ export class Dynamics implements ReactiveController {
     }
     return list.matches;
   }
+}
+
+const expected = new WeakMap<Element, number>();
+
+/** How wide a dashboard card is before anything is drawn in it, for what fills it. */
+export function expectWidth(card: Element, width: number): void {
+  if (width) expected.set(card, width);
+}
+
+/** The width told for the dashboard card that this one fills; the observer corrects it. */
+function expectedWidth(card: HTMLElement): number | undefined {
+  const root = card.getRootNode();
+  return root instanceof ShadowRoot ? expected.get(root.host) : undefined;
 }
 
 /** Whether a width condition decides if the part is there at all. */

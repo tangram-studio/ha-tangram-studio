@@ -155,11 +155,13 @@ const LOOKS: Plan = [
       "width",
       "sub_position",
       "sub_rows",
+      "long_text",
+      "overflow",
     ],
   ],
   [
-    "Text and movement",
-    ["long_text", "overflow", "subtitle_animation", "icon_animation", "animation"],
+    "Movement",
+    ["animation", "change_animation", "appear_animation", "icon_animation", "subtitle_animation"],
   ],
 ];
 const PRESSES: Plan = [
@@ -342,7 +344,6 @@ export function needOf(
       case "icon_badge":
       case "badge":
       case "icon_animation":
-      case "animation":
         return need(undefined, shows !== "none", "no icon is shown");
       case "light_color":
         return domain && domain !== "light"

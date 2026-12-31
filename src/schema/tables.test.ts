@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COMPONENT_SCHEMA } from "./components";
-import { COMMON_HELP } from "./help";
+import { COMPONENT_SCHEMA, type ComponentType } from "./components";
+import { COMMON_HELP, COMPONENT_HELP } from "./help";
 import { named } from "./publish";
 import { optionTables, takes } from "./tables";
 
@@ -15,13 +15,17 @@ describe.each(Object.keys(COMPONENT_SCHEMA))("the table of %s", (type) => {
   const properties = Object.keys(named()[type]!.properties as object);
 
   it("has one row for each option, but those every component takes, named under it", () => {
-    const own = properties.filter((option) => option !== "type" && !(option in COMMON_HELP));
+    const own = properties.filter(
+      (option) =>
+        option !== "type" &&
+        (!(option in COMMON_HELP) || option in COMPONENT_HELP[type as ComponentType]),
+    );
     expect(rows(tables[type]!).map((row) => row[1]!.replaceAll("`", ""))).toEqual(
       expect.arrayContaining(own),
     );
     expect(rows(tables[type]!)).toHaveLength(own.length);
     const under = tables[type]!.split("\n").at(-1)!;
-    for (const option of properties.filter((one) => one in COMMON_HELP))
+    for (const option of properties.filter((one) => one in COMMON_HELP && !own.includes(one)))
       expect(under).toContain(`\`${option}\``);
   });
   it("says what each does and what it takes", () => {

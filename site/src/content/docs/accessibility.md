@@ -103,8 +103,9 @@ a tangram) moves focus to its heading. The Export dialog keeps focus inside it u
 - With the system's own **forced colours** (Windows' contrast themes), cards, sub-buttons, badges and
   steppers are outlined, a slider's fill and what is on are in the system's highlight, and a fill
   ends in a line.
-- With the system set to reduce motion, icon animations, scrolling text, blinking subtitles and the
-  fades of turning on and off (the tint, the icon's colour, the slider's fill) stop.
+- With the system set to reduce motion, every [movement](/ha-tangram-studio/components/common/#movement) of a part,
+  an icon or a subtitle stops, and so do scrolling text and the fades of turning on and off (the tint,
+  the icon's colour, the slider's fill). A part that comes or goes does so at once.
 - Whatever has focus is scrolled clear of the nav bar, not hidden behind it.
 
 ## How it was checked

@@ -329,6 +329,16 @@ export const GALLERY: GallerySample[] = [
     },
   },
   {
+    title: "What moves: a glow around a card, and a fan that turns",
+    part: {
+      type: "button",
+      entity: "fan.preview_fan",
+      subtitle: { text: "How fast and how strongly" },
+      animation: "glow",
+      icon_animation: "spin",
+    },
+  },
+  {
     title: "Tabs",
     part: {
       type: "tabs",

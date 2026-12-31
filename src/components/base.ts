@@ -11,9 +11,11 @@ import {
 } from "../tangram/themes";
 import { styleVariables } from "./style";
 import { concerns, filtersIn, watchedBy } from "../ha/watch";
-import type { Node } from "../schema/check";
-import type { StyleConfig } from "../schema/components";
+import { isNode, type Node } from "../schema/check";
+import { same } from "../schema/same";
+import type { AppearAnimation, StyleConfig } from "../schema/components";
 import { Dynamics, PART } from "./dynamic";
+import { changed as hasChanged, Motion } from "./motion";
 
 /**
  * What a part's `theme`, `style` and `light_color` put on its element: the theme's class, and the
@@ -56,8 +58,25 @@ export function adoptThemes(root: HTMLElement | DocumentFragment): void {
 }
 
 /** Base of every component element: it gets Home Assistant and its validated configuration. */
+/** The snapshot each configuration was last given under: its themes and words are drawn from it. */
+const givenUnder = new WeakMap<object, unknown>();
+
+/**
+ * Whether a part's configuration says something else than the one before. What draws a part makes its
+ * options anew each time, mostly with the same in them, and that is no reason to draw it again.
+ */
+export function saysElse(now: unknown, before: unknown): boolean {
+  const { current } = registry;
+  const under = isNode(before) ? givenUnder.get(before) : undefined;
+  if (isNode(now)) givenUnder.set(now, current);
+  return now !== before && !(under === current && same(now, before));
+}
+
 export abstract class Part<Config> extends LitElement {
-  static override properties = { hass: { attribute: false }, config: { attribute: false } };
+  static override properties = {
+    hass: { attribute: false },
+    config: { attribute: false, hasChanged: saysElse },
+  };
   declare hass: Hass;
   declare config: Config;
   /** The configuration at this moment, with conditions and templates worked out. */
@@ -75,6 +94,17 @@ export abstract class Part<Config> extends LitElement {
   }
   private readonly dynamics = new Dynamics(this);
   private readonly look = new Look();
+  private readonly motion = new Motion(this, () => this.face);
+  /** What it was last drawn with, to tell what changed. */
+  private last: Hass | undefined;
+  /** What it shines around, or is laid over, when it moves: its card, where it draws one. */
+  protected get face(): HTMLElement {
+    return this;
+  }
+  /** What moves it; what a part draws inside itself may be what moves instead (see stack.ts). */
+  protected get moving(): Node {
+    return (this.now ?? {}) as Node;
+  }
   /** Marks a component element; see `cardOf` in `dynamic.ts`. */
   readonly [PART] = true;
 
@@ -83,6 +113,35 @@ export abstract class Part<Config> extends LitElement {
     const root = super.createRenderRoot();
     adoptThemes(root);
     return root;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.motion.connected();
+    // What went on all the time stopped when it left the page, and its texts no longer roll.
+    if (this.hasUpdated && (this.moving.animation || this.moving.change_animation))
+      this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.motion.disconnected();
+    // What changes while it is away is no news when it is back.
+    this.last = undefined;
+    if (!this.hidden && this.away) this.show(false);
+  }
+
+  /** After every update, also of a part with an `updated` of its own. */
+  protected override update(changed: PropertyValues): void {
+    super.update(changed);
+    if (!this.hass || !this.now) return;
+    const { moving } = this;
+    const { entity } = moving;
+    const watched = moving.change_animation ? watchedBy(this.config) : undefined;
+    const ids =
+      typeof entity === "string" ? [entity] : watched && watched !== "all" ? [...watched] : [];
+    this.motion.drawn(moving, this.hass, !!watched && hasChanged(this.last, this.hass, ids));
+    this.last = this.hass;
   }
 
   /** A new `hass` alone redraws only when something this part reads changed (`ha/watch.ts`). */
@@ -116,20 +175,33 @@ export abstract class Part<Config> extends LitElement {
             : "nothing to show"
         : undefined;
     const hidden = away && !this.reveal;
+    this.away = hidden;
+    const { appear_animation: appear } = this.now as { appear_animation?: AppearAnimation };
+    if (!hidden) this.motion.stay();
     if (this.hidden === hidden) return;
-    this.hidden = hidden;
+    // It stays in its place until it has gone, unless it is wanted again before that.
+    if (hidden && this.motion.go(appear, () => this.away && this.show(false))) return;
+    this.show(!hidden);
+    if (!hidden) this.motion.come(appear);
+  }
+  /** Whether it is to be hidden, though it may still be on its way out. */
+  private away = false;
+
+  private show(shown: boolean): void {
+    this.hidden = !shown;
     this.dispatchEvent(new CustomEvent("tgs-hidden", { bubbles: true, composed: false }));
   }
 }
 
 /**
  * A part's configuration for what it draws inside itself as the same part (a card's frame, a
- * stack's place): its `style` and `theme` are already on the outer element and reach it from there.
+ * stack's place): its `style` and `theme` are already on the outer element and reach it from there,
+ * and it is the outer one that moves. An icon alone turns its own drawing.
  */
 export function inner<T>(config: T): T {
-  const rest = { ...config } as T & { style?: unknown; theme?: unknown };
-  delete rest.style;
-  delete rest.theme;
+  const rest = { ...config } as T & Node;
+  for (const key of ["style", "theme", "change_animation", "appear_animation"]) delete rest[key];
+  if (rest.type !== "icon") delete rest.animation;
   return rest;
 }
 

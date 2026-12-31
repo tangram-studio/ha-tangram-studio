@@ -21,8 +21,8 @@ const names = (fields: Field[]): string[] =>
 const OF_HOME_ASSISTANT = ["visibility", "grid_options"];
 // Parts of their own, edited as lists.
 const PARTS = ["sub_buttons", "bottom"];
-// Every part's, in the Appearance tab (lookGroups).
-const LOOK = ["theme", "style"];
+// Every part's, in the Style tab (lookGroups, and how it moves).
+const LOOK = ["theme", "style", "animation", "change_animation", "appear_animation"];
 
 it("offers every style option, and only options that exist", () => {
   expect(names(STYLE_FORM).sort()).toEqual(Object.keys(styleSchema.shape).sort());

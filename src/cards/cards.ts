@@ -1,7 +1,7 @@
 import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { adoptThemes, Look, shared } from "../components/base";
-import { Dynamics } from "../components/dynamic";
+import { Dynamics, expectWidth } from "../components/dynamic";
 import "../components/frame";
 import { clean as withoutEmpty } from "../editor/lines";
 import { likely } from "../ha/likely";
@@ -12,6 +12,7 @@ import { isNode, type Node } from "../schema/check";
 import { isLive } from "../schema/found";
 import { oursOnly } from "../schema/conditions";
 import { type ComponentConfig } from "../schema/components";
+import { same } from "../schema/same";
 import { definitionSchema } from "../schema/tangram";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { offerTangrams, suggestion } from "./picker";
@@ -30,7 +31,7 @@ async function editor(tag: string): Promise<HTMLElement> {
  * (finding 55). The cards of a turn draw together, so styles and layout are worked out once for
  * the turn rather than for each card; each turn lays the view out again, so there are few.
  */
-const turns: (() => void)[] = [];
+const turns: { card: HTMLElement; draw: () => void }[] = [];
 let drawing = false;
 
 /**
@@ -43,14 +44,14 @@ let atOnce = AT_ONCE;
 /** The cards of a later turn: more would keep a press waiting, fewer would lay the view out more often. */
 const A_TURN = 48;
 
-function takeTurn(draw: () => void): void {
+function takeTurn(card: HTMLElement, draw: () => void): void {
   if (!drawing && atOnce > 0) {
     if (atOnce === AT_ONCE) requestAnimationFrame(() => (atOnce = AT_ONCE));
     atOnce--;
     draw();
     return;
   }
-  turns.push(draw);
+  turns.push({ card, draw });
   if (!drawing) void drawInTurn();
 }
 
@@ -58,7 +59,10 @@ async function drawInTurn(): Promise<void> {
   drawing = true;
   try {
     while (turns.length) {
-      for (const draw of turns.splice(0, A_TURN)) draw();
+      const turn = turns.splice(0, A_TURN);
+      // Read together while the page is laid out: a card that goes by its width is then drawn once.
+      for (const { card } of turn) expectWidth(card, card.offsetWidth);
+      for (const { draw } of turn) draw();
       // Their parts draw in microtasks, all done before the next task.
       await nextTask();
       await nextFrame();
@@ -90,7 +94,8 @@ abstract class TangramCardBase extends LitElement {
     hass: { attribute: false },
     resolved: { state: true },
     drawn: { state: true },
-    errors: { state: true },
+    // An empty list again is no news.
+    errors: { state: true, hasChanged: (now: unknown, before: unknown) => !same(now, before) },
     preview: { attribute: false },
   };
   declare hass: Hass;
@@ -257,6 +262,10 @@ abstract class TangramCardBase extends LitElement {
   override updated(changed: PropertyValues): void {
     // Being edited, it may be shown with an example of what it lacks; on the dashboard it is not.
     if (changed.has("preview") && (this.errors.length || this.lacks.length)) this.update_();
+  }
+
+  /** Before it is drawn: a registry already here is then in its first drawing, not in a second. */
+  private listen(): void {
     if (!this.hass || !this.isConnected || this.unsubscribe) return;
     this.unsubscribe = registry.subscribe(this.hass, (snapshot) => {
       this.snapshot = snapshot;
@@ -275,7 +284,7 @@ abstract class TangramCardBase extends LitElement {
     if (result.ok) this.resolved = result.config;
     if (result.ok && !this.drawn && !this.waiting) {
       this.waiting = true;
-      takeTurn(() => {
+      takeTurn(this, () => {
         this.drawn = true;
       });
     }
@@ -352,6 +361,7 @@ abstract class TangramCardBase extends LitElement {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has("hass") && this.hass) registry.speak(this.hass);
+    this.listen();
     const { away } = this;
     this.dress();
     if (changed.has("resolved") || changed.has("preview") || away !== this.away) {

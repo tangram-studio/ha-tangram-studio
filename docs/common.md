@@ -170,6 +170,57 @@ change in the house, since what it reads cannot be known in advance. In the Stud
 editors, the button beside an option has **A template**, edited in Home Assistant's own template
 editor, and **One value** to go back.
 
+### Movement
+
+Move something only when it says something. There are three reasons to, each an option of its own, in
+**Style** under **Movement** in the Studio and the card editors.
+
+- **When its state changes**: `change_animation`. Start here: a door that opens draws the eye once,
+  then the card is still again. `flash` lights the part up in its colour, `bump` makes it a little
+  larger for a moment, and `roll` slides its new text in, from below where a number went up and from
+  above where it went down. Every new state plays, so for a reading that changes all the time, such as
+  a power meter's, leave it out or take `roll`, the quietest.
+- **Coming and going**: `appear_animation`, for a part with `visibility` or `hidden`: `fade`, `slide`
+  (up from a little below, and back down) or `grow`. The part keeps its place until it has gone.
+- **All the time**: `animation`. Put it in a [`when`](#values-that-change-with-the-state), so that it
+  says something: a washing machine that runs, an alarm that waits for its code.
+  `glow` shines around a card, a badge or a sub-button, inside the edges of a part within a card, and
+  around the letters of a text. `float` lifts the part up and down, `flow` runs a light over it, and
+  `spin`, `pulse`, `blink` and `shake` do what they say. An icon has them all but `flow`: `animation`
+  on an `icon` part, `icon_animation` on a button, a sub-button, a row or a badge.
+
+<!-- live: { sensor.washer: { state: "running", attributes: { friendly_name: Washing machine, icon: "mdi:washing-machine" } } } -->
+
+```yaml
+type: button
+entity: sensor.washer
+color: blue
+change_animation: flash
+when:
+  - if: { condition: state, state: running }
+    set: { animation: flow, icon_animation: shake }
+```
+
+What counts as a change:
+
+- the state of the part's `entity`, not its attributes, and not going to or coming from `unavailable`
+  or `unknown`;
+- for a part without an `entity`, the state of every entity named in it, its conditions included, but
+  not of those that a filter or a template finds;
+- for `roll`, the text itself, whatever it reads. On a card, a list or a group it is for the names,
+  states and lines in it, except in a part with a `change_animation` of its own.
+
+Its colour is the part's `color`, or else that of its entity's state, so a lamp that goes off flashes
+grey. Give it a `color` to flash the same each time.
+
+Coming and going plays for what the part's own options hide. On a dashboard card's own `visibility` it
+does not, as Home Assistant hides the card itself: use `hidden` in a `when` there. Rows and cards that a
+filter adds or takes away come and go at once, and nothing plays as a page opens.
+
+A theme, or a part's `style`, sets how fast things move, and how far and how brightly
+([the two variables](theme-variables.md#movement)). Nothing moves for someone whose system asks for
+less motion. A pop-up, a nav bar, a section, a tab, a divider and a spacer take none of the three.
+
 ### Colours
 
 `color`, `background`, `value_color` and the like take a colour name from Home Assistant's colour

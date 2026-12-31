@@ -1,0 +1,44 @@
+# A washing machine whose icon shakes while it runs, which many make with CSS of their own. Each
+# movement says something, and nothing moves while there is nothing to say.
+tangram: laundry
+description: A washing machine that moves while it runs, and shines once it is done.
+params:
+  machine: { type: entity, domain: sensor, required: true, description: "Its state: running, done or off" }
+  left: { type: entity, domain: sensor, required: true, description: "How many minutes are left" }
+render:
+  type: button
+  entity: { $param: machine }
+  icon: mdi:washing-machine
+  color: blue
+  # A new state is seen once, whichever it is.
+  change_animation: flash
+  sub_buttons:
+    # Comes as it starts and goes when it stops; each minute rolls down.
+    - type: sub_button
+      entity: { $param: left }
+      icon: mdi:timer-sand
+      title: state
+      change_animation: roll
+      appear_animation: grow
+      visibility: [{ condition: state, entity: { $param: machine }, state: running }]
+  when:
+    - if: { condition: state, state: running }
+      set: { animation: flow, icon_animation: shake }
+    - if: { condition: state, state: done }
+      set: { animation: glow, color: green, icon_badge: { icon: mdi:check, color: green } }
+variants:
+  Running:
+    params: { machine: sensor.demo_laundry, left: sensor.demo_laundry_left }
+    states:
+      sensor.demo_laundry: { state: running, attributes: { friendly_name: Laundry } }
+      sensor.demo_laundry_left: { state: "24", attributes: { friendly_name: Time left, unit_of_measurement: min } }
+  Done:
+    params: { machine: sensor.demo_laundry, left: sensor.demo_laundry_left }
+    states:
+      sensor.demo_laundry: { state: done, attributes: { friendly_name: Laundry } }
+      sensor.demo_laundry_left: { state: "0", attributes: { friendly_name: Time left, unit_of_measurement: min } }
+  Off:
+    params: { machine: sensor.demo_laundry, left: sensor.demo_laundry_left }
+    states:
+      sensor.demo_laundry: { state: "off", attributes: { friendly_name: Laundry } }
+      sensor.demo_laundry_left: { state: "0", attributes: { friendly_name: Time left, unit_of_measurement: min } }

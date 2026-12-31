@@ -1,4 +1,4 @@
-import { ANIMATIONS, OVERFLOWS } from "../schema/components";
+import { ICON_ANIMATIONS, OVERFLOWS } from "../schema/components";
 import { ALL_CONTROLS, controlsOf, STEPPER_CONTROLS } from "../schema/controls";
 import { MENU_LISTS, menusOf } from "../schema/menus";
 import { ALL_COMMANDS, commandsOf } from "../schema/commands";
@@ -72,6 +72,9 @@ const LABELS: Record<string, string | undefined> = {
   overflow: "long text",
   filter_entity: "state filter entity",
   artwork: "artwork background",
+  animation: "all the time",
+  change_animation: "when its state changes",
+  appear_animation: "coming and going",
   free: "a double tap frees it from its stops",
   show_ticks: "show where each stop begins",
 };
@@ -345,7 +348,7 @@ export const buttonForm = (entity?: string): Field[] => [
     { name: "contrast", selector: { boolean: {} } },
     { name: "artwork", selector: { boolean: {} } },
     { name: "disabled", selector: { boolean: {} } },
-    { name: "icon_animation", selector: choice([...ANIMATIONS]) },
+    { name: "icon_animation", selector: choice([...ICON_ANIMATIONS]) },
     badgeForm("icon_badge"),
   ),
   section("Text", [

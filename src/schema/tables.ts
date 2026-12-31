@@ -150,7 +150,10 @@ export function optionTables(
   for (const [type, help] of Object.entries(COMPONENT_HELP)) {
     const schema = all[type]!;
     const properties = Object.keys(schema.properties as Node);
-    const shared = Object.keys(COMMON_HELP).filter((option) => properties.includes(option));
+    // An icon's `animation` is of its own, so it is in its table.
+    const shared = Object.keys(COMMON_HELP).filter(
+      (option) => properties.includes(option) && !(option in help),
+    );
     const own = Object.keys(help).map((option) => say(type, option));
     out[type] = [
       ...(own.length ? [byTab(schema, own, also)] : []),

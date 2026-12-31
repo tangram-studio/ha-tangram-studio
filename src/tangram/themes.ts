@@ -188,6 +188,7 @@ export const THEME_GROUPS: { label: string; variables: string[] }[] = [
     label: "Pop-ups",
     variables: ["popup-background", "popup-width", "popup-radius", "popup-backdrop-color"],
   },
+  { label: "Movement", variables: ["motion-speed", "motion-strength"] },
   { label: "Nav bar", variables: ["nav-bar-background", "nav-bar-shadow"] },
   {
     label: "Tabs",
@@ -217,7 +218,7 @@ export function variableKind(name: string): VariableKind {
   if (name === "padding" || name.endsWith("-padding")) return "padding";
   if (name.endsWith("-opacity")) return "percent";
   if (name.endsWith("-weight")) return "weight";
-  if (name.endsWith("-factor")) return "factor";
+  if (/-(factor|speed|strength)$/.test(name)) return "factor";
   if (name.endsWith("-style")) return "font_style";
   if (/(size|radius|height|width|gap|spacing|indent|blur)$/.test(name)) return "length";
   return "text";

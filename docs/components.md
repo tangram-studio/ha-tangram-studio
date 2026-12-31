@@ -769,8 +769,9 @@ A section with a pop-up or a nav bar among its cards cannot be put inside a card
   direction.
 - **On and off.** A tint fades over 1.5 s, an icon's colour changes over 0.3 s,
   and a slider's fill and a sub-button's tint over 0.5 s.
-- **Less motion.** With the system set to reduce motion, these, icon animations, scrolling text and
-  the pulse and blink of subtitles stop.
+- **Less motion.** With the system set to reduce motion, all of these stop, and so does every
+  [movement](common.md#movement) of a part, an icon or a subtitle, and scrolling text. A part that
+  comes or goes does so at once.
 - **Redrawing.** A component redraws only when an entity it names changes, or something every
   component reads (language, theme, user). A template that picks the entity, or another card inside
   it, makes it redraw on every change.

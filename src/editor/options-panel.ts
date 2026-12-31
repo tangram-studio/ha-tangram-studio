@@ -221,7 +221,7 @@ function blockRow(host: Host, group: OptionGroup): TemplateResult {
 }
 
 /** Closed until they are asked for: what most parts leave as it is. */
-const CLOSED = new Set(["When pressed", "Opens by itself", SHOWN, CHANGES, "Text and movement"]);
+const CLOSED = new Set(["When pressed", "Opens by itself", SHOWN, CHANGES, "Movement"]);
 
 const many = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
 

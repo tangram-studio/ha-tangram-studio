@@ -7,6 +7,7 @@ import { availability, isStateless, type Hass, type HassEntity } from "../ha/typ
 import type { TextItem, TextLine } from "../schema/components";
 import { registry } from "../tangram/registry-client";
 import { Part, shared } from "./base";
+import { move, rolling, rolls } from "./motion";
 import { TemplateSubscriptions } from "./templates";
 import { asDate, changesIn, formatTime, type TimeFormat } from "./time";
 
@@ -200,8 +201,27 @@ export class TangramLine extends Part<TextLineConfig> {
     else if (this.dir) this.removeAttribute("dir");
   }
 
+  /** What it said, to roll in what it says now. */
+  private said: string | undefined;
+
+  private roll(): void {
+    const said = this.renderRoot.textContent?.trim() ?? "";
+    const before = this.said;
+    this.said = said;
+    if (!before || !said || before === said || !rolls(this)) return;
+    const text = this.renderRoot.querySelector<HTMLElement>("span");
+    if (!text) return;
+    // Only what is on a line of its own can be moved, and only for so long is it one.
+    text.style.display = "inline-block";
+    const motion = move(text, rolling(before, said, this.hass.locale));
+    const end = () => (text.style.display = "");
+    if (motion) motion.onfinish = motion.oncancel = end;
+    else end();
+  }
+
   override updated(): void {
     this.direct();
+    this.roll();
     this.tick();
     if (this.now?.scroll === true) {
       this.resizes ??= new ResizeObserver(() => this.measure());

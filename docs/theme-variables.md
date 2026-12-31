@@ -223,6 +223,16 @@ reach it, but variables set only on a card around it (by its `style` or by card-
 | `--tangram-popup-radius` | Its corners | `--ha-dialog-border-radius`, then 24px |
 | `--tangram-popup-backdrop-color` | Over the page behind it | black at 45% |
 
+## Movement
+
+How fast and how strongly parts [move](common.md#movement). An icon's movements and a subtitle's follow
+them too. `spin`, `pulse`, `blink`, `roll`, `fade` and `grow` have a speed but no strength.
+
+| Variable | Changes | Default |
+|---|---|---|
+| `--tangram-motion-speed` | How fast: 2 is twice as fast, 0.5 half as fast | 1 |
+| `--tangram-motion-strength` | How strongly: how far a part goes and how bright it shines; 0.5 is half | 1 |
+
 ## Nav bar
 
 The nav bar is drawn at the end of the page too, so the same holds for it. A `badges` card with

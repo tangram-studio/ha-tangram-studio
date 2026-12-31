@@ -74,10 +74,10 @@ export class TangramButton extends Part<ButtonConfig> {
         opacity: var(--tgs-off-opacity);
       }
       .subtitle.pulse {
-        animation: tgs-text-pulse 1.4s ease-in-out infinite;
+        animation: tgs-text-pulse calc(1.4s / var(--tangram-motion-speed, 1)) ease-in-out infinite;
       }
       .subtitle.blink {
-        animation: tgs-text-blink 1s steps(1) infinite;
+        animation: tgs-text-blink calc(1s / var(--tangram-motion-speed, 1)) steps(1) infinite;
       }
       @keyframes tgs-text-pulse {
         50% {
@@ -847,6 +847,8 @@ export class TangramButton extends Part<ButtonConfig> {
     super.willUpdate(changed);
     if (changed.has("config")) this.startOver();
     if (this.hass && this.now) this.now = withArea(this.hass, this.now);
+    // Told where they go, they are not moved: known before it is drawn, not found out after.
+    if (this.now?.sub_position !== undefined) this.crowded = false;
     // The player went off or away: the panel closes, as on Bubble Card.
     if (this.panel === "volume" && !this.volumeSlider()) this.panel = undefined;
   }

@@ -62,7 +62,7 @@ export interface Hass {
   >;
   floors?: Record<string, { name?: string; icon?: string | null } | undefined>;
   /** `time_zone` is "server" or "local": whose clock times are read on. */
-  locale?: { language: string; time_format?: string; time_zone?: string };
+  locale?: { language: string; time_format?: string; time_zone?: string; number_format?: string };
   config?: { unit_system?: { temperature?: string }; time_zone?: string };
   user?: { id: string; is_admin?: boolean };
   callService(

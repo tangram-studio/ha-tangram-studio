@@ -2,6 +2,10 @@ import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
 import {
   ANIMATIONS,
+  APPEAR_ANIMATIONS,
+  CHANGE_ANIMATIONS,
+  ICON_ANIMATIONS,
+  STILL,
   STACK_ALIGNS,
   OVERFLOWS,
   TABS_STYLES,
@@ -100,7 +104,13 @@ const rowIconFields = [
   bool("state_color"),
   { ...bool("light_color"), on: true },
 ];
-const animation = (name: string): Field => ({ name, selector: choice([...ANIMATIONS]) });
+const animation = (name: string): Field => ({ name, selector: choice([...ICON_ANIMATIONS]) });
+/** How any part moves; an icon's `animation` is its own. */
+const MOVES: Field[] = [
+  { name: "animation", selector: choice([...ANIMATIONS]) },
+  { name: "change_animation", selector: choice([...CHANGE_ANIMATIONS]) },
+  { name: "appear_animation", selector: choice([...APPEAR_ANIMATIONS]) },
+];
 const px = (name: string): Field => ({
   name,
   selector: { number: { mode: "box", min: 1, unit_of_measurement: "px" } },
@@ -162,6 +172,10 @@ export function optionGroups(
     const rest = group.fields.filter(({ name }) => !LOOK.has(name));
     if (rest.length) groups.push({ ...group, fields: rest, tab });
     appearance.fields.push(...look);
+  }
+  if (!STILL.has(type)) {
+    const own = new Set(appearance.fields.map(({ name }) => name));
+    appearance.fields.push(...MOVES.filter(({ name }) => !own.has(name)));
   }
   groups.push(...lookGroups(themes, appearance.fields));
   // How it looks first in Appearance, then the rest.

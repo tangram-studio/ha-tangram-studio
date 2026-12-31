@@ -58,16 +58,22 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
         outline-offset: 2px;
       }
       .spin {
-        animation: tgs-spin 1.6s linear infinite;
+        animation: tgs-spin calc(1.6s / var(--tangram-motion-speed, 1)) linear infinite;
       }
       .pulse {
-        animation: tgs-pulse 1.4s ease-in-out infinite;
+        animation: tgs-pulse calc(1.4s / var(--tangram-motion-speed, 1)) ease-in-out infinite;
       }
       .blink {
-        animation: tgs-blink 1s steps(1) infinite;
+        animation: tgs-blink calc(1s / var(--tangram-motion-speed, 1)) steps(1) infinite;
       }
       .shake {
-        animation: tgs-shake 0.9s ease-in-out infinite;
+        animation: tgs-shake calc(0.9s / var(--tangram-motion-speed, 1)) ease-in-out infinite;
+      }
+      .glow {
+        animation: tgs-glow calc(2.4s / var(--tangram-motion-speed, 1)) ease-in-out infinite;
+      }
+      .float {
+        animation: tgs-float calc(3s / var(--tangram-motion-speed, 1)) ease-in-out infinite;
       }
       @keyframes tgs-spin {
         to {
@@ -84,6 +90,17 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
           opacity: 0;
         }
       }
+      /* In the icon's own colour. */
+      @keyframes tgs-glow {
+        50% {
+          filter: drop-shadow(0 0 calc(8px * var(--tangram-motion-strength, 1)) currentcolor);
+        }
+      }
+      @keyframes tgs-float {
+        50% {
+          transform: translateY(calc(-3px * var(--tangram-motion-strength, 1)));
+        }
+      }
       @keyframes tgs-shake {
         0%,
         60%,
@@ -92,10 +109,10 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
         }
         15%,
         45% {
-          transform: rotate(-12deg);
+          transform: rotate(calc(-12deg * var(--tangram-motion-strength, 1)));
         }
         30% {
-          transform: rotate(12deg);
+          transform: rotate(calc(12deg * var(--tangram-motion-strength, 1)));
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -106,7 +123,9 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
         .spin,
         .pulse,
         .blink,
-        .shake {
+        .shake,
+        .glow,
+        .float {
           animation: none;
         }
       }
@@ -195,7 +214,7 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
     const stateObj = entity ? this.hass.states[entity] : undefined;
     const source =
       typeof picture === "string" ? picture : picture && stateObj?.attributes.entity_picture;
-    if (typeof source === "string") return html`<img src=${source} alt="" />`;
+    if (typeof source === "string") return html`<img class=${moving} src=${source} alt="" />`;
     // Off, unavailable or missing, as Bubble Card draws it: in the text colour, or the colour
     // given, faded; a locked lock stays green (offIcon). Without state colours (list rows), Home Assistant's icon colour, as its rows.
     const off = !!entity && state_color !== false && isOff(stateObj);

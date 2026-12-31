@@ -15,8 +15,9 @@ const passed = await once("theme-gallery", {
   draws: ["src/studio/theme-sample.ts", "src/studio/pieces.ts", "src/tangram/themes.ts"],
 });
 
-// Set by a theme for its other variables to refer to; no part reads it (theming.test.ts).
-const FOR_THEMES = ["accent-color"];
+// Not to be seen in a picture: a theme sets the first for its other variables to refer to and no part
+// reads it (theming.test.ts); the others say how parts move, which dev/use.mjs checks (`moving`).
+const FOR_THEMES = ["accent-color", "motion-speed", "motion-strength"];
 
 const source = readFileSync(new URL("../src/tangram/themes.ts", import.meta.url), "utf8");
 const groups = source.slice(

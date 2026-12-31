@@ -32,6 +32,10 @@ export const GROUPS = {
       title: "A room with a large icon",
       use: "you want a card that looks like none of the others, with each part where you put it.",
     },
+    laundry: {
+      title: "A washing machine that moves",
+      use: "you want to see from across the room that something runs, or is done.",
+    },
     room: {
       title: "A whole room, by kind",
       use: "a room should fill itself: its lights first, then the heating, then the rest.",

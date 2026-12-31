@@ -25,6 +25,9 @@ const HIDE_EMPTY = o(
   "A heading, a spacer or a divider does not count, nor what a repeat's `empty` says",
 );
 
+const WHILE =
+  "Set it in a [`when`](common.md#values-that-change-with-the-state), so that it moves only while there is something to say";
+
 /** What every component takes. */
 export const COMMON_HELP: Options = {
   visibility: o(
@@ -47,6 +50,21 @@ export const COMMON_HELP: Options = {
     "Sizes and colours for this part and everything in it, over its theme's.",
     undefined,
     '[Theme variables](theme-variables.md), inline: the name less `--tangram-`, `_` for `-`, as `title_size: 16` or `background: amber`. A number is in px, an opacity\'s in %; `padding` takes up to four, as `"16 16 13"`; `title_style` and `subtitle_style` are `normal` or `italic`',
+  ),
+  animation: o(
+    "Moves it all the time.",
+    "`none`",
+    `[What each does](common.md#movement). ${WHILE}`,
+  ),
+  change_animation: o(
+    "What it does when the state of its entity changes.",
+    "`none`",
+    "`flash`, `bump` or `roll` ([Movement](common.md#movement)). Without an entity, of any named in it",
+  ),
+  appear_animation: o(
+    "How it comes when it is shown, and goes when it is hidden.",
+    "`none`",
+    "`fade`, `slide` or `grow` ([Movement](common.md#movement))",
   ),
   grid_options: o(
     "How many columns and rows it takes in its section.",
@@ -97,9 +115,9 @@ const ICON: Options = {
 };
 const SHOW_ICON = o("Off, only the text is shown.", "`true`");
 const ICON_ANIMATION = o(
-  "Spins, pulses, blinks or shakes the icon.",
+  "Moves the icon all the time.",
   "`none`",
-  "All the time; set it in a [`when`](common.md#values-that-change-with-the-state) to move it only while something is on",
+  `[What each does](common.md#movement). ${WHILE}`,
 );
 const ICON_BADGE = o(
   "A small mark on the icon's corner.",

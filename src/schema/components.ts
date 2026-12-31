@@ -148,7 +148,23 @@ export const whenSchema = z.array(
 /** One theme's name, or several, each over those before it. */
 export const themeNames = z.union([z.string(), z.array(z.string().min(1)).min(1)]);
 
-const common = {
+/** How a part moves all the time; set it in a `when` to move it only while something is so. */
+export const ICON_ANIMATIONS = [
+  "none",
+  "spin",
+  "pulse",
+  "blink",
+  "shake",
+  "glow",
+  "float",
+] as const;
+export const ANIMATIONS = [...ICON_ANIMATIONS, "flow"] as const;
+export const CHANGE_ANIMATIONS = ["none", "flash", "bump", "roll"] as const;
+export const APPEAR_ANIMATIONS = ["none", "fade", "slide", "grow"] as const;
+const animation = z.enum(ICON_ANIMATIONS).optional();
+
+/** What even a part takes that draws nothing of its own to move, or that is fixed to the window. */
+const still = {
   /** Shown only while all of these hold. Not access control. */
   visibility: conditionsSchema.optional(),
   hidden: z.boolean().optional(),
@@ -157,6 +173,25 @@ const common = {
   /** Theme variables for this part and everything in it, set on it inline: they beat any theme. */
   style: styleSchema.optional(),
   when: whenSchema.optional(),
+};
+
+/** The types that take no movement: they take what is in `still` alone, and a tab less than that. */
+export const STILL: ReadonlySet<string> = new Set([
+  "divider",
+  "spacer",
+  "nav_bar",
+  "popup",
+  "section",
+  "tab",
+]);
+
+const common = {
+  ...still,
+  animation: z.enum(ANIMATIONS).optional(),
+  /** When the state of its entity changes. */
+  change_animation: z.enum(CHANGE_ANIMATIONS).optional(),
+  /** As it is shown and hidden. */
+  appear_animation: z.enum(APPEAR_ANIMATIONS).optional(),
 };
 
 /** Where Home Assistant's grid puts a card; also used inside a section tangram. */
@@ -174,8 +209,6 @@ const placed = {
 const framed = { ...placed, frame: z.boolean().optional() };
 
 export const SUB_BUTTON_LAYOUTS = ["left", "right", "top", "bottom"] as const;
-export const ANIMATIONS = ["none", "spin", "pulse", "blink", "shake"] as const;
-const animation = z.enum(ANIMATIONS).optional();
 
 const iconFields = {
   entity: entityId.optional(),
@@ -526,7 +559,7 @@ export const subButtonSchema = subButtonObject.superRefine(checkSliderHost);
  * A line between the parts of a stack, or standing between sub-buttons, drawn only where something
  * shows on each side of it.
  */
-export const dividerSchema = z.strictObject({ type: z.literal("divider"), ...common });
+export const dividerSchema = z.strictObject({ type: z.literal("divider"), ...still });
 
 // Written inside a button or a row, a sub-button does not need to repeat its type; `optional` is
 // what lets the union pick it for an item that has none.
@@ -736,7 +769,7 @@ export const badgeSchema = badgeObject.superRefine(checkSliderHost);
 
 // Inside a row of badges, a badge does not need to repeat its type.
 /** Empty room that grows: in a row, it pushes what follows it to the far end. */
-export const spacerSchema = z.strictObject({ type: z.literal("spacer"), ...common });
+export const spacerSchema = z.strictObject({ type: z.literal("spacer"), ...still });
 
 const nestedBadge = badgeObject
   .extend({ type: z.literal("badge").default("badge") })
@@ -766,7 +799,7 @@ export const badgesSchema = z.strictObject({
  */
 export const navBarSchema = z.strictObject({
   type: z.literal("nav_bar"),
-  ...common,
+  ...still,
   badges: z.array(nestedBadge),
   /** Marks the badge whose view or pop-up is open (`current`, the default), or none. */
   highlight: z.enum(["current", "none"]).optional(),
@@ -1180,7 +1213,7 @@ export const popupSchema = z.strictObject({
   open_action: actionSchema.optional(),
   close_action: actionSchema.optional(),
   /** While these do not hold, it does not open. */
-  ...common,
+  ...still,
 });
 
 const sectionCard = z.discriminatedUnion("type", [
@@ -1201,7 +1234,7 @@ const sectionCard = z.discriminatedUnion("type", [
 
 export const sectionSchema = z.strictObject({
   type: z.literal("section"),
-  ...common,
+  ...still,
   cards: z.array(sectionCard),
 });
 
@@ -1253,6 +1286,9 @@ export type SubButtonConfig = z.infer<typeof subButtonSchema>;
 export type ButtonConfig = z.infer<typeof buttonSchema>;
 export type SliderOptions = z.infer<typeof sliderOptionsSchema>;
 export type StyleConfig = z.infer<typeof styleSchema>;
+export type PartAnimation = (typeof ANIMATIONS)[number];
+export type ChangeAnimation = (typeof CHANGE_ANIMATIONS)[number];
+export type AppearAnimation = (typeof APPEAR_ANIMATIONS)[number];
 export type StepperConfig = z.infer<typeof stepperSchema>;
 export type RowConfig = z.infer<typeof rowSchema>;
 export type ListConfig = z.infer<typeof listSchema>;

@@ -1,7 +1,7 @@
 import type { ReactiveControllerHost } from "lit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hass } from "../ha/types";
-import { Dynamics } from "./dynamic";
+import { Dynamics, expectWidth } from "./dynamic";
 
 let tell: ((entries: unknown[]) => void) | undefined;
 
@@ -9,6 +9,8 @@ let tell: ((entries: unknown[]) => void) | undefined;
 class Card {
   reads = 0;
   draws = 0;
+  /** How often it was asked for its root: first for the card it is in, then for what it fills. */
+  asked = 0;
   isConnected = true;
   width: number;
   constructor(width: number) {
@@ -69,6 +71,24 @@ describe("a width condition", () => {
     tell!([{ contentRect: { width: 400 } }]);
     tell!([{ contentRect: { width: 300 } }]);
     expect(card.draws).toBe(0);
+  });
+
+  it("goes by the width told for the card it fills, so it is drawn once", () => {
+    const outer = {} as Element;
+    const { card, dynamics } = setup(200);
+    class Root {
+      host = outer;
+    }
+    vi.stubGlobal("ShadowRoot", Root);
+    card.getRootNode = () => (card.asked++ ? new Root() : {});
+    expectWidth(outer, 200);
+    const raw = { type: "button", when: [{ if: [narrow], set: { name: "Narrow" } }] };
+    expect(dynamics.compute(hass, raw).config.name).toBe("Narrow");
+    tell!([{ contentRect: { width: 200 } }]);
+    expect([card.reads, card.draws]).toEqual([0, 0]);
+    // The observer still has the last word.
+    tell!([{ contentRect: { width: 400 } }]);
+    expect(card.draws).toBe(1);
   });
 
   // A hidden card has no size, so nothing would ever say that it fits.

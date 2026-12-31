@@ -2,6 +2,7 @@ import { define } from "../define";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type {
+  BadgeConfig,
   ComponentConfig,
   GroupConfig,
   SectionConfig,
@@ -9,6 +10,7 @@ import type {
   StyleConfig,
 } from "../schema/components";
 import { asItWorks, isActive, stateColor, type Hass } from "../ha/types";
+import type { Node } from "../schema/check";
 import { inner, Part, shared } from "./base";
 import { thatFit, aloneIn, columnsOf } from "./columns";
 import { keysOf } from "./made";
@@ -179,6 +181,19 @@ export class TangramFrame extends Part<ComponentConfig> {
    * A group whose cards are all hidden takes no place, as a hidden card; a stack's parts too, and
    * tabs none of which shows.
    */
+  protected override get face(): HTMLElement {
+    return this.renderRoot.querySelector<HTMLElement>("ha-card") ?? this;
+  }
+
+  /**
+   * A pop-up and a nav bar stand apart from the frame, fixed to the window: moving it would take them
+   * along. A badge moves itself, in its own round shape.
+   */
+  protected override get moving(): Node {
+    const { type } = this.now ?? {};
+    return type === "popup" || type === "nav_bar" || type === "badge" ? {} : super.moving;
+  }
+
   protected override offers(): boolean {
     const type = this.now?.type;
     if (type !== "group" && type !== "stack" && type !== "canvas" && type !== "tabs") return true;
@@ -253,7 +268,11 @@ export class TangramFrame extends Part<ComponentConfig> {
       return html`<tgs-ha-card .hass=${hass} .config=${now}></tgs-ha-card>`;
     }
     // Badges and headings stand on the view's background, not on a card.
-    if (now.type === "badge" || now.type === "badges" || now.type === "heading") {
+    if (now.type === "badge") {
+      const { animation, change_animation } = this.now as BadgeConfig;
+      return renderComponent(hass, { ...now, animation, change_animation }, this.problems);
+    }
+    if (now.type === "badges" || now.type === "heading") {
       return renderComponent(hass, now, this.problems);
     }
     if (now.type === "picture") {

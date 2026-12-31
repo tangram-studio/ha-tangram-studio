@@ -2588,7 +2588,6 @@ const partStyle = async () => {
     Object.assign(editor, { selection: { kind: "node", path: [] }, tab: "look" });
   });
   await settle(page);
-  await unfold(page, /^\s*Text and movement/);
   // A slow machine draws the box's options later; without them the check below says so.
   await page
     .locator(`${ASIDE} .option.row > .name`, { hasText: "Long text" })
@@ -2600,7 +2599,7 @@ const partStyle = async () => {
     .map((title) => title.trim().split("\n")[0].trim());
   const names = await page.locator(`${ASIDE} .option.row > .name`).allInnerTexts();
   say(
-    same(titles, ["Theme", "Color", "Layout", "Text and movement"]) &&
+    same(titles, ["Theme", "Color", "Layout", "Movement"]) &&
       ["Tint", "Long text", "Layout"].every((name) => names.includes(name)),
     `saving: looks are in boxes: ${titles}: ${names}`,
   );
@@ -3501,7 +3500,6 @@ const ruleRow = async () => {
     tiny.layout === "icon" && tiny.marked === 1,
     `saving: a rule's options, drawn as if it held: ${tiny.shown}, ${tiny.layout}, ${tiny.marked} marked`,
   );
-  await unfold(page, /^\s*Text and movement/);
   await page.getByRole("radio", { name: "Wrap" }).click();
   await settle(page);
   const wrapped = await state();
@@ -5652,6 +5650,160 @@ const pictures = async () => {
   await page.close();
 };
 
+/** How parts move: when a state changes, as they come and go, all the time, and not at all. */
+const moving = async () => {
+  const page = await open("/tangram-studio");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const box = document.createElement("div");
+    box.style.cssText =
+      "position:fixed;inset:0;z-index:9999;background:#ddd;display:grid;align-content:start";
+    document.querySelector("home-assistant").shadowRoot.append(box);
+    const id = "sensor.zz_use_moving";
+    const at = (state) => ({
+      ...hass,
+      states: { ...hass.states, [id]: { entity_id: id, state, attributes: {}, context: {} } },
+    });
+    const draw = (type, config) => {
+      const card = document.createElement(`tangram-${type}`);
+      card.setConfig({ type: `custom:tangram-${type}`, ...config });
+      card.hass = at("20");
+      box.append(card);
+      return card;
+    };
+    // What plays in it, wherever: how, and how long one turn takes.
+    const playing = (card) => {
+      const found = [];
+      const visit = (node) => {
+        for (const one of [node, ...node.querySelectorAll("*")]) {
+          for (const motion of (one.localName && one.getAnimations()) || []) {
+            if (motion instanceof CSSTransition || motion instanceof CSSAnimation) continue;
+            const [frame] = motion.effect.getKeyframes();
+            const what = one.className === "tgs-sheet" ? "sheet" : one.localName;
+            const how = ["transform", "boxShadow", "filter", "opacity"].find((key) => key in frame);
+            const duration = motion.effect.getTiming().duration / motion.playbackRate;
+            found.push(`${what} ${how ?? "background"} ${duration}`);
+          }
+          if (one.shadowRoot) visit(one.shadowRoot);
+        }
+      };
+      visit(card);
+      return [...new Set(found)].join(", ");
+    };
+    const button = { entity: id, name: "One", subtitle: "state" };
+    const cards = {
+      still: draw("button", button),
+      flash: draw("button", { ...button, change_animation: "flash" }),
+      bump: draw("button", { ...button, change_animation: "bump" }),
+      roll: draw("button", { ...button, change_animation: "roll" }),
+      glow: draw("button", { ...button, animation: "glow" }),
+      flow: draw("button", { ...button, animation: "flow", style: { motion_speed: 2 } }),
+      inStack: draw("stack", {
+        parts: [
+          { type: "button", ...button, animation: "float" },
+          { type: "text", title: { text: "Words" }, animation: "glow" },
+        ],
+      }),
+      round: draw("badge", { entity: id, animation: "glow" }),
+      group: draw("group", { cards: [{ type: "button", ...button }], animation: "glow" }),
+      picture: draw("button", {
+        ...button,
+        picture: "/static/icons/favicon-192x192.png",
+        icon_animation: "shake",
+      }),
+      goes: draw("button", {
+        ...button,
+        appear_animation: "fade",
+        when: [{ if: { condition: "state", entity: id, state: "21" }, set: { hidden: true } }],
+      }),
+    };
+    const all = (what) =>
+      Object.fromEntries(Object.entries(cards).map(([name, card]) => [name, what(card)]));
+    await wait(2500);
+    const first = all(playing);
+    const outwards = window
+      .useAll("tgs-frame", cards.group.shadowRoot)[0]
+      ?.getAnimations()[0]
+      ?.effect.getKeyframes()[0]
+      .boxShadow.includes("inset");
+    const picture = getComputedStyle(window.useAll("img", cards.picture.shadowRoot)[0]);
+    const shakes = picture.animationName;
+    const heights = all((card) => card.getBoundingClientRect().height);
+    for (const card of Object.values(cards)) card.hass = at("21");
+    await wait(100);
+    const changed = all(playing);
+    const during = cards.goes.getBoundingClientRect().height;
+    await wait(1500);
+    const settled = all(playing);
+    const gone = window.useAll("tgs-frame", cards.goes.shadowRoot)[0].hidden;
+    const after = all((card) => card.getBoundingClientRect().height);
+    const sheets = window.useAll(".tgs-sheet", box).length;
+    return { first, changed, settled, during, gone, heights, after, sheets, outwards, shakes };
+  });
+  const { first, changed, settled } = got;
+  say(
+    first.still === "" && first.flash === "" && first.goes === "",
+    `moving: nothing plays as a page opens: ${JSON.stringify(first)}`,
+  );
+  say(first.glow === "ha-card boxShadow 2400", `moving: a card glows: ${first.glow}`);
+  say(first.round === "button boxShadow 2400", `moving: a badge in its own shape: ${first.round}`);
+  say(
+    first.group === "tgs-frame boxShadow 2400" && got.outwards === false,
+    `moving: a group glows around its cards: ${first.group}, ${got.outwards}`,
+  );
+  say(got.shakes === "tgs-shake", `moving: a picture moves as an icon does: ${got.shakes}`);
+  say(first.flow === "sheet background 1300", `moving: a style says how fast: ${first.flow}`);
+  say(
+    first.inStack === "tgs-button transform 3000, tgs-stack-part filter 2400",
+    `moving: parts in a card each move: ${first.inStack}`,
+  );
+  say(
+    changed.still === "" &&
+      changed.flash === "sheet opacity 900" &&
+      changed.bump === "tgs-frame transform 350" &&
+      changed.roll === "span transform 350",
+    `moving: a new state is seen once: ${JSON.stringify(changed)}`,
+  );
+  say(
+    ["flash", "bump", "roll"].every((name) => settled[name] === "") && got.sheets === 1,
+    `moving: and then it is still: ${JSON.stringify(settled)}, ${got.sheets}`,
+  );
+  say(
+    changed.goes === "tgs-frame opacity 250" && got.during > 0 && got.gone,
+    `moving: a part fades before it goes: ${changed.goes}, ${got.during}, ${got.gone}`,
+  );
+  say(
+    Object.keys(got.after).every(
+      (name) => name === "goes" || got.after[name] === got.heights[name],
+    ),
+    `moving: nothing else changes its size: ${JSON.stringify([got.heights, got.after])}`,
+  );
+  // Read one by one: the document's own list leaves out what is in shadow roots.
+  const loops = () =>
+    page.evaluate(
+      () =>
+        window
+          .useAll("*")
+          .flatMap((one) => one.getAnimations())
+          .filter(
+            (motion) =>
+              !(motion instanceof CSSAnimation) &&
+              motion.effect.getTiming().iterations === Infinity,
+          ).length,
+    );
+  const before = await loops();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await settle(page);
+  const less = await loops();
+  say(
+    before >= 4 && less === 0,
+    `moving: less motion asked for, it stops at once: ${before}, then ${less}`,
+  );
+  await page.close();
+};
+
 /**
  * The list and a tangram's page draw each preview once: while the dashboards are read, held back
  * here, there is no preview, only something that says so; and what comes then does not change.
@@ -6334,6 +6486,7 @@ const jobs = [
   ["loading", lateApp],
   ["loading pictures", pictures],
   ["loading once", once],
+  ["moving", moving],
   ["loading badges", badgeBar],
   ["loading counting", counting],
   ["loading picker", picker],
