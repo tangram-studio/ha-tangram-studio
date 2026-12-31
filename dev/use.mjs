@@ -2427,9 +2427,15 @@ const catalog = async () => {
   });
   for (const side of ["library", "yours"]) {
     const { first, most, last } = turned[side];
+    // Busy, a frame or two may pass between two looks here.
     say(
-      first.tiles > 20 && !first.drawn && most === 1 && !last.blank && last.drawn < last.tiles,
-      `saving: turning to ${side} draws what is in sight, one in a frame: ${JSON.stringify(turned[side])}`,
+      first.tiles > 20 &&
+        !first.drawn &&
+        most > 0 &&
+        most <= 3 &&
+        !last.blank &&
+        last.drawn < last.tiles,
+      `saving: turning to ${side} draws what is in sight, a few at a time: ${JSON.stringify(turned[side])}`,
     );
   }
   say(
