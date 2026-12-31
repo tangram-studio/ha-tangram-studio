@@ -30,9 +30,11 @@ from .const import (
     ALIAS_CHECK_AFTER,
     ALIAS_CHECK_EVERY,
     ALIAS_STORAGE_KEY,
+    KEPT_STORAGE_KEY,
     STORAGE_KEY,
     THEME_STORAGE_KEY,
 )
+from .kept import BEFORE_FOLDER, KINDS, library_used, load_before, name_now
 from .usage import async_dashboards, given, mentions, text_with_name, with_name
 
 _LOGGER = logging.getLogger(__name__)
@@ -251,7 +253,12 @@ def _load_shipped(folder: Path) -> dict[str, dict[str, Any]]:
     for entry in (*tangrams.values(), *themes.values()):
         entry["file"] = f"Shipped: {entry['file']}"
         entry["writable"] = False
-    return {"tangrams": tangrams, "themes": themes, "history": _load_history(folder)}
+    return {
+        "tangrams": tangrams,
+        "themes": themes,
+        "history": _load_history(folder),
+        "before": load_before(folder / BEFORE_FOLDER),
+    }
 
 
 def _load_history(folder: Path) -> dict[str, Any]:
@@ -274,7 +281,8 @@ class TangramRegistry:
         self._hass = hass
         self._folder = folder
         self._shipped_folder = shipped or SHIPPED_FOLDER
-        # What ships with the integration: {"tangrams": {...}, "themes": {...}, "history": {...}}
+        # What ships with the integration: {"tangrams": {...}, "themes": {...}, "history": {...},
+        # "before": {...}}
         self._shipped: dict[str, dict[str, Any]] = {"tangrams": {}, "themes": {}}
         self._theme_files: dict[str, Any] = {"themes": {}, "errors": []}
         self._theme_store: Store[dict[str, Any]] = Store(hass, 1, THEME_STORAGE_KEY)
@@ -289,6 +297,15 @@ class TangramRegistry:
         self._alias_store: Store[dict[str, str]] = Store(hass, 1, ALIAS_STORAGE_KEY)
         # Old names of renamed tangrams that places may still use: {old: current}
         self._aliases: dict[str, str] = {}
+        self._kept_store: Store[dict[str, dict[str, dict[str, int]]]] = Store(
+            hass, 1, KEPT_STORAGE_KEY
+        )
+        # Which version of the library's was last here, and which is kept although there is a newer
+        # one, as numbers from 1: {"seen": {"tangrams": {id: 2}, "themes": {}}, "kept": {...}}
+        self._kept: dict[str, dict[str, dict[str, int]]] = {}
+        # Set for an integration added since versions are counted: it starts with what is new. One
+        # from before that has the first version of everything.
+        self.starts_new = False
         self._cancel_check: CALLBACK_TYPE | None = None
         # Whose tangrams have an entry of their own in the card picker, by the options.
         self._picker = {"mine": True, "library": False}
@@ -335,6 +352,7 @@ class TangramRegistry:
             if self._managed is None:
                 self._managed = await self._store.async_load() or {}
                 self._aliases = await self._alias_store.async_load() or {}
+                self._kept = await self._kept_store.async_load() or {}
                 self._themes = await self._theme_store.async_load() or {
                     "themes": {},
                     "global": None,
@@ -344,6 +362,94 @@ class TangramRegistry:
                 _load_shipped, self._shipped_folder
             )
             await self._load_files()
+            await self._keep_what_is_used()
+            self._publish()
+
+    async def _keep_what_is_used(self) -> None:
+        """After an update, keep what changed in the library and is used as it was."""
+        now = {
+            kind: {item_id: len(versions) + 1 for item_id, versions in ids.items()}
+            for kind, ids in self._shipped["before"].items()
+        }
+        seen = self._by_name_now("seen")
+        if not self._kept and self.starts_new:
+            seen = now
+        kept = {
+            kind: {
+                item_id: number
+                for item_id, number in self._by_name_now("kept").get(kind, {}).items()
+                if number < now[kind].get(item_id, 1)
+            }
+            for kind in KINDS
+        }
+        changed = {
+            kind: {
+                item_id: seen.get(kind, {}).get(item_id, 1)
+                for item_id, number in now[kind].items()
+                if seen.get(kind, {}).get(item_id, 1) < number and item_id not in kept[kind]
+            }
+            for kind in KINDS
+        }
+        if any(changed.values()):
+            # Where that cannot be told, all of it is kept; what is not used is let go later.
+            used = await self._library_used()
+            for kind, ids in changed.items():
+                kept[kind] |= {
+                    item_id: number
+                    for item_id, number in ids.items()
+                    if used is None or item_id in used[kind]
+                }
+        state = {"seen": now, "kept": kept}
+        if state != self._kept:
+            # A storage that cannot be written is no reason to load nothing; Store logs it.
+            await self._kept_store.async_save(state)
+            self._kept = state
+
+    def _by_name_now(self, what: str) -> dict[str, dict[str, int]]:
+        """Return what is stored, a tangram that the library renamed by the name it has now."""
+        stored = self._kept.get(what, {})
+        tangrams = stored.get("tangrams", {})
+        return {
+            **stored,
+            "tangrams": {name_now(k, self._shipped): number for k, number in tangrams.items()},
+        }
+
+    async def _write_kept(self, state: dict[str, dict[str, dict[str, int]]]) -> None:
+        await self._keep(self._kept_store, state)
+        self._kept = state
+
+    async def _library_used(self) -> dict[str, set[str]] | None:
+        """Return what is used of the library, or None if not everything could be read."""
+        state = self._themes or {}
+        try:
+            sources = await self._sources()
+            if sources is None:
+                return None
+            return library_used(
+                sources,
+                [*self._files["tangrams"], *(self._managed or {}), *self._aliases],
+                [*_theme_names(state.get("global")), *(state.get("people") or {})],
+                self._shipped,
+            )
+        except Exception:
+            # Other cards' configuration is read here, which may be anything: never a reason for the
+            # integration not to load.
+            _LOGGER.exception("Could not tell what is used of the library")
+            return None
+
+    async def async_use_new(self, tangrams: list[str], themes: list[str]) -> None:
+        """Take the new version of these, of which an earlier one was kept."""
+        taken = {"tangrams": tangrams, "themes": themes}
+        async with self._lock:
+            await self._write_kept(
+                {
+                    **self._kept,
+                    "kept": {
+                        kind: {k: v for k, v in ids.items() if k not in taken[kind]}
+                        for kind, ids in self._kept.get("kept", {}).items()
+                    },
+                }
+            )
             self._publish()
 
     async def _load_files(self) -> None:
@@ -572,16 +678,22 @@ class TangramRegistry:
 
         Among them is any text that a parameter offers or is given, as it may name one.
         """
+        sources = await self._sources()
+        if sources is None:
+            return None
+        return set().union(*map(mentions, sources), *map(given, sources))
+
+    async def _sources(self) -> list[Any] | None:
+        """Return every dashboard and everyone's own tangrams, or None if one could not be read."""
         dashboards = await async_dashboards(self._hass)
         files = await self._hass.async_add_executor_job(load_folder, self._folder)
         if dashboards is None or files["errors"]:
             return None
-        sources = [
+        return [
             *dashboards.values(),
             *(entry["definition"] for entry in files["tangrams"].values()),
             *(entry["definition"] for entry in (self._managed or {}).values()),
         ]
-        return set().union(*map(mentions, sources), *map(given, sources))
 
     async def _free(self, tangram_id: str) -> None:
         """Make an old name available for another tangram, if nothing uses it."""
@@ -596,8 +708,10 @@ class TangramRegistry:
         await self._write_aliases({k: v for k, v in self._aliases.items() if k != tangram_id})
 
     async def async_free_unused(self) -> None:
-        """Drop the old names that nothing uses any more."""
+        """Drop the old names, and the library's old versions, that nothing uses any more."""
         async with self._lock:
+            if self._keeps:
+                await self._free_kept()
             if not self._aliases:
                 return
             used = await self._used()
@@ -608,12 +722,29 @@ class TangramRegistry:
                 await self._write_aliases(aliases)
                 self._publish()
 
+    @property
+    def _keeps(self) -> bool:
+        """Whether anything of the library is kept as it was."""
+        return any(self._kept.get("kept", {}).values())
+
+    async def _free_kept(self) -> None:
+        used = await self._library_used()
+        if used is None:
+            return
+        kept = {
+            kind: {k: v for k, v in ids.items() if k in used[kind]}
+            for kind, ids in self._kept["kept"].items()
+        }
+        if kept != self._kept["kept"]:
+            await self._write_kept({**self._kept, "kept": kept})
+            self._publish()
+
     @callback
     def _check_later(self, delay: int) -> None:
         if self._cancel_check:
             self._cancel_check()
             self._cancel_check = None
-        if self._stop_listening is None or not self._aliases:
+        if self._stop_listening is None or not (self._aliases or self._keeps):
             return
 
         async def check(_now: datetime) -> None:
@@ -660,8 +791,10 @@ class TangramRegistry:
             await self._store.async_remove()
             await self._alias_store.async_remove()
             await self._theme_store.async_remove()
+            await self._kept_store.async_remove()
             self._managed = {}
             self._aliases = {}
+            self._kept = {}
             self._themes = {"themes": {}, "global": None}
             self._publish()
 
@@ -670,12 +803,42 @@ class TangramRegistry:
         self._managed = managed
         self._publish()
 
+    def _library(self, kind: str) -> dict[str, dict[str, Any]]:
+        """The library's tangrams or themes, each the new one or one that is kept."""
+        kept = self._kept.get("kept", {}).get(kind, {})
+        before = self._shipped.get("before", {}).get(kind, {})
+        return {
+            item_id: {
+                **entry,
+                "origin": "shipped",
+                **(
+                    {"definition": before[item_id][kept[item_id] - 1]["definition"]}
+                    if item_id in kept
+                    else {}
+                ),
+            }
+            for item_id, entry in self._shipped[kind].items()
+        }
+
+    def _newer(self) -> dict[str, dict[str, Any]]:
+        """The new version of each that is kept as it was, with what changed since that one."""
+        return {
+            kind: {
+                item_id: {
+                    "definition": self._shipped[kind][item_id]["definition"],
+                    "changed": [
+                        one["changed"]
+                        for one in self._shipped["before"][kind][item_id][number - 1 :]
+                    ],
+                }
+                for item_id, number in ids.items()
+            }
+            for kind, ids in self._kept.get("kept", {}).items()
+        }
+
     def _all_themes(self) -> tuple[dict[str, Any], list[dict[str, str]]]:
         """Shipped, file and Studio themes together; a shipped one wins, then a file."""
-        themes = {
-            theme_id: {**entry, "origin": "shipped"}
-            for theme_id, entry in self._shipped["themes"].items()
-        }
+        themes = self._library("themes")
         errors = [
             {**error, "file": f"{THEMES_FOLDER}/{error['file']}"}
             for error in self._theme_files["errors"]
@@ -775,7 +938,6 @@ class TangramRegistry:
         self._publish()
 
     @callback
-    @callback
     def _async_started(self, _event: Event) -> None:
         """Note when everything was set up, and say so to the pages that are open."""
         self._started = dt_util.utcnow().isoformat()
@@ -783,10 +945,7 @@ class TangramRegistry:
 
     def _publish(self) -> None:
         """Put files and the Studio's tangrams together. A file wins; nothing is lost."""
-        tangrams = {
-            tangram_id: {**entry, "origin": "shipped"}
-            for tangram_id, entry in self._shipped["tangrams"].items()
-        }
+        tangrams = self._library("tangrams")
         errors = list(self._files["errors"])
         shadowed: dict[str, Any] = {}
         for tangram_id, entry in self._files["tangrams"].items():
@@ -856,6 +1015,7 @@ class TangramRegistry:
             **self.snapshot,
             "own_add_ons": own,
             **({"theme_people": people} if user.is_admin else {}),
+            **({"newer": self._newer()} if user.is_admin and self._keeps else {}),
         }
 
     @callback

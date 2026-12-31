@@ -33,11 +33,17 @@ A new major version from 1.0.0 on (1.0.0 itself too): raise `MAJOR` in `src/name
 `dev/names.txt` again (`npx vitest run src/names.test.ts -u`); the release stops where they differ. For
 2.0.0 and later, take what the last major version retired or renamed out of `shipped/history.yaml` first.
 
+A release that raises MAJOR (0.MAJOR before 1.0.0) moves everyone to the newest cards and themes: empty the
+lists in `shipped/before/changed.yaml`, delete the files beside it, and `npx vitest run src/kept.test.ts -u`.
+
 ## The release note
 
 - `npx vitest run src/names.test.ts` lists every name of the library, option and theme variable gone since
   the last release: each one is in the note. So is each changed default:
   `git diff LAST_TAG -- dev/names.txt | grep '^[-+]default'`.
+- `npx vitest run src/kept.test.ts` lists each tangram and theme of the library that changes for everyone at
+  once: read what changed in each since the last release. All must be fixes, and the note names them.
+  `shipped/before/changed.yaml` has the others, which people take when they want: the note names those too.
 - The first line says whether anything in YAML has to change: "Nothing to change in YAML: every
   0.2.2 configuration stays valid", or what to change, with before and after.
 - Sections as needed: **New**, **Changed look**, **Fixed**, **Changed** (breaking, 0.MAJOR only). Every new

@@ -78,6 +78,19 @@ def given(value: Any) -> set[str]:
     return found
 
 
+def themes_in(value: Any) -> set[str]:
+    """Return every name that a `theme:` has anywhere inside, a list's among them."""
+    if isinstance(value, list):
+        return set().union(*map(themes_in, value))
+    if not isinstance(value, dict):
+        return set()
+    found = set().union(*map(themes_in, value.values()))
+    # Another card's `theme:` may be anything.
+    names = value.get("theme")
+    listed = names if isinstance(names, list) else [names]
+    return found | {name for name in listed if isinstance(name, str)}
+
+
 def with_name(value: Any, old: str, new: str) -> Any:
     """Return a copy in which every use of one tangram names another."""
     if isinstance(value, list):

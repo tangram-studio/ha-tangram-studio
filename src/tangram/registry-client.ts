@@ -5,12 +5,19 @@ import type { History } from "./history";
 import type { Tangrams } from "./resolve";
 import type { ThemeEntry, ThemeNames } from "./themes";
 import { VERSION } from "../version";
-import { translated, wordsIn, type Words } from "./words";
+import { inTheirWords, translated, wordsIn, type Words } from "./words";
 
 /** Whether the card picker lists the tangrams somebody made, and the library's. */
 export interface Listed {
   mine: boolean;
   library: boolean;
+}
+
+/** The library's new version of something that is used, and so is still as it was. */
+export interface NewVersion {
+  definition: unknown;
+  /** What changed, a sentence each, the oldest first. */
+  changed: string[];
 }
 
 export interface Snapshot {
@@ -35,6 +42,8 @@ export interface Snapshot {
   missing_themes?: string[];
   /** Whose tangrams have an entry of their own in the card picker: the integration's options. */
   picker?: Listed;
+  /** What an update changed and is kept as it was, by id: only an administrator is told. */
+  newer?: { tangrams?: Record<string, NewVersion>; themes?: Record<string, NewVersion> };
   /** When Home Assistant last started, if the integration was there to see it. */
   started?: string;
   /** The integration's version: another than this frontend's after an update. */
@@ -71,7 +80,14 @@ export function wholeSnapshot(sent: Snapshot, words?: Words): Snapshot {
       ? [{ file, message: problem, tangram }]
       : [],
   );
-  return { ...sent, tangrams, errors: [...sent.errors, ...problems] };
+  return {
+    ...sent,
+    tangrams,
+    errors: [...sent.errors, ...problems],
+    ...(sent.newer?.tangrams && {
+      newer: { ...sent.newer, tangrams: inTheirWords(sent.newer.tangrams, words) },
+    }),
+  };
 }
 
 type Listener = (snapshot: Snapshot) => void;

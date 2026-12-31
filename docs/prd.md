@@ -380,6 +380,9 @@ To be answered through product exploration or by the implementer, not assumed he
   the card editor and the browser's console, for at least one more major version before it is
   removed. Stated in the documentation. Before 1.0 the 0.MAJOR.MINOR rule stands: a 0.MAJOR release
   may break, a 0.x.MINOR one never does.
+- **Updates do not change what is used, 2026-12-31:** a ready-made tangram or theme that somebody uses
+  stays as it was until they take the new version in the Studio, one at a time or all at once. Fixes reach
+  everyone at once, and a major release moves everyone. How a component itself is drawn is not covered.
 - **No dashboard level, 2026-12-17:** tangrams stop at sections. A whole dashboard is views and a
   layout of sections, which Home Assistant's editor already does, and a dashboard made from a
   tangram could not have its cards edited there without cutting the link to it. UI-managed

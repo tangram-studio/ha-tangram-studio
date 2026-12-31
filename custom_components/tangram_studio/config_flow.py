@@ -8,7 +8,7 @@ import probatio
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 
-from .const import CONF_DELETE, CONF_PICKER_LIBRARY, CONF_PICKER_MINE, DOMAIN, NAME
+from .const import CONF_DELETE, CONF_PICKER_LIBRARY, CONF_PICKER_MINE, CONF_STARTS_NEW, DOMAIN, NAME
 
 
 class TangramStudioConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -20,7 +20,7 @@ class TangramStudioConfigFlow(ConfigFlow, domain=DOMAIN):
         """Confirm, then create the single entry."""
         if user_input is None:
             return self.async_show_form(step_id="user", data_schema=probatio.Schema({}))
-        return self.async_create_entry(title=NAME, data={})
+        return self.async_create_entry(title=NAME, data={CONF_STARTS_NEW: True})
 
     @staticmethod
     @callback

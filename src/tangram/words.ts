@@ -89,16 +89,24 @@ export function reworded(definition: unknown, say: (text: string) => string): un
   );
 }
 
+/** These of the library's tangrams in these words. */
+export function inTheirWords<T extends { definition: unknown }>(
+  of: Record<string, T>,
+  words: Words | undefined,
+): Record<string, T> {
+  if (!words) return of;
+  const say = (text: string): string => (Object.hasOwn(words, text) ? words[text]! : text);
+  return Object.fromEntries(
+    Object.entries(of).map(([id, one]) => [
+      id,
+      { ...one, definition: reworded(one.definition, say) },
+    ]),
+  );
+}
+
 /** The registry with the library's tangrams in these words; everyone's own as they are. */
 export function translated(tangrams: Tangrams, words: Words | undefined): Tangrams {
   if (!words) return tangrams;
-  const say = (text: string): string => (Object.hasOwn(words, text) ? words[text]! : text);
-  return Object.fromEntries(
-    Object.entries(tangrams).map(([id, entry]) => [
-      id,
-      entry.origin === "shipped"
-        ? { ...entry, definition: reworded(entry.definition, say) }
-        : entry,
-    ]),
-  ) as Tangrams;
+  const library = Object.entries(tangrams).filter(([, { origin }]) => origin === "shipped");
+  return { ...tangrams, ...inTheirWords(Object.fromEntries(library), words) };
 }

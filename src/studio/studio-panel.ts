@@ -15,6 +15,7 @@ import "./from-page";
 import "./new-page";
 import "./compat-page";
 import "./themes-page";
+import "./newer";
 import { decoded } from "../components/address";
 import { ui } from "./ui";
 import { originOf } from "./levels";
@@ -75,6 +76,10 @@ class TangramStudioApp extends LitElement {
         background: var(--app-header-background-color, var(--primary-color));
         color: var(--app-header-text-color, #fff);
         border-bottom: var(--app-header-border-bottom, none);
+      }
+      header tgs-newer {
+        position: relative;
+        margin-inline-start: auto;
       }
       header ha-icon-button {
         --ha-icon-button-size: 48px;
@@ -245,7 +250,22 @@ class TangramStudioApp extends LitElement {
     return html`${
         editing && shown
           ? nothing
-          : html`<header>${start} ${tab && !this.narrow ? this.tabs(page) : nothing}</header>`
+          : html`<header>
+              ${start} ${tab && !this.narrow ? this.tabs(page) : nothing}
+              ${
+                tab && hass && snapshot
+                  ? html`<tgs-newer
+                      .hass=${hass}
+                      .snapshot=${snapshot}
+                      .roots=${this.roots}
+                      @none-left=${() =>
+                        this.renderRoot
+                          .querySelector<HTMLElement>('.tabs a[aria-current="page"]')
+                          ?.focus()}
+                    ></tgs-newer>`
+                  : nothing
+              }
+            </header>`
       }
       <main>
         ${shown ? this.page(page, hass, snapshot, start) : html`<p class="loading">Loading…</p>`}

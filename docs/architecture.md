@@ -594,7 +594,7 @@ library's own, a named set of `--tangram-*` values with light and dark modes, sh
 Soft, Pill, Glass, Midnight and Dusk, and add-ons over any of them), made in the Studio, or a file in `<config>/tangram/themes/`. From weakest to
 strongest: the defaults, the global tangram theme, a Home Assistant theme setting `--tangram-*`
 (the user's or the view's), the card's `theme:`, the part's `style`. The `std_*` tangrams ship
-read-only and update with the integration.
+read-only; what an update changes is kept as it was for who uses it, until taken (`kept.py`, 2026-12-31).
 
 Decided 2026-12-23, for the standard tangrams: a tangram may `extends` another and hold only what
 differs. The client lays the two together where the registry arrives (`src/tangram/extend.ts`), so

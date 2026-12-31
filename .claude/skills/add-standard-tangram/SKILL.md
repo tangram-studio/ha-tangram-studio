@@ -39,7 +39,10 @@ changed. Names starting with `std_` are refused for anything else.
 7. Its Examples page is made from the file by `site/scripts/gather.mjs`; build the site and read it.
 8. Where standard tangrams are listed by kind, add it: `README.md`, the comparison pages in
    `site/src/content/docs/compare/` when it replaces another card's.
-9. A change to an existing one that changes how it looks, or which parameters it takes, can break
+9. Before changing how an existing one looks or works: `node dev/keep.mjs std_<kind> "What changed"`
+   keeps the last release's for those who use it, until they take the new one in the Studio. A fix needs
+   none, but is made in the earlier versions in `shipped/before/` too, where they have the fault. Then `npx vitest run src/kept.test.ts -u`. Themes the same.
+   A change to an existing one that changes how it looks, or which parameters it takes, can break
    dashboards, and what people changed of it: say so for the release note (0.MAJOR if a working
    configuration stops working). Before 1.0 a parameter, slot or variant renamed leaves their change
    behind. From 1.0 nothing of it goes away before the next major version: a new name keeps the old one

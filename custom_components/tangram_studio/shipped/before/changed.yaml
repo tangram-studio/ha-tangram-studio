@@ -1,0 +1,17 @@
+# The library's tangrams and themes that look or work another way than before, with what changed. Who
+# uses one keeps it as it was after an update, until they take the new one in the Studio. A fix is not
+# written here: it reaches everyone at once. `node dev/keep.mjs std_light "What changed, in a sentence"`
+# writes the line and keeps the last release's file beside this one.
+#
+# Each line is one version more, the oldest first. What came before the first is in
+# `tangrams/std_light.1.yaml`, what came before the second in `tangrams/std_light.2.yaml`, and so on.
+#
+# A fix to one that has earlier versions is made in their files too, where they have the fault. One
+# that is renamed (history.yaml) takes its lines here and its files along, under the new name.
+#
+# A major release empties this file and removes the others, and so everyone has what is new.
+#
+# tangrams:
+#   std_light: ["The brightness is beside the name"]
+# themes:
+#   soft: ["The shadows are lighter"]

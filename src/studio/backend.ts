@@ -118,6 +118,10 @@ export const setThemePeople = (hass: Hass, theme: string, users: string[]): Prom
 export const setGlobalTheme = (hass: Hass, theme: ThemeNames | null): Promise<unknown> =>
   hass.connection.sendMessagePromise({ type: "tangram_studio/global_theme", theme });
 
+/** Takes the library's new version of these, in place of the one kept since before an update. */
+export const useNew = (hass: Hass, tangrams: string[], themes: string[]): Promise<unknown> =>
+  hass.connection.sendMessagePromise({ type: "tangram_studio/use_new", tangrams, themes });
+
 /** The Import page, which goes back to the page it was opened from. */
 export const importFrom = (page: "_themes" | "_new"): string =>
   `/tangram-studio/_import?from=${page}`;

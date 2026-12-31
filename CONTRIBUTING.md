@@ -67,6 +67,29 @@ The list also has what each library tangram draws at its root, which from 1.0.0 
 people's own changes are laid over it. And it has every default. A default may change in any release,
 but only on purpose: the difference in `dev/names.txt` shows it, and the release note names it.
 
+### Changing a ready-made card or a theme
+
+Who uses one of the library's tangrams or themes keeps it as it was after an update, until they take the
+new one in the Studio. So before you change how one looks or works, keep the last release's:
+
+```sh
+node dev/keep.mjs std_light "The brightness is beside the name"
+```
+
+It puts that file in `shipped/before/` and the sentence, which people read in the Studio, in
+`shipped/before/changed.yaml`. Once for each release is enough: for a second change, make the sentence say
+both. A fix needs none of this and reaches everyone at once. If in doubt whether it is a fix, ask whether
+anyone would mind it on their dashboard tomorrow.
+
+Earlier versions in `shipped/before/` often have the same fault, so make the fix in those files too. If you
+rename a tangram that has earlier versions, rename its files there, the `tangram:` in each and its entry in
+`changed.yaml`.
+
+Then `npx vitest run src/kept.test.ts -u` writes `dev/shipped.txt` again; the test fails until it is. This
+covers the library's own files, not how a component is drawn: a change to that is for everyone, and the
+release note says so. For a 0.MAJOR release (from 1.0.0 a MAJOR one), empty the lists in
+`shipped/before/changed.yaml`, keep that file, and delete the others in the folder.
+
 ### Documentation
 
 The documentation site is built from the repository, so a change and its documentation go in the

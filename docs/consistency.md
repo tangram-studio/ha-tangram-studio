@@ -27,6 +27,7 @@ here and its check in `src/consistency.test.ts`, or the test file named.
 | From 1.0, no tangram, input, slot or variant of the library, theme, theme variable or component option goes away before the next major version: `dev/names.txt` is compared with the last release's | `src/names.test.ts` |
 | From 1.0, no tangram of the library draws another component at its root before the next major version: people's changes are laid over its options | `src/names.test.ts` |
 | A default of an input or an option changes only on purpose: each is written in `dev/names.txt`, and a change of one is in the release note | `src/names.test.ts` |
+| A tangram or theme of the library that looks or works another way is kept as it was for those who use it (`shipped/before/`), or is a fix: `dev/shipped.txt` holds a fingerprint of each | `src/kept.test.ts`, `tests/test_kept.py` |
 | What the library renamed (`shipped/history.yaml`) is followed by cards and by people's own tangrams, and names what there is | `src/tangram/history.test.ts`, `src/names.test.ts` |
 
 ## Checked by the Python tests (`.venv/bin/pytest`)

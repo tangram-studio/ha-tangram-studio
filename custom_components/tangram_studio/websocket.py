@@ -211,6 +211,27 @@ async def ws_global_theme(
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
+        probatio.Required("type"): "tangram_studio/use_new",
+        probatio.Optional("tangrams", default=[]): [str],
+        probatio.Optional("themes", default=[]): [str],
+    }
+)
+@websocket_api.async_response
+async def ws_use_new(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Take the library's new version of these, in place of the one that was kept."""
+    try:
+        await hass.data[DATA_REGISTRY].async_use_new(msg["tangrams"], msg["themes"])
+    except TangramError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+    else:
+        connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
         probatio.Required("type"): "tangram_studio/theme_people",
         probatio.Required("theme"): str,
         probatio.Required("users"): [str],

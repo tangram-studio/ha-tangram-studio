@@ -16,6 +16,7 @@ from .const import (
     CONF_DELETE,
     CONF_PICKER_LIBRARY,
     CONF_PICKER_MINE,
+    CONF_STARTS_NEW,
     DATA_REGISTRY,
     DATA_STATIC_REGISTERED,
     DATA_VERSION,
@@ -44,6 +45,7 @@ from .websocket import (
     ws_save_theme,
     ws_subscribe,
     ws_theme_people,
+    ws_use_new,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,6 +69,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Kept for the whole run, so open dashboards stay subscribed when the entry is reloaded.
     if DATA_REGISTRY not in hass.data:
         registry = TangramRegistry(hass, Path(hass.config.path(TANGRAM_FOLDER)))
+        registry.starts_new = entry.data.get(CONF_STARTS_NEW, False)
         # Loaded before anything can subscribe: a page reconnecting after a restart is never sent
         # an empty registry, which would draw its cards without their tangrams and themes.
         await registry.async_reload()
@@ -82,10 +85,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_delete_theme,
             ws_global_theme,
             ws_theme_people,
+            ws_use_new,
         ):
             websocket_api.async_register_command(hass, command)
     else:
         # The entry reloaded: read the folder again for the pages already subscribed.
+        hass.data[DATA_REGISTRY].starts_new = entry.data.get(CONF_STARTS_NEW, False)
         await hass.data[DATA_REGISTRY].async_reload()
     registry = hass.data[DATA_REGISTRY]
     registry.async_start()

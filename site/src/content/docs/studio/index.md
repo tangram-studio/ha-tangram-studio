@@ -25,6 +25,10 @@ As in the editor, what you look at is on the left and what
 you choose from is on the right. The tabs at the top (at the bottom on a phone) are **Tangrams** and
 [**Themes**](/ha-tangram-studio/studio/themes/).
 
+After an update, a button such as **2 newer versions** may be at the top right. It lists the ready-made
+cards and themes you use that have a new version. Yours
+[stay as they were](/ha-tangram-studio/updating/#your-cards-stay-as-they-were) until you take it there.
+
 **On the right**, each tangram is drawn as it looks: as the variant it has as its
 [thumbnail](/ha-tangram-studio/studio/preview/#variants-the-cases-to-check), or with what its first use gives it, slots too; one used
 nowhere, with its first variant, or else with entities the Studio picks from this house. Press one to

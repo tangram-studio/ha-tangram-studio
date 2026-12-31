@@ -136,6 +136,43 @@ try {
   await page.waitForTimeout(1500);
   await page.mouse.move(0, 0);
   await shoot(panel(page), "library");
+  // As after an update that changed a card and a theme in use; nothing is kept or taken.
+  await page.evaluate(() => {
+    const find = (root) => {
+      for (const node of root.querySelectorAll("*")) {
+        if (node.localName === "tangram-studio-app") return node;
+        const inner = node.shadowRoot && find(node.shadowRoot);
+        if (inner) return inner;
+      }
+      return undefined;
+    };
+    const app = find(document);
+    const { tangrams, themes } = app.snapshot;
+    const light = structuredClone(tangrams.std_light.definition);
+    light.render.style = { border_radius: 28 };
+    const pill = structuredClone(themes.pill.definition);
+    pill.values = { ...pill.values, "border-radius": "12px" };
+    app.snapshot = {
+      ...app.snapshot,
+      newer: {
+        tangrams: {
+          std_light: {
+            definition: light,
+            changed: ["The corners are round"],
+          },
+        },
+        themes: { pill: { definition: pill, changed: ["The corners are smaller"] } },
+      },
+    };
+  });
+  await page.getByRole("button", { name: "2 newer versions" }).click();
+  await page.waitForTimeout(2000);
+  await shoot(
+    page.locator("tgs-newer ha-dialog").locator("dialog, [role=dialog]").first(),
+    "newer",
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
   await page.getByRole("button", { name: "New tangram" }).click();
   await page.waitForTimeout(800);
   await page.mouse.move(0, 0);
