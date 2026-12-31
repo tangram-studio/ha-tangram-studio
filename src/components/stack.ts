@@ -17,9 +17,10 @@ import { renderComponent } from "./render";
  * footer, 1px of `--divider-color` across the whole card.
  */
 /** What `inner` leaves out, and the part drawn here does itself (see `moving`). */
-const movesIn = ({ type, animation, change_animation }: Node): Node => ({
+const movesIn = ({ type, animation, change_animation, css }: Node): Node => ({
   ...(type !== "text" && animation !== undefined && { animation }),
   ...(type !== "text" && change_animation !== undefined && { change_animation }),
+  ...(type !== "text" && css !== undefined && { css }),
 });
 
 export class TangramStackPart extends Part<StackPartConfig> {
@@ -138,6 +139,10 @@ export class TangramStackPart extends Part<StackPartConfig> {
   /** What it draws moves by itself, in its own shape; only a text's lines have nobody to move them. */
   protected override get moving(): Node {
     return this.now?.type === "text" ? super.moving : {};
+  }
+
+  protected override get cssFace(): string | undefined {
+    return this.now?.type === "text" ? ":host" : undefined;
   }
 
   protected override offers(): boolean {

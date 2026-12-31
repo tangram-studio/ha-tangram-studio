@@ -103,6 +103,15 @@ export function optionLine(context: Context, line: Line): TemplateResult {
         @value-changed=${taken(set)}
       ></tgs-small-editor>`,
     });
+  // Its box says what it is.
+  if (field.as === "css" && !isTemplate(value))
+    return optionRow({
+      ...row,
+
+      about: undefined,
+      whole: true,
+      control: valueEditor(context, field, value, set),
+    });
   const action = field.selector !== undefined && "ui_action" in field.selector;
   if (action && isOwnAction(value))
     return optionRow({
@@ -354,6 +363,14 @@ export function valueEditor(
         .area=${area}
         @value-changed=${taken(set)}
       ></tgs-features-editor>`;
+    case "css":
+      return html`<tgs-css-editor
+        opened
+        .hass=${hass}
+        .type=${field.of}
+        .value=${value}
+        @value-changed=${taken(set)}
+      ></tgs-css-editor>`;
     case "entries":
       return html`<tgs-menu-editor
         class="value"

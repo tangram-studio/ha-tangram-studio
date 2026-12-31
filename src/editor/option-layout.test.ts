@@ -1,12 +1,14 @@
 import { describe, expect, test } from "vitest";
 import type { Node } from "../schema/check";
-import { COMPONENT_LEVEL } from "../schema/components";
+import { COMPONENT_LEVEL, STILL } from "../schema/components";
 import { TABS, optionGroups } from "./component-form";
 import { JOINED, blockLayout, blockSays, layoutOf, needOf, usualOf } from "./option-layout";
 
 const types = Object.keys(COMPONENT_LEVEL);
 /** Asked by the line itself, which can say nothing. */
 const BY_LINE = ["show_subtitle", "show_value_line", "show_title"];
+/** In a box of its own, after a theme's values (`cssBox`). */
+const LAST = "css";
 
 const inTab = (type: string, tab: string) =>
   optionGroups(type).filter((group) => group.tab === tab && group.block !== "style");
@@ -15,6 +17,13 @@ describe("the groups of a part's options", () => {
   test.each(types)("%s: has every option once", (type) => {
     for (const tab of TABS) {
       const groups = inTab(type, tab);
+      if (tab === "look")
+        expect(
+          groups
+            .at(-1)
+            ?.fields.map(({ name }) => name)
+            .includes(LAST),
+        ).toBe(!STILL.has(type));
       const items = layoutOf(type, tab, groups, { type }).flatMap(({ items, rare }) => [
         ...items,
         ...rare,
@@ -23,7 +32,9 @@ describe("the groups of a part's options", () => {
         item.kind === "field" ? (JOINED[item.field.name]?.parts ?? [item.field.name]) : [],
       );
       const own = groups.filter(({ block }) => !block).flatMap(({ fields }) => fields);
-      const wanted = own.map(({ name }) => name).filter((name) => !BY_LINE.includes(name));
+      const wanted = own
+        .map(({ name }) => name)
+        .filter((name) => !BY_LINE.includes(name) && name !== LAST);
       expect([...new Set(got)].filter((name) => wanted.includes(name)).sort()).toEqual(
         [...new Set(wanted)].sort(),
       );

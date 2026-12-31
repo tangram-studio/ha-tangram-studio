@@ -248,6 +248,10 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
     return stepOf(!!text && isLight(text));
   }
 
+  protected override get cssFace(): string {
+    return "button";
+  }
+
   protected override get face(): HTMLElement {
     return this.renderRoot.querySelector("button") ?? this;
   }

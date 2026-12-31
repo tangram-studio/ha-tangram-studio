@@ -13,6 +13,7 @@ import { asItWorks, isActive, stateColor, type Hass } from "../ha/types";
 import type { Node } from "../schema/check";
 import { inner, Part, shared } from "./base";
 import { thatFit, aloneIn, columnsOf } from "./columns";
+import { drawsAfter } from "./custom-css";
 import { keysOf } from "./made";
 import "./nav-bar";
 import "./ha-card";
@@ -138,7 +139,8 @@ export class TangramFrame extends Part<ComponentConfig> {
       }
       /* A picture is shaped as Home Assistant's camera and picture cards, whatever the theme gives
          other cards, unless the theme shapes pictures too. */
-      ha-card::after {
+      ha-card:not(.edged)::after,
+      .edge {
         content: "";
         position: absolute;
         inset: 0;
@@ -158,7 +160,8 @@ export class TangramFrame extends Part<ComponentConfig> {
         filter: none;
         overflow: visible;
       }
-      ha-card:has(> tgs-stack[apart])::after {
+      ha-card:has(> tgs-stack[apart])::after,
+      ha-card:has(> tgs-stack[apart]) > .edge {
         display: none;
       }
       ha-card.picture {
@@ -167,7 +170,8 @@ export class TangramFrame extends Part<ComponentConfig> {
       }
       /* The system's own few colours draw no shadow, which is what the border is. */
       @media (forced-colors: active) {
-        ha-card::after {
+        ha-card:not(.edged)::after,
+        .edge {
           border: 1px solid CanvasText;
         }
       }
@@ -183,6 +187,12 @@ export class TangramFrame extends Part<ComponentConfig> {
    */
   protected override get face(): HTMLElement {
     return this.renderRoot.querySelector<HTMLElement>("ha-card") ?? this;
+  }
+
+  /** A badge takes it itself, in its own round shape. */
+  protected override get cssFace(): string | undefined {
+    const { type } = this.now ?? {};
+    return type === "badge" ? undefined : type && NO_CARD.has(type) ? ":host" : "ha-card";
   }
 
   /**
@@ -269,15 +279,17 @@ export class TangramFrame extends Part<ComponentConfig> {
     }
     // Badges and headings stand on the view's background, not on a card.
     if (now.type === "badge") {
-      const { animation, change_animation } = this.now as BadgeConfig;
-      return renderComponent(hass, { ...now, animation, change_animation }, this.problems);
+      const { animation, change_animation, css } = this.now as BadgeConfig;
+      return renderComponent(hass, { ...now, animation, change_animation, css }, this.problems);
     }
     if (now.type === "badges" || now.type === "heading") {
       return renderComponent(hass, now, this.problems);
     }
     if (now.type === "picture") {
-      return html`<ha-card class="picture">
-        <tgs-picture .hass=${hass} .config=${now}></tgs-picture>
+      const edge = drawsAfter((this.now as { css?: string }).css);
+      return html`<ha-card class="picture ${edge ? "edged" : ""}">
+        <tgs-picture .hass=${hass} .config=${now}></tgs-picture
+        >${edge ? html`<div class="edge"></div>` : nothing}
       </ha-card>`;
     }
     const filled =
@@ -294,13 +306,14 @@ export class TangramFrame extends Part<ComponentConfig> {
     ]);
     const drawn = filled ? content : html`<div class="plain">${content}</div>`;
     const bare = isBare(this.now.style);
+    const edge = drawsAfter((this.now as { css?: string }).css);
     const on = bare ? undefined : onColor(hass, now);
     return html`<ha-card
-      class="${fills(now) ? "" : "clear"} ${on ? "on" : ""} ${bare ? "bare" : ""}"
+      class="${fills(now) ? "" : "clear"} ${on ? "on" : ""} ${bare ? "bare" : ""} ${edge ? "edged" : ""}"
       style=${on ? `--tgs-on-color: ${on}` : nothing}
       @tgs-hidden=${now.type === "stack" || now.type === "canvas" ? this.groupHidden : nothing}
     >
-      ${drawn}
+      ${drawn}${edge ? html`<div class="edge"></div>` : nothing}
     </ha-card>`;
   }
 }
@@ -329,6 +342,19 @@ function onColor(hass: Hass, config: ComponentConfig | StackPartConfig): string 
   const color = "color" in config ? config.color : undefined;
   return typeof color === "string" ? cssColor(color) : stateColor(entity);
 }
+
+/** What the frame draws no card around, as it brings its own or stands on the view itself. */
+const NO_CARD: ReadonlySet<string> = new Set([
+  "section",
+  "group",
+  "tab",
+  "tabs",
+  "nav_bar",
+  "popup",
+  "ha_card",
+  "badges",
+  "heading",
+]);
 
 /** Whether a style takes away all that makes a card one, and gives it no shadow of its own. */
 const isBare = (style: StyleConfig | undefined): boolean =>

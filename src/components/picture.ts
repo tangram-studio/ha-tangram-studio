@@ -282,6 +282,13 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
     this.stretched = stretchedShape(aspectOf(this.now?.aspect_ratio), offsetWidth, offsetHeight);
   }
 
+  /** A text is only its lines, with nobody to hide, colour or move them: it has a place as in a stack. */
+  private over(element: NonNullable<PictureConfig["elements"]>[number]) {
+    return element.type === "text"
+      ? html`<tgs-stack-part placed .hass=${this.hass} .config=${element}></tgs-stack-part>`
+      : renderComponent(this.hass, element);
+  }
+
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now, hass } = this;
@@ -329,14 +336,14 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
           ${placed.map(
             (element) =>
               html`<div .config=${element} style=${styleMap(standing(element, false))}>
-                ${renderComponent(hass, element)}
+                ${this.over(element)}
               </div>`,
           )}
         </div>
         ${
           bottom.length || (now.progress && !missing)
             ? html`<div class="bottom">
-                ${bottom.map((element) => html`<div .config=${element}>${renderComponent(hass, element)}</div>`)}
+                ${bottom.map((element) => html`<div .config=${element}>${this.over(element)}</div>`)}
                 ${
                   now.progress && now.entity
                     ? html`<tgs-progress .hass=${hass} .entity=${now.entity}></tgs-progress>`

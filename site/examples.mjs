@@ -36,6 +36,10 @@ export const GROUPS = {
       title: "A washing machine that moves",
       use: "you want to see from across the room that something runs, or is done.",
     },
+    hazard: {
+      title: "A garage door with hazard stripes",
+      use: "you want something no option draws, in a few lines of CSS.",
+    },
     room: {
       title: "A whole room, by kind",
       use: "a room should fill itself: its lights first, then the heating, then the rest.",

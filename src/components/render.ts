@@ -60,12 +60,20 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
       return html`${
         title === false
           ? ""
-          : html`<tgs-line .hass=${hass} .config=${{ entity, name, line: title }}></tgs-line>`
+          : html`<tgs-line
+              class="title"
+              .hass=${hass}
+              .config=${{ entity, name, line: title }}
+            ></tgs-line>`
       }
       ${
         subtitle === undefined || subtitle === false
           ? ""
-          : html`<tgs-line .hass=${hass} .config=${{ entity, name, line: subtitle }}></tgs-line>`
+          : html`<tgs-line
+              class="subtitle"
+              .hass=${hass}
+              .config=${{ entity, name, line: subtitle }}
+            ></tgs-line>`
       }`;
     }
     // Drawn by the frame around them, since they bring their own cards.

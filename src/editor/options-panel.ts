@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { isNode, type Node } from "../schema/check";
 import { helpText } from "../schema/help";
-import { isPseudo, type OptionGroup, type Tab } from "./component-form";
+import { CSS_BOX, isPseudo, type OptionGroup, type Tab } from "./component-form";
 import type { Field } from "./forms";
 import { moreLines, panel, type Listed } from "../studio/ui";
 import {
@@ -277,6 +277,19 @@ export const drawBox = (
     open ? "usual" : "none",
     () => ({ content: content(), left: 0 }),
   );
+
+/** A part's own CSS, for the end of its Style tab: closed until it is asked for. */
+export function cssBox(host: Host, groups: readonly OptionGroup[]): unknown {
+  const field = groups.find(({ title }) => title === CSS_BOX)?.fields[0];
+  if (!field) return nothing;
+  const set = isFieldSet(host.own ?? host.node, field);
+  return drawBox(host, {
+    title: CSS_BOX,
+    said: set ? "Set" : "",
+    own: set ? 1 : 0,
+    content: () => host.row(field, undefined, { set }),
+  });
+}
 
 /** A tab of a part's options, in boxes that open, as a theme's settings are. */
 export function optionsPanel(

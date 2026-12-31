@@ -221,6 +221,73 @@ A theme, or a part's `style`, sets how fast things move, and how far and how bri
 ([the two variables](theme-variables.md#movement)). Nothing moves for someone whose system asks for
 less motion. A pop-up, a nav bar, a section, a tab, a divider and a spacer take none of the three.
 
+### Custom CSS
+
+`css` is the last resort. Look for an option first, then for a [theme variable](theme-variables.md): they
+follow the theme, light and dark, and are in the editors by name. If CSS does something for you that a
+variable should do, [ask for the variable](https://github.com/tangram-studio/ha-tangram-studio/issues).
+
+In the Studio and the card editors it is the last box in **Style**:
+
+```yaml
+type: button
+css: |
+  letter-spacing: 1px;
+  .title { text-transform: uppercase; }
+```
+
+A line on its own is about the part itself, and so is `&`, as in `&:hover` or `&::before`. For a card, that
+is the card. A piece of the part goes by its name:
+
+| Part | Its pieces |
+|---|---|
+| `button` | `.title`, `.subtitle`, `.icon`, `.value`, `.arrow`, `.artwork`, `.sub_buttons` |
+| `row` | `.title`, `.subtitle`, `.icon`, `.value`, `.bullet`, `.press`, `.field`, `.sub_buttons` |
+| `badge` | `.title`, `.subtitle`, `.icon`, `.arrow` |
+| `sub_button` | `.title`, `.icon`, `.arrow` |
+| `heading` | `.title`, `.icon`, `.line`, `.sub_buttons` |
+| `text` | `.title`, `.subtitle` |
+| `icon` | `.icon` |
+| `slider` | `.fill`, `.value` |
+
+With both, a garage door can show hazard stripes while it is open:
+
+<!-- live: { cover.garage: { state: "open", attributes: { friendly_name: Garage door, device_class: garage, supported_features: 3 } } } -->
+
+```yaml
+type: button
+entity: cover.garage
+css: |
+  .title { letter-spacing: 1px; text-transform: uppercase; }
+when:
+  - if: { condition: state, state: open }
+    set:
+      css: |
+        .title { letter-spacing: 1px; text-transform: uppercase; }
+        &::before {
+          content: "";
+          position: absolute;
+          inset: 0 0 auto;
+          height: 6px;
+          background: repeating-linear-gradient(-45deg, #222 0 10px, #ffc107 10px 20px);
+        }
+```
+
+Rules can stand in one another (`&:hover { .title { … } }`). `@media`, `@supports`, `@container`,
+`@starting-style` and `@keyframes` work; other at-rules do not. What moves stops for someone whose system
+asks for less motion.
+
+From 1.0 the names in the table stay the same. What they are drawn with can change with any version, so CSS
+cannot reach it: a rule is about the part or one of its pieces. The card says what it cannot use, and the
+editor also says which properties your browser does not know.
+
+- The colour of an icon is an option, such as `color`, not CSS.
+- A part inside another has `css` of its own: a sub-button's goes on the sub-button.
+- Theme variables work in it, as `var(--tangram-title-size)`, and so do inputs, as `${size}`.
+- A rule that sets `css` replaces all of it, as with any other option.
+- A pop-up, a nav bar, a section, a tab, a divider and a spacer take none, nor does what Home Assistant
+  draws in an `ha_card`, beyond the box around it.
+
 ### Colours
 
 `color`, `background`, `value_color` and the like take a colour name from Home Assistant's colour

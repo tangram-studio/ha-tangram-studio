@@ -45,6 +45,7 @@ import { CONTROLS, JOINED, SHOWN, layoutOf } from "../editor/option-layout";
 import {
   drawBox,
   lineOf,
+  cssBox,
   optionsPanel,
   type Added,
   type Box,
@@ -1721,7 +1722,7 @@ export abstract class EditorInspector extends LitElement {
       before: [...(more.before ?? []), ...(styled ? [this.themePicker(path, node)] : [])],
       after: [...this.spotBox(path, node, groups), ...size, ...(more.after ?? [])],
     })}
-    ${styled ? this.styleSettings(path, node, type) : nothing}`;
+    ${styled ? this.styleSettings(path, node, type) : nothing} ${cssBox(host, groups)}`;
   }
 
   /** The rule whose options are shown for the part at `path`, while there is one. */

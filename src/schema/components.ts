@@ -192,6 +192,8 @@ const common = {
   change_animation: z.enum(CHANGE_ANIMATIONS).optional(),
   /** As it is shown and hidden. */
   appear_animation: z.enum(APPEAR_ANIMATIONS).optional(),
+  /** CSS of its own, for what no option reaches: see `custom-css.ts`. */
+  css: z.string().optional(),
 };
 
 /** Where Home Assistant's grid puts a card; also used inside a section tangram. */

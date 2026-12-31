@@ -14,6 +14,7 @@ import { concerns, filtersIn, watchedBy } from "../ha/watch";
 import { isNode, type Node } from "../schema/check";
 import { same } from "../schema/same";
 import type { AppearAnimation, StyleConfig } from "../schema/components";
+import { cssProblems, piecesOf, sheetText } from "./custom-css";
 import { Dynamics, PART } from "./dynamic";
 import { changed as hasChanged, Motion } from "./motion";
 
@@ -58,6 +59,13 @@ export function adoptThemes(root: HTMLElement | DocumentFragment): void {
 }
 
 /** Base of every component element: it gets Home Assistant and its validated configuration. */
+/** The type of those that a list holds, which may leave it out. */
+const TYPES: Record<string, string | undefined> = {
+  "tgs-row": "row",
+  "tgs-badge": "badge",
+  "tgs-sub-button": "sub_button",
+};
+
 /** The snapshot each configuration was last given under: its themes and words are drawn from it. */
 const givenUnder = new WeakMap<object, unknown>();
 
@@ -101,6 +109,30 @@ export abstract class Part<Config> extends LitElement {
   protected get face(): HTMLElement {
     return this;
   }
+  /**
+   * What `&` stands for in its `css`: itself, or what it draws as its card. Undefined where what it
+   * draws inside itself takes the CSS instead.
+   */
+  protected get cssFace(): string | undefined {
+    return ":host";
+  }
+  /** The part's own CSS as last put on. */
+  private ownCss: { text: string; sheet: CSSStyleSheet } | undefined;
+
+  /** Puts its `css` on its shadow root, after every sheet of its own; says what cannot be used. */
+  private wear(): string[] {
+    const { type = TYPES[this.localName] ?? "", css } = this.now as { type?: string; css?: string };
+    const face = typeof css === "string" && css.trim() ? this.cssFace : undefined;
+    const text = face ? sheetText(css!, type, face) : "";
+    if (text !== (this.ownCss?.text ?? "") && this.renderRoot instanceof ShadowRoot) {
+      const others = this.renderRoot.adoptedStyleSheets.filter((one) => one !== this.ownCss?.sheet);
+      this.ownCss = text ? { text, sheet: new CSSStyleSheet() } : undefined;
+      this.ownCss?.sheet.replaceSync(text);
+      this.renderRoot.adoptedStyleSheets = [...others, ...(this.ownCss ? [this.ownCss.sheet] : [])];
+    }
+    return face ? cssProblems(css!, type) : [];
+  }
+
   /** What moves it; what a part draws inside itself may be what moves instead (see stack.ts). */
   protected get moving(): Node {
     return (this.now ?? {}) as Node;
@@ -162,7 +194,8 @@ export abstract class Part<Config> extends LitElement {
     this.now = config as Config;
     applyGlobalTheme(registry.current, this.hass);
     const problem = this.look.apply(this, this.hass, config as Node);
-    this.problems = problem ? [...problems, `theme: ${problem}`] : problems;
+    const wrong = this.wear();
+    this.problems = [...problems, ...(problem ? [`theme: ${problem}`] : []), ...wrong];
     logProblems(this.problems);
     const away = computed.hidden || !this.offers();
     // Shown only because it is being edited: it says so, and why.
@@ -199,9 +232,13 @@ export abstract class Part<Config> extends LitElement {
  * and it is the outer one that moves. An icon alone turns its own drawing.
  */
 export function inner<T>(config: T): T {
-  const rest = { ...config } as T & Node;
+  const rest = { ...config } as T & Node & { css?: unknown };
   for (const key of ["style", "theme", "change_animation", "appear_animation"]) delete rest[key];
   if (rest.type !== "icon") delete rest.animation;
+  // Its pieces are drawn there.
+  const pieces = typeof rest.css === "string" ? piecesOf(rest.css) : undefined;
+  if (pieces) rest.css = pieces;
+  else delete rest.css;
   return rest;
 }
 

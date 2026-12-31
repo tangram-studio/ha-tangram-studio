@@ -1,0 +1,61 @@
+# A garage door with hazard stripes that run while it moves, which many make with CSS added to a card:
+# what no option draws, in `css`, on the part it is about.
+tangram: hazard
+description: A garage door with hazard stripes while it is not closed, running while it moves.
+params:
+  door: { type: entity, domain: cover, required: true }
+  height: { type: number, default: 6, min: 2, max: 20, description: "How high the stripes are, in px" }
+render:
+  type: button
+  entity: { $param: door }
+  css: |
+    .title { letter-spacing: 1px; text-transform: uppercase; }
+  sub_buttons:
+    - type: sub_button
+      icon: mdi:garage
+      tap_action: { action: toggle, entity: { $param: door } }
+      css: |
+        border-radius: 8px;
+        .icon { transform: scale(1.2); }
+  when:
+    - if: { condition: state, state: [open, opening, closing] }
+      set:
+        css: |
+          .title { letter-spacing: 1px; text-transform: uppercase; }
+          &::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto;
+            height: ${height}px;
+            border-radius: inherit;
+            border-end-start-radius: 0;
+            border-end-end-radius: 0;
+            background: repeating-linear-gradient(-45deg, #222 0 10px, #ffc107 10px 20px) 0 0 / 28.28px 100%;
+          }
+    - if: { condition: state, state: [opening, closing] }
+      set:
+        css: |
+          @keyframes run { to { background-position-x: 28.28px; } }
+          .title { letter-spacing: 1px; text-transform: uppercase; }
+          .icon { filter: drop-shadow(0 0 6px #ffc107); }
+          &::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto;
+            height: ${height}px;
+            background: repeating-linear-gradient(-45deg, #222 0 10px, #ffc107 10px 20px) 0 0 / 28.28px 100%;
+            animation: run 0.6s linear infinite;
+          }
+variants:
+  Open:
+    params: { door: cover.demo_garage }
+    states:
+      cover.demo_garage: { state: open, attributes: { friendly_name: Garage door, device_class: garage, supported_features: 11 } }
+  Opening:
+    params: { door: cover.demo_garage, height: 10 }
+    states:
+      cover.demo_garage: { state: opening, attributes: { friendly_name: Garage door, device_class: garage, supported_features: 11 } }
+  Closed:
+    params: { door: cover.demo_garage }
+    states:
+      cover.demo_garage: { state: closed, attributes: { friendly_name: Garage door, device_class: garage, supported_features: 11 } }

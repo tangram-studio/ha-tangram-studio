@@ -123,6 +123,9 @@ const flat = (fields: Field[]): Field[] =>
     field.schema && field.flatten !== false ? flat(field.schema) : [field],
   );
 
+/** Last of all, and closed: an option or a theme's value is the better way wherever there is one. */
+export const CSS_BOX = "Custom CSS";
+
 /** How a part looks rather than what it shows or does. */
 const LOOK = new Set([
   "theme",
@@ -178,6 +181,8 @@ export function optionGroups(
     appearance.fields.push(...MOVES.filter(({ name }) => !own.has(name)));
   }
   groups.push(...lookGroups(themes, appearance.fields));
+  if (!STILL.has(type))
+    groups.push({ title: CSS_BOX, tab: "look", fields: [{ name: "css", as: "css", of: type }] });
   // How it looks first in Appearance, then the rest.
   const order = (g: OptionGroup) =>
     TABS.indexOf(g.tab!) * 2 + (g.tab === "look" && g.title !== "Appearance" ? 1 : 0);

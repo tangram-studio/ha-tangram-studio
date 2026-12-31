@@ -30,7 +30,10 @@ export interface Field {
     | "sides"
     | "card"
     | "features"
-    | "entries";
+    | "entries"
+    | "css";
+  /** Of `css`, the type of the part it is for. */
+  of?: string;
   /** Of a `list`, the parameter that declares it. */
   param?: ListParam;
   /** Of a `group`, the block of options it is: what each of its options does is said by it. */
@@ -75,6 +78,7 @@ const LABELS: Record<string, string | undefined> = {
   animation: "all the time",
   change_animation: "when its state changes",
   appear_animation: "coming and going",
+  css: "custom CSS",
   free: "a double tap frees it from its stops",
   show_ticks: "show where each stop begins",
 };

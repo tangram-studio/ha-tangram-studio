@@ -209,7 +209,8 @@ export function layoutOf(
   const left = new Map(
     plain
       .flatMap(({ fields }) => fields)
-      .filter(({ name }) => !SWITCHES.has(name))
+      // CSS has a box of its own, after everything else (`cssBox`).
+      .filter(({ name }) => !SWITCHES.has(name) && name !== "css")
       .map((field) => [field.name, field]),
   );
   for (const field of [

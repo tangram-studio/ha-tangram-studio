@@ -440,6 +440,7 @@ option badge.change_animation: flash
 option badge.change_animation: none
 option badge.change_animation: roll
 option badge.color
+option badge.css
 option badge.disabled
 option badge.double_tap_action
 option badge.entity
@@ -511,6 +512,7 @@ option badges.badges.change_animation: flash
 option badges.badges.change_animation: none
 option badges.badges.change_animation: roll
 option badges.badges.color
+option badges.badges.css
 option badges.badges.disabled
 option badges.badges.double_tap_action
 option badges.badges.entity
@@ -547,6 +549,7 @@ option badges.change_animation: bump
 option badges.change_animation: flash
 option badges.change_animation: none
 option badges.change_animation: roll
+option badges.css
 option badges.grid_options
 option badges.grid_options.columns
 option badges.grid_options.columns: full
@@ -605,6 +608,7 @@ option button.bottom.change_animation: flash
 option button.bottom.change_animation: none
 option button.bottom.change_animation: roll
 option button.bottom.color
+option button.bottom.css
 option button.bottom.disabled
 option button.bottom.double_tap_action
 option button.bottom.entity
@@ -653,6 +657,7 @@ option button.commands
 option button.confirmation
 option button.confirmation.text
 option button.contrast
+option button.css
 option button.disabled
 option button.double_tap_action
 option button.entity
@@ -726,6 +731,7 @@ option button.sub_buttons.change_animation: flash
 option button.sub_buttons.change_animation: none
 option button.sub_buttons.change_animation: roll
 option button.sub_buttons.color
+option button.sub_buttons.css
 option button.sub_buttons.disabled
 option button.sub_buttons.double_tap_action
 option button.sub_buttons.entity
@@ -801,6 +807,7 @@ option canvas.change_animation: bump
 option canvas.change_animation: flash
 option canvas.change_animation: none
 option canvas.change_animation: roll
+option canvas.css
 option canvas.double_tap_action
 option canvas.elements
 option canvas.entity
@@ -947,6 +954,7 @@ option forecast.change_animation: bump
 option forecast.change_animation: flash
 option forecast.change_animation: none
 option forecast.change_animation: roll
+option forecast.css
 option forecast.double_tap_action
 option forecast.entity
 option forecast.forecast_slots
@@ -983,6 +991,7 @@ option graph.change_animation: flash
 option graph.change_animation: none
 option graph.change_animation: roll
 option graph.color
+option graph.css
 option graph.detail
 option graph.entity
 option graph.hidden
@@ -1017,6 +1026,7 @@ option group.change_animation: flash
 option group.change_animation: none
 option group.change_animation: roll
 option group.columns
+option group.css
 option group.grid_options
 option group.grid_options.columns
 option group.grid_options.columns: full
@@ -1052,6 +1062,7 @@ option ha_card.change_animation: bump
 option ha_card.change_animation: flash
 option ha_card.change_animation: none
 option ha_card.change_animation: roll
+option ha_card.css
 option ha_card.grid_options
 option ha_card.grid_options.columns
 option ha_card.grid_options.columns: full
@@ -1084,6 +1095,7 @@ option heading.change_animation: bump
 option heading.change_animation: flash
 option heading.change_animation: none
 option heading.change_animation: roll
+option heading.css
 option heading.double_tap_action
 option heading.entity
 option heading.grid_options
@@ -1124,6 +1136,7 @@ option heading.sub_buttons.change_animation: flash
 option heading.sub_buttons.change_animation: none
 option heading.sub_buttons.change_animation: roll
 option heading.sub_buttons.color
+option heading.sub_buttons.css
 option heading.sub_buttons.disabled
 option heading.sub_buttons.double_tap_action
 option heading.sub_buttons.entity
@@ -1193,6 +1206,7 @@ option icon.change_animation: flash
 option icon.change_animation: none
 option icon.change_animation: roll
 option icon.color
+option icon.css
 option icon.double_tap_action
 option icon.entity
 option icon.hidden
@@ -1240,6 +1254,7 @@ option list.change_animation: bump
 option list.change_animation: flash
 option list.change_animation: none
 option list.change_animation: roll
+option list.css
 option list.disabled
 option list.frame
 option list.grid_options
@@ -1274,6 +1289,7 @@ option list.rows.change_animation: roll
 option list.rows.color
 option list.rows.confirmation
 option list.rows.confirmation.text
+option list.rows.css
 option list.rows.disabled
 option list.rows.double_tap_action
 option list.rows.entity
@@ -1321,6 +1337,7 @@ option list.rows.sub_buttons.change_animation: flash
 option list.rows.sub_buttons.change_animation: none
 option list.rows.sub_buttons.change_animation: roll
 option list.rows.sub_buttons.color
+option list.rows.sub_buttons.css
 option list.rows.sub_buttons.disabled
 option list.rows.sub_buttons.double_tap_action
 option list.rows.sub_buttons.entity
@@ -1442,6 +1459,7 @@ option nav_bar.badges.change_animation: flash
 option nav_bar.badges.change_animation: none
 option nav_bar.badges.change_animation: roll
 option nav_bar.badges.color
+option nav_bar.badges.css
 option nav_bar.badges.disabled
 option nav_bar.badges.double_tap_action
 option nav_bar.badges.entity
@@ -1568,6 +1586,7 @@ option picture.change_animation: bump
 option picture.change_animation: flash
 option picture.change_animation: none
 option picture.change_animation: roll
+option picture.css
 option picture.double_tap_action
 option picture.elements
 option picture.elements.animation
@@ -1616,6 +1635,7 @@ option picture.elements.bottom.change_animation: flash
 option picture.elements.bottom.change_animation: none
 option picture.elements.bottom.change_animation: roll
 option picture.elements.bottom.color
+option picture.elements.bottom.css
 option picture.elements.bottom.disabled
 option picture.elements.bottom.double_tap_action
 option picture.elements.bottom.entity
@@ -1664,6 +1684,7 @@ option picture.elements.commands
 option picture.elements.confirmation
 option picture.elements.confirmation.text
 option picture.elements.contrast
+option picture.elements.css
 option picture.elements.disabled
 option picture.elements.double_tap_action
 option picture.elements.entity
@@ -1753,6 +1774,7 @@ option picture.elements.sub_buttons.change_animation: flash
 option picture.elements.sub_buttons.change_animation: none
 option picture.elements.sub_buttons.change_animation: roll
 option picture.elements.sub_buttons.color
+option picture.elements.sub_buttons.css
 option picture.elements.sub_buttons.disabled
 option picture.elements.sub_buttons.double_tap_action
 option picture.elements.sub_buttons.entity
@@ -1897,6 +1919,7 @@ option row.change_animation: roll
 option row.color
 option row.confirmation
 option row.confirmation.text
+option row.css
 option row.disabled
 option row.double_tap_action
 option row.entity
@@ -1944,6 +1967,7 @@ option row.sub_buttons.change_animation: flash
 option row.sub_buttons.change_animation: none
 option row.sub_buttons.change_animation: roll
 option row.sub_buttons.color
+option row.sub_buttons.css
 option row.sub_buttons.disabled
 option row.sub_buttons.double_tap_action
 option row.sub_buttons.entity
@@ -2039,6 +2063,7 @@ option slider.control: temperature
 option slider.control: tilt
 option slider.control: value
 option slider.control: volume
+option slider.css
 option slider.direction
 option slider.direction: down
 option slider.direction: left
@@ -2165,6 +2190,7 @@ option stack.change_animation: bump
 option stack.change_animation: flash
 option stack.change_animation: none
 option stack.change_animation: roll
+option stack.css
 option stack.direction
 option stack.direction: horizontal
 option stack.direction: vertical
@@ -2217,6 +2243,7 @@ option stepper.control: temperature
 option stepper.control: tilt
 option stepper.control: value
 option stepper.control: volume
+option stepper.css
 option stepper.delay
 option stepper.disabled
 option stepper.entity
@@ -2441,6 +2468,7 @@ option sub_button.change_animation: flash
 option sub_button.change_animation: none
 option sub_button.change_animation: roll
 option sub_button.color
+option sub_button.css
 option sub_button.disabled
 option sub_button.double_tap_action
 option sub_button.entity
@@ -2514,6 +2542,7 @@ option tabs.change_animation: bump
 option tabs.change_animation: flash
 option tabs.change_animation: none
 option tabs.change_animation: roll
+option tabs.css
 option tabs.default
 option tabs.grid_options
 option tabs.grid_options.columns
@@ -2573,6 +2602,7 @@ option text.change_animation: bump
 option text.change_animation: flash
 option text.change_animation: none
 option text.change_animation: roll
+option text.css
 option text.entity
 option text.hidden
 option text.name

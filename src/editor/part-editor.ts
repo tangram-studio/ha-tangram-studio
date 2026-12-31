@@ -38,7 +38,7 @@ import { FormElement } from "./form-element";
 import { addMenu, listHead, panel, segments, type Listed } from "../studio/ui";
 import type { Field } from "./forms";
 import { CONTROLS, JOINED } from "./option-layout";
-import { optionsPanel, type Added, type Box, type Extra, type Host } from "./options-panel";
+import { cssBox, optionsPanel, type Added, type Box, type Extra, type Host } from "./options-panel";
 import { listControl, optionRow } from "./rows";
 import "./menu-editor";
 import "./part-look";
@@ -175,16 +175,17 @@ export class PartEditor extends FormElement {
         ${
           tab === "look"
             ? html`<tgs-part-look
-                .hass=${this.hass}
-                .links=${this.links}
-                .value=${this.node}
-                .type=${type}
-                .path=${this.path}
-                @value-changed=${(event: Change) => {
-                  event.stopPropagation();
-                  this.emit(event.detail.value);
-                }}
-              ></tgs-part-look>`
+                  .hass=${this.hass}
+                  .links=${this.links}
+                  .value=${this.node}
+                  .type=${type}
+                  .path=${this.path}
+                  @value-changed=${(event: Change) => {
+                    event.stopPropagation();
+                    this.emit(event.detail.value);
+                  }}
+                ></tgs-part-look>
+                ${cssBox(this.host(type), shown)}`
             : nothing
         }
       </div>`;

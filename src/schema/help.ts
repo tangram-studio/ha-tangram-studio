@@ -66,6 +66,11 @@ export const COMMON_HELP: Options = {
     "`none`",
     "`fade`, `slide` or `grow` ([Movement](common.md#movement))",
   ),
+  css: o(
+    "CSS of its own, for what no option reaches.",
+    undefined,
+    "`&`, or nothing, is the part itself; its pieces are `.title`, `.icon` and so on ([Custom CSS](common.md#custom-css))",
+  ),
   grid_options: o(
     "How many columns and rows it takes in its section.",
     "the section's whole width",

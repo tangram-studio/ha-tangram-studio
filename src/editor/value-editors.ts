@@ -28,6 +28,7 @@ import {
 import { COMBINED } from "../schema/components";
 import { repeatWords } from "./filter-model";
 import "./own-action";
+import "./css-editor";
 import "./map-editor";
 import "./repeat-editor";
 import { statesOf } from "./map-model";

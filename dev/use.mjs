@@ -17,6 +17,7 @@
 //
 // Five pages work at once; USE_TABS=2 where there is little memory. It needs what dev/screens.mjs
 // needs. What it saves is named zz_use_* and deleted at the end.
+import { readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright-core";
 import { BASE, login, withoutGlobalTheme } from "./login.mjs";
@@ -2323,9 +2324,12 @@ const catalog = async () => {
     definition: {
       tangram: "zz_use_listed",
       description: "Only for the check of the list",
-      params: { shine: { type: "string", description: "How it shines" } },
-      render: { type: "button", name: { $param: "shine" }, entity: "sun.sun" },
-      variants: { Dull: { params: { shine: "Dull" } }, Bright: { params: { shine: "Bright" } } },
+      params: { zz_shine: { type: "string", description: "How it shines" } },
+      render: { type: "button", name: { $param: "zz_shine" }, entity: "sun.sun" },
+      variants: {
+        Dull: { params: { zz_shine: "Dull" } },
+        Bright: { params: { zz_shine: "Bright" } },
+      },
     },
   });
   await becomes(page, () => window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_listed);
@@ -2343,7 +2347,7 @@ const catalog = async () => {
         heading: root.querySelector(".stage h2").textContent.trim(),
         why: root.querySelector(".tile.open .about")?.textContent.trim(),
         told: root.querySelector(".look").textContent,
-        shown: root.querySelector(".shown tgs-studio-preview")?.instance.params.shine,
+        shown: root.querySelector(".shown tgs-studio-preview")?.instance.params.zz_shine,
         drawn: root.querySelectorAll(".drawn tgs-studio-preview").length,
         waiting: root.querySelectorAll(".drawn .waiting").length,
       };
@@ -2366,9 +2370,9 @@ const catalog = async () => {
     ["Only for the check", "How it shines", "Nowhere yet"].every((one) => named.told.includes(one)),
     "saving: one chosen in the list says what it is, its inputs and its uses",
   );
-  const input = await find("shine");
+  const input = await find("zz_shine");
   say(
-    input.ids.includes("zz_use_listed") && input.why === "Input: shine",
+    input.ids.includes("zz_use_listed") && input.why === "Input: zz shine",
     `saving: a tangram is found by its input, and says so: ${input.why}`,
   );
   const slipped = await find("zz use lsited");
@@ -5721,7 +5725,14 @@ const moving = async () => {
     };
     const all = (what) =>
       Object.fromEntries(Object.entries(cards).map(([name, card]) => [name, what(card)]));
-    await wait(2500);
+    // A slow machine draws them later; then what plays has begun, and nothing else has.
+    const drawn = (card) => window.useAll("ha-card, img, button", card.shadowRoot).length > 0;
+    for (let tries = 0; tries < 100; tries++) {
+      if (Object.values(cards).every(drawn) && window.useAll("img", cards.picture.shadowRoot)[0])
+        break;
+      await wait(200);
+    }
+    await wait(1500);
     const first = all(playing);
     const outwards = window
       .useAll("tgs-frame", cards.group.shadowRoot)[0]
@@ -5801,6 +5812,237 @@ const moving = async () => {
     before >= 4 && less === 0,
     `moving: less motion asked for, it stops at once: ${before}, then ${less}`,
   );
+  await page.close();
+};
+
+/** A part's own CSS: every piece that the docs name is one, and the part itself is what one sees of it. */
+const customCss = async () => {
+  const docs = readFileSync(new URL("../docs/common.md", import.meta.url), "utf8");
+  const pieces = Object.fromEntries(
+    [...docs.matchAll(/^\| `(\w+)` \| ((?:`\.\w+`(?:, )?)+) \|$/gm)].map(([, type, names]) => [
+      type,
+      [...names.matchAll(/\.(\w+)/g)].map(([, name]) => name),
+    ]),
+  );
+  const page = await open("/tangram-studio");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const got = await page.evaluate(async (pieces) => {
+    const { hass } = document.querySelector("home-assistant");
+    const box = document.createElement("div");
+    box.style.cssText =
+      "position:fixed;inset:0;z-index:9999;background:#ddd;display:grid;align-content:start;overflow:auto";
+    document.querySelector("home-assistant").shadowRoot.append(box);
+    const id = "media_player.zz_use_css";
+    const attributes = {
+      friendly_name: "One",
+      entity_picture: "/static/icons/favicon-192x192.png",
+    };
+    const here = {
+      ...hass,
+      states: {
+        ...hass.states,
+        [id]: { entity_id: id, state: "playing", attributes, context: {} },
+        "input_text.zz": { entity_id: "input_text.zz", state: "a", attributes: {}, context: {} },
+        "button.zz": { entity_id: "button.zz", state: "unknown", attributes: {}, context: {} },
+        "light.zz": {
+          entity_id: "light.zz",
+          state: "on",
+          attributes: { brightness: 100, supported_color_modes: ["brightness"] },
+          context: {},
+        },
+      },
+    };
+    const css = (type) =>
+      pieces[type]
+        .map((name, at) => `.${name} { scroll-margin-top: ${at + 1}px }`)
+        .concat("scroll-margin-top: 99px;")
+        .join("\n");
+    const menu = { options: ["A", "B"], show_arrow: true };
+    const sub = { type: "sub_button", icon: "mdi:star" };
+    const list = (rows) => ["list", { rows: rows.map((row) => ({ ...row, css: css("row") })) }];
+    const row = { type: "row", entity: id, subtitle: "state", sub_buttons: [sub] };
+    // Enough of each type for every piece to be drawn once.
+    const drawn = {
+      button: [
+        ["button", { entity: id, subtitle: "state", artwork: true, sub_buttons: [sub] }],
+        ["button", { entity: "light.zz", menu, css: css("button") }],
+        ["button", { entity: "light.zz", slider: { show_value: "always" } }],
+      ],
+      row: [
+        list([
+          row,
+          { ...row, bullet: true },
+          { type: "row", entity: "input_text.zz", input: true },
+          { type: "row", entity: "button.zz", input: true },
+        ]),
+      ],
+      badge: [["badge", { entity: id, title: "name", subtitle: "state", menu }]],
+      sub_button: [
+        [
+          "button",
+          {
+            entity: id,
+            sub_buttons: [{ ...sub, title: "name", entity: id, menu, css: css("sub_button") }],
+          },
+        ],
+      ],
+      heading: [
+        ["heading", { title: { text: "A" }, icon: "mdi:star", line: true, sub_buttons: [sub] }],
+      ],
+      text: [
+        [
+          "stack",
+          {
+            parts: [
+              { type: "text", title: { text: "A" }, subtitle: { text: "B" }, css: css("text") },
+            ],
+          },
+        ],
+      ],
+      icon: [["stack", { parts: [{ type: "icon", icon: "mdi:star", css: css("icon") }] }]],
+      slider: [["slider", { entity: "light.zz", show_value: "always" }]],
+    };
+    const margins = (card) => {
+      const found = {};
+      for (const one of window.useAll("*", card.shadowRoot)) {
+        const { scrollMarginTop: is } = getComputedStyle(one);
+        if (is !== "0px") (found[parseInt(is)] ??= []).push(one.localName);
+      }
+      return found;
+    };
+    // As a card's frame draws it: not every type is a dashboard card of its own.
+    const draw = (type, config) => {
+      const card = document.createElement("div");
+      const frame = document.createElement("tgs-frame");
+      frame.hass = here;
+      frame.config = { type, ...config };
+      card.attachShadow({ mode: "open" }).append(frame);
+      box.append(card);
+      return card;
+    };
+    const cards = Object.fromEntries(
+      Object.entries(drawn).map(([type, some]) => [
+        type,
+        some.map(([outer, config]) =>
+          draw(outer, outer === type ? { ...config, css: css(type) } : config),
+        ),
+      ]),
+    );
+    const wrong = draw("button", { entity: id, css: "ha-card { color: red }" });
+    const over = draw("picture", {
+      image: attributes.entity_picture,
+      elements: [
+        { type: "text", title: { text: "Here" }, css: ".title { scroll-margin-top: 7px }" },
+        { type: "text", title: { text: "Gone" }, hidden: true },
+      ],
+    });
+    const runs = draw("button", {
+      entity: id,
+      css: "@keyframes zz { to { opacity: 0.5 } } animation: zz 1s infinite;",
+    });
+    // In a stack among others, on a badge and on a card, whose border stays.
+    const before = '&::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px }';
+    const placed = {
+      stack: draw("stack", {
+        parts: [
+          { type: "text", title: { text: "Above" } },
+          { type: "button", entity: id, css: before },
+          { type: "text", title: { text: "Below" }, css: before },
+        ],
+      }),
+      heading: draw("heading", { title: { text: "A" }, css: before }),
+      badge: draw("badge", { entity: id, css: before }),
+      card: draw("button", { entity: id, css: before.replace("before", "after") }),
+    };
+    const plain = draw("button", { entity: id });
+    // A slow machine draws them later.
+    for (let tries = 0; tries < 100; tries++) {
+      if ([...box.children].every((card) => card.getBoundingClientRect().height > 0)) break;
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    // Each stripe is as wide as what it is on, which holds it: what it is placed in is positioned.
+    const loose = Object.entries(placed).flatMap(([name, card]) =>
+      window
+        .useAll("*", card.shadowRoot)
+        .filter((one) =>
+          ["::before", "::after"].some((made) => getComputedStyle(one, made).height === "6px"),
+        )
+        .map((one) => `${name} ${one.localName} ${getComputedStyle(one).position}`),
+    );
+    const border = (card) => {
+      const face = window.useAll("ha-card", card.shadowRoot)[0];
+      const edge = face.querySelector(".edge");
+      return (edge ? getComputedStyle(edge) : getComputedStyle(face, "::after")).boxShadow;
+    };
+    const borders = [border(plain), border(placed.card)];
+    const missing = [];
+    const faces = {};
+    for (const [type, some] of Object.entries(cards)) {
+      const found = some.map(margins);
+      pieces[type].forEach((name, at) => {
+        if (!found.some((one) => one[at + 1])) missing.push(`${type} .${name}`);
+      });
+      faces[type] = [...new Set(found.flatMap((one) => one[99] ?? []))].join(" ");
+    }
+    window.zzRuns = window.useAll("ha-card", runs.shadowRoot)[0];
+    return {
+      missing,
+      loose,
+      borders,
+      faces,
+      wrong: wrong.shadowRoot.querySelector("tgs-frame").shadowRoot.textContent,
+      deep: window
+        .useAll("[role=alert]", wrong.shadowRoot)
+        .map((one) => one.textContent)
+        .join(),
+      over: margins(over),
+      shown: window
+        .useAll("tgs-stack-part", over.shadowRoot)
+        .map((one) => one.getBoundingClientRect().height > 0),
+      runs: getComputedStyle(window.zzRuns).animationName,
+    };
+  }, pieces);
+  say(Object.keys(pieces).length === 8, `css: the docs' table is read: ${Object.keys(pieces)}`);
+  say(!got.missing.length, `css: a piece the docs name is not there: ${got.missing.join(", ")}`);
+  const faces = {
+    button: "ha-card",
+    row: "tgs-row",
+    badge: "button",
+    sub_button: "button",
+    heading: "tgs-frame",
+    text: "tgs-stack-part",
+    icon: "tgs-icon",
+    slider: "ha-card",
+  };
+  say(
+    Object.entries(faces).every(([type, face]) => got.faces[type] === face),
+    `css: what stands alone is about the part, once: ${JSON.stringify(got.faces)}`,
+  );
+  say(
+    JSON.stringify(got.loose) ===
+      JSON.stringify([
+        "stack tgs-button relative",
+        "stack tgs-stack-part relative",
+        "heading tgs-frame relative",
+        "badge button relative",
+        "card ha-card relative",
+      ]),
+    `css: what is drawn before a part is placed in it: ${got.loose.join(", ")}`,
+  );
+  say(
+    got.borders[0] !== "none" && got.borders[0] === got.borders[1],
+    `css: a card keeps its border when something is drawn after it: ${got.borders.join(" and ")}`,
+  );
+  say(/"ha-card" cannot be used/.test(got.deep), `css: a wrong name is said: ${got.deep}`);
+  say(
+    got.over[7]?.length === 1 && JSON.stringify(got.shown) === "[true,false]",
+    `css: a text over a picture has its own, and can hide: ${JSON.stringify([got.over, got.shown])}`,
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await settle(page);
+  const less = await page.evaluate(() => getComputedStyle(window.zzRuns).animationName);
+  say(got.runs === "zz" && less === "none", `css: less motion stops it: ${got.runs}, then ${less}`);
   await page.close();
 };
 
@@ -6487,6 +6729,7 @@ const jobs = [
   ["loading pictures", pictures],
   ["loading once", once],
   ["moving", moving],
+  ["css", customCss],
   ["loading badges", badgeBar],
   ["loading counting", counting],
   ["loading picker", picker],
