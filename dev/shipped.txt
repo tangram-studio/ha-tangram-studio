@@ -32,7 +32,7 @@ tangrams/std_scenes 1 cf2671f063a6
 tangrams/std_select 1 ad8e43b748b0
 tangrams/std_sensor 1 762fe62edd97
 tangrams/std_sensor_graph 1 75e1c53858dc
-tangrams/std_status_strip 1 d1d24c9f495c
+tangrams/std_status_strip 1 f8b81c8e002c
 tangrams/std_switch 1 3997b33f8148
 tangrams/std_thermostats 1 9a018421c2bf
 tangrams/std_timer 1 56fdf661cdf7

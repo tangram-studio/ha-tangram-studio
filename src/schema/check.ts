@@ -35,6 +35,7 @@ export const CHILDREN: Record<string, ComponentType | undefined> = {
   parts: undefined,
   header: undefined,
   tabs: "tab",
+  elements: undefined,
 };
 /** Options that never hold a template in place of a value. */
 export const isStatic = (key: string): boolean =>
@@ -58,7 +59,7 @@ const LISTS: Record<string, string | undefined> = {
  * The parts in a list, each with where it is: of a live repeat, what it repeats and what stands
  * there while there is nothing to repeat over.
  */
-const partsIn = (list: unknown[]): { at: (string | number)[]; part: Node }[] =>
+export const partsIn = (list: unknown[]): { at: (string | number)[]; part: Node }[] =>
   list.flatMap((item, index) =>
     isLive(item)
       ? partsOfLive(item).map(({ at, part }) => ({ at: [index, ...at], part }))
@@ -66,6 +67,14 @@ const partsIn = (list: unknown[]): { at: (string | number)[]; part: Node }[] =>
         ? [{ at: [index], part: item }]
         : [],
   );
+
+/** A part without where it stands over a picture: that is the picture's option, not its own. */
+const unplaced = (key: string, part: Node): Node => {
+  if (key !== "elements" || part.position === undefined) return part;
+  const own = { ...part };
+  delete own.position;
+  return own;
+};
 
 /** Where a card stands is its wrapper's: Home Assistant's card inside does not read them. */
 const PLACING = ["grid_options", "visibility"] as const;
@@ -323,7 +332,10 @@ function unknownTemplates(config: Node, at: string): string[] {
       for (const { at: inside, part } of partsIn(value))
         if (!checked.has(part))
           problems.push(
-            ...unknownTemplates(part, [at, key, ...inside].filter((p) => p !== "").join(".")),
+            ...unknownTemplates(
+              unplaced(key, part),
+              [at, key, ...inside].filter((p) => p !== "").join("."),
+            ),
           );
     } else if (!isStatic(key)) {
       visit({ [key]: value }, [], COMPONENT_SCHEMA[config.type as ComponentType]);
@@ -378,7 +390,8 @@ function checkWhen(config: Node, at: string): string[] {
     const list = config[key];
     if (!Array.isArray(list)) continue;
     for (const { at: inside, part } of partsIn(list))
-      if (!checked.has(part)) problems.push(...checkWhen(part, path(key, ...inside)));
+      if (!checked.has(part))
+        problems.push(...checkWhen(unplaced(key, part), path(key, ...inside)));
   }
   return problems;
 }

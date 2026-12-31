@@ -173,6 +173,7 @@ const TEXT: Record<string, ((text: string) => Node) | undefined> = {
     show_icon: false,
     background: "transparent",
   }),
+  elements: (text) => ({ type: "text", position: "bottom", title: { text, italic: true } }),
 };
 TEXT.bottom = TEXT.sub_buttons;
 

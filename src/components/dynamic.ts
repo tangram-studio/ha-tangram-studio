@@ -4,6 +4,7 @@ import { isMap, mapValue } from "../ha/maps";
 import type { Hass } from "../ha/types";
 import {
   CHILDREN,
+  partsIn,
   coerce,
   isNode,
   isStatic,
@@ -30,7 +31,7 @@ export interface Now {
 const listOf = (value: unknown): AnyCondition[] =>
   (value === undefined ? [] : [value].flat()) as AnyCondition[];
 
-/** Where templates stand in a component's own options. */
+/** Where templates stand in a component's own options, and in where it places parts over a picture. */
 function templatesIn(config: Node): string[] {
   const found: string[] = [];
   const visit = (value: unknown): void => {
@@ -39,6 +40,8 @@ function templatesIn(config: Node): string[] {
     else if (isNode(value)) Object.values(value).forEach(visit);
   };
   for (const [key, value] of Object.entries(config)) if (!isStatic(key)) visit(value);
+  if (Array.isArray(config.elements))
+    for (const { part } of partsIn(config.elements)) visit(part.position);
   return found;
 }
 
@@ -159,6 +162,13 @@ export class Dynamics implements ReactiveController {
       }
       return result;
     };
+    // Each part computes its own options, but where it stands over a picture is the picture's.
+    const placed = (item: unknown, index: number): unknown => {
+      if (!isNode(item) || item.position === undefined) return item;
+      const { position, ...part } = item;
+      const now = fill(position, ["elements", String(index), "position"]);
+      return now === undefined ? part : { ...part, position: now };
+    };
     const filled: Node = {};
     for (const [key, value] of Object.entries(config)) {
       const now = isStatic(key)
@@ -166,7 +176,8 @@ export class Dynamics implements ReactiveController {
           ? partsNow(hass, key, value)
           : value
         : fill(value, [key]);
-      if (now !== undefined) filled[key] = now;
+      if (now !== undefined)
+        filled[key] = key === "elements" && Array.isArray(now) ? now.map(placed) : now;
     }
 
     const shown = listOf(visibility).every((condition) => holds(condition, context));

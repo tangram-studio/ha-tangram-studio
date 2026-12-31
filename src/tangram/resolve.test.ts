@@ -1006,6 +1006,27 @@ describe("stack", () => {
       }),
     ).toBe(true);
   });
+  it("reads each part over a picture on its own, as in any list of parts", () => {
+    const read = (element: object) => {
+      const result = resolveComponent({ type: "picture", elements: [element] }, {});
+      return result.ok ? [] : result.errors;
+    };
+    const map = { attribute: "source", map: { tv: "TV" }, default: "Other" };
+    const title = [{ attribute: "media_title" }, map, { template: "{{ 1 }}" }];
+    const button = { type: "button", entity: "media_player.a", position: "bottom" };
+    expect(read({ ...button, title, subtitle: title })).toEqual([]);
+    expect(read({ ...button, color: { template: "T" }, icon: { template: "T" } })).toEqual([]);
+    expect(read({ ...button, position: { template: "T" } })).toEqual([]);
+    const on = { condition: "state", entity: "light.a", state: "on" };
+    expect(read({ ...button, when: [{ if: on, set: { color: "red" } }] })).toEqual([]);
+    // What was let through before, as nobody looked.
+    expect(read({ ...button, when: [{ if: on, set: { colour: "red" } }] }).join()).toContain(
+      "colour",
+    );
+    expect(read({ ...button, colour: { template: "T" } }).join()).toContain("no such option");
+    const each = { filter: { domain: "light" } };
+    expect(read({ $each: each, render: { type: "badge", position: "bottom" } })).toEqual([]);
+  });
   it("takes dividers among a button's and a row's sub-buttons, and in a slot for them", () => {
     const subs = [{ icon: "mdi:a" }, { type: "divider" }, { icon: "mdi:b" }];
     const got = resolveComponent({ type: "button", sub_buttons: subs, bottom: subs }, {});

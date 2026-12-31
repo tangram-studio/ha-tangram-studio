@@ -23,6 +23,10 @@ params:
       - { title: Locks, icon: mdi:lock-open-variant, none_icon: mdi:lock, color: orange, domain: [lock], state: [unlocked, open, jammed], one: 1 unlocked, many: unlocked, none: All locked }
       - { title: Playing, icon: mdi:music, color: light-blue, domain: [media_player], state: [playing], turn_off: true, one: 1 playing, many: playing, none: Nothing playing }
       - { title: At home, icon: mdi:account, color: green, domain: [person], state: [home], one: 1 at home, many: at home, none: Nobody home }
+  exclude:
+    type: list
+    of: { type: entity }
+    description: "Entities to leave out, such as a speaker that another one stands for"
   temperature: { type: entity, domain: sensor, description: "A temperature to show first, such as outside" }
   align: { type: enum, options: [start, center, end, justify], default: start, description: "Where they sit" }
 slots:
@@ -39,11 +43,11 @@ render:
         icon: { $item: one.icon }
         color: { $item: one.color }
         title:
-          count: &those { domain: { $item: one.domain }, device_class: { $item: one.device_class }, state: { $item: one.state }, exclude_category: config }
+          count: &those { domain: { $item: one.domain }, device_class: { $item: one.device_class }, state: { $item: one.state }, exclude: { $param: exclude }, exclude_category: config }
           one: { $item: one.one }
           none: { $item: one.none }
           many: { $item: one.many }
-        visibility: [{ condition: count, filter: { domain: { $item: one.domain }, device_class: { $item: one.device_class }, exclude_category: config } }]
+        visibility: [{ condition: count, filter: { domain: { $item: one.domain }, device_class: { $item: one.device_class }, exclude: { $param: exclude }, exclude_category: config } }]
         tap_action:
           action: popup
           tangram: std_active
@@ -52,6 +56,7 @@ render:
             domain: { $item: one.domain }
             device_class: { $item: one.device_class }
             state: { $item: one.state }
+            exclude: { $param: exclude }
             turn_off: { $item: one.turn_off }
             empty: { $item: one.none }
             max: 50

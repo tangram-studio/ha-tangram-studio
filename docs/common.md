@@ -21,7 +21,7 @@ when:
 
 Most options can be a [value that changes with the state](#values-that-change-with-the-state) or a
 [template](#templates). `type`, `card`, `when`, `visibility`, `grid_options` and the lists of parts
-(`sub_buttons`, `bottom`, `rows`, `badges`, `cards`, `parts`, `header` and `tabs`) cannot. A
+(`sub_buttons`, `bottom`, `rows`, `badges`, `cards`, `parts`, `header`, `tabs` and `elements`) cannot. A
 [text line](#text-lines) takes a template as an item of its own: `{ template: "{{ ... }}" }`.
 
 ### Actions

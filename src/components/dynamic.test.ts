@@ -120,6 +120,20 @@ describe("templates", () => {
     );
   });
 
+  it("fills in where a part stands over a picture, and leaves the part's own options to it", () => {
+    const s = setup();
+    const subtitle = [{ template: "S" }];
+    const part = { type: "button", entity: "light.a", subtitle, color: { template: "C" } };
+    const raw = {
+      type: "picture",
+      elements: [{ ...part, position: { template: "T" } }, part],
+    };
+    s.compute(raw);
+    expect([...s.subscriptions.keys()]).toEqual(["T"]);
+    s.give("T", "bottom");
+    expect(s.compute(raw).config.elements).toEqual([{ ...part, position: "bottom" }, part]);
+  });
+
   it("says when a template fails or gives what the option cannot be, and goes on without it", () => {
     const s = setup();
     const raw = button({ icon: { template: "I" }, color: { template: "C" } });

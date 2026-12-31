@@ -2725,6 +2725,11 @@ tangram status_strip input align: center
 tangram status_strip input align: end
 tangram status_strip input align: justify
 tangram status_strip input align: start
+tangram status_strip input exclude (list)
+tangram status_strip input exclude item (entity)
+tangram status_strip input exclude item may be left out
+tangram status_strip input exclude item takes any
+tangram status_strip input exclude may be left out
 tangram status_strip input items (list)
 tangram status_strip input items may be left out
 tangram status_strip input items.color (color)
