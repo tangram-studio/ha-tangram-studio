@@ -181,7 +181,7 @@ export class TangramFrame extends Part<ComponentConfig> {
    */
   protected override offers(): boolean {
     const type = this.now?.type;
-    if (type !== "group" && type !== "stack" && type !== "tabs") return true;
+    if (type !== "group" && type !== "stack" && type !== "canvas" && type !== "tabs") return true;
     const inside = this.renderRoot?.querySelector?.(`tgs-${type}`) as HTMLElement | null;
     return inside?.hidden !== true;
   }
@@ -266,6 +266,7 @@ export class TangramFrame extends Part<ComponentConfig> {
       now.type === "slider" ||
       now.type === "list" ||
       now.type === "stack" ||
+      now.type === "canvas" ||
       now.type === "graph";
     // What the computed options got wrong is said by whoever draws them; here, that is us.
     const content: TemplateResult = renderComponent(hass, now, [
@@ -278,7 +279,7 @@ export class TangramFrame extends Part<ComponentConfig> {
     return html`<ha-card
       class="${fills(now) ? "" : "clear"} ${on ? "on" : ""} ${bare ? "bare" : ""}"
       style=${on ? `--tgs-on-color: ${on}` : nothing}
-      @tgs-hidden=${now.type === "stack" ? this.groupHidden : nothing}
+      @tgs-hidden=${now.type === "stack" || now.type === "canvas" ? this.groupHidden : nothing}
     >
       ${drawn}
     </ha-card>`;
@@ -320,7 +321,10 @@ const isBare = (style: StyleConfig | undefined): boolean =>
 const fills = (config: ComponentConfig | StackPartConfig): boolean =>
   config.type === "stack"
     ? config.parts.some(fills)
-    : config.type === "button" || config.type === "slider" || config.type === "picture";
+    : config.type === "canvas" ||
+      config.type === "button" ||
+      config.type === "slider" ||
+      config.type === "picture";
 
 /** Cards on the same twelve columns as a section of a dashboard. */
 export class TangramSection extends Part<Omit<SectionConfig, "type">> {

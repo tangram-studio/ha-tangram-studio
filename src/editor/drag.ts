@@ -98,7 +98,25 @@ const isInside = (path: Path, of: Path): boolean =>
 export function transfer<T>(root: T, from: Path, to: Path): T {
   const item = getIn(root, from);
   if (item === undefined) return root;
-  return insertIn(removeIn(root, from), to, item);
+  // A band is of a picture; any other place is as good on a canvas.
+  const same = JSON.stringify(from.slice(0, -1)) === JSON.stringify(to.slice(0, -1));
+  const stands = same || (to.at(-2) === "elements" && !hasBand(item));
+  return insertIn(removeIn(root, from), to, stands ? item : unplaced(item));
+}
+
+const hasBand = (item: unknown): boolean => JSON.stringify(item).includes('"place":"band"');
+
+/** A part taken off a canvas or a picture has no place there any more, nor has the one it repeats. */
+function unplaced(item: unknown): unknown {
+  if (typeof item !== "object" || item === null || Array.isArray(item)) return item;
+  const rest: Record<string, unknown> = { ...item };
+  delete rest.place;
+  return "$each" in rest || "$if" in rest || "$find" in rest
+    ? {
+        ...rest,
+        render: Array.isArray(rest.render) ? rest.render.map(unplaced) : unplaced(rest.render),
+      }
+    : rest;
 }
 
 function getIn(value: unknown, path: Path): unknown {

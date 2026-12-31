@@ -28,9 +28,9 @@ const drawn = (draft: Draft, tangrams: Tangrams, params: Node = {}) => {
 
 describe("growing outwards", () => {
   test("every part but a section can be put in something", () => {
-    expect(holdersOf("button")).toEqual(["group", "stack", "section", "tabs", "popup"]);
-    expect(holdersOf("row")).toEqual(["list", "stack"]);
-    expect(holdersOf("sub_button")).toEqual(["button", "stack"]);
+    expect(holdersOf("button")).toEqual(["group", "stack", "canvas", "section", "tabs", "popup"]);
+    expect(holdersOf("row")).toEqual(["list", "stack", "canvas"]);
+    expect(holdersOf("sub_button")).toEqual(["button", "stack", "canvas"]);
     expect(holdersOf("tab")).toEqual(["tabs"]);
     expect(holdersOf("popup")).toEqual(["section"]);
     expect(holdersOf("section")).toEqual([]);

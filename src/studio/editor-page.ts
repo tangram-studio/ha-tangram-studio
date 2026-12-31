@@ -4,6 +4,8 @@ import { html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { landing, startDrag, transfer, type DragList, type DropDetail } from "../editor/drag";
+import { standIn } from "../editor/place-model";
+import type { Place } from "../schema/components";
 import "../editor/conditions-editor";
 import "../editor/features-editor";
 import { provideStates } from "../ha/adapters/states-context";
@@ -495,6 +497,14 @@ class EditorPage extends EditorInspector {
       (this.selection = { kind: "node", path, ...(piece && { piece }) }),
     takes: (group: Group, dragged: Dragged) => this.takes(group, dragged),
     put: (dragged: Dragged, list: Path, index: number) => this.place(dragged, list, index),
+    stand: (dragged: Dragged, place: Place, list?: Path) => {
+      if (!list) return this.stand(dragged.from, place);
+      const { list: own, index } = d.placeIn(dragged.from);
+      const from = [...own, index];
+      const items = d.getAt(this.draft?.render, list);
+      const goal = landing(from, list, Array.isArray(items) ? items.length : 0);
+      this.carry(from, goal, place);
+    },
     resize: (path: Path, columns: number) => this.resize(path, columns),
     editable: () => this.editable,
     adds: (path: Path) => {
@@ -559,8 +569,11 @@ class EditorPage extends EditorInspector {
     this.carry(from, landing(from, list, index));
   }
 
-  /** Moves the part at `from`, in its list, to `to`, where it is once it has been taken out. */
-  private carry(part: Path, goal: Path): void {
+  /**
+   * Moves the part at `from`, in its list, to `to`, where it is once it has been taken out; on a
+   * canvas it stands in a `place`.
+   */
+  private carry(part: Path, goal: Path, place?: Place): void {
     const { draft } = this;
     if (!draft) return;
     let [from, to] = [part, goal];
@@ -571,8 +584,22 @@ class EditorPage extends EditorInspector {
       to = landing(from, goal.slice(0, -1), Number(goal.at(-1)));
     }
     if (this.strays(from, to.slice(0, -1))) return;
-    this.edit({ ...draft, render: transfer(draft.render, from, to) });
+    const render = transfer(draft.render, from, to);
+    this.edit({ ...draft, render: (place && standIn(render, to, place)) ?? render });
     this.selection = { kind: "node", path: to };
+  }
+
+  /** Puts a part where it was let go on the canvas or the picture it is on. */
+  private stand(part: Path, place: Place): void {
+    const { draft } = this;
+    if (!draft) return;
+    const render = standIn(draft.render, part, place);
+    if (render) this.edit({ ...draft, render });
+    else
+      this.message = {
+        text: "Where this part stands is set by an input or a template; change it in its options.",
+        error: true,
+      };
   }
 
   /** Whether a part cannot go to a list, as it uses the item of a repeat that is not around it. */

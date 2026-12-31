@@ -289,7 +289,7 @@ describe("pressed", () => {
   it("is for the picture where a part of it is not in the structure", () => {
     const inside = ["cards", 1, "elements", 0];
     expect(pressed(tree, inside, undefined)).toEqual(["cards", 1]);
-    expect(pressed(tree, inside, ["cards", 1])).toEqual(["cards", 1]);
+    expect(pressed(tree, inside, ["cards", 1])).toEqual(inside);
   });
 });
 

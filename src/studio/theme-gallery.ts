@@ -303,7 +303,7 @@ export const GALLERY: GallerySample[] = [
       elements: [
         {
           type: "button",
-          position: "bottom",
+          place: "band",
           entity: "media_player.preview_speaker",
           show_icon: false,
           title: [{ attribute: "media_title" }],

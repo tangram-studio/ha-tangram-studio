@@ -1,12 +1,16 @@
 // The visual builder (S11): in the Studio's preview, presses build. A press selects a card, whose
-// options are beside it, another press a part inside it, or a piece of it, as its title; a drag moves what a press there is for to
-// another place that takes it; the plus on a part's edge adds one there; and a card in a section gets
-// a handle on its far edge that sets its width in the twelve columns. No free positioning: parts go
-// into the lists that take them, as in the list of parts, which with the menu of a part's options
-// is the way to do all of this from the keyboard. While the preview is tested it is off, and its
+// options are beside it, another press a part inside it, or a piece of it, as its title; a drag moves
+// what a press there is for to another place that takes it; the plus on a part's edge adds one there;
+// and a card in a section gets a handle on its far edge that sets its width in the twelve columns.
+// Parts go into the lists that take them, as in the list of parts, which with the options of a part
+// is the way to do all of this from the keyboard. Only on a canvas, or over a picture, does a part
+// stand where it is let go. While the preview is tested it is off, and its
 // parts do what they do on a dashboard.
 import { landing } from "../editor/drag";
+import { boxAt, placeAt, type Drag } from "../editor/place-model";
 import { widthWords } from "../editor/size";
+import type { Place } from "../schema/components";
+import { isNode } from "../schema/check";
 import {
   alone,
   AT,
@@ -27,6 +31,13 @@ import { pieceAt, piecesIn, placeOf, shapedBy, type Piece } from "./pieces";
 import type { PartPiece } from "./piece-options";
 import { inList } from "./grow";
 import { childrenOf, isAround, placeIn, type Group, type Path, type TreeNode } from "./draft";
+
+/** Where a drag would put a part: in a list, or in a place of its own on a canvas or a picture. */
+interface Goal {
+  list: Path;
+  index: number;
+  place?: Place;
+}
 
 /** The part being dragged. */
 export interface Dragged {
@@ -75,6 +86,8 @@ export interface BuilderHost {
   /** Whether a list takes what is dragged. */
   takes(group: Group, dragged: Dragged): boolean;
   put(dragged: Dragged, list: Path, index: number): void;
+  /** Puts a part where it stands on a canvas or a picture; first moves it there from elsewhere. */
+  stand(dragged: Dragged, place: Place, list?: Path): void;
   resize(path: Path, columns: number): void;
   /** Whether anything here can be changed; a part can be selected all the same. */
   editable(): boolean;
@@ -91,6 +104,18 @@ const HOLD = 350;
 /** The plus on an edge, and how near its line the pointer keeps it. */
 const PLUS = 24;
 const NEAR = 16;
+/** What a part from elsewhere is taken to be as large as on a canvas. */
+const NEW = 40;
+
+/** In what is drawn of a canvas or a picture, the box its parts stand in. */
+function surfaceIn(root: ParentNode): HTMLElement | undefined {
+  for (const element of root.children) {
+    if (element instanceof HTMLElement && element.matches(".canvas, .over")) return element;
+    const found = (element.shadowRoot && surfaceIn(element.shadowRoot)) ?? surfaceIn(element);
+    if (found) return found;
+  }
+  return root instanceof HTMLElement && root.shadowRoot ? surfaceIn(root.shadowRoot) : undefined;
+}
 
 /** The element under a point, inside shadow roots. */
 function deepAt(x: number, y: number): Element | null {
@@ -258,6 +283,11 @@ export class Builder {
     background: "var(--primary-color, #03a9f4)",
     borderRadius: "2px",
   });
+  /** Where a dragged part will stand on a canvas. */
+  private readonly spot = box({
+    border: "2px solid var(--primary-color, #03a9f4)",
+    borderRadius: "8px",
+  });
   private readonly ghost = box({
     padding: "6px 12px",
     borderRadius: "8px",
@@ -299,6 +329,7 @@ export class Builder {
         this.handle,
         this.label,
         this.line,
+        this.spot,
       ]) {
         element.style.display = "none";
       }
@@ -321,6 +352,7 @@ export class Builder {
       this.handle,
       this.label,
       this.line,
+      this.spot,
       this.ghost,
       ...this.marks,
       ...this.pluses.flatMap(({ line, button }) => [line, button]),
@@ -688,14 +720,19 @@ export class Builder {
     if (this.finger) {
       const path = this.host.selected();
       const beside = path && this.beside(path);
-      const on = !none && beside && this.host.adds(beside) ? beside : undefined;
+      const on =
+        !none && beside && placeIn(beside).list.at(-1) !== "elements" && this.host.adds(beside)
+          ? beside
+          : undefined;
       this.showPlus(first, on && { path: on, after: false });
       this.showPlus(second, on && { path: on, after: true });
       return;
     }
     this.showPlus(second, undefined);
     const { pointer, hover } = this;
-    if (none || !pointer) return this.showPlus(first, undefined);
+    // On a canvas nothing is beside anything: a part is added from its list, and put in its place.
+    if (none || !pointer || (hover && placeIn(hover).list.at(-1) === "elements"))
+      return this.showPlus(first, undefined);
     const { x, y } = pointer;
     // Between two cards the pointer is on neither, and what it was near stays.
     const now = first.at;
@@ -788,7 +825,7 @@ export class Builder {
       const whole = node && findNode(this.host.tree(), own);
       if (!whole || !own.length || !this.host.editable() || !this.movable(own)) return;
       done();
-      this.drag(from, asDragged(whole, this.host.title(node)));
+      this.drag(from, asDragged(whole, this.host.title(node)), { x: x0, y: y0 });
     };
     const move = (next: PointerEvent) => {
       if (Math.hypot(next.clientX - x0, next.clientY - y0) < START) return;
@@ -839,7 +876,7 @@ export class Builder {
   }
 
   /** Starts a drag of a part; drops it where the pointer is let go. */
-  private drag(event: PointerEvent, dragged: Dragged): void {
+  private drag(event: PointerEvent, dragged: Dragged, from: { x: number; y: number }): void {
     this.dragging = true;
     this.read();
     this.hoverBox.style.display = this.pieceBox.style.display = "none";
@@ -861,12 +898,18 @@ export class Builder {
       );
     mark();
     document.documentElement.style.cursor = "grabbing";
-    let target: { list: Path; index: number } | undefined;
+    let target: Goal | undefined;
+    const own = this.standing(dragged, from);
     let at = { x: event.clientX, y: event.clientY };
     const follow = (x: number, y: number) => {
       at = { x, y };
       Object.assign(this.ghost.style, { display: "block", left: `${x + 12}px`, top: `${y + 8}px` });
-      target = this.targetAt(x, y, lists);
+      const spot = own?.at(x, y);
+      target = spot === "none" ? undefined : (spot ?? this.targetAt(x, y, lists));
+      const along = own && target?.place && target.list === own.list;
+      own?.show(along ? at : undefined);
+      // The part itself goes along, so its name need not.
+      if (along) this.ghost.style.display = "none";
     };
     const move = (next: PointerEvent) => follow(next.clientX, next.clientY);
     // Near the top or bottom of a preview longer than its room, it scrolls.
@@ -896,6 +939,8 @@ export class Builder {
       removeEventListener("pointercancel", cancel, true);
       removeEventListener("keydown", key, true);
       this.dragging = false;
+      own?.show(undefined);
+      this.spot.style.display = "none";
       this.ghost.style.display = "none";
       this.line.style.display = "none";
       for (const mark of this.marks.splice(0)) mark.remove();
@@ -903,6 +948,10 @@ export class Builder {
       if (!drop || !target) return;
       const { list, index } = placeIn(dragged.from);
       const from = [...list, index];
+      if (target.place)
+        return JSON.stringify(list) === JSON.stringify(target.list)
+          ? this.host.stand(dragged, target.place)
+          : this.host.stand(dragged, target.place, target.list);
       const to = landing(from, target.list, target.index);
       if (JSON.stringify(to) === JSON.stringify(from)) return;
       this.host.put(dragged, target.list, target.index);
@@ -922,6 +971,69 @@ export class Builder {
     addEventListener("pointercancel", cancel, true);
     addEventListener("keydown", key, true);
     follow(event.clientX, event.clientY);
+  }
+
+  /** What the parts of a list stand on, each in a place of its own; undefined for any other list. */
+  private surfaceOf(list: Path, x: number, y: number): HTMLElement | undefined {
+    if (list.at(-1) !== "elements") return undefined;
+    const holder = this.elementsOf(list.slice(0, -1));
+    const inside = (element: HTMLElement) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      return x >= left && x <= right && y >= top && y <= bottom;
+    };
+    const found = holder.find(inside) ?? holder[0];
+    return found && surfaceIn(found);
+  }
+
+  /** Where a box would be pinned, with an outline where that is. */
+  private spotAt(surface: HTMLElement, part: DOMRect, percent?: Drag["percent"]): Place {
+    const canvas = surface.getBoundingClientRect();
+    // A picture does not turn around right to left, nor do the places on it.
+    const over = surface.classList.contains("over");
+    const rtl = !over && this.rtl;
+    const pinned = placeAt(canvas, part, { rtl, percent: percent ?? { x: over, y: over } });
+    const { left, top, width, height } = boxAt(canvas, part, pinned, rtl);
+    place(this.spot, new DOMRect(left, top, width, height));
+    return pinned;
+  }
+
+  /** A part of a canvas or a picture that is dragged: it goes along, and stands where it is let go. */
+  private standing(dragged: Dragged, from: { x: number; y: number }) {
+    const { list, index } = placeIn(dragged.from);
+    const surface = this.surfaceOf(list, from.x, from.y);
+    const path = [...list, index];
+    const element =
+      this.elementsOf(path)[this.copyAt(path, from.x, from.y)] ?? this.elementsOf(path)[0];
+    let node = findNode(this.host.tree(), path);
+    while (node?.inner) node = node.inner;
+    const was = isNode(node?.node) ? node.node.place : undefined;
+    if (!surface || !element) return undefined;
+    const drawn = element.getBoundingClientRect();
+    const now = isNode(was) ? was : {};
+    const over = surface.classList.contains("over");
+    // An offset keeps being the kind it was.
+    const inPercent = (by: unknown) => (by === undefined ? over : typeof by === "string");
+    const percent = { x: inPercent(now.x), y: inPercent(now.y) };
+    return {
+      list,
+      at: (x: number, y: number): Goal | "none" | undefined => {
+        const { left, right, top, bottom } = surface.getBoundingClientRect();
+        this.line.style.display = "none";
+        if (x < left || x > right || y < top || y > bottom) return undefined;
+        // One in the band stays there until its options say otherwise.
+        if (was === "band") return "none";
+        const part = new DOMRect(
+          drawn.left + x - from.x,
+          drawn.top + y - from.y,
+          drawn.width,
+          drawn.height,
+        );
+        return { list, index, place: this.spotAt(surface, part, percent) };
+      },
+      show: (to: { x: number; y: number } | undefined) => {
+        element.style.translate = to ? `${to.x - from.x}px ${to.y - from.y}px` : "";
+      },
+    };
   }
 
   /**
@@ -970,13 +1082,20 @@ export class Builder {
     x: number,
     y: number,
     lists: (Group & { items: TreeNode[] })[],
-  ): { list: Path; index: number } | undefined {
+  ): Goal | undefined {
     this.line.style.display = "none";
+    this.spot.style.display = "none";
     const over = this.partAt(x, y) ?? this.besides(x, y);
     if (over === undefined) return undefined;
     const keys = new Set(lists.map((group) => JSON.stringify(group.key)));
     const group = listFor(this.host.tree(), over, (one) => keys.has(JSON.stringify(one.key)));
     if (!group) return undefined;
+    const surface = this.surfaceOf(group.key, x, y);
+    if (surface) {
+      // How large it will be there is not known yet: its middle goes where the pointer is.
+      const part = new DOMRect(x - NEW / 2, y - NEW / 2, NEW, NEW);
+      return { list: group.key, index: group.items.length, place: this.spotAt(surface, part) };
+    }
     const drawnItems = this.itemBoxes(group, this.holderAt(group, x, y));
     const passed = indexAmong(
       drawnItems.map(({ rect }) => rect),

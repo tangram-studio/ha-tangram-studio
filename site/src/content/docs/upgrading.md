@@ -30,6 +30,18 @@ Lists of kinds are now named as in Home Assistant and in [filters](/ha-tangram-s
 | `room` | `title` | `name` |
 | `room`, in `kinds` | `domains` | `domain` |
 
+What goes over a [picture](/ha-tangram-studio/components/picture/) has a `place`, as on the new
+[canvas](/ha-tangram-studio/components/canvas/), and no longer a `position`:
+
+| In 0.8 | In 0.9 |
+|---|---|
+| `position: bottom` | `place: band` |
+| `position: { top: 12, left: 85 }` | `place: { x: "35%", y: "-38%" }` |
+
+A `position` gave the part's middle, in percent from the top left. A `place` without `at` counts from
+the middle of the picture, so take 50 from each number. Write the `%`: a number alone is now pixels.
+Often a corner is simpler, such as `place: { at: top_right, x: 8, y: 8 }`.
+
 What works differently:
 
 - **`active`** has the input `empty` again: what it says while nothing is on.

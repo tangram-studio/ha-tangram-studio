@@ -610,6 +610,26 @@ class TangramStackCard extends TangramCardBase {
   }
 }
 
+/** `custom:tangram-canvas`: parts one over another, each in a place of its own, used directly. */
+class TangramCanvasCard extends TangramCardBase {
+  static getConfigElement(): Promise<HTMLElement> {
+    return editor("tangram-canvas-editor");
+  }
+
+  static getStubConfig(): CardConfig {
+    return stub("canvas");
+  }
+
+  override setConfig(config: CardConfig): void {
+    if (!Array.isArray(config.elements)) throw new Error("Set elements to a list");
+    super.setConfig(config);
+  }
+
+  protected resolve(config: CardConfig, { tangrams }: Snapshot): Resolved {
+    return resolveComponent({ ...tidy(config), type: "canvas" }, tangrams);
+  }
+}
+
 /** `custom:tangram-heading`: a heading over cards, used directly. */
 class TangramHeadingCard extends TangramCardBase {
   static getConfigElement(): Promise<HTMLElement> {
@@ -740,6 +760,7 @@ define("tangram-badge", TangramBadgeCard);
 define("tangram-badges", TangramBadgesCard);
 define("tangram-group", TangramGroupCard);
 define("tangram-stack", TangramStackCard);
+define("tangram-canvas", TangramCanvasCard);
 define("tangram-tabs", TangramTabsCard);
 define("tangram-heading", TangramHeadingCard);
 define("tangram-picture", TangramPictureCard);

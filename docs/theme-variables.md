@@ -46,7 +46,7 @@ One variable is written in three ways:
 
 | Variable | Changes | Default |
 |---|---|---|
-| `--tangram-icon-size` | Icon size on a button; the circle behind it is 18px wider, 42px by default as Bubble Card's | 24px |
+| `--tangram-icon-size` | Icon size on a button, and of an [icon](components.md#icon) on its own; the circle behind it is 18px wider, 42px by default as Bubble Card's | 24px |
 | `--tangram-icon-radius` | Corners of the circle behind the icon, and of the one behind a menu's arrow | 50% |
 | `--tangram-icon-background` | Circle behind the icon: a colour or a gradient. The icon's own colour goes over it, by `--tangram-icon-tint-opacity` | `--tangram-surface-color` |
 | `--tangram-icon-tint-opacity` | How much of the icon's own colour is in that circle, unless the entity is off | 20% |

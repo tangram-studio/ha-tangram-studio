@@ -28,6 +28,10 @@ export const GROUPS = {
       title: "A room in one card",
       use: "you want a room's temperature and what is on there, with the rest one tap away.",
     },
+    room_canvas: {
+      title: "A room with a large icon",
+      use: "you want a card that looks like none of the others, with each part where you put it.",
+    },
     room: {
       title: "A whole room, by kind",
       use: "a room should fill itself: its lights first, then the heating, then the rest.",

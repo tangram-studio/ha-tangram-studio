@@ -140,9 +140,11 @@ const now = (): string[] => {
     const names = ofTangram(id);
     return [id, ...old].flatMap((one) => names.map((name) => `tangram ${one}${name}`));
   });
-  const options = Object.entries(named()).flatMap(([type, schema]) =>
-    ofOptions(schema, `option ${type}`),
-  );
+  const options = Object.entries(named()).flatMap(([type, schema]) => {
+    const all = ofOptions(schema, `option ${type}`);
+    // Beside its place, a part on a canvas has the options it has anywhere.
+    return type === "canvas_part" ? all.filter((one) => /_part\.(type|place)\b/.test(one)) : all;
+  });
   return [
     ...new Set([
       ...tangrams,

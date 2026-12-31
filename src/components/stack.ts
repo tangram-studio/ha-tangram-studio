@@ -86,6 +86,18 @@ export class TangramStackPart extends Part<StackPartConfig> {
         padding-block: 0;
         padding-inline: calc(var(--gap) * var(--tgs-before)) calc(var(--gap) * var(--tgs-after));
       }
+      /* On a canvas a part stands where it is put, with nothing around it but what is its own. */
+      :host([placed]) .padded,
+      :host([placed]) .inner {
+        padding: 0;
+      }
+      :host([placed]) .padded {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      :host([placed][tall]) :is(.inner, .padded, .inner > *) {
+        height: 100%;
+      }
       /* Whole cards in it stand on the stack's own: no fill, line or shadow around each. */
       tgs-frame.unframed {
         height: auto;
@@ -162,6 +174,8 @@ export class TangramStackPart extends Part<StackPartConfig> {
         return nothing;
       case "stack":
         return html`<tgs-stack .hass=${hass} .config=${part}></tgs-stack>`;
+      case "canvas":
+        return html`<tgs-canvas .hass=${hass} .config=${part}></tgs-canvas>`;
       case "picture":
         return html`<tgs-picture .hass=${hass} .config=${part}></tgs-picture>`;
       // Their frames draw them: the cards in them, without a card around each.

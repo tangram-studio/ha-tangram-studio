@@ -78,6 +78,11 @@ A press on the card selects a part and opens its options, instead of doing what 
   Group**. Such a part also lists what it holds in its options, with an **Add** there.
 - **Move**: drag a part to another place that takes it, with a line where it lands (Escape
   cancels). On a touch screen, hold it first.
+- **Place it freely**: on a [canvas](/ha-tangram-studio/components/canvas/), or over a picture, a part
+  stands where you let it go. An outline shows where that is, and snaps to the edges and the middle
+  when you are near them. A drag gives pixels on a canvas and percent over a picture. **Where it
+  stands**, in its Style, has the same in numbers, and its size; type `8` or `8%`. There is no **+**
+  beside such a part: use **Add**, and drag the new part from the middle to its place.
 - **Go in**: the first press selects a whole card. Another press goes to what is there inside it: a
   part, such as a sub-button, or a piece of the card itself, such as its title or its icon. The name
   of what a press would select is over it as you point.
@@ -91,8 +96,8 @@ What is asked is always the same list, with a search: the parts; then
 then the tangrams as they look, yours first and then the rest of the library. **Parts**, **Yours**
 and **Library** show one of these alone.
 
-Parts go into lists (a section's cards, a button's sub-buttons, a slot); there is no free
-positioning. A press on any copy a repeat has made selects the part it is made from, and on the card
+Anywhere else, parts go into lists (a section's cards, a button's sub-buttons, a slot), which make
+room for each of them. A press on any copy a repeat has made selects the part it is made from, and on the card
 the whole repeat moves as one. So does what a slot makes.
 
 ## Parts
@@ -133,8 +138,8 @@ A tangram grows from any of its parts, the outermost one too:
 
 - the **+** above or below it puts something next to it. If nothing holds the two yet, a group is
   made around them;
-- **Put it in…** puts it in a group, a stack, a section, tabs or a pop-up, whichever can hold it, or in
-  a repeat.
+- **Put it in…** puts it in a group, a stack, a canvas, a section, tabs or a pop-up, whichever can hold
+  it, or in a repeat.
   A plain group gives its cards to the section or the stack around it, so nothing is held twice;
 - **Replace with…** puts another part or one of your tangrams in its place, and keeps the entity,
   the texts and the parts inside where the new one takes them.
@@ -182,9 +187,9 @@ tangram used inside another has its theme and style too. A card in a section als
 the section** here: its width, such as **Half**, and its height, which is that of its content until
 you choose a number of rows. The width can also be dragged on the preview.
 
-To change one piece of a part, press it on the card, or its name at the top of **Style**: **Icon**,
-**Title**, **Value**. The options and settings are then only those that shape that piece as it is
-now. **Whole part** has all of them again.
+To change one piece of a part, press the part on the card and then the piece, or press its name at the
+top of **Style**, such as **Icon**, **Title** or **Value**. Both tabs then have only what shapes that
+piece. **Whole part** brings the rest back.
 
 A bar and a number, such as 2 / 4, say how many of a box's options are set, and a line before an option
 that it is. The buttons after the search leave only what is set, and open or close every box.

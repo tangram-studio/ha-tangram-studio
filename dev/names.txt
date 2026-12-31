@@ -2,6 +2,7 @@
 card custom:tangram-badge
 card custom:tangram-badges
 card custom:tangram-button
+card custom:tangram-canvas
 card custom:tangram-group
 card custom:tangram-heading
 card custom:tangram-list
@@ -80,6 +81,11 @@ default option (menu block).enabled = `true`
 default option (menu block).list = the entity's first
 default option (menu block).options = all of the list
 default option (menu block).show_arrow = `true` where there is text
+default option (place block).at = `center`
+default option (place block).height = as tall as what it shows
+default option (place block).width = as wide as what it shows; for a button, a slider, a row or a whole card, the whole width
+default option (place block).x = `0`
+default option (place block).y = `0`
 default option (slider block).activation = `swipe` on a button, else `tap`
 default option (slider block).control = the entity's first
 default option (slider block).direction = the way the text reads
@@ -172,6 +178,14 @@ default option button.subtitle_animation = `none`
 default option button.tap_action = opens more-info, with an entity
 default option button.tint = `true` for a light, switch, fan, humidifier, siren or toggle helper, else `false`
 default option button.title = the name
+default option canvas.aspect_ratio = none
+default option canvas.double_tap_action = nothing
+default option canvas.frame = `false`
+default option canvas.hide_empty = `false`
+default option canvas.hold_action = opens more-info, with an entity
+default option canvas.min_height = as tall as its tallest part
+default option canvas.name = the entity's name
+default option canvas.tap_action = opens more-info, with an entity
 default option forecast.double_tap_action = nothing
 default option forecast.forecast_slots = `5`
 default option forecast.forecast_type = the entity's first
@@ -640,6 +654,58 @@ option button.type
 option button.type: button
 option button.visibility
 option button.when
+option canvas.aspect_ratio
+option canvas.double_tap_action
+option canvas.elements
+option canvas.entity
+option canvas.frame
+option canvas.grid_options
+option canvas.grid_options.columns
+option canvas.grid_options.columns: full
+option canvas.grid_options.rows
+option canvas.grid_options.rows: auto
+option canvas.hidden
+option canvas.hide_empty
+option canvas.hold_action
+option canvas.min_height
+option canvas.name
+option canvas.style
+option canvas.tap_action
+option canvas.theme
+option canvas.type
+option canvas.type: canvas
+option canvas.visibility
+option canvas.when
+option canvas_part.place
+option canvas_part.place: bottom
+option canvas_part.place: bottom_left
+option canvas_part.place: bottom_right
+option canvas_part.place: center
+option canvas_part.place: left
+option canvas_part.place: right
+option canvas_part.place: top
+option canvas_part.place: top_left
+option canvas_part.place: top_right
+option canvas_part.type
+option canvas_part.type: badge
+option canvas_part.type: badges
+option canvas_part.type: button
+option canvas_part.type: canvas
+option canvas_part.type: forecast
+option canvas_part.type: graph
+option canvas_part.type: group
+option canvas_part.type: ha_card
+option canvas_part.type: heading
+option canvas_part.type: icon
+option canvas_part.type: list
+option canvas_part.type: picture
+option canvas_part.type: row
+option canvas_part.type: slider
+option canvas_part.type: stack
+option canvas_part.type: stepper
+option canvas_part.type: sub_button
+option canvas_part.type: tabs
+option canvas_part.type: text
 option command_options.buttons
 option command_options.buttons: arm_away
 option command_options.buttons: arm_custom_bypass
@@ -871,6 +937,7 @@ option icon.when
 option instance.grid_options
 option instance.hidden
 option instance.params
+option instance.place
 option instance.slots
 option instance.style
 option instance.tangram
@@ -1236,10 +1303,17 @@ option picture.elements.overflow
 option picture.elements.overflow: scroll
 option picture.elements.overflow: wrap
 option picture.elements.picture
-option picture.elements.position
-option picture.elements.position.left
-option picture.elements.position.top
-option picture.elements.position: bottom
+option picture.elements.place
+option picture.elements.place: band
+option picture.elements.place: bottom
+option picture.elements.place: bottom_left
+option picture.elements.place: bottom_right
+option picture.elements.place: center
+option picture.elements.place: left
+option picture.elements.place: right
+option picture.elements.place: top
+option picture.elements.place: top_left
+option picture.elements.place: top_right
 option picture.elements.show_icon
 option picture.elements.slider
 option picture.elements.state_color
@@ -1333,6 +1407,20 @@ option picture.type
 option picture.type: picture
 option picture.visibility
 option picture.when
+option place_options.at
+option place_options.at: bottom
+option place_options.at: bottom_left
+option place_options.at: bottom_right
+option place_options.at: center
+option place_options.at: left
+option place_options.at: right
+option place_options.at: top
+option place_options.at: top_left
+option place_options.at: top_right
+option place_options.height
+option place_options.width
+option place_options.x
+option place_options.y
 option popup.cards
 option popup.close_action
 option popup.close_after

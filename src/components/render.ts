@@ -4,6 +4,7 @@ import type { ComponentConfig } from "../schema/components";
 import "./badge";
 import "./badges";
 import "./button";
+import "./canvas";
 import "./forecast";
 import "./graph";
 import "./heading";
@@ -80,6 +81,8 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
     // A stack draws its own parts, dividers among them.
     case "stack":
       return html`<tgs-stack .hass=${hass} .config=${config}></tgs-stack>`;
+    case "canvas":
+      return html`<tgs-canvas .hass=${hass} .config=${config}></tgs-canvas>`;
     case "divider":
     case "spacer":
       return nothing;

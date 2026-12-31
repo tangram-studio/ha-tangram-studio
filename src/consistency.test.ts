@@ -58,6 +58,7 @@ const HEADING: Record<string, string> = {
   picture: "Picture",
   group: "Group",
   stack: "Stack",
+  canvas: "Canvas",
   divider: "Divider",
   graph: "Graph",
   forecast: "Forecast",

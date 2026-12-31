@@ -966,7 +966,16 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
   const parsed = instanceSchema.safeParse(node);
   const where = at ? `${scope.where}: ${at}` : scope.where;
   if (!parsed.success) throw new ResolveError(issues(parsed.error).map((e) => `${where}: ${e}`));
-  const { tangram, params = {}, slots = {}, visibility, grid_options, theme, style } = parsed.data;
+  const {
+    tangram,
+    params = {},
+    slots = {},
+    visibility,
+    grid_options,
+    place,
+    theme,
+    style,
+  } = parsed.data;
   const { hidden, when } = parsed.data;
   const drawn = applyTangram(tangram, params, slots, scope, tangrams, where) as Node;
   // At the root of a card or of another tangram it is drawn as it is; anywhere else it is inside one.
@@ -975,6 +984,7 @@ function resolveNested(node: Node, scope: Scope, tangrams: Tangrams, at: string)
     ...result,
     ...(visibility && { visibility: [...((result.visibility as unknown[]) ?? []), ...visibility] }),
     ...(grid_options && { grid_options }),
+    ...(place !== undefined && { place }),
     // Over the tangram's own theme: a look starts afresh there, an add-on goes on top of it.
     ...(theme && { theme: asThemeNames([...themeList(result.theme), ...themeList(theme)]) }),
     ...(style && { style: isNode(result.style) ? { ...result.style, ...style } : style }),

@@ -6,16 +6,16 @@ import { said } from "../ha/said";
 import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { describeActions } from "../ha/action-words";
-import { doesSomething, withDefaults } from "../ha/actions";
 import { Gestures } from "../ha/gestures";
 import type { Hass } from "../ha/types";
 import type { PictureConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import "./ha-card";
+import { standing } from "./place";
 import { clock, mediaProgress } from "./progress-model";
 import "./icon";
 import { renderComponent } from "./render";
+import { surface, surfaceStyles } from "./surface";
 import { entityName } from "./text";
 
 /** Home Assistant's `aspect_ratio` (`16:9`, `16x9`, `1.78`, `50%`) as a CSS `aspect-ratio`. */
@@ -157,6 +157,7 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
 
   static override styles = [
     shared,
+    surfaceStyles,
     css`
       :host {
         display: flex;
@@ -211,15 +212,19 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         --tgs-icon-size: 48px;
         --mdc-icon-size: 48px;
       }
-      .surface {
+      .over {
         position: absolute;
         inset: 0;
-        cursor: pointer;
-        touch-action: manipulation;
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        pointer-events: none;
       }
-      .element {
-        position: absolute;
-        transform: translate(-50%, -50%);
+      .over > * {
+        grid-area: 1 / 1;
+        position: relative;
+        box-sizing: border-box;
+        max-width: 100%;
+        pointer-events: auto;
       }
       .bottom {
         position: relative;
@@ -283,16 +288,14 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
     const bare = hasNoPicture(now as PictureConfig, hass);
     const card = bare ? undefined : pictureCard(now as PictureConfig);
     const aspect = aspectOf(now.aspect_ratio);
-    const usable = Object.values(withDefaults(now)).some(
-      (a) => typeof a === "object" && doesSomething(a),
-    );
     const filter = pictureFilter(now as PictureConfig, hass);
     // Without its entity, Home Assistant's card is a line that says so, and takes no more room:
     // nothing goes over it.
     const missing = now.entity !== undefined && !hass.states[now.entity];
     const elements = missing ? [] : (now.elements ?? []);
-    const bottom = elements.filter((element) => element.position === "bottom");
-    const placed = elements.filter((element) => element.position !== "bottom");
+    const bottom = elements.filter((element) => element.place === "band");
+    // Each has its part on it, for the Studio: a text is drawn as lines, which do not say whose.
+    const placed = elements.filter((element) => element.place !== "band");
     // The address, or else the entity's own picture: what Home Assistant's card shows, drawn here
     // where its cards cannot be made.
     const address = now.image ?? entityPicture(hass, now.entity);
@@ -321,37 +324,19 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         style=${styleMap({ aspectRatio: missing ? undefined : (aspect ?? (bare ? "16 / 9" : undefined)) })}
       >
         ${picture}
-        ${
-          usable
-            ? html`<div
-                  class="surface"
-                  role="button"
-                  tabindex="0"
-                  aria-label=${entityName(hass, now.entity, undefined) || "Picture"}
-                  aria-describedby="actions"
-                  @pointerdown=${this.gestures.down}
-                  @pointermove=${this.gestures.move}
-                  @pointerup=${this.gestures.up}
-                  @pointercancel=${this.gestures.cancel}
-                  @pointerleave=${this.gestures.cancel}
-                  @keydown=${this.gestures.key}
-                  @click=${this.gestures.click}
-                  @contextmenu=${(event: Event) => event.preventDefault()}
-                ></div>
-                <span id="actions" hidden>${describeActions(now, this.hass)}</span>`
-            : nothing
-        }
-        ${placed.map(({ position, ...element }) => {
-          const at = (value: number | string) => (typeof value === "number" ? `${value}%` : value);
-          const { top = 50, left = 50 } = typeof position === "object" ? position : {};
-          return html`<div class="element" style=${styleMap({ top: at(top), left: at(left) })}>
-            ${renderComponent(hass, element)}
-          </div>`;
-        })}
+        ${surface(hass, now, this.gestures, entityName(hass, now.entity, undefined) || "Picture")}
+        <div class="over">
+          ${placed.map(
+            (element) =>
+              html`<div .config=${element} style=${styleMap(standing(element, false))}>
+                ${renderComponent(hass, element)}
+              </div>`,
+          )}
+        </div>
         ${
           bottom.length || (now.progress && !missing)
             ? html`<div class="bottom">
-                ${bottom.map((element) => renderComponent(hass, element))}
+                ${bottom.map((element) => html`<div .config=${element}>${renderComponent(hass, element)}</div>`)}
                 ${
                   now.progress && now.entity
                     ? html`<tgs-progress .hass=${hass} .entity=${now.entity}></tgs-progress>`

@@ -46,6 +46,11 @@ const HOLDERS: { type: ComponentType; at: Path; make: (part: Node) => Node }[] =
     }),
   },
   { type: "stack", at: ["parts", 0], make: (part) => ({ parts: [part] }) },
+  {
+    type: "canvas",
+    at: ["elements", 0],
+    make: (part) => ({ min_height: 120, elements: [part] }),
+  },
   { type: "section", at: ["cards", 0], make: (part) => ({ cards: [part] }) },
   {
     type: "tabs",
@@ -70,7 +75,11 @@ function takenBy({ type, at }: (typeof HOLDERS)[number]): string[] {
   const inner = at.length > 2 ? "tab" : type;
   const accepts = groupsOf({}, inner, {}).find(({ key }) => same(key, at.slice(-2, -1)))?.accepts;
   const types: string[] = accepts === undefined ? [] : acceptedTypes(accepts);
-  return type === "section" || type === "list" || type === "badges" || type === "stack"
+  return type === "section" ||
+    type === "list" ||
+    type === "badges" ||
+    type === "stack" ||
+    type === "canvas"
     ? types
     : types.filter((one) => !OUTSIDE.includes(one));
 }
@@ -107,13 +116,17 @@ export function heldIn(
 ): { node: Node; at: Path } | undefined {
   const found = HOLDERS.find((one) => one.type === holder && takenBy(one).includes(type));
   if (!found) return undefined;
-  const { grid_options, ...rest } = part;
+  const { grid_options, place, ...rest } = part;
   // Where a list says what its items are, one may leave it out; elsewhere it may not.
   const inside: Node =
     (isAround(rest) as boolean) || rest.type !== undefined ? rest : { type, ...rest };
   const node: Node = { type: holder, ...found.make(inside) };
   return {
-    node: { ...node, ...(grid_options !== undefined && { grid_options }) },
+    node: {
+      ...node,
+      ...(grid_options !== undefined && { grid_options }),
+      ...(place !== undefined && { place }),
+    },
     at: found.at,
   };
 }
@@ -193,9 +206,19 @@ export function addBeside(
 // --- another part in its place -------------------------------------------------------------------
 
 /** Where a part stands and when: the same whatever stands there. */
-const OF_PLACE = ["grid_options", "visibility", "hidden", "when", "theme", "style"];
+const OF_PLACE = ["grid_options", "place", "visibility", "hidden", "when", "theme", "style"];
 /** The lists of parts, which go along by what they hold rather than by name. */
-const LISTS = ["cards", "parts", "rows", "badges", "tabs", "header", "sub_buttons", "bottom"];
+const LISTS = [
+  "cards",
+  "parts",
+  "elements",
+  "rows",
+  "badges",
+  "tabs",
+  "header",
+  "sub_buttons",
+  "bottom",
+];
 /** Kinds of part that show only entities of one domain. */
 const ONLY: Record<string, string | undefined> = { graph: "sensor", forecast: "weather" };
 
@@ -346,12 +369,13 @@ const isText = (param: Node, value: unknown): boolean =>
 
 /** What a use says itself, over the part it draws, as it is when drawn. */
 function withUse(render: Node, use: Node): Node {
-  const { visibility, grid_options, theme, style, hidden, when } = use;
+  const { visibility, grid_options, place, theme, style, hidden, when } = use;
   const list = (a: unknown, b: unknown) => [...((a as unknown[]) ?? []), ...(b as unknown[])];
   return {
     ...render,
     ...(visibility !== undefined && { visibility: list(render.visibility, visibility) }),
     ...(grid_options !== undefined && { grid_options }),
+    ...(place !== undefined && { place }),
     ...(theme !== undefined && {
       theme: asThemeNames([...themeList(render.theme), ...themeList(theme)]),
     }),
@@ -436,12 +460,13 @@ export function separate(
   if (next && before !== undefined && same(drawn(next), before)) return next;
   // Its repeats and conditions as they come out for this use: every part as it is drawn.
   if (hasReference(use)) return undefined;
-  const { grid_options, ...rest } = use;
+  const { grid_options, place, ...rest } = use;
   const resolved = resolveInstance({ ...rest, type: "custom:tangram-card" }, tangrams);
   if (!resolved.ok) return undefined;
   const flat = put({
     ...(structuredClone(resolved.config) as unknown as Node),
     ...(grid_options !== undefined && { grid_options }),
+    ...(place !== undefined && { place }),
   });
   return same(drawn(flat), before) ? flat : undefined;
 }

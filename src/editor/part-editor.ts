@@ -19,6 +19,7 @@ import * as d from "../studio/draft";
 import { filterFor, liveKind, starter, type Path } from "../studio/draft";
 import {
   PLACE,
+  SPOT,
   TABS,
   TAB_LABELS,
   fieldValue,
@@ -41,6 +42,7 @@ import { optionsPanel, type Added, type Box, type Extra, type Host } from "./opt
 import { listControl, optionRow } from "./rows";
 import "./menu-editor";
 import "./part-look";
+import { hasPlace } from "./place-editor";
 import "./repeat-editor";
 import { kindsOf } from "./kinds";
 import "./value-editors";
@@ -361,6 +363,7 @@ export class PartEditor extends FormElement {
       .entity=${this.own}
       .accepts=${list.accepts}
       .implied=${list.implied}
+      .stands=${list.key === "elements" ? ((this.node.type ?? this.type) === "picture" ? "picture" : "canvas") : undefined}
       .path=${[...this.path, list.key]}
       @value-changed=${(event: Change) => {
         event.stopPropagation();
@@ -380,6 +383,7 @@ export class PartsEditor extends FormElement {
     heading: { attribute: false },
     about: { attribute: false },
     sized: { attribute: false },
+    stands: { attribute: false },
     alone: { attribute: false },
     fixed: { attribute: false },
     open: { state: true },
@@ -396,6 +400,8 @@ export class PartsEditor extends FormElement {
   declare fixed: boolean | undefined;
   /** They are the cards of a section, so each says how much room it takes. */
   declare sized: boolean | undefined;
+  /** They stand where they are put: on a canvas, or over a picture. */
+  declare stands: "canvas" | "picture" | undefined;
   declare open: number | undefined;
 
   constructor() {
@@ -523,6 +529,7 @@ export class PartsEditor extends FormElement {
                         .implied=${this.implied}
                         .path=${inside}
                         .fixed=${true}
+                        .stands=${this.stands}
                         @value-changed=${(event: Change) => {
                           event.stopPropagation();
                           set(event.detail.value);
@@ -572,6 +579,7 @@ export class PartsEditor extends FormElement {
                       : this.yaml(item, (next) => this.emit(replaced(items, index, next)))
               }
               ${this.sized && isNode(part) ? this.size(part, inside, set) : nothing}
+              ${this.stands && isNode(part) ? this.spot(part, inside, set) : nothing}
             </div>`
           : nothing
       }
@@ -649,6 +657,24 @@ export class PartsEditor extends FormElement {
           ></tgs-repeat-editor>`
         : nothing
     }`;
+  }
+
+  private spot(item: Node, path: Path, set: (item: unknown) => void) {
+    return panel(
+      SPOT.title,
+      html`<tgs-place-editor
+        .hass=${this.hass}
+        .value=${item}
+        .links=${this.links}
+        .over=${this.stands === "picture"}
+        .path=${path}
+        @value-changed=${(event: Change) => {
+          event.stopPropagation();
+          set(event.detail.value);
+        }}
+      ></tgs-place-editor>`,
+      { icon: "mdi:arrow-all", said: hasPlace(item) ? "Set" : undefined },
+    );
   }
 
   private size(item: Node, path: Path, set: (item: unknown) => void) {

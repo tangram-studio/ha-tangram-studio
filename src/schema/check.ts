@@ -68,11 +68,11 @@ export const partsIn = (list: unknown[]): { at: (string | number)[]; part: Node 
         : [],
   );
 
-/** A part without where it stands over a picture: that is the picture's option, not its own. */
+/** A part without its place on a canvas or a picture: that is theirs to read, not its own. */
 const unplaced = (key: string, part: Node): Node => {
-  if (key !== "elements" || part.position === undefined) return part;
+  if (key !== "elements" || part.place === undefined) return part;
   const own = { ...part };
-  delete own.position;
+  delete own.place;
   return own;
 };
 

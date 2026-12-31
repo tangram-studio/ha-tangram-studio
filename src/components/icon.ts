@@ -32,6 +32,10 @@ export class TangramIcon extends Part<Omit<IconConfig, "type">> {
         justify-content: center;
         line-height: 0;
       }
+      /* On its own, and not in the size of what it is in. */
+      :host([standalone]) {
+        --tgs-icon-size: var(--tangram-icon-size, 24px);
+      }
       /* As blocks, so that no line box puts them on a baseline below the middle. */
       ha-icon,
       ha-state-icon {

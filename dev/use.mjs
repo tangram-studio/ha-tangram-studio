@@ -3752,6 +3752,114 @@ const iconGradient = async () => {
  * Building: a card is one thing wherever it is held, however small, also with parts inside it; a
  * press on it goes in, to a part and then to a piece of that. Nothing is saved.
  */
+/** On a canvas and over a picture, a part stands where it is let go. */
+const buildingCanvas = async () => {
+  const page = await open("/tangram-studio/zz_use_room", editorReady);
+  await page.setViewportSize({ width: 1440, height: 1600 });
+  await settle(page, 1000);
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    const text = (name, more) => ({ type: "text", title: { text: name }, ...more });
+    const picture = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>";
+    const cards = [
+      {
+        type: "canvas",
+        min_height: 200,
+        elements: [text("Lone"), text("Low", { place: "bottom" })],
+      },
+      {
+        type: "picture",
+        image: `data:image/svg+xml,${encodeURIComponent(picture)}`,
+        aspect_ratio: "2:1",
+        elements: [text("Over"), text("Band", { place: "band" })],
+      },
+      { type: "stack", parts: [text("Stacked"), text("Stays")] },
+    ];
+    editor.edit({ ...editor.draft, render: { type: "section", cards } });
+  });
+  await settle(page);
+  const { middle, drag, selected } = builder(page);
+  const render = () => page.evaluate(() => window.useEditor().draft.render.cards);
+  const box = (tag) =>
+    page.evaluate((tag) => {
+      const { x, y, width, height } = window.useAll(tag)[0].getBoundingClientRect();
+      return { x, y, width, height };
+    }, tag);
+  const press = async (name) => {
+    await page.mouse.click(...(await middle(name)));
+    await settle(page);
+  };
+  await press("Lone");
+  await press("Lone");
+  say(same(await selected(), ["cards", 0, "elements", 0]), "saving: canvas, a part is selected");
+  const canvas = await box("tgs-canvas");
+  const [x, y] = await middle("Lone");
+  const half = [x - canvas.x - canvas.width / 2, y - canvas.y - canvas.height / 2];
+  await drag([x, y], [canvas.x + canvas.width - 60, canvas.y + 40]);
+  const [now] = (await render())[0].elements;
+  const at = await middle("Lone");
+  say(
+    now.place?.at === "top_right" &&
+      now.place.x % 4 === 0 &&
+      Math.abs(at[0] - half[0] - (canvas.x + canvas.width - 60)) <= 4 &&
+      Math.abs(at[1] - half[1] - (canvas.y + 40)) <= 4,
+    `saving: canvas, a part stands where it is let go: ${JSON.stringify([now.place, at])}`,
+  );
+  await page.keyboard.press("Control+z");
+  await settle(page);
+  say(!(await render())[0].elements[0].place, "saving: canvas, a drag is undone in one step");
+
+  await page.evaluate(() => (window.useEditor().tab = "look"));
+  await settle(page);
+  const points = page.locator("tgs-place-editor .points");
+  await points.getByRole("radio", { name: "Middle" }).focus();
+  await page.keyboard.press("ArrowUp");
+  await settle(page);
+  await page.keyboard.press("ArrowLeft");
+  await settle(page);
+  const field = page.getByRole("textbox", { name: "From the left" });
+  await field.click();
+  await page.keyboard.type("0.5%");
+  await settle(page);
+  say(
+    same((await render())[0].elements[0].place, { at: "top_left", x: "0.5%" }),
+    `saving: canvas, the keys and the fields do the same: ${JSON.stringify((await render())[0].elements[0].place)}`,
+  );
+
+  await press("Over");
+  await press("Over");
+  const over = await box("tgs-picture");
+  await drag(await middle("Over"), [over.x + over.width * 0.2, over.y + over.height * 0.2]);
+  const { place } = (await render())[1].elements[0];
+  say(
+    place?.at === "top_left" && /%$/.test(place.x) && /%$/.test(place.y),
+    `saving: canvas, over a picture it is in percent: ${JSON.stringify(place)}`,
+  );
+
+  await press("Band");
+  await drag(await middle("Band"), [over.x + over.width / 2, over.y + over.height / 2]);
+  say(
+    (await render())[1].elements[1].place === "band",
+    "saving: canvas, a part stays in a picture's band",
+  );
+
+  await press("Stacked");
+  await press("Stacked");
+  await drag(await middle("Stacked"), [canvas.x + canvas.width - 40, canvas.y + canvas.height / 2]);
+  const put = (await render())[0].elements.at(-1);
+  say(
+    put.title.text === "Stacked" && put.place?.at === "right",
+    `saving: canvas, a part comes to it from elsewhere: ${JSON.stringify(put)}`,
+  );
+  await drag(await middle("Stacked"), await middle("Stays"));
+  const back = (await render())[2].parts;
+  say(
+    back.length === 2 && back.every((part) => !part.place),
+    `saving: canvas, and leaves its place there: ${JSON.stringify(back)}`,
+  );
+  await page.close();
+};
+
 const buildingCards = async () => {
   const page = await open("/tangram-studio/zz_use_room", editorReady);
   await page.setViewportSize({ width: 1440, height: 1600 });
@@ -3772,7 +3880,7 @@ const buildingCards = async () => {
         type: "picture",
         image: `data:image/svg+xml,${encodeURIComponent(picture)}`,
         aspect_ratio: "16:9",
-        elements: [button("Over", { position: "bottom" })],
+        elements: [button("Over", { place: "band" })],
       },
       { type: "group", cards: [button("Grouped")] },
     ];
@@ -4552,6 +4660,7 @@ const saving = async () => {
       finds,
       inFields,
       buildingCards,
+      buildingCanvas,
       imports,
       fromCards,
       reused,

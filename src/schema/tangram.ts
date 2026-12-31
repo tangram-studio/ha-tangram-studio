@@ -309,6 +309,8 @@ export const instanceSchema = z.strictObject({
   // About this one place, not about the tangram: when it shows here and how wide it is.
   visibility: conditionsSchema.optional(),
   grid_options: z.looseObject({}).optional(),
+  /** On a canvas or over a picture, which check it. */
+  place: z.unknown().optional(),
   // How it looks here: laid over the tangram's own, key by key for a style.
   theme: themeNames.optional(),
   style: styleSchema.optional(),

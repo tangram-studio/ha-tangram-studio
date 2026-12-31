@@ -1002,7 +1002,7 @@ describe("stack", () => {
     expect(
       ok({
         type: "picture",
-        elements: [{ type: "button", position: "bottom", entity: "light.a" }],
+        elements: [{ type: "button", place: "band", entity: "light.a" }],
       }),
     ).toBe(true);
   });
@@ -1013,10 +1013,10 @@ describe("stack", () => {
     };
     const map = { attribute: "source", map: { tv: "TV" }, default: "Other" };
     const title = [{ attribute: "media_title" }, map, { template: "{{ 1 }}" }];
-    const button = { type: "button", entity: "media_player.a", position: "bottom" };
+    const button = { type: "button", entity: "media_player.a", place: "band" };
     expect(read({ ...button, title, subtitle: title })).toEqual([]);
     expect(read({ ...button, color: { template: "T" }, icon: { template: "T" } })).toEqual([]);
-    expect(read({ ...button, position: { template: "T" } })).toEqual([]);
+    expect(read({ ...button, place: { template: "T" } })).toEqual([]);
     const on = { condition: "state", entity: "light.a", state: "on" };
     expect(read({ ...button, when: [{ if: on, set: { color: "red" } }] })).toEqual([]);
     // What was let through before, as nobody looked.
@@ -1025,7 +1025,7 @@ describe("stack", () => {
     );
     expect(read({ ...button, colour: { template: "T" } }).join()).toContain("no such option");
     const each = { filter: { domain: "light" } };
-    expect(read({ $each: each, render: { type: "badge", position: "bottom" } })).toEqual([]);
+    expect(read({ $each: each, render: { type: "badge", place: "bottom" } })).toEqual([]);
   });
   it("takes dividers among a button's and a row's sub-buttons, and in a slot for them", () => {
     const subs = [{ icon: "mdi:a" }, { type: "divider" }, { icon: "mdi:b" }];

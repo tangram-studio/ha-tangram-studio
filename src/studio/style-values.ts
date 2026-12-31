@@ -28,6 +28,7 @@ export const STYLED: Record<ComponentType, readonly string[]> = {
   picture: ["Pictures", "Card", "Text"],
   group: ["Card", "Text", "Stacks"],
   stack: ["Card", "Stacks"],
+  canvas: ["Card", "Text", "Icon"],
   popup: ["Pop-ups", "Card"],
   nav_bar: ["Nav bar", "Rows and badges", "Icon"],
   tabs: ["Tabs", "Text", "Icon"],

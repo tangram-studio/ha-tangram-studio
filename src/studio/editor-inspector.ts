@@ -1,6 +1,7 @@
 import { LitElement, html, nothing, type TemplateResult } from "lit";
 import {
   PLACE,
+  SPOT,
   TABS,
   TAB_LABELS,
   fieldValue,
@@ -26,6 +27,9 @@ import {
 } from "../editor/conditions-model";
 import "../editor/features-editor";
 import "../editor/part-editor";
+import { PLACE_SIZES, isPlain } from "../editor/place-model";
+import { placeOf } from "../components/place";
+import "../editor/place-editor";
 import { headingLines } from "../editor/repeat-editor";
 import { idsFound } from "../ha/entity-filter";
 import "../editor/list-param-editor";
@@ -1442,6 +1446,7 @@ export abstract class EditorInspector extends LitElement {
       : all;
     if (!rule && inSection && type !== "popup" && type !== "nav_bar")
       groups.push({ ...PLACE, tab: "look" });
+    if (!rule && this.standsOn(path)) groups.push({ ...SPOT, tab: "look" });
     const ifs = rule ? { added: [] } : this.showIfLines(path);
     const lists = rule ? [] : this.listLines(item);
     return this.boxed(path, node, groups, type, rules, {
@@ -1643,6 +1648,43 @@ export abstract class EditorInspector extends LitElement {
     this.setOption(path, next, block ? [block] : names, "");
   }
 
+  /** What a part stands on where it is put: a canvas, or a picture. */
+  private standsOn(path: Path): "canvas" | "picture" | undefined {
+    const list = d.listOf(path);
+    if (list.at(-1) !== "elements") return undefined;
+    const holder = d.getAt(this.draft?.render, list.slice(0, -1));
+    return isNode(holder) && holder.type === "picture" ? "picture" : "canvas";
+  }
+
+  private spotBox(path: Path, node: Node, groups: readonly OptionGroup[]): Box[] {
+    if (!groups.some(({ title }) => title === SPOT.title)) return [];
+    const { place } = node;
+    const now = placeOf(place);
+    const set = [now.at !== "center", ...PLACE_SIZES.map((name) => now[name] !== undefined)];
+    return [
+      {
+        title: SPOT.title,
+        open: true,
+        ...(place === "band" ? { said: "In the band", own: 1 } : {}),
+        ...(isPlain(place)
+          ? place !== "band" && { own: set.filter(Boolean).length, total: set.length }
+          : { own: 1 }),
+        content: () =>
+          html`<tgs-place-editor
+            .hass=${this.hass}
+            .value=${node}
+            .links=${this.links}
+            .over=${this.standsOn(path) === "picture"}
+            .path=${path}
+            @value-changed=${(event: CustomEvent<{ value: Node }>) => {
+              event.stopPropagation();
+              this.setOption(path, event.detail.value, "place", [...path, "place"].join("."));
+            }}
+          ></tgs-place-editor>`,
+      },
+    ];
+  }
+
   /** One tab of a part's options. */
   private tabOf(
     tab: Tab,
@@ -1654,7 +1696,7 @@ export abstract class EditorInspector extends LitElement {
   ) {
     const styled = groups.some((group) => (group as OptionGroup).block === "style");
     const plain = (groups as OptionGroup[])
-      .filter(({ title, block }) => title !== PLACE.title && block !== "style")
+      .filter(({ title, block }) => ![PLACE.title, SPOT.title].includes(title) && block !== "style")
       .map((group) => ({
         ...group,
         fields: group.fields.filter(({ name }) => !THEMES.includes(name)),
@@ -1677,7 +1719,7 @@ export abstract class EditorInspector extends LitElement {
     return html`${optionsPanel(host, tab, plain, {
       ...more,
       before: [...(more.before ?? []), ...(styled ? [this.themePicker(path, node)] : [])],
-      after: [...size, ...(more.after ?? [])],
+      after: [...this.spotBox(path, node, groups), ...size, ...(more.after ?? [])],
     })}
     ${styled ? this.styleSettings(path, node, type) : nothing}`;
   }
@@ -1834,7 +1876,8 @@ export abstract class EditorInspector extends LitElement {
       ),
     );
     const found = groups.flatMap((group) => {
-      if (styled && (group as OptionGroup).block === "style") return [];
+      if ((styled && (group as OptionGroup).block === "style") || group.title === SPOT.title)
+        return [];
       const block = group.title === PLACE.title ? "grid_options" : (group as OptionGroup).block;
       // What a parameter sets as a whole has no options here.
       if (block && d.isGiven(node[block])) return [];
@@ -1853,7 +1896,11 @@ export abstract class EditorInspector extends LitElement {
     });
     const titles = [...new Set(found.map(({ title }) => title))];
     const settings = styled && hasSetting(this.finding, holds ? undefined : first);
-    if (!found.length && !settings) return html`<p class="dim">No option does that.</p>`;
+    const spot = finds(this.finding, `${SPOT.title}, place, position, pinned to`, OPTION_WORDS)
+      ? this.spotBox(path, node, groups)
+      : [];
+    if (!found.length && !settings && !spot.length)
+      return html`<p class="dim">No option does that.</p>`;
     const host = this.host(path, node, type);
     return html`${titles.map((title) =>
       panel(
@@ -1864,6 +1911,7 @@ export abstract class EditorInspector extends LitElement {
         { open: true },
       ),
     )}
+    ${spot.map((box) => drawBox(this.lists, box))}
     ${settings ? this.styleSettings(path, node, type) : nothing}`;
   }
 
@@ -2697,6 +2745,7 @@ export abstract class EditorInspector extends LitElement {
       { title: "Conditions", tab: "general", fields: [...USE_CONDITIONS, ...rules] },
       ...lookGroups(this.themeChoices),
       ...(d.listOf(path).at(-1) === "cards" ? [{ ...PLACE, tab: "look" as const }] : []),
+      ...(this.standsOn(path) ? [{ ...SPOT, tab: "look" as const }] : []),
     ];
     const given = isNode(node.params) ? node.params : {};
     const lists = this.listLines(item);

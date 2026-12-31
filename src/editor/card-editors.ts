@@ -148,6 +148,10 @@ class StackCardEditor extends PartCardEditor {
   protected readonly component = "stack";
 }
 
+class CanvasCardEditor extends PartCardEditor {
+  protected readonly component = "canvas";
+}
+
 class HeadingCardEditor extends PartCardEditor {
   protected readonly component = "heading";
 }
@@ -180,6 +184,7 @@ define("tangram-popup-editor", PopupCardEditor);
 define("tangram-group-editor", GroupCardEditor);
 define("tangram-heading-editor", HeadingCardEditor);
 define("tangram-stack-editor", StackCardEditor);
+define("tangram-canvas-editor", CanvasCardEditor);
 define("tangram-tabs-editor", TabsCardEditor);
 define("tangram-picture-editor", PictureCardEditor);
 define("tangram-nav-bar-editor", NavBarCardEditor);

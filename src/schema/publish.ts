@@ -1,10 +1,12 @@
 import { z } from "zod";
 import {
+  canvasPartSchema,
   COMPONENT_SCHEMA,
   actionSchema,
   commandsOptionsSchema,
   entityFilterSchema,
   liveSourceSchema,
+  placeSchema,
   menuOptionsSchema,
   sliderOptionsSchema,
   stepperOptionsSchema,
@@ -35,6 +37,7 @@ export const CARDS: Record<string, ComponentType> = {
   "custom:tangram-tabs": "tabs",
   "custom:tangram-picture": "picture",
   "custom:tangram-stack": "stack",
+  "custom:tangram-canvas": "canvas",
   "custom:tangram-heading": "heading",
   "custom:tangram-popup": "popup",
   "custom:tangram-nav-bar": "nav_bar",
@@ -58,6 +61,8 @@ export function named(): Record<string, Node> {
   names.add(menuOptionsSchema, { id: "menu_options" });
   names.add(stepperOptionsSchema, { id: "stepper_options" });
   names.add(commandsOptionsSchema, { id: "command_options" });
+  names.add(canvasPartSchema, { id: "canvas_part" });
+  names.add(placeSchema, { id: "place_options" });
   names.add(paramSchema, { id: "parameter" });
   names.add(definitionSchema, { id: "definition" });
   names.add(instanceSchema, { id: "instance" });
@@ -103,6 +108,7 @@ export const BLOCK_NAMES = {
   menu_options: "menu",
   stepper_options: "stepper",
   command_options: "commands",
+  place_options: "place",
 } as const;
 
 /** Whether a schema is one component, or a choice of them. */

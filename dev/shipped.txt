@@ -5,7 +5,7 @@ tangrams/std_alarm 1 56d67c566e27
 tangrams/std_appliance 1 3f618e918645
 tangrams/std_badges 1 fca5e1d52375
 tangrams/std_batteries 1 7669c7960af3
-tangrams/std_camera 1 42620960a1e1
+tangrams/std_camera 1 c9feeb33d771
 tangrams/std_climate 1 3ab31f423fc0
 tangrams/std_color_light 1 203934bde4f6
 tangrams/std_cover 1 00bf8518245a
@@ -18,7 +18,7 @@ tangrams/std_light 1 b70639cdb6e8
 tangrams/std_lights 1 33921162c484
 tangrams/std_lock 1 46ef212d91bf
 tangrams/std_media 1 cd047f3da92e
-tangrams/std_media_artwork 1 7d8f8ace67ea
+tangrams/std_media_artwork 1 9a5788ea0fdc
 tangrams/std_needs_attention 1 07c3c29b72e8
 tangrams/std_now_playing 1 107287b36160
 tangrams/std_number 1 c1796af64137

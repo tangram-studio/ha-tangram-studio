@@ -1,6 +1,13 @@
 import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
-import { COMPONENT_LEVEL, HEADER_PARTS, SECTION_CARDS, STACK_PARTS } from "../schema/components";
+import {
+  CANVAS_PARTS,
+  COMPONENT_LEVEL,
+  HEADER_PARTS,
+  PICTURE_PARTS,
+  SECTION_CARDS,
+  STACK_PARTS,
+} from "../schema/components";
 import { labelFor } from "./forms";
 
 // What the editors of parts need to know about lists of parts, kept apart from the elements.
@@ -51,8 +58,8 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
   picture: [
     {
       key: "elements",
-      title: "Elements over the picture",
-      accepts: ["icon", "text", "badge", "sub_button", "button"],
+      title: "Parts over the picture",
+      accepts: PICTURE_PARTS,
     },
   ],
   group: [
@@ -71,6 +78,7 @@ export const CHILDREN: Record<string, readonly Children[] | undefined> = {
     },
   ],
   stack: [{ key: "parts", title: "Parts", accepts: STACK_PARTS }],
+  canvas: [{ key: "elements", title: "Parts", accepts: CANVAS_PARTS }],
   popup: [
     { key: "header", title: "Header", accepts: HEADER_PARTS },
     {
@@ -161,6 +169,7 @@ export const ICONS: Record<string, string | undefined> = {
   ha_card: "mdi:home-assistant",
   heading: "mdi:format-header-pound",
   stack: "mdi:card-outline",
+  canvas: "mdi:layers-outline",
   divider: "mdi:minus",
   graph: "mdi:chart-line",
   forecast: "mdi:weather-partly-cloudy",

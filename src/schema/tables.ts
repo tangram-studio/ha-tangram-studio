@@ -31,6 +31,7 @@ const REFS: Record<string, string> = {
   menu_options: "a [block](common.md#menu-options)",
   stepper_options: "a [block](common.md#stepper-options)",
   command_options: "a [block](common.md#command-options)",
+  place_options: "a mapping",
   when: "a list",
   style: "a mapping",
   filter: "a [filter](filters.md#what-a-filter-asks)",

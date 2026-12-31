@@ -1,5 +1,11 @@
 import { CHILDREN, isNode, type Node } from "../schema/check";
-import { HEADER_PARTS, SAMPLE_PICTURE, STACK_PARTS } from "../schema/components";
+import {
+  CANVAS_PARTS,
+  HEADER_PARTS,
+  PICTURE_PARTS,
+  SAMPLE_PICTURE,
+  STACK_PARTS,
+} from "../schema/components";
 import {
   isMet,
   acceptedTypes,
@@ -491,6 +497,10 @@ export function groupsOf(node: Node, type: string, tangrams: Tangrams): Group[] 
       ];
     case "stack":
       return [{ key: ["parts"], label: "Parts", accepts: STACK_PARTS }];
+    case "canvas":
+      return [{ key: ["elements"], label: "Parts", accepts: CANVAS_PARTS }];
+    case "picture":
+      return [{ key: ["elements"], label: "Parts over it", accepts: PICTURE_PARTS }];
     case "tangram":
       return Object.entries(slotsOf(definitionOf(tangrams, node.tangram) ?? {})).map(
         ([name, slot]) => ({
@@ -845,7 +855,7 @@ function inItsRow(node: Node): Node | undefined {
 }
 
 /** What can be a card of its own in a row. */
-const OWN_FRAME = new Set(["button", "slider", "list", "picture", "stack"]);
+const OWN_FRAME = new Set(["button", "slider", "list", "picture", "stack", "canvas"]);
 
 /**
  * The repeat at `path` with `size` items at a time. A part that was for one of them is put in a row
@@ -1285,7 +1295,7 @@ export function extract(
     Object.entries(paramsOf(draft)).filter(([name]) => all || usesInside(node, name)),
   );
   // Where it stands stays with the place; what it is goes with the tangram.
-  const { grid_options, ...rest } = node;
+  const { grid_options, place, ...rest } = node;
   const held = "$each" in node || "$if" in node;
   const render = held ? { type: "group", cards: [node] } : { type, ...rest };
   const passed: Node = Object.fromEntries(
@@ -1297,6 +1307,7 @@ export function extract(
   const instance: Node = { type: "tangram", tangram: id };
   if (Object.keys(passed).length) instance.params = passed;
   if (grid_options !== undefined) instance.grid_options = grid_options;
+  if (place !== undefined) instance.place = place;
   return {
     draft: { ...draft, render: setAt(draft.render, path, instance) },
     definition: own?.draft ?? taken,
@@ -1384,6 +1395,20 @@ export const starter = (type: string, entity?: string): Node => {
           },
         ],
       };
+    case "canvas":
+      return {
+        type,
+        min_height: 120,
+        elements: [
+          { ...starter("icon"), place: { at: "top_right", x: 12, y: 12 } },
+          {
+            type: "text",
+            title: { text: "Canvas" },
+            subtitle: { text: "Parts where you put them" },
+            place: { at: "bottom_left", x: 16, y: 12 },
+          },
+        ],
+      };
     case "divider":
     case "spacer":
       return { type };
@@ -1399,7 +1424,7 @@ export const starter = (type: string, entity?: string): Node => {
         elements: [
           {
             type: "button",
-            position: "bottom",
+            place: "band",
             title: { text: "Picture" },
             show_icon: false,
           },

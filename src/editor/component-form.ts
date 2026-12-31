@@ -499,6 +499,24 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
         },
         conditionsOfList(),
       ];
+    case "canvas":
+      return [
+        {
+          title: "Canvas",
+          fields: [
+            {
+              name: "min_height",
+              selector: { number: { min: 0, mode: "box", unit_of_measurement: "px" } },
+            },
+            text("aspect_ratio"),
+            entity,
+            text("name"),
+            bool("frame"),
+          ],
+        },
+        actions(...PRESSES),
+        conditionsOfList(),
+      ];
     case "forecast":
       return [
         {
@@ -552,6 +570,12 @@ export const PLACE: OptionGroup = {
     { name: "columns", title: "Width" },
     { name: "rows", title: "Height" },
   ],
+};
+
+/** Parts on a canvas or over a picture say where they stand on it. */
+export const SPOT: OptionGroup = {
+  title: "Where it stands",
+  fields: ["at", "x", "y", "width", "height"].map((name) => ({ name })),
 };
 
 // What each option is, so that it can be handed to a parameter.

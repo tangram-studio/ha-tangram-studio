@@ -1,7 +1,8 @@
 import type { Node } from "../schema/check";
 import type { InStudio, Named } from "../schema/tables";
-import { TABS, TAB_LABELS, optionGroups } from "./component-form";
+import { SPOT, TABS, TAB_LABELS, optionGroups } from "./component-form";
 import { BLOCK_FORM, labelFor, type Field } from "./forms";
+import { sizeName, type PlaceSize } from "./place-model";
 import { JOINED, blockLayout, layoutOf } from "./option-layout";
 
 // Where the Studio and the card editors have an option, and what they call it there: for the
@@ -21,6 +22,7 @@ const ON_THE_CARD = new Set(
 const APART: Record<string, Named | undefined> = {
   style: { name: "Style", tab: TAB_LABELS.look },
   grid_options: { name: "Size in the section", tab: TAB_LABELS.look },
+  place: { name: SPOT.title, tab: TAB_LABELS.look },
 };
 
 const nameOf = (field: Field): string => SAID[field.name] ?? field.title ?? labelFor(field.name);
@@ -52,6 +54,8 @@ function namesOf(type: string): Map<string, Named> {
 const parts = new Map<string, Map<string, Named>>();
 
 export const inStudio: InStudio = (type, option, block) => {
+  if (block === "place")
+    return { name: option === "at" ? "Pinned to" : sizeName(option as PlaceSize, "center") };
   if (block) {
     const { items, more } = blockLayout({ title: "", block, fields: BLOCK_FORM[block]() });
     const field = [...items, ...more].flatMap((item) =>

@@ -31,7 +31,7 @@ export interface Now {
 const listOf = (value: unknown): AnyCondition[] =>
   (value === undefined ? [] : [value].flat()) as AnyCondition[];
 
-/** Where templates stand in a component's own options, and in where it places parts over a picture. */
+/** Where templates stand in a component's own options, and in the places it gives its parts. */
 function templatesIn(config: Node): string[] {
   const found: string[] = [];
   const visit = (value: unknown): void => {
@@ -41,7 +41,7 @@ function templatesIn(config: Node): string[] {
   };
   for (const [key, value] of Object.entries(config)) if (!isStatic(key)) visit(value);
   if (Array.isArray(config.elements))
-    for (const { part } of partsIn(config.elements)) visit(part.position);
+    for (const { part } of partsIn(config.elements)) visit(part.place);
   return found;
 }
 
@@ -162,12 +162,14 @@ export class Dynamics implements ReactiveController {
       }
       return result;
     };
-    // Each part computes its own options, but where it stands over a picture is the picture's.
+    // Each part computes its own options, but its place on a canvas or a picture is theirs.
     const placed = (item: unknown, index: number): unknown => {
-      if (!isNode(item) || item.position === undefined) return item;
-      const { position, ...part } = item;
-      const now = fill(position, ["elements", String(index), "position"]);
-      return now === undefined ? part : { ...part, position: now };
+      if (!isNode(item) || item.place === undefined) return item;
+      const { place, ...part } = item;
+      const now = fill(place, ["elements", String(index), "place"]);
+      // As it is written, the part is the same object, and is not drawn again for it.
+      if (JSON.stringify(now) === JSON.stringify(place)) return item;
+      return now === undefined ? part : { ...part, place: now };
     };
     const filled: Node = {};
     for (const [key, value] of Object.entries(config)) {

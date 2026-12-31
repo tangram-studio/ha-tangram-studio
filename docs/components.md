@@ -23,6 +23,7 @@ In the repository, each table of options is a mark, `<!-- options: button -->`. 
 | Cards in tabs | `custom:tangram-tabs` | [tabs](tabs.md): one tab's cards at a time |
 | A camera, artwork or image | `custom:tangram-picture` | the [picture](#picture) |
 | Parts one after another in one card | `custom:tangram-stack` | the [stack](#stack) |
+| Parts where you put them in one card | `custom:tangram-canvas` | the [canvas](#canvas) |
 | A heading over cards | `custom:tangram-heading` | the [heading](#heading) |
 | A pop-up | `custom:tangram-popup` | the [pop-up](#pop-up): cards that open over the dashboard |
 | A nav bar | `custom:tangram-nav-bar` | the [nav bar](#nav-bar): badges fixed to the bottom of the view |
@@ -360,8 +361,8 @@ entity: media_player.living_room
 aspect_ratio: "16:9"
 progress: true
 elements:
-  - type: button              # in a band along the bottom
-    position: bottom
+  - type: button
+    place: band               # along the bottom
     entity: media_player.living_room
     show_icon: false
     title: [{ attribute: media_title }]
@@ -378,19 +379,21 @@ camera_view: live
 aspect_ratio: "16:9"
 elements:
   - type: button
-    position: bottom
+    place: band
     entity: camera.front_door
     show_icon: false
     sub_buttons:
       - { entity: light.porch, tap_action: { action: toggle } }
-  - { type: badge, entity: binary_sensor.front_door, position: { top: 12, left: 85 } }
+  - { type: badge, entity: binary_sensor.front_door, place: { at: top_right, x: 8, y: 8 } }
 ```
 
 <!-- options: picture -->
 
-**Where an element goes.** `position: { top, left }` is in percent, or any CSS length; left out, the
-element is in the middle. `position: bottom` puts it in a band along the bottom, in white over a
-gradient; several stand one above another.
+**Where an element goes.** `place: band` puts it in a band along the bottom, in white over a
+gradient; several stand one above another. Any other `place` is [as on a canvas](#where-a-part-stands),
+with one difference: right to left, `left` and `right` stay as they are, because the picture does not
+turn around. To keep a part over one thing in the picture at any width, give its offset from the
+middle in percent, such as `place: { x: "35%", y: "-38%" }`, and give the picture an `aspect_ratio`.
 
 **Opening another entity.** Where the picture is a camera's light stream, a press can open the one in
 full quality: `tap_action: { action: more-info, entity: camera.front_door_hd }`, and the same in
@@ -491,6 +494,64 @@ render:
     - { type: divider }
     - { $slot: footer }
 ```
+
+## Canvas
+
+A card where each part stands where you put it, one over another: a large icon that runs out of a
+corner, the name and the temperature over it, and a button in each corner on the right. Level: card. A
+[stack](#stack) is the better choice for parts that come one after another, as it makes room for each
+of them; on a canvas a long text can run under what stands beside it.
+
+<!-- live: { light.living_room: { state: "on", attributes: { friendly_name: Living room, brightness: 178, supported_color_modes: [brightness], color_mode: brightness } }, sensor.living_room_temperature: { state: "21.4", attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }, media_player.living_room: { state: playing, attributes: { friendly_name: Speaker, supported_features: 16437 } } } -->
+
+```yaml
+type: custom:tangram-canvas
+min_height: 140
+elements:
+  - type: icon
+    entity: light.living_room
+    icon: mdi:sofa
+    style: { icon_size: 104 }
+    place: { at: bottom_left, x: -16, y: -20 }
+  - type: text
+    title: { text: Living room }
+    subtitle: [{ state: sensor.living_room_temperature }]
+    place: { at: top_left, x: 16, y: 12 }
+  - type: sub_button
+    entity: light.living_room
+    icon: mdi:lightbulb
+    tap_action: { action: toggle }
+    place: { at: top_right, x: 12, y: 12 }
+  - type: sub_button
+    entity: media_player.living_room
+    icon: mdi:speaker
+    place: { at: bottom_right, x: 12, y: 12 }
+```
+
+It takes what a stack does, but dividers and spacers. A card in it, such as a list, is drawn without
+its frame, unless it has `frame: true`. The later ones in the list are on top. It is as tall as its
+tallest part with its offset in pixels, or `min_height` or `aspect_ratio` where that is more. An
+offset in percent, or from the middle, adds no height. What goes past its edges is cut off at the card's corners.
+With `tap_action` a press anywhere beside the parts does something too, such as opening the room's page.
+
+<!-- options: canvas -->
+
+### Where a part stands
+
+In the Studio, drag a part to its place. Near a side it is pinned to that side, and in the middle
+third to the middle, across and down alike. It keeps that distance when the card gets wider or
+taller. On a narrower card, parts pinned to opposite sides come closer, and can end up one over
+another. **Where it stands**, in the part's
+Style, has the same in numbers.
+
+In YAML, `place` is a word where that is all: `top_left`, `top`, `top_right`, `left`, `center`, `right`,
+`bottom_left`, `bottom` or `bottom_right`. With an offset or a size it is:
+
+<!-- options: place block -->
+
+A place may be a template or a [map by state](common.md#values-that-change-with-the-state), so that a part moves as something changes.
+A part's own `when` cannot change it, as the canvas reads it. Right to left, `left` and `right`
+change over, as everything in a card does.
 
 ## Divider
 

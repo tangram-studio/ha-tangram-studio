@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { placeOf, placeStyle, standing } from "./place";
+
+describe("the place of a part", () => {
+  it("is the middle, or a word, or that with its offset and size", () => {
+    expect(placeOf(undefined)).toEqual({ at: "center" });
+    expect(placeOf("top_right")).toEqual({ at: "top_right" });
+    expect(placeOf({ x: 4 })).toEqual({ at: "center", x: 4 });
+    expect(placeOf("band")).toEqual({ at: "center" });
+  });
+  it("goes inwards from the edge it is pinned to, as part of the height it asks for", () => {
+    expect(placeStyle({ at: "top_right", x: 8, y: 4 })).toEqual({
+      justifySelf: "end",
+      alignSelf: "start",
+      marginInlineEnd: "8px",
+      marginTop: "4px",
+      maxWidth: "calc(100% - 8px)",
+    });
+  });
+  it("goes right and down from the middle, and takes no room for it", () => {
+    expect(placeStyle({ x: 10, y: -6 })).toEqual({
+      justifySelf: "center",
+      alignSelf: "center",
+      insetInlineStart: "10px",
+      top: "-6px",
+    });
+  });
+  it("gives a part with no width of its own all there is", () => {
+    expect(standing({ type: "button" }).width).toBe("100%");
+    expect(standing({ type: "button", place: { width: 80 } }).width).toBe("80px");
+    expect(standing({ type: "stack", parts: [{ type: "icon" }] }).width).toBeUndefined();
+    expect(standing({ type: "stack", parts: [{ type: "slider" }] }).width).toBe("100%");
+  });
+  it("takes a share of the canvas", () => {
+    expect(placeStyle({ at: "bottom_left", x: "10%", y: "5%", width: "50%", height: 40 })).toEqual({
+      justifySelf: "start",
+      alignSelf: "end",
+      insetInlineStart: "10%",
+      bottom: "5%",
+      width: "50%",
+      height: "40px",
+      maxWidth: "calc(100% - 10%)",
+    });
+  });
+  it("stays on the side of a picture it names, right to left too", () => {
+    expect(placeStyle({ at: "left", x: 8 }, false)).toMatchObject({
+      justifySelf: "left",
+      marginLeft: "8px",
+    });
+  });
+});

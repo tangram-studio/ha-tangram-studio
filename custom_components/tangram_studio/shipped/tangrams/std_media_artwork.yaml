@@ -14,7 +14,7 @@ render:
   progress: true
   elements:
     - type: button
-      position: bottom
+      place: band
       entity: { $param: entity }
       name: { $param: name }
       show_icon: false

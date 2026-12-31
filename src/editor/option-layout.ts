@@ -96,6 +96,7 @@ const OWN: Record<string, readonly string[] | undefined> = {
   heading: ["heading_style", "line"],
   popup: ["hash", "show_header", "show_close", "close_outside", "close_after"],
   picture: ["image", "aspect_ratio", "fit_mode", "camera_view"],
+  canvas: ["min_height", "aspect_ratio", "entity", "name"],
   list: ["visible_rows", "bullet", "bullet_color"],
 };
 /** What is worked on a part, beside its slider, menu and the like. */
@@ -113,7 +114,7 @@ const firstTab = (type: string, names: readonly string[]): Plan => {
   ]);
   const own = OWN[type] ?? BLOCK_FIRST[type] ?? names.filter((name) => !common.has(name));
   return [
-    ["Text", TEXT.filter((name) => !seldom.includes(name)), seldom],
+    ["Text", TEXT.filter((name) => !seldom.includes(name) && !own.includes(name)), seldom],
     ["Icon", ICON],
     [labelFor(type), own],
     // A button's `confirmation` is about its lock's presses.

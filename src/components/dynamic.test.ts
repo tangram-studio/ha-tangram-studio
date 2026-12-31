@@ -126,12 +126,12 @@ describe("templates", () => {
     const part = { type: "button", entity: "light.a", subtitle, color: { template: "C" } };
     const raw = {
       type: "picture",
-      elements: [{ ...part, position: { template: "T" } }, part],
+      elements: [{ ...part, place: { template: "T" } }, part],
     };
     s.compute(raw);
     expect([...s.subscriptions.keys()]).toEqual(["T"]);
     s.give("T", "bottom");
-    expect(s.compute(raw).config.elements).toEqual([{ ...part, position: "bottom" }, part]);
+    expect(s.compute(raw).config.elements).toEqual([{ ...part, place: "bottom" }, part]);
   });
 
   it("says when a template fails or gives what the option cannot be, and goes on without it", () => {

@@ -37,6 +37,18 @@ export const STUBS = {
       { type: "row", icon: "mdi:gesture-tap", title: { text: "Footer" }, value: false },
     ],
   },
+  canvas: {
+    min_height: 120,
+    elements: [
+      { type: "icon", entity: "sun.sun", place: { at: "top_right", x: 12, y: 12 } },
+      {
+        type: "text",
+        title: { text: "Canvas" },
+        subtitle: { text: "Parts where you put them" },
+        place: { at: "bottom_left", x: 16, y: 12 },
+      },
+    ],
+  },
   heading: { title: { text: "Heading" } },
   nav_bar: {
     badges: [

@@ -26,6 +26,7 @@ const STARTS: { type: string; about: string }[] = [
   { type: "section", about: "A whole section of cards" },
   { type: "group", about: "Cards under a title, such as a room" },
   { type: "tabs", about: "Cards in tabs, one tab's at a time" },
+  { type: "canvas", about: "Parts where you put them, one over another" },
   { type: "picture", about: "A camera or an image, with parts over it" },
 ];
 /** The library's to start from a copy of. */

@@ -200,7 +200,25 @@ const enabled = (what: string) =>
   o(`Whether the ${what} is there.`, "`true`", "`false` switches off one that a tangram turned on");
 
 /** The blocks of options that several components take. */
-export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Options> = {
+export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands" | "place", Options> = {
+  place: {
+    at: o("The corner, edge or middle that it is pinned to.", "`center`"),
+    x: o(
+      "How far in from the left or right side it is pinned to, in pixels or percent of the width.",
+      "`0`",
+      "A negative number goes out past the side. From the middle, it is how far to the right, or to the left if negative",
+    ),
+    y: o(
+      "How far in from the top or bottom, in pixels or percent of the height.",
+      "`0`",
+      "A negative number goes out past the edge. From the middle, it is how far down, or up if negative",
+    ),
+    width: o(
+      "How wide it is, in pixels or percent.",
+      "as wide as what it shows; for a button, a slider, a row or a whole card, the whole width",
+    ),
+    height: o("How tall it is, in pixels or percent.", "as tall as what it shows"),
+  },
   slider: {
     enabled: enabled("slider"),
     ...SLIDER,
@@ -255,6 +273,12 @@ export const BLOCK_HELP: Record<"slider" | "menu" | "stepper" | "commands", Opti
   },
 };
 
+/** Of any part on a canvas or over a picture. */
+const PLACE = o(
+  "Where it stands on what holds it.",
+  "the middle",
+  "A corner, an edge or the middle, such as `top_right`; or that with an offset and a size, `{ at: top_right, x: 8 }`",
+);
 const SLIDER_BLOCK = o("A slider: drag on it to set a value.", "none", "`{}` for the defaults");
 const MENU_BLOCK = o("A list to pick from, opened by a press.", "none", "`{}` for the defaults");
 
@@ -295,7 +319,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     activation: o("What starts it: a sideways swipe, holding first, or any tap.", "`tap`"),
     value_position: o("Where the value stands.", "`end`", "`center` is for a button's only"),
     frame: o(
-      "In a stack, draws it as a card of its own, apart from the others.",
+      "In a stack or on a canvas, draws it as a card of its own, apart from the others.",
       "`false`",
       "Where every part has one, the stack draws none",
     ),
@@ -415,7 +439,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     icon_hold_action: o("What a long press on the icon does.", "nothing of its own"),
     icon_double_tap_action: o("What a double tap on the icon does.", "nothing of its own"),
     frame: o(
-      "In a stack, draws it as a card of its own, apart from the others.",
+      "In a stack or on a canvas, draws it as a card of its own, apart from the others.",
       "`false`",
       "Where every part has one, the stack draws none",
     ),
@@ -466,7 +490,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     bullet_color: o("The bullets' colour.", "the text's", "A row's own wins"),
     disabled: DISABLED,
     frame: o(
-      "In a stack, draws it as a card of its own, apart from the others.",
+      "In a stack or on a canvas, draws it as a card of its own, apart from the others.",
       "`false`",
       "Where every part has one, the stack draws none",
     ),
@@ -570,11 +594,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     elements: o(
       "Parts over the picture.",
       "none",
-      "Icons, texts, badges, sub-buttons and [buttons](#button), each with a `position` (below)",
+      "Icons, texts, badges, sub-buttons and [buttons](#button), each with a [`place`](#where-a-part-stands)",
     ),
     ...press("on the picture", MORE_INFO),
     frame: o(
-      "In a stack, draws it as a card of its own, apart from the others.",
+      "In a stack or on a canvas, draws it as a card of its own, apart from the others.",
       "`false`",
       "Where every part has one, the stack draws none",
     ),
@@ -607,7 +631,36 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     gap: o("The space between the parts, in pixels.", "`0`"),
     align: o("Where the parts stand across the stack.", "`stretch`"),
     frame: o(
-      "In a stack, draws it as a card of its own, apart from the others.",
+      "In a stack or on a canvas, draws it as a card of its own, apart from the others.",
+      "`false`",
+      "Where every part has one, the stack draws none",
+    ),
+    hide_empty: HIDE_EMPTY,
+  },
+  canvas: {
+    ...press("beside its parts", MORE_INFO),
+    entity: o("The entity that a press beside its parts is for."),
+    name: o(
+      "What a screen reader calls the card, where a press on it does something.",
+      "the entity's name",
+    ),
+    elements: o(
+      "The parts on it, each over those before it. Required.",
+      undefined,
+      "What a [stack](#stack) takes, but dividers and spacers, each with a [`place`](#where-a-part-stands)",
+    ),
+    min_height: o(
+      "How tall it is at least, in pixels.",
+      "as tall as its tallest part",
+      "A part that needs more room makes it taller",
+    ),
+    aspect_ratio: o(
+      "Its shape, such as 16:9.",
+      "none",
+      "Also `16x9`, `1.78` or `50%`. A part that needs more room makes it taller",
+    ),
+    frame: o(
+      "In a stack or on a canvas, draws it as a card of its own, apart from the others.",
       "`false`",
       "Where every part has one, the stack draws none",
     ),
@@ -715,6 +768,7 @@ export function helpFor(type: string, option: string, block?: string): Help | un
   const blocks: Record<string, Options | undefined> = BLOCK_HELP;
   const from = block ? blocks[block] : own[type];
   if (from && Object.hasOwn(from, option)) return from[option];
+  if (!block && option === "place") return PLACE;
   return !block && Object.hasOwn(COMMON_HELP, option) ? COMMON_HELP[option] : undefined;
 }
 

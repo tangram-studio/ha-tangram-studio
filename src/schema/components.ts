@@ -774,16 +774,36 @@ export const navBarSchema = z.strictObject({
   sort: z.enum(["last_changed"]).optional(),
 });
 
-/** Where an element stands over a picture: percentages of its width and height, as Home Assistant's picture-elements card places them, or any CSS length. */
-const position = z.strictObject({
-  top: z.union([z.number(), z.string()]),
-  left: z.union([z.number(), z.string()]),
+/** The corners, edges and middle that a part can be pinned to. */
+export const PLACES = [
+  "top_left",
+  "top",
+  "top_right",
+  "left",
+  "center",
+  "right",
+  "bottom_left",
+  "bottom",
+  "bottom_right",
+] as const;
+const percentage = z.string().regex(/^-?\d+(\.\d+)?%$/, "must be a number of px, or a percentage");
+/** Where a part stands on a canvas or over a picture, and its size there. */
+export const placeSchema = z.strictObject({
+  at: z.enum(PLACES).optional(),
+  /** Inwards from the edge it is pinned to, or right and down from the middle. */
+  x: z.union([z.number(), percentage]).optional(),
+  y: z.union([z.number(), percentage]).optional(),
+  width: z.union([pixels, percentage]).optional(),
+  height: z.union([pixels, percentage]).optional(),
 });
+export type Place = z.infer<typeof placeSchema>;
+/** In a word where that is all there is to say; left out, the middle. */
+const onCanvas = { place: z.union([z.enum(PLACES), placeSchema]).optional() };
 /**
- * Left out, the middle of the picture. `bottom`: in a band across its bottom edge, over a shade, as
- * Home Assistant's picture-glance card draws its line; several there go one above the other.
+ * `band`: along the bottom edge, over a shade, as Home Assistant's picture-glance card draws its
+ * line; several there go one above the other.
  */
-const placedOver = { position: z.union([position, z.literal("bottom")]).optional() };
+const overPicture = { place: z.union([z.enum([...PLACES, "band"]), placeSchema]).optional() };
 
 /** A picture, an entity's (a camera's, a media player's artwork) or an address, with parts over it. */
 export const pictureSchema = z.strictObject({
@@ -815,16 +835,19 @@ export const pictureSchema = z.strictObject({
   elements: z
     .array(
       z.discriminatedUnion("type", [
-        iconSchema.extend(placedOver),
-        textSchema.extend(placedOver),
-        badgeSchema.extend(placedOver),
-        subButtonObject.extend(placedOver),
-        buttonObject.extend(placedOver).superRefine(checkSliderHost),
+        iconSchema.extend(overPicture),
+        textSchema.extend(overPicture),
+        badgeSchema.extend(overPicture),
+        subButtonSchema.extend(overPicture),
+        buttonSchema.extend(overPicture),
       ]),
     )
     .optional(),
   ...actions,
 });
+
+/** What goes over a picture. */
+export const PICTURE_PARTS = ["icon", "text", "badge", "sub_button", "button"] as const;
 
 /** A heading over cards, as Home Assistant's heading card: a title, or a smaller subtitle. */
 export const headingSchema = z.strictObject({
@@ -872,6 +895,7 @@ export type GroupCardConfig =
   | HaCardConfig
   | GroupConfig
   | StackConfig
+  | CanvasConfig
   | TabsConfig;
 export interface GroupConfig extends z.infer<typeof groupBase> {
   cards: GroupCardConfig[];
@@ -889,6 +913,7 @@ const groupCard: z.ZodType<GroupCardConfig> = z.lazy(
       pictureSchema,
       groupSchema,
       stackSchema,
+      canvasSchema,
       tabsSchema,
     ]) as z.ZodType<GroupCardConfig>,
 );
@@ -1011,14 +1036,24 @@ const stackPart = z.discriminatedUnion("type", [
   forecastSchema,
 ]);
 export type StackPartConfig =
-  z.infer<typeof stackPart> | StackConfig | HaCardConfig | GroupConfig | TabsConfig;
+  z.infer<typeof stackPart> | StackConfig | CanvasConfig | HaCardConfig | GroupConfig | TabsConfig;
 /** What a pop-up's header takes as parts. */
 export const HEADER_PARTS: readonly ComponentType[] = [
   ...stackPart.options.map((option) => option.shape.type.value),
   "stack",
 ];
 /** What a stack takes: whole cards too, which it draws without their frames. */
-export const STACK_PARTS: readonly ComponentType[] = [...HEADER_PARTS, "group", "tabs", "ha_card"];
+export const STACK_PARTS: readonly ComponentType[] = [
+  ...HEADER_PARTS,
+  "canvas",
+  "group",
+  "tabs",
+  "ha_card",
+];
+/** What a canvas takes: the same, but for what only stands between parts. */
+export const CANVAS_PARTS: readonly ComponentType[] = STACK_PARTS.filter(
+  (type) => type !== "divider" && type !== "spacer",
+);
 export interface StackConfig extends z.infer<typeof stackBase> {
   parts: StackPartConfig[];
 }
@@ -1033,11 +1068,65 @@ export const stackSchema = stackBase.extend({
       z.discriminatedUnion("type", [
         ...stackPart.options,
         stackSchema,
+        canvasSchema,
         groupSchema,
         tabsSchema,
         haCardSchema,
       ]) as z.ZodType<StackPartConfig>,
     );
+  },
+});
+
+const canvasBase = z.strictObject({
+  type: z.literal("canvas"),
+  ...framed,
+  /** What a press beside its parts is for. */
+  entity: entityId.optional(),
+  /** What a screen reader calls it, where a press does something. */
+  name: z.string().optional(),
+  /** Not there while its repeats find nothing, however it would say so. */
+  hide_empty: z.boolean().optional(),
+  /** In px; it is as tall as its tallest part unless this is more. */
+  min_height: pixels.optional(),
+  /** Its shape, as a picture's: `16:9`, `1`, `50%`. A part that needs more room makes it taller. */
+  aspect_ratio: z.string().optional(),
+  ...actions,
+});
+type CanvasElement = Exclude<StackPartConfig, { type: "divider" | "spacer" }> & {
+  place?: Place | (typeof PLACES)[number] | undefined;
+};
+export interface CanvasConfig extends z.infer<typeof canvasBase> {
+  elements: CanvasElement[];
+}
+/** A part on a canvas: one of a stack's, with its place. */
+export const canvasPartSchema: z.ZodType<CanvasElement> = z.lazy(
+  () =>
+    z.discriminatedUnion("type", [
+      iconSchema.extend(onCanvas),
+      textSchema.extend(onCanvas),
+      sliderSchema.extend(onCanvas),
+      subButtonSchema.extend(onCanvas),
+      buttonSchema.extend(onCanvas),
+      stepperSchema.extend(onCanvas),
+      rowSchema.extend(onCanvas),
+      listSchema.extend(onCanvas),
+      badgeSchema.extend(onCanvas),
+      badgesSchema.extend(onCanvas),
+      headingSchema.extend(onCanvas),
+      pictureSchema.extend(onCanvas),
+      graphSchema.extend(onCanvas),
+      forecastSchema.extend(onCanvas),
+      stackSchema.extend(onCanvas),
+      canvasSchema.extend(onCanvas),
+      groupSchema.extend(onCanvas),
+      tabsSchema.extend(onCanvas),
+      haCardSchema.extend(onCanvas),
+    ]) as unknown as z.ZodType<CanvasElement>,
+);
+/** Parts one over another in one card, each pinned to a corner, an edge or the middle. */
+export const canvasSchema = canvasBase.extend({
+  get elements(): z.ZodArray<z.ZodType<CanvasElement>> {
+    return z.array(canvasPartSchema);
   },
 });
 
@@ -1052,6 +1141,7 @@ const popupCard = z.discriminatedUnion("type", [
   pictureSchema,
   groupSchema,
   stackSchema,
+  canvasSchema,
   tabsSchema,
 ]);
 
@@ -1103,6 +1193,7 @@ const sectionCard = z.discriminatedUnion("type", [
   pictureSchema,
   groupSchema,
   stackSchema,
+  canvasSchema,
   tabsSchema,
   popupSchema,
   navBarSchema,
@@ -1130,6 +1221,7 @@ export const componentSchema = z.discriminatedUnion("type", [
   pictureSchema,
   groupSchema,
   stackSchema,
+  canvasSchema,
   dividerSchema,
   spacerSchema,
   graphSchema,
@@ -1210,6 +1302,7 @@ export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   picture: "card",
   group: "card",
   stack: "card",
+  canvas: "card",
   popup: "card",
   nav_bar: "card",
   tabs: "card",
@@ -1228,6 +1321,7 @@ export const SECTION_CARDS: readonly ComponentType[] = [
   "picture",
   "group",
   "stack",
+  "canvas",
   "tabs",
   "popup",
   "nav_bar",
@@ -1249,6 +1343,7 @@ export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   picture: pictureSchema,
   group: groupSchema,
   stack: stackSchema,
+  canvas: canvasSchema,
   divider: dividerSchema,
   graph: graphSchema,
   forecast: forecastSchema,
