@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.util.hass_dict import HassKey
@@ -33,6 +34,8 @@ KEPT_STORAGE_KEY: Final = f"{DOMAIN}.kept"
 # Late enough for an edit of a dashboard to be undone and for open browsers to catch up.
 ALIAS_CHECK_AFTER: Final = 5 * 60
 ALIAS_CHECK_EVERY: Final = 60 * 60
+# How long the version somebody kept waits for its card to come back.
+KEPT_UNUSED: Final = timedelta(days=30)
 CONF_DELETE: Final = "delete_tangrams"
 # In the entry of an integration added since the library's versions are counted.
 CONF_STARTS_NEW: Final = "starts_new"

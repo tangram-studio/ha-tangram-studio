@@ -9,6 +9,7 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ConfigEntryError, UnsupportedStorageVersionError
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.loader import async_get_integration
 
@@ -72,7 +73,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         registry.starts_new = entry.data.get(CONF_STARTS_NEW, False)
         # Loaded before anything can subscribe: a page reconnecting after a restart is never sent
         # an empty registry, which would draw its cards without their tangrams and themes.
-        await registry.async_reload()
+        try:
+            await registry.async_reload()
+        except UnsupportedStorageVersionError as err:
+            raise ConfigEntryError(
+                "What you made here was saved by a newer Tangram Studio. "
+                "Install that version again; nothing is lost"
+            ) from err
         hass.data[DATA_REGISTRY] = registry
         for command in (
             ws_subscribe,

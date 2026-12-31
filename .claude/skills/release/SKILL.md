@@ -31,7 +31,7 @@ From 1.0.0: MAJOR.MINOR.PATCH. What works in one major version works until the n
 warning, and a component's defaults do not change. A MINOR release may move the oldest supported Home
 Assistant up.
 
-A new major version from 1.0.0 on (1.0.0 itself too): raise `MAJOR` in `src/names.test.ts` and write
+A new major version from 1.0.0 on (1.0.0 itself too): raise `MAJOR` in `src/major.ts` and write
 `dev/names.txt` again (`npx vitest run src/names.test.ts -u`); the release stops where they differ. For
 2.0.0 and later, take what the last major version retired or renamed out of `shipped/history.yaml` first.
 
@@ -44,7 +44,8 @@ lists in `shipped/before/changed.yaml`, delete the files beside it, and `npx vit
   the last release: each one is in the note. So is each changed default:
   `git diff LAST_TAG -- dev/names.txt | grep '^[-+]default'`.
 - `npx vitest run src/kept.test.ts` lists each tangram and theme of the library that changes for everyone at
-  once: read what changed in each since the last release. The note names them, and from 1.0.0 all must be fixes.
+  once: read what changed in each since the last release. The note names them, and from 1.0.0 all must be fixes,
+  each with its line in `dev/fixes.txt` (emptied after the release).
   `shipped/before/changed.yaml` has the others, which people take when they want: the note names those too.
 - The first line says whether anything in YAML has to change: "Nothing to change in YAML: every
   0.2.2 configuration stays valid", or what to change, with before and after.

@@ -76,6 +76,25 @@ export function oldNames(id: string, tangrams: Tangrams): OldNames {
   return { params: of("params"), slots: of("slots"), variants: of("variants") };
 }
 
+/**
+ * What a version of the library's from before a rename still calls its inputs and slots, by the
+ * names of now: a newer card that uses it gives those.
+ */
+export function namesBefore(id: string, tangrams: Tangrams): Omit<OldNames, "variants"> {
+  const definition = tangrams[id]?.definition;
+  const names = fromLibrary(id, tangrams);
+  const of = (kind: "params" | "slots"): Record<string, string> => {
+    const here = isNode(definition) && isNode(definition[kind]) ? definition[kind] : {};
+    return Object.fromEntries(
+      names
+        .flatMap((name) => Object.entries(tangrams[HISTORY]?.[kind]?.[name] ?? {}))
+        .filter(([old, now]) => Object.hasOwn(here, old) && !Object.hasOwn(here, now))
+        .map(([old, now]) => [now, old]),
+    );
+  };
+  return { params: of("params"), slots: of("slots") };
+}
+
 /** What a use gives, by the names of now. One that is given by both names keeps the new one's. */
 export function byNewNames<T>(
   given: Record<string, T>,

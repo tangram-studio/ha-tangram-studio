@@ -62,6 +62,11 @@ the new, with what changed:
 - **What you do not use yet is new from the start.** Another of a card you already use has the same version
   as the others.
 
+- **A card you take away and put back** within 30 days is as it was.
+- **The library looks at your dashboards and your own tangrams** to know what you use. A tangram that only a
+  script or an automation opens is not seen there, and is new with the update. To keep one, put it on a
+  dashboard too.
+
 **Fixes do not wait.** They reach your cards with the update, and so do small changes to how a part itself is
 drawn, such as a slider or a button. The release's notes name them.
 

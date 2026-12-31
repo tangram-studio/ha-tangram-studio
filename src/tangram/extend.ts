@@ -2,6 +2,7 @@ import { BLOCK_KEYS, isNode, isTemplate, type Node } from "../schema/check";
 import { same } from "../schema/same";
 import { HISTORY, oldNames, oldTangrams, ownByNewNames, retiredIn, type History } from "./history";
 import { ALIASES, idOf, type RegistryEntry, type Tangrams } from "./resolve";
+import { tooNew } from "../version";
 
 // `extends`: a tangram that builds on another and says only what differs. Parameters, slots and
 // variants are laid over the other's by name and the options of `render` by option, each replaced
@@ -258,6 +259,8 @@ export function rebased(whole: Node, before: Tangrams, now: Tangrams): Node {
 
 /** The whole tangram for what was written; without what it extends, `problem` says why. */
 export function wholeOf(own: Node, tangrams: Tangrams): { definition: Node; problem?: string } {
+  const newer = tooNew(own);
+  if (newer) return { definition: own, problem: newer };
   if (own.extends === undefined) return { definition: own };
   const id = typeof own.extends === "string" ? idOf(own.extends, tangrams) : undefined;
   const name = String(own.extends);
@@ -312,7 +315,7 @@ export function complete(
   const visit = (id: string, stack: string[]): void => {
     if (done.has(id)) return;
     const { definition } = raw[id]!;
-    if (isNode(definition) && definition.extends !== undefined) {
+    if (isNode(definition) && (definition.extends ?? definition.min_version) !== undefined) {
       const from = typeof definition.extends === "string" && idOf(definition.extends, raw);
       const loop = from && [...stack, id].includes(from);
       if (from && !loop) visit(from, [...stack, id]);

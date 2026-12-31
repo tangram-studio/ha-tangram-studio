@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { COMMANDS } from "./schema/commands";
 import { COMPONENT_SCHEMA } from "./schema/components";
+import { PARAM_TYPE_NAMES } from "./schema/tangram";
 import { optionTables } from "./schema/tables";
 import { starter } from "./studio/draft";
 import { SHELVES } from "./tangram/shelves";
@@ -41,6 +42,14 @@ function section(doc: string, heading: string): string {
 /** Every name written as code: `name` or `name: value`. */
 const named = (text: string): Set<string> =>
   new Set([...text.matchAll(/`\{?\s*([a-z_]+)[`:]/g)].map((m) => m[1]!));
+
+it("tells every type of input, by its name", () => {
+  const table = read("docs", "tangrams.md");
+  const told = [...table.matchAll(/^\| ((?:`[a-z_]+`(?:, )?)+) \|/gm)].flatMap((row) =>
+    [...row[1]!.matchAll(/`([a-z_]+)`/g)].map((name) => name[1]!),
+  );
+  expect(PARAM_TYPE_NAMES.filter((type) => !told.includes(type))).toEqual([]);
+});
 
 const HEADING: Record<string, string> = {
   icon: "Icon",

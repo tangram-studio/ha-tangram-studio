@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   baseOf,
   changesOf,
@@ -15,6 +15,11 @@ import {
 } from "./extend";
 import { wholeSnapshot } from "./registry-client";
 import { ALIASES, resolveInstance, type RegistryEntry, type Tangrams } from "./resolve";
+
+vi.mock("../version", async (original) => {
+  const real = await original<typeof import("../version")>();
+  return { ...real, tooNew: (one: unknown) => real.tooNew(one, "1.2.3") };
+});
 
 type Node = Record<string, unknown>;
 const entry = (definition: Node, origin: RegistryEntry["origin"] = "studio"): RegistryEntry => ({
@@ -357,5 +362,30 @@ describe("the variants in another order than what is extended", () => {
       "B",
       "C",
     ]);
+  });
+});
+
+describe("a tangram that needs a later Tangram Studio", () => {
+  it("says so before anything of it that is unknown here, and so does one built on it", () => {
+    const wheel = {
+      tangram: "wheel",
+      min_version: "2.0",
+      sparkle: true,
+      render: { type: "wheel" },
+    };
+    const all = complete({
+      wheel: entry(wheel),
+      mine: entry({ tangram: "mine", extends: "wheel" }),
+      fine: entry({ tangram: "fine", min_version: "1.1", render: { type: "button" } }),
+    });
+    const errors = (tangram: string) => {
+      const resolved = resolveInstance({ tangram }, all);
+      return resolved.ok ? [] : resolved.errors;
+    };
+    expect(errors("wheel")).toEqual([
+      "Studio: wheel: it needs Tangram Studio 2.0 or later, and this is 1.2.3",
+    ]);
+    expect(errors("mine")[0]).toContain("it extends wheel, which has an error of its own");
+    expect(errors("fine")).toEqual([]);
   });
 });

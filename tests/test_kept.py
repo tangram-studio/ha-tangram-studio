@@ -1,5 +1,6 @@
 """What somebody uses of the library stays as it was after an update, until they take the new."""
 
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -214,24 +215,47 @@ async def test_a_major_release_moves_everyone(house: House) -> None:
     assert house.icon("std_light") == "major"
 
 
-async def test_let_go_once_unused(house: House) -> None:
-    """Taken off the dashboards, nothing keeps it as it was."""
+async def test_let_go_once_unused(house: House, freezer: Any) -> None:
+    """Taken off the dashboards for a month, nothing keeps it as it was."""
     await house.show(LIGHT)
     await house.update(SECOND)
     await house.registry.async_free_unused()
     assert house.icon("std_light") == "one"
     await house.show()
     await house.registry.async_free_unused()
-    assert house.icon("std_light") == "two"
-    assert await house.newer() == {}
+    # For now it only is not offered.
+    assert (house.icon("std_light"), await house.newer()) == ("one", {})
+    freezer.tick(timedelta(days=20))
+    await house.restart()
+    await house.registry.async_free_unused()
+    assert house.icon("std_light") == "one"
+    freezer.tick(timedelta(days=11))
+    await house.registry.async_free_unused()
+    assert (house.icon("std_light"), await house.newer()) == ("two", {})
 
 
-async def test_kept_where_uses_cannot_be_read(house: House, tmp_path: Path) -> None:
+async def test_a_card_that_comes_back_is_as_it_was(house: House, freezer: Any) -> None:
+    """Its time without a use starts afresh, and the new version is offered again."""
+    await house.show(LIGHT)
+    await house.update(SECOND)
+    for _ in range(3):
+        await house.show()
+        await house.registry.async_free_unused()
+        freezer.tick(timedelta(days=20))
+        await house.show(LIGHT)
+        await house.registry.async_free_unused()
+    assert house.icon("std_light") == "one"
+    assert list(await house.newer()) == ["tangrams"]
+
+
+async def test_kept_where_uses_cannot_be_read(house: House, tmp_path: Path, freezer: Any) -> None:
     """A file that cannot be read may use anything, so all of it is kept until it can."""
     await house.hass.async_add_executor_job(_write, tmp_path / "tangram", {"a.yaml": ["no"]})
     await house.update(SECOND)
     assert (house.icon("std_light"), house.icon("std_fan")) == ("one", "one")
     await house.hass.async_add_executor_job((tmp_path / "tangram" / "a.yaml").unlink)
+    await house.registry.async_free_unused()
+    freezer.tick(timedelta(days=31))
     await house.registry.async_free_unused()
     assert (house.icon("std_light"), house.icon("std_fan")) == ("two", "two")
 
@@ -274,6 +298,21 @@ def test_a_theme_through_a_parameter() -> None:
     card = {**LIGHT, "tangram": "mine", "params": {"look": "glass"}}
     used = library_used([card], ["mine"], [], shipped)
     assert used["themes"] == {"tile", "glass"}
+
+
+@pytest.mark.parametrize(
+    "theme",
+    [
+        {"map": {"on": "soft"}, "default": "glass"},
+        {"template": "{{ 'soft' if is_state('sun.sun', 'above_horizon') else \"glass\" }}"},
+        ["glass", "soft"],
+    ],
+)
+def test_a_theme_that_changes_is_used(theme: Any) -> None:
+    """Every one that it may be, through a map or a template too."""
+    shipped = {"tangrams": {}, "themes": {"tile": {}, "soft": {}, "glass": {}, "dusk": {}}}
+    used = library_used([{**LIGHT, "theme": theme}], [], [], shipped)
+    assert used["themes"] == {"tile", "soft", "glass"}
 
 
 @pytest.mark.parametrize("theme", [True, 3, {"a": 1}, [1, None], None])

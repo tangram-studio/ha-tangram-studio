@@ -1,6 +1,33 @@
 import { expect, it } from "vitest";
 import { reachOf } from "./reach";
 
+it.each([
+  "https:/a.example/x.png",
+  "https:a.example/x.png",
+  "/\\a.example/x.png",
+  "\\\\a.example/x.png",
+  "ht\ttps://a.example/x.png",
+  "/\n/a.example/x.png",
+  "java\tscript:alert(1)",
+  "#title { background: url(\\68 ttps://a.example/x.png) }",
+  "#title { background: url('\\2f\\2f a.example/x.png') }",
+])("lists an address written another way: %j", (image) => {
+  expect(reachOf({ render: { image } }).addresses).not.toEqual([]);
+});
+
+it.each(["/local/a.png", "Lights: on\n/ off", "{{ x | regex_replace('\\\\d', '') }}", "\\d"])(
+  "lists no address for %j",
+  (text) => expect(reachOf({ render: { text } }).addresses).toEqual([]),
+);
+
+it("lists an action in capitals, and one that is not a name", () => {
+  const tap = (perform_action: string) => ({ action: "perform-action", perform_action });
+  expect(reachOf([tap("Lock.Unlock"), tap("lock. unlock")]).actions).toEqual([
+    "Lock.Unlock",
+    "lock. unlock",
+  ]);
+});
+
 it("says what a tangram does besides showing entities", () => {
   const reach = reachOf({
     tangram: "a",

@@ -3,7 +3,7 @@
 //
 // - It looks or works another way: `node dev/keep.mjs std_light "What changed"` keeps the last
 //   release's, once for each release.
-// - It is a fix, which everyone should have at once: nothing to keep. Earlier versions of it that are
+// - It is a fix, which everyone should have at once: a line in dev/fixes.txt says what it fixes. Earlier versions of it that are
 //   kept (shipped/before/) have the fault too: fix it in their files as well.
 //
 // Then `npx vitest run src/kept.test.ts -u` writes dev/shipped.txt again. It holds each one's version
@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { isNode, type Node } from "./schema/check";
+import { MAJOR } from "./major";
 import { definitionSchema } from "./schema/tangram";
 import { complete } from "./tangram/extend";
 import { resolveInstance, type Tangrams } from "./tangram/resolve";
@@ -23,6 +24,7 @@ import { themeSchema } from "./tangram/themes";
 const ROOT = join(__dirname, "..");
 const SHIPPED = join(ROOT, "custom_components/tangram_studio/shipped");
 const FILE = "dev/shipped.txt";
+const FIXES = "dev/fixes.txt";
 const KINDS = ["tangrams", "themes"] as const;
 type Kind = (typeof KINDS)[number];
 
@@ -129,6 +131,24 @@ it("says what reaches everyone at once with the next release", () => {
   const tag = git("tag", "--list", "[0-9]*", "--sort=-v:refname").split("\n")[0];
   const fixes = tag ? atOnce(git("show", `${tag}:${FILE}`), text()) : [];
   if (fixes.length) console.info(`For everyone at once since ${tag}:\n${fixes.join("\n")}`);
+  if (MAJOR === 0) return;
+  // Each says what it fixes, so that no other change reaches everyone unasked.
+  expect(
+    unsaid(fixes, readFileSync(join(ROOT, FIXES), "utf8")),
+    `changed for everyone since ${tag}: keep the one before (node dev/keep.mjs), or say in ${FIXES} what it fixes`,
+  ).toEqual([]);
+});
+
+/** The changes that have no line of their own in the list of fixes, `id: what it fixes`. */
+export function unsaid(changes: string[], fixes: string): string[] {
+  const said = new Set([...fixes.matchAll(/^([^#:\s][^:\s]*): *\S/gm)].map((match) => match[1]));
+  return changes.filter((id) => !said.has(id));
+}
+
+it("knows a fix that is written down from one that is not", () => {
+  const fixes = "# About\ntangrams/std_a: The menu opens again\ntangrams/std_b:\n";
+  const changes = ["tangrams/std_a", "tangrams/std_b", "themes/c"];
+  expect(unsaid(changes, fixes)).toEqual(["tangrams/std_b", "themes/c"]);
 });
 
 describe("what is kept", () => {
@@ -175,6 +195,34 @@ describe("what is kept", () => {
     expect(brokenWith(library, "std_lamp", before)).toEqual([]);
     // It could say no.
     expect(brokenWith(library, "std_lamp", { ...before, render: { type: "x" } })).not.toEqual([]);
+  });
+
+  it("takes what a newer card gives by a name that came later", () => {
+    const one = (id: string, render: Node, params: Node = {}, earlier = false) => ({
+      file: id,
+      origin: "shipped" as const,
+      definition: { tangram: id, params, render },
+      ...(earlier && { earlier }),
+    });
+    const all = complete(
+      {
+        std_lamp: one(
+          "std_lamp",
+          { type: "button", title: { text: { $param: "name" } } },
+          { name: { type: "string", required: true } },
+          true,
+        ),
+        std_room: one("std_room", {
+          type: "group",
+          cards: [{ type: "tangram", tangram: "lamp", params: { heading: "Hall" } }],
+        }),
+      },
+      {},
+      [],
+      { params: { lamp: { name: "heading" } } },
+    );
+    const resolved = resolveInstance({ tangram: "room" }, all);
+    expect(resolved).toMatchObject({ ok: true, config: { cards: [{ title: { text: "Hall" } }] } });
   });
 
   // Nobody who keeps one may be left with an error, whatever became of the rest.

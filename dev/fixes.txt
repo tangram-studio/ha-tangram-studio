@@ -1,0 +1,4 @@
+# From 1.0: the library's tangrams and themes that change for everyone at once, because it is a fix
+# (src/kept.test.ts). One line for each, as dev/shipped.txt names it, emptied after every release:
+#
+# tangrams/std_light: Its slider stops at 100%

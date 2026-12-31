@@ -93,12 +93,37 @@ const where = (error) =>
     .join(" < ");
 /** What a promise was refused with where that is no error, which a page error says nothing about. */
 const REJECTED = "use.mjs, refused:";
+/** The commands that src/ sends. */
+const OUR_COMMANDS =
+  /^(tangram_studio|lovelace)\/|^config\/(auth\/list|entity_registry\/get)$|^weather\/subscribe_forecast$/;
 const open = async (path, ready, within = context) => {
   const page = await within.newPage();
   page.setDefaultTimeout(15000);
-  page.on("pageerror", (error) =>
-    say(false, `${path}: ${error.message.slice(0, 200)} ${where(error)}`),
-  );
+  // Home Assistant's own dialogs may ask for what this release or this instance does not have.
+  const asked = new Map();
+  let theirs = 0;
+  page.on("websocket", (socket) => {
+    const each = (data, read) => {
+      if (typeof data !== "string" || data.length > 1e5) return;
+      for (const one of [JSON.parse(data)].flat()) read(one);
+    };
+    socket.on("framesent", ({ payload }) =>
+      each(payload, ({ id, type }) => id !== undefined && asked.set(id, type)),
+    );
+    socket.on("framereceived", ({ payload }) =>
+      each(payload, ({ id, error }) => {
+        if (error?.code !== "unknown_command") return;
+        const type = asked.get(id);
+        console.log(`  ${path}: not known here: ${type}`);
+        if (!OUR_COMMANDS.test(type)) theirs++;
+      }),
+    );
+  });
+  page.on("pageerror", (error) => {
+    // Refused with an object, not an error, so its message is only that.
+    if (error.message === "Object" && theirs > 0) theirs--;
+    else say(false, `${path}: ${error.message.slice(0, 200)} ${where(error)}`);
+  });
   page.on("console", (message) => {
     if (message.text().startsWith(REJECTED)) console.log(`  ${path}: ${message.text()}`);
   });

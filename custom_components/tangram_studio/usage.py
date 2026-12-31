@@ -6,6 +6,7 @@ Dashboards are only read, never written: they belong to the user, who changes th
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -98,16 +99,17 @@ def given(value: Any) -> set[str]:
 
 
 def themes_in(value: Any) -> set[str]:
-    """Return every name that a `theme:` has anywhere inside, a list's among them."""
+    """Return every name that a `theme:` has anywhere inside, and every word in its templates.
+
+    One too many only keeps an earlier version for longer.
+    """
     if isinstance(value, list):
         return set().union(*map(themes_in, value))
     if not isinstance(value, dict):
         return set()
     found = set().union(*map(themes_in, value.values()))
     # Another card's `theme:` may be anything.
-    names = value.get("theme")
-    listed = names if isinstance(names, list) else [names]
-    return found | {name for name in listed if isinstance(name, str)}
+    return found.union(*(re.findall(r"\w+", text) for text in _texts(value.get("theme"))))
 
 
 def with_name(value: Any, old: str, new: str, key: str | None = None) -> Any:

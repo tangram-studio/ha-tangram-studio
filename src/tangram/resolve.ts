@@ -26,7 +26,7 @@ import {
 } from "../schema/found";
 import { isMap } from "../ha/maps";
 import { warn } from "../schema/deprecated";
-import { byNewNames, oldNames, type History, type HISTORY } from "./history";
+import { byNewNames, namesBefore, oldNames, type History, type HISTORY } from "./history";
 import { fillText } from "./texts";
 import { asThemeNames, themeList } from "./themes";
 import { CHILDREN, checkComponent, isTemplate, markChecked, normalize } from "../schema/check";
@@ -1029,6 +1029,9 @@ function applyTangram(
   params = byNewNames(params, old.params, said("input"));
   slots = byNewNames(slots, old.slots, said("slot"));
   if (entry.earlier) {
+    const before = namesBefore(id, tangrams);
+    params = byNewNames(params, before.params);
+    slots = byNewNames(slots, before.slots);
     const known = <T>(given: Record<string, T>, declared: object | undefined, what: string) =>
       Object.fromEntries(
         Object.entries(given).filter(([name]) => {

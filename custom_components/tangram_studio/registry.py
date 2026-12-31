@@ -30,6 +30,7 @@ from .const import (
     ALIAS_CHECK_EVERY,
     ALIAS_STORAGE_KEY,
     KEPT_STORAGE_KEY,
+    KEPT_UNUSED,
     STORAGE_KEY,
     THEME_STORAGE_KEY,
 )
@@ -110,7 +111,8 @@ def _load_definitions(
     found: dict[str, dict[str, Any]] = {}
     errors: list[dict[str, str]] = []
 
-    for path in sorted(folder.rglob("*.yaml")) if folder.is_dir() else []:
+    files = [*folder.rglob("*.yaml"), *folder.rglob("*.yml")] if folder.is_dir() else []
+    for path in sorted(files):
         parts = path.relative_to(folder).parts
         if any(part.startswith(".") for part in parts) or (len(parts) > 1 and parts[0] == skip):
             continue
@@ -123,7 +125,7 @@ def _load_definitions(
                 raise ValueError(TOO_LARGE)
             if _has_tags(text):
                 raise ValueError("tags such as !include, !env_var or !secret are not read here")
-            definition = _plain_definition(text.decode())
+            definition = _plain_definition(_decoded(text))
             if not isinstance(definition, dict):
                 raise ValueError("the file must contain a mapping")
             item_id = definition.get(key)
@@ -289,12 +291,22 @@ def _os_message(err: OSError) -> str:
     return err.strerror or type(err).__name__
 
 
+def _decoded(text: bytes) -> str:
+    try:
+        return text.decode()
+    except UnicodeDecodeError:
+        raise ValueError("the file is not saved as UTF-8 text") from None
+
+
 def _has_tags(text: bytes) -> bool:
-    """Whether YAML text has tags (`!include` and the like), or cannot be read to tell."""
+    """Whether YAML text has tags (`!include` and the like), as far as it can be read.
+
+    What cannot be read to its end is not loaded either, and then the parser says what is wrong.
+    """
     try:
         return any(isinstance(token, yaml.TagToken) for token in yaml.scan(text.decode()))
     except UnicodeDecodeError, yaml.YAMLError:
-        return True
+        return False
 
 
 def _revision(text: bytes, definition: Any) -> str:
@@ -355,6 +367,17 @@ def _load_history(folder: Path) -> dict[str, Any]:
     return history if isinstance(history, dict) else {}
 
 
+def _kept_state(
+    seen: dict[str, Any], kept: dict[str, dict[str, int]], unused: dict[str, dict[str, str]]
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """What is stored of the versions, without what is said of one that is no longer kept."""
+    left = {
+        kind: {k: since for k, since in ids.items() if k in kept.get(kind, {})}
+        for kind, ids in unused.items()
+    }
+    return {"seen": seen, "kept": kept, **({"unused": left} if any(left.values()) else {})}
+
+
 class TangramRegistry:
     """Holds the tangrams of files and of the Studio for the life of the Home Assistant run."""
 
@@ -367,6 +390,8 @@ class TangramRegistry:
         # "before": {...}}
         self._shipped: dict[str, dict[str, Any]] = {"tangrams": {}, "themes": {}}
         self._theme_files: dict[str, Any] = {"themes": {}, "errors": []}
+        # Within a major version of ours a store's version stays 1: an earlier release refuses any
+        # other, so nobody could go back. What is added raises its minor_version at most.
         self._theme_store: Store[dict[str, Any]] = Store(hass, 1, THEME_STORAGE_KEY)
         # Made in the Studio, the global theme, and the add-ons of some people only:
         # {"themes": {id: {...}}, "global": id | None, "people": {id: [user id, ...]}}
@@ -379,12 +404,13 @@ class TangramRegistry:
         self._alias_store: Store[dict[str, str]] = Store(hass, 1, ALIAS_STORAGE_KEY)
         # Old names of renamed tangrams that places may still use: {old: current}
         self._aliases: dict[str, str] = {}
-        self._kept_store: Store[dict[str, dict[str, dict[str, int]]]] = Store(
+        self._kept_store: Store[dict[str, dict[str, dict[str, Any]]]] = Store(
             hass, 1, KEPT_STORAGE_KEY
         )
         # Which version of the library's was last here, and which is kept although there is a newer
-        # one, as numbers from 1: {"seen": {"tangrams": {id: 2}, "themes": {}}, "kept": {...}}
-        self._kept: dict[str, dict[str, dict[str, int]]] = {}
+        # one, as numbers from 1: {"seen": {"tangrams": {id: 2}, "themes": {}}, "kept": {...}}. And
+        # since when nothing uses one that is kept: {"unused": {"tangrams": {id: "2027-..."}}}
+        self._kept: dict[str, dict[str, dict[str, Any]]] = {}
         # Set for an integration added since versions are counted: it starts with what is new. One
         # from before that has the first version of everything.
         self.starts_new = False
@@ -481,22 +507,22 @@ class TangramRegistry:
                     for item_id, number in ids.items()
                     if used is None or item_id in used[kind]
                 }
-        state = {"seen": now, "kept": kept}
+        state = _kept_state(now, kept, self._by_name_now("unused"))
         if state != self._kept:
             # A storage that cannot be written is no reason to load nothing; Store logs it.
             await self._kept_store.async_save(state)
             self._kept = state
 
-    def _by_name_now(self, what: str) -> dict[str, dict[str, int]]:
+    def _by_name_now(self, what: str) -> dict[str, dict[str, Any]]:
         """Return what is stored, a tangram that the library renamed by the name it has now."""
         stored = self._kept.get(what, {})
         tangrams = stored.get("tangrams", {})
         return {
             **stored,
-            "tangrams": {name_now(k, self._shipped): number for k, number in tangrams.items()},
+            "tangrams": {name_now(k, self._shipped): value for k, value in tangrams.items()},
         }
 
-    async def _write_kept(self, state: dict[str, dict[str, dict[str, int]]]) -> None:
+    async def _write_kept(self, state: dict[str, dict[str, dict[str, Any]]]) -> None:
         await self._keep(self._kept_store, state)
         self._kept = state
 
@@ -525,14 +551,12 @@ class TangramRegistry:
         """Take the new version of these, of which an earlier one was kept."""
         taken = {"tangrams": tangrams, "themes": themes}
         async with self._lock:
+            kept = {
+                kind: {k: v for k, v in ids.items() if k not in taken[kind]}
+                for kind, ids in self._kept.get("kept", {}).items()
+            }
             await self._write_kept(
-                {
-                    **self._kept,
-                    "kept": {
-                        kind: {k: v for k, v in ids.items() if k not in taken[kind]}
-                        for kind, ids in self._kept.get("kept", {}).items()
-                    },
-                }
+                _kept_state(self._kept.get("seen", {}), kept, self._kept.get("unused", {}))
             )
             self._publish()
 
@@ -813,15 +837,26 @@ class TangramRegistry:
         return any(self._kept.get("kept", {}).values())
 
     async def _free_kept(self) -> None:
+        """Let go of what nothing has used for a while; a card may be away only for a moment."""
         used = await self._library_used()
         if used is None:
             return
-        kept = {
-            kind: {k: v for k, v in ids.items() if k in used[kind]}
+        now = dt_util.utcnow()
+        before = (now - KEPT_UNUSED).isoformat()
+        since = self._kept.get("unused", {})
+        unused = {
+            kind: {
+                k: since.get(kind, {}).get(k, now.isoformat()) for k in ids if k not in used[kind]
+            }
             for kind, ids in self._kept["kept"].items()
         }
-        if kept != self._kept["kept"]:
-            await self._write_kept({**self._kept, "kept": kept})
+        kept = {
+            kind: {k: v for k, v in ids.items() if unused[kind].get(k, now.isoformat()) > before}
+            for kind, ids in self._kept["kept"].items()
+        }
+        state = _kept_state(self._kept["seen"], kept, unused)
+        if state != self._kept:
+            await self._write_kept(state)
             self._publish()
 
     @callback
@@ -910,7 +945,8 @@ class TangramRegistry:
         }
 
     def _newer(self) -> dict[str, dict[str, Any]]:
-        """The new version of each that is kept as it was, with what changed since that one."""
+        """The new version of each that is used and kept as it was, with what changed since."""
+        unused = self._kept.get("unused", {})
         return {
             kind: {
                 item_id: {
@@ -921,6 +957,7 @@ class TangramRegistry:
                     ],
                 }
                 for item_id, number in ids.items()
+                if item_id not in unused.get(kind, {})
             }
             for kind, ids in self._kept.get("kept", {}).items()
         }

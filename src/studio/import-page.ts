@@ -4,6 +4,7 @@ import { Document } from "yaml";
 import type { Hass } from "../ha/types";
 import { likely } from "../ha/likely";
 import { isNode, type Node } from "../schema/check";
+import { issues } from "../schema/components";
 import { definitionSchema, type Definition } from "../schema/tangram";
 import type { Snapshot } from "../tangram/registry-client";
 import { complete, isStandard } from "../tangram/extend";
@@ -588,9 +589,7 @@ class ImportPage extends LitElement {
       const checked = definitionSchema.safeParse(whole.definition);
       if (whole.problem) problems.push(`${id}: ${whole.problem}.`);
       else if (!checked.success && !left.length) {
-        problems.push(
-          ...checked.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
-        );
+        problems.push(...issues(checked.error, "", undefined, whole.definition));
       }
       const missing = [...namesWithVariants(String(final.tangram), together)].filter(
         (used) => !ids.has(used) && idOf(used, tangrams) === undefined,
@@ -906,7 +905,7 @@ class ImportPage extends LitElement {
       <ul>
         ${list("Actions it calls", actions)}
         ${list("Addresses elsewhere that it loads or opens", addresses)}
-        ${list("Cards of others", cards)}
+        ${list("Cards of others, which can run scripts with your access", cards)}
       </ul>
       ${
         templates.length

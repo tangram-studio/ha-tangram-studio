@@ -1,3 +1,4 @@
+import { tooNew } from "../version";
 import { DEFAULT_LOOK, THEME_ORDER } from "./theme-order";
 import { z } from "zod";
 import { cssValue } from "../schema/css-value";
@@ -270,12 +271,19 @@ const values = z
     Object.fromEntries(Object.entries(given).map(([name, text]) => [name, withUnit(name, text)])),
   );
 
+/** The `min_version` of a tangram or a theme. */
+export const minVersion = z
+  .string('write it in quotes, such as "1.10"')
+  .regex(/^\d+\.\d+(\.\d+)?$/, "a version, such as 1.3");
+
 export const themeSchema = z.strictObject({
   theme: z.string().regex(/^[a-z0-9_]+$/, "must be lower case letters, digits and _"),
   name: z.string().optional(),
   description: z.string().optional(),
   /** An add-on: over the theme already there. Without it, a theme is a look, and starts afresh. */
   add_on: z.boolean().optional(),
+  /** The oldest Tangram Studio that can use it, as a tangram's. */
+  min_version: minVersion.optional(),
   values: values.optional(),
   modes: z.strictObject({ light: values.optional(), dark: values.optional() }).optional(),
 });
@@ -367,6 +375,8 @@ export function readTheme(
 ): { theme?: Theme; problem?: string } {
   const entry = snapshot?.themes?.[id];
   if (!entry) return { problem: `there is no theme "${id}"` };
+  const newer = tooNew(entry.definition);
+  if (newer) return { problem: `${entry.file}: ${newer}` };
   const parsed = themeSchema.safeParse(entry.definition);
   if (parsed.success) return { theme: parsed.data };
   const issue = parsed.error.issues[0]!;

@@ -1,8 +1,11 @@
 # Major version 0
+address /tangram-studio/_import?yaml=
+card custom:tangram
 card custom:tangram-badge
 card custom:tangram-badges
 card custom:tangram-button
 card custom:tangram-canvas
+card custom:tangram-card
 card custom:tangram-group
 card custom:tangram-heading
 card custom:tangram-list
@@ -915,6 +918,7 @@ option definition.level
 option definition.level: card
 option definition.level: part
 option definition.level: section
+option definition.min_version
 option definition.params
 option definition.picker
 option definition.render
@@ -2727,6 +2731,37 @@ option text_line: name
 option text_line: state
 option when.if
 option when.set
+piece badge.arrow
+piece badge.icon
+piece badge.subtitle
+piece badge.title
+piece button.arrow
+piece button.artwork
+piece button.icon
+piece button.sub_buttons
+piece button.subtitle
+piece button.title
+piece button.value
+piece heading.icon
+piece heading.line
+piece heading.sub_buttons
+piece heading.title
+piece icon.icon
+piece row.bullet
+piece row.field
+piece row.icon
+piece row.press
+piece row.sub_buttons
+piece row.subtitle
+piece row.title
+piece row.value
+piece slider.fill
+piece slider.value
+piece sub_button.arrow
+piece sub_button.icon
+piece sub_button.title
+piece text.subtitle
+piece text.title
 tangram active
 tangram active draws stack
 tangram active input device_class (list)
@@ -3709,6 +3744,7 @@ tangram weather variant Unavailable
 theme dusk
 theme file.add_on
 theme file.description
+theme file.min_version
 theme file.modes
 theme file.modes.dark
 theme file.modes.light
@@ -3872,6 +3908,7 @@ variable value-size
 variable volume-background
 variable volume-color
 variable volume-radius
+word tangram_popup
 word.$each
 word.$find
 word.$if

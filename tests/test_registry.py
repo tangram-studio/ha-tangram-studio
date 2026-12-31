@@ -62,6 +62,8 @@ def test_missing_folder_is_empty(tmp_path: Path) -> None:
     ("text", "message"),
     [
         ("tangram: [unclosed", "while parsing"),
+        ("tangram: x\ndescription: Lights: all\n", "line 2"),
+        ("tangram: x\n\tlevel: card\n", "line 2"),
         ("- a\n", "must contain a mapping"),
         ("level: card\n", "missing 'tangram"),
         ("tangram: ok\n", "already defined in 0.yaml"),
@@ -79,6 +81,18 @@ def test_bad_file_is_reported_and_isolated(tmp_path: Path, text: str, message: s
     assert list(snapshot["tangrams"]) == ["ok"]
     assert [e["file"] for e in snapshot["errors"]] == ["bad.yaml"]
     assert message in snapshot["errors"][0]["message"]
+
+
+def test_a_file_that_is_not_utf_8_says_so(tmp_path: Path) -> None:
+    """As an old editor on Windows saves it."""
+    (tmp_path / "a.yaml").write_bytes("tangram: a\ndescription: Café\n".encode("latin-1"))
+    assert "UTF-8" in load_folder(tmp_path)["errors"][0]["message"]
+
+
+def test_reads_yml_too(tmp_path: Path) -> None:
+    """The other ending that people use."""
+    _write(tmp_path, "a.yml", "tangram: a\n")
+    assert load_folder(tmp_path)["tangrams"]["a"]["file"] == "a.yml"
 
 
 @pytest.mark.parametrize(

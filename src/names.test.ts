@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { parse } from "yaml";
 import { z } from "zod";
+import { PIECES } from "./components/custom-css";
 import { isNode, type Node } from "./schema/check";
 import { RENAMED } from "./schema/deprecated";
 import { BLOCK_HELP, COMMON_HELP, COMPONENT_HELP, type Help } from "./schema/help";
@@ -25,14 +26,12 @@ import { impliedType, type SlotAccepts } from "./schema/tangram";
 import { complete } from "./tangram/extend";
 import type { History } from "./tangram/history";
 import type { Tangrams } from "./tangram/resolve";
+import { MAJOR } from "./major";
 import { THEME_GROUPS, themeSchema } from "./tangram/themes";
 
 const ROOT = join(__dirname, "..");
 const SHIPPED = join(ROOT, "custom_components/tangram_studio/shipped");
 const FILE = "dev/names.txt";
-/** The major version these names are for: raised with it, and only then may a name go. */
-const MAJOR = 0;
-
 const read = (path: string): unknown => parse(readFileSync(path, "utf8"), { merge: true });
 const idsIn = (folder: string): string[] =>
   readdirSync(join(SHIPPED, folder)).map((file) => file.replace(/\.yaml$/, ""));
@@ -165,6 +164,13 @@ const now = (): string[] => {
       ),
       "option definition.variant_order",
       ...Object.keys(CARDS).map((type) => `card ${type}`),
+      // Not a part each: any tangram, a whole section, and one as a pop-up from any card's action.
+      ...["custom:tangram-card", "custom:tangram-badge", "custom:tangram"].map((t) => `card ${t}`),
+      "word tangram_popup",
+      "address /tangram-studio/_import?yaml=",
+      ...Object.entries(PIECES).flatMap(([type, pieces]) =>
+        Object.keys(pieces).map((name) => `piece ${type}.${name}`),
+      ),
       ...RENAMED.map(({ type, from }) => `option ${type}.${from}`),
       ...plain.flatMap((id) =>
         defaultsOf(

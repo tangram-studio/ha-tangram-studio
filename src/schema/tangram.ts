@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { THEME_VARIABLES } from "../tangram/themes";
+import { THEME_VARIABLES, minVersion } from "../tangram/themes";
 import {
   COMPONENT_LEVEL,
   SECTION_CARDS,
@@ -301,6 +301,8 @@ export const definitionSchema = z.strictObject({
   /** The variant that its tile shows wherever one is picked; the first, or its first use, unless set. */
   thumbnail: z.string().optional(),
   picker: z.boolean().optional(),
+  /** The oldest Tangram Studio that can use it (`tooNew` in version.ts), for one that is shared. */
+  min_version: minVersion.optional(),
   variants: z.record(z.string().min(1), variantSchema).optional(),
 });
 

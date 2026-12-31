@@ -4,13 +4,14 @@ import re
 from http import HTTPStatus
 from unittest.mock import patch
 
+import pytest
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, DATA_PANELS
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 
-from custom_components.tangram_studio.const import DOMAIN, PANEL_URL_PATH
+from custom_components.tangram_studio.const import DOMAIN, PANEL_URL_PATH, STORAGE_KEY
 
 MODULE_URL = f"/{DOMAIN}/static/dev/tangram-studio.js"
 
@@ -33,6 +34,18 @@ async def test_one_click_setup(hass: HomeAssistant) -> None:
     second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert second["type"] is FlowResultType.ABORT
     assert second["reason"] == "single_instance_allowed"
+
+
+async def test_saved_by_a_newer_version(
+    hass: HomeAssistant, hass_storage, caplog: pytest.LogCaptureFixture
+) -> None:
+    """What cannot be read is left alone, and the reason names the way out."""
+    stored = {"version": 2, "minor_version": 1, "key": STORAGE_KEY, "data": {"new": 1}}
+    hass_storage[STORAGE_KEY] = dict(stored)
+    entry = await _add_entry(hass)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert "newer Tangram Studio" in str(entry.reason)
+    assert hass_storage[STORAGE_KEY] == stored
 
 
 async def test_panel_module_and_static_file(hass: HomeAssistant, hass_client) -> None:

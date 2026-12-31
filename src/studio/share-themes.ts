@@ -2,6 +2,7 @@ import { Document } from "yaml";
 import { isNode, type Node } from "../schema/check";
 import { themeSchema, type Theme, type ThemeEntry } from "../tangram/themes";
 import type { Imported, Status } from "./share";
+import { tooNew } from "../version";
 import { same } from "./yaml-text";
 
 // Themes shared as text, on their own or with the tangrams that name them. A theme holds nothing of
@@ -44,6 +45,8 @@ export function themeStatus({ id, definition }: Imported, themes: Themes): Statu
 
 /** The theme as it would be stored, or what is wrong with it. */
 export function readShared(definition: Node): { theme: Theme } | { problems: string[] } {
+  const newer = tooNew(definition);
+  if (newer) return { problems: [newer] };
   const parsed = themeSchema.safeParse(definition);
   if (parsed.success) return { theme: parsed.data };
   return {

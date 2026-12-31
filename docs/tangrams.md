@@ -69,7 +69,7 @@ To change what is inside another tangram instead of only filling it in, [extend
 it](#extending-a-tangram).
 
 **Files.** The Studio keeps what it makes in Home Assistant's own storage. A tangram can also be a
-YAML file in `config/tangram/`, one per file. After changing one by hand, run the action **Tangram
+YAML file in `config/tangram/`, one per file, that ends in `.yaml` or `.yml`. After changing one by hand, run the action **Tangram
 Studio: Reload tangrams**. A file holds plain YAML: tags such as `!include` are refused, and a file larger
 than 256 KB, its aliases (`&a`, `*a`) counted written out, is not read. Either way the error names
 the file.
@@ -108,7 +108,7 @@ the comma.
 | `icon` | an icon, `mdi:name` | |
 | `color` | a [colour](common.md#colours) | |
 | `enum` | one of `options` | `options`: the list |
-| `line` | a [text line](common.md#text-lines), or `false` (or `[]`) for no line, where the option it fills takes `false`, as `subtitle` does | |
+| `text_line` | a [text line](common.md#text-lines), or `false` (or `[]`) for no line, where the option it fills takes `false`, as `subtitle` does | |
 | `template` | a template's text, for a `{ template: ... }` | |
 | `action` | an [action](common.md#actions) | its `default` may name another input, as in `{ action: popup, tangram: room, params: { area: { $param: area } } }` |
 | `conditions` | a list of [conditions](common.md#conditions) | |
@@ -127,6 +127,8 @@ for the entities they use, so a tangram can be tried as "off" or "unavailable" w
 real one. `thumbnail: Four` names the variant its tile shows where tangrams are listed.
 `picker: false` keeps the tangram out of Home Assistant's card picker, and `true` puts it there;
 left out, [the integration's options](https://tangram-studio.github.io/ha-tangram-studio/studio/editor/#in-the-card-picker) say.
+For one you share that uses something new, `min_version: "1.3"` (in quotes) says which Tangram Studio it needs: an older
+one then says so, on its cards and when it is imported. A theme takes it too.
 
 ### Inputs inside a text
 
