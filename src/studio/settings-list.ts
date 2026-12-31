@@ -1,6 +1,7 @@
 import { OPTION_WORDS, finds } from "./words";
 import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { labelFor } from "../editor/forms";
 import { THEME_DEFAULTS } from "../tangram/theme-defaults";
 import { THEME_GROUPS, THEME_VARIABLES, styleKey, type Theme } from "../tangram/themes";
@@ -75,6 +76,7 @@ export class SettingsList extends LitElement {
     first: { attribute: false },
     holds: { type: Boolean },
     parts: { attribute: false },
+    only: { attribute: false },
     search: {},
     listed: { attribute: false },
     cards: { attribute: false },
@@ -97,6 +99,15 @@ export class SettingsList extends LitElement {
   declare holds: boolean;
   /** For a part's style, which has one value for both modes, and is searched from outside. */
   declare parts: LineParts | undefined;
+  /** Only these, all of them in sight: what shapes one piece, and what its card sets itself. */
+  declare only:
+    | {
+        names: ReadonlySet<string>;
+        card: Readonly<Record<string, string>>;
+        /** Another one for another piece. */
+        of: unknown;
+      }
+    | undefined;
   /** What the settings listed are narrowed to. */
   declare search: string;
   /** Which settings the groups list: remembered, and the same when looking and when editing. */
@@ -105,6 +116,10 @@ export class SettingsList extends LitElement {
   declare cards: Readonly<Record<string, Listed>>;
   /** The variables shown with fields for light and dark of their own, beside those that have some. */
   declare apart: Readonly<Record<string, boolean>>;
+  /** The groups folded while only some settings are listed. */
+  private shut = new Set<string>();
+  /** The groups in the order they were first listed in, so that a change moves none. */
+  private order: { of: unknown; labels: string[] } = { of: undefined, labels: [] };
   /** Whether the groups behind the button are shown. */
   declare rest: boolean;
   /** Settings that had a value while they could be changed: one emptied stays in the list. */
@@ -333,6 +348,7 @@ export class SettingsList extends LitElement {
   /** The groups by themselves, or with what lists and finds them over them. */
   override render() {
     const { theme, editable, first } = this;
+    if (this.only) return this.few(this.only);
     const wanted = wantedIn(this.search);
     const set = new Set([
       ...namesSet(theme),
@@ -412,6 +428,41 @@ export class SettingsList extends LitElement {
     }`;
   }
 
+  /** Only some settings, in their groups, which are open: first the one that most of them are in. */
+  private few({ names, of }: NonNullable<SettingsList["only"]>) {
+    const groups = THEME_GROUPS.map(({ label, variables }) => ({
+      label,
+      some: variables.filter((name) => names.has(name)),
+    }))
+      .filter(({ some }) => some.length)
+      .sort((a, b) => b.some.length - a.some.length);
+    if (this.order.of !== of) {
+      this.order = { of, labels: [] };
+      this.shut.clear();
+    }
+    const { labels } = this.order;
+    labels.push(...groups.map(({ label }) => label).filter((label) => !labels.includes(label)));
+    groups.sort((a, b) => labels.indexOf(a.label) - labels.indexOf(b.label));
+    return groups.map(({ label, some }) =>
+      panel(
+        label,
+        repeat(
+          some,
+          (name) => name,
+          (name) => this.row(name),
+        ),
+        {
+          open: !this.shut.has(label),
+          toggled: (now) => {
+            if (now) this.shut.delete(label);
+            else this.shut.add(label);
+            this.requestUpdate();
+          },
+        },
+      ),
+    );
+  }
+
   private named(name: string, says: string, problem?: string) {
     return html`<span class="variable">
       <span>${labelOf(name)}<span class="spoken">, ${says}</span></span>
@@ -419,7 +470,11 @@ export class SettingsList extends LitElement {
         // In the place of the variable, so nothing moves.
         problem
           ? html`<span class="wrong" role="alert">${problem}</span>`
-          : html`<code class="dim">--tangram-${name}</code>`
+          : html`<span class="dim"
+              ><code>--tangram-${name}</code>${
+                this.only ? html`<span aria-hidden="true"> · ${says}</span>` : nothing
+              }</span
+            >`
       }
     </span>`;
   }
@@ -478,6 +533,8 @@ export class SettingsList extends LitElement {
         : ["usual", "default"];
     return html`<div
       class="row ${kind} ${editable ? "" : "fixed"}"
+      @pointerenter=${() => this.say("setting-point", name)}
+      @pointerleave=${() => this.say("setting-point", undefined)}
       @click=${
         editable
           ? this.intoLine
@@ -515,6 +572,11 @@ export class SettingsList extends LitElement {
 
   /** What an add-on on top makes of a setting, in place of what is on its line. */
   private wins(name: string) {
+    const own = this.only?.card[name];
+    if (own !== undefined)
+      return html`<span class="dim wins"
+        ><ha-icon icon="mdi:card-outline"></ha-icon>${own}, set by this card</span
+      >`;
     const top = this.over.findLast(({ theme }) => namesSet(theme).has(name));
     if (!top) return nothing;
     const at = (column: Column) => valueAt(top.theme, column, name);

@@ -12,7 +12,7 @@ import { alike } from "./png.mjs";
 import { once } from "./unchanged.mjs";
 
 const passed = await once("theme-gallery", {
-  draws: ["src/studio/theme-sample.ts", "src/tangram/themes.ts"],
+  draws: ["src/studio/theme-sample.ts", "src/studio/pieces.ts", "src/tangram/themes.ts"],
 });
 
 // Set by a theme for its other variables to refer to; no part reads it (theming.test.ts).
@@ -104,6 +104,8 @@ try {
         .click({ timeout: 30000 });
       await page.locator("tgs-themes-page .previews tgs-frame").first().waitFor({ timeout: 30000 });
       await page.waitForTimeout(3000);
+      // Presses act only while it is tested.
+      await page.getByRole("button", { name: "Test", exact: true }).click();
       const handle = await page.locator("tgs-themes-page .previews").elementHandle();
       await handle.evaluate((e) => {
         e.style.maxHeight = "none";
@@ -207,6 +209,33 @@ try {
   };
   const tabs = await Promise.all(Array.from({ length: TABS }, tab));
 
+  /** The settings that the page says shape the pieces it draws, by its own measure (pieces.ts). */
+  const inspected = async () => {
+    const page = await context.newPage();
+    await page.goto(`${BASE}/tangram-studio/_themes`);
+    await page
+      .locator("tgs-themes-page button.name", { hasText: "Tile" })
+      .click({ timeout: 30000 });
+    await page.locator("tgs-themes-page .previews tgs-frame").first().waitFor({ timeout: 30000 });
+    await page.waitForTimeout(3000);
+    const found = await page.locator("tgs-themes-page tgs-pieces").evaluateAll((pickers) => {
+      const names = new Set();
+      const heard = ({ detail }) => {
+        for (const name of [...detail.shaping.theme, ...Object.keys(detail.shaping.card)])
+          names.add(name);
+      };
+      for (const picker of pickers) {
+        picker.addEventListener("piece-picked", heard);
+        for (const piece of picker.look()) picker.pick(piece);
+        picker.removeEventListener("piece-picked", heard);
+      }
+      return [...names];
+    });
+    await page.close();
+    return found;
+  };
+  const said = await inspected();
+
   // A variable no part reads must change nothing, or the check could not say no.
   if ((await tabs[0](undefined, ["no-such-variable"])).length)
     throw new Error("a variable no part reads changed the picture");
@@ -228,6 +257,15 @@ try {
   const parts = tabs.map((_, at) => left.filter((_, index) => index % TABS === at));
   const drawnShown = (await shared(parts, (changing, names) => changing(undefined, names))).flat();
   console.log(`as drawn: ${drawnShown.length} of ${variables.length}`);
+  // What a press on a piece lists is what the pictures show: none missing, and none too many.
+  const unsaid = drawnShown.filter((name) => !said.includes(name));
+  const unseen = said.filter((name) => !drawnShown.includes(name));
+  if (unsaid.length || unseen.length) {
+    failed++;
+    if (unsaid.length) console.log(`FAIL no piece says it is shaped by ${unsaid.join(", ")}`);
+    if (unseen.length)
+      console.log(`FAIL a piece says so, and nothing is seen: ${unseen.join(", ")}`);
+  } else console.log("ok   the pieces say what shapes them");
   left = left.filter((name) => !drawnShown.includes(name));
   const opened = await shared(OPENS, (changing, what) => changing(what, left, true));
   for (const [index, shown] of opened.entries()) {

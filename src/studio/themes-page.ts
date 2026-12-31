@@ -31,7 +31,7 @@ import { loadUsers, type User } from "../editor/conditions-editor";
 import "./export-dialog";
 import type { ThemeToShare } from "./export-dialog";
 import { copyName, slug, unique } from "./draft";
-import { GALLERY_STATES } from "./theme-gallery";
+import { GALLERY_ENTITIES, galleryHome } from "./theme-gallery";
 import {
   type Column,
   COLUMNS,
@@ -48,16 +48,25 @@ import { ask } from "./dialog";
 import { panes } from "./panes";
 import { askTheme, type Answer } from "./theme-dialog";
 import { galleryView, previewPane, sampleStyles, themeLook, themeSample } from "./theme-sample";
+import "./piece-picker";
+import type { PiecePicker, Picked } from "./piece-picker";
+import { withReferred } from "./pieces";
+import "./states-panel";
+import { testButton, testDone, testPanel, testStyles } from "./test-panel";
+import type { Listing } from "../editor/options-panel";
+import { layoutStyles, optionRow } from "../editor/rows";
 import "./settings-list";
 import type { SettingsList } from "./settings-list";
 import {
   docsLink,
   iconButton,
+  linkStyles,
   menuButton,
   moreMenu,
   note,
   segments,
   switchByName,
+  type Listed,
   ui,
   type MenuItem,
 } from "./ui";
@@ -91,7 +100,10 @@ class ThemesPage extends LitElement {
     chosen: { state: true },
     draft: { state: true },
     dark: { state: true },
-    states: { state: true },
+    copies: { state: true },
+    made: { state: true },
+    played: { state: true },
+    boxes: { state: true },
     over: { state: true },
     onTop: { state: true },
     problem: { state: true },
@@ -99,6 +111,9 @@ class ThemesPage extends LitElement {
     busy: { state: true },
     shared: { state: true },
     users: { state: true },
+    testing: { state: true },
+    picked: { state: true },
+    pointed: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -112,12 +127,24 @@ class ThemesPage extends LitElement {
   declare draft: Theme | undefined;
   /** The previews' mode; undefined follows the page. */
   declare dark: boolean | undefined;
-  /** The previews' made-up states, as presses have changed them. */
-  declare states: Mocks;
+  /** What presses did to the previews' entities: it ends with the test. */
+  declare copies: Mocks;
+  /** The states made up for them, which stay. */
+  declare made: Mocks;
+  /** The last presses of the test, the last one first. */
+  declare played: MockAction[];
+  /** The boxes of the test that were opened or closed. */
+  declare boxes: Record<string, Listed>;
   /** The look selected: an add-on is shown on top of it. */
   declare over: string | undefined;
   /** The add-ons selected, any number of them, apart from the look: the preview has them all. */
   declare onTop: string[];
+  /** Whether presses in the preview do what they would on a dashboard. */
+  declare testing: boolean;
+  /** The piece picked in the preview, and which part of it that is in: the values are its. */
+  declare picked: (Picked & { at: number }) | undefined;
+  /** The setting pointed at under Values. */
+  declare pointed: string | undefined;
   declare problem: string | undefined;
   /** What the options show: the themes to choose from, or the values of the one chosen. */
   declare tab: "themes" | "values";
@@ -132,6 +159,9 @@ class ThemesPage extends LitElement {
     ui,
     panes,
     sampleStyles,
+    linkStyles,
+    layoutStyles,
+    testStyles,
     css`
       .list {
         display: grid;
@@ -321,6 +351,56 @@ class ThemesPage extends LitElement {
           grid-column: 1;
         }
       }
+      .piece {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .piece h3,
+      .piece p {
+        margin: 0;
+      }
+      .piece h3 {
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: normal;
+        text-transform: none;
+        color: inherit;
+      }
+      .piece h3 button {
+        padding: 0;
+        color: var(--primary-color);
+        font: inherit;
+      }
+      .piece h3 button:hover {
+        text-decoration: underline;
+      }
+      .piece h3:focus {
+        outline: none;
+      }
+      /* One height, whatever it says and whether there is a button. */
+      .previews > .hint {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        margin: 0;
+      }
+      .pressed {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .pressed > .grow {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      aside h2:focus {
+        outline: none;
+      }
       h2.kind {
         margin: 24px 0 0;
       }
@@ -339,8 +419,12 @@ class ThemesPage extends LitElement {
     this.shared = null;
     this.users = [];
     this.tab = "themes";
+    this.testing = false;
     this.onTop = [];
-    this.states = GALLERY_STATES;
+    this.copies = {};
+    this.made = {};
+    this.played = [];
+    this.boxes = {};
   }
 
   override connectedCallback(): void {
@@ -399,6 +483,9 @@ class ThemesPage extends LitElement {
       this.renderRoot
         .querySelector<HTMLElement>('aside [role="tab"][aria-selected="true"]')
         ?.focus();
+    if (this.testing)
+      return html`<button class="skip" @click=${() => this.toHeading()}>Skip to the options</button>
+        ${this.previews(theme)} ${this.testOptions()}`;
     return html`<button class="skip" @click=${toOptions}>Skip to the options</button>
       ${this.previews(theme)}
       <aside
@@ -437,7 +524,7 @@ class ThemesPage extends LitElement {
         )}
         <div class="scroll" ?hidden=${this.tab !== "themes"}>${this.lists(ids)}</div>
         <div class="scroll values" ?hidden=${this.tab !== "values"}>
-          ${this.naming(theme)} ${this.values(theme)}
+          ${this.picked ? this.piece(this.picked) : this.naming(theme)} ${this.values(theme)}
         </div>
       </aside>
       <tgs-export-dialog
@@ -445,6 +532,132 @@ class ThemesPage extends LitElement {
         .themes=${this.themes}
         .theme=${this.shared}
       ></tgs-export-dialog>`;
+  }
+
+  /** The test in place of the options, as on the Studio's page. */
+  private testOptions() {
+    const { picked } = this;
+    const made = Object.keys(this.made).length;
+    return html`<aside
+      class="editor"
+      aria-label="Options"
+      @keydown=${(event: KeyboardEvent) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        void this.test(false);
+      }}
+    >
+      <div class="top">
+        <h2 class="grow" tabindex="-1">Test</h2>
+        ${testDone((on) => void this.test(on))}
+      </div>
+      <div class="scroll">
+        ${testPanel(this.testBoxes, {
+          pressed: "cards",
+          reach: "Only in this preview",
+          played: this.played,
+          after: optionRow({
+            name: "Pressed",
+            control: picked
+              ? html`<div class="pressed">
+                  <span class="grow" title=${picked.names.join(" › ")}
+                    >${picked.names.join(" › ")}</span
+                  >
+                  <ha-button
+                    size="s"
+                    appearance="plain"
+                    title="End the test, and list the values that shape it as it is now"
+                    @click=${() => this.toValues()}
+                    >Its values</ha-button
+                  >
+                </div>`
+              : html`<p class="played dim">Nothing pressed yet</p>`,
+          }),
+          back: {
+            label: "Back to the first states",
+            run: Object.keys(this.copies).length
+              ? () => {
+                  this.copies = {};
+                  this.played = [];
+                }
+              : undefined,
+          },
+          states: {
+            said: made ? `${made} made up` : "All as at first",
+            content: () =>
+              html`<tgs-states-panel
+                demo
+                .hass=${galleryHome(this.hass)}
+                .entities=${GALLERY_ENTITIES}
+                .mocks=${this.made}
+                @mocks-changed=${(event: CustomEvent<Mocks>) => (this.made = event.detail)}
+              ></tgs-states-panel>`,
+          },
+        })}
+      </div>
+    </aside>`;
+  }
+
+  private readonly testBoxes: Listing = {
+    listedIn: (title) => this.boxes[title],
+    list: (title, listed) => (this.boxes = { ...this.boxes, [title]: listed }),
+    kept: new Set(),
+  };
+
+  /** Begins or ends the test. What presses did ends with it; what was made up stays, and says so. */
+  private async test(on: boolean, then?: () => void): Promise<void> {
+    if (on === this.testing) return;
+    const inOptions = this.renderRoot.querySelector("aside")?.matches(":focus-within");
+    this.testing = on;
+    if (then) then();
+    else this.picked = undefined;
+    this.copies = {};
+    this.played = [];
+    await this.updateComplete;
+    // The way out of it is gone with it.
+    if (inOptions && !on && !then)
+      this.renderRoot.querySelector<HTMLElement>('.stage ha-button[aria-label="Test"]')?.focus();
+  }
+
+  /** Ends the test at the values of the piece pressed, which stays as presses have made it. */
+  private async toValues(): Promise<void> {
+    await this.test(false, () => {
+      this.made = this.shownMocks;
+      this.tab = "values";
+    });
+    await this.toPiece();
+  }
+
+  private toHeading(): void {
+    this.renderRoot.querySelector<HTMLElement>("aside h2")?.focus();
+  }
+
+  private shownMemo?: { on: unknown[]; mocks: Mocks };
+  /** What the previews show: the made-up states over what presses did. */
+  private get shownMocks(): Mocks {
+    const on = [this.copies, this.made];
+    if (!this.shownMemo?.on.every((value, i) => value === on[i]))
+      this.shownMemo = { on, mocks: { ...this.copies, ...this.made } };
+    return this.shownMemo.mocks;
+  }
+
+  /** What a press does, or the made-up states with the way back from them: one line, always there. */
+  private hint() {
+    const made = Object.keys(this.made).length;
+    if (this.testing || !made)
+      return html`<p class="dim hint">
+        ${
+          this.testing
+            ? "Presses act as on a dashboard, on made-up entities."
+            : "Press a piece of a card to see the values that shape it."
+        }
+      </p>`;
+    return html`<p class="dim hint">
+      <span class="grow">${made} made-up ${made === 1 ? "state" : "states"}</span>
+      <ha-button size="s" appearance="plain" @click=${() => (this.made = {})}
+        >Show the first states</ha-button
+      >
+    </p>`;
   }
 
   /** A theme in use that is no longer there: its cards have what is left, Tile without a look. */
@@ -682,6 +895,7 @@ class ThemesPage extends LitElement {
   /** Puts the focus in the field of the name or the description, and selects its text if asked. */
   private async goToText(what: "name" | "description", select = true): Promise<void> {
     this.tab = "values";
+    this.picked = undefined;
     await this.updateComplete;
     const field = this.renderRoot.querySelector<HTMLTextAreaElement>(`textarea[name=${what}]`);
     field?.focus();
@@ -695,6 +909,7 @@ class ThemesPage extends LitElement {
   /** Shows a variable's field, whatever hides it, and puts the focus in it. */
   private async goTo(name: string, mode: string): Promise<void> {
     this.tab = "values";
+    if (!this.only?.names.has(name)) this.picked = undefined;
     await this.updateComplete;
     await this.settings?.goTo(name, mode);
   }
@@ -982,6 +1197,50 @@ class ThemesPage extends LitElement {
     return taken ? "Another theme has this name" : undefined;
   }
 
+  /** What the values are of, while a piece is picked: it, in what it stands in, and the way back. */
+  private piece({ names, shaping, at }: Picked & { at: number }) {
+    const count = this.only!.names.size;
+    const picker = () =>
+      this.renderRoot.querySelectorAll<PiecePicker>("tgs-pieces")[at] ?? undefined;
+    return html`<div class="piece" role="group" aria-label="The piece the values are of">
+      <div class="grow">
+        <h3 tabindex="-1">
+          ${names.map((name, index) => {
+            const steps = names.length - 1 - index;
+            return steps
+              ? html`<button @click=${() => picker()?.outwards(steps)}>${name}</button>
+                  <span class="dim" aria-hidden="true">›</span> `
+              : name;
+          })}
+        </h3>
+        <p class="dim" role="status">
+          ${
+            count
+              ? `${count} ${count === 1 ? "value shapes" : "values shape"} it as it is now`
+              : "No value of a theme shapes it"
+          }${Object.keys(shaping.card).length ? ", some set by the card itself" : ""}
+        </p>
+      </div>
+      <ha-button appearance="plain" @click=${() => (this.picked = undefined)}>All values</ha-button>
+    </div>`;
+  }
+
+  /** The settings of the piece picked, with those that their values refer to. */
+  private get only(): SettingsList["only"] {
+    const { picked } = this;
+    if (!picked) return undefined;
+    const { theme, card } = picked.shaping;
+    const { style } = this.drawnWith;
+    return {
+      names: withReferred(
+        [...theme, ...Object.keys(card), ...this.changed],
+        (name) => style[`--tangram-${name}`],
+      ),
+      card,
+      of: this.changed,
+    };
+  }
+
   /** Every value of the theme shown, to look at or to change. */
   private values(theme: Theme) {
     return html`<tgs-settings
@@ -991,8 +1250,11 @@ class ThemesPage extends LitElement {
       .follows=${this.isNew && !(this.from && isAddOn(this.themes[this.from]))}
       .over=${this.onTopOf(theme)}
       .editable=${this.draft !== undefined}
+      .only=${this.only}
+      @setting-point=${(event: CustomEvent<string | undefined>) => (this.pointed = event.detail)}
       @setting-set=${(event: CustomEvent<{ name: string; column: Column; text: string }>) => {
         const { name, column, text } = event.detail;
+        this.changed.add(name);
         this.draft = withValueOver(this.draft!, this.under(this.draft!), column, name, text);
       }}
       @setting-change=${(event: CustomEvent<{ name: string; mode: string }>) =>
@@ -1229,19 +1491,76 @@ class ThemesPage extends LitElement {
       : others.length
         ? `, with ${others.map((id) => this.label(id)).join(" and ")} on top`
         : "";
+    const drawnWith = themeLook(this.hass, this.snapshot, theme, over, others, dark);
+    if (!same(drawnWith, this.drawnWith)) this.drawnWith = drawnWith;
+    const drawn = [this.drawnWith, this.shownMocks];
     return previewPane({
       said: `In ${dark ? "dark" : "light"} mode${beside}`,
+      last: testButton(this.testing, (on) => void this.test(on), {
+        go: "Test: press the cards as on a dashboard, and make up the states of their entities",
+        back: "Go on with the theme",
+      }),
       dark,
       setDark: (to) => (this.dark = to),
-      look: themeLook(this.hass, this.snapshot, theme, over, others, dark),
-      drawn: galleryView(this.hass, this.snapshot, this.states, (action) => this.play(action)),
+      look: this.drawnWith,
+      drawn: html`${this.hint()}
+      ${galleryView(
+        galleryHome(this.hass),
+        this.snapshot,
+        this.shownMocks,
+        (action) => this.play(action),
+        {
+          testing: this.testing,
+          around: (part, title, at) =>
+            html`<tgs-pieces
+              .label=${title}
+              ?testing=${this.testing}
+              ?picking=${this.picked?.at === at}
+              .pointed=${this.pointed}
+              .drawn=${this.drawnAs(drawn)}
+              @piece-picked=${(event: CustomEvent<Picked | undefined>) => this.pick(at, event.detail)}
+              @piece-entered=${() => this.toPiece()}
+              >${part}</tgs-pieces
+            >`,
+        },
+      )}`,
     });
   }
 
-  /** A press in a preview changes its made-up state, as in the editor's demo. */
-  private play({ entity, after: change }: MockAction): void {
+  /** What the previews are drawn in. */
+  private drawnWith: ReturnType<typeof themeLook> = { style: {}, picture: false };
+  private drawnMemo: readonly unknown[] = [];
+  /** The same list while what is in it is the same. */
+  private drawnAs(drawn: readonly unknown[]): readonly unknown[] {
+    if (!drawn.every((one, index) => one === this.drawnMemo[index])) this.drawnMemo = drawn;
+    return this.drawnMemo;
+  }
+
+  /** Settings changed since the piece was picked: they stay listed, whatever they made of it. */
+  private changed = new Set<string>();
+
+  private pick(at: number, picked: Picked | undefined): void {
+    if (!picked?.again) this.changed = new Set();
+    if (!picked) {
+      if (this.picked?.at === at) this.picked = undefined;
+      return;
+    }
+    this.picked = { ...picked, at };
+    if (!this.testing) this.tab = "values";
+  }
+
+  private async toPiece(): Promise<void> {
+    await this.updateComplete;
+    this.renderRoot.querySelector<HTMLElement>(".piece h3")?.focus();
+  }
+
+  /** A press in a preview changes a copy of its entity, or its made-up state, as in the editor. */
+  private play(action: MockAction): void {
+    const { entity, after: change } = action;
+    this.played = [action, ...this.played].slice(0, 5);
     if (!entity || !change) return;
-    this.states = { ...this.states, [entity]: after(this.states[entity], change) };
+    const over = Object.hasOwn(this.made, entity) ? "made" : "copies";
+    this[over] = { ...this[over], [entity]: after(this[over][entity], change) };
   }
 
   private async save(): Promise<void> {

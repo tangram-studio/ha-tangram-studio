@@ -1034,6 +1034,118 @@ const unsaved = async (page) => {
   );
 };
 
+/** A press on a piece of the preview narrows the values to what shapes it. */
+const pieces = async () => {
+  const page = await open("/tangram-studio/_themes", listed);
+  const listedNow = () =>
+    page.evaluate(() =>
+      window
+        .useAll(".row code", window.useAll("tgs-settings")[0].shadowRoot)
+        .map((one) => one.textContent.slice("--tangram-".length)),
+    );
+  const names = () => page.evaluate(() => window.useAll("tgs-themes-page")[0].picked?.names);
+  /** Presses the middle of a piece of the first card, by its name. */
+  const on = async (name) => {
+    const at = await page.evaluate((name) => {
+      const [picker] = window.useAll("tgs-pieces");
+      const { element } = picker.look().find((one) => one.name === name);
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return [left + Math.min(12, width / 2), top + height / 2];
+    }, name);
+    await page.mouse.click(...at);
+    await settle(page);
+  };
+  await pressTheme(page, "tile");
+  await becomes(page, () => window.useAll("tgs-pieces")[0]?.look().length > 4);
+  const lamp = () =>
+    page.evaluate(() => {
+      const { shownHass } = window.useAll("tgs-pieces tgs-studio-preview")[0];
+      return shownHass.states["light.preview_lamp"].state;
+    });
+  await on("Title");
+  say(
+    same(await names(), ["Card", "Title"]) &&
+      same((await listedNow()).sort(), [
+        "title-color",
+        "title-size",
+        "title-style",
+        "title-weight",
+      ]),
+    `pieces: a press on a title lists what shapes it: ${await names()}: ${await listedNow()}`,
+  );
+  say((await lamp()) === "on", "pieces: and does not press the card");
+  await page.locator("tgs-settings .row").first().hover();
+  say(
+    await becomes(page, () => window.useAll(".mark.lit").length > 3),
+    "pieces: a value pointed at marks every piece it shapes",
+  );
+  await page.locator("tgs-settings .row").first().click();
+  await settle(page);
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("22px");
+  await page.keyboard.press("Tab");
+  await settle(page);
+  const size = await page.evaluate(() => {
+    const [picker] = window.useAll("tgs-pieces");
+    return getComputedStyle(picker.look().find(({ name }) => name === "Title").element).fontSize;
+  });
+  say(
+    size === "22px" && (await listedNow()).length === 4,
+    `pieces: a value is changed there: ${size}, ${await listedNow()}`,
+  );
+  await page.locator(".piece button", { hasText: "Card" }).click();
+  await settle(page);
+  say(
+    same(await names(), ["Card"]) && (await listedNow()).includes("border-radius"),
+    `pieces: its card is a press away: ${await names()}`,
+  );
+  await page.locator("tgs-pieces .over").first().focus();
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
+  say(
+    same(await names(), ["Card", "Slider"]),
+    `pieces: the arrow keys go through them: ${await names()}`,
+  );
+  await page.keyboard.press("Escape");
+  await settle(page);
+  say((await names()) === undefined, "pieces: Escape lets go of it");
+  await page.getByRole("button", { name: "Test", exact: true }).click();
+  await settle(page);
+  await on("Title");
+  say(
+    (await lamp()) === "off" && same(await names(), ["Card", "Title"]),
+    `pieces: while it is tested a press does both: ${await lamp()}, ${await names()}`,
+  );
+  await page.getByRole("button", { name: "Its values", exact: true }).click();
+  await settle(page);
+  say(
+    (await lamp()) === "off" && same(await names(), ["Card", "Title"]),
+    `pieces: the values of what was pressed, as presses left it: ${await lamp()}, ${await names()}`,
+  );
+  await page.getByRole("button", { name: "Show the first states" }).click();
+  await settle(page);
+  say((await lamp()) === "on", `pieces: and back to the first states: ${await lamp()}`);
+  // The test itself is the Studio's: a panel in place of the options, and presses that end with it.
+  await page.getByRole("button", { name: "Test", exact: true }).click();
+  await settle(page);
+  await on("Title");
+  const during = [await lamp(), await page.getByRole("tab", { name: "Values" }).count()];
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await settle(page);
+  const after = [await lamp(), await page.getByRole("tab", { name: "Values" }).count()];
+  say(
+    same(
+      [during, after],
+      [
+        ["off", 0],
+        ["on", 1],
+      ],
+    ),
+    `pieces: a test takes the options' place, and its presses end with it: ${during}, ${after}`,
+  );
+  await page.close();
+};
+
 /** An add-on for some people: on their cards alone, and everyone's or nobody's again. */
 const forPeople = async () => {
   const page = await open("/tangram-studio/_themes", listed);
@@ -1744,9 +1856,9 @@ const everywhere = async () => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       const own = window.useAll("ha-card", card.shadowRoot).at(-1);
       const out = [
-        value(window.useAll(".previews")[0], "--tangram-title-size"),
-        value(own, "--tangram-title-size"),
-      ].map((size) => size === "15px");
+        value(window.useAll(".previews")[0], "--tangram-border-width"),
+        value(own, "--tangram-border-width"),
+      ].map((width) => width === "2px");
       card.remove();
       return out;
     });
@@ -1837,13 +1949,13 @@ const everywhere = async () => {
     await settle(page);
     const over = await page.evaluate(() => {
       const style = getComputedStyle(window.useAll(".previews")[0]);
-      return ["title-size", "border-radius"].map((name) =>
+      return ["border-width", "border-radius"].map((name) =>
         style.getPropertyValue(`--tangram-${name}`).trim(),
       );
     });
     const look = (await snapshot(page, "themes")).midnight.definition.values["border-radius"];
     say(
-      same(over, ["15px", look]),
+      same(over, ["2px", look]),
       `saving: an add-on is previewed over the look shown before it: ${JSON.stringify(over)}`,
     );
     // The look and the add-on are selected apart: neither takes the other's mark, or its preview.
@@ -3138,7 +3250,14 @@ const linksInLine = async () => {
 const ruleRow = async () => {
   const page = await open("/tangram-studio", listed);
   // A copy of the one that ships: this Home Assistant may have a changed one of the plain name.
-  const { definition } = (await snapshot(page, "tangrams")).std_lights;
+  const { definition } = structuredClone((await snapshot(page, "tangrams")).std_lights);
+  // Its rules depend on an input: plain ones first, and those at the end.
+  const light = definition.render.cards[0].render.parts[0].render;
+  const depending = light.when;
+  light.when = [
+    { if: { condition: "width", below: 160 }, set: { layout: "vertical" } },
+    { if: { condition: "width", below: 60 }, set: { layout: "icon" } },
+  ];
   await call(page, {
     type: "tangram_studio/save",
     definition: { ...definition, tangram: "zz_use_rules" },
@@ -3229,6 +3348,21 @@ const ruleRow = async () => {
   await rule("Always");
   const always = await state();
   say(always.layout !== "icon", `saving: Always is the part as it is: ${always.layout}`);
+  // Rules that hold for some values of an input say so.
+  await page.evaluate((when) => {
+    const [editor] = window.useAll("tgs-editor-page");
+    const draft = structuredClone(editor.draft);
+    draft.render.cards[0].render.parts[0].render.when = when;
+    editor.draft = draft;
+  }, depending);
+  await settle(page);
+  const names = await page.evaluate(() =>
+    window.useAll("aside .rule").map((one) => one.textContent.trim()),
+  );
+  say(
+    names.includes("Narrower than 60 px, if direction is best_fit or vertical"),
+    `saving: a rule says which value of an input it is for: ${JSON.stringify(names)}`,
+  );
   await page.close();
 };
 
@@ -4164,6 +4298,7 @@ const saving = async () => {
     const parts = {
       flow,
       notSaved,
+      pieces,
       inUse,
       variants,
       sections,

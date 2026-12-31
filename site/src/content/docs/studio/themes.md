@@ -8,12 +8,12 @@ sidebar:
 ![The Themes page: the looks, with Pill shown, and the add-ons under them](/ha-tangram-studio/studio/themes.png)
 
 This is all that the **Themes** tab of the Studio does; [Themes](/ha-tangram-studio/themes/) shows what for.
-A theme is a named set of colours, sizes and corners for every tangram card. Ten ship with Tangram
+A theme is a named set of colours, sizes and corners for every tangram card. Nine ship with Tangram
 Studio: **Tile** (Home Assistant's tile look, and the default), **Soft** (raised
 out of the page by light and shadow, with no lines), **Pill** (grey pill cards, filled with each
 entity's own colour), **Glass** (see-through cards, for a dashboard with a background picture),
-**Midnight** (thin lines, and pure black in dark mode) and **Dusk** (deep blue cards), and four add-ons that go on top of
-any of them, **Glow** (what is on glows), **High contrast**, **Paper** (black on white, with no colour) and **Small corners**.
+**Midnight** (thin lines, and pure black in dark mode) and **Dusk** (deep blue cards), and three add-ons that go on top of
+any of them, **Glow** (what is on glows), **Paper** (black on white, with no colour) and **Small corners**.
 
 The preview is on the left, and the options on the right, as in [the editor](/ha-tangram-studio/studio/editor/).
 **Themes** has the looks and the add-ons to choose from, and **Values** the settings of the one pressed
@@ -41,6 +41,25 @@ last. On a phone the preview is above them.
   it lists.
 - The bar at the start of a setting's line says where its value is from: a full one is set in this
   theme, a pale one in the look under it, and a line without one has its default.
+
+## What shapes a piece
+
+Press a piece of any card in the preview: a title, an icon, the filled part of a slider, a sub-button.
+**Values** then lists only what shapes that piece as it is now, so a light that is on has other values
+than one that is off.
+
+- Each value says where it is from: this theme, the look under it, or the default. One that the card
+  sets for itself says so, as the theme does not reach it.
+- Point at a value, and every piece that it shapes lights up in the preview.
+- The names over the list, such as **Card › Sub-button › Icon**, go to what the piece stands in.
+  **All values** has the whole list back.
+- With the keyboard, go to a card with Tab and through its pieces with the arrow keys. Enter goes to
+  the values.
+
+**Test**, above the cards, is [the Studio's](/ha-tangram-studio/studio/preview/#testing): a press does what it would on a
+dashboard, on made-up entities, and what it did ends with the test. On the right are then the last
+press and the states of the entities, to make up others. **Pressed** names the piece you pressed, in a
+menu or a pop-up too, and **Its values** ends the test at what shapes it, with the cards as you left them.
 
 ## Changing a theme
 

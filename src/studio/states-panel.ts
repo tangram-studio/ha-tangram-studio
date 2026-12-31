@@ -40,6 +40,7 @@ export class StatesPanel extends LitElement {
     hass: { attribute: false },
     entities: { attribute: false },
     mocks: { attribute: false },
+    demo: { type: Boolean },
     adding: { state: true },
     refused: { state: true },
   };
@@ -47,6 +48,8 @@ export class StatesPanel extends LitElement {
   /** Named by the preview, in order. */
   declare entities: string[];
   declare mocks: Mocks;
+  /** Whether the entities themselves are a demo's, which has no real ones and takes no others. */
+  declare demo: boolean;
   declare adding: string;
   /** What was typed as the time of a change and is none, by entity: kept in its field. */
   declare refused: Record<string, string>;
@@ -96,6 +99,7 @@ export class StatesPanel extends LitElement {
     super();
     this.entities = [];
     this.mocks = {};
+    this.demo = false;
     this.adding = "";
     this.refused = {};
   }
@@ -155,26 +159,30 @@ export class StatesPanel extends LitElement {
   override render() {
     const ids = [...new Set([...this.entities, ...Object.keys(this.mocks)])];
     return html`<div class="lines">${ids.map((id) => this.entity(id))}</div>
-      <div class="add">
-        <input
-          class="entry"
-          type="text"
-          aria-label="Entity id"
-          placeholder="light.made_up"
-          .value=${live(this.adding)}
-          @input=${(event: Event) => (this.adding = (event.target as HTMLInputElement).value)}
-          @keydown=${(event: KeyboardEvent) => {
-            if (event.key === "Enter") this.add();
-          }}
-        />
-        <ha-button
-          size="s"
-          appearance="plain"
-          ?disabled=${!isEntityId(this.adding.trim())}
-          @click=${() => this.add()}
-          >Make up an entity</ha-button
-        >
-      </div>`;
+      ${this.demo ? nothing : this.adder()}`;
+  }
+
+  private adder() {
+    return html`<div class="add">
+      <input
+        class="entry"
+        type="text"
+        aria-label="Entity id"
+        placeholder="light.made_up"
+        .value=${live(this.adding)}
+        @input=${(event: Event) => (this.adding = (event.target as HTMLInputElement).value)}
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key === "Enter") this.add();
+        }}
+      />
+      <ha-button
+        size="s"
+        appearance="plain"
+        ?disabled=${!isEntityId(this.adding.trim())}
+        @click=${() => this.add()}
+        >Make up an entity</ha-button
+      >
+    </div>`;
   }
 
   private add(): void {
@@ -198,7 +206,9 @@ export class StatesPanel extends LitElement {
     const choice: Choice = own ? `own:${own[0]}` : named;
     const name = mock?.attributes?.friendly_name ?? real?.attributes.friendly_name;
     const choices: { value: Choice; label: string }[] = [
-      ...(real ? [{ value: "real" as const, label: PRESET_LABELS.real }] : []),
+      ...(real
+        ? [{ value: "real" as const, label: this.demo ? "As at first" : PRESET_LABELS.real }]
+        : []),
       ...states.map(([state]) => ({
         value: `own:${state}` as const,
         label: stateWords(this.hass, id, state),
@@ -217,7 +227,9 @@ export class StatesPanel extends LitElement {
             ><span class="dim"
               >${[
                 typeof name === "string" ? id : "",
-                real ? `really ${real.state}` : "not in Home Assistant",
+                real
+                  ? `${this.demo ? "at first" : "really"} ${real.state}`
+                  : "not in Home Assistant",
               ]
                 .filter(Boolean)
                 .join(" · ")}</span
@@ -235,10 +247,14 @@ export class StatesPanel extends LitElement {
         <span class="end"
           >${
             mock
-              ? iconButton("mdi:close", `Show ${id} as it really is`, () => {
-                  this.refuse(id, undefined);
-                  this.put(id, undefined);
-                })
+              ? iconButton(
+                  "mdi:close",
+                  `Show ${id} as it ${this.demo ? "was at first" : "really is"}`,
+                  () => {
+                    this.refuse(id, undefined);
+                    this.put(id, undefined);
+                  },
+                )
               : nothing
           }</span
         >

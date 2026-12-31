@@ -609,7 +609,7 @@ nothing of an outer theme shows through; an add-on sets only its own. A `theme:`
 list, laid in order into one class, since the order of separate classes' rules would follow the
 style sheet instead of the list. A tangram's use adds its `theme` after the tangram's own.
 The global theme is a name or a list too: one look, and add-ons that stay over every look, a card's
-own included, since an add-on such as High contrast is for the person and not for one card. It can
+own included, since an add-on such as Small corners is for the person and not for one card. It can
 be for some users only: each connection's snapshot holds that user's.
 
 Decided 2026-12-26: `$each` also takes `{ filter }` or `{ entity, attribute }`, in place of the

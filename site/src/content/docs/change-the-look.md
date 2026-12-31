@@ -70,9 +70,9 @@ tiles, press **Switch to Tile**.
 
 ## 2. Make it yours
 
-1. With the look shown, press any value to change it. **Find a setting** finds one by its name:
-   **Border radius** is the corners, **Background** the card, **Active color** what is on. Pick a value
-   from the list that opens, use the colour dot or the slider, or type your own.
+1. In the preview, press what you want to change: a title, an icon, a slider. **Values** then has only
+   what shapes it. Press a value, and pick another from the list that opens, use the colour dot or the
+   slider, or type your own.
 2. The preview follows. The sun and moon at the end of a line set a value for light and for dark apart.
 3. Press **Save** and give your changes a name. They are kept on top of any look, and applied to your
    cards at once.

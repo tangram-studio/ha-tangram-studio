@@ -84,6 +84,8 @@ export const previewPane = (pane: {
   setDark: (dark: boolean) => void;
   /** Beside the heading, before light and dark. */
   more?: unknown;
+  /** After them. */
+  last?: unknown;
   look: { style: Record<string, string>; picture: boolean };
   drawn: unknown;
 }) =>
@@ -99,6 +101,7 @@ export const previewPane = (pane: {
           pane.setDark(mode === "dark"),
         ),
       )}
+      ${pane.last}
     </div>
     <div
       class="scroll previews ${pane.look.picture ? "picture" : ""}"
@@ -114,24 +117,27 @@ export const galleryView = (
   snapshot: Snapshot,
   states: Mocks,
   play: (action: MockAction) => void,
+  /** Around each part, where its pieces can be picked: then presses act only while it is tested. */
+  picker?: { testing: boolean; around: (part: unknown, title: string, index: number) => unknown },
 ) =>
-  galleryOf(snapshot.tangrams).instances.map(
-    (instance, index) =>
-      html`<figure>
-        <figcaption class="dim">
-          ${GALLERY[index]!.title}${GALLERY[index]!.note ? `. ${GALLERY[index]!.note}` : ""}
-        </figcaption>
-        <tgs-studio-preview
-          quiet
-          demo
-          .hass=${hass}
-          .tangrams=${galleryOf(snapshot.tangrams).tangrams}
-          .instance=${instance}
-          .mocks=${states}
-          @mock-action=${(event: CustomEvent<MockAction>) => play(event.detail)}
-        ></tgs-studio-preview>
-      </figure>`,
-  );
+  galleryOf(snapshot.tangrams).instances.map((instance, index) => {
+    const { title, note } = GALLERY[index]!;
+    const acts = !picker || picker.testing;
+    const part = html`<tgs-studio-preview
+      quiet
+      demo
+      ?inert=${!acts}
+      .hass=${hass}
+      .tangrams=${galleryOf(snapshot.tangrams).tangrams}
+      .instance=${instance}
+      .mocks=${states}
+      @mock-action=${(event: CustomEvent<MockAction>) => play(event.detail)}
+    ></tgs-studio-preview>`;
+    return html`<figure>
+      <figcaption class="dim">${title}${note && acts ? `. ${note}` : ""}</figcaption>
+      ${picker ? picker.around(part, title, index) : part}
+    </figure>`;
+  });
 
 /** Small cards drawn in these themes, each over those before it. */
 export function themeSample(

@@ -798,6 +798,27 @@ export const toggle = (
     >${icon ? html`<ha-icon icon=${icon}></ha-icon>` : label}</ha-button
   >`;
 
+/** A button that stays pressed, with an icon and a label that a narrow preview leaves out. */
+export const pressable = (
+  label: string,
+  icon: string,
+  pressed: boolean,
+  run: () => void,
+  title: string,
+): TemplateResult =>
+  html`<ha-button
+    class="compact"
+    size="s"
+    appearance=${pressed ? "filled" : "plain"}
+    variant=${pressed ? "brand" : "neutral"}
+    aria-pressed=${pressed ? "true" : "false"}
+    aria-label=${label}
+    title=${title}
+    @click=${run}
+  >
+    <ha-icon slot="start" icon=${icon}></ha-icon><span class="label">${label}</span>
+  </ha-button>`;
+
 export interface Choice {
   value: string;
   label: string;
