@@ -40,6 +40,9 @@ let drawing = false;
 const AT_ONCE = 8;
 let atOnce = AT_ONCE;
 
+/** The cards of a later turn: more would keep a press waiting, fewer would lay the view out more often. */
+const A_TURN = 48;
+
 function takeTurn(draw: () => void): void {
   if (!drawing && atOnce > 0) {
     if (atOnce === AT_ONCE) requestAnimationFrame(() => (atOnce = AT_ONCE));
@@ -54,13 +57,10 @@ function takeTurn(draw: () => void): void {
 async function drawInTurn(): Promise<void> {
   drawing = true;
   try {
-    // About a phone's screenful first, then four times as many each turn.
-    let size = 8;
     while (turns.length) {
-      for (const draw of turns.splice(0, size)) draw();
+      for (const draw of turns.splice(0, A_TURN)) draw();
       // Their parts draw in microtasks, all done before the next task.
       await nextTask();
-      size *= 4;
       await nextFrame();
     }
   } finally {

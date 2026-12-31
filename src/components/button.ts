@@ -25,6 +25,7 @@ import { Part, shared } from "./base";
 import { placeSubDividers } from "./divider";
 import "./icon";
 import { mostShown } from "./most-shown";
+import { Sizes } from "./sizes";
 import { neverOffers } from "./offers";
 import type { TangramMenu } from "./menu";
 import "./menu";
@@ -1067,28 +1068,24 @@ export class TangramButton extends Part<ButtonConfig> {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     placeSubDividers(this.renderRoot);
-    this.sized.disconnect();
     // Only a button whose sub-buttons or stepper may move is watched; it is measured when the observer
     // reports, after layout, so that measuring forces none.
     const least = this.renderRoot.querySelector(".least");
     if (!least) {
+      this.sized.stop();
       if (this.crowded) this.crowded = false;
       return;
     }
-    this.sized.observe(least);
-    const row = this.renderRoot.querySelector(".row");
-    if (row) this.sized.observe(row);
-    for (const part of this.renderRoot.querySelectorAll(".subs, tgs-stepper"))
-      this.sized.observe(part);
+    this.sized.watch([least, ...this.renderRoot.querySelectorAll(".row, .subs, tgs-stepper")]);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.sized.disconnect();
+    this.sized.stop();
   }
 
   /** Measures again when the card's width, a sub-button's text or the least room changes. */
-  private readonly sized = new ResizeObserver(() => {
+  private readonly sized = new Sizes(() => {
     // Moving the stepper changes the room there is: the sub-buttons are looked at after that.
     if (!this.fitStepper()) this.fitSubs();
   });

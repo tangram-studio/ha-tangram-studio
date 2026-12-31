@@ -3774,17 +3774,25 @@ const buildingCanvas = async () => {
         elements: [text("Over"), text("Band", { place: "band" })],
       },
       { type: "stack", parts: [text("Stacked"), text("Stays")] },
+      {
+        type: "picture",
+        image: `data:image/svg+xml,${encodeURIComponent(picture)}`,
+        aspect_ratio: "2:1",
+      },
     ];
     editor.edit({ ...editor.draft, render: { type: "section", cards } });
   });
   await settle(page);
   const { middle, drag, selected } = builder(page);
   const render = () => page.evaluate(() => window.useEditor().draft.render.cards);
-  const box = (tag) =>
-    page.evaluate((tag) => {
-      const { x, y, width, height } = window.useAll(tag)[0].getBoundingClientRect();
-      return { x, y, width, height };
-    }, tag);
+  const box = (tag, which = 0) =>
+    page.evaluate(
+      ([tag, which]) => {
+        const { x, y, width, height } = window.useAll(tag)[which].getBoundingClientRect();
+        return { x, y, width, height };
+      },
+      [tag, which],
+    );
   const press = async (name) => {
     await page.mouse.click(...(await middle(name)));
     await settle(page);
@@ -3856,6 +3864,15 @@ const buildingCanvas = async () => {
   say(
     back.length === 2 && back.every((part) => !part.place),
     `saving: canvas, and leaves its place there: ${JSON.stringify(back)}`,
+  );
+
+  // Nothing is over this one yet: the first part goes where it is let go too, not in the middle.
+  const bare = await box("tgs-picture", 1);
+  await drag(await middle("Stacked"), [bare.x + bare.width * 0.2, bare.y + bare.height * 0.2]);
+  const first = (await render())[3].elements;
+  say(
+    first?.length === 1 && first[0].place?.at === "top_left",
+    `saving: canvas, the first part over a picture stands where it is let go: ${JSON.stringify(first)}`,
   );
   await page.close();
 };

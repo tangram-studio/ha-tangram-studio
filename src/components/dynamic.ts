@@ -85,7 +85,7 @@ export class Dynamics implements ReactiveController {
     const conditions = [...listOf(visibility), ...branches.flatMap((branch) => listOf(branch.if))];
     const wanted = needs(conditions);
     this.tick(wanted.clock);
-    this.measure(wanted.widths);
+    this.measure(wanted.widths, mayHide(listOf(visibility), branches));
     this.templates.sync(
       hass,
       [
@@ -203,9 +203,11 @@ export class Dynamics implements ReactiveController {
 
   /**
    * Watches the width of the card the part is in, while a width condition asks for it, and redraws
-   * only when one of their answers changes, not at every pixel.
+   * only when one of their answers changes, not at every pixel. Where a width may hide the part, it
+   * is read at once: a hidden card has no width to be told of. Elsewhere the observer tells it before
+   * anything is painted, as reading it here would lay the page out once for each card.
    */
-  private measure(widths: Parameters<typeof answersAt>[1]): void {
+  private measure(widths: Parameters<typeof answersAt>[1], atOnce: boolean): void {
     this.widths = widths;
     if (!widths.length) {
       this.resizes?.disconnect();
@@ -218,7 +220,8 @@ export class Dynamics implements ReactiveController {
     if (this.watched === card) return;
     this.resizes?.disconnect();
     this.watched = card;
-    if (card.isConnected) this.width = card.getBoundingClientRect().width || undefined;
+    this.width = undefined;
+    if (atOnce && card.isConnected) this.width = card.getBoundingClientRect().width || undefined;
     this.answers = answersAt(this.width, widths);
     if (typeof ResizeObserver === "undefined") return;
     this.resizes = new ResizeObserver(([entry]) => {
@@ -241,6 +244,14 @@ export class Dynamics implements ReactiveController {
     }
     return list.matches;
   }
+}
+
+/** Whether a width condition decides if the part is there at all. */
+function mayHide(visibility: ReturnType<typeof listOf>, branches: When[]): boolean {
+  return (
+    needs(visibility).widths.length > 0 ||
+    branches.some((branch) => "hidden" in branch.set && needs(listOf(branch.if)).widths.length > 0)
+  );
 }
 
 /** What each width condition says at this width, as one string to compare. */
