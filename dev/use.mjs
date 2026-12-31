@@ -5527,7 +5527,7 @@ const pictures = async () => {
           ...(aspect && { aspect_ratio: aspect }),
           ...(fit && { fit_mode: fit }),
           grid_options: { columns: 4 },
-          elements: [{ type: "button", title: { text: "Low" }, position: "bottom" }],
+          elements: [{ type: "button", title: { text: "Low" }, place: "band" }],
         };
         const rows = Array.from({ length: 4 }, (_, i) => ({ name: `Row ${i}`, icon: "mdi:sofa" }));
         const tall = { type: "list", rows, grid_options: { columns: 8 } };
