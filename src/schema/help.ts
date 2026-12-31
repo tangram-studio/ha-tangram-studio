@@ -446,7 +446,11 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "`true` for a light, switch, fan, humidifier, siren or toggle helper, else `false`",
       "As strongly as the [theme](theming.md) says: not at all in the default look",
     ),
-    contrast: o("Turns the text dark or light over the tint, whichever reads better.", "`false`"),
+    contrast: o(
+      "The text over the tint is dark or light, whichever reads better.",
+      "only where the theme's colour would not read",
+      "`false` keeps the theme's",
+    ),
     artwork: o(
       "The entity's picture, such as an album cover, blurred behind the card.",
       "`false`",

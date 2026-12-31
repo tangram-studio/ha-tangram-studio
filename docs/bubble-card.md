@@ -45,9 +45,9 @@ It is then a theme of your own: change any of its values, or delete it, on the T
 Tangram Studio does not change it. Without the Studio, save the YAML as
 `config/tangram/themes/bubble.yaml` and call the action `tangram_studio.reload`.
 
-Its text over a colour is as faint as Bubble Card's: in dark mode the second line of a light that is
-on, or of a media player with a picture behind it, is under 2:1. The [High contrast](/ha-tangram-studio/theming/#high-contrast)
-add-on on top, or a button's [`contrast`](/ha-tangram-studio/components/button/), changes that.
+Its text over a colour is as faint as Bubble Card's: in dark mode the second line of a light with
+a slider, or of a media player with a picture behind it, is under 2:1. The [High contrast](/ha-tangram-studio/theming/#high-contrast)
+add-on on top changes that.
 
 ## Using them together
 

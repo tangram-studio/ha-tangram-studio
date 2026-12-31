@@ -31,13 +31,21 @@ export interface Now {
 const listOf = (value: unknown): AnyCondition[] =>
   (value === undefined ? [] : [value].flat()) as AnyCondition[];
 
+/**
+ * What an action gives a pop-up's slots: parts of the pop-up, which work out their own options there,
+ * for their own entity. Here they are passed on as they are written.
+ */
+const givenAway = (holder: Node, key: string): boolean =>
+  key === "slots" && (holder.action === "popup" || typeof holder.tangram === "string");
+
 /** Where templates stand in a component's own options, and in the places it gives its parts. */
 function templatesIn(config: Node): string[] {
   const found: string[] = [];
   const visit = (value: unknown): void => {
     if (isTemplate(value)) found.push(value.template);
     else if (Array.isArray(value)) value.forEach(visit);
-    else if (isNode(value)) Object.values(value).forEach(visit);
+    else if (isNode(value))
+      for (const [key, child] of Object.entries(value)) if (!givenAway(value, key)) visit(child);
   };
   for (const [key, value] of Object.entries(config)) if (!isStatic(key)) visit(value);
   if (Array.isArray(config.elements))
@@ -157,7 +165,7 @@ export class Dynamics implements ReactiveController {
       if (!isNode(value)) return value;
       const result: Node = {};
       for (const [key, child] of Object.entries(value)) {
-        const filled = fill(child, [...path, key]);
+        const filled = givenAway(value, key) ? child : fill(child, [...path, key]);
         if (filled !== undefined) result[key] = filled;
       }
       return result;

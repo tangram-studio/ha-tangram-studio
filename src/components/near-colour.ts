@@ -59,6 +59,26 @@ export function legibleOn(under: string, [onLight, onDark] = [0.87, 1], from = "
   return `rgb(from ${under} ${channel} ${channel} ${channel} / calc(${onDark} - ${Math.round((onDark! - onLight!) * 100) / 100} * ${light}))`;
 }
 
+/**
+ * The CSS colour of text over another colour: `text` as it is where that reads, else near black over
+ * what is light, or white over what is dark. A light text stays up to the brightness from which a
+ * tinted sub-button's is dark; a dark one, whose contrast falls later, down to 0.4.
+ */
+export function readableOn(under: string, text: string): string {
+  const bright = "calc(r * 0.2126 + g * 0.7152 + b * 0.0722)";
+  // A colour can only be worked out from one other, so one holds how bright the two are, halved.
+  const both = `color-mix(in srgb, rgb(from ${under} ${bright} 0 0 / 1), rgb(from ${text} 0 ${bright} 0 / 1))`;
+  const over = (channel: string, from: number): string =>
+    `clamp(0, (${channel} - ${(255 * from) / 2}) * 1000, 1)`;
+  const lightText = over("g", 0.5);
+  const dark = `${lightText} * ${over("r", 0.55)}`;
+  const light = `(1 - ${lightText}) * (1 - ${over("r", 0.4)})`;
+  const channel = `calc(255 * ${light})`;
+  const other = `rgb(from ${both} ${channel} ${channel} ${channel} / calc(${dark} + ${light}))`;
+  // Clear, the other adds nothing to the text's colour, whose own transparency is given back.
+  return `rgb(from color-mix(in srgb, ${other} 99%, ${text}) r g b / calc(min(1, alpha * 100)))`;
+}
+
 // The card's colour, for text to be legible on. A theme's card background may be a gradient, which
 // is no colour: then it is the colour inherited from the part, that of Home Assistant's cards. Only
 // a registered property falls back like that; without it, such text would lose its colour.
@@ -76,6 +96,7 @@ try {
 /** On a part's host. */
 export const UNDER = css`
   --tgs-card-color: var(--card-background-color);
+  --tgs-text-color: var(--tangram-title-color, var(--primary-text-color));
 `;
 /** On an element inside it, which may not be the host: it takes the host's where this is no colour. */
 export const CARD_COLOR = {

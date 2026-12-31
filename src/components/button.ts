@@ -29,7 +29,7 @@ import { Sizes } from "./sizes";
 import { neverOffers } from "./offers";
 import type { TangramMenu } from "./menu";
 import "./menu";
-import { CARD_COLOR, UNDER, legibleOn } from "./near-colour";
+import { CARD_COLOR, UNDER, legibleOn, readableOn } from "./near-colour";
 import { hasMenu } from "./menu-model";
 import "./stepper";
 import { cssColor } from "./style";
@@ -710,7 +710,7 @@ export class TangramButton extends Part<ButtonConfig> {
 
     return html`<div
         class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""} ${filled ? "filled" : ""} ${lightTint ? "light-tint" : ""}"
-        style=${styleMap(tinted && config.contrast === true ? contrasting(this.tintOf(config, stateObj)) : {})}
+        style=${styleMap(tinted && config.contrast !== false ? contrasting(this.tintOf(config, stateObj), config.contrast === true) : {})}
         ?inert=${disabled}
       >
         ${this.artwork(stateObj)}
@@ -1355,9 +1355,17 @@ define("tgs-button", TangramButton);
 const isNumber = (entity: string | undefined): boolean =>
   !!entity && ["number", "input_number"].includes(domainOf(entity));
 
-/** The text's colours over a tint, mixed with the card at its strength. */
-function contrasting(tint: string): Record<string, string> {
+/**
+ * The text's colours over a tint, mixed with the card at its strength: the theme's where they read,
+ * or `always` whichever of dark and light reads better.
+ */
+function contrasting(tint: string, always: boolean): Record<string, string> {
   const under = `color-mix(in srgb, ${tint} var(--tgs-tint-opacity), var(--tgs-card-color))`;
+  if (!always) {
+    const text = readableOn(under, "var(--tgs-text-color)");
+    // The second line over a tint is worked out from the first (--tgs-over-color).
+    return { ...CARD_COLOR, color: "var(--primary-text-color)", "--primary-text-color": text };
+  }
   return {
     ...CARD_COLOR,
     // The title inherits its colour, which was worked out outside the card.

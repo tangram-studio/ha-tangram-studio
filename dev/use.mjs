@@ -6079,6 +6079,86 @@ const shapes = async () => {
   await page.close();
 };
 
+/**
+ * Text over a button's tint (HA-79): the theme's own colour, to the last digit, where it reads, and
+ * dark or white where it does not; always the better with `contrast`, and never with it off.
+ */
+const overTint = async () => {
+  const page = await open("/tangram-studio");
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;z-index:9999;width:400px";
+    document.querySelector("home-assistant").shadowRoot.append(box);
+    const id = "switch.zz_use_tint";
+    const draw = (text, card, color, tint_opacity, more = {}, state = "on") => {
+      const button = document.createElement("tangram-button");
+      button.setConfig({
+        type: "custom:tangram-button",
+        entity: id,
+        name: "One",
+        color,
+        style: { tint_opacity },
+        ...more,
+      });
+      button.hass = {
+        ...hass,
+        states: { ...hass.states, [id]: { entity_id: id, state, attributes: {}, context: {} } },
+      };
+      const names = ["--ha-card-background", "--card-background-color", "--tangram-background"];
+      for (const name of names) button.style.setProperty(name, card);
+      button.style.setProperty("--primary-text-color", text);
+      box.append(button);
+      return button;
+    };
+    const [light, dark] = ["rgb(220, 221, 222)", "rgb(20, 21, 22)"];
+    const [black, white] = ["rgb(28, 28, 28)", "rgb(255, 255, 255)"];
+    const cards = {
+      amber: draw(light, black, "amber", 100),
+      weak: draw(light, black, "amber", 20),
+      blue: draw(light, black, "blue", 100),
+      off: draw(light, black, "amber", 100, {}, "off"),
+      kept: draw(light, black, "amber", 100, { contrast: false }),
+      better: draw(light, black, "blue", 100, { contrast: true }),
+      day: draw(dark, white, "amber", 100),
+      purple: draw(dark, white, "deep-purple", 100),
+      clear: draw("rgba(20, 21, 22, 0.5)", white, "amber", 20),
+    };
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const canvas = new OffscreenCanvas(1, 1).getContext("2d");
+    const drawn = (button) => {
+      const title = window.useAll(".title").find((one) => {
+        for (let at = one; at; at = at.parentNode ?? at.host) if (at === button) return true;
+        return false;
+      });
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = getComputedStyle(title).color;
+      canvas.fillRect(0, 0, 1, 1);
+      return [...canvas.getImageData(0, 0, 1, 1).data];
+    };
+    return Object.fromEntries(Object.entries(cards).map(([name, card]) => [name, drawn(card)]));
+  });
+  // A step of rounding, and the little that is left of the theme's in another.
+  const near = (name, to) => got[name].every((value, i) => Math.abs(value - to[i]) <= 4);
+  const [light, dark] = [
+    [220, 221, 222, 255],
+    [20, 21, 22, 255],
+  ];
+  for (const [name, to] of Object.entries({
+    amber: [0, 0, 0, 255],
+    weak: light,
+    blue: light,
+    off: light,
+    kept: light,
+    day: dark,
+    purple: [255, 255, 255, 255],
+    clear: [20, 21, 22, 128],
+  }))
+    say(near(name, to), `over a tint: ${name} is ${got[name]}, not ${to}`);
+  say(!near("better", light), `over a tint: contrast takes the better one: ${got.better}`);
+  await page.close();
+};
+
 /** Another card among small buttons and rows: how wide it is, without a frame, and with its own presses. */
 const cardsInside = async () => {
   const page = await open("/tangram-studio");
@@ -7152,6 +7232,7 @@ const jobs = [
   ["moving", moving],
   ["shapes", shapes],
   ["cards inside", cardsInside],
+  ["over a tint", overTint],
   ["css", customCss],
   ["loading badges", badgeBar],
   ["loading counting", counting],

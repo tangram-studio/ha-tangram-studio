@@ -50,7 +50,9 @@ What works differently:
   card under a heading in a [group](/ha-tangram-studio/components/group/) with `columns`.
 - **A [button](/ha-tangram-studio/components/button/) for a light, a switch, a fan, a humidifier, a siren
   or a toggle helper** is coloured while it is on, without `tint: true`. Pill and Dusk show it, and
-  Tile, the default, does not. `tint: false` leaves the colour out.
+  Tile, the default, does not. If its `color` was only meant for the icon, write `tint: false`.
+- **Text over a tint** turns dark or light where the theme's colour would not read on it. `contrast: false`
+  keeps the theme's.
 - **Command buttons**, such as a lock's or a cover's, and sub-buttons with a menu have their icons in the text colour, not the
   state's. For another colour, set `--tangram-sub-icon-color`.
 - **`lights`** looks alike in all its rows: a shorter row no longer lies flat under one that stands

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLight, legibleOn, rgbOf, stepped, tooClose, stepOf } from "./near-colour";
+import { isLight, legibleOn, readableOn, rgbOf, stepped, tooClose, stepOf } from "./near-colour";
 
 describe("near colours", () => {
   it("reads computed colours", () => {
@@ -33,5 +33,11 @@ describe("near colours", () => {
   it("turns the text dark from the brightness it is given", () => {
     expect(legibleOn("red")).toContain("- 255 * 0.46)");
     expect(legibleOn("red", undefined, "0.55")).toContain("- 255 * 0.55)");
+  });
+
+  it("keeps the text's own colour in what it is worked out from", () => {
+    const text = readableOn("red", "var(--mine)");
+    expect(text).toMatch(/^rgb\(from color-mix\(in srgb, .* 99%, var\(--mine\)\) r g b/);
+    expect(text).toContain("rgb(from red ");
   });
 });

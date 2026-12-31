@@ -1,7 +1,9 @@
 import type { ReactiveControllerHost } from "lit";
 import { describe, expect, it } from "vitest";
 import type { Hass } from "../ha/types";
+import { resolveInstance, type Tangrams } from "../tangram/resolve";
 import { Dynamics } from "./dynamic";
+import { popupOf, requestOf } from "./popup-model";
 
 type Send = (message: unknown) => void;
 
@@ -42,6 +44,58 @@ function setup(states: Record<string, string> = {}) {
 
 const button = (extra: object) => ({ type: "button", entity: "switch.a", ...extra });
 const locked = { condition: "state", entity: "switch.lock", state: "on" };
+
+describe("cards given to a pop-up (HA-78)", () => {
+  const card = {
+    type: "button",
+    entity: "sensor.z",
+    subtitle: { template: "Since {{ states('sensor.z') }}" },
+    color: { map: { on: "red" } },
+  };
+  const cards = [card];
+  const tangrams = {
+    holder: {
+      file: "holder.yaml",
+      definition: {
+        tangram: "holder",
+        slots: { cards: { accepts: "card" } },
+        render: { type: "group", cards: [{ $slot: "cards" }] },
+      },
+    },
+  } as unknown as Tangrams;
+
+  it.each([
+    ["popup", { action: "popup", tangram: "holder", slots: { cards } }],
+    [
+      "fire-dom-event",
+      { action: "fire-dom-event", tangram_popup: { tangram: "holder", slots: { cards } } },
+    ],
+  ])("keep their templates and maps, and it opens: %s", (_, tap_action) => {
+    const { compute, subscriptions } = setup({ "switch.a": "on" });
+    const { config, problems } = compute(button({ tap_action }));
+    expect(config.tap_action).toEqual(tap_action);
+    expect(problems).toEqual([]);
+    expect([...subscriptions.keys()]).toEqual([]);
+    const given = config.tap_action as { tangram_popup?: unknown };
+    const request = requestOf(given.tangram_popup ?? given)!;
+    const { tangram, params, slots } = request;
+    expect(popupOf(resolveInstance({ tangram, params, slots }, tangrams))).toHaveProperty("ok");
+  });
+
+  it("while a template in its inputs is still worked out by the button", () => {
+    const { compute, give } = setup();
+    const config = button({
+      tap_action: {
+        action: "popup",
+        tangram: "holder",
+        params: { title: { template: "{{ 1 }}" } },
+      },
+    });
+    compute(config);
+    give("{{ 1 }}", "One");
+    expect(compute(config).config.tap_action).toMatchObject({ params: { title: "One" } });
+  });
+});
 
 describe("when", () => {
   it("lays options over the rest while the condition holds, later entries winning", () => {
