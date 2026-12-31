@@ -75,6 +75,7 @@ import { draftPathOf, findNode, findParent } from "./builder-model";
 import { isSide, listToAddTo, mainLists, markedFor, partOf } from "./parts";
 import { dropFresh, freshOf, keepFresh, openFresh } from "./fresh";
 import { keepSeen, seenOf } from "./seen";
+import { beginning } from "./trip";
 import { likely } from "../ha/likely";
 import {
   besideOf,
@@ -698,6 +699,9 @@ class EditorPage extends EditorInspector {
     }
     if (this.inFile && this.base?.writable) void this.loadText();
     if (entry && this.draft) {
+      const part = beginning(this.tangram);
+      if (part && d.getAt(this.draft.render, part) !== undefined)
+        this.selection = { kind: "node", path: part };
       const asked = takeAsked(this.tangram);
       if (asked === "copy") this.duplicate();
       else if (asked === "rename") this.renaming = { id: this.tangram, update: false };
@@ -1359,6 +1363,8 @@ class EditorPage extends EditorInspector {
     try {
       const id = await addToYours(this.hass, this.tangram, this.tangrams);
       this.nextMessage = `${id} is yours now. What you do not change stays as the library has it.`;
+      const { selection, trail } = this;
+      this.going = { trail, then: () => (this.selection = selection) };
       navigate(`/tangram-studio/${id}`);
     } catch (error) {
       this.message = { error: true, text: messageOf(error) };

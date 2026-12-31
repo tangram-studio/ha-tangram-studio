@@ -6,6 +6,7 @@ import type { Hass } from "../ha/types";
 import { idOf } from "../tangram/resolve";
 import { registry, type Snapshot } from "../tangram/registry-client";
 import { loadHaElements } from "../ha/adapters/forms";
+import { cameFrom, comeBack } from "./trip";
 import { backFrom, loadDashboards, navigate } from "./backend";
 import { freshOf } from "./fresh";
 import "./editor-page";
@@ -183,6 +184,12 @@ class TangramStudioApp extends LitElement {
     const now = this.snapshot && idOf(this.pageId, this.snapshot.tangrams);
     if (now !== undefined && now !== this.pageId) navigate(`/tangram-studio/${now}`, true);
     if (this.trail.length && !this.editor) this.trail = [];
+    // The way back to a theme is for the editor; the Themes page takes it itself.
+    if (
+      this.pageId in TITLES ||
+      (TABS.some(({ path }) => path === this.pageId) && this.pageId !== "_themes")
+    )
+      comeBack();
     if (changed.has("route") || !this.roots) void this.readDashboards();
     if (changed.has("route") && this.shown !== undefined && this.shown !== this.pageId) {
       // Another page: focus goes to its heading, if the press that led there left it nowhere.
@@ -228,15 +235,17 @@ class TangramStudioApp extends LitElement {
     const { trail } = this;
     // The editor has one row on top, with its own tools in it.
     const editing = !tab && !(page in TITLES);
+    const theme = editing ? cameFrom() : undefined;
     const start = html`${
         tab
           ? html`<ha-menu-button .hass=${hass} .narrow=${this.narrow ?? false}></ha-menu-button>`
           : html`<ha-icon-button
-              .label=${trail.length ? `Back to ${this.named(trail.at(-1)!)}` : backFrom(page).label}
+              .label=${trail.length ? `Back to ${this.named(trail.at(-1)!)}` : theme ? `Back to ${theme}` : backFrom(page).label}
               @click=${() => {
                 const { editor } = this;
                 if (!editor) navigate(backFrom(page).path);
                 else if (trail.length) editor.goUp();
+                else if (theme) navigate(THEMES);
                 else editor.leave();
               }}
             >
@@ -284,8 +293,15 @@ class TangramStudioApp extends LitElement {
   /** The tangrams gone through to get to this one, each a press away. */
   private way() {
     const { trail } = this;
-    if (!trail.length || this.narrow) return nothing;
+    const theme = this.editor ? cameFrom() : undefined;
+    if ((!trail.length && !theme) || this.narrow) return nothing;
     return html`<nav class="way" aria-label="Opened from">
+      ${
+        theme
+          ? html`<button @click=${() => navigate(THEMES)}>${theme}</button
+              ><span aria-hidden="true">›</span>`
+          : nothing
+      }
       ${trail.map(
         (id, index) =>
           html`<button @click=${() => this.editor?.goTo(index)}>${this.named(id)}</button
@@ -379,6 +395,7 @@ class TangramStudioApp extends LitElement {
 }
 define("tangram-studio-app", TangramStudioApp);
 
+const THEMES = "/tangram-studio/_themes";
 const TABS = [
   { path: "", label: "Tangrams", icon: "mdi:puzzle-outline" },
   { path: "_themes", label: "Themes", icon: "mdi:palette-outline" },

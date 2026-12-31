@@ -1,4 +1,5 @@
 import { ALIASES } from "../tangram/resolve";
+import { merge } from "../tangram/extend";
 import { describe, expect, test } from "vitest";
 import { definitionSchema } from "../schema/tangram";
 import { resolveInstance, type Tangrams } from "../tangram/resolve";
@@ -352,6 +353,41 @@ test("a use by an old name counts, and says so", () => {
   expect(usagesOf("new_name", roots, tangrams)).toEqual([
     { where: "Home", url: "/home", fixed: true, as: "old_name" },
   ]);
+});
+
+describe("inputs that do nothing", () => {
+  const light = {
+    tangram: "std_light",
+    params: {
+      entity: { type: "entity", required: true },
+      name: { type: "string" },
+      slider: { type: "slider", default: { show_value: "always" } },
+      area: { type: "area" },
+      press: { type: "action", default: { target: { area_id: { $param: "area" } } } },
+    },
+    slots: { more: { accepts: "sub_button" } },
+    render: {
+      type: "button",
+      entity: { $param: "entity" },
+      name: "${name}, dimmed",
+      slider: { $param: "slider" },
+      tap_action: { $param: "press" },
+      sub_buttons: [{ $slot: "more" }],
+    },
+  };
+
+  test("has none where each is used, in a text or another's default too", () => {
+    expect(d.idle(light)).toEqual({ params: [], slots: [] });
+  });
+
+  test("has those that one that extends it wrote over, but not one that has to be given", () => {
+    const steps = merge(light, {
+      tangram: "steps",
+      extends: "std_light",
+      render: { slider: { step: 20 }, sub_buttons: [], entity: "light.demo" },
+    });
+    expect(d.idle(steps)).toEqual({ params: ["slider"], slots: ["more"] });
+  });
 });
 
 describe("list parameters in a draft", () => {

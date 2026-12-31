@@ -15,7 +15,7 @@ import { helpText } from "../schema/help";
 import { TABS, TAB_LABELS, optionGroups, type Tab } from "./component-form";
 import { linkStyles, note, segments, ui, type Listed } from "../studio/ui";
 import { loadDashboards, messageOf, saveTangram } from "../studio/backend";
-import { cardStub, sectionStub, typeInside, unique } from "../studio/draft";
+import { cardStub, idle, sectionStub, typeInside, unique } from "../studio/draft";
 import { replaced } from "../studio/grow";
 import "../studio/part-picker";
 import type { PartPicker } from "../studio/part-picker";
@@ -576,14 +576,20 @@ class TangramCardEditor extends LitElement {
     const slots = (config.slots ?? {}) as Config;
     const taker = this.finds ? takerOf(params, this.finds) : undefined;
     const at = this.path ?? [];
-    const names = Object.keys(definition.params ?? {}).filter((name) => name !== taker);
-    const all = Object.keys(definition.slots ?? {});
+    // One that a tangram got from the one it extends, and wrote over, would change nothing.
+    const { params: noInputs, slots: noSlots } = idle(definition);
+    const names = Object.keys(definition.params ?? {}).filter(
+      (name) => name !== taker && !noInputs.includes(name),
+    );
+    const slotted = Object.entries(definition.slots ?? {}).filter(
+      ([name]) => !noSlots.includes(name),
+    );
     return {
       title: "Inputs",
       own:
         names.filter((name) => params[name] !== undefined).length +
-        all.filter((name) => slots[name] !== undefined).length,
-      total: names.length + all.length,
+        slotted.filter(([name]) => slots[name] !== undefined).length,
+      total: names.length + slotted.length,
       open: true,
       content: () =>
         html`${this.finds ? this.taker(config, taker, takers(definition.params)) : nothing}
@@ -592,6 +598,7 @@ class TangramCardEditor extends LitElement {
             .params=${definition.params}
             .value=${params}
             .without=${taker}
+            .idle=${noInputs}
             .links=${this.links}
             .path=${[...at, "params"]}
             @value-changed=${(event: Change) => {
@@ -599,7 +606,7 @@ class TangramCardEditor extends LitElement {
               this.save({ ...config, params: event.detail.value });
             }}
           ></tgs-params-editor>
-          ${Object.entries(definition.slots ?? {}).map(
+          ${slotted.map(
             ([name, slot]) =>
               html`<tgs-parts-editor
                 .hass=${this.hass}

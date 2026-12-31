@@ -170,6 +170,28 @@ export const usesOfParam = (draft: Draft, name: string): Path[] =>
 export const usesOfSlot = (draft: Draft, name: string): Path[] =>
   find(draft.render, (value) => slotOf(value) === name);
 
+/**
+ * The inputs and slots of a tangram that change nothing when they are given, as where one that
+ * extends another writes over what they set. One that has to be given is not among them: nothing is
+ * drawn without it.
+ */
+export function idle(definition: Node): { params: string[]; slots: string[] } {
+  const params = isNode(definition.params) ? definition.params : {};
+  const slots = isNode(definition.slots) ? definition.slots : {};
+  const defaults = Object.values(params).map((one) => isNode(one) && one.default);
+  return {
+    params: Object.entries(params)
+      .filter(
+        ([name, one]) =>
+          !(isNode(one) && one.required === true && one.default === undefined) &&
+          !usesOfParam(definition, name).length &&
+          !usesInside(defaults, name),
+      )
+      .map(([name]) => name),
+    slots: Object.keys(slots).filter((name) => !usesOfSlot(definition, name).length),
+  };
+}
+
 export const slug = (text: string): string =>
   text
     .normalize("NFKD")

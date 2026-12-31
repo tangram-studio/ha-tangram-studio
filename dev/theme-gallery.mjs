@@ -260,15 +260,6 @@ try {
   const parts = tabs.map((_, at) => left.filter((_, index) => index % TABS === at));
   const drawnShown = (await shared(parts, (changing, names) => changing(undefined, names))).flat();
   console.log(`as drawn: ${drawnShown.length} of ${variables.length}`);
-  // What a press on a piece lists is what the pictures show: none missing, and none too many.
-  const unsaid = drawnShown.filter((name) => !said.includes(name));
-  const unseen = said.filter((name) => !drawnShown.includes(name));
-  if (unsaid.length || unseen.length) {
-    failed++;
-    if (unsaid.length) console.log(`FAIL no piece says it is shaped by ${unsaid.join(", ")}`);
-    if (unseen.length)
-      console.log(`FAIL a piece says so, and nothing is seen: ${unseen.join(", ")}`);
-  } else console.log("ok   the pieces say what shapes them");
   left = left.filter((name) => !drawnShown.includes(name));
   const opened = await shared(OPENS, (changing, what) => changing(what, left, true));
   for (const [index, shown] of opened.entries()) {
@@ -283,6 +274,17 @@ try {
       `with the ${what} ${{ "Press button": "pointed at", focus: "on a part" }[what] ?? "open"}: ${shown.join(", ") || "nothing more"}`,
     );
   }
+  // What a press on a piece lists is what the pictures show: none missing, and none too many. The
+  // pointer is on the piece then, so what shows on the Press button only while pointed at counts.
+  const pointed = opened[OPENS.indexOf("Press button")] ?? [];
+  const unsaid = drawnShown.filter((name) => !said.includes(name));
+  const unseen = said.filter((name) => !drawnShown.includes(name) && !pointed.includes(name));
+  if (unsaid.length || unseen.length) {
+    failed++;
+    if (unsaid.length) console.log(`FAIL no piece says it is shaped by ${unsaid.join(", ")}`);
+    if (unseen.length)
+      console.log(`FAIL a piece says so, and nothing is seen: ${unseen.join(", ")}`);
+  } else console.log("ok   the pieces say what shapes them");
   // Set together, one may hide another: what is still left is tried one by one before it counts.
   for (const what of [undefined, ...OPENS]) {
     if (!left.length) break;

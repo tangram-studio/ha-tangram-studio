@@ -105,7 +105,7 @@ const parentOf = (element: Element): Element | null =>
   element.parentElement ?? ((element.getRootNode() as ShadowRoot).host || null);
 
 /** The resolved path a drawn element stands for, from the nearest component around it. */
-function resolvedAt(element: Element | null, stop: Element): Path | undefined {
+export function resolvedAt(element: Element | null, stop: Element): Path | undefined {
   for (let at = element; at && at !== stop; at = parentOf(at)) {
     const config = (at as { config?: Record<string, unknown> }).config;
     if (typeof config?.[AT] === "string") return JSON.parse(config[AT]) as Path;

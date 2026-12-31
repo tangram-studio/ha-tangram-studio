@@ -77,6 +77,18 @@ at home.
 
 The cards are kept in this browser, for you alone, and **Inspect** works on them as it does on the others.
 
+### When it is the card, not the theme
+
+A card can set a colour or an icon of its own, which no theme changes. Under **My cards**, **Inspect**
+the piece and press **Edit tangram**. The Studio opens the card's tangram with that part selected.
+
+A tangram of the library opens read-only: press **Add to yours** first. If you have one made from it
+already, that one opens instead.
+
+Change it and press **Save**. This changes the tangram everywhere you use it. Then press the back
+arrow, or the theme's name beside it on a wide screen. The theme is as you left it, unsaved changes
+included, and the preview has your tangram.
+
 ## Changing a theme
 
 Press any value, or **Edit** in the heading above. **Cancel** and **Save** take the place of **Edit**;

@@ -1243,6 +1243,115 @@ const myCards = async () => {
   await page.close();
 };
 
+/** From a piece of a card to the tangram that draws it, and back to the theme as it was left. */
+const thereAndBack = async () => {
+  const page = await open("/tangram-studio/_themes", listed);
+  const id = "zz_use_there";
+  await call(page, {
+    type: "tangram_studio/save",
+    definition: {
+      tangram: id,
+      render: {
+        type: "button",
+        entity: "light.zz_use_nowhere",
+        name: "Before",
+        sub_buttons: [
+          {
+            type: "sub_button",
+            name: "Go",
+            icon: { map: { on: "mdi:fire" }, default: "mdi:flash" },
+          },
+        ],
+      },
+    },
+  });
+  await page.evaluate((tangram) => {
+    localStorage["tangram-studio:theme-cards"] = JSON.stringify([{ tangram }]);
+    localStorage["tangram-studio:theme-preview"] = "mine";
+  }, id);
+  await page.reload();
+  await becomes(page, () => window.useAll("tgs-pieces")[0]?.look().length > 3);
+  await pressTheme(page, "tile");
+  const state = () =>
+    page.evaluate(() => {
+      const { picked, draft, tab, showing } = window.useAll("tgs-themes-page")[0];
+      const title = window
+        .useAll("tgs-pieces")[0]
+        ?.look()
+        .find(({ name }) => name === "Title");
+      return {
+        picked: picked?.names,
+        changed: JSON.stringify(draft ?? null).includes("21px"),
+        tab,
+        showing,
+        said: title?.element.shadowRoot.textContent.trim(),
+      };
+    });
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await settle(page);
+  const at = await page.evaluate(() => {
+    const pieces = window.useAll("tgs-pieces")[0].look();
+    const { element } = pieces.find(
+      ({ name, within }) => name === "Icon" && within[0]?.name === "Sub-button",
+    );
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return [left + width / 2, top + height / 2];
+  });
+  await page.mouse.click(...at);
+  await settle(page);
+  // A change of the theme that is not saved, which has to be there on the way back.
+  await page.locator("tgs-settings .row", { hasText: "size" }).first().click();
+  await settle(page);
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("21px");
+  await page.keyboard.press("Tab");
+  await settle(page);
+  const before = await state();
+  await page.getByRole("button", { name: "Edit tangram" }).click();
+  await becomes(page, () => window.useEditor?.()?.draft);
+  await settle(page);
+  const selected = await page.evaluate(() => window.useEditor().selection.path);
+  say(
+    same(selected, ["sub_buttons", 0]),
+    `there and back: the editor has the part of the piece selected: ${JSON.stringify(selected)}`,
+  );
+  say(
+    await becomes(page, () => {
+      const [map] = window.useAll("tgs-map-editor");
+      return map && window.useAll(".rule", map.shadowRoot).length === 2;
+    }),
+    "there and back: its icon for each state is there to change",
+  );
+  await page.evaluate(() => {
+    const editor = window.useEditor();
+    editor.edit({ ...editor.draft, render: { ...editor.draft.render, name: "After" } });
+  });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await becomes(
+    page,
+    () =>
+      window.useAll("tangram-studio-app")[0].snapshot.tangrams.zz_use_there.definition.render
+        .name === "After",
+  );
+  await page.locator("nav.way button").first().click();
+  await becomes(page, () => window.useAll("tgs-themes-page")[0]?.picked);
+  await settle(page);
+  const after = await state();
+  say(
+    same(after.picked, before.picked) && after.tab === "values" && after.showing === "mine",
+    `there and back: the same piece is picked again: ${after.picked}`,
+  );
+  say(before.changed && after.changed, "there and back: the theme's unsaved change is still there");
+  say(after.said === "After", `there and back: the card is as it was saved: ${after.said}`);
+  await page.evaluate(() => {
+    localStorage.removeItem("tangram-studio:theme-cards");
+    localStorage.removeItem("tangram-studio:theme-preview");
+  });
+  await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+  await settle(page);
+  await page.close();
+};
+
 /** An add-on for some people: on their cards alone, and everyone's or nobody's again. */
 const forPeople = async () => {
   const page = await open("/tangram-studio/_themes", listed);
@@ -4397,6 +4506,7 @@ const saving = async () => {
       notSaved,
       pieces,
       myCards,
+      thereAndBack,
       inUse,
       variants,
       sections,

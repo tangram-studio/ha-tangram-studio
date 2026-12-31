@@ -30,7 +30,7 @@ import {
 import { loadUsers, type User } from "../editor/conditions-editor";
 import "./export-dialog";
 import type { ThemeToShare } from "./export-dialog";
-import { copyName, slug, unique } from "./draft";
+import { copyName, slug, unique, type Path } from "./draft";
 import { GALLERY_STATES } from "./theme-gallery";
 import {
   type Column,
@@ -49,6 +49,7 @@ import { MyCards, myCardsStyles } from "./my-cards";
 import { panes } from "./panes";
 import { recall, remember } from "./remembered";
 import type { Root } from "./usage";
+import { comeBack, setOut, type Left } from "./trip";
 import { askTheme, type Answer } from "./theme-dialog";
 import { galleryView, previewPane, sampleStyles, themeLook, themeSample } from "./theme-sample";
 import "./piece-picker";
@@ -907,6 +908,8 @@ class ThemesPage extends LitElement {
       history.replaceState(history.state, "", location.pathname);
       if (Object.hasOwn(this.themes, wanted)) this.open(wanted);
     }
+    const left = comeBack();
+    if (left) this.backAt(left);
     try {
       const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as {
         chosen?: string;
@@ -920,7 +923,7 @@ class ThemesPage extends LitElement {
       if (kept.from && this.themes[kept.from]) this.select(kept.from);
       this.draft = kept.draft;
       this.base = kept.base;
-      this.restored = true;
+      this.restored = !left;
       this.tab = "values";
     } catch {
       // Nothing that can be read was kept.
@@ -1149,11 +1152,16 @@ class ThemesPage extends LitElement {
     return taken ? "Another theme has this name" : undefined;
   }
 
+  /** What picks pieces of a card, by the card's place: one that cannot be drawn has none. */
+  private pickerOf(at: number): PiecePicker | undefined {
+    return this.renderRoot.querySelector<PiecePicker>(`tgs-pieces[data-at="${at}"]`) ?? undefined;
+  }
+
   /** What the values are of, while a piece is picked: it, in what it stands in, and the way back. */
-  private piece({ names, shaping, at }: Picked & { at: number }) {
+  private piece(picked: Picked & { at: number }) {
+    const { names, shaping, at, part } = picked;
     const count = this.only!.names.size;
-    const picker = () =>
-      this.renderRoot.querySelectorAll<PiecePicker>("tgs-pieces")[at] ?? undefined;
+    const picker = () => this.pickerOf(at);
     return html`<div class="piece" role="group" aria-label="The piece the values are of">
       <div class="grow">
         <h3 tabindex="-1">
@@ -1173,8 +1181,42 @@ class ThemesPage extends LitElement {
           }${Object.keys(shaping.card).length ? ", some set by the card itself" : ""}
         </p>
       </div>
+      ${
+        this.showing === "mine" && part
+          ? html`<ha-button
+              appearance="plain"
+              title="Open the tangram of this card, at this part"
+              @click=${() => this.toTangram(picked, part)}
+              >Edit tangram</ha-button
+            >`
+          : nothing
+      }
       <ha-button appearance="plain" @click=${() => (this.picked = undefined)}>All values</ha-button>
     </div>`;
+  }
+
+  /** To the tangram that draws a piece; the page is as it was left on the way back. */
+  private toTangram({ at, names, nth }: Picked & { at: number }, piece: Path): void {
+    const to = this.mine.source(at, piece);
+    if (!to) return;
+    const { dark, over, onTop, chosen } = this;
+    const name = this.heading(this.shown ?? { theme: chosen ?? DEFAULT_LOOK });
+    const left = { dark, over, onTop, chosen, piece: { at, names, nth } };
+    setOut(name, left, to.tangram, to.part);
+    navigate(`/tangram-studio/${to.tangram}`);
+  }
+
+  /** Puts back what was open when the page was left for a card's tangram. */
+  private backAt({ dark, over, onTop, chosen, piece }: Left): void {
+    Object.assign(this, { dark, over, onTop, tab: "values" });
+    if (chosen !== undefined && this.themes[chosen]) this.chosen = chosen;
+    this.showing = "mine";
+    this.inspecting = true;
+    void this.updateComplete.then(async () => {
+      this.mine.makeYours(piece.at);
+      await this.updateComplete;
+      await this.pickerOf(piece.at)?.find(piece);
+    });
   }
 
   /** The settings of the piece picked, with those that their values refer to. */
@@ -1450,6 +1492,7 @@ class ThemesPage extends LitElement {
     const drawn = [this.drawnWith, ...(mine ? this.mine.drawn : [this.states])];
     const around = (part: unknown, title: string, at: number) =>
       html`<tgs-pieces
+        data-at=${at}
         .label=${title}
         ?inspecting=${this.inspecting}
         ?picking=${this.picked?.at === at}

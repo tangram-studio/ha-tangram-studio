@@ -1,5 +1,5 @@
 import { define } from "../define";
-import { html } from "lit";
+import { css, html } from "lit";
 import { isMap, type ValueMap } from "../ha/maps";
 import { iconButton } from "../studio/ui";
 import { FormElement } from "./form-element";
@@ -27,6 +27,7 @@ class MapEditor extends FormElement {
     const id = map.entity ?? this.entity;
     const states = id ? statesOf(this.hass?.states[id]) : [];
     const set = (next: ValueMap) => this.emit(next);
+    const { attribute } = map;
     return html`<div class="card">
       <div class="body">
         <div class="bar">
@@ -35,57 +36,43 @@ class MapEditor extends FormElement {
             this.emit(map.default),
           )}
         </div>
-        ${this.form(
-          { name: "entity", title: "Of (empty: its own entity)", selector: { entity: {} } },
-          map.entity,
-          (entity) =>
-            set(
-              withMapRows(map, rows, {
-                entity: typeof entity === "string" && entity ? entity : undefined,
-              }),
-            ),
-        )}
-        ${this.form(
-          { name: "attribute", title: "Attribute (empty: the state)", selector: { text: {} } },
-          map.attribute,
-          (attribute) =>
-            set(
-              withMapRows(map, rows, {
-                attribute: typeof attribute === "string" && attribute ? attribute : undefined,
-              }),
-            ),
-        )}
         ${rows.map(
           (row, index) =>
-            html`<div class="bar">
-              <div class="state">
-                ${this.form(
-                  {
-                    name: "state",
-                    title: "State",
-                    selector: {
-                      select: {
-                        mode: "dropdown",
-                        custom_value: true,
-                        options: [...new Set([row.key, ...states])].filter(Boolean),
-                      },
+            html`<div class="rule">
+              ${this.form(
+                {
+                  name: "state",
+                  title: attribute ? labelFor(attribute) : "State",
+                  selector: {
+                    select: {
+                      mode: "dropdown",
+                      custom_value: true,
+                      options: [...new Set([row.key, ...states])].filter(Boolean),
                     },
                   },
-                  row.key,
-                  (key) =>
-                    set(withMapRows(map, rows.with(index, { ...row, key: String(key ?? "") }))),
-                )}
-              </div>
-              <div class="grow">
-                ${this.form({ ...field, title: "Then" }, row.value, (next) =>
-                  set(withMapRows(map, rows.with(index, { ...row, value: next }))),
-                )}
-              </div>
+                },
+                row.key,
+                (key) =>
+                  set(withMapRows(map, rows.with(index, { ...row, key: String(key ?? "") }))),
+              )}
+              ${this.form(
+                { ...field, title: `${labelFor(field.name)} while ${row.key || "in this state"}` },
+                row.value,
+                (next) => set(withMapRows(map, rows.with(index, { ...row, value: next }))),
+              )}
               ${iconButton("mdi:delete-outline", `Remove ${row.key}`, () =>
                 set(withMapRows(map, rows.toSpliced(index, 1))),
               )}
             </div>`,
         )}
+        <div class="rule">
+          <span>Any other state</span>
+          ${this.form(
+            { ...field, title: `${labelFor(field.name)} in any other state` },
+            map.default,
+            (next) => set({ ...map, default: next ?? undefined }),
+          )}
+        </div>
         <ha-button
           size="s"
           appearance="plain"
@@ -97,11 +84,48 @@ class MapEditor extends FormElement {
         >
           <ha-icon slot="start" icon="mdi:plus"></ha-icon>Add a state
         </ha-button>
-        ${this.form({ ...field, title: "Any other state" }, map.default, (next) =>
-          set({ ...map, default: next ?? undefined }),
+        ${this.form(
+          { name: "entity", title: "Of another entity", selector: { entity: {} } },
+          map.entity,
+          (entity) =>
+            set(
+              withMapRows(map, rows, {
+                entity: typeof entity === "string" && entity ? entity : undefined,
+              }),
+            ),
+        )}
+        ${this.form(
+          { name: "attribute", title: "An attribute's value", selector: { text: {} } },
+          attribute,
+          (next) =>
+            set(
+              withMapRows(map, rows, {
+                attribute: typeof next === "string" && next ? next : undefined,
+              }),
+            ),
         )}
       </div>
     </div>`;
   }
+
+  static override styles = [
+    ...FormElement.styles,
+    css`
+      /* A state and what it gives, in two columns; what each is, is said to a screen reader. */
+      .rule {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 40px;
+        gap: 8px;
+        align-items: center;
+        margin-block: 4px;
+      }
+      .rule > .option.row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .rule > .option.row > :is(.name, .end) {
+        display: none;
+      }
+    `,
+  ];
 }
 define("tgs-map-editor", MapEditor);

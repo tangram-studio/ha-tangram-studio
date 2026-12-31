@@ -20,12 +20,15 @@ class ParamsEditor extends FormElement {
     ...FormElement.properties,
     params: { attribute: false },
     without: { attribute: false },
+    idle: { attribute: false },
     only: { attribute: false },
     says: { attribute: false },
   };
   declare params: Record<string, Param> | undefined;
   /** One that is not asked for, as something else gives it. */
   declare without: string | undefined;
+  /** Those that do nothing, which are not asked for either. */
+  declare idle: readonly string[] | undefined;
   /** The one that is asked for, where they are shown one at a time. */
   declare only: string | undefined;
   /** What is said under a field, in place of the parameter's description. */
@@ -55,7 +58,7 @@ class ParamsEditor extends FormElement {
     const about = this.links ? this.links.resolve(entity, this.path) : entity;
     this.entity = typeof about === "string" ? about : undefined;
     const line = (name: string) => {
-      if (name === this.without) return nothing;
+      if (name === this.without || this.idle?.includes(name)) return nothing;
       const param = params[name]!;
       const field = paramField(name, param);
       const put = (value: unknown) => this.emit(withParam(params, given, name, value));

@@ -1,6 +1,8 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { define } from "../define";
+import { resolvedAt } from "./builder";
+import type { Path } from "./draft";
 import {
   pieceAt,
   piecesIn,
@@ -10,6 +12,7 @@ import {
   type Piece,
   type Shaping,
 } from "./pieces";
+import { same } from "../schema/same";
 import { ui } from "./ui";
 
 /** Its name and those of what it stands in, the outermost first. */
@@ -22,6 +25,10 @@ const wayTo = ({ name, within }: Piece): string[] => [
 export interface Picked {
   /** Its name, after those of what it stands in, the outermost first. */
   names: string[];
+  /** Which it is of those with the same names. */
+  nth: number;
+  /** The part it belongs to, where what is drawn says which part each is. */
+  part: Path | undefined;
   shaping: Shaping;
   /** Measured once more, as what it is drawn with is another. */
   again: boolean;
@@ -200,11 +207,29 @@ export class PiecePicker extends LitElement {
     this.picked = piece;
     this.requestUpdate();
     if (!piece || !preview) return this.say(undefined);
+    const pieces = this.look();
+    const names = wayTo(piece);
+    const alike = pieces.filter((one) => same(wayTo(one), names));
     this.say({
-      names: wayTo(piece),
-      shaping: shapingOf(piece, this.look(), preview),
+      names,
+      nth: alike.findIndex(({ element }) => element === piece.element),
+      part: resolvedAt(piece.element, preview),
+      shaping: shapingOf(piece, pieces, preview),
       again,
     });
+  }
+
+  /** Picks a piece by its names, once it is drawn. */
+  async find({ names, nth }: Pick<Picked, "names" | "nth">): Promise<void> {
+    for (let frame = 0; frame < 120 && this.isConnected; frame++) {
+      const alike = this.look().filter((one) => same(wayTo(one), names));
+      const piece = alike[nth] ?? alike[0];
+      if (piece) {
+        this.scrollIntoView({ block: "nearest" });
+        return this.pick(piece);
+      }
+      await new Promise(requestAnimationFrame);
+    }
   }
 
   private say(detail: Picked | undefined): void {

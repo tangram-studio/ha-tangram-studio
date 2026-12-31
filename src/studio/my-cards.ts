@@ -3,7 +3,11 @@ import { repeat } from "lit/directives/repeat.js";
 import type { Hass } from "../ha/types";
 import { plainName } from "../tangram/extend";
 import type { Snapshot } from "../tangram/registry-client";
-import { pictured } from "./library";
+import type { Node } from "../schema/check";
+import { sourcesIn } from "../tangram/resolve";
+import { draftPathOf } from "./builder-model";
+import type { Path } from "./draft";
+import { pictured, yoursIn, yoursOf } from "./library";
 import { after, type MockAction, type Mocks } from "./mock";
 import {
   demoEntities,
@@ -21,6 +25,7 @@ import {
 import "./part-picker";
 import type { PartPicker } from "./part-picker";
 import { recall, remember } from "./remembered";
+import { keepSeen } from "./seen";
 import { choose, tick } from "./ui";
 import type { Root } from "./usage";
 
@@ -206,6 +211,7 @@ export class MyCards {
           quiet
           demo
           hiding
+          builder
           .hass=${hass}
           .tangrams=${snapshot.tangrams}
           .instance=${shown.instance}
@@ -244,6 +250,28 @@ export class MyCards {
     ${button("Up", "mdi:arrow-up", move(-1), index === 0)}
     ${button("Down", "mdi:arrow-down", move(1), index === this.cards.length - 1)}
     ${button("Remove", "mdi:close", () => this.set(this.cards.filter((one) => one !== card)))}`;
+  }
+
+  /** The tangram that the card at `at` is changed by, and the part of it that draws a piece. */
+  source(at: number, piece: Path): { tangram: string; part: Path } | undefined {
+    const { snapshot, roots } = this.host;
+    const { tangrams } = snapshot;
+    const card = this.cards[at];
+    const shown = card && this.shown(card);
+    if (!shown?.instance) return undefined;
+    // One of the library's is not changed itself: yours made from it is, once there is one.
+    const tangram = yoursOf(card.tangram, tangrams, yoursIn(tangrams, roots)) ?? card.tangram;
+    const { render } = tangrams[tangram]!.definition as { render: unknown };
+    keepSeen(tangram, { samples: shown.instance.params as Node, mocks: shown.mocks });
+    return { tangram, part: draftPathOf(render, piece, sourcesIn(shown.instance, tangrams)) };
+  }
+  /** After its tangram was open to change, a card of the library's is yours, once there is one. */
+  makeYours(at: number): void {
+    const { snapshot, roots } = this.host;
+    const { tangrams } = snapshot;
+    const card = this.cards[at];
+    const tangram = card && yoursOf(card.tangram, tangrams, yoursIn(tangrams, roots));
+    if (tangram) this.set(this.cards.map((one) => (one === card ? { ...one, tangram } : one)));
   }
 
   /** Beside the previews, not in them, so that they are not drawn in the theme that is shown. */

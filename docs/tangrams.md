@@ -171,7 +171,12 @@ render:
   it has already is replaced whole.
 - `render` is laid over by option. The blocks `style`, `slider`, `menu`, `stepper` and `commands` are
   laid over option by option too, so `slider: { step: 10 }` keeps the rest of the other's slider.
-  Everything else is replaced whole: a list of `sub_buttons` takes the place of the other's. Leave out `type`, or repeat it; another `type` replaces the whole `render`.
+  Everything else is replaced whole: a list of `sub_buttons` takes the place of the other's.
+- Leave out `type`, or repeat it; another `type` replaces the whole `render`.
+- An option you write also takes the place of an input that set it. If nothing else uses that input,
+  it does nothing, and card editors leave it out unless it is required. To keep the input, change its
+  default instead, and repeat what you want to keep of it:
+  `params: { slider: { type: slider, default: { show_value: always, step: 10 } } }`.
 - `null` takes an input, a slot, a variant or an option away, one in a block too.
 - `variant_order` is a list of the variants' names, for another order than the other's:
   `variant_order: [Off, White]` puts these two first, and the rest after them.
