@@ -111,6 +111,7 @@ import {
   moreMenu,
   note,
   radios,
+  tick,
   toggle,
   ui,
 } from "./ui";
@@ -1553,21 +1554,16 @@ class EditorPage extends EditorInspector {
         ></ha-input>
         ${
           naming?.what === "copy"
-            ? html`<label class="check">
-                <ha-checkbox
-                  .checked=${naming.follow ?? false}
-                  @change=${(event: Event) => {
-                    this.naming = {
-                      ...naming,
-                      follow: (event.target as HTMLInputElement).checked,
-                    };
-                  }}
-                ></ha-checkbox>
-                <span
-                  >Extend ${this.tangram}: what you do not change in the copy keeps following
-                  it.</span
-                >
-              </label>`
+            ? tick(
+                html`Extend ${this.tangram}: what you do not change in the copy keeps following it.`,
+                naming.follow ?? false,
+                (follow) => {
+                  this.naming = {
+                    ...naming,
+                    follow,
+                  };
+                },
+              )
             : nothing
         }`,
       { label: "Create", disabled: this.busy, run: () => void this.named() },
@@ -1646,23 +1642,17 @@ class EditorPage extends EditorInspector {
       }
       ${
         several
-          ? rows.map(
-              (row, index) =>
-                html`<label class="check">
-                  <ha-checkbox
-                    .checked=${row.on}
-                    @change=${(event: Event) => {
-                      const on = (event.target as HTMLInputElement).checked;
-                      this.saving = {
-                        ...saving!,
-                        rows: rows.map((one, at) => (at === index ? { ...one, on } : one)),
-                      };
-                    }}
-                  ></ha-checkbox>
-                  <span
-                    >${isNew(row.id) ? html`The new tangram` : html`<strong>${row.id}</strong>, everywhere it is used`}</span
-                  >
-                </label>`,
+          ? rows.map((row, index) =>
+              tick(
+                html`${isNew(row.id) ? html`The new tangram` : html`<strong>${row.id}</strong>, everywhere it is used`}`,
+                row.on,
+                (on) => {
+                  this.saving = {
+                    ...saving!,
+                    rows: rows.map((one, at) => (at === index ? { ...one, on } : one)),
+                  };
+                },
+              ),
             )
           : nothing
       }`,
@@ -1714,17 +1704,14 @@ class EditorPage extends EditorInspector {
         </p>
         ${
           open.length && renaming
-            ? html`<label class="check">
-                  <ha-checkbox
-                    .checked=${renaming.update}
-                    @change=${(event: Event) => {
-                      const update = (event.target as HTMLInputElement).checked;
-                      this.renaming = { ...renaming, update };
-                    }}
-                  ></ha-checkbox>
-                  <span>Change these tangrams to the new name too.</span>
-                </label>
-                ${list(open)}`
+            ? html`${tick(
+                "Change these tangrams to the new name too.",
+                renaming.update,
+                (update) => {
+                  this.renaming = { ...renaming, update };
+                },
+              )}
+              ${list(open)}`
             : nothing
         }
         ${

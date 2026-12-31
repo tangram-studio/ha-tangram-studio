@@ -3,6 +3,11 @@ import { live } from "lit/directives/live.js";
 import { docsFolder, VERSION } from "../version";
 
 export const ui = css`
+  ha-checkbox.tick {
+    display: block;
+    padding-block: 8px;
+    overflow-wrap: anywhere;
+  }
   :host {
     box-sizing: border-box;
     color: var(--primary-text-color);
@@ -773,6 +778,18 @@ export const iconButton = (
   >
     <ha-icon icon=${icon}></ha-icon>
   </ha-icon-button>`;
+
+/**
+ * A box to tick with its words, which tick it too: they go inside `ha-checkbox`, which is a label of
+ * its own and does not answer to a `<label>` around it.
+ */
+export const tick = (words: unknown, on: boolean, change: (on: boolean) => void): TemplateResult =>
+  html`<ha-checkbox
+    class="tick"
+    .checked=${live(on)}
+    @change=${(event: Event) => change((event.target as HTMLInputElement).checked)}
+    >${words}</ha-checkbox
+  >`;
 
 /**
  * One of a set of choices that shows which is on, as a button that is filled when pressed. Every

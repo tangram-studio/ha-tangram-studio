@@ -45,7 +45,10 @@ import { switchName } from "../editor/spoken";
 import { themesOf } from "./themes";
 import { after, type MockAction, type Mocks } from "./mock";
 import { ask } from "./dialog";
+import { MyCards, myCardsStyles } from "./my-cards";
 import { panes } from "./panes";
+import { recall, remember } from "./remembered";
+import type { Root } from "./usage";
 import { askTheme, type Answer } from "./theme-dialog";
 import { galleryView, previewPane, sampleStyles, themeLook, themeSample } from "./theme-sample";
 import "./piece-picker";
@@ -91,6 +94,8 @@ class ThemesPage extends LitElement {
   static override properties = {
     hass: { attribute: false },
     snapshot: { attribute: false },
+    roots: { attribute: false },
+    showing: { state: true },
     chosen: { state: true },
     draft: { state: true },
     dark: { state: true },
@@ -107,6 +112,10 @@ class ThemesPage extends LitElement {
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
+  /** Where tangrams are used, which says which are yours. */
+  declare roots: readonly Root[] | undefined;
+  /** What the preview shows: parts that have every value between them, or cards chosen for it. */
+  declare showing: "all" | "mine";
   /** What the Export dialog has. */
   declare shared: ThemeToShare | null;
   /** The people an add-on can be for. */
@@ -141,6 +150,7 @@ class ThemesPage extends LitElement {
     ui,
     panes,
     sampleStyles,
+    myCardsStyles,
     css`
       .list {
         display: grid;
@@ -358,13 +368,13 @@ class ThemesPage extends LitElement {
       .piece h3:focus {
         outline: none;
       }
-      /* One height, whatever it says and whether there is a button. */
       /* As quiet as an icon of Home Assistant's own toolbar, and in its colour while it is on. */
       .inspect.on {
         color: var(--primary-color);
         border-radius: 50%;
         background: color-mix(in srgb, var(--primary-color) 12%, transparent);
       }
+      /* One height, whatever it says and whether there is a button. */
       .previews > .hint {
         display: flex;
         align-items: center;
@@ -393,7 +403,10 @@ class ThemesPage extends LitElement {
     this.inspecting = false;
     this.onTop = [];
     this.states = GALLERY_STATES;
+    this.showing = recall(SHOWING) === "mine" ? "mine" : "all";
   }
+
+  private readonly mine = new MyCards(this);
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -509,7 +522,8 @@ class ThemesPage extends LitElement {
         .hass=${this.hass}
         .themes=${this.themes}
         .theme=${this.shared}
-      ></tgs-export-dialog>`;
+      ></tgs-export-dialog>
+      ${this.showing === "mine" ? this.mine.dialogs() : nothing}`;
   }
 
   /** Begins or ends picking a piece. A menu that is open stays so, to pick a piece of it. */
@@ -571,25 +585,30 @@ class ThemesPage extends LitElement {
 
   /** What a press does now, and the way back from what presses changed: one line, always there. */
   private hint() {
+    const mine = this.showing === "mine";
+    if (mine && this.mine.empty) return nothing;
     return html`<p class="dim hint">
-      <span class="grow"
-        >${
-          this.inspecting
-            ? "Press a piece of a card to see the values that shape it."
-            : "The cards work, on made-up entities."
-        }</span
-      >
-      ${
-        this.states === GALLERY_STATES
-          ? nothing
-          : html`<ha-button
-              size="s"
-              appearance="plain"
-              @click=${() => (this.states = GALLERY_STATES)}
-              >Show the first states</ha-button
-            >`
-      }
-    </p>`;
+        <span class="grow"
+          >${
+            this.inspecting
+              ? "Press a piece of a card to see the values that shape it."
+              : mine && this.mine.real
+                ? "The cards work. Your own entities are only read."
+                : "The cards work, on made-up entities."
+          }</span
+        >
+        ${
+          (mine ? !this.mine.played : this.states === GALLERY_STATES)
+            ? nothing
+            : html`<ha-button
+                size="s"
+                appearance="plain"
+                @click=${() => (mine ? this.mine.again() : (this.states = GALLERY_STATES))}
+                >Show the first states</ha-button
+              >`
+        }
+      </p>
+      ${mine ? this.mine.bar() : nothing}`;
   }
 
   /** A theme in use that is no longer there: its cards have what is left, Tile without a look. */
@@ -1427,7 +1446,18 @@ class ThemesPage extends LitElement {
         : "";
     const drawnWith = themeLook(this.hass, this.snapshot, theme, over, others, dark);
     if (!same(drawnWith, this.drawnWith)) this.drawnWith = drawnWith;
-    const drawn = [this.drawnWith, this.states];
+    const mine = this.showing === "mine";
+    const drawn = [this.drawnWith, ...(mine ? this.mine.drawn : [this.states])];
+    const around = (part: unknown, title: string, at: number) =>
+      html`<tgs-pieces
+        .label=${title}
+        ?inspecting=${this.inspecting}
+        ?picking=${this.picked?.at === at}
+        .drawn=${this.drawnAs(drawn)}
+        @piece-picked=${(event: CustomEvent<Picked | undefined>) => this.pick(at, event.detail)}
+        @piece-entered=${() => this.toPiece()}
+        >${part}</tgs-pieces
+      >`;
     return previewPane({
       said: `In ${dark ? "dark" : "light"} mode${beside}`,
       first: html`<ha-icon-button
@@ -1445,23 +1475,31 @@ class ThemesPage extends LitElement {
       dark,
       setDark: (to) => (this.dark = to),
       look: this.drawnWith,
-      drawn: html`${this.hint()}
-      ${galleryView(
-        this.hass,
-        this.snapshot,
-        this.states,
-        (action) => this.play(action),
-        (part, title, at) =>
-          html`<tgs-pieces
-            .label=${title}
-            ?inspecting=${this.inspecting}
-            ?picking=${this.picked?.at === at}
-            .drawn=${this.drawnAs(drawn)}
-            @piece-picked=${(event: CustomEvent<Picked | undefined>) => this.pick(at, event.detail)}
-            @piece-entered=${() => this.toPiece()}
-            >${part}</tgs-pieces
-          >`,
-      )}`,
+      drawn: html`${segments(
+        "Preview",
+        [
+          { value: "all", label: "All parts" },
+          { value: "mine", label: "My cards" },
+        ],
+        this.showing,
+        (showing) => {
+          this.showing = showing;
+          this.picked = undefined;
+          remember(SHOWING, showing);
+        },
+      )}
+      ${this.hint()}
+      ${
+        mine
+          ? this.mine.view(around)
+          : galleryView(
+              this.hass,
+              this.snapshot,
+              this.states,
+              (action) => this.play(action),
+              around,
+            )
+      }`,
     });
   }
 
@@ -1690,6 +1728,7 @@ class ThemesPage extends LitElement {
   }
 }
 const NOTHING_ON_TOP: never[] = [];
+const SHOWING = "tangram-studio:theme-preview";
 
 /** A theme with its name and description as they are kept: without spaces around them. */
 const trimmed = ({ name, description, ...rest }: Theme): Theme => ({

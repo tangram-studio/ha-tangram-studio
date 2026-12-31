@@ -64,6 +64,19 @@ work again, to try it.
 - With the keyboard, go to a card with Tab and through its pieces with the arrow keys. Enter goes to
   the values.
 
+## Your own cards in the preview
+
+**All parts** shows one of each. To see a theme on the cards you use, press **My cards** and add them:
+any tangram, yours or the library's. One with variants asks which, and gives you a card for each, so a
+thermostat can stand there heating, idle and unavailable at once.
+
+They are drawn with made-up entities too, so every state can be seen without touching your home.
+**Arrange** has the rest: **Up**, **Down**, **Remove** and **Entities**, where a card takes another
+made-up entity, or **One of my own**. Your own are only read: a press in the preview changes nothing
+at home.
+
+The cards are kept in this browser, for you alone, and **Inspect** works on them as it does on the others.
+
 ## Changing a theme
 
 Press any value, or **Edit** in the heading above. **Cancel** and **Save** take the place of **Edit**;

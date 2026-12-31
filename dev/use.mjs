@@ -1167,6 +1167,82 @@ const pieces = async () => {
   await page.close();
 };
 
+/** The preview of one's own cards on the Themes page: one for each variant ticked, on made-up entities. */
+const myCards = async () => {
+  const page = await open("/tangram-studio/_themes", listed);
+  const cards = () =>
+    page.evaluate(() =>
+      window.useAll("figcaption.caption .grow").map((one) => one.textContent.trim()),
+    );
+  const press = async (name, at = "first") => {
+    await page.getByRole("button", { name, exact: true })[at]().click();
+    await settle(page);
+  };
+  await page.getByRole("tab", { name: "My cards" }).click();
+  await settle(page);
+  say(same(await cards(), []), "my cards: none until one is added");
+  await press("Add a card");
+  await page.getByPlaceholder("Find by name").fill("climate");
+  await settle(page);
+  await page
+    .locator("tgs-part-picker .tile .name", { hasText: /^\s*climate\s*$/ })
+    .first()
+    .click();
+  await settle(page);
+  // On its words, not on the box.
+  await page.getByText("Idle", { exact: true }).click();
+  await press("Add", "last");
+  say(
+    same(await cards(), ["climate, Heating", "climate, Idle"]),
+    `my cards: a card for each variant ticked: ${await cards()}`,
+  );
+  const target = (at) =>
+    page.evaluate((at) => {
+      const { shownHass } = window.useAll("tgs-pieces tgs-studio-preview")[at];
+      const [thermostat] = Object.values(shownHass.states).filter(
+        ({ entity_id }) => entity_id === "climate.demo_thermostat",
+      );
+      return thermostat?.attributes.temperature;
+    }, at);
+  const before = [await target(0), await target(1)];
+  await page
+    .locator("tgs-pieces")
+    .first()
+    .getByRole("button", { name: /increase|raise|up/i })
+    .first()
+    .click();
+  const again = page.getByRole("button", { name: "Show the first states" });
+  await again.waitFor();
+  const after = [await target(0), await target(1)];
+  say(
+    before[0] !== undefined && after[0] > before[0] && after[1] === before[1],
+    `my cards: a press changes that card alone: ${before} to ${after}`,
+  );
+  await again.click();
+  await settle(page);
+  say((await target(0)) === before[0], "my cards: and back to the first states");
+  const heights = () =>
+    page.evaluate(() =>
+      window.useAll("tgs-pieces").map((one) => Math.round(one.getBoundingClientRect().top)),
+    );
+  const stood = await heights();
+  await press("Arrange");
+  say(same(await heights(), stood), "my cards: Arrange moves no card");
+  await press("Down: climate, Heating");
+  await page.reload();
+  await becomes(page, () => window.useAll("figcaption.caption .grow").length === 2);
+  say(
+    same(await cards(), ["climate, Idle", "climate, Heating"]),
+    `my cards: kept as arranged: ${await cards()}`,
+  );
+  await press("Arrange");
+  await press("Remove: climate, Idle");
+  say(same(await cards(), ["climate, Heating"]), `my cards: one taken out: ${await cards()}`);
+  await press("Remove: climate, Heating");
+  await page.getByRole("tab", { name: "All parts" }).click();
+  await page.close();
+};
+
 /** An add-on for some people: on their cards alone, and everyone's or nobody's again. */
 const forPeople = async () => {
   const page = await open("/tangram-studio/_themes", listed);
@@ -4320,6 +4396,7 @@ const saving = async () => {
       flow,
       notSaved,
       pieces,
+      myCards,
       inUse,
       variants,
       sections,

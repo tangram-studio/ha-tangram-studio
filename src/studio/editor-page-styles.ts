@@ -389,18 +389,9 @@ export const editorStyles = css`
   .stage .list-head h2 {
     margin: 0;
   }
-  .check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .check > span,
   ha-dialog p {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-  .check input {
-    height: 18px;
   }
   .group {
     display: flex;

@@ -355,7 +355,11 @@ class TangramStudioApp extends LitElement {
       ></tgs-from-page>`;
     }
     if (page === "_themes") {
-      return html`<tgs-themes-page .hass=${hass} .snapshot=${snapshot}></tgs-themes-page>`;
+      return html`<tgs-themes-page
+        .hass=${hass}
+        .snapshot=${snapshot}
+        .roots=${this.roots}
+      ></tgs-themes-page>`;
     }
     if (page === "_compatibility") {
       return html`<tgs-compat-page .hass=${hass}></tgs-compat-page>`;
