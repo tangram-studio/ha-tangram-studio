@@ -336,15 +336,32 @@ export function shapingOf(piece: Piece, pieces: readonly Piece[], root: HTMLElem
   });
 }
 
-/** The pieces of what `root` draws that a setting of the theme shapes. */
-export function shapedBy(name: string, pieces: readonly Piece[], root: HTMLElement): Piece[] {
+/**
+ * Says which of the pieces that `root` draws a setting of the theme shapes. All are read at once, and
+ * an answer is kept: it is true for as long as `root` draws the same.
+ */
+export function shapedIn(pieces: readonly Piece[], root: HTMLElement): (name: string) => Piece[] {
   const all = new Set(pieces.map(({ element }) => element));
-  const drawn = pieces.map((piece) => ({ piece, drawn: drawnBy(piece, all) }));
-  return hidden(root, () =>
-    drawn
-      .filter(({ drawn: one }) => changing(root, [name], () => looksOf(one)).length)
-      .map(({ piece }) => piece),
-  );
+  const drawn = pieces.map((piece) => drawnBy(piece, all));
+  const read = () => drawn.map(looksOf);
+  const found = new Map<string, Piece[]>();
+  let usual: string[] | undefined;
+  const measure = (name: string) => {
+    usual ??= read();
+    const before = root.style.getPropertyValue(cssName(name));
+    const looks = probesOf(name).map((probe) => {
+      root.style.setProperty(cssName(name), probe);
+      return read();
+    });
+    if (before) root.style.setProperty(cssName(name), before);
+    else root.style.removeProperty(cssName(name));
+    return pieces.filter((_, at) => looks.some((look) => look[at] !== usual![at]));
+  };
+  return (name) => {
+    const shaped = found.get(name) ?? hidden(root, () => measure(name));
+    found.set(name, shaped);
+    return shaped;
+  };
 }
 
 /** With the settings that the values of these refer to. */

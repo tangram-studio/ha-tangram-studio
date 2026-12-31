@@ -56,7 +56,7 @@ work again, to try it.
   is off. Switch it, and the list follows.
 - Each value says where it is from: this theme, the look under it, or the default. One that the card
   sets for itself says so, as the theme does not reach it.
-- Point at a value, and every piece that it shapes lights up in the preview.
+- While **Inspect** is on, point at a value, and every piece that it shapes lights up in the preview.
 - The names over the list, such as **Card › Sub-button › Icon**, go to what the piece stands in.
   **All values** has the whole list back.
 - A menu that is open stays open for **Inspect**. Over a pop-up, press Alt+I, which works everywhere on

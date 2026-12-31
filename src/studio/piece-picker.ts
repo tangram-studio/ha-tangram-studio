@@ -5,7 +5,7 @@ import {
   pieceAt,
   piecesIn,
   placeOf,
-  shapedBy,
+  shapedIn,
   shapingOf,
   type Piece,
   type Shaping,
@@ -63,7 +63,10 @@ export class PiecePicker extends LitElement {
   declare hovered: Piece | undefined;
   declare lit: Piece[];
   private picked: Piece | undefined;
-  private readonly resized = new ResizeObserver(() => this.requestUpdate());
+  private readonly resized = new ResizeObserver(() => {
+    this.shapedBy = undefined;
+    this.requestUpdate();
+  });
 
   static override styles = [
     ui,
@@ -98,8 +101,19 @@ export class PiecePicker extends LitElement {
         border: 2px solid var(--primary-color);
       }
       .mark.lit {
+        animation: lit 0.15s;
         border: 1px solid var(--primary-color);
         background: color-mix(in srgb, var(--primary-color) 20%, transparent);
+      }
+      @keyframes lit {
+        from {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .mark.lit {
+          animation: none;
+        }
       }
       .name {
         position: absolute;
@@ -205,16 +219,22 @@ export class PiecePicker extends LitElement {
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("picking") && !this.picking) this.picked = undefined;
     if (changed.has("inspecting")) this.hovered = undefined;
+    if (changed.has("inspecting") || changed.has("drawn")) this.shapedBy = undefined;
     if (changed.has("pointed") || changed.has("drawn")) this.lit = this.shapedNow();
   }
 
+  get inSight(): boolean {
+    const { top, bottom } = this.getBoundingClientRect();
+    return bottom > 0 && top < window.innerHeight;
+  }
+
+  /** Which pieces a setting shapes, measured once while the preview draws the same. */
+  private shapedBy: ((name: string) => Piece[]) | undefined;
   /** The pieces in sight that the setting pointed at shapes. */
   private shapedNow(): Piece[] {
     const { pointed, preview } = this;
-    if (!pointed || !preview) return [];
-    const { top, bottom } = this.getBoundingClientRect();
-    if (bottom < 0 || top > window.innerHeight) return [];
-    return shapedBy(pointed, this.look(), preview);
+    if (!pointed || !preview || !this.inSight) return [];
+    return (this.shapedBy ??= shapedIn(this.look(), preview))(pointed);
   }
 
   /** The menus that are open in it. */
@@ -236,13 +256,14 @@ export class PiecePicker extends LitElement {
 
   protected override updated(changed: PropertyValues): void {
     this.ring(this.hovered ?? this.picked);
-    if (!changed.has("drawn") || !this.picked) return;
+    if (!changed.has("drawn")) return;
     // Once what it is drawn with has been drawn.
     requestAnimationFrame(() => requestAnimationFrame(() => this.again()));
   }
 
   /** What shapes the piece picked, as it now is. One that is gone, as a closed menu, keeps its list. */
   private again(): void {
+    this.shapedBy = undefined;
     const { picked } = this;
     if (!picked || !this.isConnected) return;
     const pieces = this.look();

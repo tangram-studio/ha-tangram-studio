@@ -104,7 +104,6 @@ class ThemesPage extends LitElement {
     users: { state: true },
     inspecting: { state: true },
     picked: { state: true },
-    pointed: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
@@ -128,8 +127,6 @@ class ThemesPage extends LitElement {
   declare inspecting: boolean;
   /** The piece picked in the preview, and which part of it that is in: the values are its. */
   declare picked: (Picked & { at: number }) | undefined;
-  /** The setting pointed at under Values. */
-  declare pointed: string | undefined;
   declare problem: string | undefined;
   /** What the options show: the themes to choose from, or the values of the one chosen. */
   declare tab: "themes" | "values";
@@ -410,6 +407,7 @@ class ThemesPage extends LitElement {
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    clearTimeout(this.pointing);
     window.removeEventListener("beforeunload", this.leaving);
     window.removeEventListener("keydown", this.inspectKey, { capture: true });
   }
@@ -519,8 +517,34 @@ class ThemesPage extends LitElement {
     const open = on ? this.menus.filter((one) => one.isConnected) : [];
     this.menus = [];
     this.inspecting = on;
+    if (!on) this.point(undefined);
     await this.updateComplete;
     for (const menu of open) if (!menu.matches(":popover-open")) menu.showPopover();
+  }
+
+  private pointing: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * While inspecting, the pieces that the setting under the pointer shapes are marked, once it rests
+   * there: not those of every setting it passes. The page itself need not be drawn again for it.
+   */
+  private point(name: string | undefined): void {
+    clearTimeout(this.pointing);
+    this.pointing = setTimeout(() => void this.mark(this.inspecting ? name : undefined), 80);
+  }
+
+  private marked: string | undefined;
+  /** Each preview is measured in a frame of its own, so that nothing on the page waits for all. */
+  private async mark(name: string | undefined): Promise<void> {
+    this.marked = name;
+    const pickers = [...this.renderRoot.querySelectorAll<PiecePicker>("tgs-pieces")];
+    for (const picker of pickers) picker.pointed = undefined;
+    if (!name) return;
+    for (const picker of pickers) {
+      if (!picker.inSight) continue;
+      picker.pointed = name;
+      await new Promise(requestAnimationFrame);
+      if (this.marked !== name) return;
+    }
   }
 
   /** Changing the theme ends it: the cards work again, to try what is changed. */
@@ -1160,7 +1184,7 @@ class ThemesPage extends LitElement {
       .over=${this.onTopOf(theme)}
       .editable=${this.draft !== undefined}
       .only=${this.only}
-      @setting-point=${(event: CustomEvent<string | undefined>) => (this.pointed = event.detail)}
+      @setting-point=${(event: CustomEvent<string | undefined>) => this.point(event.detail)}
       @setting-set=${(event: CustomEvent<{ name: string; column: Column; text: string }>) => {
         const { name, column, text } = event.detail;
         this.stopInspecting();
@@ -1432,7 +1456,6 @@ class ThemesPage extends LitElement {
             .label=${title}
             ?inspecting=${this.inspecting}
             ?picking=${this.picked?.at === at}
-            .pointed=${this.pointed}
             .drawn=${this.drawnAs(drawn)}
             @piece-picked=${(event: CustomEvent<Picked | undefined>) => this.pick(at, event.detail)}
             @piece-entered=${() => this.toPiece()}

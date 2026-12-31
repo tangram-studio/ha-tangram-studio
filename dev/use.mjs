@@ -1094,7 +1094,12 @@ const pieces = async () => {
   say(await inspecting(), "pieces: looking at the values leaves it on");
   await page.locator("tgs-settings .row").first().click();
   await settle(page);
-  say(!(await inspecting()), "pieces: changing one ends it");
+  await page.locator("tgs-settings .row").nth(1).hover();
+  await page.waitForTimeout(400);
+  say(
+    !(await inspecting()) && (await page.evaluate(() => window.useAll(".mark.lit").length)) === 0,
+    "pieces: changing one ends it, and nothing is marked then",
+  );
   await page.keyboard.press("Control+A");
   await page.keyboard.type("22px");
   await page.keyboard.press("Tab");
