@@ -10,6 +10,7 @@ import { provideStates } from "../ha/adapters/states-context";
 import "../editor/list-param-editor";
 import "../editor/params-editor";
 import { withDefaults } from "../editor/defaults";
+import { drawBox } from "../editor/options-panel";
 import { optionRow } from "../editor/rows";
 import { switchName } from "../editor/spoken";
 import { labelFor } from "../editor/forms";
@@ -97,11 +98,12 @@ import "./export-dialog";
 import "./use-dialog";
 import "./preview";
 import { stateWords } from "./states-panel";
-import { testButton, testDone, testPanel, testStyles } from "./test-panel";
 import { drawnBy, rulesOf } from "./rules";
 import { WIDTHS } from "./widths";
 import { baseVariables, lookVariables, modesOf, pageVariables, themesOf } from "./themes";
 import {
+  docsLink,
+  pressable,
   iconButton,
   linkStyles,
   menuButton,
@@ -225,7 +227,6 @@ class EditorPage extends EditorInspector {
     usesStyles,
     layoutStyles,
     diffStyles,
-    testStyles,
     editorStyles,
   ];
 
@@ -1808,10 +1809,15 @@ class EditorPage extends EditorInspector {
         ${this.widthMenu()} ${this.lookMenu()}
         <span class="grow"></span>
         ${this.modes()}
-        ${testButton(testing, (on) => this.test(on), {
-          go: "Test: press the card as on a dashboard, and make up the states of its entities",
-          back: "Go on building",
-        })}
+        ${pressable(
+          "Test",
+          "mdi:flask-outline",
+          testing,
+          () => this.test(!testing),
+          testing
+            ? "Go on building"
+            : "Test: press the card as on a dashboard, and make up the states of its entities",
+        )}
       </div>
       ${this.looks()} ${this.variantStrip()}
       <div class=${together ? "canvas all" : "canvas"}>
@@ -1846,47 +1852,74 @@ class EditorPage extends EditorInspector {
     const { tangrams, instance } = this.shown;
     const { live } = this.studio;
     const resolved = resolveInstance(instance, tangrams);
+    const last = this.played[0];
     const demo = this.variant !== undefined;
+    const said = last
+      ? `${last.text}${last.after || !last.entity ? "" : ", which changes nothing here"}`
+      : "Nothing pressed yet";
     const made = Object.keys(this.mocks).length;
     const none = !Object.keys(this.copies).length || live || demo;
     return html`<div class="bar head">
         <h2 class="where grow" tabindex="-1">Test</h2>
-        ${testDone((on) => this.test(on))}
+        <ha-button size="s" appearance="plain" @click=${() => this.test(false)}>Done</ha-button>
       </div>
-      ${testPanel(this.lists, {
-        pressed: "card",
-        reach: live && !demo ? "Live" : "Only in this preview",
-        played: this.played,
-        before: optionRow({
-          name: "Live",
-          about: `Presses really act in Home Assistant${made ? ", except on made-up states" : ""}. Off, they change only the preview's copies of the entities.`,
-          classes: live && !demo ? "set" : "",
-          control: html`<ha-switch
-            .checked=${live && !demo}
-            ?disabled=${demo}
-            @change=${(event: Event) => setLive((event.target as HTMLInputElement).checked)}
-            >${switchName("Live")}</ha-switch
-          >`,
-        }),
-        back: {
-          label: "Back to the real states",
-          run: none
-            ? undefined
-            : () => {
+      <p class="dim">
+        Press the card as on a dashboard.
+        ${docsLink("studio/preview/#what-a-press-does", "How it works")}
+      </p>
+      ${drawBox(this.lists, {
+        title: "Presses",
+        own: 1,
+        said: live && !demo ? "Live" : "Only in this preview",
+        open: true,
+        content: () =>
+          html`${optionRow({
+              name: "Live",
+              about: `Presses really act in Home Assistant${made ? ", except on made-up states" : ""}. Off, they change only the preview's copies of the entities.`,
+              classes: live && !demo ? "set" : "",
+              control: html`<ha-switch
+                .checked=${live && !demo}
+                ?disabled=${demo}
+                @change=${(event: Event) => setLive((event.target as HTMLInputElement).checked)}
+                >${switchName("Live")}</ha-switch
+              >`,
+            })}
+            ${optionRow({
+              name: "Last press",
+              control: html`<p
+                class="played ${last ? "" : "dim"}"
+                aria-live="polite"
+                title=${this.played.map((action) => `${action.entity ?? ""} ${action.text}`.trim()).join("\n")}
+              >
+                ${last?.entity ? html`<strong>${last.entity}</strong>` : nothing} ${said}
+              </p>`,
+            })}
+            <ha-button
+              class="flush"
+              size="s"
+              appearance="plain"
+              title="Forget what presses changed in this preview"
+              ?disabled=${none}
+              @click=${() => {
                 this.copies = {};
                 this.played = [];
-              },
-        },
-        states: {
-          said: made ? `${made} made up` : "All real",
-          content: () =>
-            html`<tgs-states-panel
+              }}
+              >Back to the real states</ha-button
+            >`,
+      })}
+      ${drawBox(this.lists, {
+        title: "Entity states",
+        own: 1,
+        said: made ? `${made} made up` : "All real",
+        open: true,
+        content: () =>
+          html`<p class="dim">Only this preview sees what you make up here.</p>
+            <tgs-states-panel
               .hass=${this.hass}
               .entities=${resolved.ok ? entitiesIn(resolved.config) : []}
               .mocks=${this.mocks}
               @mocks-changed=${(event: CustomEvent<Mocks>) => (this.mocks = event.detail)}
             ></tgs-states-panel>`,
-        },
       })}`;
   }
 

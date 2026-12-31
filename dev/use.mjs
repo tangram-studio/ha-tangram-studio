@@ -1044,7 +1044,12 @@ const pieces = async () => {
         .map((one) => one.textContent.slice("--tangram-".length)),
     );
   const names = () => page.evaluate(() => window.useAll("tgs-themes-page")[0].picked?.names);
-  /** Presses the middle of a piece of the first card, by its name. */
+  const inspect = async () => {
+    await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    await settle(page);
+  };
+  const inspecting = () => page.evaluate(() => window.useAll("tgs-themes-page")[0].inspecting);
+  /** Presses a piece of the first card, by its name. */
   const on = async (name) => {
     const at = await page.evaluate((name) => {
       const [picker] = window.useAll("tgs-pieces");
@@ -1062,6 +1067,7 @@ const pieces = async () => {
       const { shownHass } = window.useAll("tgs-pieces tgs-studio-preview")[0];
       return shownHass.states["light.preview_lamp"].state;
     });
+  await inspect();
   await on("Title");
   say(
     same(await names(), ["Card", "Title"]) &&
@@ -1073,7 +1079,10 @@ const pieces = async () => {
       ]),
     `pieces: a press on a title lists what shapes it: ${await names()}: ${await listedNow()}`,
   );
-  say((await lamp()) === "on", "pieces: and does not press the card");
+  say(
+    (await lamp()) === "on" && !(await inspecting()),
+    "pieces: it does not press the card, and ends the inspecting",
+  );
   await page.locator("tgs-settings .row").first().hover();
   say(
     await becomes(page, () => window.useAll(".mark.lit").length > 3),
@@ -1099,49 +1108,52 @@ const pieces = async () => {
     same(await names(), ["Card"]) && (await listedNow()).includes("border-radius"),
     `pieces: its card is a press away: ${await names()}`,
   );
-  await page.locator("tgs-pieces .over").first().focus();
-  await page.keyboard.press("ArrowDown");
-  await settle(page);
-  say(
-    same(await names(), ["Card", "Slider"]),
-    `pieces: the arrow keys go through them: ${await names()}`,
-  );
-  await page.keyboard.press("Escape");
-  await settle(page);
-  say((await names()) === undefined, "pieces: Escape lets go of it");
-  await page.getByRole("button", { name: "Test", exact: true }).click();
-  await settle(page);
+  // After it the cards work again, and the values follow what the piece has become.
   await on("Title");
   say(
-    (await lamp()) === "off" && same(await names(), ["Card", "Title"]),
-    `pieces: while it is tested a press does both: ${await lamp()}, ${await names()}`,
-  );
-  await page.getByRole("button", { name: "Its values", exact: true }).click();
-  await settle(page);
-  say(
-    (await lamp()) === "off" && same(await names(), ["Card", "Title"]),
-    `pieces: the values of what was pressed, as presses left it: ${await lamp()}, ${await names()}`,
+    (await lamp()) === "off" && same(await names(), ["Card"]),
+    `pieces: then a press acts, and the piece stays picked: ${await lamp()}, ${await names()}`,
   );
   await page.getByRole("button", { name: "Show the first states" }).click();
   await settle(page);
   say((await lamp()) === "on", `pieces: and back to the first states: ${await lamp()}`);
-  // The test itself is the Studio's: a panel in place of the options, and presses that end with it.
-  await page.getByRole("button", { name: "Test", exact: true }).click();
+  await page.getByRole("button", { name: "All values", exact: true }).click();
   await settle(page);
-  await on("Title");
-  const during = [await lamp(), await page.getByRole("tab", { name: "Values" }).count()];
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  say((await names()) === undefined, "pieces: All values lets go of it");
+  // By the keyboard alone.
+  await page.keyboard.press("Alt+i");
   await settle(page);
-  const after = [await lamp(), await page.getByRole("tab", { name: "Values" }).count()];
+  await page.locator("tgs-pieces .over").first().focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
   say(
-    same(
-      [during, after],
-      [
-        ["off", 0],
-        ["on", 1],
-      ],
-    ),
-    `pieces: a test takes the options' place, and its presses end with it: ${during}, ${after}`,
+    same(await names(), ["Card", "Slider"]) && (await inspecting()),
+    `pieces: the arrow keys go through them: ${await names()}`,
+  );
+  await page.keyboard.press("Enter");
+  await settle(page);
+  say(
+    !(await inspecting()) && (await page.locator(".piece h3:focus").count()) === 1,
+    "pieces: Enter goes to the values",
+  );
+  await inspect();
+  await page.keyboard.press("Escape");
+  await settle(page);
+  say(!(await inspecting()), "pieces: Escape stops it");
+  // A menu that is open stays so for its own pieces.
+  const evening = page.locator("tgs-pieces").nth(1).locator("tgs-sub-button").last();
+  await evening.click();
+  await settle(page);
+  await inspect();
+  await page.getByRole("menuitemradio", { name: "Night" }).click();
+  await settle(page);
+  const mode = await page.evaluate(
+    () => window.useAll("tgs-themes-page")[0].states["input_select.preview_mode"].state,
+  );
+  say(
+    (await names()).at(-1) === "Menu" && mode === "Evening",
+    `pieces: a menu is inspected as it is open: ${await names()}, ${mode}`,
   );
   await page.close();
 };

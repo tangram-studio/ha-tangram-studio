@@ -1,5 +1,4 @@
 import type { Node } from "../schema/check";
-import type { Hass } from "../ha/types";
 import type { Tangrams } from "../tangram/resolve";
 import type { Mocks } from "./mock";
 import { example } from "../ha/log";
@@ -115,28 +114,6 @@ export const GALLERY_STATES: Mocks = {
     attributes: { ...PLAYING, friendly_name: "Radio", entity_picture: undefined },
   },
 };
-
-export const GALLERY_ENTITIES = Object.keys(GALLERY_STATES);
-
-const homes = new WeakMap<Hass, Hass>();
-const LOADED = new Date().toISOString();
-/** A Home Assistant that has these entities: a test starts from them, as the Studio's from real ones. */
-export function galleryHome(hass: Hass): Hass {
-  let home = homes.get(hass);
-  if (!home) {
-    const states = { ...hass.states };
-    for (const [entity_id, { state = "", attributes = {} }] of Object.entries(GALLERY_STATES))
-      states[entity_id] = {
-        entity_id,
-        state,
-        attributes,
-        last_changed: LOADED,
-        last_updated: LOADED,
-      };
-    homes.set(hass, (home = { ...hass, states }));
-  }
-  return home;
-}
 
 export const GALLERY: GallerySample[] = [
   {

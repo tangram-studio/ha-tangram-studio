@@ -117,16 +117,14 @@ export const galleryView = (
   snapshot: Snapshot,
   states: Mocks,
   play: (action: MockAction) => void,
-  /** Around each part, where its pieces can be picked: then presses act only while it is tested. */
-  picker?: { testing: boolean; around: (part: unknown, title: string, index: number) => unknown },
+  /** What goes around each part, if anything does. */
+  around: (part: unknown, title: string, index: number) => unknown = (part) => part,
 ) =>
   galleryOf(snapshot.tangrams).instances.map((instance, index) => {
     const { title, note } = GALLERY[index]!;
-    const acts = !picker || picker.testing;
     const part = html`<tgs-studio-preview
       quiet
       demo
-      ?inert=${!acts}
       .hass=${hass}
       .tangrams=${galleryOf(snapshot.tangrams).tangrams}
       .instance=${instance}
@@ -134,8 +132,8 @@ export const galleryView = (
       @mock-action=${(event: CustomEvent<MockAction>) => play(event.detail)}
     ></tgs-studio-preview>`;
     return html`<figure>
-      <figcaption class="dim">${title}${note && acts ? `. ${note}` : ""}</figcaption>
-      ${picker ? picker.around(part, title, index) : part}
+      <figcaption class="dim">${title}${note ? `. ${note}` : ""}</figcaption>
+      ${around(part, title, index)}
     </figure>`;
   });
 

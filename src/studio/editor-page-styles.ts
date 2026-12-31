@@ -746,6 +746,14 @@ export const editorStyles = css`
   .uses li {
     margin-bottom: 12px;
   }
+  /* The last press, on a line that is always there. */
+  .played {
+    margin: 0;
+    overflow: hidden;
+    line-height: 36px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   label {
     display: grid;
     gap: 4px;

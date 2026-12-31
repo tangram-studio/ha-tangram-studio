@@ -27,14 +27,22 @@ export interface Picked {
   again: boolean;
 }
 
+/** What stands over the rest of the page: an open menu, or a pop-up. */
+const ON_TOP = ":popover-open, dialog:modal";
+const onTop = ({ element, within }: Piece): boolean =>
+  [element, ...within.map((one) => one.element)].some((one) => one.matches(ON_TOP));
+
+/** What a press is made of: none of it reaches the card while its pieces are inspected. */
+const PRESS = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick"] as const;
+
 /**
- * Around a preview: a press on a piece of what it draws picks that piece, in place of doing what the
- * press would do. While it is tested, a press does both. The arrow keys go through the pieces.
+ * Around a preview: while it is inspected, a press on a piece of what it draws picks that piece, in
+ * place of doing what the press would do, and the arrow keys go through the pieces.
  */
 export class PiecePicker extends LitElement {
   static override properties = {
     label: {},
-    testing: { type: Boolean },
+    inspecting: { type: Boolean },
     picking: { type: Boolean },
     pointed: { attribute: false },
     drawn: { attribute: false },
@@ -44,7 +52,7 @@ export class PiecePicker extends LitElement {
   };
   /** What the preview shows, for a screen reader. */
   declare label: string;
-  declare testing: boolean;
+  declare inspecting: boolean;
   /** Whether the piece picked is one of these: the page has one at a time. */
   declare picking: boolean;
   /** The setting pointed at in the list: the pieces it shapes are marked. */
@@ -112,7 +120,7 @@ export class PiecePicker extends LitElement {
   constructor() {
     super();
     this.label = "";
-    this.testing = false;
+    this.inspecting = false;
     this.picking = false;
     this.pieces = [];
     this.lit = [];
@@ -121,12 +129,15 @@ export class PiecePicker extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.resized.observe(this);
-    this.addEventListener("pointerdown", this.pressed, { capture: true });
+    for (const type of PRESS) this.addEventListener(type, this.pressed, { capture: true });
+    this.addEventListener("pointermove", this.moved, { capture: true });
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.resized.disconnect();
-    this.removeEventListener("pointerdown", this.pressed, { capture: true });
+    for (const type of PRESS) this.removeEventListener(type, this.pressed, { capture: true });
+    this.removeEventListener("pointermove", this.moved, { capture: true });
+    this.ring(undefined);
   }
 
   private get preview(): HTMLElement | null {
@@ -139,22 +150,37 @@ export class PiecePicker extends LitElement {
     return preview ? piecesIn(preview) : [];
   }
 
-  /** While it is tested: what is pressed is picked too, before the press does what it does. */
-  private readonly pressed = (event: PointerEvent): void => {
-    if (!this.testing) return;
-    // A menu or a pop-up is over the rest: a press on it is not one on what is under it.
+  /** The piece at a place, of what stands on top where that is what is there. */
+  private at(event: PointerEvent | MouseEvent): Piece | undefined {
     const over = event
       .composedPath()
-      .find((one) => one instanceof HTMLElement && one.matches("[popover], dialog, .panel"));
-    const pieces = this.look();
-    const top = pieces.find(({ element }) => element === over);
-    this.pick(
-      pieceAt(
-        top ? pieces.filter((one) => one === top || one.within.includes(top)) : pieces,
-        event.clientX,
-        event.clientY,
-      ),
+      .find((one) => one instanceof HTMLElement && one.matches(ON_TOP));
+    const top = this.pieces.find(({ element }) => element === over);
+    return pieceAt(
+      top
+        ? this.pieces.filter((one) => one === top || one.within.includes(top))
+        : this.pieces.filter((one) => !onTop(one)),
+      event.clientX,
+      event.clientY,
     );
+  }
+
+  private readonly moved = (event: PointerEvent): void => {
+    if (!this.inspecting) return;
+    if (!this.pieces.length) this.pieces = this.look();
+    this.hovered = this.at(event);
+  };
+
+  private readonly pressed = (event: Event): void => {
+    if (!this.inspecting) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.type !== "click") return;
+    this.pieces = this.look();
+    const piece = this.at(event as MouseEvent);
+    if (!piece) return;
+    this.pick(piece);
+    this.dispatchEvent(new CustomEvent("piece-chosen"));
   };
 
   private pick(piece: Piece | undefined, again = false): void {
@@ -180,7 +206,7 @@ export class PiecePicker extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("picking") && !this.picking) this.picked = undefined;
-    if (changed.has("testing")) this.hovered = undefined;
+    if (changed.has("inspecting")) this.hovered = undefined;
     if (changed.has("pointed") || changed.has("drawn")) this.lit = this.shapedNow();
   }
 
@@ -193,7 +219,25 @@ export class PiecePicker extends LitElement {
     return shapedBy(pointed, this.look(), preview);
   }
 
+  /** The menus that are open in it. */
+  menus(): HTMLElement[] {
+    return this.look().flatMap(({ element }) =>
+      element.matches("[popover]:popover-open") ? [element] : [],
+    );
+  }
+
+  private ringed: HTMLElement | undefined;
+  /** A mark cannot stand over an open menu or a pop-up: a piece of one has a ring of its own. */
+  private ring(piece: Piece | undefined): void {
+    const element = piece && onTop(piece) ? piece.element : undefined;
+    if (element === this.ringed) return;
+    this.ringed?.style.removeProperty("outline");
+    this.ringed = element;
+    element?.style.setProperty("outline", "2px solid var(--primary-color)");
+  }
+
   protected override updated(changed: PropertyValues): void {
+    this.ring(this.hovered ?? this.picked);
     if (!changed.has("drawn") || !this.picked) return;
     // Once what it is drawn with has been drawn.
     requestAnimationFrame(() => requestAnimationFrame(() => this.again()));
@@ -215,12 +259,10 @@ export class PiecePicker extends LitElement {
     const { key } = event;
     if (key === "Enter" || key === " ") {
       event.preventDefault();
-      if (this.picked) this.dispatchEvent(new CustomEvent("piece-entered"));
+      if (!this.picked) return;
+      this.dispatchEvent(new CustomEvent("piece-chosen"));
+      this.dispatchEvent(new CustomEvent("piece-entered"));
       return;
-    }
-    if (key === "Escape" && this.picked) {
-      event.preventDefault();
-      return this.pick(undefined);
     }
     const at = this.pieces.findIndex(({ element }) => element === this.picked?.element);
     const last = this.pieces.length - 1;
@@ -236,7 +278,7 @@ export class PiecePicker extends LitElement {
   };
 
   private mark(piece: Piece, kind: string, named = false) {
-    if (!piece.element.isConnected) return nothing;
+    if (!piece.element.isConnected || onTop(piece)) return nothing;
     const at = placeOf(piece);
     if (!at.width || !at.height) return nothing;
     const from = this.getBoundingClientRect();
@@ -257,10 +299,10 @@ export class PiecePicker extends LitElement {
     const { picked, hovered } = this;
     const at = this.pieces.findIndex(({ element }) => element === picked?.element);
     return html`<slot></slot> ${this.lit.map((piece) => this.mark(piece, "lit"))}
-      ${picked && !this.testing ? this.mark(picked, "picked", true) : nothing}
+      ${picked ? this.mark(picked, "picked", true) : nothing}
       ${hovered && hovered.element !== picked?.element ? this.mark(hovered, "hovered", true) : nothing}
       ${
-        this.testing
+        !this.inspecting
           ? nothing
           : html`<div
               class="over"
@@ -270,13 +312,7 @@ export class PiecePicker extends LitElement {
               aria-activedescendant=${at < 0 ? nothing : `piece-${at}`}
               @focus=${() => (this.pieces = this.look())}
               @pointerenter=${() => (this.pieces = this.look())}
-              @pointermove=${({ clientX, clientY }: PointerEvent) =>
-                (this.hovered = pieceAt(this.pieces, clientX, clientY))}
               @pointerleave=${() => (this.hovered = undefined)}
-              @click=${({ clientX, clientY }: PointerEvent) => {
-                this.pieces = this.look();
-                this.pick(pieceAt(this.pieces, clientX, clientY));
-              }}
               @keydown=${this.key}
             >
               ${this.pieces.map(

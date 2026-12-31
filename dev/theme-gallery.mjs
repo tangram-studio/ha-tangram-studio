@@ -104,8 +104,6 @@ try {
         .click({ timeout: 30000 });
       await page.locator("tgs-themes-page .previews tgs-frame").first().waitFor({ timeout: 30000 });
       await page.waitForTimeout(3000);
-      // Presses act only while it is tested.
-      await page.getByRole("button", { name: "Test", exact: true }).click();
       const handle = await page.locator("tgs-themes-page .previews").elementHandle();
       await handle.evaluate((e) => {
         e.style.maxHeight = "none";
@@ -202,7 +200,12 @@ try {
       };
       if (few) return among(names);
       const shown = [];
-      for (const name of names) if (await either([name])) shown.push(name);
+      for (const name of names) {
+        // A picture can be taken before a busy browser has drawn: nothing seen is looked at again.
+        const seen =
+          (await either([name])) || (await page.waitForTimeout(500), await either([name]));
+        if (seen) shown.push(name);
+      }
       return shown;
     };
     return changing;
