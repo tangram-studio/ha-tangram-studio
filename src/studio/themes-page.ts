@@ -56,7 +56,6 @@ import type { SettingsList } from "./settings-list";
 import {
   docsLink,
   iconButton,
-  pressable,
   menuButton,
   moreMenu,
   note,
@@ -363,6 +362,12 @@ class ThemesPage extends LitElement {
         outline: none;
       }
       /* One height, whatever it says and whether there is a button. */
+      /* As quiet as an icon of Home Assistant's own toolbar, and in its colour while it is on. */
+      .inspect.on {
+        color: var(--primary-color);
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+      }
       .previews > .hint {
         display: flex;
         align-items: center;
@@ -488,7 +493,17 @@ class ThemesPage extends LitElement {
           (tab) => (this.tab = tab),
         )}
         <div class="scroll" ?hidden=${this.tab !== "themes"}>${this.lists(ids)}</div>
-        <div class="scroll values" ?hidden=${this.tab !== "values"}>
+        <div
+          class="scroll values"
+          ?hidden=${this.tab !== "values"}
+          @focusin=${(event: FocusEvent) => {
+            // A field to write in: from here on the cards show what is changed.
+            const [into] = event.composedPath();
+            const field = 'input:not([type="search"]), textarea, select';
+            if (editable && into instanceof HTMLElement && into.matches(field))
+              this.stopInspecting();
+          }}
+        >
           ${this.picked ? this.piece(this.picked) : this.naming(theme)} ${this.values(theme)}
         </div>
       </aside>
@@ -506,6 +521,11 @@ class ThemesPage extends LitElement {
     this.inspecting = on;
     await this.updateComplete;
     for (const menu of open) if (!menu.matches(":popover-open")) menu.showPopover();
+  }
+
+  /** Changing the theme ends it: the cards work again, to try what is changed. */
+  private stopInspecting(): void {
+    if (this.inspecting) void this.inspect(false);
   }
 
   /** The menus open as Inspect is pressed: that press closes them. */
@@ -777,6 +797,7 @@ class ThemesPage extends LitElement {
   /** A press on a value that is only looked at: starts changing, with its field ready. */
   private async change(name: string, mode: string): Promise<void> {
     this.edit();
+    this.stopInspecting();
     if (this.draft) await this.goTo(name, mode);
   }
 
@@ -1142,6 +1163,7 @@ class ThemesPage extends LitElement {
       @setting-point=${(event: CustomEvent<string | undefined>) => (this.pointed = event.detail)}
       @setting-set=${(event: CustomEvent<{ name: string; column: Column; text: string }>) => {
         const { name, column, text } = event.detail;
+        this.stopInspecting();
         this.changed.add(name);
         this.draft = withValueOver(this.draft!, this.under(this.draft!), column, name, text);
       }}
@@ -1384,17 +1406,18 @@ class ThemesPage extends LitElement {
     const drawn = [this.drawnWith, this.states];
     return previewPane({
       said: `In ${dark ? "dark" : "light"} mode${beside}`,
-      last: html`<span @pointerdown=${this.keepMenus}
-        >${pressable(
-          "Inspect",
-          "mdi:cursor-default-click-outline",
-          this.inspecting,
-          () => void this.inspect(!this.inspecting),
+      first: html`<ha-icon-button
+        class="inspect ${this.inspecting ? "on" : ""}"
+        .label=${this.inspecting ? "Stop inspecting" : "Inspect"}
+        title=${
           this.inspecting
             ? "Stop inspecting (Escape)"
-            : "Inspect: pick a piece of a card to see the values that shape it (Alt+I)",
-        )}</span
-      >`,
+            : "Inspect: pick a piece of a card to see the values that shape it (Alt+I)"
+        }
+        @pointerdown=${this.keepMenus}
+        @click=${() => void this.inspect(!this.inspecting)}
+        ><ha-icon icon="mdi:button-cursor"></ha-icon
+      ></ha-icon-button>`,
       dark,
       setDark: (to) => (this.dark = to),
       look: this.drawnWith,
@@ -1412,7 +1435,6 @@ class ThemesPage extends LitElement {
             .pointed=${this.pointed}
             .drawn=${this.drawnAs(drawn)}
             @piece-picked=${(event: CustomEvent<Picked | undefined>) => this.pick(at, event.detail)}
-            @piece-chosen=${() => void this.inspect(false)}
             @piece-entered=${() => this.toPiece()}
             >${part}</tgs-pieces
           >`,
@@ -1439,7 +1461,8 @@ class ThemesPage extends LitElement {
       return;
     }
     this.picked = { ...picked, at };
-    this.tab = "values";
+    // Measured again, as after another theme is chosen, it leaves the list one is in.
+    if (!picked.again) this.tab = "values";
   }
 
   private async toPiece(): Promise<void> {

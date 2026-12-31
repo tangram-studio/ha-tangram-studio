@@ -47,9 +47,10 @@ last. On a phone the preview is above them.
 The cards in the preview work, on made-up entities: switch a light off, or open a menu, to see the
 theme there too. **Show the first states**, over them, puts them back.
 
-To find the value behind something you see, press **Inspect** above the cards, then the piece: a title,
-an icon, the filled part of a slider, a sub-button. **Values** then lists only what shapes that piece,
-and the cards work again.
+To find the value behind something you see, press **Inspect**, the pointer beside **Preview**, then the
+piece: a title, an icon, the filled part of a slider, a sub-button. **Values** then lists only what
+shapes that piece. Press as many as you like, one after the other. Once you change a value, the cards
+work again, to try it.
 
 - What is listed is true of the piece as it is now, so a light that is on has other values than one that
   is off. Switch it, and the list follows.
@@ -59,7 +60,7 @@ and the cards work again.
 - The names over the list, such as **Card › Sub-button › Icon**, go to what the piece stands in.
   **All values** has the whole list back.
 - A menu that is open stays open for **Inspect**. Over a pop-up, press Alt+I, which works everywhere on
-  the page. Escape stops inspecting.
+  the page. Escape, or the same button, stops inspecting.
 - With the keyboard, go to a card with Tab and through its pieces with the arrow keys. Enter goes to
   the values.
 

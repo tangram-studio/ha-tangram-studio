@@ -178,9 +178,7 @@ export class PiecePicker extends LitElement {
     if (event.type !== "click") return;
     this.pieces = this.look();
     const piece = this.at(event as MouseEvent);
-    if (!piece) return;
-    this.pick(piece);
-    this.dispatchEvent(new CustomEvent("piece-chosen"));
+    if (piece) this.pick(piece);
   };
 
   private pick(piece: Piece | undefined, again = false): void {
@@ -259,9 +257,7 @@ export class PiecePicker extends LitElement {
     const { key } = event;
     if (key === "Enter" || key === " ") {
       event.preventDefault();
-      if (!this.picked) return;
-      this.dispatchEvent(new CustomEvent("piece-chosen"));
-      this.dispatchEvent(new CustomEvent("piece-entered"));
+      if (this.picked) this.dispatchEvent(new CustomEvent("piece-entered"));
       return;
     }
     const at = this.pieces.findIndex(({ element }) => element === this.picked?.element);

@@ -1080,16 +1080,21 @@ const pieces = async () => {
     `pieces: a press on a title lists what shapes it: ${await names()}: ${await listedNow()}`,
   );
   say(
-    (await lamp()) === "on" && !(await inspecting()),
-    "pieces: it does not press the card, and ends the inspecting",
+    (await lamp()) === "on" && (await inspecting()),
+    "pieces: it does not press the card, and the next press picks again",
   );
+  await on("Icon");
+  say((await names()).at(-1) === "Icon", `pieces: as it does: ${await names()}`);
+  await on("Title");
   await page.locator("tgs-settings .row").first().hover();
   say(
     await becomes(page, () => window.useAll(".mark.lit").length > 3),
     "pieces: a value pointed at marks every piece it shapes",
   );
+  say(await inspecting(), "pieces: looking at the values leaves it on");
   await page.locator("tgs-settings .row").first().click();
   await settle(page);
+  say(!(await inspecting()), "pieces: changing one ends it");
   await page.keyboard.press("Control+A");
   await page.keyboard.type("22px");
   await page.keyboard.press("Tab");
@@ -1134,10 +1139,9 @@ const pieces = async () => {
   await page.keyboard.press("Enter");
   await settle(page);
   say(
-    !(await inspecting()) && (await page.locator(".piece h3:focus").count()) === 1,
+    (await inspecting()) && (await page.locator(".piece h3:focus").count()) === 1,
     "pieces: Enter goes to the values",
   );
-  await inspect();
   await page.keyboard.press("Escape");
   await settle(page);
   say(!(await inspecting()), "pieces: Escape stops it");
