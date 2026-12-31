@@ -2292,7 +2292,7 @@ const partStyle = async () => {
     .map((title) => title.trim().split("\n")[0].trim());
   const names = await page.locator(`${ASIDE} .option.row > .name`).allInnerTexts();
   say(
-    same(titles, ["Theme", "Colour", "Layout", "Text and movement"]) &&
+    same(titles, ["Theme", "Color", "Layout", "Text and movement"]) &&
       ["Tint", "Long text", "Layout"].every((name) => names.includes(name)),
     `saving: looks are in boxes: ${titles}: ${names}`,
   );

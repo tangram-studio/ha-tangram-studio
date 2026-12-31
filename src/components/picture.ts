@@ -185,6 +185,10 @@ export class TangramPicture extends Part<Omit<PictureConfig, "type">> {
         width: 100%;
         height: 100%;
       }
+      /* In one place with what is along the bottom, which would else push it a row down. */
+      .picture > :is(tgs-ha-card, img, .bare) {
+        grid-area: 1 / 1;
+      }
       /* Shaped by its card alone: the picture fills it, as tall as what is over it may make it. */
       .shaped > :is(tgs-ha-card, img) {
         position: absolute;
