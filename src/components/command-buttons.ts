@@ -43,6 +43,8 @@ export function commandButtons(
       show_icon: true,
       ...(idle && { disabled: true }),
       ...(config.ask_code && { ask_code: true }),
+      // In the text colour whatever the state: it says what a press does, not what the entity is.
+      color: "var(--tangram-sub-icon-color, var(--primary-text-color))",
       ...(pressed && { tint: true, color: "primary" }),
       // Filled, round and 42px, as Bubble Card's play and pause. A media player's other buttons:
       // no background. Every icon, play and pause and power included, is painted in the text

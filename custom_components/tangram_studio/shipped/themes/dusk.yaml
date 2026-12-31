@@ -22,6 +22,8 @@ modes:
     surface-color: rgb(50 70 160 / 9%)
     slider-opacity: 48%
     plain-active-color: "#3d5bd6"
+    # Dark, as the text: a yellow light would be yellow on yellow.
+    icon-on-color: var(--primary-text-color)
     value-background: "#eaeefb"
     badge-background: "#eaeefb"
     popup-background: "#f3f5fd"

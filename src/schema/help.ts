@@ -155,7 +155,11 @@ const SLIDER: Options = {
   invert: o("Fills from the other end.", "`false`"),
   relative: o("Drags from the current value instead of jumping to the finger.", "`false`"),
   live: o("Sends values while dragging, not only on release.", "`false`"),
-  show_value: o("When its value is written out.", "`dragging`"),
+  show_value: o(
+    "When its value is written out.",
+    "`dragging`",
+    "A light's or a fan's is not while it is off, `always` or not",
+  ),
   value_position: o(
     "Where the value stands.",
     "`end`",
@@ -360,7 +364,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     ),
     tint: o(
       "Colours the whole card while the entity is on.",
-      "`false`",
+      "`true` for a light, switch, fan, humidifier, siren or toggle helper, else `false`",
       "As strongly as the [theme](theming.md) says: not at all in the default look",
     ),
     contrast: o("Turns the text dark or light over the tint, whichever reads better.", "`false`"),

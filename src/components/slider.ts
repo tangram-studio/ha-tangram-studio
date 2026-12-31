@@ -88,6 +88,12 @@ export function hasFill(hass: Hass, config: SliderPartConfig): boolean {
   return (config.invert ? 1 - part : part) > 0;
 }
 
+/** What a slider reports: its value in words, and whether only its place is kept. */
+export interface SliderValue {
+  label: string;
+  quiet: boolean;
+}
+
 const VECTORS = {
   right: { origin: "left", gradient: "to right" },
   left: { origin: "right", gradient: "to left" },
@@ -465,16 +471,29 @@ export class TangramSlider extends Part<SliderPartConfig> {
           : this.fill(at)
       }
       ${model.stops && (model.gradient || config.show_ticks) ? this.marks(model.stops.length, vertical, model.gradient !== undefined) : nothing}
-      ${!this.reports && this.shows ? html`<div class="value"><bdi>${label}</bdi></div>` : nothing}
+      ${!this.reports && this.shows && !this.quiet ? html`<div class="value"><bdi>${label}</bdi></div>` : nothing}
     </div>`;
   }
 
   /** Its value is to be read: while it is dragged, freed, or just set to a stop. */
   private get shows(): boolean {
     const show = this.now?.show_value ?? "dragging";
-    const busy =
-      this.dragging || this.ready || this.freed || (this.now?.stops && this.pending !== undefined);
-    return show === "always" || (show === "dragging" && Boolean(busy));
+    return show === "always" || (show === "dragging" && this.busy);
+  }
+
+  private get busy(): boolean {
+    return (
+      this.dragging ||
+      this.ready ||
+      this.freed ||
+      (this.now?.stops !== undefined && this.pending !== undefined)
+    );
+  }
+
+  /** A light or a fan that is off: "0%" beside "Off" says nothing. Its place stays, so nothing moves. */
+  private get quiet(): boolean {
+    const { entity } = this.now;
+    return !this.busy && /^(light|fan)\./.test(entity) && this.hass.states[entity]?.state === "off";
   }
 
   /** Colours to pick from show though the light is off: while dragging, and where any tap picks. */
@@ -491,9 +510,11 @@ export class TangramSlider extends Part<SliderPartConfig> {
         ? "–"
         : formatValue(model, this.pending ?? model.value, this.hass.locale?.language);
     }
-    if (label === this.reported) return;
-    this.reported = label;
-    this.dispatchEvent(new CustomEvent("tgs-value", { detail: label }));
+    const quiet = label !== "" && this.quiet;
+    const said = `${quiet} ${label}`;
+    if (said === this.reported) return;
+    this.reported = said;
+    this.dispatchEvent(new CustomEvent<SliderValue>("tgs-value", { detail: { label, quiet } }));
   }
 
   private fill(at: number) {

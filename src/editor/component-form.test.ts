@@ -318,3 +318,18 @@ describe("a theme's look and its add-ons, apart", () => {
     expect(withField({ theme: look }, addOns, ["small"])).toEqual({ theme: [look, "small"] });
   });
 });
+
+test("a button of what is switched on and off is tinted unless set", () => {
+  const tint = (entity?: string) =>
+    optionGroups("button", entity)
+      .flatMap(({ fields }) => fields)
+      .find(({ name }) => name === "tint")!;
+  const button = { type: "button" };
+  expect(fieldValue(button, tint("light.a"))).toBe(true);
+  expect(fieldValue({ ...button, tint: false }, tint("light.a"))).toBe(false);
+  expect(fieldValue(button, tint("sensor.a"))).toBeUndefined();
+  expect(fieldValue(button, tint())).toBeUndefined();
+  expect(withField(button, tint("switch.a"), false)).toEqual({ ...button, tint: false });
+  expect(withField({ ...button, tint: false }, tint("switch.a"), true)).toEqual(button);
+  expect(withField(button, tint("sensor.a"), true)).toEqual({ ...button, tint: true });
+});

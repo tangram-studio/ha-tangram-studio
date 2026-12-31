@@ -118,7 +118,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-sub-brightness-factor` | How bright a tinted sub-button's fill is, from 0 (black) to 1 (white), where its text and icon turn from white to near black. Amber, cyan and green are over the default; blue, red and teal are under it. At 0.46, whichever reads better | 0.55 |
 | `--tangram-sub-tinted-color` | A tinted sub-button's text and icon colour, whatever its fill | white; near black on a bright fill (`--tangram-sub-brightness-factor`) |
 | `--tangram-sub-tinted-icon-color` | Its icon's, apart from its text's and from the button's (`--tangram-tinted-icon-color`) | `--tangram-sub-tinted-color` |
-| `--tangram-sub-icon-color` | Their icons' colour, in place of the state's colour, unless the entity is off or unavailable (sensors and menus too), as Bubble Card draws them in the text colour. A sub-button's own `color` still wins | the state's colour |
+| `--tangram-sub-icon-color` | Their icons' colour, in place of the state's colour, unless the entity is off or unavailable (sensors and menus too), as Bubble Card draws them in the text colour. A sub-button's own `color` still wins | the state's colour; a command's and a menu's are the text colour |
 | `--tangram-sub-gap` | Space between sub-buttons, and from the last to the card's menu arrow | 8px |
 | `--tangram-sub-divider-height` | Height of a [divider](components.md#divider) between sub-buttons; its colour and thickness are the [stack's](#stacks) | 24px |
 | `--tangram-sub-divider-spacing` | Space on each side of it, added to the space between sub-buttons | 0 |

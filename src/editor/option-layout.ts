@@ -1,5 +1,6 @@
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
+import { isSwitched } from "../ha/types";
 import { OVERFLOWS } from "../schema/components";
 import { helpFor } from "../schema/help";
 import { controlsOf } from "../schema/controls";
@@ -350,7 +351,7 @@ export function needOf(
   }
   switch (name) {
     case "contrast":
-      return need("tint", set(node.tint), "the card is not coloured");
+      return need("tint", set(node.tint ?? isSwitched(entity)), "the card is not coloured");
     case "bullet_color":
       return need("bullet", set(node.bullet), "it has no bullet");
     case "value_color":

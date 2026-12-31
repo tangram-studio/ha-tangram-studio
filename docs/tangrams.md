@@ -164,7 +164,7 @@ params:
   icon: { type: icon, default: mdi:ceiling-light }   # one input more
 render:
   icon: { $param: icon }                             # and the option it sets
-  tint: null                                         # without the light's colour
+  icon_tap_action: null                              # a press on the icon is one on the card
 ```
 
 - `params`, `slots` and `variants` are laid over the other's by name: a new name is added, and one

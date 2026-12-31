@@ -184,6 +184,12 @@ export function isAtWork(entity: HassEntity | undefined): boolean {
   return isActive(entity) && !(waits && (HVAC_ACTION_COLOR[action] ?? "off") === "off");
 }
 
+const SWITCHED = new Set(["light", "switch", "input_boolean", "fan", "humidifier", "siren"]);
+
+/** Whether an entity is one that is switched on and off, by its domain. */
+export const isSwitched = (entity: string | undefined): boolean =>
+  entity !== undefined && SWITCHED.has(domainOf(entity));
+
 /** Neither on nor off: an entity with a state but no on and off (a sensor, a number, a button). */
 export function isStateless(entity: HassEntity | undefined): boolean {
   if (!entity || entity.state === "unavailable") return false;

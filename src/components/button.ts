@@ -11,6 +11,7 @@ import {
   isAtWork,
   isLocked,
   isOff,
+  isSwitched,
   stateColor,
   type HassEntity,
 } from "../ha/types";
@@ -31,7 +32,7 @@ import { CARD_COLOR, UNDER, legibleOn } from "./near-colour";
 import { hasMenu } from "./menu-model";
 import "./stepper";
 import { cssColor } from "./style";
-import { canSlide, hasFill, sliderFor, type PressEvent } from "./slider";
+import { canSlide, hasFill, sliderFor, type PressEvent, type SliderValue } from "./slider";
 import { COMMAND_LOOKS, commandButtons, isCommand } from "./command-buttons";
 import { splitFeatures, type FeatureConfig } from "./features-model";
 import "./features";
@@ -281,6 +282,9 @@ export class TangramButton extends Part<ButtonConfig> {
         font-size: var(--tangram-value-size, 13px);
         font-weight: 600;
         font-variant-numeric: tabular-nums;
+      }
+      .value.quiet {
+        visibility: hidden;
       }
       /* Over a colour, as the title that is over it too. */
       .card.tinted .value,
@@ -550,7 +554,7 @@ export class TangramButton extends Part<ButtonConfig> {
     stepperDown: { state: true },
   };
   /** What the slider says it is at, while that is to be shown. */
-  declare sliderValue: string;
+  declare sliderValue: SliderValue;
   /** The command panel open over the card, if any: a media player's volume. */
   declare panel: string | undefined;
   /** The sub-buttons beside the text would leave it too little room, so they are in the row below. */
@@ -563,7 +567,7 @@ export class TangramButton extends Part<ButtonConfig> {
 
   constructor() {
     super();
-    this.sliderValue = "";
+    this.sliderValue = { label: "", quiet: false };
     this.panel = undefined;
     this.crowded = false;
     this.stepperDown = true;
@@ -615,14 +619,12 @@ export class TangramButton extends Part<ButtonConfig> {
     const disabled = config.disabled === true;
     const sliding = slider !== undefined && !disabled && canSlide(hass, slider);
     const stateObj = config.entity ? hass.states[config.entity] : undefined;
-    const tinted = config.tint === true && (!config.entity || isAtWork(stateObj));
+    const tints = config.tint ?? isSwitched(config.entity);
+    const tinted = tints && (!config.entity || isAtWork(stateObj));
     // At its least, as a light that is off, a slider puts no colour behind the text.
     const filled = sliding && hasFill(hass, slider);
     const lightTint =
-      config.tint === true &&
-      !config.color &&
-      !!config.entity &&
-      domainOf(config.entity) === "light";
+      tints && !config.color && !!config.entity && domainOf(config.entity) === "light";
     const menu = hasMenu(config.menu) ? config.menu : undefined;
     const vertical = config.layout === "vertical";
     const centred = config.slider?.value_position === "center";
@@ -666,11 +668,14 @@ export class TangramButton extends Part<ButtonConfig> {
           ></tgs-features>`
         : nothing;
     const value =
-      sliding && this.sliderValue && !vertical && !centred
-        ? html`<span class="value"><bdi>${this.sliderValue}</bdi></span>`
+      sliding && this.sliderValue.label && !vertical && !centred
+        ? html`<span class="value ${this.sliderValue.quiet ? "quiet" : ""}"
+            ><bdi>${this.sliderValue.label}</bdi></span
+          >`
         : nothing;
     // Stacked, the value takes the place of the last line of text, so the card keeps its height.
-    const over = sliding && vertical && !centred ? this.sliderValue : "";
+    const over =
+      sliding && vertical && !centred && !this.sliderValue.quiet ? this.sliderValue.label : "";
     // A number's state is the value its slider or stepper always shows: not said twice.
     const shown =
       (sliding && !vertical && slider.show_value === "always" && slider.entity === config.entity) ||
@@ -696,7 +701,7 @@ export class TangramButton extends Part<ButtonConfig> {
       >
         ${this.artwork(stateObj)}
         ${
-          config.tint === true
+          tints
             ? html`<div
                 class="tint"
                 style=${styleMap({ background: this.tintOf(config, stateObj) })}
@@ -710,14 +715,14 @@ export class TangramButton extends Part<ButtonConfig> {
                 .hass=${hass}
                 .config=${disabled ? { ...slider, disabled } : slider}
                 .reports=${true}
-                @tgs-value=${(event: CustomEvent<string>) => (this.sliderValue = event.detail)}
+                @tgs-value=${(event: CustomEvent<SliderValue>) => (this.sliderValue = event.detail)}
                 @tgs-press=${(event: PressEvent) => this.gestures.press(event.detail)}
               ></tgs-slider>`
             : nothing
         }
         ${
-          sliding && centred && this.sliderValue
-            ? html`<span class="value centre"><bdi>${this.sliderValue}</bdi></span>`
+          sliding && centred && this.sliderValue.label && !this.sliderValue.quiet
+            ? html`<span class="value centre"><bdi>${this.sliderValue.label}</bdi></span>`
             : nothing
         }
         <div class="row">

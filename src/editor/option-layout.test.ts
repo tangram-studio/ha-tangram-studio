@@ -92,6 +92,9 @@ test("an option says what it needs", () => {
   expect(met(button, "picture")).toBe(false);
   expect(met(button, "contrast")).toBe(false);
   expect(met({ ...button, tint: true }, "contrast")).toBe(true);
+  expect(met(button, "contrast", undefined, "light.a")).toBe(true);
+  expect(met({ ...button, tint: false }, "contrast", undefined, "light.a")).toBe(false);
+  expect(met(button, "contrast", undefined, "sensor.a")).toBe(false);
   expect(met({ ...button, slider: { activation: "hold" } }, "hold_time", "slider")).toBe(true);
   expect(met({ ...button, slider: {} }, "hold_time", "slider")).toBe(false);
   expect(met(button, "light_color", undefined, "switch.a")).toBe(false);

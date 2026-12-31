@@ -41,7 +41,7 @@ tangrams/std_vacuum 1 77ad22256126
 tangrams/std_valve 1 ce673d9cb9a1
 tangrams/std_water_heater 1 6a1ad13bf2ce
 tangrams/std_weather 1 d3df8c43f5fc
-themes/dusk 1 cf7b7582480a
+themes/dusk 1 31fdc3cc1019
 themes/glass 1 8259e24c3c89
 themes/glow 1 93904c639312
 themes/high_contrast 1 eb2ef4cdaae1

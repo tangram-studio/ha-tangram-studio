@@ -36,6 +36,12 @@ What works differently:
 - **A number without a unit** in a theme or a `style`, such as `border_radius: 12`, gets the unit it needs.
 - **A device that is the only one of its kind** in a `room` has a card across the whole row, as any only
   card under a heading in a [group](/ha-tangram-studio/components/group/) with `columns`.
+- **A [button](/ha-tangram-studio/components/button/) for a light, a switch, a fan, a humidifier, a siren
+  or a toggle helper** is coloured while it is on, without `tint: true`. Pill and Dusk show it, and
+  Tile, the default, does not. `tint: false` leaves the colour out.
+- **Command buttons**, such as a lock's or a cover's, and sub-buttons with a menu have their icons in the text colour, not the
+  state's. For another colour, set `--tangram-sub-icon-color`.
+- **A light or a fan that is off** no longer has "0%" beside "Off".
 
 ## From 0.7 to 0.8
 

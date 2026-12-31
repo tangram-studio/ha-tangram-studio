@@ -4,6 +4,7 @@ import { MENU_LISTS, menusOf } from "../schema/menus";
 import { ALL_COMMANDS, commandsOf } from "../schema/commands";
 import { isTemplate } from "../schema/check";
 import { isMap } from "../ha/maps";
+import { isSwitched } from "../ha/types";
 import type { Definition, ListParam, Param } from "../schema/tangram";
 import {
   THEME_GROUPS,
@@ -338,7 +339,8 @@ export const buttonForm = (entity?: string): Field[] => [
     picture,
     { name: "state_color", selector: { boolean: {} }, on: true },
     { name: "light_color", selector: { boolean: {} }, on: true },
-    { name: "tint", selector: { boolean: {} } },
+    // On unless set for what is switched on and off: a light, a switch.
+    { name: "tint", selector: { boolean: {} }, on: isSwitched(entity) },
     { name: "frame", selector: { boolean: {} } },
     { name: "contrast", selector: { boolean: {} } },
     { name: "artwork", selector: { boolean: {} } },

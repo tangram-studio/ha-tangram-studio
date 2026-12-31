@@ -317,8 +317,9 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
             ? html`<tgs-icon
                 style=${
                   // Left unset, the icon keeps its own colour (an unset variable falls back).
+                  // A menu's is in the text colour, as a command's: it says what a press does.
                   // Off, not faded: Bubble Card fades only the card's own icon.
-                  `--tangram-icon-off-opacity: var(--tangram-sub-icon-off-opacity, 1);--tgs-own-icon: var(--tangram-sub-icon-color);${
+                  `--tangram-icon-off-opacity: var(--tangram-sub-icon-off-opacity, 1);--tgs-own-icon: var(--tangram-sub-icon-color${menu ? ", var(--primary-text-color)" : ""});${
                     tinted
                       ? `--tgs-tinted-icon: var(--tangram-sub-tinted-icon-color, ${onFill})`
                       : ""

@@ -149,7 +149,7 @@ For the look, add the [Bubble theme](#the-bubble-theme).
 
 | Bubble Card `card_type` | Tangram Studio |
 |---|---|
-| `button`, `button_type: switch` | [`custom:tangram-button`](/ha-tangram-studio/components/button/) with `tap_action: { action: toggle }` and `tint: true`, or the `switch` or `light` tangram |
+| `button`, `button_type: switch` | [`custom:tangram-button`](/ha-tangram-studio/components/button/) with `tap_action: { action: toggle }`, or the `switch` or `light` tangram |
 | `button`, `button_type: slider` | A button with a [`slider`](/ha-tangram-studio/components/common/#slider-options), or the tangrams `light`, `cover`, `fan`, `number` |
 | `button`, `button_type: state` | A button; its tap opens more-info unless set. The `sensor` tangram for sensors |
 | `button`, `button_type: name` | A button without an entity, or a [heading](/ha-tangram-studio/components/heading/) |
@@ -177,9 +177,9 @@ What the same card does differently here when nothing is said:
   `icon_tap_action`, `icon_hold_action` and `icon_double_tap_action`. Copied over as they are, they
   move from the icon to the whole card.
 - **Text that does not fit** ends in "...". Bubble Card slides it: `overflow: scroll`.
-- **`tint: true` colours the card as strongly as the theme says**, which in Tile, the default, is not
-  at all: Tile colours the circle behind the icon. In Pill, and in the Bubble theme, it fills the card, or for
-  one card set `style: { tint_opacity: 30 }`.
+- **A button is coloured while its light or switch is on** unless `tint: false`, as strongly as the
+  theme says. In Tile, the default, that is not at all: Tile colours the circle behind the icon. In
+  Pill, and in the Bubble theme, it fills the card, or for one card set `style: { tint_opacity: 30 }`.
 
 ### A button's options
 

@@ -662,6 +662,8 @@ export function withField(node: Node, field: Field, value: unknown, block?: stri
     if (value === true) return { ...node, [block]: rest };
     return put(node, block, Object.keys(rest).length ? { enabled: false, ...rest } : undefined);
   }
+  const held = block ? node[block] : node;
+  const was = isNode(held) ? held[name] : undefined;
   let next = field.schema && isNode(value) ? clean(value) : value;
   if (field.as === "line") {
     // No items says nothing new about a line that is switched off.
@@ -670,7 +672,7 @@ export function withField(node: Node, field: Field, value: unknown, block?: stri
   } else if (value === "" || value === null) next = undefined;
   else if (Array.isArray(value) && value.length === 0) next = undefined;
   else if (isNode(value) && Object.keys(value).length === 0) next = undefined;
-  else if (value === true && onUnlessSet(field)) next = undefined;
+  else if (value === true && onUnlessSet(field) && was !== true) next = undefined;
   if (!block) return put(node, name, next);
   if (next === undefined && !isNode(node[block])) return node;
   const holder = put(isNode(node[block]) ? node[block] : {}, name, next);
