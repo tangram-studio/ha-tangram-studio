@@ -298,6 +298,10 @@ components; the library has grown since.
 - The Studio, inside Home Assistant.
 - A published schema, documented configuration, examples and limitations.
 
+**After 1.0:** a marketplace for packs of tangrams that others made, its own and not Home Assistant's
+(decided 2026-12-31). A pack is sent as a pull request to one repository of the project's, holds no
+JavaScript, and may move into the library. Before 1.0 only the format of a pack is settled.
+
 **Candidate follow-ons**, ordered later by feedback and feasibility: advanced control surfaces and media remotes, camera and doorbell interfaces, presence, security and
 alarm interfaces, scene and household-mode interfaces.
 

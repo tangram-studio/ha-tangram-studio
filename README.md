@@ -144,6 +144,15 @@ Semantic versioning, shifted one place until 1.0: a 0.x.MINOR release (0.2.3 to 
 what works today, and a 0.MAJOR release says what to change. From 1.0, what works stays until 2.0. See
 [Versions](https://tangram-studio.github.io/ha-tangram-studio/updating/#until-10).
 
+## Roadmap
+
+After 1.0, Tangram Studio gets a **marketplace of its own**, separate from Home Assistant's: packs of
+tangrams that other people made, to add to yours. A pack is sent as a pull request to one repository of
+this project's, and holds no JavaScript. The best ones move into the library that ships with Tangram
+Studio. Until then, share a tangram with
+[**Export** in the Studio](https://tangram-studio.github.io/ha-tangram-studio/studio/#sharing); others
+add it with **Import**.
+
 ## Contributing
 
 A clear bug report, or a card you miss, helps most. See
