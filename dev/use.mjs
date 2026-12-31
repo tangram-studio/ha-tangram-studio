@@ -4472,7 +4472,8 @@ const stops = async () => {
   expect("a tap on a button is still its own", await set(), ["tap"]);
   await drag(at(0.3), at(0.65));
   expect("where a swipe picks", await set(), [60]);
-  // The page stands still between the press and the move, longer than a hold takes.
+  // The page stands still between the press and the move, longer than a hold takes, and than a busy
+  // computer takes to send the move.
   const [from, to] = [at(0.3), at(0.95)];
   await page.mouse.move(...from);
   await page.evaluate(() =>
@@ -4480,7 +4481,7 @@ const stops = async () => {
       "pointerdown",
       () =>
         setTimeout(() => {
-          const end = performance.now() + 700;
+          const end = performance.now() + 2000;
           while (performance.now() < end);
         }),
       { once: true },
