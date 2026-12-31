@@ -333,6 +333,38 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
     title: TITLE,
     subtitle: o("A smaller line under it.", "none"),
   },
+  shape: {
+    entity: o("The entity its conditions are about."),
+    shape: o("What it draws.", "`circle`"),
+    path: o(
+      "A drawing of your own, copied from an SVG file. Required for a path.",
+      undefined,
+      'What stands in `d="..."` there: one path, in one colour',
+    ),
+    color: o("Its colour.", "the primary colour"),
+    opacity: o("How solid it is, in percent.", "`100`"),
+    size: o(
+      "How wide it is, or how long a line is, in pixels.",
+      "`48`",
+      "A line that is not turned takes all the width there is",
+    ),
+    thickness: o(
+      "How thick a ring or a line is, in pixels.",
+      "`4`",
+      "A blob or a path with one is drawn as an outline, not filled",
+    ),
+    dash: o(
+      "Draws a ring, a line or an outline in dashes this long, in pixels.",
+      "none",
+      "With `animation: flow` they run along it",
+    ),
+    variation: o("Another blob for each number.", "`1`"),
+    rotate: o(
+      "Turns a line, a blob or a path, in degrees.",
+      "`0`",
+      "Its dashes run the way it is turned: `180` is from right to left",
+    ),
+  },
   slider: {
     entity: o("The entity it sets. Required."),
     name: NAME,

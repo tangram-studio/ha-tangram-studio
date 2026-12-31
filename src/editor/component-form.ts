@@ -12,6 +12,7 @@ import {
   TABS_REMEMBER,
   FORECAST_TYPES,
   STACK_DIRECTIONS,
+  SHAPES,
   SUB_BUTTON_LAYOUTS,
   type ComponentType,
 } from "../schema/components";
@@ -130,6 +131,11 @@ export const CSS_BOX = "Custom CSS";
 const LOOK = new Set([
   "theme",
   "color",
+  "opacity",
+  "size",
+  "thickness",
+  "dash",
+  "rotate",
   "light_color",
   "icon_animation",
   "animation",
@@ -284,6 +290,31 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
     case "text":
       return [
         { title: "Content", fields: [entity, text("name"), line("title"), line("subtitle")] },
+        conditions(),
+      ];
+    case "shape":
+      return [
+        {
+          title: "Content",
+          fields: [
+            entity,
+            { name: "shape", selector: choice([...SHAPES]) },
+            text("path"),
+            color("color"),
+            {
+              name: "opacity",
+              selector: { number: { min: 0, max: 100, unit_of_measurement: "%" } },
+            },
+            px("size"),
+            px("thickness"),
+            px("dash"),
+            { name: "variation", selector: { number: { min: 1, mode: "box" } } },
+            {
+              name: "rotate",
+              selector: { number: { mode: "box", step: "any", unit_of_measurement: "°" } },
+            },
+          ],
+        },
         conditions(),
       ];
     case "slider":

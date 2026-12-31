@@ -45,6 +45,7 @@ const named = (text: string): Set<string> =>
 const HEADING: Record<string, string> = {
   icon: "Icon",
   text: "Text",
+  shape: "Shape",
   slider: "Slider",
   sub_button: "Sub-button",
   stepper: "Stepper",

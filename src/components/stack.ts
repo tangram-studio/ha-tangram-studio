@@ -8,6 +8,7 @@ import { inner, Part, shared } from "./base";
 import { placeDividers } from "./divider";
 import "./picture";
 import { renderComponent } from "./render";
+import { isWide } from "./shape-model";
 
 /**
  * One part of a stack. It shows only while the part's own conditions hold, as a card's frame does
@@ -99,12 +100,22 @@ export class TangramStackPart extends Part<StackPartConfig> {
       :host([placed]) .inner {
         padding: 0;
       }
+      /* A press goes through a shape to what it is on; the Studio has it picked by one. */
+      :host([placed][wide]) {
+        width: 100%;
+      }
+      :host([shape]) {
+        pointer-events: var(--tgs-shape-press, none);
+      }
       :host([placed]) .padded {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
       }
       :host([placed][tall]) :is(.inner, .padded, .inner > *) {
         height: 100%;
+      }
+      :host([placed][tall]) .padded {
+        grid-template-rows: minmax(0, 1fr);
       }
       /* Whole cards in it stand on the stack's own: no fill, line or shadow around each. */
       tgs-frame.unframed {
@@ -157,6 +168,9 @@ export class TangramStackPart extends Part<StackPartConfig> {
     super.willUpdate(changed);
     this.toggleAttribute("divider", this.now?.type === "divider");
     this.toggleAttribute("spacer", this.now?.type === "spacer");
+    const drawing = this.now?.type === "shape" ? this.now : undefined;
+    this.toggleAttribute("shape", !!drawing);
+    this.toggleAttribute("wide", !!drawing && isWide(drawing));
     this.toggleAttribute("heading", this.now?.type === "heading");
     const { style } = (this.now ?? {}) as { style?: { filter?: unknown } };
     this.toggleAttribute("filtered", style?.filter !== undefined);

@@ -17,6 +17,7 @@ it("shows a part by its name, and by what tells it from others", () => {
   expect(row({ entity: "light.b" }, "row")).toBe("light.b");
   expect(row({ type: "button", title: { text: "Hi" } })).toBe("Hi / Button");
   expect(row({ icon: "mdi:fan-speed-1" }, "sub_button")).toBe("Fan speed 1");
+  expect(row({ type: "shape", shape: "ring", entity: "light.a" })).toBe("Ring / Shape · light.a");
   expect(row({ type: "divider" }, "sub_button")).toBe("Divider");
   expect(row({}, "sub_button")).toBe("Sub-button");
   expect(row({ type: "tangram", tangram: "x", params: { entity: "light.a" } })).toBe(

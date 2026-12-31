@@ -1,3 +1,4 @@
+import { kindOf } from "../components/shape-model";
 import type { Hass } from "../ha/types";
 import { isNode } from "../schema/check";
 import {
@@ -132,12 +133,15 @@ export function partRow(item: unknown, hass: Hass | undefined, implied?: string)
     };
   }
   const type = String(item.type ?? implied ?? "part");
+  // A drawing goes by what it draws: several are often about one entity.
+  const drawn = type === "shape" ? labelFor(kindOf(item)) : "";
   const kind = kindName(type);
   const card = isNode(item.card) && typeof item.card.type === "string" ? item.card.type : "";
   const title =
     (typeof item.name === "string" && item.name) ||
     textOf(item.title) ||
     textOf(item.subtitle) ||
+    drawn ||
     friendly(item.entity) ||
     card ||
     capital(pictured(item.icon)) ||
@@ -179,6 +183,7 @@ export const ICONS: Record<string, string | undefined> = {
   badge: "mdi:label-outline",
   icon: "mdi:emoticon-outline",
   text: "mdi:format-text",
+  shape: "mdi:shape-outline",
   tangram: "mdi:puzzle-outline",
   slot: "mdi:tray-arrow-down",
   each: "mdi:repeat",

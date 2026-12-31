@@ -72,9 +72,19 @@ export function always(kind: PartAnimation | undefined, shaped = false): Movemen
   }
 }
 
-export function onChange(kind: ChangeAnimation | undefined): Movement | undefined {
+/** `drawing`: a shape lights up in its own outline, where others have colour laid over their box. */
+export function onChange(kind: ChangeAnimation | undefined, drawing = false): Movement | undefined {
   switch (kind) {
     case "flash":
+      if (drawing)
+        return {
+          frames: [
+            { filter: `brightness(1.4) drop-shadow(0 0 ${by("10px")} ${COLOR})` },
+            { filter: "brightness(1) drop-shadow(0 0 0 transparent)" },
+          ],
+          ms: 900,
+          easing: "ease-out",
+        };
       return {
         frames: [{ opacity: 1 }, { opacity: 0 }],
         ms: 900,
@@ -220,8 +230,8 @@ export function changed(before: Hass | undefined, now: Hass, ids: readonly strin
 /** Coming at once with the view, or as its first states do, is no coming: a view opens still. */
 const SETTLED_MS = 1500;
 
-/** Letters alone, on no card: they shine in their own shape. */
-const SHAPED = new Set(["text", "heading"]);
+/** Letters and drawings, on no card: they shine in their own shape. */
+const SHAPED = new Set(["text", "heading", "shape"]);
 
 /** What the movement of one part goes by. */
 interface Moving {
@@ -265,10 +275,13 @@ export class Motion {
     // An icon moves its own drawing (icon.ts), not the badge on its corner.
     const icon = now.type === "icon" || this.host.localName === "tgs-icon";
     const face = this.face();
-    const loop = icon
-      ? undefined
-      : always(now.animation, SHAPED.has(now.type) && face === this.host);
-    const change = hasChanged ? onChange(now.change_animation) : undefined;
+    // The dashes of a shape run along it (shape.ts), with no light over its box.
+    const drawing = now.type === "shape";
+    const loop =
+      icon || (drawing && now.animation === "flow")
+        ? undefined
+        : always(now.animation, SHAPED.has(now.type) && face === this.host);
+    const change = hasChanged ? onChange(now.change_animation, drawing) : undefined;
     if (loop || change) this.paint(now, hass);
     this.keep(loop && now.animation, loop, face);
     if (change) {

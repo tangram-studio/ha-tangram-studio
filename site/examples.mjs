@@ -36,6 +36,14 @@ export const GROUPS = {
       title: "A washing machine that moves",
       use: "you want to see from across the room that something runs, or is done.",
     },
+    pool: {
+      title: "A pool over moving waves",
+      use: "you want a card with a drawing of its own, that moves while something runs.",
+    },
+    power_flow: {
+      title: "Where power goes, in circles and lines",
+      use: "you want a picture of how things connect, from shapes on a canvas.",
+    },
     hazard: {
       title: "A garage door with hazard stripes",
       use: "you want something no option draws, in a few lines of CSS.",

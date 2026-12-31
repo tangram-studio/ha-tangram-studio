@@ -275,6 +275,14 @@ default option row.tap_action = opens more-info, with an entity
 default option row.title = the name
 default option row.value = the state
 default option row.value_color = the text's
+default option shape.color = the primary colour
+default option shape.dash = none
+default option shape.opacity = `100`
+default option shape.rotate = `0`
+default option shape.shape = `circle`
+default option shape.size = `48`
+default option shape.thickness = `4`
+default option shape.variation = `1`
 default option slider.activation = `tap`
 default option slider.color = its state's colour
 default option slider.control = the entity's first
@@ -853,6 +861,7 @@ option canvas_part.type: icon
 option canvas_part.type: list
 option canvas_part.type: picture
 option canvas_part.type: row
+option canvas_part.type: shape
 option canvas_part.type: slider
 option canvas_part.type: stack
 option canvas_part.type: stepper
@@ -1685,6 +1694,7 @@ option picture.elements.confirmation
 option picture.elements.confirmation.text
 option picture.elements.contrast
 option picture.elements.css
+option picture.elements.dash
 option picture.elements.disabled
 option picture.elements.double_tap_action
 option picture.elements.entity
@@ -1731,9 +1741,11 @@ option picture.elements.layout: vertical
 option picture.elements.light_color
 option picture.elements.menu
 option picture.elements.name
+option picture.elements.opacity
 option picture.elements.overflow
 option picture.elements.overflow: scroll
 option picture.elements.overflow: wrap
+option picture.elements.path
 option picture.elements.picture
 option picture.elements.place
 option picture.elements.place: band
@@ -1746,7 +1758,15 @@ option picture.elements.place: right
 option picture.elements.place: top
 option picture.elements.place: top_left
 option picture.elements.place: top_right
+option picture.elements.rotate
+option picture.elements.shape
+option picture.elements.shape: blob
+option picture.elements.shape: circle
+option picture.elements.shape: line
+option picture.elements.shape: path
+option picture.elements.shape: ring
 option picture.elements.show_icon
+option picture.elements.size
 option picture.elements.slider
 option picture.elements.state_color
 option picture.elements.stepper
@@ -1824,14 +1844,17 @@ option picture.elements.subtitle_animation: none
 option picture.elements.subtitle_animation: pulse
 option picture.elements.tap_action
 option picture.elements.theme
+option picture.elements.thickness
 option picture.elements.tint
 option picture.elements.title
 option picture.elements.type
 option picture.elements.type: badge
 option picture.elements.type: button
 option picture.elements.type: icon
+option picture.elements.type: shape
 option picture.elements.type: sub_button
 option picture.elements.type: text
+option picture.elements.variation
 option picture.elements.visibility
 option picture.elements.when
 option picture.elements.width
@@ -2024,6 +2047,48 @@ option section.type
 option section.type: section
 option section.visibility
 option section.when
+option shape.animation
+option shape.animation: blink
+option shape.animation: float
+option shape.animation: flow
+option shape.animation: glow
+option shape.animation: none
+option shape.animation: pulse
+option shape.animation: shake
+option shape.animation: spin
+option shape.appear_animation
+option shape.appear_animation: fade
+option shape.appear_animation: grow
+option shape.appear_animation: none
+option shape.appear_animation: slide
+option shape.change_animation
+option shape.change_animation: bump
+option shape.change_animation: flash
+option shape.change_animation: none
+option shape.change_animation: roll
+option shape.color
+option shape.css
+option shape.dash
+option shape.entity
+option shape.hidden
+option shape.opacity
+option shape.path
+option shape.rotate
+option shape.shape
+option shape.shape: blob
+option shape.shape: circle
+option shape.shape: line
+option shape.shape: path
+option shape.shape: ring
+option shape.size
+option shape.style
+option shape.theme
+option shape.thickness
+option shape.type
+option shape.type: shape
+option shape.variation
+option shape.visibility
+option shape.when
 option slider.activation
 option slider.activation: hold
 option slider.activation: swipe

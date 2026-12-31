@@ -31,6 +31,19 @@ describe("the place of a part", () => {
     expect(standing({ type: "stack", parts: [{ type: "icon" }] }).width).toBeUndefined();
     expect(standing({ type: "stack", parts: [{ type: "slider" }] }).width).toBe("100%");
   });
+  it("has a shape fill the size it gives, and keep its proportions with one side", () => {
+    const shape = (place: unknown) => standing({ type: "shape", place });
+    expect(shape("top")).not.toHaveProperty("--tgs-shape-width");
+    expect(shape({ width: "100%" })).toMatchObject({ width: "100%", "--tgs-shape-width": "100%" });
+    expect(shape({ width: "100%" })).not.toHaveProperty("--tgs-shape-height");
+    expect(shape({ height: 40 })).toMatchObject({
+      "--tgs-shape-free": "auto",
+      "--tgs-shape-height": "100%",
+    });
+    // A line's ends change over with the sides, but not over a picture.
+    expect(shape("top")).toHaveProperty("--tgs-shape-turns");
+    expect(standing({ type: "shape" }, false)).not.toHaveProperty("--tgs-shape-turns");
+  });
   it("takes a share of the canvas", () => {
     expect(placeStyle({ at: "bottom_left", x: "10%", y: "5%", width: "50%", height: 40 })).toEqual({
       justifySelf: "start",

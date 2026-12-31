@@ -319,6 +319,7 @@ export class Builder {
       for (const [name, handler] of this.events)
         this.frame.removeEventListener(name, handler, true);
       cancelAnimationFrame(this.loop);
+      this.frame.style.removeProperty("--tgs-shape-press");
     }
     this.frame = frame;
     if (!frame) {
@@ -337,6 +338,8 @@ export class Builder {
       this.pointer = this.hover = this.over = undefined;
       return;
     }
+    // A shape, which lets a press through on a dashboard, is picked by one here.
+    frame.style.setProperty("--tgs-shape-press", "auto");
     for (const [name, handler] of this.events)
       frame.addEventListener(name, handler, { capture: true, passive: false });
     this.loop = requestAnimationFrame(this.tick);

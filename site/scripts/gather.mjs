@@ -376,7 +376,7 @@ const real = (value) =>
 
 /** The types that are a part of a card (src/schema/components.ts, COMPONENT_LEVEL). */
 const PARTS = new Set(
-  "icon text slider sub_button stepper row badge divider graph forecast spacer".split(" "),
+  "icon text shape slider sub_button stepper row badge divider graph forecast spacer".split(" "),
 );
 
 /** How big a tangram is, by what it draws, also through the tangrams it uses or extends. */

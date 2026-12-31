@@ -5815,6 +5815,183 @@ const moving = async () => {
   await page.close();
 };
 
+/** Shapes: each is drawn as large as it says, and a press on one is for the card it is on. */
+const shapes = async () => {
+  const page = await open("/tangram-studio");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const got = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;z-index:9999;background:#ddd;padding:20px";
+    document.querySelector("home-assistant").shadowRoot.append(box);
+    const card = document.createElement("tangram-canvas");
+    const path = "M0 0H20V10H0Z";
+    const elements = {
+      circle: { place: { at: "top_left", x: 200, y: 0 } },
+      ring: { shape: "ring", size: 60, dash: 7, place: "top" },
+      line: { shape: "line", place: "bottom" },
+      upright: { shape: "line", size: 80, rotate: 90, place: "left" },
+      corner: { shape: "line", rotate: 45, place: { at: "right", width: 90, height: 50 } },
+      blob: { shape: "blob", size: 70, animation: "glow", place: "right" },
+      path: { shape: "path", path, size: 40, place: { at: "bottom_left", x: 60, y: 20 } },
+      wide: { shape: "path", path, place: { at: "bottom", width: "100%", height: 30 } },
+      tall: { shape: "path", path, place: { at: "top_right", height: 30 } },
+    };
+    card.setConfig({
+      type: "custom:tangram-canvas",
+      min_height: 240,
+      tap_action: { action: "navigate", navigation_path: "#zz-shape" },
+      elements: Object.values(elements).map((one) => ({ type: "shape", ...one })),
+    });
+    card.hass = hass;
+    card.style.cssText = "display:block;width:400px";
+    box.append(card);
+    let drawn = [];
+    for (let tries = 0; tries < 100 && drawn.length < 9; tries++) {
+      await wait(100);
+      drawn = window.useAll("ellipse, line, path", card.shadowRoot);
+    }
+    await wait(500);
+    const sizes = Object.fromEntries(
+      drawn.map((one, at) => {
+        const { width, height } = one.getBoundingClientRect();
+        return [Object.keys(elements)[at], [Math.round(width), Math.round(height)]];
+      }),
+    );
+    const glows = window
+      .useAll("tgs-shape", card.shadowRoot)
+      .flatMap((one) => one.getAnimations())
+      .map((motion) => Object.keys(motion.effect.getKeyframes()[0]).includes("filter"));
+    const { left, top } = drawn[0].getBoundingClientRect();
+    return { sizes, glows, at: [left + 24, top + 24] };
+  });
+  // A line's own box has no thickness, nor has a ring's.
+  const wanted = {
+    circle: [48, 48],
+    ring: [56, 56],
+    line: [396, 0],
+    upright: [0, 76],
+    corner: [86, 46],
+    blob: got.sizes.blob,
+    path: [40, 20],
+    wide: [400, 30],
+    tall: [60, 30],
+  };
+  const off = Object.entries(wanted).filter(([name, [width, height]]) => {
+    const [is, high] = got.sizes[name] ?? [];
+    // The card's border takes a pixel or two.
+    return !(Math.abs(is - width) <= 3 && Math.abs(high - height) <= 1);
+  });
+  say(!off.length, `shapes: each is as large as asked: ${JSON.stringify([off, got.sizes])}`);
+  say(
+    got.sizes.blob?.every((side) => side > 50 && side < 76),
+    `shapes: a blob is about as large as asked: ${got.sizes.blob}`,
+  );
+  say(got.glows.join() === "true", `shapes: it shines in its own outline: ${got.glows}`);
+  await page.mouse.click(...got.at);
+  await settle(page);
+  const hash = await page.evaluate(() => location.hash);
+  say(hash === "#zz-shape", `shapes: a press goes through to the card: ${hash}`);
+
+  // How each is drawn: its dashes, its outline, right to left, and as its conditions change it.
+  const more = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;z-index:9999;background:#ddd;padding:20px";
+    document.querySelector("home-assistant").shadowRoot.append(box);
+    const id = "sensor.zz_use_shape";
+    const at = (state) => ({
+      ...hass,
+      states: { ...hass.states, [id]: { entity_id: id, state, attributes: {}, context: {} } },
+    });
+    const elements = {
+      running: { shape: "line", dash: 6, animation: "flow", place: "top" },
+      still: { shape: "line", dash: 6, size: 80 },
+      round: { shape: "ring", size: 60, thickness: 10, dash: 7, animation: "flow", place: "left" },
+      outline: { shape: "path", path: "M12 2v20", thickness: 6, place: { at: "top_left", y: 20 } },
+      corner: { shape: "line", rotate: 45, place: { at: "right", width: 90, height: 50 } },
+      turned: {
+        entity: id,
+        change_animation: "flash",
+        place: "bottom",
+        when: [{ if: { condition: "state", state: "2" }, set: { shape: "line" } }],
+      },
+    };
+    const card = document.createElement("tangram-canvas");
+    card.setConfig({
+      type: "custom:tangram-canvas",
+      min_height: 240,
+      elements: Object.values(elements).map((one) => ({ type: "shape", ...one })),
+    });
+    card.hass = at("1");
+    card.style.cssText = "display:block;width:400px";
+    box.append(card);
+    const shapes = () => {
+      const found = window.useAll("tgs-shape", card.shadowRoot);
+      return Object.fromEntries(Object.keys(elements).map((name, at) => [name, found[at]]));
+    };
+    const line = (name) => shapes()[name]?.shadowRoot?.querySelector("ellipse, line, path");
+    for (let tries = 0; tries < 100 && !line("turned"); tries++) await wait(100);
+    await wait(300);
+    const size = (one) => {
+      const { width, height } = one.getBoundingClientRect();
+      return [Math.round(width), Math.round(height)];
+    };
+    const runs = (name) => line(name).getAnimations().length;
+    const got = {
+      runs: ["running", "still", "round"].map(runs),
+      sheets: window.useAll(".tgs-sheet", card.shadowRoot).length,
+      thick: ["round", "outline"].map((name) => getComputedStyle(line(name)).strokeWidth),
+      outline: size(shapes().outline),
+      turns: getComputedStyle(shapes().corner.shadowRoot.querySelector("svg")).transform,
+    };
+    card.hass = at("2");
+    await wait(300);
+    got.turned = [line("turned").localName, size(shapes().turned)[0]];
+    got.flash = shapes()
+      .turned.getAnimations()
+      .map((motion) => Object.keys(motion.effect.getKeyframes()[0]).includes("filter"));
+    got.flashSheets = window.useAll(".tgs-sheet", card.shadowRoot).length;
+    box.dir = "rtl";
+    await wait(200);
+    got.mirrored = getComputedStyle(shapes().corner.shadowRoot.querySelector("svg")).transform;
+    return got;
+  });
+  say(more.runs.join() === "1,0,1", `shapes: dashes run where they flow: ${more.runs}`);
+  say(!more.sheets, `shapes: no light runs over the box of one that flows: ${more.sheets}`);
+  say(more.thick.join() === "10px,6px", `shapes: drawn as thick as asked: ${more.thick}`);
+  say(
+    more.outline.every((side) => side > 0 && side <= 50),
+    `shapes: a path with one side is no larger than asked: ${more.outline}`,
+  );
+  say(
+    more.turned[0] === "line" && more.turned[1] > 380,
+    `shapes: one that a condition makes a line takes the width there is: ${more.turned}`,
+  );
+  say(
+    more.flash.includes(true) && !more.flashSheets,
+    `shapes: a flash is of its outline: ${more.flash}, ${more.flashSheets}`,
+  );
+  say(
+    !more.turns.includes("-1") && more.mirrored.includes("-1"),
+    `shapes: a turned line is mirrored right to left: ${more.turns}, ${more.mirrored}`,
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const calm = await page.evaluate(() =>
+    window
+      .useAll("tgs-shape", document.querySelector("home-assistant").shadowRoot)
+      .flatMap((one) => [...one.shadowRoot.querySelectorAll(".flow")])
+      .map((one) => one.getAnimations().length),
+  );
+  say(
+    calm.length >= 2 && !calm.some(Boolean),
+    `shapes: no dashes run with reduced motion: ${calm}`,
+  );
+  await page.close();
+};
+
 /** A part's own CSS: every piece that the docs name is one, and the part itself is what one sees of it. */
 const customCss = async () => {
   const docs = readFileSync(new URL("../docs/common.md", import.meta.url), "utf8");
@@ -6729,6 +6906,7 @@ const jobs = [
   ["loading pictures", pictures],
   ["loading once", once],
   ["moving", moving],
+  ["shapes", shapes],
   ["css", customCss],
   ["loading badges", badgeBar],
   ["loading counting", counting],

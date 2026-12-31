@@ -1,0 +1,82 @@
+# The picture many know of where power goes: circles joined by dashed lines, on a canvas. A line has
+# its colour while something flows along it, and its dashes run the way it goes.
+tangram: power_flow
+description: Where power comes from and goes, as circles joined by lines.
+params:
+  solar: { type: entity, domain: sensor, required: true }
+  grid: { type: entity, domain: sensor, required: true }
+  home: { type: entity, domain: sensor, required: true }
+  battery: { type: entity, domain: sensor, required: true }
+render:
+  type: canvas
+  min_height: 224
+  elements:
+    # The lines go from middle to middle, under the circles.
+    - &line
+      type: shape
+      shape: line
+      entity: { $param: solar }
+      size: 112
+      rotate: 90
+      thickness: 3
+      dash: 6
+      color: disabled
+      place: { at: top, y: 52 }
+      when: [{ if: { condition: numeric_state, above: 0 }, set: { color: amber, animation: flow } }]
+    - <<: *line
+      entity: { $param: grid }
+      rotate: 0
+      place: { at: bottom_left, x: 30, y: 51, width: 50% }
+      when:
+        - { if: { condition: numeric_state, above: 0 }, set: { color: blue, animation: flow } }
+        - { if: { condition: numeric_state, below: 0 }, set: { color: blue, animation: flow, rotate: 180 } }
+    - <<: *line
+      entity: { $param: battery }
+      rotate: 0
+      place: { at: bottom_right, x: 30, y: 51, width: 50% }
+      when:
+        - { if: { condition: numeric_state, above: 0 }, set: { color: green, animation: flow } }
+        - { if: { condition: numeric_state, below: 0 }, set: { color: green, animation: flow, rotate: 180 } }
+    - type: canvas
+      place: { at: top, y: 16, width: 72, height: 72 }
+      elements:
+        - { type: shape, size: 72, color: "var(--ha-card-background, var(--card-background-color))" }
+        - { type: shape, shape: ring, size: 72, thickness: 3, color: amber }
+        - { type: icon, icon: mdi:solar-power, entity: { $param: solar }, color: amber, place: { y: -12 } }
+        - { type: text, title: [{ state: { $param: solar } }], place: { y: 14 }, style: { title_size: 12 } }
+    - type: canvas
+      place: { at: bottom_left, x: 16, y: 16, width: 72, height: 72 }
+      elements:
+        - { type: shape, size: 72, color: "var(--ha-card-background, var(--card-background-color))" }
+        - { type: shape, shape: ring, size: 72, thickness: 3, color: blue }
+        - { type: icon, icon: mdi:transmission-tower, entity: { $param: grid }, color: blue, place: { y: -12 } }
+        - { type: text, title: [{ state: { $param: grid } }], place: { y: 14 }, style: { title_size: 12 } }
+    - type: canvas
+      place: { at: bottom, y: 16, width: 72, height: 72 }
+      elements:
+        - { type: shape, size: 72, color: "var(--ha-card-background, var(--card-background-color))" }
+        - { type: shape, shape: ring, size: 72, thickness: 3, color: teal }
+        - { type: icon, icon: mdi:home, entity: { $param: home }, color: teal, place: { y: -12 } }
+        - { type: text, title: [{ state: { $param: home } }], place: { y: 14 }, style: { title_size: 12 } }
+    - type: canvas
+      place: { at: bottom_right, x: 16, y: 16, width: 72, height: 72 }
+      elements:
+        - { type: shape, size: 72, color: "var(--ha-card-background, var(--card-background-color))" }
+        - { type: shape, shape: ring, size: 72, thickness: 3, color: green }
+        - { type: icon, icon: mdi:battery-high, entity: { $param: battery }, color: green, place: { y: -12 } }
+        - { type: text, title: [{ state: { $param: battery } }], place: { y: 14 }, style: { title_size: 12 } }
+variants:
+  Sunny:
+    params: &params { solar: sensor.demo_solar, grid: sensor.demo_grid, home: sensor.demo_home_power, battery: sensor.demo_battery_power }
+    states:
+      sensor.demo_solar: { state: "3.2", attributes: &power { unit_of_measurement: kW, device_class: power } }
+      sensor.demo_grid: { state: "0", attributes: *power }
+      sensor.demo_home_power: { state: "1.1", attributes: *power }
+      sensor.demo_battery_power: { state: "2.1", attributes: *power }
+  Night:
+    params: *params
+    states:
+      sensor.demo_solar: { state: "0", attributes: *power }
+      sensor.demo_grid: { state: "0.2", attributes: *power }
+      sensor.demo_home_power: { state: "0.6", attributes: *power }
+      sensor.demo_battery_power: { state: "-0.4", attributes: *power }

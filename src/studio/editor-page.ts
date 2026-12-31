@@ -2988,6 +2988,9 @@ class EditorPage extends EditorInspector {
     const each = d.itemOf(node.entity);
     if (each !== undefined && !stringOf(node.name))
       return `${kindName(type)}: ${eachText(each.replace(/\.entity$/, ""))}`;
+    // A drawing goes by what it draws: several are often about one entity.
+    if (type === "shape")
+      return `${kindName(type)}: ${stringOf(this.shownOf(node.shape, path)) || "circle"}`;
     const entity = this.shownOf(node.entity, path);
     const text =
       stringOf(this.shownOf(node.name, path)) ||

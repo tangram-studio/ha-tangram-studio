@@ -37,6 +37,7 @@ describe.each(Object.keys(COMPONENT_LEVEL))("%s", (type) => {
         if (!kind || isPseudo(field, block)) continue;
         const path: Path = block ? [block, field.name] : [field.name];
         const given =
+          (field.name === "path" ? "M0 0H1" : undefined) ??
           SAMPLE[String(kind.type)] ??
           (kind.type === "enum" ? (kind.options as string[])[0] : kind.min || 1);
         const exposed = expose({ tangram: "t", render: node }, path, kind);

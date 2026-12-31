@@ -506,6 +506,43 @@ export const iconSchema = z.strictObject({
   ...actions,
 });
 
+export const SHAPES = ["circle", "ring", "line", "blob", "path"] as const;
+
+/** A plain drawing in one colour, which says nothing by itself and follows no value. */
+export const shapeSchema = z
+  .strictObject({
+    type: z.literal("shape"),
+    ...common,
+    /** What its conditions are about. */
+    entity: entityId.optional(),
+    shape: z.enum(SHAPES).optional(),
+    /** The `d` of a path in an SVG drawing. */
+    path: z
+      .string()
+      .regex(
+        /^\s*[Mm][\d\s,.+\-eEMmLlHhVvCcSsQqTtAaZz]+$/,
+        'must be the path\'s own text, what stands in d="..." in an SVG file, from its first M',
+      )
+      .optional(),
+    color: z.string().optional(),
+    opacity: z.number().min(0).max(100).optional(),
+    size: z.number().min(1).optional(),
+    thickness: z.number().positive().optional(),
+    dash: z.number().positive().optional(),
+    variation: z.number().int().min(1).optional(),
+    rotate: z.number().optional(),
+  })
+  .superRefine(({ shape, path }, ctx) => {
+    if (shape === "path" && path === undefined)
+      ctx.addIssue({ code: "custom", path: ["path"], message: "a path needs one" });
+    if (shape === undefined && path !== undefined)
+      ctx.addIssue({
+        code: "custom",
+        path: ["shape"],
+        message: "it is `path` where `path` is given",
+      });
+  });
+
 export const textSchema = z.strictObject({ type: z.literal("text"), ...common, ...textFields });
 
 export const sliderSchema = z
@@ -872,6 +909,7 @@ export const pictureSchema = z.strictObject({
       z.discriminatedUnion("type", [
         iconSchema.extend(overPicture),
         textSchema.extend(overPicture),
+        shapeSchema.extend(overPicture),
         badgeSchema.extend(overPicture),
         subButtonSchema.extend(overPicture),
         buttonSchema.extend(overPicture),
@@ -882,7 +920,7 @@ export const pictureSchema = z.strictObject({
 });
 
 /** What goes over a picture. */
-export const PICTURE_PARTS = ["icon", "text", "badge", "sub_button", "button"] as const;
+export const PICTURE_PARTS = ["icon", "text", "shape", "badge", "sub_button", "button"] as const;
 
 /** A heading over cards, as Home Assistant's heading card: a title, or a smaller subtitle. */
 export const headingSchema = z.strictObject({
@@ -1055,6 +1093,7 @@ const stackBase = z.strictObject({
 const stackPart = z.discriminatedUnion("type", [
   iconSchema,
   textSchema,
+  shapeSchema,
   sliderSchema,
   subButtonSchema,
   buttonSchema,
@@ -1139,6 +1178,7 @@ export const canvasPartSchema: z.ZodType<CanvasElement> = z.lazy(
     z.discriminatedUnion("type", [
       iconSchema.extend(onCanvas),
       textSchema.extend(onCanvas),
+      shapeSchema.extend(onCanvas),
       sliderSchema.extend(onCanvas),
       subButtonSchema.extend(onCanvas),
       buttonSchema.extend(onCanvas),
@@ -1243,6 +1283,7 @@ export const sectionSchema = z.strictObject({
 export const componentSchema = z.discriminatedUnion("type", [
   iconSchema,
   textSchema,
+  shapeSchema,
   sliderSchema,
   subButtonSchema,
   buttonSchema,
@@ -1282,6 +1323,7 @@ export type Action = z.infer<typeof actionSchema>;
 export type TextItem = z.infer<typeof textItemSchema>;
 export type TextLine = z.infer<typeof textLineSchema>;
 export type IconConfig = z.infer<typeof iconSchema>;
+export type ShapeConfig = z.infer<typeof shapeSchema>;
 export type TextConfig = z.infer<typeof textSchema>;
 export type SliderConfig = z.infer<typeof sliderSchema>;
 export type SubButtonConfig = z.infer<typeof subButtonSchema>;
@@ -1323,6 +1365,7 @@ export const LEVELS: readonly Level[] = ["part", "card", "section"];
 export const COMPONENT_LEVEL: Record<ComponentType, Level> = {
   icon: "part",
   text: "part",
+  shape: "part",
   slider: "part",
   sub_button: "part",
   stepper: "part",
@@ -1368,6 +1411,7 @@ export const SECTION_CARDS: readonly ComponentType[] = [
 export const COMPONENT_SCHEMA: Record<ComponentType, z.ZodType> = {
   icon: iconSchema,
   text: textSchema,
+  shape: shapeSchema,
   slider: sliderSchema,
   sub_button: subButtonSchema,
   button: buttonSchema,

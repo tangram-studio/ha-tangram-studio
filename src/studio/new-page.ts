@@ -296,5 +296,5 @@ const DOMAINS: Record<string, string> = {
   forecast: "weather",
 };
 /** Kinds of part that are nothing outside the part they belong to. */
-const NOT_ALONE = new Set(["tab", "icon", "text"]);
+const NOT_ALONE = new Set(["tab", "icon", "text", "shape"]);
 define("tgs-new-page", NewPage);

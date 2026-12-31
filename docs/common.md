@@ -185,7 +185,8 @@ Move something only when it says something. There are three reasons to, each an 
 - **All the time**: `animation`. Put it in a [`when`](#values-that-change-with-the-state), so that it
   says something: a washing machine that runs, an alarm that waits for its code.
   `glow` shines around a card, a badge or a sub-button, inside the edges of a part within a card, and
-  around the letters of a text. `float` lifts the part up and down, `flow` runs a light over it, and
+  around the letters of a text and the
+  outline of a shape. `float` lifts the part up and down, `flow` runs a light over it, or a [shape](components.md#shape)'s dashes along it, and
   `spin`, `pulse`, `blink` and `shake` do what they say. An icon has them all but `flow`: `animation`
   on an `icon` part, `icon_animation` on a button, a sub-button, a row or a badge.
 

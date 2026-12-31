@@ -69,5 +69,13 @@ const fills = (part: { type?: unknown; parts?: unknown }): boolean =>
 /** The styles of a part in its place; one with no width of its own has all there is. */
 export function standing(part: { type?: unknown; place?: unknown; parts?: unknown }, turns = true) {
   const style = placeStyle(part.place, turns);
+  // A shape fills the size its place gives it; of one side alone, it keeps its proportions. The rest
+  // it knows itself, as its own conditions change it (see shape.ts).
+  if (part.type === "shape") {
+    if (style.width) style["--tgs-shape-width"] = "100%";
+    else if (style.height) style["--tgs-shape-free"] = "auto";
+    if (style.height) style["--tgs-shape-height"] = "100%";
+    if (turns) style["--tgs-shape-turns"] = "-1";
+  }
   return fills(part) ? { width: "100%", ...style } : style;
 }

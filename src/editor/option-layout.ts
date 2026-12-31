@@ -1,5 +1,6 @@
 import { isNode, isTemplate, type Node } from "../schema/check";
 import { isMap } from "../ha/maps";
+import { kindOf } from "../components/shape-model";
 import { isSwitched } from "../ha/types";
 import { OVERFLOWS } from "../schema/components";
 import { helpFor } from "../schema/help";
@@ -92,6 +93,7 @@ const OWN: Record<string, readonly string[] | undefined> = {
   sub_button: [],
   badge: [],
   icon: [],
+  shape: ["shape", "path", "variation", "entity"],
   row: [],
   heading: ["heading_style", "line"],
   popup: ["hash", "show_header", "show_close", "close_outside", "close_after"],
@@ -350,6 +352,26 @@ export function needOf(
         return domain && domain !== "light"
           ? need(undefined, false, "its entity is not a light")
           : undefined;
+    }
+  }
+  // One that a template or an input gives may be any of them.
+  if (type === "shape" && (node.shape === undefined || typeof node.shape === "string")) {
+    const kind = kindOf(node);
+    const only = (of: readonly string[], why: string): Need =>
+      need("shape", of.includes(kind), why);
+    switch (name) {
+      case "path":
+        return only(["path"], "only a path has one");
+      case "thickness":
+        return only(["ring", "line", "blob", "path"], "a circle is filled");
+      case "dash":
+        return kind === "blob" || kind === "path"
+          ? need("thickness", set(node.thickness), "it is filled, not an outline")
+          : only(["ring", "line"], "a circle is filled");
+      case "variation":
+        return only(["blob"], "only a blob has one");
+      case "rotate":
+        return only(["line", "blob", "path"], "only a line, a blob and a path are turned");
     }
   }
   switch (name) {

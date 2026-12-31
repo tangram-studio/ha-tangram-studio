@@ -42,7 +42,7 @@ the name is short: `button`. The same goes for all of them:
 | A card of Home Assistant's own, or another library's | its own type | [`type: ha_card`](#other-cards), with the card in `card` |
 
 Some components are only parts, with no card of their own: rows, sub-buttons, steppers, icons,
-texts, dividers. Each section below says its **level**: a part goes inside a card, a card stands on
+texts, shapes, dividers. Each section below says its **level**: a part goes inside a card, a card stands on
 a dashboard, a section holds cards.
 
 The **standard tangrams**, `light`, `climate`, `cover` and the rest (one for each common
@@ -284,6 +284,63 @@ when:
 ```
 
 <!-- options: icon -->
+
+## Shape
+
+A plain drawing in one colour, for a card with a look of its own: a circle, a ring, a line, a blob or a
+path copied from an SVG file. Level: part. On a [canvas](#canvas) it stands behind or around other parts,
+as here, where a ring says who is home. The blob would make the canvas taller, so an offset below zero lets it
+run out of the card:
+
+<!-- live: { person.anna: { state: home, attributes: { friendly_name: Anna } } } -->
+
+```yaml
+type: custom:tangram-canvas
+min_height: 88
+elements:
+  - type: shape
+    shape: blob
+    variation: 4
+    size: 180
+    color: teal
+    opacity: 12
+    place: { at: top_right, x: -40, y: -100 }
+  - type: shape
+    shape: ring
+    entity: person.anna
+    size: 60
+    color: disabled
+    place: { at: left, x: 14 }
+    when:
+      - if: { condition: state, state: home }
+        set: { color: green }
+  - type: icon
+    entity: person.anna
+    style: { icon_size: 32 }
+    place: { at: left, x: 28 }
+  - type: text
+    entity: person.anna
+    subtitle: state
+    place: { at: left, x: 90 }
+```
+
+It changes with a state through **Changes when**, and can [move](common.md#movement), but follows no value:
+a ring does not fill up. A press goes through it to the card it is on. A screen reader does not mention
+it, so let a text say what its colour does.
+
+With a `width` or a `height` in its `place` it fills that instead of its `size`; with both, it is
+stretched. So a path with `place: { at: bottom, width: 100%, height: 40 }` is a wave along the bottom of
+the card, however wide that is, and a line with both and a `rotate` such as `45` goes from corner to corner.
+
+For `path`, open the SVG file in a text editor and copy what stands in `d="..."`. It is filled with the
+colour; a drawing made of outlines, as many icon sets are, needs a `thickness` too. Only the drawing itself
+counts for its `size`, not the empty space around it. For a drawing in several paths or colours, use a
+[picture](#picture).
+
+`dash` draws a ring, a line or an outline in dashes, and with `animation: flow` they run along it: where
+power goes, or water.
+
+<!-- options: shape -->
 
 ## Text
 

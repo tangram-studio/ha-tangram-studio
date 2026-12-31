@@ -58,7 +58,6 @@ export function adoptThemes(root: HTMLElement | DocumentFragment): void {
   }
 }
 
-/** Base of every component element: it gets Home Assistant and its validated configuration. */
 /** The type of those that a list holds, which may leave it out. */
 const TYPES: Record<string, string | undefined> = {
   "tgs-row": "row",
@@ -80,6 +79,7 @@ export function saysElse(now: unknown, before: unknown): boolean {
   return now !== before && !(under === current && same(now, before));
 }
 
+/** Base of every component element: it gets Home Assistant and its validated configuration. */
 export abstract class Part<Config> extends LitElement {
   static override properties = {
     hass: { attribute: false },

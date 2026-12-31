@@ -1443,6 +1443,8 @@ export const starter = (type: string, entity?: string): Node => {
       return { type, icon: "mdi:star-outline" };
     case "text":
       return { type, title: { text: "Text" } };
+    case "shape":
+      return { type, shape: "circle" };
     case "slider":
     case "stepper":
       return { type, entity: entity ?? "light.example" };

@@ -10,6 +10,7 @@ import "./graph";
 import "./heading";
 import "./icon";
 import "./row";
+import "./shape";
 import "./slider";
 import "./stepper";
 import "./sub-button";
@@ -55,6 +56,8 @@ function component(hass: Hass, config: ComponentConfig): TemplateResult | typeof
       return html`<tgs-heading .hass=${hass} .config=${config}></tgs-heading>`;
     case "icon":
       return html`<tgs-icon standalone .hass=${hass} .config=${config}></tgs-icon>`;
+    case "shape":
+      return html`<tgs-shape .hass=${hass} .config=${config}></tgs-shape>`;
     case "text": {
       const { entity, name, title = "name", subtitle } = config;
       return html`${

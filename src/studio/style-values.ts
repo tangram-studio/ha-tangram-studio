@@ -11,6 +11,7 @@ const SUB_BUTTONS = "Sub-buttons, plus and minus";
 export const STYLED: Record<ComponentType, readonly string[]> = {
   icon: ["Icon"],
   text: ["Text"],
+  shape: [],
   slider: ["Slider", "Card"],
   sub_button: [SUB_BUTTONS, "Icon", "Menu"],
   stepper: [SUB_BUTTONS],
@@ -37,7 +38,7 @@ export const STYLED: Record<ComponentType, readonly string[]> = {
 };
 /** The parts that hold no others: no other group of settings changes them. */
 const ALONE: ReadonlySet<string> = new Set([
-  ...["icon", "text", "slider", "stepper", "divider", "graph", "forecast", "spacer"],
+  ...["icon", "text", "shape", "slider", "stepper", "divider", "graph", "forecast", "spacer"],
 ]);
 
 /** The groups for a type of part, and whether what it holds has others; any part for one unknown. */
