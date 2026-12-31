@@ -22,8 +22,11 @@ import { BASE, login, withoutGlobalTheme } from "./login.mjs";
 import { PREVIEW, once } from "./unchanged.mjs";
 
 const LEAST = 4.5;
-/** An icon beside its text: seen at all, as white on white is not. High contrast's reach 3:1. */
-const ICON = 1.5;
+/** An icon beside its text: seen at all, as white on white is not. Yellow on a paler yellow is as light
+ * as it, and seen by its colour: gone is what is as light and nearly the same colour, of 255. */
+const ICON = { ratio: 1.15, apart: 48 };
+/** The keyboard's ring: Home Assistant's blue on a light's fill is 2.7:1; high contrast's is 3:1. */
+const RING = 2;
 /** Pill in dark mode: strong colours were chosen over the text on them. */
 const STRONG = { "pill, dark": 3 };
 /** White in a sub-button tinted with Pill's own blue: 3:1, as on Home Assistant's blue. */
@@ -187,7 +190,7 @@ function texts(onPicture) {
       if (style.display === "none" || Number(style.opacity) < 1) continue;
       if (["HA-ICON", "HA-STATE-ICON"].includes(node.nodeName)) {
         const { x, y, width, height } = node.getBoundingClientRect();
-        if (width > 2 && height > 2)
+        if (width > 2 && height > 2 && style.visibility !== "hidden")
           found.push({
             card,
             icon: true,
@@ -225,6 +228,17 @@ function texts(onPicture) {
   return found;
 }
 
+/** In the page: the icons away for the picture of what is behind them, whatever sets their colour. */
+function iconsShown(shown) {
+  const walk = (root) => {
+    for (const one of root.querySelectorAll("*")) {
+      if (/^ha-(state-)?icon$/.test(one.localName)) one.style.visibility = shown ? "" : "hidden";
+      else if (one.shadowRoot) walk(one.shadowRoot);
+    }
+  };
+  walk(document.getElementById("contrast-wall"));
+}
+
 /** In the page: each text's contrast with the picture taken without it. */
 async function contrasts({ shot, found }) {
   const image = await createImageBitmap(await (await fetch(shot)).blob());
@@ -242,15 +256,24 @@ async function contrasts({ shot, found }) {
   return found.map(({ box, color, ...rest }) => {
     const { data } = canvas.getImageData(...box);
     const ratios = [];
+    const apart = [];
     for (let i = 0; i < data.length; i += 16) {
       const under = [data[i], data[i + 1], data[i + 2]];
       const over = under.map((c, j) => color[j] * color[3] + c * (1 - color[3]));
+      apart.push(Math.max(...over.map((c, j) => Math.abs(c - under[j]))));
       const [a, b] = [luminance(over), luminance(under)];
       ratios.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
     }
-    // The worst of what is behind it, but for a stray edge.
+    // The worst of what is behind it, but for a stray edge. An icon fills little of its box, which
+    // may reach over the edge of its circle: half of what is there.
     ratios.sort((a, b) => a - b);
-    return { ...rest, ratio: ratios[Math.floor(ratios.length * 0.02)] ?? 21 };
+    apart.sort((a, b) => a - b);
+    const at = rest.icon ? 0.5 : 0.02;
+    return {
+      ...rest,
+      ratio: ratios[Math.floor(ratios.length * at)] ?? 21,
+      apart: apart[Math.floor(apart.length / 2)] ?? 255,
+    };
   });
 }
 
@@ -259,8 +282,8 @@ const browser = await chromium.launch({
   ...(process.env.CHROMIUM && { executablePath: process.env.CHROMIUM }),
 });
 
-/** How much of the ring round a focused part differs by 3:1 from the card without it, 0 to 1. */
-async function ringSeen(page, tangram, part) {
+/** How much of the ring round a focused part differs by so much from the card without it, 0 to 1. */
+async function ringSeen(page, tangram, part, by) {
   const clip = await page.evaluate(
     ([tangram, part]) => {
       const find = (root) => {
@@ -290,7 +313,7 @@ async function ringSeen(page, tangram, part) {
     at?.blur();
   });
   return page.evaluate(
-    async (shots) => {
+    async ({ shots, by }) => {
       const [on, off] = await Promise.all(
         shots.map(async (shot) => {
           const image = await createImageBitmap(await (await fetch(shot)).blob());
@@ -307,11 +330,11 @@ async function ringSeen(page, tangram, part) {
       let seen = 0;
       for (let i = 0; i < on.data.length; i += 4) {
         const [a, b] = [light(on.data, i), light(off.data, i)];
-        if (Math.max(a, b) / Math.min(a, b) >= 3) seen++;
+        if (Math.max(a, b) / Math.min(a, b) >= by) seen++;
       }
       return seen / (4 * (on.width + on.height));
     },
-    [on, await take()],
+    { shots: [on, await take()], by },
   );
 }
 
@@ -378,12 +401,13 @@ async function check(scheme) {
     let found = await page.evaluate(texts, theme.picture === true);
     let shot;
     for (let tries = 0; ; tries++) {
+      await page.evaluate(iconsShown, false);
       const hide = await page.addStyleTag({
-        content:
-          "#contrast-wall{-webkit-text-fill-color:transparent;--icon-primary-color:transparent}",
+        content: "#contrast-wall{-webkit-text-fill-color:transparent}",
       });
       shot = await page.screenshot({ animations: "disabled" });
       await hide.evaluate((e) => e.remove());
+      await page.evaluate(iconsShown, true);
       const after = await page.evaluate(texts, theme.picture === true);
       const places = (all) => JSON.stringify(all.map(({ box }) => box));
       if (places(after) === places(found)) break;
@@ -402,7 +426,10 @@ async function check(scheme) {
       ["std_light", '[role="slider"]'],
       ["tinted_sub_buttons", ".surface"],
     ])
-      rings.push({ tangram, seen: await ringSeen(page, tangram, part) });
+      rings.push({
+        tangram,
+        seen: await ringSeen(page, tangram, part, theme.least === 7 ? 3 : RING),
+      });
     out.push({
       rings,
       scheme,
@@ -432,9 +459,10 @@ try {
   ).flat()) {
     const onBlue = ON_BLUE[`${theme}, ${scheme}`] ?? least;
     const faint = rows
-      .filter(
-        ({ ratio, text, icon }) =>
-          ratio < (icon ? (least === 7 ? 3 : ICON) : text === "Sub-button" ? onBlue : least),
+      .filter(({ ratio, text, icon, apart }) =>
+        icon
+          ? ratio < ICON.ratio && apart < ICON.apart
+          : ratio < (text === "Sub-button" ? onBlue : least),
       )
       .sort((a, b) => a.ratio - b.ratio);
     console.log(
