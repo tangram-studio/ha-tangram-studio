@@ -9,14 +9,23 @@ const MOVE_PX = 10;
 /** How long after a press or a key the browser may still send its click. */
 const CLICK_MS = 700;
 
+/** A timer this late means that the page stood still; it then has this long to hear of the finger. */
+const LATE_MS = 50;
+const CATCH_UP_MS = 150;
+
 /**
  * Runs `held` once a press has lasted `ms`, unless what it returns is called first. A page that stood
- * still meanwhile runs the timer before it hears that the finger has moved or gone, so it waits for the
- * next frame, by which the browser has said so.
+ * still meanwhile runs the timer before it hears that the finger has moved or gone, and the next frame
+ * may come before that too: it waits a little longer then.
  */
 export function afterHold(ms: number, held: () => void): () => void {
   let frame = 0;
-  const timer = window.setTimeout(() => (frame = requestAnimationFrame(held)), ms);
+  const due = performance.now() + ms;
+  let timer = window.setTimeout(() => {
+    const next = () => (frame = requestAnimationFrame(held));
+    if (performance.now() - due > LATE_MS) timer = window.setTimeout(next, CATCH_UP_MS);
+    else next();
+  }, ms);
   return () => {
     window.clearTimeout(timer);
     cancelAnimationFrame(frame);
