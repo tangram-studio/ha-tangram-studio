@@ -14,11 +14,10 @@ import { hasMenu } from "./menu-model";
 import { offersNothing } from "./offers";
 import {
   CARD_COLOR,
-  SUB_BACKGROUND,
+  OVER_FILL,
   UNDER,
   isLight,
   legibleOn,
-  overFill,
   rgbOf,
   stepOf,
   stepped,
@@ -119,6 +118,9 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         --tgs-icon-size: var(--tangram-sub-icon-size, 20px);
         /* Tinted on and off, as Bubble Card's sub-buttons, in 0.5 s. */
         transition: background-color 0.5s ease-in-out;
+      }
+      button:not(.tinted) {
+        ${OVER_FILL}
       }
       @media (prefers-reduced-motion: reduce) {
         button {
@@ -305,7 +307,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         style=${styleMap({
           ...(domain !== "light" && { "--tangram-active-color": "var(--tgs-sub-active)" }),
           ...(tinted && { ...CARD_COLOR, "--tgs-plain-active-color": PLAIN_FILL }),
-          ...(!tinted && overFill(background ?? SUB_BACKGROUND)),
+          ...(!tinted && background && { "--tgs-sub-own": background }),
           background,
           color: tinted ? onFill : undefined,
           // Unseen: the tint before any step, for comparing with the card's fill.

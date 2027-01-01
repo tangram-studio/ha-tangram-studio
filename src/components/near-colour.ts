@@ -1,4 +1,4 @@
-import { css } from "lit";
+import { css, unsafeCSS } from "lit";
 
 /**
  * Bubble Card's step for two colours that are too close (v3.4.3): a tinted sub-button whose colour
@@ -116,17 +116,23 @@ export function layered(over: string, under: string): string {
   return `rgb(from color-mix(in srgb, rgb(from ${over} r g b / ${SEEN}), rgb(from ${under} r g b / 0.001)) r g b / 1)`;
 }
 /**
- * For a part in a card that has a colour of its own behind it, `behind`: on a filled card, whose text
- * was made to read over the fill, `--tgs-sub-text` is what reads over this. `--tgs-filled` is there,
- * and empty, only on a filled card: without it neither are these.
+ * In the styles of a part in a card that has a colour of its own behind it: `--tgs-sub-own`, or else
+ * a sub-button's. On a filled card, whose text was made to read over the fill, `--tgs-sub-text` is
+ * what reads over this. `--tgs-filled` is there, and empty, only on a filled card: without it neither
+ * are these. Not in a `style` of each part: a page has many, and would read it for each.
  */
-export const overFill = (behind: string): Record<string, string> => ({
-  "--tgs-sub-behind": `var(--tgs-filled) ${layered(behind, "var(--tgs-over-fill)")}`,
-  "--tgs-sub-read": `var(--tgs-filled) ${readableOn("var(--tgs-sub-behind)", "var(--tgs-plain-text)")}`,
-  "--tgs-sub-text": "var(--tgs-filled) var(--tgs-sub-read)",
-});
-/** What is behind a sub-button, or plus and minus, unless it says another. */
-export const SUB_BACKGROUND = "var(--tangram-sub-background, var(--tgs-surface))";
+export const OVER_FILL = unsafeCSS(
+  Object.entries({
+    "--tgs-sub-behind": layered(
+      "var(--tgs-sub-own, var(--tangram-sub-background, var(--tgs-surface)))",
+      "var(--tgs-over-fill)",
+    ),
+    "--tgs-sub-read": readableOn("var(--tgs-sub-behind)", "var(--tgs-plain-text)"),
+    "--tgs-sub-text": "var(--tgs-sub-read)",
+  })
+    .map(([name, value]) => `${name}: var(--tgs-filled) ${value};`)
+    .join(" "),
+);
 /**
  * On an element inside it, which may not be the host: it takes the host's where this is no colour.
  * A card that is see-through is the colour of what is under it, not the black of `transparent`.
