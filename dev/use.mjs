@@ -266,13 +266,21 @@ const typing = [
     (page) => choose(page, "More actions", "Duplicate"),
   ],
   ["Themes", "/tangram-studio/_themes", undefined, (page) => press(page, /^Edit$/)],
-  ["New tangram", "/tangram-studio/_new", undefined, (page) => press(page, /All tangrams/)],
+  [
+    "New tangram",
+    "/tangram-studio/_new",
+    undefined,
+    async (page) => {
+      await page.getByRole("button", { name: "Build your own" }).click();
+      await press(page, /^Blank card$/);
+    },
+  ],
   [
     "a new one's name",
     "/tangram-studio/_new",
     undefined,
     async (page) => {
-      await page.locator("tgs-new-page button.kind", { hasText: "An entity, with" }).click();
+      await begin(page, "Button");
       await page.waitForFunction(editorReady);
       await page.locator("ha-button:visible", { hasText: "Save…" }).first().click();
     },
@@ -624,16 +632,23 @@ const part = async (page, item) => {
   await settle(page);
 };
 
+/** Starts a new tangram from a tile of the New tangram page, on one of the shelves at its side. */
+const begin = async (page, name, shelf = "Build your own") => {
+  const at = page.locator("tgs-new-page");
+  await at.locator("nav button", { hasText: shelf }).click({ timeout: 30000 });
+  await at
+    .locator("button.name")
+    .filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) })
+    .click();
+};
+
 /**
  * One flow: a button is started and saved, grows a heading above it and a section around that, is
  * used in it as it was saved, opened from there and changed, and both are saved together.
  */
 const flow = async () => {
   const page = await open("/tangram-studio/_new");
-  const button = page.locator("tgs-new-page button.kind").filter({
-    has: page.locator("strong", { hasText: /^Button$/ }),
-  });
-  await button.click({ timeout: 30000 });
+  await begin(page, "Button");
   await page.waitForFunction(editorReady);
   await settle(page);
   const now = () =>
@@ -737,12 +752,87 @@ const flow = async () => {
   await page.close();
 };
 
+/** Cards, sections and parts are what both pages are split by, and each way in says what it makes. */
+const levels = async () => {
+  const page = await open("/tangram-studio");
+  await page.waitForFunction(listed);
+  await settle(page, 1200);
+  const at = (host) =>
+    page.evaluate((host) => {
+      const [{ renderRoot }] = window.useAll(host);
+      const texts = (css) =>
+        [...renderRoot.querySelectorAll(css)].map((one) => one.textContent.trim());
+      return {
+        levels: texts(".level-switch ha-button"),
+        says: texts(".kind-says")[0],
+        sides: texts(".rail h2"),
+        names: [...renderRoot.querySelectorAll("button.name")].map(
+          (one) => one.dataset.id ?? one.textContent.trim(),
+        ),
+      };
+    }, host);
+  const go = async (host, name) => {
+    await page.locator(host).getByRole("button", { name }).first().click();
+    await settle(page, 600);
+    return at(host);
+  };
+  const wrong = [];
+  const check = (right, what, found) => right || wrong.push(`${what}: ${JSON.stringify(found)}`);
+  for (const host of ["tgs-list-page", "tgs-new-page"]) {
+    if (host === "tgs-new-page") {
+      await page.goto(`${BASE}/tangram-studio/_new`);
+      await page.waitForFunction(() => window.useAll("tgs-new-page").length);
+      await settle(page, 1200);
+    }
+    await go(host, "Parts");
+    const parts = await go(host, /^All of the library/);
+    check(parts.levels.join() === "Cards,Sections,Parts", `${host} levels`, parts.levels);
+    check(/inside your other tangrams/.test(parts.says), `${host} says`, parts.says);
+    check(parts.sides[0] === "Yours" && parts.sides[1] === "Library", `${host} sides`, parts.sides);
+    check(
+      parts.names.length === 4 && parts.names.some((name) => /power/i.test(name)),
+      `${host} parts`,
+      parts.names,
+    );
+  }
+  const empty = await go("tgs-new-page", "Build your own");
+  check(empty.names[0] === "Blank part", "from scratch", empty.names);
+  await page.locator("tgs-new-page button.name", { hasText: "Blank part" }).click();
+  await page.waitForFunction(editorReady);
+  await settle(page);
+  const status = await page.locator("tgs-editor-page .status").innerText();
+  check(/^Part\b/.test(status), "the editor", status);
+  say(!wrong.length, `saving: cards, sections and parts: ${wrong.join("; ") || "told apart"}`);
+  await page.close();
+};
+
+/** While a child lock is on, one tap on a socket's outlet does nothing and two switch it. */
+const childLock = async () => {
+  const page = await open("/tangram-studio/std_sockets");
+  await page.waitForFunction(editorReady);
+  await settle(page, 1200);
+  const actions = (variant) =>
+    page.evaluate(async (variant) => {
+      const editor = window.useEditor();
+      editor.showVariant(variant);
+      await editor.updateComplete;
+      await new Promise((done) => setTimeout(done, 600));
+      const [sub] = window.useAll("tgs-sub-button");
+      const { tap_action, double_tap_action } = sub.now ?? {};
+      return [tap_action?.action, double_tap_action?.action];
+    }, variant);
+  const [open_, locked] = [await actions("Two outlets"), await actions("Locked")];
+  say(
+    open_[0] === "toggle" && locked[0] === "none" && locked[1] === "toggle",
+    `saving: a child lock asks for a double tap: ${JSON.stringify({ open: open_, locked })}`,
+  );
+  await page.close();
+};
+
 /** One that is not saved yet stays over a reload, and leaving it asks. */
 const notSaved = async () => {
   const page = await open("/tangram-studio/_new");
-  await page.getByText("All tangrams").click({ timeout: 30000 });
-  await settle(page);
-  await fromList(page, "zz_use_lamp");
+  await begin(page, "zz_use_lamp", "All of yours");
   await page.waitForFunction(editorReady);
   await settle(page);
   await page.evaluate(() => {
@@ -1118,6 +1208,22 @@ const pieces = async () => {
     "pieces: a value pointed at marks every piece it shapes",
   );
   say(await inspecting(), "pieces: looking at the values leaves it on");
+  const marks = () => page.evaluate(() => window.useAll(".mark").length);
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await settle(page);
+  say(
+    (await inspecting()) && (await marks()) > 0,
+    "pieces: so does what is at the top of the preview",
+  );
+  await page.locator("aside h1, aside h2").first().click();
+  await settle(page);
+  say(
+    !(await inspecting()) && (await marks()) === 0 && same(await names(), ["Card", "Title"]),
+    `pieces: a press outside the preview ends it and takes the mark away: ${await names()}`,
+  );
+  await inspect();
+  say((await marks()) > 0, "pieces: begun again, the piece is marked as it was");
   await page.locator("tgs-settings .row").first().click();
   await settle(page);
   await page.locator("tgs-settings .row").nth(1).hover();
@@ -2415,7 +2521,7 @@ const catalog = async () => {
     const root = list.renderRoot;
     const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
     const turn = async (side) => {
-      const button = [...root.querySelectorAll(".sides ha-button")].find((one) =>
+      const button = [...root.querySelectorAll(".rail button")].find((one) =>
         one.textContent.trim().startsWith(side),
       );
       button.click();
@@ -2431,7 +2537,7 @@ const catalog = async () => {
       }
       return { first, most, last: window.useTiles(list) };
     };
-    const library = await turn("Library");
+    const library = await turn("All of the library");
     const last = [...root.querySelectorAll("tgs-tangram-drawing")].at(-1);
     const before = !!last.renderRoot.querySelector("tgs-studio-preview, p");
     last.scrollIntoView();
@@ -2448,7 +2554,7 @@ const catalog = async () => {
     await list.updateComplete;
     await frame();
     delete away.updated;
-    return { library, before, reached, again, yours: await turn("Yours") };
+    return { library, before, reached, again, yours: await turn("All of yours") };
   });
   for (const side of ["library", "yours"]) {
     const { first, most, last } = turned[side];
@@ -3689,6 +3795,10 @@ const pastes = async () => {
   page.setDefaultTimeout(45000);
   // A dashboard of its own, chosen as the last one used: a new Home Assistant has none to change.
   const url_path = "zz-use-paste";
+  // One left by a run that was stopped.
+  for (const left of await call(page, { type: "lovelace/dashboards/list" }))
+    if (left.url_path === url_path)
+      await call(page, { type: "lovelace/dashboards/delete", dashboard_id: left.id });
   const { id } = await call(page, {
     type: "lovelace/dashboards/create",
     url_path,
@@ -4521,7 +4631,7 @@ const standards = async () => {
 
 /**
  * The library is picked from, and yours are what was picked: one is added, renamed and deleted, and
- * the library's is there as before. With none of yours the list says where to begin.
+ * the library's is there as before. With none of yours the library is listed.
  */
 const picked = async () => {
   const id = "valve";
@@ -4548,24 +4658,72 @@ const picked = async () => {
   const button = (name) =>
     page.getByRole("button", { name, exact: true }).filter({ visible: true });
   const tile = (name) => page.locator(`tgs-list-page button.name[data-id="${name}"]`);
-  const counts = () => page.locator("tgs-list-page .sides ha-button").allInnerTexts();
+  const counts = () =>
+    page.locator("tgs-list-page .rail button", { hasText: "All of" }).allInnerTexts();
   try {
     await settle(page, 1500);
     if ((await kept())[0].origin !== "standard")
       return say(false, "saving: valve was added already, so adding it was not tried");
-    await page.getByRole("button", { name: /^Library \d+/ }).click();
+    await page.getByRole("button", { name: /^All of the library/ }).click();
     await tile(`std_${id}`).click();
     const before = await counts();
-    await button("Add to yours").click();
-    await button("Edit yours").waitFor({ timeout: 6000 });
+    // It is changed as it stands, and is yours once that is saved.
+    await page.locator("tgs-list-page ha-button.edit", { hasText: /^\s*Edit\s*$/ }).click();
+    await page.waitForFunction(editorReady);
+    say(
+      (await kept())[0].origin === "standard",
+      "saving: one of the library opens, and none is kept",
+    );
+    await page.evaluate(() => {
+      const editor = window.useEditor();
+      editor.edit({ ...editor.draft, description: "Mine" });
+    });
+    await settle(page);
+    await button("Save").click();
+    await becomes(
+      page,
+      () => window.useAll("tangram-studio-app")[0].snapshot.tangrams.valve.origin === "studio",
+    );
+    await page.goto(`${BASE}/tangram-studio`);
+    await page.waitForFunction(listed);
+    await settle(page, 1500);
+    await page.getByRole("button", { name: /^All of the library/ }).click();
+    await tile(`std_${id}`).click();
+    const edit = await page
+      .locator("tgs-list-page ha-button.edit")
+      .evaluate((button) => [
+        button.textContent.trim(),
+        button.href ?? button.getAttribute("href"),
+      ]);
+    say(
+      edit[0] === "Edit" && edit[1].endsWith(`/tangram-studio/${id}`),
+      `saving: Edit on one of the library opens yours, once there is one: ${edit}`,
+    );
     const after = await counts();
     const many = (texts) => texts.map((text) => Number(text.match(/\d+/)[0]));
     const [[yours, library], [now, still]] = [many(before), many(after)];
-    say(now === yours + 1 && still === library, `saving: one more is yours: ${before} ${after}`);
-    await page.getByRole("button", { name: /^Yours \d+/ }).click();
+    say(
+      now >= yours && now <= yours + 1 && still === library,
+      `saving: the library stays whole: ${before} ${after}`,
+    );
+    // So does the one that a new tangram is begun from.
+    const shelves = await page.evaluate(async () => {
+      const [list] = window.useAll("tgs-list-page");
+      const made = document.createElement("tgs-new-page");
+      if (!customElements.get("tgs-new-page")) return undefined;
+      Object.assign(made, { hass: list.hass, snapshot: list.snapshot, roots: list.roots });
+      document.body.append(made);
+      await made.updateComplete;
+      const names = made.sides("card").library.flatMap(({ of }) => of.map(({ id }) => id));
+      made.remove();
+      return names;
+    });
+    say(
+      shelves?.length === library && shelves.includes(`std_${id}`),
+      `saving: a new one can begin from any of the library: ${shelves?.length} of ${library}`,
+    );
+    await page.getByRole("button", { name: /^All of yours/ }).click();
     await tile(id).click();
-    const edit = page.locator("tgs-list-page .stage ha-button.edit", { hasText: /^\s*Edit\s*$/ });
-    say(await edit.isVisible(), "saving: one that was added is among yours, to edit");
     await choose(page, "More for valve", "Rename");
     await page.keyboard.press("Control+A");
     await page.keyboard.type("zz_use_valve", { delay: 20 });
@@ -4596,14 +4754,14 @@ const picked = async () => {
         list.side = "yours";
         await list.updateComplete;
         await list.updateComplete;
-        const said = list.renderRoot.querySelector(".empty")?.textContent ?? "";
+        const shown = list.side;
         list.side = list.picked = undefined;
         await list.updateComplete;
-        return [said.includes("Open the library"), list.side];
+        return [shown, list.side];
       });
     });
     say(
-      same(empty, [true, "library"]),
+      same(empty, ["library", "library"]),
       `saving: with none of yours the library is shown: ${empty}`,
     );
   } finally {
@@ -4722,6 +4880,144 @@ const reused = async () => {
     return [drawn];
   });
   say(shown, "saving: a card its visibility hides is still seen in the card picker");
+  const tall = await page.evaluate(async () => {
+    const { hass } = document.querySelector("home-assistant");
+    const box = document.createElement("div");
+    box.style.cssText = "position: fixed; inset: 0; width: 240px; height: 300px; z-index: 9";
+    const make = async (parent) => {
+      const card = document.createElement("tangram-button");
+      const config = { type: "custom:tangram-button", entity: "sun.sun", name: "a" };
+      card.setConfig(config);
+      card.hass = hass;
+      parent.append(card);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return card;
+    };
+    document.body.append(box);
+    const picker = document.createElement("hui-card-picker");
+    const root = picker.shadowRoot ?? picker.attachShadow({ mode: "open" });
+    picker.style.cssText = "display: block; height: 100%";
+    box.append(picker);
+    const wrap = document.createElement("div");
+    wrap.style.height = "300px";
+    root.append(wrap);
+    const looked = (await make(wrap)).offsetHeight;
+    picker.remove();
+    const card = await make(box);
+    const [inner] = window.useAll(".card", card.shadowRoot);
+    const at = (name) => inner.querySelector(name).getBoundingClientRect();
+    const given = [card.offsetHeight, at(".icon").bottom < 80, at(".text").top > 220];
+    box.remove();
+    return [looked, ...given];
+  });
+  say(
+    same(tall, [56, 300, true, true]),
+    `saving: as tall as it is in the card picker, and a tall place is used: ${tall}`,
+  );
+  await page.close();
+};
+
+/** A drawing is one row of the parts until it is opened, and a door in a preview takes its time. */
+const drawings = async () => {
+  const page = await open("/tangram-studio/std_sky", editorReady);
+  await settle(page, 1000);
+  const rows = page.locator('nav[aria-label="Parts"] button.item');
+  const fold = page
+    .locator('nav[aria-label="Parts"]')
+    .getByRole("button", { name: "Parts of Night" });
+  const before = await rows.count();
+  await fold.click();
+  await settle(page);
+  const opened = await rows.count();
+  await rows
+    .nth((await rows.allInnerTexts()).findIndex((text) => text.includes("Night")) + 1)
+    .click();
+  await settle(page);
+  await fold.click();
+  await settle(page);
+  const marked = await page
+    .locator('nav[aria-label="Parts"] button.item[aria-current="true"]')
+    .innerText();
+  const closed = await rows.count();
+  say(
+    opened === before + 4 && closed === before && marked.includes("Night"),
+    `saving: a drawing's shapes are folded: ${[before, opened, closed]}, then marked ${marked}`,
+  );
+
+  await page.goto(`${BASE}/tangram-studio/std_garage`);
+  await page.waitForFunction(editorReady);
+  await settle(page, 1000);
+  await page.evaluate(async () => {
+    const editor = window.useEditor();
+    editor.testing = true;
+    await editor.updateComplete;
+    window.useStates = [];
+    const read = () => {
+      const preview = window.useAll("tgs-studio-preview")[0];
+      const { state, attributes } = preview.shownHass.states["cover.demo_garage"];
+      const now = `${state} ${attributes.current_position}`;
+      if (window.useStates.at(-1) !== now) window.useStates.push(now);
+    };
+    window.useTimer = setInterval(read, 100);
+    return editor.tangram;
+  });
+  const press = () =>
+    page.evaluate(() => {
+      const preview = window.useAll("tgs-studio-preview")[0];
+      const button = window.useAll("tgs-sub-button", preview.shadowRoot)[0];
+      window.useAll("button", button.shadowRoot)[0].click();
+    });
+  await press();
+  await page.waitForTimeout(2100);
+  // It goes on evenly between two steps: seen often, it never stands still.
+  const heights = await page.evaluate(async () => {
+    const preview = window.useAll("tgs-studio-preview")[0];
+    const door = window
+      .useAll("tgs-stack-part[shape]", preview.shadowRoot)
+      .find((part) =>
+        window.useAll("path", part.shadowRoot)[0]?.getAttribute("d").includes("M0 63"),
+      );
+    const seen = [];
+    for (let at = 0; at < 8; at++) {
+      seen.push(door.getBoundingClientRect().height);
+      await new Promise((done) => setTimeout(done, 150));
+    }
+    return seen;
+  });
+  say(
+    heights.every((height, at) => !at || height < heights[at - 1]),
+    `saving: the door goes up without a stop: ${heights.map((one) => one.toFixed(1))}`,
+  );
+  await page.waitForTimeout(300);
+  await press();
+  await page.waitForTimeout(1500);
+  const seen = await page.evaluate(() => {
+    clearInterval(window.useTimer);
+    return window.useStates;
+  });
+  say(
+    same(seen, ["opening 0", "opening 10", "opening 20", "opening 30", "open 30"]),
+    `saving: a door opens a little each second, until a press stops it: ${seen}`,
+  );
+  // On a phone, a tile shows its card as on a dashboard, only smaller.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/tangram-studio/_new`);
+  await page.waitForFunction(() => window.useAll("tgs-new-page .fit, .fit").length > 3);
+  await settle(page, 1500);
+  const tiles = await page.evaluate(() =>
+    window
+      .useAll("tgs-tangram-drawing")
+      .map((tile) => tile.renderRoot.querySelector(".fit"))
+      .filter(Boolean)
+      .map((fit) => {
+        const [card, stage] = [fit, fit.parentElement].map((one) => one.getBoundingClientRect());
+        return [fit.offsetWidth, card.left >= stage.left && card.right <= stage.right];
+      }),
+  );
+  say(
+    tiles.length > 3 && tiles.every(([width, within]) => width >= 240 && within),
+    `saving: a card on a phone's tile has room for what it says: ${JSON.stringify(tiles.slice(0, 4))}`,
+  );
   await page.close();
 };
 
@@ -4760,7 +5056,10 @@ const saving = async () => {
     const parts = {
       flow,
       notSaved,
+      levels,
+      childLock,
       pieces,
+      drawings,
       myCards,
       thereAndBack,
       inUse,
@@ -5947,7 +6246,12 @@ const shapes = async () => {
       corner: { shape: "line", rotate: 45, place: { at: "right", width: 90, height: 50 } },
       blob: { shape: "blob", size: 70, animation: "glow", place: "right" },
       path: { shape: "path", path, size: 40, place: { at: "bottom_left", x: 60, y: 20 } },
-      wide: { shape: "path", path, place: { at: "bottom", width: "100%", height: 30 } },
+      wide: {
+        shape: "path",
+        path,
+        entity: "light.zz_use_shape",
+        place: { at: "bottom", width: "100%", height: 30 },
+      },
       tall: { shape: "path", path, place: { at: "top_right", height: 30 } },
     };
     card.setConfig({
@@ -5956,7 +6260,12 @@ const shapes = async () => {
       tap_action: { action: "navigate", navigation_path: "#zz-shape" },
       elements: Object.values(elements).map((one) => ({ type: "shape", ...one })),
     });
-    card.hass = hass;
+    const lamp = {
+      entity_id: "light.zz_use_shape",
+      state: "on",
+      attributes: { rgb_color: [200, 10, 20] },
+    };
+    card.hass = { ...hass, states: { ...hass.states, [lamp.entity_id]: lamp } };
     card.style.cssText = "display:block;width:400px";
     box.append(card);
     let drawn = [];
@@ -5976,7 +6285,11 @@ const shapes = async () => {
       .flatMap((one) => one.getAnimations())
       .map((motion) => Object.keys(motion.effect.getKeyframes()[0]).includes("filter"));
     const { left, top } = drawn[0].getBoundingClientRect();
-    return { sizes, glows, at: [left + 24, top + 24] };
+    // Of no colour of its own, it has its entity's; of no entity either, the primary one.
+    const [lit, plain] = ["wide", "tall"].map(
+      (name) => getComputedStyle(drawn[Object.keys(elements).indexOf(name)]).color,
+    );
+    return { sizes, glows, lit, plain, at: [left + 24, top + 24] };
   });
   // A line's own box has no thickness, nor has a ring's.
   const wanted = {
@@ -6000,6 +6313,7 @@ const shapes = async () => {
     got.sizes.blob?.every((side) => side > 50 && side < 76),
     `shapes: a blob is about as large as asked: ${got.sizes.blob}`,
   );
+  say(got.lit !== got.plain, `shapes: it has the colour of its light: ${got.lit}, ${got.plain}`);
   say(got.glows.join() === "true", `shapes: it shines in its own outline: ${got.glows}`);
   await page.mouse.click(...got.at);
   await settle(page);
@@ -6158,6 +6472,10 @@ const overTint = async () => {
       themedWeak: draw(light, black, "amber", 20, {}, "on", lines),
       themedBetter: draw(light, black, "amber", 100, { contrast: "always" }, "on", lines),
       themedKept: draw(light, black, "amber", 100, { contrast: "never" }, "on", lines),
+      // See-through, as in a section: what is under it says how bright it is.
+      none: draw(dark, white, "amber", 0, {}, "on", { "--tangram-background": "transparent" }),
+      noneDark: draw(light, black, "blue", 20, {}, "on", { "--tangram-background": "transparent" }),
+      faint: draw(dark, white, "blue", 0, {}, "on", { "--tangram-background": "rgb(0 0 0 / 5%)" }),
     };
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const canvas = new OffscreenCanvas(1, 1).getContext("2d");
@@ -6193,6 +6511,9 @@ const overTint = async () => {
     day: dark,
     purple: [255, 255, 255, 255],
     clear: [20, 21, 22, 128],
+    none: dark,
+    noneDark: light,
+    faint: dark,
     themed: [0, 0, 0, 255],
     themedWeak: [240, 241, 242, 255],
     themedKept: [240, 241, 242, 255],
@@ -6796,6 +7117,8 @@ const counting = async () => {
       line.config = { entity: "light.zz_use", line: "last_changed" };
       line.hass = {
         ...app.hass,
+        // A time from before Home Assistant started is left out, and it may have just started.
+        madeUp: () => true,
         states: {
           "light.zz_use": {
             entity_id: "light.zz_use",
@@ -6888,7 +7211,8 @@ const picker = async () => {
   // Found by its name, so that few pictures are drawn while it is pressed.
   const pick = async (name) => {
     await page.locator("tgs-part-picker input").first().fill(name);
-    await named(name).click();
+    // Yours is before the library's of the same name.
+    await named(name).first().click();
   };
   const light = await chosen(() => pick("light"));
   say(

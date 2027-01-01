@@ -1543,6 +1543,16 @@ function domainsIn(variants: unknown, name: string): string[] {
   ];
 }
 
+/** The text that the first variant gives a parameter: one looked up by it has no other that fits. */
+function saidFor(name: string, param: Param, variants: unknown): string | undefined {
+  if (param.type !== "string" || !isNode(variants)) return undefined;
+  return Object.values(variants)
+    .map((variant) =>
+      isNode(variant) && isNode(variant.params) ? variant.params[name] : undefined,
+    )
+    .find((value) => typeof value === "string");
+}
+
 /**
  * Parameters and slots to draw a tangram with: what was given (`filled` for the slots), then what it
  * needs filled in, with `certain` only by entities of a kind it names.
@@ -1567,13 +1577,9 @@ export function sampleInstance(
       (param.required || (param.type === "list" && (param.min ?? 0) > 0)) &&
       param.default === undefined
     ) {
-      const sample = sampleFor(
-        name,
-        param,
-        entities,
-        domainsIn(definition.variants, name),
-        certain,
-      );
+      const sample =
+        saidFor(name, param, definition.variants) ??
+        sampleFor(name, param, entities, domainsIn(definition.variants, name), certain);
       if (sample !== undefined) params[name] = sample;
     }
   }

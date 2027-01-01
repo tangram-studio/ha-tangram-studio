@@ -132,7 +132,7 @@ try {
   });
   await page.waitForTimeout(1000);
   await shoot(panel(page), "list");
-  await page.getByRole("button", { name: /^Library \d+/ }).click();
+  await page.getByRole("button", { name: /^All of the library/ }).click();
   await page.waitForTimeout(1500);
   await page.mouse.move(0, 0);
   await shoot(panel(page), "library");
@@ -204,9 +204,9 @@ try {
     );
   if (await inApp("there", FIRST)) throw new Error(`${FIRST} is there already: delete it first`);
   await page
-    .locator("tgs-new-page button.kind")
-    .filter({ has: page.locator("strong", { hasText: /^Button$/ }) })
-    .click();
+    .locator("tgs-new-page nav button", { hasText: "Build your own" })
+    .click({ timeout: 30000 });
+  await page.locator("tgs-new-page button.name", { hasText: /^Button$/ }).click();
   await page.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
   await page.waitForTimeout(1500);
   // What the outermost part can grow into.
@@ -322,9 +322,9 @@ try {
       const room = await open(width, height, mode);
       await room.goto(`${BASE}/tangram-studio/_new`);
       await room
-        .locator("tgs-new-page button.kind")
-        .filter({ has: room.locator("strong", { hasText: /^Button$/ }) })
+        .locator("tgs-new-page nav button", { hasText: "Build your own" })
         .click({ timeout: 30000 });
+      await room.locator("tgs-new-page button.name", { hasText: /^Button$/ }).click();
       await room.locator("tgs-editor-page tgs-studio-preview").first().waitFor({ timeout: 30000 });
       await room.waitForTimeout(1000);
       await room.evaluate((made) => {

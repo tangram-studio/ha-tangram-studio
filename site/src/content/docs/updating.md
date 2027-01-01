@@ -31,7 +31,7 @@ every 1.x. Only 2.0 may take something away:
   option's old name still works, with a warning in the card editor and the browser's console. Your
   dashboards and your own tangrams follow the library's new names by themselves.
 - **Defaults stay.** What an option of a component does when you leave it out does not change before 2.0.
-- **A tangram the library offers no more** leaves the Library page and still works. Where you use it, the
+- **A tangram the library offers no more** is no longer under **Library**, and still works. Where you use it, the
   Studio says so, names what to use instead, and has **Keep as my own**: a whole copy under the same
   name, which no longer needs the library's.
 - **Old Home Assistant versions may go.** A MINOR release may need a newer Home Assistant. An older one keeps

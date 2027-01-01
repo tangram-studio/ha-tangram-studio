@@ -1,16 +1,15 @@
 import { isNode, type Node } from "../schema/check";
-import type { Hass } from "../ha/types";
 import { extendsOf, isOriginal, plainName } from "../tangram/extend";
 import { idOf, type Tangrams } from "../tangram/resolve";
 import { SHELVES } from "../tangram/shelves";
 import { mentions, namesOfTangram } from "./named";
-import { saveTangram } from "./backend";
-import { unique } from "./draft";
+import { navigate } from "./backend";
+import { openFresh } from "./fresh";
 import { instancesOf, namesIn, ownOf, type Instance, type Root } from "./usage";
 
 // The tangrams to choose from as they are shown wherever one is picked: yours first, then the
 // library, which holds the ones that ship with Tangram Studio by what they are for. The library is a
-// catalogue that nobody changes: to use one makes it yours, as `light` over the library's `std_light`.
+// catalogue that nobody changes: one that is changed is yours once saved, as `light` over `std_light`.
 
 export interface Shelf<T> {
   title: string;
@@ -55,16 +54,30 @@ export function yoursOf(
   return from.find((id) => id === plainName(original)) ?? from.sort()[0];
 }
 
-/** Adds the library's `std_light` to yours, as `light` or the next free name, which is returned. */
-export async function addToYours(
-  hass: Hass,
+/**
+ * What the editor opens to change the library's `std_light`: yours made from it, or else `light`,
+ * which is yours once it is saved. Undefined where the name is taken by another of yours.
+ */
+export function editedAs(
   original: string,
   tangrams: Tangrams,
-): Promise<string> {
-  const taken = namesIn(tangrams).filter((id) => tangrams[id]?.origin !== "standard");
-  const id = unique(plainName(original), taken);
-  await saveTangram(hass, { tangram: id, extends: original });
-  return id;
+  mine: ReadonlySet<string>,
+): string | undefined {
+  const there = yoursOf(original, tangrams, mine) ?? nameToUse(original, tangrams);
+  return there === original ? undefined : there;
+}
+
+/** Opens one of the library's to change it. Nothing is kept until it is saved. */
+export function editLibrary(original: string, tangrams: Tangrams, mine: ReadonlySet<string>): void {
+  const id = editedAs(original, tangrams, mine);
+  const { definition } = tangrams[original]!;
+  if (id) navigate(`/tangram-studio/${id}`);
+  else if (isNode(definition))
+    openFresh(namesIn(tangrams), {
+      definition: { ...definition, extends: original },
+      samples: {},
+      touched: false,
+    });
 }
 
 /** Every use on a dashboard or in one of yours; those inside the library's own are none. */
@@ -89,12 +102,20 @@ export const nameToUse = (original: string, tangrams: Tangrams): string => {
   return same ? plain : original;
 };
 
-/** Yours, and the rest on the library's shelves; a shelf with nothing on it is left out. */
+/** Whether it is as the library has it: `std_light`, or `light` while nobody changed it. */
+export const isOfLibrary = (id: string, tangrams: Tangrams): boolean =>
+  ["shipped", "standard"].includes(tangrams[id]?.origin ?? "file");
+
+/**
+ * Yours, and the library on its shelves; a shelf with nothing on it is left out. The library is
+ * always whole: one that is used, or that yours was made from, stays in it.
+ */
 export function shelved<T extends { id: string }>(
   all: readonly T[],
   mine: ReadonlySet<string>,
+  ofLibrary: (id: string) => boolean,
 ): { yours: T[]; library: Shelf<T>[] } {
-  const rest = all.filter(({ id }) => !mine.has(id));
+  const rest = all.filter(({ id }) => ofLibrary(id));
   const placed = new Set(SHELVES.flatMap(({ ids }) => ids));
   const shelves = [
     ...SHELVES.map(({ title, ids }) => ({

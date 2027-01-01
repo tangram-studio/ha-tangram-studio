@@ -1,0 +1,69 @@
+tangram: std_big_icon
+description: "Anything with one large icon that runs out of the corner, and moves while it is on if you like: a fan that spins, a bulb that glows. Tap the icon to switch it, and the rest for its details."
+params:
+  entity: { type: entity, required: true, description: "What it shows and switches" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
+  color: { type: color, description: "Its colour while it is on: the entity's own unless set" }
+  animation: { type: enum, options: [none, spin, pulse, shake, glow, float], default: none, description: "How the icon moves while it is on" }
+  size: { type: number, default: 112, min: 64, max: 200, description: "How large the icon is, in px" }
+  icon_tap_action: { type: action, default: { action: toggle }, description: "What a tap on the icon does" }
+slots:
+  more: { accepts: [sub_button], description: "Buttons of your own, down the side" }
+render:
+  type: canvas
+  min_height: 136
+  entity: { $param: entity }
+  tap_action: { action: more-info }
+  elements:
+    - type: shape
+      name: Backdrop
+      shape: blob
+      variation: 4
+      size: 230
+      entity: { $param: entity }
+      opacity: 9
+      place: { at: bottom_right, x: -60, y: -90 }
+      when:
+        - if: &on { condition: state, state_not: ["off", closed, locked, idle, docked, standby, unavailable, unknown, missing] }
+          set: { color: { $param: color }, opacity: 20 }
+    - type: text
+      entity: { $param: entity }
+      name: { $param: name }
+      title: name
+      subtitle: state
+      place: { at: top_left, x: 16, y: 14 }
+      style: { title_size: 16 }
+    - type: icon
+      entity: { $param: entity }
+      icon: { $param: icon }
+      tap_action: { $param: icon_tap_action }
+      style: { icon_size: { $param: size }, icon_background: transparent }
+      place: { at: bottom_right, x: -14, y: -18 }
+      when:
+        - if: *on
+          set: { color: { $param: color }, animation: { $param: animation } }
+    - type: stack
+      direction: horizontal
+      place: { at: bottom_left, x: 12, y: 12 }
+      parts: [{ $slot: more }]
+variants:
+  Lamp:
+    params: { entity: light.demo_lamp, icon: mdi:lamp, animation: glow }
+    states:
+      light.demo_lamp: { state: "on", attributes: { friendly_name: Reading lamp, brightness: 200, color_mode: brightness, supported_color_modes: [brightness] } }
+  Fan:
+    params: { entity: fan.demo_ceiling, icon: mdi:fan, animation: spin }
+    states:
+      fan.demo_ceiling: { state: "on", attributes: { friendly_name: Ceiling fan, percentage: 66, supported_features: 1 } }
+  Coffee:
+    params: { entity: switch.demo_coffee, icon: mdi:coffee-maker, color: brown, animation: shake }
+    states:
+      switch.demo_coffee: { state: "on", attributes: { friendly_name: Coffee machine } }
+  "Off":
+    params: { entity: light.demo_lamp, icon: mdi:lamp, animation: glow }
+    states:
+      light.demo_lamp: { state: "off", attributes: { friendly_name: Reading lamp, supported_color_modes: [brightness] } }
+  Unavailable:
+    params: { entity: light.demo_lamp, name: Reading lamp, icon: mdi:lamp }
+    states: { light.demo_lamp: unavailable }

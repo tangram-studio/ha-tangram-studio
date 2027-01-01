@@ -205,21 +205,6 @@ export const FRAMES = {
     },
   ],
   looks: looks.map((label) => ({ label, theme: label.toLowerCase(), addOns: "", ...pair })),
-  value: [
-    {
-      component: section(
-        lamp,
-        use("climate", { entity: "climate.hall" }),
-        { ...lamp, entity: "light.shelf", slider: undefined, grid_options: { columns: 6 } },
-        { type: "button", entity: "cover.blind", slider: {}, grid_options: { columns: 6 } },
-      ),
-      states: {
-        ...pair.states,
-        "light.shelf": light("Shelf", 90),
-        "cover.blind": blind("Blind", 60),
-      },
-    },
-  ],
   addOns: [
     ["As it is", ""],
     ["Glow", "glow"],

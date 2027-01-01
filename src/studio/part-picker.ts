@@ -1,10 +1,11 @@
 import { define } from "../define";
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import type { Hass } from "../ha/types";
-import { isNode } from "../schema/check";
 import type { Tangrams } from "../tangram/resolve";
-import { marked, rank, type Texts } from "./catalog";
-import { shelved, yoursIn } from "./library";
+import { aboutOf, findTangrams, findsPart } from "./find-tangram";
+import { marked } from "./catalog";
+import { plainName } from "../tangram/extend";
+import { isOfLibrary, shelved, yoursIn } from "./library";
 import { recall, remember } from "./remembered";
 import "./tangram-tile";
 import { tileStyles } from "./tangram-tile";
@@ -30,24 +31,6 @@ export interface Asking {
   /** `tangram:light`, or the value of a part. */
   pick: (value: string) => void;
 }
-
-/** What a part is looked for by, besides its name. */
-const ALSO: Record<string, string | undefined> = {
-  "new:shape": "circle ring line blob wave path drawing svg",
-  "new:stepper": "stepper number counter temperature",
-  "new:list": "rows entities table",
-  "new:badges": "chips pills",
-  "new:badge": "chip pill",
-  "new:popup": "popup dialog",
-  "new:canvas": "free layers place overlay",
-  "new:stack": "column rows together",
-  "new:ha_card": "home assistant custom hacs marketplace",
-  "new:picture": "image camera photo",
-  "new:graph": "history chart line",
-  "new:text": "label words",
-  "new:tabs": "pages switch",
-  "new:nav_bar": "navigation menu",
-};
 
 type Show = "all" | "parts" | "yours" | "library";
 const SHOWN = "tangram-studio:picker-shown";
@@ -193,10 +176,7 @@ export class PartPicker extends LitElement {
   }
 
   private cells(title: string, items: readonly MenuItem[]) {
-    const wanted = this.find.trim().toLowerCase();
-    const found = items.filter(({ value, label }) =>
-      `${label} ${ALSO[value] ?? ""}`.toLowerCase().includes(wanted),
-    );
+    const found = items.filter(({ value, label }) => findsPart(value, label, this.find));
     if (!found.length) return undefined;
     return html`<h3>${title}</h3>
       <div class="grid" role="group" aria-label=${title}>
@@ -210,10 +190,7 @@ export class PartPicker extends LitElement {
   }
 
   private about(id: string): string {
-    const definition = this.tangrams[id]?.definition;
-    return isNode(definition) && typeof definition.description === "string"
-      ? definition.description
-      : "";
+    return aboutOf(id, this.tangrams);
   }
 
   private mark(text: string) {
@@ -234,7 +211,7 @@ export class PartPicker extends LitElement {
           ></tgs-tangram-drawing>
           <span class="line"
             ><button class="name grow" title=${id} @click=${() => this.choose(`tangram:${id}`)}>
-              ${this.mark(id)}
+              ${this.mark(title === "Yours" ? id : plainName(id))}
             </button></span
           >
           <span class="about dim" title=${about}>${this.mark(about)}</span>
@@ -245,29 +222,16 @@ export class PartPicker extends LitElement {
 
   /** The tangrams that fit what is typed, the best first; as they are given when nothing is. */
   private get found(): { id: string }[] {
-    const ids = this.asking!.tangrams;
-    if (!this.find.trim()) return ids.map((id) => ({ id }));
-    const texts = ids.map((id): Texts => {
-      const definition = this.tangrams[id]?.definition;
-      const params = isNode(definition) && isNode(definition.params) ? definition.params : {};
-      return {
-        id,
-        texts: [
-          { kind: "name", text: id },
-          { kind: "about", text: this.about(id) },
-          ...Object.keys(params).map((name) => ({ kind: "input" as const, text: name })),
-        ],
-      };
-    });
-    const found = rank(this.find, texts);
-    return found.length ? found : rank(this.find, texts, true);
+    return findTangrams(this.asking!.tangrams, this.tangrams, this.find);
   }
 
   private lists(asking: Asking): (TemplateResult | undefined)[] {
     // What is typed is looked for in all of them.
     const has = (show: Show) =>
       this.find.trim() !== "" || this.shown === "all" || this.shown === show;
-    const { yours, library } = shelved(this.found, yoursIn(this.tangrams, this.roots));
+    const { yours, library } = shelved(this.found, yoursIn(this.tangrams, this.roots), (id) =>
+      isOfLibrary(id, this.tangrams),
+    );
     const parts = has("parts")
       ? [
           this.cells("Parts", asking.parts),
@@ -293,15 +257,14 @@ export class PartPicker extends LitElement {
 
   private get kinds(): { show: Show; title: string; many: number }[] {
     const { parts, more = [], tangrams, partsLast } = this.asking!;
-    const { yours } = shelved(
-      tangrams.map((id) => ({ id })),
-      yoursIn(this.tangrams, this.roots),
-    );
+    const mine = yoursIn(this.tangrams, this.roots);
+    const yours = tangrams.filter((id) => mine.has(id));
+    const library = tangrams.filter((id) => isOfLibrary(id, this.tangrams));
     const plain = { show: "parts" as const, title: "Parts", many: parts.length + more.length };
     return [
       ...(partsLast ? [] : [plain]),
       { show: "yours" as const, title: "Yours", many: yours.length },
-      { show: "library" as const, title: "Library", many: tangrams.length - yours.length },
+      { show: "library" as const, title: "Library", many: library.length },
       ...(partsLast ? [plain] : []),
     ].filter(({ many }) => many);
   }

@@ -9,7 +9,7 @@ import {
   type Resolved,
   type Tangrams,
 } from "../tangram/resolve";
-import { isOriginal, isRetired } from "../tangram/extend";
+import { isChoosable } from "../tangram/extend";
 import { hasReference, sampleInstance } from "./draft";
 import { isUse, mentions, namesOfTangram } from "./named";
 
@@ -108,11 +108,11 @@ export const namesIn = (tangrams: Tangrams): string[] => [
   ...Object.keys(tangrams[ALIASES] ?? {}),
 ];
 
-/** Every name to choose a tangram by: not `std_light` where `light` stands for it. */
+/** Every name to choose a tangram by: not `std_light` while `light` is the same. */
 export const choicesIn = (tangrams: Tangrams): string[] =>
   namesIn(tangrams).filter((name) => {
     const id = idOf(name, tangrams);
-    return id !== undefined && !isOriginal(id, tangrams) && !isRetired(id, tangrams);
+    return id !== undefined && isChoosable(id, tangrams);
   });
 
 /** The tangrams that extend this one, by any of its names; a standard one nobody changed is none. */

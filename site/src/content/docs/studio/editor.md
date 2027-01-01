@@ -19,10 +19,10 @@ The bar has:
   but in a text field, where they are for what you type.
 - **Use on a dashboard**: choose a dashboard and press **Open the dashboard**. It opens for editing;
   add a card where you want it, and press **Paste card** (in Home Assistant 2026.10, **By card** and
-  then **Paste from clipboard**): it is the tangram, with the values the preview has. **Add it by hand** has the same as YAML to **Copy**, as a section and a part always do,
-  with where it goes. It says which entities are only made up, to replace with yours. The Studio never
+  then **Paste from clipboard**): it is the tangram, with the values the preview has. **Add it by hand** has the same as YAML to **Copy**, with where it goes. A section has only that; so does a part,
+  whose button is **Use in a tangram**. It says which entities are only made up, to replace with yours. The Studio never
   changes a dashboard itself.
-- In the **⋮** menu: **About and uses**, with the tangram's description, whether it is
+- In the **⋮** menu: **About and uses**, with the tangram's description, its **Category** in the lists, whether it is
   [in the card picker](#in-the-card-picker), and every dashboard view and
   tangram that uses it, with what each use sets (the eye button previews the tangram as that use
   does); **YAML**, the whole tangram as text, to read or edit directly;
@@ -93,7 +93,7 @@ A press on the card selects a part and opens its options, instead of doing what 
 
 What is asked is always the same list, with a search: the parts; then
 [repeats](#repeats-and-conditions) and [slots](#slots-letting-each-use-add-its-own-parts);
-then the tangrams as they look, yours first and then the rest of the library. **Parts**, **Yours**
+then the tangrams as they look, yours first and then the library. **Parts**, **Yours**
 and **Library** show one of these alone.
 
 Anywhere else, parts go into lists (a section's cards, a button's sub-buttons, a slot), which make
@@ -113,6 +113,11 @@ removes it.
   [repeats and conditions](#repeats-and-conditions)).
 - A part that is there only on some uses says so beside its name, such as **if climate is given**. Press
   that to change it.
+- One with a condition says when it is there, such as **while sunny**. Put parts that come and go together
+  on a [canvas](/ha-tangram-studio/components/canvas/) of their own, and give that one the condition.
+- A part that holds others has an arrow at its end, which folds them away. A drawing, a canvas with nothing
+  but shapes in it, is folded at first. Give a shape or such a canvas a **Name**, such as Rain, and the list
+  calls it that.
 - A place that each use fills is labelled **filled in by each use** (see
   [slots](#slots-letting-each-use-add-its-own-parts)).
 - Small parts that belong to one card, such as a button's sub-buttons, are in that card's options.

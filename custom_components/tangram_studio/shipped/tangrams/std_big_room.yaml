@@ -1,0 +1,77 @@
+tangram: std_big_room
+description: "A room with its icon large in the corner, coloured while a light is on: its temperature, and what is in it down the side. Tap it for everything in the room, and the icon to switch the lights."
+params:
+  area: { type: area, required: true, description: "The room" }
+  icon: { type: icon, default: mdi:sofa, description: "The large icon" }
+  color: { type: color, default: amber, description: "Its colour while a light is on" }
+  exclude:
+    type: list
+    of: { type: entity }
+    description: "What not to show, count or switch"
+  tap_action:
+    type: action
+    default: { action: popup, tangram: std_room, params: { area: { $param: area }, exclude: { $param: exclude } } }
+    description: "What a tap opens: everything in the room unless set, or a page of your own"
+slots:
+  more: { accepts: [sub_button], description: "Buttons of your own, over the others" }
+render:
+  type: canvas
+  min_height: 164
+  tap_action: { $param: tap_action }
+  elements:
+    - type: shape
+      name: Backdrop
+      shape: blob
+      variation: 3
+      size: 210
+      color: var(--primary-text-color)
+      opacity: 5
+      place: { at: bottom_left, x: -64, y: -84 }
+      when:
+        - if: &lit { condition: count, filter: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude }, exclude_category: config } }
+          set: { color: { $param: color }, opacity: 22 }
+    - type: icon
+      icon: { $param: icon }
+      color: disabled
+      tap_action: { action: perform-action, perform_action: light.turn_on, target: &lights { filter: { area: { $param: area }, domain: light, exclude: { $param: exclude }, exclude_category: config } } }
+      style: { icon_size: 112, icon_background: transparent }
+      place: { at: bottom_left, x: -8, y: -14 }
+      when:
+        - if: *lit
+          set:
+            color: { $param: color }
+            tap_action: { action: perform-action, perform_action: light.turn_off, target: *lights }
+    - type: text
+      title: { area: { $param: area } }
+      subtitle:
+        - { temperature: { $param: area } }
+        - { count: { area: { $param: area }, domain: light, state: "on", exclude: { $param: exclude }, exclude_category: config }, one: 1 light, many: lights, none: "" }
+      style: { title_size: 18 }
+      place: { at: top_left, x: 16, y: 14 }
+    - type: stack
+      place: { at: right, x: 12 }
+      parts:
+        - { $slot: more }
+        - $each: { filter: { area: { $param: area }, domain: [light, fan, media_player, switch], exclude: { $param: exclude }, exclude_category: config }, max: 3 }
+          as: device
+          render: { type: sub_button, entity: { $item: device }, tap_action: { action: toggle } }
+variants:
+  Evening:
+    params: { area: living_room }
+    states:
+      light.demo_ceiling: { state: "on", area: living_room, attributes: { friendly_name: Ceiling, brightness: 180, color_mode: brightness, supported_color_modes: [brightness] } }
+      fan.demo_room_fan: { state: "on", area: living_room, attributes: { friendly_name: Fan, percentage: 50, supported_features: 1 } }
+      media_player.demo_speaker: { state: playing, area: living_room, attributes: { friendly_name: Speaker, supported_features: 16437, volume_level: 0.3 } }
+      sensor.demo_temperature: { state: "21.4", area: living_room, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+  Bedroom:
+    params: { area: bedroom, icon: mdi:bed, color: deep-purple }
+    states:
+      light.demo_bedside: { state: "on", area: bedroom, attributes: { friendly_name: Bedside, brightness: 60, color_mode: brightness, supported_color_modes: [brightness] } }
+      switch.demo_blanket: { state: "off", area: bedroom, attributes: { friendly_name: Blanket } }
+      sensor.demo_temperature: { state: "18.5", area: bedroom, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }
+  All off:
+    params: { area: kitchen, icon: mdi:silverware-fork-knife }
+    states:
+      light.demo_counter: { state: "off", area: kitchen, attributes: { friendly_name: Counter, supported_color_modes: [brightness] } }
+      media_player.demo_radio: { state: "off", area: kitchen, attributes: { friendly_name: Radio, supported_features: 16437 } }
+      sensor.demo_temperature: { state: "20.1", area: kitchen, attributes: { friendly_name: Temperature, unit_of_measurement: "°C", device_class: temperature } }

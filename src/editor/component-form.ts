@@ -298,6 +298,7 @@ function groupsOf(type: string, entityId?: string): OptionGroup[] {
           title: "Content",
           fields: [
             entity,
+            text("name"),
             { name: "shape", selector: choice([...SHAPES]) },
             text("path"),
             color("color"),

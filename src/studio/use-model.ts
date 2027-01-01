@@ -50,7 +50,8 @@ export function useSteps(level: unknown, id: string): string[] {
     ];
   if (level === "part")
     return [
-      "This is a part: it goes inside another card, such as among a button's sub_buttons, or in a slot of another tangram.",
+      "This is a part: it goes inside another tangram. Open that one in the Studio, and pick it where its parts are added, such as Sub-buttons in a button's options.",
+      "Or paste this among the parts of a card, such as a button's sub_buttons.",
     ];
   return [
     `Edit the dashboard, then Add card, and pick ${entry}.`,

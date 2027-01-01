@@ -1,0 +1,108 @@
+# The door goes up into the lintel, and the stripes are a dashed line that runs.
+tangram: std_garage
+description: "A garage door, drawn: it is down when closed and up when open, with hazard stripes while it moves. Tap it for its details, and the button to open or close it."
+params:
+  entity: { type: entity, domain: cover, required: true, description: "The garage door or gate" }
+  name: { type: string, description: "The entity's own name unless set" }
+  icon: { type: icon, default: mdi:car, description: "What stands inside, seen while it is open" }
+render:
+  type: canvas
+  entity: { $param: entity }
+  tap_action: { action: more-info }
+  min_height: 148
+  elements:
+    # The house, its opening, the car in it, then the door over the car. Its width goes with the card's.
+    - type: canvas
+      name: Garage
+      place: { at: bottom_right, x: 3%, y: 0, width: 44%, height: 132 }
+      elements:
+        - { type: shape, name: House, shape: path, path: M0 34L50 0L100 34V100H0Z, color: blue-grey, opacity: 30, place: { at: bottom, width: 100%, height: 128 } }
+        - { type: shape, name: Inside, shape: path, path: M0 0H10V10H0Z, color: "#263238", opacity: 85, place: { at: bottom, width: 78%, height: 80 } }
+        - type: icon
+          icon: { $param: icon }
+          color: red
+          style: { icon_size: 64, icon_background: transparent }
+          visibility: [{ condition: state, entity: { $param: entity }, state_not: [closed, unavailable, unknown, missing] }]
+          place: { at: bottom, y: -4 }
+        # Four panels, and what is between them, which go up as one.
+        - type: canvas
+          name: Door
+          entity: { $param: entity }
+          place: { at: bottom, width: 78%, height: 80 }
+          visibility: [{ condition: available, entity: { $param: entity } }]
+          elements:
+            - { type: shape, name: Between, shape: path, path: M0 0H10V10H0Z, color: "#455a64", place: { at: top, width: 100%, height: 100% } }
+            - { type: shape, name: Panels, shape: path, path: M0 0H132V17H0ZM0 21H132V38H0ZM0 42H132V59H0ZM0 63H132V80H0Z, color: "#b0bec5", place: { at: top, width: 100%, height: 100% } }
+          when:
+            - if: { condition: state, state: open }
+              set: { place: { at: bottom, y: 68, width: 78%, height: 12 } }
+            - if: { condition: state, state: [opening, closing] }
+              set: { place: { at: bottom, y: 38, width: 78%, height: 42 } }
+            # One that says how far it is open is drawn so.
+            - if: { condition: numeric_state, attribute: current_position, above: -1 }
+              set: { place: { at: bottom, width: 78%, height: 80 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 5 }
+              set: { place: { at: bottom, y: 7, width: 78%, height: 73 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 15 }
+              set: { place: { at: bottom, y: 14, width: 78%, height: 66 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 25 }
+              set: { place: { at: bottom, y: 20, width: 78%, height: 60 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 35 }
+              set: { place: { at: bottom, y: 27, width: 78%, height: 53 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 45 }
+              set: { place: { at: bottom, y: 34, width: 78%, height: 46 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 55 }
+              set: { place: { at: bottom, y: 41, width: 78%, height: 39 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 65 }
+              set: { place: { at: bottom, y: 48, width: 78%, height: 32 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 75 }
+              set: { place: { at: bottom, y: 54, width: 78%, height: 26 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 85 }
+              set: { place: { at: bottom, y: 61, width: 78%, height: 19 } }
+            - if: { condition: numeric_state, attribute: current_position, above: 95 }
+              set: { place: { at: bottom, y: 68, width: 78%, height: 12 } }
+        # Not known: a question in place of a door.
+        - type: icon
+          icon: mdi:help
+          color: "#b0bec5"
+          style: { icon_size: 48, icon_background: transparent }
+          visibility: [{ condition: state, entity: { $param: entity }, state: [unavailable, unknown, missing] }]
+          place: { at: bottom, y: 16 }
+    - type: text
+      entity: { $param: entity }
+      name: { $param: name }
+      title: name
+      subtitle: [state, { last_changed: true }]
+      style: { title_size: 16 }
+      place: { at: top_left, x: 16, y: 14 }
+      when:
+        - if: { condition: numeric_state, attribute: current_position, above: 0, below: 100 }
+          set: { subtitle: [state, { attribute: current_position }] }
+    - type: sub_button
+      entity: { $param: entity }
+      icon: { map: { open: mdi:arrow-down, opening: mdi:stop, closing: mdi:stop }, default: mdi:arrow-up }
+      tap_action: { action: toggle }
+      place: { at: bottom_left, x: 14, y: 14 }
+    - type: canvas
+      name: Hazard stripes
+      visibility: [{ condition: state, entity: { $param: entity }, state: [opening, closing] }]
+      place: { at: top, width: 100%, height: 8 }
+      elements:
+        - { type: shape, shape: line, thickness: 8, color: "#222222", place: { at: top, width: 100% } }
+        - { type: shape, shape: line, thickness: 8, dash: 14, color: amber, animation: flow, place: { at: top, width: 100% } }
+variants:
+  Closed: &closed
+    params: { entity: cover.demo_garage }
+    states:
+      cover.demo_garage: { state: closed, last_changed: 2h, attributes: { friendly_name: Garage, device_class: garage, current_position: 0, supported_features: 15 } }
+  Opening:
+    <<: *closed
+    states:
+      cover.demo_garage: { state: opening, attributes: { friendly_name: Garage, device_class: garage, current_position: 50, supported_features: 15 } }
+  Open:
+    <<: *closed
+    states:
+      cover.demo_garage: { state: open, last_changed: 12m, attributes: { friendly_name: Garage, device_class: garage, current_position: 100, supported_features: 15 } }
+  Unavailable:
+    <<: *closed
+    states: { cover.demo_garage: { state: unavailable, attributes: { friendly_name: Garage } } }

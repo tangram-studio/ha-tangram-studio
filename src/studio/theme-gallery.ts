@@ -46,6 +46,20 @@ const SECTION = { background: "transparent", border_width: 0, border_radius: 0 }
 
 /** The made-up entities, by id. */
 export const GALLERY_STATES: Mocks = {
+  "weather.preview_outside": {
+    state: "sunny",
+    attributes: {
+      friendly_name: "Outside",
+      temperature: 24,
+      temperature_unit: "°C",
+      forecast: ["sunny", "partlycloudy", "rainy", "cloudy", "sunny"].map((condition, day) => ({
+        datetime: `2027-06-0${day + 1}T12:00:00+00:00`,
+        condition,
+        temperature: [24, 22, 18, 19, 23][day],
+        templow: [14, 13, 12, 11, 13][day],
+      })),
+    },
+  },
   "light.preview_lamp": {
     state: "on",
     attributes: {
@@ -334,8 +348,12 @@ export const GALLERY: GallerySample[] = [
       type: "button",
       entity: "fan.preview_fan",
       subtitle: { text: "How fast and how strongly" },
-      animation: "glow",
-      icon_animation: "spin",
+      when: [
+        {
+          if: { condition: "state", entity: "fan.preview_fan", state: "on" },
+          set: { animation: "glow", icon_animation: "spin" },
+        },
+      ],
     },
   },
   {
@@ -384,9 +402,12 @@ function asStandard(value: unknown): unknown {
     Object.entries(value as Record<string, unknown>).map(([key, v]) => [key, asStandard(v)]),
   );
   // Only parts that take a press; a menu on one, or a sub-button's slider, already takes it.
-  const { type, entity, tap_action, menu, slider } = part;
+  const { type, entity, tap_action, menu, slider, condition } = part;
   const presses =
-    type === undefined || type === "button" || type === "sub_button" || type === "badge";
+    (type === undefined && condition === undefined) ||
+    type === "button" ||
+    type === "sub_button" ||
+    type === "badge";
   const toggles = typeof entity === "string" && TOGGLES.includes(entity.split(".")[0]!);
   return presses &&
     toggles &&

@@ -54,7 +54,15 @@ import { askTheme, type Answer } from "./theme-dialog";
 import { galleryView, previewPane, sampleStyles, themeLook, themeSample } from "./theme-sample";
 import "./piece-picker";
 import type { PiecePicker, Picked } from "./piece-picker";
-import { withReferred } from "./pieces";
+import {
+  PRESS_PICKS,
+  PRESS_WORKS,
+  inspectButton,
+  outsidePreview,
+  pieceHead,
+  settingsOf,
+  themePaneStyles,
+} from "./theme-pane";
 import "./settings-list";
 import type { SettingsList } from "./settings-list";
 import {
@@ -152,6 +160,7 @@ class ThemesPage extends LitElement {
     panes,
     sampleStyles,
     myCardsStyles,
+    themePaneStyles,
     css`
       .list {
         display: grid;
@@ -341,48 +350,6 @@ class ThemesPage extends LitElement {
           grid-column: 1;
         }
       }
-      .piece {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 8px;
-      }
-      .piece h3,
-      .piece p {
-        margin: 0;
-      }
-      .piece h3 {
-        font-size: 16px;
-        font-weight: 500;
-        letter-spacing: normal;
-        text-transform: none;
-        color: inherit;
-      }
-      .piece h3 button {
-        padding: 0;
-        color: var(--primary-color);
-        font: inherit;
-      }
-      .piece h3 button:hover {
-        text-decoration: underline;
-      }
-      .piece h3:focus {
-        outline: none;
-      }
-      /* As quiet as an icon of Home Assistant's own toolbar, and in its colour while it is on. */
-      .inspect.on {
-        color: var(--primary-color);
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--primary-color) 12%, transparent);
-      }
-      /* One height, whatever it says and whether there is a button. */
-      .previews > .hint {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 32px;
-        margin: 0;
-      }
       h2.kind {
         margin: 24px 0 0;
       }
@@ -418,12 +385,14 @@ class ThemesPage extends LitElement {
       );
     window.addEventListener("beforeunload", this.leaving);
     window.addEventListener("keydown", this.inspectKey, { capture: true });
+    window.addEventListener("click", this.pressedElsewhere, { capture: true });
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearTimeout(this.pointing);
     window.removeEventListener("beforeunload", this.leaving);
     window.removeEventListener("keydown", this.inspectKey, { capture: true });
+    window.removeEventListener("click", this.pressedElsewhere, { capture: true });
   }
   private readonly leaving = (event: BeforeUnloadEvent): void => {
     if (this.touched) event.preventDefault();
@@ -562,6 +531,16 @@ class ThemesPage extends LitElement {
     }
   }
 
+  /**
+   * A press outside the preview ends it, and the mark on the piece goes. What shapes the piece stays
+   * listed while the options are used, and is let go of with a press anywhere else.
+   */
+  private readonly pressedElsewhere = (event: MouseEvent): void => {
+    if (!event.composedPath().includes(this.renderRoot)) this.picked = undefined;
+    else if (!outsidePreview(event)) return;
+    this.stopInspecting();
+  };
+
   /** Changing the theme ends it: the cards work again, to try what is changed. */
   private stopInspecting(): void {
     if (this.inspecting) void this.inspect(false);
@@ -592,10 +571,10 @@ class ThemesPage extends LitElement {
         <span class="grow"
           >${
             this.inspecting
-              ? "Press a piece of a card to see the values that shape it."
+              ? PRESS_PICKS
               : mine && this.mine.real
                 ? "The cards work. Your own entities are only read."
-                : "The cards work, on made-up entities."
+                : PRESS_WORKS
           }</span
         >
         ${
@@ -1157,42 +1136,23 @@ class ThemesPage extends LitElement {
     return this.renderRoot.querySelector<PiecePicker>(`tgs-pieces[data-at="${at}"]`) ?? undefined;
   }
 
-  /** What the values are of, while a piece is picked: it, in what it stands in, and the way back. */
+  /** What the values are of, while a piece is picked, and the way to its tangram. */
   private piece(picked: Picked & { at: number }) {
-    const { names, shaping, at, part } = picked;
-    const count = this.only!.names.size;
-    const picker = () => this.pickerOf(at);
-    return html`<div class="piece" role="group" aria-label="The piece the values are of">
-      <div class="grow">
-        <h3 tabindex="-1">
-          ${names.map((name, index) => {
-            const steps = names.length - 1 - index;
-            return steps
-              ? html`<button @click=${() => picker()?.outwards(steps)}>${name}</button>
-                  <span class="dim" aria-hidden="true">›</span> `
-              : name;
-          })}
-        </h3>
-        <p class="dim" role="status">
-          ${
-            count
-              ? `${count} ${count === 1 ? "value shapes" : "values shape"} it as it is now`
-              : "No value of a theme shapes it"
-          }${Object.keys(shaping.card).length ? ", some set by the card itself" : ""}
-        </p>
-      </div>
-      ${
-        this.showing === "mine" && part
-          ? html`<ha-button
-              appearance="plain"
-              title="Open the tangram of this card, at this part"
-              @click=${() => this.toTangram(picked, part)}
-              >Edit tangram</ha-button
-            >`
-          : nothing
-      }
-      <ha-button appearance="plain" @click=${() => (this.picked = undefined)}>All values</ha-button>
-    </div>`;
+    const { at, part } = picked;
+    return pieceHead(
+      picked,
+      this.only!.names.size,
+      (steps) => this.pickerOf(at)?.outwards(steps),
+      () => (this.picked = undefined),
+      this.showing === "mine" && part
+        ? html`<ha-button
+            appearance="plain"
+            title="Open the tangram of this card, at this part"
+            @click=${() => this.toTangram(picked, part)}
+            >Edit tangram</ha-button
+          >`
+        : nothing,
+    );
   }
 
   /** To the tangram that draws a piece; the page is as it was left on the way back. */
@@ -1222,17 +1182,7 @@ class ThemesPage extends LitElement {
   /** The settings of the piece picked, with those that their values refer to. */
   private get only(): SettingsList["only"] {
     const { picked } = this;
-    if (!picked) return undefined;
-    const { theme, card } = picked.shaping;
-    const { style } = this.drawnWith;
-    return {
-      names: withReferred(
-        [...theme, ...Object.keys(card), ...this.changed],
-        (name) => style[`--tangram-${name}`],
-      ),
-      card,
-      of: this.changed,
-    };
+    return picked && settingsOf(picked, this.changed, this.drawnWith.style);
   }
 
   /** Every value of the theme shown, to look at or to change. */
@@ -1503,18 +1453,11 @@ class ThemesPage extends LitElement {
       >`;
     return previewPane({
       said: `In ${dark ? "dark" : "light"} mode${beside}`,
-      first: html`<ha-icon-button
-        class="inspect ${this.inspecting ? "on" : ""}"
-        .label=${this.inspecting ? "Stop inspecting" : "Inspect"}
-        title=${
-          this.inspecting
-            ? "Stop inspecting (Escape)"
-            : "Inspect: pick a piece of a card to see the values that shape it (Alt+I)"
-        }
-        @pointerdown=${this.keepMenus}
-        @click=${() => void this.inspect(!this.inspecting)}
-        ><ha-icon icon="mdi:button-cursor"></ha-icon
-      ></ha-icon-button>`,
+      more: inspectButton(
+        this.inspecting,
+        () => void this.inspect(!this.inspecting),
+        this.keepMenus,
+      ),
       dark,
       setDark: (to) => (this.dark = to),
       look: this.drawnWith,

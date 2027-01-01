@@ -1,36 +1,41 @@
 import { define } from "../define";
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { ICONS, kindName } from "../editor/parts-model";
 import { likely } from "../ha/likely";
 import type { Hass } from "../ha/types";
 import { isNode, type Node } from "../schema/check";
-import { COMPONENT_LEVEL } from "../schema/components";
-import { offeredIn, without } from "../tangram/extend";
+import type { Level } from "../schema/components";
+import { plainName, without } from "../tangram/extend";
 import type { Snapshot } from "../tangram/registry-client";
 import { importFrom, navigate } from "./backend";
+import {
+  LEVELS,
+  groupedFound,
+  iconOf,
+  itemsOf,
+  levelSays,
+  levelSwitch,
+  rail,
+  railStyles,
+  sidesOf,
+  type RailItem,
+  type Side,
+  type Sides,
+} from "./browse";
 import { perEntity, starter, typeDrawn } from "./draft";
+import { aboutOf, findTangrams, findsPart } from "./find-tangram";
 import { dropFresh, freshIds, freshOf, openFresh } from "./fresh";
-import { pictured } from "./library";
-import { mocksOf, ownStates, type Mocks } from "./mock";
-import "./part-picker";
-import type { PartPicker } from "./part-picker";
+import { isOfLibrary, yoursIn } from "./library";
+import { ownStates, type Mocks } from "./mock";
+import { BUILDS, type Start } from "./starts";
+import "./tangram-tile";
+import { tileStyles } from "./tangram-tile";
 import { GALLERY_STATES } from "./theme-gallery";
-import { startStyles, startTile } from "./start-tile";
-import { Fitter, iconButton, ui } from "./ui";
-import { namesIn, type Root } from "./usage";
+import { Fitter, iconButton, searchBox, ui } from "./ui";
+import { choicesIn, namesIn, type Root } from "./usage";
 
-/** What to start empty with, as most do. */
-const STARTS: { type: string; about: string }[] = [
-  { type: "button", about: "An entity, with actions and a slider" },
-  { type: "list", about: "Rows of readouts" },
-  { type: "section", about: "A whole section of cards" },
-  { type: "group", about: "Cards under a title, such as a room" },
-  { type: "tabs", about: "Cards in tabs, one tab's at a time" },
-  { type: "canvas", about: "Parts where you put them, one over another" },
-  { type: "picture", about: "A camera or an image, with parts over it" },
-];
-/** The library's to start from a copy of. */
-const READY = ["light", "climate", "room"];
+/** Where one was last, to go on from there after a look at one of them. */
+let last: { level: Level; shown: string | undefined } = { level: "card", shown: undefined };
 
 /** What a new tangram starts from: a press opens it in the editor, with nothing saved yet. */
 class NewPage extends LitElement {
@@ -38,41 +43,81 @@ class NewPage extends LitElement {
     hass: { attribute: false },
     snapshot: { attribute: false },
     roots: { attribute: false },
+    level: { state: true },
+    shown: { state: true },
+    find: { state: true },
   };
   declare hass: Hass;
   declare snapshot: Snapshot;
   declare roots: readonly Root[] | undefined;
+  /** What is made: a card, unless another kind is chosen. */
+  declare level: Level;
+  /** The one chosen at the side; none for the first there is. */
+  declare shown: string | undefined;
+  declare find: string;
 
   static override styles = [
     ui,
-    startStyles,
+    tileStyles,
+    railStyles,
     css`
       :host {
         display: block;
-        padding: 16px;
-        max-width: 900px;
+        box-sizing: border-box;
+        max-width: 1280px;
         margin: 0 auto;
+        padding: 16px 24px 32px;
       }
-      h2.small {
-        margin: 24px 0 8px;
+      .rail {
+        --rail-above: 232px;
+        top: 16px;
       }
-      h2.small:first-child {
-        margin-top: 0;
+      .kind-says {
+        margin: 8px 0 12px;
       }
-      .over {
-        display: flex;
-        align-items: end;
-        justify-content: space-between;
-        margin: 16px 0 4px;
+      .browse {
+        margin-top: 16px;
       }
-      .over:first-child {
-        margin-top: 0;
+      main > h3:first-child {
+        margin-top: 4px;
       }
-      .over > h2.small {
-        margin: 0 0 8px;
+      .find {
+        width: 100%;
       }
-      .ready .stage {
-        height: 168px;
+      h3 {
+        margin: 24px 0 0;
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .tiles {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+        margin-top: 12px;
+      }
+      .tile {
+        background: var(--card-background-color);
+      }
+      tgs-tangram-drawing,
+      .drawn {
+        --stage: 148px;
+      }
+      .drawn {
+        height: var(--stage);
+      }
+      .drawn:has(> .blank) {
+        display: grid;
+        place-items: center;
+      }
+      .blank {
+        --mdc-icon-size: 48px;
+        color: var(--secondary-text-color);
+        opacity: 0.6;
+      }
+      .tile .about {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        min-height: 32px;
+        white-space: normal;
       }
       .unsaved {
         display: flex;
@@ -84,123 +129,197 @@ class NewPage extends LitElement {
         border-radius: 12px;
         background: var(--card-background-color);
       }
-      .more {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 16px;
-        margin-top: 16px;
+      .nothing {
+        margin-top: 24px;
       }
-      @media (max-width: 600px) {
-        .ready.grid {
-          grid-template-columns: minmax(0, 1fr);
+      @media (max-width: 800px) {
+        :host {
+          padding: 8px 12px 24px;
+        }
+        .tiles {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+        tgs-tangram-drawing,
+        .drawn {
+          --stage: 112px;
         }
       }
     `,
   ];
 
-  override render() {
+  constructor() {
+    super();
+    ({ level: this.level, shown: this.shown } = last);
+    this.find = "";
+  }
+
+  private startable(): string[] {
     const { tangrams } = this.snapshot;
-    const ready = READY.filter((id) => isNode(tangrams[id]?.definition));
-    const kept = freshIds();
-    return html`${
-        kept.length
-          ? html`<h2 class="small">Not saved yet</h2>
-              ${kept.map((id) => this.unsaved(id))}`
-          : nothing
-      }
-      ${
-        ready.length
-          ? html`<div class="over">
-                <h2 class="small">Start from a ready-made one</h2>
-                ${this.all("All tangrams", "tangrams")}
-              </div>
-              <div class="grid ready">${ready.map((id) => this.ready(id))}</div>`
-          : nothing
-      }
-      <div class="over">
-        <h2 class="small">Start empty</h2>
-        ${this.all("All parts", "parts")}
-      </div>
-      <div class="grid">
-        ${STARTS.map(({ type, about }) =>
-          startTile(
-            this.hass,
-            kindName(type),
-            about,
-            { tangrams: this.previews(type), instance: PREVIEW, mocks: GALLERY_STATES },
-            () => this.empty(type),
-          ),
-        )}
-      </div>
-      <div class="more">
-        <ha-button appearance="plain" @click=${() => navigate("/tangram-studio/_from")}>
-          <ha-icon slot="start" icon="mdi:view-dashboard-outline"></ha-icon>A card on a dashboard
-        </ha-button>
-        <span class="dim"
-          >Shared by someone?
-          <a
-            href=${importFrom("_new")}
-            @click=${(event: Event) => {
-              event.preventDefault();
-              navigate(importFrom("_new"));
-            }}
-            >Import it</a
-          ></span
-        >
-      </div>
-      <tgs-part-picker
-        .hass=${this.hass}
-        .tangrams=${tangrams}
-        .roots=${this.roots}
-      ></tgs-part-picker>`;
+    return choicesIn(tangrams)
+      .sort()
+      .filter((id) => typeDrawn(id, tangrams) !== undefined);
   }
 
-  /** Beside a heading: opens all there is of what is under it. */
-  private all(label: string, what: "tangrams" | "parts") {
-    return html`<ha-button size="s" appearance="plain" @click=${() => this.pick(what)}
-      >${label}</ha-button
-    >`;
+  /** Yours and the library's of one kind. */
+  private sides(level: Level): Sides {
+    const { tangrams } = this.snapshot;
+    return sidesOf(this.startable(), tangrams, level, yoursIn(tangrams, this.roots), (id) =>
+      isOfLibrary(id, tangrams),
+    );
   }
 
-  /** One left without saving, to go on with. */
-  private unsaved(id: string) {
-    const { render } = freshOf(id)!.definition;
-    const type = isNode(render) ? String(render.type) : "";
-    return html`<div class="unsaved">
-      <ha-icon icon=${ICONS[type] ?? ICONS.tangram!}></ha-icon>
-      <span class="grow">${kindName(type)}</span>
-      <ha-button size="s" @click=${() => navigate(`/tangram-studio/${id}`)}>Continue</ha-button>
-      ${iconButton("mdi:close", "Discard it", () => {
-        dropFresh(id);
-        this.requestUpdate();
+  override render() {
+    const wanted = this.find.trim();
+    const sides = this.sides(this.level);
+    const groups = [
+      { title: "Yours", items: itemsOf("yours", sides.yours) },
+      { title: "Library", items: itemsOf("library", sides.library) },
+    ];
+    const items = [...groups.flatMap(({ items }) => items), BUILD];
+    const shown = items.find(({ id }) => id === this.shown && id) ?? items[0];
+    return html`${levelSwitch(this.level, (level) => {
+        this.level = level;
+        this.find = "";
       })}
+      <p class="dim kind-says">
+        ${levelSays(this.level)} Press one to start from a copy of it: nothing is kept until you
+        save.
+      </p>
+      ${this.leftOver()}
+      ${searchBox("Find by name or what it does", this.find, (text) => (this.find = text))}
+      <div class="browse">
+        <div>
+          ${rail(
+            "What to start from",
+            groups,
+            wanted ? undefined : shown?.id,
+            ({ id, href }) => {
+              this.find = "";
+              if (href) return navigate(href);
+              this.shown = id;
+              this.scrollIntoView({ block: "start" });
+            },
+            [{ title: "Or start with", items: [BUILD, ...BRING] }],
+          )}
+          <main>
+            ${
+              wanted
+                ? this.found()
+                : shown?.id === BUILD.id
+                  ? this.build(this.level, BUILDS[this.level])
+                  : this.shelves(sides, shown?.id ?? "")
+            }
+          </main>
+        </div>
+      </div>`;
+  }
+
+  /** What the one at the side holds: all of a side, or one shelf of it. */
+  private shelves(sides: Sides, shown: string) {
+    const [side, title] = shown.split(":") as [Side, string];
+    return (sides[side] ?? [])
+      .filter((shelf) => !title || shelf.title === title)
+      .map((shelf) => this.tiles(shelf.title, shelf.of));
+  }
+
+  /** Those left without saving, to go on with. */
+  private leftOver() {
+    const kept = freshIds();
+    if (!kept.length) return nothing;
+    return html`<h2 class="small">Not saved yet</h2>
+      ${kept.map((id) => {
+        const { render } = freshOf(id)!.definition;
+        const type = isNode(render) ? String(render.type) : "";
+        return html`<div class="unsaved">
+          <ha-icon icon=${ICONS[type] ?? ICONS.tangram!}></ha-icon>
+          <span class="grow">${kindName(type)}</span>
+          <ha-button size="s" @click=${() => navigate(`/tangram-studio/${id}`)}>Continue</ha-button>
+          ${iconButton("mdi:close", "Discard it", () => {
+            dropFresh(id);
+            this.requestUpdate();
+          })}
+        </div>`;
+      })}`;
+  }
+
+  /** What is typed, among all there is to start from, of each kind. */
+  private found() {
+    const { tangrams } = this.snapshot;
+    const mine = yoursIn(tangrams, this.roots);
+    const groups = groupedFound(
+      findTangrams(this.startable(), tangrams, this.find),
+      tangrams,
+      (id) => (mine.has(id) ? "yours" : isOfLibrary(id, tangrams) ? "library" : undefined),
+    );
+    const builds = LEVELS.map(({ level, title }) => ({
+      level,
+      title,
+      starts: BUILDS[level].filter((start) =>
+        findsPart(`new:${start.type}`, `${titleOf(start)} ${start.about}`, this.find),
+      ),
+    })).filter(({ starts }) => starts.length);
+    if (!groups.length && !builds.length)
+      return html`<p class="dim nothing">Nothing matches "${this.find.trim()}".</p>`;
+    return html`${groups.map(({ title, of }) => this.tiles(title, of))}
+    ${builds.map(({ level, title, starts }) => this.build(level, starts, `${title}: from scratch`))}`;
+  }
+
+  private tile(drawing: TemplateResult, name: string, about: string, open: () => void) {
+    return html`<div class="tile">
+      ${drawing}
+      <span class="line"><button class="name grow" @click=${open}>${name}</button></span>
+      <span class="about dim" title=${about}>${about}</span>
     </div>`;
   }
 
-  /** The shown ready-made ones, each made once: a new one would be drawn again. */
-  private readonly readyMade = new Map<unknown, { instance: Node; mocks: unknown }>();
-  private ready(id: string) {
+  private tiles(title: string, ids: readonly { id: string }[]) {
     const { tangrams } = this.snapshot;
-    const definition = tangrams[id]!.definition as Node;
-    let shown = this.readyMade.get(definition);
-    if (!shown) {
-      const variant = pictured(definition).variant ?? {};
-      shown = {
-        instance: {
-          type: "custom:tangram-card",
-          tangram: id,
-          params: isNode(variant.params) ? variant.params : {},
-          slots: isNode(variant.slots) ? variant.slots : {},
-        },
-        mocks: isNode(variant.states) ? mocksOf(variant.states, this.hass.states) : {},
-      };
-      this.readyMade.set(definition, shown);
-    }
-    const about = String(definition.description ?? "")
-      .split(". ")[0]!
-      .replace(/\.$/, "");
-    return startTile(this.hass, kindName(id), about, { tangrams, ...shown }, () => this.copy(id));
+    return html`<h3>${title}</h3>
+      <div class="tiles" role="group" aria-label=${title}>
+        ${ids.map(({ id }) =>
+          this.tile(
+            html`<tgs-tangram-drawing
+              .hass=${this.hass}
+              .tangrams=${tangrams}
+              .tangram=${id}
+            ></tgs-tangram-drawing>`,
+            isOfLibrary(id, tangrams) ? plainName(id) : id,
+            aboutOf(id, tangrams).split(". ")[0]!.replace(/\.$/, "") ||
+              kindName(typeDrawn(id, tangrams)!),
+            () => this.copy(id),
+          ),
+        )}
+      </div>`;
+  }
+
+  private build(level: Level, starts: readonly Start[], title = "From scratch") {
+    return html`<h3>${title}</h3>
+      <div class="tiles" role="group" aria-label=${title}>
+        ${starts.map((start) =>
+          this.tile(
+            html`<div class="drawn" inert aria-hidden="true">
+              ${
+                start.render
+                  ? html`<ha-icon class="blank" icon=${iconOf(level)}></ha-icon>`
+                  : html`<div class="fit">
+                      <tgs-studio-preview
+                        quiet
+                        demo
+                        .hass=${this.hass}
+                        .tangrams=${this.previews(start.type)}
+                        .instance=${PREVIEW}
+                        .mocks=${GALLERY_STATES}
+                      ></tgs-studio-preview>
+                    </div>`
+              }
+            </div>`,
+            titleOf(start),
+            start.about,
+            () => this.empty(start),
+          ),
+        )}
+      </div>`;
   }
 
   private open(definition: Node, samples: Node = {}, mocks: Mocks = {}): void {
@@ -212,39 +331,18 @@ class NewPage extends LitElement {
     if (isNode(definition)) this.open(without(definition, "extends"));
   }
 
-  private empty(type: string): void {
+  private empty({ type, render: blank }: Start): void {
+    if (blank) return this.open({ render: blank });
     const render = this.starter(type);
     const own = perEntity({ tangram: "untitled", render });
     if (own) this.open(own.draft, { [own.name]: own.entity }, lit(own.entity, this.hass));
     else this.open({ render });
   }
 
-  /** Every tangram there is, to copy, or every kind of part. */
-  private pick(what: "tangrams" | "parts"): void {
-    const { tangrams } = this.snapshot;
-    const copied = what === "tangrams";
-    this.renderRoot.querySelector<PartPicker>("tgs-part-picker")?.ask({
-      title: copied ? "Start from a copy" : "Start from a part",
-      ...(copied && { about: "The one you pick stays as it is.", show: "all" }),
-      tangrams: copied
-        ? offeredIn(tangrams).filter((id) => typeDrawn(id, tangrams) !== undefined)
-        : [],
-      parts: copied
-        ? []
-        : Object.keys(COMPONENT_LEVEL)
-            .filter((type) => !NOT_ALONE.has(type))
-            .map((type) => ({ value: `new:${type}`, label: kindName(type), icon: ICONS[type]! })),
-      pick: (picked) => {
-        const [kind, value = ""] = picked.split(":");
-        if (kind === "tangram") this.copy(value);
-        else this.empty(value);
-      },
-    });
-  }
-
   private readonly fitter = new Fitter();
 
   override updated(): void {
+    last = { level: this.level, shown: this.shown };
     this.fitter.watch(this.renderRoot);
   }
 
@@ -263,7 +361,7 @@ class NewPage extends LitElement {
     let tangrams = this.cache.get(type);
     if (!tangrams) {
       // On made-up entities, so that a start looks like itself whatever this house has.
-      const made = DOMAINS[type] === "sensor" ? "sensor.preview_temperature" : "light.preview_lamp";
+      const made = PREVIEWED[DOMAINS[type] ?? "light"]!;
       const definition = { tangram: "preview", render: starter(type, made) };
       tangrams = { preview: { file: "preview", definition } };
       this.cache.set(type, tangrams);
@@ -295,6 +393,21 @@ const DOMAINS: Record<string, string> = {
   graph: "sensor",
   forecast: "weather",
 };
-/** Kinds of part that are nothing outside the part they belong to. */
-const NOT_ALONE = new Set(["tab", "icon", "text", "shape"]);
+/** The made-up entity that one of each is drawn with. */
+const PREVIEWED: Record<string, string> = {
+  light: "light.preview_lamp",
+  sensor: "sensor.preview_temperature",
+  weather: "weather.preview_outside",
+};
+const titleOf = ({ title, type }: Start): string => title ?? kindName(type);
+const BUILD: RailItem = { id: "build", title: "Build your own", icon: "mdi:selection-drag" };
+const BRING: RailItem[] = [
+  {
+    id: "from",
+    title: "From a dashboard",
+    icon: "mdi:view-dashboard-outline",
+    href: "/tangram-studio/_from",
+  },
+  { id: "import", title: "Import", icon: "mdi:import", href: importFrom("_new") },
+];
 define("tgs-new-page", NewPage);

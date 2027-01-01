@@ -205,7 +205,15 @@ export const isStandard = (id: string, definition: unknown): boolean =>
 export const isOriginal = (id: string, tangrams: Tangrams): boolean =>
   id.startsWith(PREFIX) && extendsOf(tangrams[plainName(id)]) === id;
 
-/** The tangrams to choose from, by id. */
+/**
+ * Whether it is to choose where a tangram is picked: the library's `light` while nobody changed it,
+ * and from then on both yours and the original, so that the library always has everything.
+ */
+export const isChoosable = (id: string, tangrams: Tangrams): boolean =>
+  !isRetired(id, tangrams) &&
+  !(isOriginal(id, tangrams) && tangrams[plainName(id)]?.origin === "standard");
+
+/** The tangrams that Home Assistant's own pickers offer, by id: each name once. */
 export const offeredIn = (tangrams: Tangrams): string[] =>
   Object.keys(tangrams)
     .filter((id) => !isOriginal(id, tangrams) && !isRetired(id, tangrams))

@@ -84,14 +84,11 @@ export const previewPane = (pane: {
   setDark: (dark: boolean) => void;
   /** Beside the heading, before light and dark. */
   more?: unknown;
-  /** Before the heading. */
-  first?: unknown;
   look: { style: Record<string, string>; picture: boolean };
   drawn: unknown;
 }) =>
   html`<div class="stage">
     <div class="top">
-      ${pane.first}
       <div class="grow">
         <h2>Preview</h2>
         <div class="dim" title=${pane.said}>${pane.said}</div>

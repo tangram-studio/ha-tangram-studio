@@ -7,6 +7,32 @@
  * someone would want it. `with` are others like it, on the same page.
  */
 export const GROUPS = {
+  "Large and moving": {
+    sky: {
+      title: "The weather as a picture",
+      use: "the top of a dashboard should be worth looking at, and still say how warm it is.",
+    },
+    big_room: {
+      title: "A room with a large icon",
+      use: "you want a home page of rooms that you know from across the kitchen.",
+    },
+    big_icon: {
+      title: "Anything with a large icon",
+      use: "one lamp, fan or coffee machine deserves more than a row, and may move while it is on.",
+    },
+    big_climate: {
+      title: "The temperature in large figures",
+      use: "you want to read the temperature from the sofa, and see whether it heats.",
+    },
+    garage: {
+      title: "A garage door that opens",
+      use: "one look should tell you whether the garage is open, and whether it moves.",
+    },
+    pool: {
+      title: "A pool over moving waves",
+      use: "you have a pool, a tank or a well, with a pump that should run, or should not.",
+    },
+  },
   "Home and rooms": {
     status_strip: {
       title: "The house in a line",
@@ -28,17 +54,9 @@ export const GROUPS = {
       title: "A room in one card",
       use: "you want a room's temperature and what is on there, with the rest one tap away.",
     },
-    room_canvas: {
-      title: "A room with a large icon",
-      use: "you want a card that looks like none of the others, with each part where you put it.",
-    },
     laundry: {
       title: "A washing machine that moves",
       use: "you want to see from across the room that something runs, or is done.",
-    },
-    pool: {
-      title: "A pool over moving waves",
-      use: "you want a card with a drawing of its own, that moves while something runs.",
     },
     power_flow: {
       title: "Where power goes, in circles and lines",
@@ -64,6 +82,10 @@ export const GROUPS = {
     person: { title: "Person", use: "you want one person's card, with buttons of your own." },
   },
   "Lights and switches": {
+    sockets: {
+      title: "Sockets with a child lock",
+      use: "a plug or a strip has a child lock, and an outlet should not go off by accident.",
+    },
     light: {
       title: "Light",
       use: "you want a card for a light: tap to switch it, swipe to dim it.",
@@ -186,6 +208,24 @@ export const GROUPS = {
     by_width: {
       title: "A card that changes with its width",
       use: "the same card is used in a wide place and in a narrow one.",
+    },
+  },
+  Parts: {
+    power: {
+      title: "A power button that can be locked",
+      use: "a card of yours switches something that a child, or a sleeve, should not.",
+    },
+    child_lock: {
+      title: "A child lock's button",
+      use: "a card of yours has `power` buttons that share a lock.",
+    },
+    picker: {
+      title: "A choice inside a card",
+      use: "a washing machine, a heater or a scene has a list to choose from, and its card has room.",
+    },
+    reading: {
+      title: "A value inside a card",
+      use: "a card of yours should also say a temperature, a battery or the power it draws.",
     },
   },
 };

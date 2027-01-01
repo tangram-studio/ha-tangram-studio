@@ -515,6 +515,8 @@ export const shapeSchema = z
     ...common,
     /** What its conditions are about. */
     entity: entityId.optional(),
+    /** What the Studio's list of parts calls it. */
+    name: z.string().optional(),
     shape: z.enum(SHAPES).optional(),
     /** The `d` of a path in an SVG drawing. */
     path: z

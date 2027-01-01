@@ -138,6 +138,10 @@ abstract class TangramCardBase extends LitElement {
         display: block;
         height: 100%;
       }
+      /* The card picker stretches a preview to the tallest beside it: shown as tall as it is. */
+      :host([picking]) {
+        height: auto;
+      }
       tgs-frame {
         height: 100%;
       }
@@ -256,6 +260,7 @@ abstract class TangramCardBase extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.picking = inPicker(this);
+    this.toggleAttribute("picking", this.picking);
     this.requestUpdate();
   }
 

@@ -1,7 +1,22 @@
-/** What the library's are for, in the order shown; a test keeps every one in it once. */
-export const SHELVES: readonly { title: string; ids: readonly string[] }[] = [
+/**
+ * What the library's are for, in the order shown; a test keeps every one in it once. `special`: cards
+ * to choose for how they look, which are not suggested for an entity by themselves.
+ */
+export const SHELVES: readonly {
+  title: string;
+  special?: boolean;
+  icon: string;
+  ids: readonly string[];
+}[] = [
+  {
+    title: "Large and moving",
+    icon: "mdi:creation-outline",
+    special: true,
+    ids: ["sky", "big_room", "big_icon", "big_climate", "garage", "pool"],
+  },
   {
     title: "Home and rooms",
+    icon: "mdi:home-outline",
     ids: [
       "status_strip",
       "needs_attention",
@@ -15,21 +30,37 @@ export const SHELVES: readonly { title: string; ids: readonly string[] }[] = [
   },
   {
     title: "Lights and switches",
-    ids: ["light", "lights", "color_light", "switch"],
+    icon: "mdi:lightbulb-outline",
+    ids: ["light", "lights", "color_light", "switch", "sockets", "power", "child_lock"],
   },
   {
     title: "Climate and water",
+    icon: "mdi:thermostat",
     ids: ["climate", "thermostats", "humidifier", "fan", "water_heater", "valve"],
   },
-  { title: "Weather and readings", ids: ["weather", "sensor", "sensor_graph", "batteries"] },
-  { title: "Doors, blinds and security", ids: ["cover", "lock", "alarm", "camera"] },
-  { title: "Media", ids: ["now_playing", "media", "media_artwork"] },
+  {
+    title: "Weather and readings",
+    icon: "mdi:weather-partly-cloudy",
+    ids: ["weather", "sensor", "sensor_graph", "batteries", "reading"],
+  },
+  {
+    title: "Doors, blinds and security",
+    icon: "mdi:shield-home-outline",
+    ids: ["cover", "lock", "alarm", "camera"],
+  },
+  {
+    title: "Media",
+    icon: "mdi:play-circle-outline",
+    ids: ["now_playing", "media", "media_artwork"],
+  },
   {
     title: "Appliances and devices",
+    icon: "mdi:washing-machine",
     ids: ["appliance", "vacuum", "lawn_mower", "devices", "update"],
   },
   {
     title: "Controls and headings",
-    ids: ["scenes", "run", "timer", "number", "select", "heading", "badges"],
+    icon: "mdi:gesture-tap-button",
+    ids: ["scenes", "run", "timer", "number", "select", "picker", "heading", "badges"],
   },
 ];

@@ -13,6 +13,7 @@ import type { Hass, HassEntity } from "../ha/types";
 import { DARK } from "../studio/dark-palette";
 import { DARK_DEFAULTS, readTheme, themeVariables, type ThemeEntry } from "../tangram/themes";
 import { after, mockedHome, played, type MockAction } from "../studio/mock";
+import type { StudioPreview } from "../studio/preview";
 import "../studio/preview";
 import { complete } from "../tangram/extend";
 import { resolveInstance, type RegistryEntry, type Tangrams } from "../tangram/resolve";
@@ -33,6 +34,8 @@ import snapshot from "./snapshot.json";
 
 const ha = snapshot as unknown as Snapshot;
 defineClones(ha);
+/** Home Assistant's own colours, light. */
+export const LIGHT: Record<string, string> = ha.light;
 
 // --- Home Assistant's own elements, as far as the cards use them ---------------------------------
 
@@ -123,7 +126,7 @@ const registry = Object.fromEntries(
   ),
 );
 
-function hassWith(tangrams: Tangrams, themes: Themes): Hass {
+export function hassWith(tangrams: Tangrams, themes: Themes): Hass {
   return {
     states,
     areas,
@@ -150,14 +153,14 @@ type Themes = Record<string, ThemeEntry>;
 
 let gathered: Promise<Tangrams> | undefined;
 /** The dev tangrams, as the site's build gathered them (tangrams.json beside this module). */
-const tangramsFrom = (url: string): Promise<Tangrams> =>
+export const tangramsFrom = (url: string): Promise<Tangrams> =>
   (gathered ??= fetch(url)
     .then((response) => response.json() as Promise<Record<string, RegistryEntry>>)
     .then((entries) => complete(entries as Tangrams)));
 
 let shipped: Promise<Themes> | undefined;
 /** The shipped themes, beside them (themes.json): a page's reader picks one for its examples. */
-const themesFrom = (url: string): Promise<Themes> =>
+export const themesFrom = (url: string): Promise<Themes> =>
   (shipped ??= fetch(url).then((response) => response.json() as Promise<Themes>));
 
 const declarations = (vars: Record<string, string>) =>
@@ -477,7 +480,10 @@ export class TangramLive extends LitElement {
           html`<button
             role="switch"
             aria-checked=${["on", "open", "unlocked"].includes(entity.state) ? "true" : "false"}
-            @click=${() => this.play(played(entity.entity_id, entity, "homeassistant", "toggle"))}
+            @click=${() =>
+              this.renderRoot
+                .querySelector<StudioPreview>("tgs-studio-preview")
+                ?.play(played(entity.entity_id, entity, "homeassistant", "toggle"))}
           >
             ${entity.attributes.friendly_name ?? nameOf(entity.entity_id)}
           </button>`,
@@ -504,7 +510,8 @@ export class TangramLive extends LitElement {
     );
     // As the Studio lists it: a call by its name, or what would have happened.
     const what = action.text.startsWith("would ") ? action.text : `called ${action.text}`;
-    this.told = `${name}: ${what}${action.after ? "" : ", which changes nothing here"}`;
+    if (!action.step)
+      this.told = `${name}: ${what}${action.after ? "" : ", which changes nothing here"}`;
     if (action.after && this.shown)
       this.shown = {
         ...this.shown,

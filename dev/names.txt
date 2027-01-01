@@ -279,8 +279,9 @@ default option row.title = the name
 default option row.use_light_color = `true`
 default option row.value = the state
 default option row.value_color = the text's
-default option shape.color = the primary colour
+default option shape.color = its `entity`'s, or the primary colour
 default option shape.dash = none
+default option shape.name = what it draws
 default option shape.opacity = `100`
 default option shape.rotate = `0`
 default option shape.shape = `circle`
@@ -376,8 +377,16 @@ default tangram badges input bar = false
 default tangram batteries input low = 20
 default tangram batteries input max = 8
 default tangram batteries input title = "Batteries"
+default tangram big_icon input animation = "none"
+default tangram big_icon input icon_tap_action = {"action":"toggle"}
+default tangram big_icon input size = 112
+default tangram big_room input color = "amber"
+default tangram big_room input icon = "mdi:sofa"
+default tangram big_room input tap_action = {"action":"popup","tangram":"std_room","params":{"area":{"$param":"area"},"exclude":{"$param":"exclude"}}}
 default tangram camera input aspect_ratio = "16:9"
 default tangram camera input camera_view = "auto"
+default tangram child_lock input icon = "mdi:lock"
+default tangram child_lock input icon_off = "mdi:lock-open-variant"
 default tangram color_light input slider = {"show_value":"always"}
 default tangram cover input commands = {}
 default tangram cover input slider = {"step":5,"show_value":"always"}
@@ -385,6 +394,7 @@ default tangram devices input columns = 2
 default tangram devices input icon = "mdi:power-socket-eu"
 default tangram fan input commands = {}
 default tangram fan input slider = {"show_value":"always"}
+default tangram garage input icon = "mdi:car"
 default tangram heading input tap_action = {"action":"none"}
 default tangram lawn_mower input commands = {}
 default tangram light input slider = {"show_value":"always"}
@@ -407,6 +417,10 @@ default tangram number input slider = {"show_value":"always"}
 default tangram number input stepper = {"enabled":false}
 default tangram people input columns = 4
 default tangram people input size = 42
+default tangram picker input show_icon = true
+default tangram power input icon = "mdi:power"
+default tangram reading input background = "transparent"
+default tangram reading input show_icon = true
 default tangram room input columns = 2
 default tangram room input device_class = ["door","window","garage_door","opening","motion","occupancy","presence","moisture","smoke","gas","carbon_monoxide","temperature","humidity","carbon_dioxide","pm25","volatile_organic_compounds","illuminance"]
 default tangram room input kinds = [{"title":"Lights","icon":"mdi:lightbulb-group","domain":["light"],"card":"light"},{"title":"Heating","icon":"mdi:radiator","domain":["climate"],"card":"climate"},{"title":"Hot water","icon":"mdi:water-boiler","domain":["water_heater"],"card":"water_heater"},{"title":"Blinds and doors","icon":"mdi:blinds","domain":["cover"],"card":"cover"},{"title":"Locks","icon":"mdi:lock","domain":["lock"],"card":"lock"},{"title":"Alarm","icon":"mdi:shield-home","domain":["alarm_control_panel"],"card":"alarm"},{"title":"Media","icon":"mdi:speaker","domain":["media_player"],"card":"media"},{"title":"Fans","icon":"mdi:fan","domain":["fan"],"card":"fan"},{"title":"Humidity","icon":"mdi:water-percent","domain":["humidifier"],"card":"humidifier"},{"title":"Cleaning","icon":"mdi:robot-vacuum","domain":["vacuum"],"card":"vacuum"},{"title":"Garden","icon":"mdi:robot-mower","domain":["lawn_mower"],"card":"lawn_mower"},{"title":"Water","icon":"mdi:pipe-valve","domain":["valve"],"card":"valve"},{"title":"Appliances","icon":"mdi:power-socket-eu","domain":["switch"],"card":"switch"},{"title":"Cameras","icon":"mdi:cctv","domain":["camera"],"card":"camera"}]
@@ -415,6 +429,8 @@ default tangram room_card input tap_action = {"action":"popup","tangram":"std_ro
 default tangram rooms input columns = 2
 default tangram scenes input columns = 4
 default tangram sensor_graph input hours_to_show = 24
+default tangram sky input height = 168
+default tangram sockets input icon = "mdi:power-socket"
 default tangram status_strip input align = "start"
 default tangram status_strip input items = [{"title":"Lights","icon":"mdi:lightbulb-group","color":"amber","domain":["light"],"state":["on"],"turn_off":true,"one":"1 light on","many":"lights on","none":"Lights off"},{"title":"Doors and windows","icon":"mdi:window-open-variant","none_icon":"mdi:window-closed-variant","color":"orange","domain":["binary_sensor","cover"],"device_class":["door","window","garage_door","opening","garage","gate"],"state":["on","open","opening","closing"],"one":"1 open","many":"open","none":"All closed"},{"title":"Locks","icon":"mdi:lock-open-variant","none_icon":"mdi:lock","color":"orange","domain":["lock"],"state":["unlocked","open","jammed"],"one":"1 unlocked","many":"unlocked","none":"All locked"},{"title":"Playing","icon":"mdi:music","color":"light-blue","domain":["media_player"],"state":["playing"],"turn_off":true,"one":"1 playing","many":"playing","none":"Nothing playing"},{"title":"At home","icon":"mdi:account","color":"green","domain":["person"],"state":["home"],"one":"1 at home","many":"at home","none":"Nobody home"}]
 default tangram status_strip input items.color = "primary"
@@ -912,6 +928,7 @@ option command_options.icons
 option command_options.position
 option command_options.position: bottom
 option command_options.position: side
+option definition.category
 option definition.description
 option definition.extends
 option definition.level
@@ -2083,6 +2100,7 @@ option shape.css
 option shape.dash
 option shape.entity
 option shape.hidden
+option shape.name
 option shape.opacity
 option shape.path
 option shape.rotate
@@ -2906,6 +2924,68 @@ tangram batteries variant More than fit
 tangram batteries variant None low
 tangram batteries variant One low
 tangram batteries variant Only the low ones
+tangram big_climate
+tangram big_climate draws canvas
+tangram big_climate input entity (entity)
+tangram big_climate input entity takes climate
+tangram big_climate input name (string)
+tangram big_climate input name may be left out
+tangram big_climate variant Cooling
+tangram big_climate variant Heating
+tangram big_climate variant Idle
+tangram big_climate variant Unavailable
+tangram big_icon
+tangram big_icon draws canvas
+tangram big_icon input animation (enum)
+tangram big_icon input animation may be left out
+tangram big_icon input animation: float
+tangram big_icon input animation: glow
+tangram big_icon input animation: none
+tangram big_icon input animation: pulse
+tangram big_icon input animation: shake
+tangram big_icon input animation: spin
+tangram big_icon input color (color)
+tangram big_icon input color may be left out
+tangram big_icon input entity (entity)
+tangram big_icon input entity takes any
+tangram big_icon input icon (icon)
+tangram big_icon input icon may be left out
+tangram big_icon input icon_tap_action (action)
+tangram big_icon input icon_tap_action may be left out
+tangram big_icon input name (string)
+tangram big_icon input name may be left out
+tangram big_icon input size (number)
+tangram big_icon input size may be left out
+tangram big_icon slot more
+tangram big_icon slot more may be left out
+tangram big_icon slot more takes items without a type
+tangram big_icon slot more takes sub_button
+tangram big_icon variant Coffee
+tangram big_icon variant Fan
+tangram big_icon variant Lamp
+tangram big_icon variant Off
+tangram big_icon variant Unavailable
+tangram big_room
+tangram big_room draws canvas
+tangram big_room input area (area)
+tangram big_room input color (color)
+tangram big_room input color may be left out
+tangram big_room input exclude (list)
+tangram big_room input exclude item (entity)
+tangram big_room input exclude item may be left out
+tangram big_room input exclude item takes any
+tangram big_room input exclude may be left out
+tangram big_room input icon (icon)
+tangram big_room input icon may be left out
+tangram big_room input tap_action (action)
+tangram big_room input tap_action may be left out
+tangram big_room slot more
+tangram big_room slot more may be left out
+tangram big_room slot more takes items without a type
+tangram big_room slot more takes sub_button
+tangram big_room variant All off
+tangram big_room variant Bedroom
+tangram big_room variant Evening
 tangram camera
 tangram camera draws picture
 tangram camera input aspect_ratio (string)
@@ -2925,6 +3005,18 @@ tangram camera slot more takes items without a type
 tangram camera slot more takes sub_button
 tangram camera variant Front door
 tangram camera variant Unavailable
+tangram child_lock
+tangram child_lock draws sub_button
+tangram child_lock input entity (entity)
+tangram child_lock input entity takes input_boolean
+tangram child_lock input entity takes switch
+tangram child_lock input icon (icon)
+tangram child_lock input icon may be left out
+tangram child_lock input icon_off (icon)
+tangram child_lock input icon_off may be left out
+tangram child_lock variant Off
+tangram child_lock variant On
+tangram child_lock variant Unavailable
 tangram climate
 tangram climate draws button
 tangram climate input entity (entity)
@@ -3040,6 +3132,18 @@ tangram fan variant Off
 tangram fan variant Running
 tangram fan variant Speed only
 tangram fan variant Unavailable
+tangram garage
+tangram garage draws canvas
+tangram garage input entity (entity)
+tangram garage input entity takes cover
+tangram garage input icon (icon)
+tangram garage input icon may be left out
+tangram garage input name (string)
+tangram garage input name may be left out
+tangram garage variant Closed
+tangram garage variant Open
+tangram garage variant Opening
+tangram garage variant Unavailable
 tangram heading
 tangram heading draws heading
 tangram heading input area (area)
@@ -3332,6 +3436,84 @@ tangram person variant Away
 tangram person variant Home
 tangram person variant In a zone
 tangram person variant Unknown
+tangram picker
+tangram picker draws sub_button
+tangram picker input background (color)
+tangram picker input background may be left out
+tangram picker input entity (entity)
+tangram picker input entity takes input_select
+tangram picker input entity takes select
+tangram picker input icon (icon)
+tangram picker input icon may be left out
+tangram picker input name (string)
+tangram picker input name may be left out
+tangram picker input show_icon (boolean)
+tangram picker input show_icon may be left out
+tangram picker variant Chosen
+tangram picker variant Unavailable
+tangram picker variant With a name
+tangram picker variant Without an icon
+tangram pool
+tangram pool draws canvas
+tangram pool input entity (entity)
+tangram pool input entity takes fan
+tangram pool input entity takes input_boolean
+tangram pool input entity takes switch
+tangram pool input name (string)
+tangram pool input name may be left out
+tangram pool input value (entity)
+tangram pool input value may be left out
+tangram pool input value takes sensor
+tangram pool slot more
+tangram pool slot more may be left out
+tangram pool slot more takes items without a type
+tangram pool slot more takes sub_button
+tangram pool variant Off
+tangram pool variant Pumping
+tangram pool variant Unavailable
+tangram power
+tangram power draws sub_button
+tangram power input color (color)
+tangram power input color may be left out
+tangram power input entity (entity)
+tangram power input entity takes fan
+tangram power input entity takes input_boolean
+tangram power input entity takes light
+tangram power input entity takes switch
+tangram power input icon (icon)
+tangram power input icon may be left out
+tangram power input lock (entity)
+tangram power input lock may be left out
+tangram power input lock takes input_boolean
+tangram power input lock takes switch
+tangram power variant Locked
+tangram power variant Off
+tangram power variant On
+tangram power variant Unavailable
+tangram reading
+tangram reading draws sub_button
+tangram reading input background (color)
+tangram reading input background may be left out
+tangram reading input entity (entity)
+tangram reading input entity takes binary_sensor
+tangram reading input entity takes counter
+tangram reading input entity takes input_number
+tangram reading input entity takes number
+tangram reading input entity takes sensor
+tangram reading input high (number)
+tangram reading input high may be left out
+tangram reading input icon (icon)
+tangram reading input icon may be left out
+tangram reading input low (number)
+tangram reading input low may be left out
+tangram reading input name (string)
+tangram reading input name may be left out
+tangram reading input show_icon (boolean)
+tangram reading input show_icon may be left out
+tangram reading variant Low battery
+tangram reading variant Temperature
+tangram reading variant Unavailable
+tangram reading variant With a name
 tangram room
 tangram room draws section
 tangram room input area (area)
@@ -3535,6 +3717,45 @@ tangram sensor_graph slot more takes items without a type
 tangram sensor_graph slot more takes sub_button
 tangram sensor_graph variant Temperature
 tangram sensor_graph variant Unavailable
+tangram sky
+tangram sky draws canvas
+tangram sky input entity (entity)
+tangram sky input entity takes weather
+tangram sky input height (number)
+tangram sky input height may be left out
+tangram sky input name (string)
+tangram sky input name may be left out
+tangram sky variant Cloudy
+tangram sky variant Night
+tangram sky variant Rain
+tangram sky variant Snow
+tangram sky variant Storm
+tangram sky variant Sunny
+tangram sky variant Unavailable
+tangram sockets
+tangram sockets draws button
+tangram sockets input icon (icon)
+tangram sockets input icon may be left out
+tangram sockets input lock (entity)
+tangram sockets input lock may be left out
+tangram sockets input lock takes input_boolean
+tangram sockets input lock takes switch
+tangram sockets input name (string)
+tangram sockets input outlets (list)
+tangram sockets input outlets item (entity)
+tangram sockets input outlets item may be left out
+tangram sockets input outlets item takes input_boolean
+tangram sockets input outlets item takes switch
+tangram sockets slot more
+tangram sockets slot more may be left out
+tangram sockets slot more takes divider
+tangram sockets slot more takes items without a type
+tangram sockets slot more takes sub_button
+tangram sockets variant Locked
+tangram sockets variant One outlet
+tangram sockets variant Strip of four
+tangram sockets variant Two outlets
+tangram sockets variant Unavailable
 tangram status_strip
 tangram status_strip draws badges
 tangram status_strip input align (enum)

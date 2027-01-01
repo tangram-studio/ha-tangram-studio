@@ -84,22 +84,27 @@ export function readableOn(under: string, text: string): string {
 // a registered property falls back like that; without it, such text would lose its colour.
 try {
   if (typeof CSS !== "undefined")
-    CSS.registerProperty?.({
-      name: "--tgs-card-color",
-      syntax: "<color>",
-      inherits: true,
-      initialValue: "white",
-    });
+    for (const name of ["--tgs-card-color", "--tgs-under-color"])
+      CSS.registerProperty?.({ name, syntax: "<color>", inherits: true, initialValue: "white" });
 } catch {
   // Registered already, by a second copy of this code on the page.
 }
 /** On a part's host. */
 export const UNDER = css`
   --tgs-card-color: var(--card-background-color);
+  --tgs-under-color: var(--card-background-color);
   --tgs-text-color: var(--tangram-title-color, var(--primary-text-color));
 `;
-/** On an element inside it, which may not be the host: it takes the host's where this is no colour. */
+const CARD = "var(--tangram-background, var(--ha-card-background, var(--card-background-color)))";
+/**
+ * How much of a colour is seen, against a thousandth of what is under it: mixed by these, the two
+ * come out as the one drawn over the other. A solid one leaves next to nothing of what is under.
+ */
+const SEEN = "calc(0.001 * alpha / max(0.0001, 1 - alpha))";
+/**
+ * On an element inside it, which may not be the host: it takes the host's where this is no colour.
+ * A card that is see-through is the colour of what is under it, not the black of `transparent`.
+ */
 export const CARD_COLOR = {
-  "--tgs-card-color":
-    "var(--tangram-background, var(--ha-card-background, var(--card-background-color)))",
+  "--tgs-card-color": `rgb(from color-mix(in srgb, rgb(from ${CARD} r g b / ${SEEN}), rgb(from var(--tgs-under-color) r g b / 0.001)) r g b / 1)`,
 };

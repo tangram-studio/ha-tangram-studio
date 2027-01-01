@@ -7,6 +7,7 @@ import { likely } from "../ha/likely";
 import { labelFor } from "../editor/forms";
 import { ICONS, kindName, kindsInWords, nounOf } from "../editor/parts-model";
 import { isNode, type Node } from "../schema/check";
+import type { Level } from "../schema/components";
 import { definitionSchema } from "../schema/tangram";
 import { extendsOf, isRetired, offeredIn, plainName } from "../tangram/extend";
 import { retiredIn } from "../tangram/history";
@@ -37,9 +38,22 @@ import {
   type MenuEntry,
 } from "./ui";
 import { levelOf } from "../tangram/level";
-import { GROUPS, groupOf, originOf, toUse, type Group } from "./levels";
+import { groupOf, originOf, toUse, type Group } from "./levels";
 import type { Advice } from "./reuse";
-import { addToYours, nameToUse, shelved, usesOf, yoursIn, yoursOf } from "./library";
+import { editLibrary, editedAs, nameToUse, usesOf, yoursIn, yoursOf, type Shelf } from "./library";
+import {
+  LEVELS,
+  itemsOf,
+  levelSays,
+  groupedFound,
+  levelSwitch,
+  useLabel,
+  rail,
+  railStyles,
+  sidesOf,
+  type Side,
+  type Sides,
+} from "./browse";
 import { sampleOf, tileStyles, type Sample } from "./tangram-tile";
 import { surroundings } from "./theme-sample";
 import { themesOf } from "./themes";
@@ -48,7 +62,7 @@ import { extendersOf, firstUse, namesIn, type Instance, type Root } from "./usag
 import { literalOf, usesList, usesStyles, valueWords } from "./uses";
 import { lastChosen, recall, remember, rememberChosen } from "./remembered";
 
-/** Yours, and the library to add from: one chosen on the right is shown on the left. */
+/** Yours, and the library to begin from: one chosen on the right is shown on the left. */
 class ListPage extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -56,6 +70,7 @@ class ListPage extends LitElement {
     roots: { attribute: false },
     advice: { attribute: false },
     search: { state: true },
+    level: { state: true },
     only: { state: true },
     side: { state: true },
     busy: { state: true },
@@ -74,9 +89,11 @@ class ListPage extends LitElement {
   /** What repeats on the dashboards and among the tangrams; undefined until they are read. */
   declare advice: Advice[] | undefined;
   declare search: string;
-  /** The one group shown, or all of them. */
-  declare only: Group | "";
-  /** What is listed; undefined until it is known where tangrams are used. */
+  /** What is listed: cards, unless another kind is chosen. */
+  declare level: Level;
+  /** The one shelf shown, or all of them. */
+  declare only: string;
+  /** Whose are listed; undefined until it is known where tangrams are used. */
   declare side: Side | undefined;
   declare busy: boolean;
   /** The tangram chosen last, which may be gone since. */
@@ -103,8 +120,15 @@ class ListPage extends LitElement {
     ui,
     panes,
     tileStyles,
+    railStyles,
     usesStyles,
     css`
+      /* No room beside the name: it is in the menu there too. */
+      @media (min-width: 801px) and (max-width: 1200px) {
+        .use {
+          display: none;
+        }
+      }
       .search {
         display: flex;
         margin-bottom: 4px;
@@ -152,13 +176,6 @@ class ListPage extends LitElement {
           max-height: 240px;
         }
       }
-      .levels,
-      .sides {
-        margin-inline-start: -12px;
-      }
-      h2.kind {
-        margin: 16px 0 4px;
-      }
       .count {
         margin-inline-start: 4px;
         font-size: 12px;
@@ -181,6 +198,9 @@ class ListPage extends LitElement {
         background: none;
         color: var(--tgs-link-color);
         font-weight: 700;
+      }
+      .kind-says {
+        margin-block: 0 8px;
       }
       .empty {
         display: grid;
@@ -262,7 +282,8 @@ class ListPage extends LitElement {
   constructor() {
     super();
     this.search = "";
-    this.only = remembered();
+    this.level = remembered();
+    this.only = "";
     this.picked = lastChosen();
     this.whole = false;
     this.tidying = false;
@@ -299,7 +320,7 @@ class ListPage extends LitElement {
 
   /** What is shown of the list, in its order. */
   private order: Found[] = [];
-  private groups: { group: Group; title: string; many: number }[] = [];
+  private sides: Sides = { yours: [], library: [] };
   private loose = false;
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -307,62 +328,62 @@ class ListPage extends LitElement {
     this.mine = yoursIn(tangrams, this.roots);
     const { mine } = this;
     // The library is shown as it ships, whatever yours made from it look like.
-    const { yours, library } = shelved(
-      Object.keys(tangrams)
-        .filter((id) => mine.has(id) || (this.shipped(id) && !isRetired(id, tangrams)))
-        .sort()
-        .map((id) => ({ id })),
-      mine,
-    );
-    const shelf = library.flatMap(({ of }) => of);
+    const ids = Object.keys(tangrams)
+      .filter((id) => mine.has(id) || (this.shipped(id) && !isRetired(id, tangrams)))
+      .sort();
+    const sides = (level: Level): Sides =>
+      sidesOf(ids, tangrams, level, mine, (id) => this.shipped(id));
     if (this.side === undefined) {
-      if (this.picked && this.shipped(this.picked)) this.side = "library";
-      else if (this.picked && mine.has(this.picked)) this.side = "yours";
-      else if (yours.length) this.side = "yours";
+      const { picked } = this;
+      if (picked && (this.shipped(picked) || mine.has(picked))) {
+        this.side = this.shipped(picked) ? "library" : "yours";
+        this.level = levelOf(tangrams[picked]?.definition, tangrams);
+      } else if (sides(this.level).yours.length) this.side = "yours";
       // One used on a dashboard may still be found to be yours.
       else if (this.roots) this.side = "library";
     }
-    this.many = { yours: yours.length, library: shelf.length };
-    const groupsOf = new Map(
-      yours.map(({ id }) => [id, groupOf(tangrams[id]!.definition, tangrams)]),
-    );
-    this.groups = GROUPS.map((one) => ({
-      ...one,
-      many: yours.filter(({ id }) => groupsOf.get(id) === one.group).length,
-    })).filter(({ many }) => many);
+    this.sides = sides(this.level);
     this.loose = false;
     this.changed = new Set(changedIds(this.snapshot.tangrams));
-    this.unsaved = freshIds().filter((id) => !Object.hasOwn(this.snapshot.tangrams, id));
+    this.unsaved = [
+      ...freshIds().filter((id) => !Object.hasOwn(this.snapshot.tangrams, id)),
+      ...this.changed,
+    ];
     if (this.search.trim()) {
-      const texts = [...yours, ...shelf].map(({ id }) => this.texts(id));
+      const texts = ids.map((id) => this.texts(id));
       let found = rank(this.search, texts);
       if (!found.length) {
         found = rank(this.search, texts, true);
         this.loose = found.length > 0;
       }
-      this.order = [
-        ...found.filter(({ id }) => mine.has(id)),
-        ...found.filter(({ id }) => !mine.has(id)),
-      ];
+      // By kind and whose, the best first: it is the one that is shown.
+      this.results = groupedFound(found, tangrams, (id) => (mine.has(id) ? "yours" : "library"));
+      this.order = this.results.flatMap(({ of }) => of);
       // What is looked for is shown as it is typed: the best of what was found.
-      if (changed.has("search") && found.length) this.choose(found[0]!.id);
+      if (changed.has("search") && found.length) this.choose(this.order[0]!.id);
       return;
     }
-    const only = this.groups.some(({ group }) => group === this.only) ? this.only : "";
-    this.order =
-      this.side === "library"
-        ? shelf
-        : yours.filter(({ id }) => !only || groupsOf.get(id) === only);
+    // A kind that one has none of yet shows the library's.
+    if (this.side === "yours" && !this.sides.yours.length && this.roots) this.side = "library";
+    const shelves = this.side ? this.sides[this.side] : [];
+    if (!shelves.some(({ title }) => title === this.only)) this.only = "";
+    this.order = this.shown().flatMap(({ of }) => of);
     // One used on a dashboard is not known to be yours until those are read.
-    const all = this.side === "library" ? shelf : yours;
+    const all = shelves.flatMap(({ of }) => of);
     if (this.side && this.roots && !all.some(({ id }) => id === this.picked))
       this.choose(this.order[0]?.id, false);
   }
+  /** The shelves that are listed: all of a side's, or the one chosen. */
+  private shown(): Shelf<Found>[] {
+    const shelves = this.side ? this.sides[this.side] : [];
+    return shelves.filter(({ title }) => !this.only || title === this.only);
+  }
+  /** What was looked for, by kind. */
+  private results: Shelf<Found>[] = [];
   /** Those with changes that are not saved. */
   private changed: ReadonlySet<string> = new Set();
   /** New ones that are not saved. */
   private unsaved: string[] = [];
-  private many = { yours: 0, library: 0 };
   /** Yours, by id. */
   private mine: ReadonlySet<string> = new Set();
 
@@ -374,11 +395,18 @@ class ListPage extends LitElement {
     return this.shipped(id) ? plainName(id) : id;
   }
 
-  /** Lists yours or the library, with the first of it chosen. */
-  private turn(side: Side): void {
+  /** Whose were asked for last: a kind that one has none of yet shows the library's meanwhile. */
+  private whose: Side | undefined;
+  /** Lists a side of one kind, or one shelf of it, with the first of it chosen. */
+  private turn(level: Level, side: Side | undefined, only = ""): void {
     this.search = "";
-    if (side === this.side) return;
-    this.side = side;
+    this.whose = side;
+    if (level === this.level && side === this.side && only === this.only) return;
+    this.level = level;
+    remember(SHOWN, level);
+    // Where there are none of yours, the library's are listed.
+    this.side = side ?? "yours";
+    this.only = only;
     this.picked = undefined;
     void this.updateComplete.then(() => {
       this.renderRoot.querySelector("aside > .scroll")?.scrollTo({ top: 0 });
@@ -390,7 +418,11 @@ class ListPage extends LitElement {
   private choose(id: string | undefined, keep = true): void {
     if (id === this.picked) return;
     this.picked = id;
-    if (id !== undefined) this.side = this.shipped(id) ? "library" : "yours";
+    if (id !== undefined) {
+      const { tangrams } = this.snapshot;
+      this.side = this.shipped(id) ? "library" : "yours";
+      this.level = levelOf(tangrams[id]?.definition, tangrams);
+    }
     this.whole = false;
     this.see({});
     this.renderRoot?.querySelector(".look")?.scrollTo({ top: 0 });
@@ -452,7 +484,9 @@ class ListPage extends LitElement {
   }
 
   private edit(): void {
-    if (this.picked) navigate(`/tangram-studio/${this.picked}`);
+    const { picked } = this;
+    if (picked && this.shipped(picked)) editLibrary(picked, this.snapshot.tangrams, this.mine);
+    else if (picked) navigate(`/tangram-studio/${picked}`);
   }
 
   /** Cards and tangrams that one tangram with inputs would do for, each a press away from it. */
@@ -502,17 +536,12 @@ class ListPage extends LitElement {
     return html`${this.look(id, entry)}
       <aside aria-label="Tangrams">
         <div class="top">
-          <div class="grow bar sides" role="group" aria-label="Show">
-            ${(["yours", "library"] as const).map((side) =>
-              toggle(
-                `${side === "yours" ? "Yours" : "Library"} ${this.many[side]}`,
-                this.side === side && !this.search.trim(),
-                () => this.turn(side),
-              ),
-            )}
+          <div class="grow">
+            ${levelSwitch(this.level, (level) => this.turn(level, this.whose))}
           </div>
           ${this.making()}
         </div>
+        <p class="dim kind-says">${levelSays(this.level)}</p>
         <div class="notes">
           ${
             errors.length
@@ -560,7 +589,8 @@ class ListPage extends LitElement {
   private top(id: string | undefined, entry: RegistryEntry | undefined) {
     if (!id || !entry) return html`<div class="top"><h2>Tangrams</h2></div>`;
     const about = this.said(id, entry);
-    const url = `/tangram-studio/${id}`;
+    const opens = this.shipped(id) ? editedAs(id, this.snapshot.tangrams, this.mine) : id;
+    const url = opens ? `/tangram-studio/${opens}` : nothing;
     const name = this.called(id);
     return html`<div class="top">
       <div class="grow">
@@ -575,52 +605,26 @@ class ListPage extends LitElement {
       }
       ${
         this.shipped(id)
-          ? this.adding(id)
-          : entry.problem
-            ? nothing
-            : html`<ha-button
-                class="edit"
-                href=${url}
-                @click=${(event: MouseEvent) => {
-                  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-                  event.preventDefault();
-                  this.edit();
-                }}
-                >Edit</ha-button
-              >`
+          ? html`<ha-button class="use" appearance="plain" @click=${() => void this.act(id, "use")}
+              >${useLabel(this.level)}</ha-button
+            >`
+          : nothing
+      }
+      ${
+        entry.problem
+          ? nothing
+          : html`<ha-button
+              class="edit"
+              href=${url}
+              @click=${(event: MouseEvent) => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                this.edit();
+              }}
+              >Edit</ha-button
+            >`
       }
     </div>`;
-  }
-
-  /** What the library's are for: a press makes one yours, and it is there from then on. */
-  private adding(id: string) {
-    const own = yoursOf(id, this.snapshot.tangrams, this.mine);
-    return html`<ha-button class="edit" appearance="plain" @click=${() => void this.act(id, "use")}
-        >Use on a dashboard</ha-button
-      ><ha-button
-        class="edit"
-        ?disabled=${this.busy}
-        title=${own ? `Open ${own} in the editor` : "Yours to change; the library's stays as it is"}
-        @click=${(event: MouseEvent) => {
-          // The second press of a double one is not for what the first made of it.
-          if (event.detail > 1) return;
-          if (own) navigate(`/tangram-studio/${own}`);
-          else void this.add(id);
-        }}
-        >${own ? "Edit yours" : "Add to yours"}</ha-button
-      >`;
-  }
-
-  private async add(id: string): Promise<void> {
-    this.busy = true;
-    try {
-      await addToYours(this.hass, id, this.snapshot.tangrams);
-      this.problem = undefined;
-    } catch (error) {
-      this.problem = messageOf(error);
-    } finally {
-      this.busy = false;
-    }
   }
 
   /** What it is in a line: its level, where it is kept and how much it is used. */
@@ -683,87 +687,71 @@ class ListPage extends LitElement {
       </ha-button>`;
   }
 
-  /** Yours or the library, and both with the best first when something is looked for. */
+  /** The list at the side, and what it has chosen; or all that was found, of each kind. */
   private list() {
-    const { order } = this;
     const wanted = this.search.trim();
-    const only = this.groups.some(({ group }) => group === this.only) ? this.only : "";
-    if (wanted && !order.length)
+    const chosen = wanted || !this.side ? undefined : `${this.side}:${this.only}`;
+    const groups = [
+      { title: "Yours", items: itemsOf("yours", this.sides.yours) },
+      { title: "Library", items: itemsOf("library", this.sides.library) },
+    ];
+    return html`<div class="browse">
+      <div>
+        ${rail("Show", groups, chosen, ({ id }) => {
+          const [side, only] = id.split(":") as [Side, string];
+          this.turn(this.level, side, only);
+        })}
+        <div @keydown=${(event: KeyboardEvent) => void this.keyed(event, true)}>
+          ${wanted ? this.foundFor(wanted) : this.listed()}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  private foundFor(wanted: string) {
+    if (!this.order.length)
       return html`<div class="empty">
         <ha-icon icon="mdi:magnify-close"></ha-icon>
         <p>Nothing matches "${wanted}".</p>
         <ha-button appearance="plain" @click=${() => (this.search = "")}>Clear search</ha-button>
       </div>`;
-    if (!order.length)
-      return this.side
-        ? html`<div class="empty">
-            <ha-icon icon="mdi:puzzle-outline"></ha-icon>
-            <p>Nothing of yours yet. Add one from the library, or make a new one.</p>
-            <ha-button @click=${() => this.turn("library")}>Open the library</ha-button>
-          </div>`
-        : // Which of the two opens is not known until the dashboards are read.
-          html`<div class="tiles" aria-busy="true">
-            ${[1, 2, 3, 4].map(() => html`<div class="waiting tall"></div>`)}
-          </div>`;
-    const { yours, library } = shelved(order, this.mine);
-    const tiles = (title: string, of: readonly Found[]) =>
-      html`<div class="tiles" role="list" aria-label=${title}>
+    return html`${this.loose ? html`<p class="dim">Nothing matches "${wanted}". Close to it:</p>` : nothing}
+    ${this.results.map((shelf) => this.shelf(shelf))}`;
+  }
+
+  private listed() {
+    // Whose are listed is not known until the dashboards are read.
+    if (!this.side)
+      return html`<div class="tiles" aria-busy="true">
+        ${[1, 2, 3, 4].map(() => html`<div class="waiting tall"></div>`)}
+      </div>`;
+    return html`${
+      this.unsaved.length
+        ? html`<p class="dim">
+            Not saved yet:
+            ${this.unsaved.map(
+              (id) =>
+                html`<ha-button
+                  size="s"
+                  appearance="plain"
+                  @click=${() => navigate(`/tangram-studio/${id}`)}
+                  >${id}</ha-button
+                >`,
+            )}
+          </p>`
+        : nothing
+    }
+    ${this.shown().map((shelf) => this.shelf(shelf))}`;
+  }
+
+  private shelf({ title, of }: Shelf<Found>) {
+    return html`<h3 class="shelf">${title}<span class="count">${of.length}</span></h3>
+      <div class="tiles" role="list" aria-label=${title}>
         ${repeat(
           of,
           ({ id }) => id,
           (found) => this.tile(found),
         )}
-      </div>`;
-    const found = (title: string, of: readonly Found[]) =>
-      of.length
-        ? html`<h2 class="kind">${title}<span class="count">${of.length}</span></h2>
-            ${tiles(title, of)}`
-        : nothing;
-    const levels = [{ group: "" as const, title: "All", many: this.many.yours }, ...this.groups];
-    return html`${
-        !wanted && this.side === "yours" && this.unsaved.length
-          ? html`<p class="dim">
-              New, not saved yet:
-              ${this.unsaved.map(
-                (id) =>
-                  html`<ha-button
-                    size="s"
-                    appearance="plain"
-                    @click=${() => navigate(`/tangram-studio/${id}`)}
-                    >${id}</ha-button
-                  >`,
-              )}
-            </p>`
-          : nothing
-      }${
-        !wanted && this.side === "yours" && this.groups.length > 1
-          ? html`<div role="group" aria-label="Show" class="bar levels">
-              ${levels.map(({ group, title, many }) =>
-                toggle(`${title} ${many}`, only === group, () => {
-                  this.only = group;
-                  remember(SHOWN, group);
-                }),
-              )}
-            </div>`
-          : nothing
-      }
-      <div @keydown=${(event: KeyboardEvent) => void this.keyed(event, true)}>
-        ${
-          wanted
-            ? html`${this.loose ? html`<p class="dim">Nothing matches "${wanted}". Close to it:</p>` : nothing}
-              ${found("Yours", yours)}
-              ${found(
-                "Library",
-                order.filter(({ id }) => !this.mine.has(id)),
-              )}`
-            : this.side === "yours"
-              ? html`${tiles("Yours", yours)}`
-              : html`${library.map(
-                  ({ title, of }) =>
-                    html`<h3 class="shelf">${title}</h3>
-                      ${tiles(title, of)}`,
-                )}`
-        }
       </div>`;
   }
 
@@ -1218,18 +1206,17 @@ class ListPage extends LitElement {
     const { tangrams } = this.snapshot;
     if (origin === "shipped")
       return [
-        { value: "inside", label: "Look inside", icon: "mdi:eye-outline" },
         // Where yours is changed, it is yours that a dashboard gets.
         ...(nameToUse(id, tangrams) === id && tangrams[plainName(id)]
           ? []
           : [
               {
                 value: "use",
-                label: "Use on a dashboard",
+                label: useLabel(levelOf(definition, this.snapshot.tangrams)),
                 icon: "mdi:view-dashboard-edit-outline",
               },
             ]),
-        { value: "copy", label: "Add under another name", icon: "mdi:content-copy" },
+        { value: "copy", label: "Duplicate", icon: "mdi:content-copy" },
         { value: "export", label: "Export", icon: "mdi:export" },
       ];
     return [
@@ -1238,7 +1225,7 @@ class ListPage extends LitElement {
         : [
             {
               value: "use",
-              label: "Use on a dashboard",
+              label: useLabel(levelOf(definition, this.snapshot.tangrams)),
               icon: "mdi:view-dashboard-edit-outline",
             },
             { value: "copy", label: "Duplicate", icon: "mdi:content-copy" },
@@ -1256,7 +1243,6 @@ class ListPage extends LitElement {
   /** Whether a dialog was asked for: none is worked out before. */
   private asked = false;
   private async act(id: string, what: string): Promise<void> {
-    if (what === "inside") return this.edit();
     if (what === "copy" || what === "rename" || what === "delete") return openAsking(id, what);
     this.asked = true;
     this.requestUpdate();
@@ -1330,7 +1316,6 @@ class ListPage extends LitElement {
 }
 define("tgs-list-page", ListPage);
 
-type Side = "yours" | "library";
 /** One preview of the chosen tangram. */
 interface Shot {
   title: string;
@@ -1379,8 +1364,8 @@ function typesIn(config: unknown): string[] {
   return [...found];
 }
 
-const SHOWN = "tangram-studio:list-shown";
-function remembered(): Group | "" {
-  const group = recall(SHOWN) as Group | null;
-  return GROUPS.some((known) => known.group === group) ? group! : "";
+const SHOWN = "tangram-studio:list-kind";
+function remembered(): Level {
+  const level = recall(SHOWN);
+  return LEVELS.find((known) => known.level === level)?.level ?? "card";
 }

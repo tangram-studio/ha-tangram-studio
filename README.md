@@ -41,7 +41,7 @@ blueprint with a name.
 
 - **Say it once.** A tangram is a card shape with a name, inputs and slots. Use it everywhere;
   change it in one place.
-- **Ready to use.** Over forty standard tangrams ship with it, one for each common kind of device:
+- **Ready to use.** Over fifty standard tangrams ship with it, one for each common kind of device:
   `light`, `climate`, `media`, `cover`, `vacuum`, a whole `room` and more. Some are for the home as a
   whole: `rooms` has a card for every room, `status_strip` says in a line how many lights are on, what
   is open and who is home, and `needs_attention` lists what is open, low or not answering. Use them as they are, or change one in the Studio: every card made from it follows, and what

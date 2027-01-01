@@ -95,7 +95,7 @@ export const tileStyles = css`
   }
   .drawn {
     position: relative;
-    height: 112px;
+    height: var(--stage, 112px);
     margin-bottom: 8px;
     border-radius: 8px;
     overflow: hidden;
@@ -107,12 +107,12 @@ export const tileStyles = css`
     margin: 0;
     padding: 12px;
   }
-  /* At its own width, made smaller to fit the stage when it is taller, and centred. */
+  /* At the stage's width, or at least that of a card on a dashboard; made smaller to fit, and centred. */
   .fit {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: calc(100% - 24px);
+    width: max(100% - 24px, 240px);
     transform: translate(-50%, -50%) scale(var(--fit, 1));
   }
   .fit[cut] {

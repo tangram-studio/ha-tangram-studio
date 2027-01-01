@@ -127,6 +127,7 @@ for the entities they use, so a tangram can be tried as "off" or "unavailable" w
 real one. `thumbnail: Four` names the variant its tile shows where tangrams are listed.
 `picker: false` keeps the tangram out of Home Assistant's card picker, and `true` puts it there;
 left out, [the integration's options](https://tangram-studio.github.io/ha-tangram-studio/studio/editor/#in-the-card-picker) say.
+`category: Garden` lists it under that name in the Studio; left out, it stands by what it is for, as the library's do.
 For one you share that uses something new, `min_version: "1.3"` (in quotes) says which Tangram Studio it needs: an older
 one then says so, on its cards and when it is imported. A theme takes it too.
 
@@ -246,8 +247,8 @@ On a dashboard it is used as any tangram is, `tangram: tile_light` with
 `params: { light: light.kitchen }`, and changing it changes every place that uses it. It gets what
 every tangram gets: inputs with defaults and a picker for each in the card editor, use in other
 tangrams and in slots that take a `card`, variants with made-up states, and the Studio's preview at
-each width. In the Studio, start a new tangram from
-**A card on a dashboard**, or pick **Any other card** among the parts; it is
+each width. In the Studio, press **New tangram** and then
+**From a dashboard**, or pick **Any other card** among the parts; it is
 chosen and edited as on a dashboard, with Home Assistant's own card picker and the card's own editor.
 **Each value**, under that editor, lists its options, and the link beside one gives it to an
 input: `{ $param: name }` in YAML.

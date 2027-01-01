@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shapeSchema } from "../schema/components";
-import { blob, dashes, drawable, isWide, kindOf, lineBox } from "./shape-model";
+import { blob, dashes, drawable, isWide, kindOf, lineBox, strokeOf } from "./shape-model";
 
 describe("a shape", () => {
   it("is a circle unless it says so, and has a path when it is one", () => {
@@ -43,6 +43,12 @@ describe("a shape", () => {
         "M94.24 50C95.14 61.58 89.16 82.12 80.41 88.14C71.67 94.15 53.15 89.41 41.76 86.1C30.37 82.79 18.14 77.89 12.05 68.28C5.96 58.67 0.33 37.72 5.23 28.44C10.13 19.15 29.83 14.2 41.46 12.57C53.08 10.94 66.2 12.42 74.99 18.66C83.79 24.9 93.33 38.42 94.24 50Z",
       ]
     `);
+  });
+
+  it("draws a dash as short as the line is thick as a round dot", () => {
+    expect(strokeOf(undefined, 4)).toEqual({ strokeLinecap: "round" });
+    expect(strokeOf(6, 4)).toEqual({ strokeLinecap: "butt", strokeDasharray: "6" });
+    expect(strokeOf(5, 5)).toEqual({ strokeLinecap: "round", strokeDasharray: "0 10" });
   });
 
   it("goes round in whole dashes", () => {

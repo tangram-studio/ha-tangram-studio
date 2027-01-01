@@ -131,6 +131,18 @@ export class TangramStackPart extends Part<StackPartConfig> {
         font-style: var(--tangram-subtitle-style, normal);
         color: var(--tangram-subtitle-color, var(--secondary-text-color));
       }
+      /* A drawing, or a group of them, that a rule puts elsewhere, or makes another size, goes there. */
+      :host([placed="canvas"][glides]) {
+        transition:
+          width var(--tgs-glide, 1.1s) linear,
+          height var(--tgs-glide, 1.1s) linear,
+          translate var(--tgs-glide, 1.1s) linear;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([placed="canvas"][glides]) {
+          transition: none;
+        }
+      }
       :host([shape]) {
         pointer-events: var(--tgs-shape-press, none);
       }
@@ -184,6 +196,7 @@ export class TangramStackPart extends Part<StackPartConfig> {
     this.toggleAttribute("spacer", this.now?.type === "spacer");
     const drawing = this.now?.type === "shape" ? this.now : undefined;
     this.toggleAttribute("shape", !!drawing);
+    this.toggleAttribute("glides", !!drawing || this.now?.type === "canvas");
     this.toggleAttribute("wide", !!drawing && isWide(drawing));
     this.toggleAttribute("heading", this.now?.type === "heading");
     this.takePlace();

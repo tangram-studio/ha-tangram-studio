@@ -1060,8 +1060,11 @@ export class Fitter {
       const fit = target as HTMLElement;
       const room = (fit.parentElement?.clientHeight ?? 0) - 24;
       const scale = room > 0 && fit.offsetHeight > room ? room / fit.offsetHeight : 1;
-      fit.style.setProperty("--fit", String(Math.round(Math.max(SMALLEST, scale) * 1000) / 1000));
-      fit.toggleAttribute("cut", scale < SMALLEST);
+      // One wider than its stage is made smaller too, whatever its height.
+      const wide = Math.min(1, ((fit.parentElement?.clientWidth ?? 0) - 24) / fit.offsetWidth) || 1;
+      const to = Math.min(wide > 0 ? wide : 1, Math.max(SMALLEST, scale));
+      fit.style.setProperty("--fit", String(Math.round(to * 1000) / 1000));
+      fit.toggleAttribute("cut", room > 0 && fit.offsetHeight * to > room + 1);
     }
   });
   private watched = new WeakSet<Element>();

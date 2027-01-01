@@ -1,0 +1,64 @@
+# Two paths that stretch to the card's width. While the pump runs they are blue, and the one behind floats.
+tangram: std_pool
+description: "A pool, a tank or a well over waves, which are blue and move while its pump runs. Tap it for its details, and the button to switch the pump."
+params:
+  entity: { type: entity, domain: [switch, input_boolean, fan], required: true, description: "The pump" }
+  name: { type: string, description: "The entity's own name unless set" }
+  value: { type: entity, name: Reading, domain: sensor, description: "What to show first, such as the temperature of the water or how full it is" }
+slots:
+  more: { accepts: [sub_button], description: "Buttons of your own, such as its light or a cleaner" }
+render:
+  type: canvas
+  min_height: 140
+  entity: { $param: entity }
+  tap_action: { action: more-info }
+  elements:
+    - &wave
+      type: shape
+      name: Waves behind
+      shape: path
+      path: M0 20C55 -5 105 -5 160 20S265 45 320 20V70H0Z
+      entity: { $param: entity }
+      color: blue-grey
+      opacity: 30
+      place: { at: bottom, y: -6, width: 100%, height: 66 }
+      when:
+        - if: { condition: state, state: "on" }
+          set: { color: light-blue, opacity: 35, animation: float }
+    - <<: *wave
+      name: Waves
+      path: M0 20C55 40 105 40 160 20S265 0 320 20V70H0Z
+      opacity: 55
+      place: { at: bottom, width: 100%, height: 38 }
+      when:
+        - if: { condition: state, state: "on" }
+          set: { color: light-blue, opacity: 100 }
+    - type: text
+      entity: { $param: entity }
+      name: { $param: name }
+      title: name
+      subtitle: [{ $if: value, render: { state: { $param: value } } }, state]
+      style: { title_size: 16 }
+      place: { at: top_left, x: 16, y: 14 }
+    - type: stack
+      direction: horizontal
+      place: { at: top_right, x: 12, y: 12 }
+      parts:
+        - { $slot: more }
+        - { type: sub_button, entity: { $param: entity }, icon: mdi:pump, tint: true, tap_action: { action: toggle } }
+variants:
+  Pumping: &on
+    params: { entity: switch.demo_pump, value: sensor.demo_pool_temperature }
+    states: &states
+      switch.demo_pump: { state: "on", attributes: { friendly_name: Garden pool } }
+      sensor.demo_pool_temperature: { state: "26", attributes: { unit_of_measurement: "°C", device_class: temperature, friendly_name: Water } }
+  "Off":
+    <<: *on
+    states:
+      <<: *states
+      switch.demo_pump: { state: "off", attributes: { friendly_name: Garden pool } }
+  Unavailable:
+    <<: *on
+    states:
+      <<: *states
+      switch.demo_pump: { state: unavailable, attributes: { friendly_name: Garden pool } }

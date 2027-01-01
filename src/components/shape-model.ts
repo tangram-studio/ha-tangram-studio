@@ -39,6 +39,14 @@ export function blob(variation = 1): string {
   return `M${round(points[0]![0])} ${round(points[0]![1])}${curves.join("")}Z`;
 }
 
+/** How its ends and its dashes are drawn: a dash no longer than the line is thick is a round dot. */
+export function strokeOf(dash: number | undefined, thickness: number) {
+  if (!dash) return { strokeLinecap: "round" };
+  return dash <= thickness
+    ? { strokeLinecap: "round", strokeDasharray: `0 ${2 * dash}` }
+    : { strokeLinecap: "butt", strokeDasharray: String(dash) };
+}
+
 /** Its dashes; round a ring this long, as many as fit it without a seam. */
 export function dashes(dash: number | undefined, round?: number): number | undefined {
   if (!dash || !round) return dash;

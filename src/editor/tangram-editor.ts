@@ -20,7 +20,7 @@ import { replaced } from "../studio/grow";
 import "../studio/part-picker";
 import type { PartPicker } from "../studio/part-picker";
 import { cardsWith, firstUse, namesIn, rootsOf, type Root } from "../studio/usage";
-import { isOriginal, offeredIn, plainName, without } from "../tangram/extend";
+import { isOriginal, isChoosable, plainName, without } from "../tangram/extend";
 import { isNode } from "../schema/check";
 import { byNewNames, oldNames, retiredIn } from "../tangram/history";
 import { levelOf } from "../tangram/level";
@@ -234,14 +234,17 @@ class TangramCardEditor extends LitElement {
   private choices(config: Config, tangrams: Tangrams): string[] {
     const { accepts } = this;
     const kind = accepts ? undefined : kindOf(config);
-    return offeredIn(tangrams).filter((id) => {
-      const { problem, definition } = tangrams[id]!;
-      if (problem) return false;
-      if (kind === "section") return levelOf(definition, tangrams) === "section";
-      const type = typeInside(id, tangrams);
-      if (accepts) return type !== undefined && accepts.includes(type);
-      return kind === "badge" ? type === "badge" : type !== "tab";
-    });
+    return Object.keys(tangrams)
+      .sort()
+      .filter((id) => {
+        if (!isChoosable(id, tangrams)) return false;
+        const { problem, definition } = tangrams[id]!;
+        if (problem) return false;
+        if (kind === "section") return levelOf(definition, tangrams) === "section";
+        const type = typeInside(id, tangrams);
+        if (accepts) return type !== undefined && accepts.includes(type);
+        return kind === "badge" ? type === "badge" : type !== "tab";
+      });
   }
 
   /** Opens the list of tangrams, and for a card on a dashboard of parts, to choose this one from. */

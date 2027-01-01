@@ -19,6 +19,7 @@ const MEANT: Record<string, readonly string[]> = {
   active: ["light", "switch", "fan", "cover", "valve", "lock", "media_player"],
   thermostats: ["climate"],
   lights: ["light"],
+  big_icon: ["light", "switch", "fan", "input_boolean", "media_player"],
   now_playing: ["media_player"],
   people: ["person"],
 };
@@ -86,6 +87,7 @@ export const listed = (offered: readonly Offered[], options?: Listed): Offered[]
     ({ definition: { picker }, library, fits }) => picker ?? (fits && listedBy(library, options)),
   );
 
+const SPECIAL = new Set(SHELVES.flatMap(({ special, ids }) => (special ? ids : [])));
 const ORDER = SHELVES.flatMap(({ ids }) => ids);
 
 /**
@@ -116,6 +118,7 @@ export function suggestedFor(
   { id, definition }: Pick<Offered, "id" | "definition">,
   entity: string,
 ): Record<string, unknown> | undefined {
+  if (SPECIAL.has(id)) return undefined;
   const wanted = Object.entries(definition.params ?? {}).filter(
     ([, param]) => param.required && param.default === undefined,
   );

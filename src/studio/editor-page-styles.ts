@@ -282,7 +282,7 @@ export const editorStyles = css`
     white-space: nowrap;
   }
   .item > .tag {
-    flex: 0 1 auto;
+    flex: 0 1000 auto;
     min-width: 48px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -318,6 +318,35 @@ export const editorStyles = css`
   .movable .item {
     flex: 1;
     min-width: 0;
+  }
+  /* The rows under a part: how many there are, while they are folded. */
+  .holds {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--secondary-text-color);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    --mdc-icon-size: 18px;
+  }
+  .holds:hover {
+    background: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
+  }
+  .holds:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+  .item[aria-current="true"] ~ .remove {
+    opacity: 1;
   }
   /* Its place is kept, so that a row does not change as the pointer comes to it. */
   .movable .remove {

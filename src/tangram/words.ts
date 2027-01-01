@@ -87,6 +87,8 @@ function inWords(value: unknown, say: (text: string) => string, key?: string): u
   if (!isNode(value)) return value;
   let next = value;
   for (const [name, child] of Object.entries(value)) {
+    // What a drawing is called is for the Studio's list of parts alone.
+    if (name === "name" && (value.type === "shape" || value.type === "canvas")) continue;
     const said = inWords(child, say, name);
     if (said === child) continue;
     if (next === value) next = { ...next };

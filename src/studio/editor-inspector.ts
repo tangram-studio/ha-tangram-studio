@@ -66,6 +66,7 @@ import { inGroups, isLive } from "../schema/found";
 import { helpText } from "../schema/help";
 import { isMet, definitionSchema, rootPart } from "../schema/tangram";
 import { levelOf } from "../tangram/level";
+import { automaticCategory, categoriesIn } from "./category";
 import type { Snapshot } from "../tangram/registry-client";
 import { idOf, MOST_AT_A_TIME, type RegistryEntry, type Tangrams } from "../tangram/resolve";
 import * as d from "./draft";
@@ -3110,6 +3111,25 @@ export abstract class EditorInspector extends LitElement {
             this.edit(next, "description");
           },
           "Said in the list, and in the card's editor on a dashboard.",
+        )}
+        ${this.form(
+          {
+            name: "category",
+            selector: {
+              select: {
+                options: categoriesIn(this.tangrams),
+                custom_value: true,
+                mode: "dropdown",
+              },
+            },
+          },
+          draft?.category ?? "",
+          (value) => {
+            const next = { ...draft, category: value };
+            if (!value) delete next.category;
+            this.edit(next, "category");
+          },
+          `Where the Studio lists it: one of these, or a name of your own. Left empty, it finds its place by what it is for, now ${automaticCategory(this.tangram, this.tangrams)}.`,
         )}
         ${level === "part" ? nothing : this.pickerLine(level)} ${this.lineage()}
         ${

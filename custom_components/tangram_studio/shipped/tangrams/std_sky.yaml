@@ -1,0 +1,125 @@
+# Drawn with shapes: what the weather is decides which are there, and which move.
+tangram: std_sky
+description: "The weather as a picture: sun or moon over hills, with clouds that drift, and rain or snow that falls while it does. Tap it for the forecast."
+params:
+  entity: { type: entity, domain: weather, required: true, description: "The weather entity" }
+  name: { type: string, description: "The entity's own name unless set" }
+  height: { type: number, default: 168, min: 120, max: 320, description: "How tall the picture is, in px" }
+render:
+  type: canvas
+  entity: { $param: entity }
+  tap_action: { action: more-info }
+  min_height: { $param: height }
+  elements:
+    # The sky: blue by day, grey under cloud, deep blue at night.
+    - type: shape
+      name: Sky
+      shape: path
+      path: M0 0H10V10H0Z
+      entity: { $param: entity }
+      color: { map: { clear-night: indigo, sunny: light-blue, partlycloudy: light-blue, windy: light-blue, windy-variant: light-blue }, default: blue-grey }
+      opacity: { map: { clear-night: 34, sunny: 27, partlycloudy: 27, windy: 27, windy-variant: 27 }, default: 26 }
+      place: { at: top, width: 100%, height: 100% }
+    # Each of these is a group with a condition of its own: what is in it needs none. A group that
+    # starts beyond the edge takes what is in it further out as the card gets narrow, clear of the words.
+    - type: canvas
+      name: Sun
+      visibility: [{ condition: state, entity: { $param: entity }, state: [sunny, partlycloudy, windy] }]
+      place: { at: top_right, x: -52, width: 100%, height: 100% }
+      elements:
+        - { type: shape, size: 128, color: "#ffffff", opacity: 24, animation: pulse, place: { at: top_right, x: 14%, y: -12 } }
+        - { type: shape, size: 72, color: amber, place: { at: top_right, x: 20%, y: 16 } }
+    - type: canvas
+      name: Night
+      visibility: [{ condition: state, entity: { $param: entity }, state: clear-night }]
+      place: { at: top_right, x: -26, width: 100%, height: 100% }
+      elements:
+        - { type: shape, shape: path, path: M21 12.8A9 9 0 1 1 11.2 3A7 7 0 0 0 21 12.8Z, size: 64, rotate: -12, color: amber, place: { at: top_right, x: 15%, y: 20 } }
+        - { type: shape, size: 4, color: amber, animation: blink, place: { at: top_right, x: 48%, y: 22 } }
+        - { type: shape, size: 3, color: amber, place: { at: top_right, x: 44%, y: 78 } }
+        - { type: shape, size: 4, color: amber, place: { at: top_right, x: 12%, y: 88 } }
+    - type: canvas
+      name: Hills
+      place: { at: top, width: 100%, height: 100% }
+      elements:
+        - { type: shape, shape: path, path: M0 30C60 0 120 0 180 24S280 40 320 14V80H0Z, color: teal, opacity: 45, place: { at: bottom, width: 100%, height: 58 } }
+        - { type: shape, shape: path, path: M0 20C50 44 110 44 170 22S270 0 320 26V80H0Z, color: green, opacity: 75, place: { at: bottom, y: -4, width: 100%, height: 40 } }
+    # One path with many lines in it, which all run as one.
+    - type: shape
+      name: Rain
+      shape: path
+      path: M9 2L0 42M24 10L15 54M39 0L29 48M54 14L43 68M69 4L59 50M84 12L73 62M99 2L87 60M114 16L105 60M129 4L118 56
+      size: 129
+      thickness: 2
+      dash: 7
+      color: blue
+      opacity: 75
+      animation: flow
+      visibility: [{ condition: state, entity: { $param: entity }, state: [rainy, pouring, lightning-rainy] }]
+      place: { at: top_right, x: 30, y: 76 }
+    # A dash no longer than the line is thick is a dot.
+    - type: shape
+      name: Snow
+      shape: path
+      path: M3 0L0 50M22 12L19 52M41 2L38 52M60 10L57 60M79 0L75 60M98 14L95 54M117 2L114 52
+      size: 117
+      thickness: 5
+      dash: 5
+      color: "#ffffff"
+      animation: flow
+      visibility: [{ condition: state, entity: { $param: entity }, state: [snowy, snowy-rainy, hail] }]
+      place: { at: top_right, x: 32, y: 78 }
+    - type: canvas
+      name: Clouds
+      visibility: [{ condition: state, entity: { $param: entity }, state_not: [sunny, clear-night, unavailable, unknown, missing] }]
+      place: { at: top_right, x: -60, width: 100%, height: 100% }
+      elements:
+        - { type: shape, shape: path, path: &cloud M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5c0-2.64-2.05-4.78-4.65-4.96Z, size: 84, color: blue-grey, opacity: 45, place: { at: top_right, x: 32%, y: 22 } }
+        - { type: shape, shape: path, path: *cloud, size: 104, color: "#f5f7f8", animation: float, place: { at: top_right, x: 17%, y: 10 } }
+    - type: shape
+      name: Lightning
+      shape: path
+      path: M11 2L3 14H9L7 24L17 10H11L14 2Z
+      size: 38
+      color: amber
+      animation: blink
+      visibility: [{ condition: state, entity: { $param: entity }, state: [lightning, lightning-rainy] }]
+      place: { at: top_right, x: 56, y: 76 }
+    - type: text
+      entity: { $param: entity }
+      name: { $param: name }
+      title: { attribute: temperature }
+      subtitle: [state, name]
+      style: { title_size: 34, subtitle_color: var(--primary-text-color) }
+      place: { at: top_left, x: 16, y: 12 }
+      when:
+        - if: { condition: state, state: [unavailable, unknown, missing] }
+          set: { title: name, subtitle: state, style: { title_size: 16, subtitle_color: var(--primary-text-color) } }
+variants:
+  Sunny: &sunny
+    params: { entity: weather.demo_home, name: Outside }
+    states:
+      weather.demo_home: { state: sunny, attributes: { temperature: 24, temperature_unit: °C, friendly_name: Outside } }
+  Cloudy:
+    <<: *sunny
+    states:
+      weather.demo_home: { state: partlycloudy, attributes: { temperature: 18, temperature_unit: °C, friendly_name: Outside } }
+  Rain:
+    <<: *sunny
+    states:
+      weather.demo_home: { state: rainy, attributes: { temperature: 12, temperature_unit: °C, friendly_name: Outside } }
+  Storm:
+    <<: *sunny
+    states:
+      weather.demo_home: { state: lightning-rainy, attributes: { temperature: 14, temperature_unit: °C, friendly_name: Outside } }
+  Snow:
+    <<: *sunny
+    states:
+      weather.demo_home: { state: snowy, attributes: { temperature: -2, temperature_unit: °C, friendly_name: Outside } }
+  Night:
+    <<: *sunny
+    states:
+      weather.demo_home: { state: clear-night, attributes: { temperature: 9, temperature_unit: °C, friendly_name: Outside } }
+  Unavailable:
+    <<: *sunny
+    states: { weather.demo_home: unavailable }

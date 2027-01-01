@@ -24,6 +24,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { runnerImport } from "vite";
 import { parse } from "yaml";
 import { fileOf, needsHomeAssistant, serialize } from "./frozen.mjs";
 import { VARIATIONS } from "../site/examples.mjs";
@@ -131,11 +132,17 @@ for (const { component, states: made } of Object.values(FRAMES).flat()) {
   madeUp(made);
 }
 
-// And the icons of made-up rooms.
-for (const [icon] of (await readFile(join(ROOT, "src/studio/mock.ts"), "utf8")).matchAll(
-  /\bmdi:[a-z0-9-]{2,}/g,
-))
-  iconNames.add(icon);
+// And the icons of made-up rooms, and of the Studio's theme editor, which the site shows too, with
+// the entities of its preview (`src/live/theme-editor.test.ts` checks that none is missing).
+for (const file of ["mock", "piece-picker", "settings-list", "theme-gallery", "theme-pane", "ui"]) {
+  const text = await readFile(join(ROOT, "src/studio", `${file}.ts`), "utf8");
+  for (const [icon] of text.matchAll(/\bmdi:[a-z0-9-]{2,}/g)) iconNames.add(icon);
+}
+const { module: gallery } = await runnerImport(join(ROOT, "src/studio/theme-gallery.ts"), {
+  configFile: false,
+  logLevel: "error",
+});
+madeUp(gallery.GALLERY_STATES);
 
 const tokens = await login();
 const browser = await chromium.launch(

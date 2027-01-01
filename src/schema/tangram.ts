@@ -301,6 +301,8 @@ export const definitionSchema = z.strictObject({
   /** The variant that its tile shows wherever one is picked; the first, or its first use, unless set. */
   thumbnail: z.string().optional(),
   picker: z.boolean().optional(),
+  /** Where the Studio lists it, in place of what it finds by itself (`studio/category.ts`). */
+  category: z.string().min(1).optional(),
   /** The oldest Tangram Studio that can use it (`tooNew` in version.ts), for one that is shared. */
   min_version: minVersion.optional(),
   variants: z.record(z.string().min(1), variantSchema).optional(),

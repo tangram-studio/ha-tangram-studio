@@ -40,6 +40,17 @@ export const cardsIn = (item: TreeNode): TreeNode[] =>
     .flatMap(({ items }) => items)
     .filter((one) => partOf(one).item.type === "ha_card");
 
+/** Whether it is only a drawing: shapes, or a group of nothing else. */
+const isDrawing = (item: TreeNode): boolean => {
+  const { item: part } = partOf(item);
+  const inside = mainLists(part).flatMap(({ items }) => items);
+  return part.type === "shape" || (inside.length > 0 && inside.every(isDrawing));
+};
+
+/** Whether what is under a part starts folded: the pieces of a drawing are seldom what one looks for. */
+export const startsFolded = (item: TreeNode): boolean =>
+  partOf(item).item.type !== "shape" && isDrawing(item);
+
 /** The part that the list of parts marks for a selected one: itself, or the one it is an option of. */
 export function markedFor(tree: TreeNode, selected: Path): Path {
   const { item } = partOf(tree);

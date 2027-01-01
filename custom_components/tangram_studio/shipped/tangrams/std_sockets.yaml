@@ -1,0 +1,62 @@
+# Made of two of the library's parts: `power` for each outlet, and `child_lock`.
+tangram: std_sockets
+description: "A socket or a power strip: a power button for each outlet, and its child lock if it has one. While the lock is on, an outlet takes a double tap."
+params:
+  name: { type: string, required: true, description: "What the socket is called" }
+  outlets: { type: list, of: { type: entity, domain: [switch, input_boolean] }, min: 1, required: true, description: "Its outlets, in their order" }
+  lock: { type: entity, domain: [switch, input_boolean], description: "Its child lock" }
+  icon: { type: icon, default: mdi:power-socket, description: "The card's icon" }
+slots:
+  more: { accepts: [sub_button, divider], description: "Sub-buttons of your own, before the lock" }
+render:
+  type: button
+  name: { $param: name }
+  icon: { $param: icon }
+  color: disabled
+  overflow: wrap
+  tap_action: { action: none }
+  hold_action: { action: none }
+  when:
+    - if:
+        condition: or
+        conditions: [{ $each: outlets, as: outlet, render: { condition: state, entity: { $item: outlet }, state: "on" } }]
+      set: { color: amber }
+  sub_buttons:
+    - $each: outlets
+      as: outlet
+      render:
+        type: tangram
+        tangram: std_power
+        params: { entity: { $item: outlet }, lock: { $param: lock } }
+    - { $slot: more }
+    - $if: lock
+      render: { type: tangram, tangram: std_child_lock, params: { entity: { $param: lock } } }
+variants:
+  Two outlets:
+    params: &two { name: Desk, outlets: [switch.demo_left, switch.demo_right], lock: switch.demo_child_lock }
+    states:
+      switch.demo_left: { state: "on", attributes: { friendly_name: Screen } }
+      switch.demo_right: { state: "off", attributes: { friendly_name: Charger } }
+      switch.demo_child_lock: { state: "off", attributes: { friendly_name: Child lock } }
+  Locked:
+    description: "A single tap does nothing, a double tap switches an outlet"
+    params: *two
+    states:
+      switch.demo_left: { state: "on", attributes: { friendly_name: Screen } }
+      switch.demo_right: { state: "off", attributes: { friendly_name: Charger } }
+      switch.demo_child_lock: { state: "on", attributes: { friendly_name: Child lock } }
+  One outlet:
+    params: { name: Kettle, outlets: [switch.demo_left] }
+    states:
+      switch.demo_left: { state: "off", attributes: { friendly_name: Kettle } }
+  Strip of four:
+    params: { name: Media shelf, outlets: [switch.demo_a, switch.demo_b, switch.demo_c, switch.demo_d], lock: switch.demo_child_lock }
+    states:
+      switch.demo_a: { state: "on", attributes: { friendly_name: TV } }
+      switch.demo_b: { state: "off", attributes: { friendly_name: Console } }
+      switch.demo_c: { state: "on", attributes: { friendly_name: Speakers } }
+      switch.demo_d: { state: "off", attributes: { friendly_name: Lamp } }
+      switch.demo_child_lock: { state: "off", attributes: { friendly_name: Child lock } }
+  Unavailable:
+    params: *two
+    states: { switch.demo_left: unavailable, switch.demo_right: unavailable, switch.demo_child_lock: unavailable }

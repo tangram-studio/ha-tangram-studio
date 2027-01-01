@@ -8,13 +8,6 @@ import type { RegistryEntry, Tangrams } from "../tangram/resolve";
 
 export type Group = Level | "broken";
 
-export const GROUPS: { group: Group; title: string }[] = [
-  { group: "section", title: "Sections" },
-  { group: "card", title: "Cards" },
-  { group: "part", title: "Parts" },
-  { group: "broken", title: "With errors" },
-];
-
 /** Its group, by what it draws. */
 export const groupOf = (definition: unknown, tangrams: Tangrams): Group =>
   isNode(definition) && isNode(definition.render) && !wrongLevel(definition, tangrams)

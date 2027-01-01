@@ -416,6 +416,10 @@ export function tangramFile(): Node {
     "picker",
     "Whether Home Assistant's card picker has an entry for it; left out, the integration's options say.",
   );
+  say(
+    "category",
+    "What the Studio lists it under, in place of what it finds by itself: one of its own, or a name of yours.",
+  );
   say("min_version", 'The oldest Tangram Studio that can use it, in quotes: "1.3".');
   say("variants", "Ways to show it in the Studio, each with a name.");
   // Gone once it is laid over the other, so the check of a whole tangram does not know it.

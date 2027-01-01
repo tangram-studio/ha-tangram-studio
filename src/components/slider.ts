@@ -4,7 +4,7 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { doesSomething } from "../ha/actions";
 import { afterHold } from "../ha/gestures";
-import { stateColor, type Hass } from "../ha/types";
+import { isMoving, stateColor, type Hass } from "../ha/types";
 import {
   defaultActivation,
   type Action,
@@ -234,6 +234,11 @@ export class TangramSlider extends Part<SliderPartConfig> {
           clip-path 0.5s ease-in-out,
           background-color 0.5s ease-in-out;
       }
+      /* What opens says where it is about every second: its fill goes on evenly, with no stop between. */
+      .fill.moving {
+        transition-duration: 1.1s, 0.5s;
+        transition-timing-function: linear, ease-in-out;
+      }
       /* A theme's line at the end of the fill: a full box moved with it, its far side drawn. Only
          its two ends show, clear of the text it would cross. */
       .edge {
@@ -249,6 +254,9 @@ export class TangramSlider extends Part<SliderPartConfig> {
         border: 0 solid var(--tangram-slider-handle-color, var(--primary-text-color));
         transition: transform 0.5s ease-in-out;
         pointer-events: none;
+      }
+      .edge.moving {
+        transition: transform 1.1s linear;
       }
       /* Where one stop ends and the next begins. */
       .mark {
@@ -529,6 +537,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
   private fill(at: number) {
     const { color, entity, disabled } = this.now;
     const own = color ? cssColor(color) : stateColor(this.hass.states[entity], "fill");
+    const moving = isMoving(this.hass.states[entity]) ? "moving" : "";
     // Clipped rather than scaled, so a gradient stays where it is and is uncovered as it fills.
     const rest = `${((1 - at) * 100).toFixed(2)}%`;
     const side = { left: "right", right: "left", top: "bottom", bottom: "top" }[
@@ -536,7 +545,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
     ];
     const inset = ["top", "right", "bottom", "left"].map((edge) => (edge === side ? rest : "0"));
     return html`<div
-        class="fill ${entity?.startsWith("light.") ? "light" : ""}"
+        class="fill ${entity?.startsWith("light.") ? "light" : ""} ${moving}"
         style=${styleMap({
           clipPath: `inset(${inset.join(" ")})`,
           background: disabled
@@ -545,7 +554,7 @@ export class TangramSlider extends Part<SliderPartConfig> {
         })}
       ></div>
       <div
-        class="edge"
+        class="edge ${moving}"
         style=${styleMap({
           [`border-${side}-width`]: "var(--tangram-slider-edge-width, 0px)",
           transform: `translate${side === "left" || side === "right" ? "X" : "Y"}(${side === "right" || side === "bottom" ? "-" : ""}${rest})`,

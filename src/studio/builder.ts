@@ -312,6 +312,18 @@ export class Builder {
     this.handle.addEventListener("pointerdown", this.widen);
   }
 
+  /** A drawing that is dragged stays under the pointer, in place of gliding after it. */
+  private readonly held = (): void => {
+    this.frame?.style.setProperty("--tgs-glide", "0s");
+    window.addEventListener("pointerup", this.letGo);
+    window.addEventListener("pointercancel", this.letGo);
+  };
+  private readonly letGo = (): void => {
+    this.frame?.style.removeProperty("--tgs-glide");
+    window.removeEventListener("pointerup", this.letGo);
+    window.removeEventListener("pointercancel", this.letGo);
+  };
+
   /** Turns the builder on over this preview frame, or off with undefined. */
   attach(frame: HTMLElement | undefined): void {
     if (frame === this.frame) return;
@@ -320,6 +332,8 @@ export class Builder {
         this.frame.removeEventListener(name, handler, true);
       cancelAnimationFrame(this.loop);
       this.frame.style.removeProperty("--tgs-shape-press");
+      this.frame.removeEventListener("pointerdown", this.held, true);
+      this.letGo();
     }
     this.frame = frame;
     if (!frame) {
@@ -340,6 +354,7 @@ export class Builder {
     }
     // A shape, which lets a press through on a dashboard, is picked by one here.
     frame.style.setProperty("--tgs-shape-press", "auto");
+    frame.addEventListener("pointerdown", this.held, true);
     for (const [name, handler] of this.events)
       frame.addEventListener(name, handler, { capture: true, passive: false });
     this.loop = requestAnimationFrame(this.tick);

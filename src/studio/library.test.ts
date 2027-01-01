@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import type { Tangrams } from "../tangram/resolve";
 import {
-  addToYours,
+  editedAs,
   heldIn,
+  isOfLibrary,
   nameToUse,
   pictured,
   shelved,
@@ -10,9 +11,8 @@ import {
   yoursIn,
   yoursOf,
 } from "./library";
-import type { Hass } from "../ha/types";
 import { complete } from "../tangram/extend";
-import { rootsOf } from "./usage";
+import { choicesIn, rootsOf } from "./usage";
 
 const shipped = (tangram: string, render: object) => ({
   file: "",
@@ -81,23 +81,17 @@ test("a dashboard names the library's by plain name, but where that is something
   ]);
 });
 
-test("one is added under its plain name, or the next that is free", async () => {
-  const saved: unknown[] = [];
-  const sendMessagePromise = ({ definition }: { definition: unknown }) => {
-    saved.push(definition);
-    return Promise.resolve({ revision: "1" });
-  };
-  const hass = { connection: { sendMessagePromise } } as unknown as Hass;
+test("one is edited under its plain name, or as yours made from it", () => {
   const tangrams = complete({
     ...sent,
     light: own("studio", { tangram: "light", extends: "std_light" } as never),
+    climate: own("studio", { tangram: "climate", render: { type: "button" } } as never),
   });
-  expect(await addToYours(hass, "std_weather", tangrams)).toBe("weather");
-  expect(await addToYours(hass, "std_light", tangrams)).toBe("light_2");
-  expect(saved).toEqual([
-    { tangram: "weather", extends: "std_weather" },
-    { tangram: "light_2", extends: "std_light" },
-  ]);
+  const mine = yoursIn(tangrams, []);
+  expect(editedAs("std_weather", tangrams, mine)).toBe("weather");
+  expect(editedAs("std_light", tangrams, mine)).toBe("light");
+  // Its name is taken by another: a new one is begun from it.
+  expect(editedAs("std_climate", tangrams, mine)).toBeUndefined();
 });
 
 test("a use inside the library's own is none, until that is yours", () => {
@@ -113,7 +107,7 @@ test("yours stand apart, and the library is by what each is for", () => {
   const all = ["climate", "std_climate", "std_light", "std_new_one", "weather"].map((id) => ({
     id,
   }));
-  expect(shelved(all, new Set(["climate"]))).toEqual({
+  expect(shelved(all, new Set(["climate"]), (id) => id !== "climate")).toEqual({
     yours: [{ id: "climate" }],
     library: [
       { title: "Lights and switches", of: [{ id: "std_light" }] },
@@ -122,6 +116,24 @@ test("yours stand apart, and the library is by what each is for", () => {
       { title: "Other", of: [{ id: "std_new_one" }] },
     ],
   });
+});
+
+test("the library keeps one that is used, and the original of one that is yours", () => {
+  const tangrams = complete({
+    ...sent,
+    light: own("studio", { tangram: "light", extends: "std_light" } as never),
+  });
+  const mine = yoursIn(tangrams, on("light", "weather"));
+  const all = choicesIn(tangrams).map((id) => ({ id }));
+  const { yours, library } = shelved(all, mine, (id) => isOfLibrary(id, tangrams));
+  expect(yours.map(({ id }) => id).sort()).toEqual(["light", "weather"]);
+  expect(library.flatMap(({ of }) => of.map(({ id }) => id)).sort()).toEqual([
+    "climate",
+    "new_one",
+    "room",
+    "std_light",
+    "weather",
+  ]);
 });
 
 const variants = { One: { params: { of: 1 } }, Four: { params: { of: 4 } } };

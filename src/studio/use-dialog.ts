@@ -120,7 +120,7 @@ class UseDialog extends LitElement {
     const { tab, paste } = pasteSteps(this.hass);
     return html`<ha-dialog
       .open=${this.opened}
-      .headerTitle=${`Use ${this.tangram} on a dashboard`}
+      .headerTitle=${`Use ${this.tangram} ${this.level === "part" ? "in a tangram" : "on a dashboard"}`}
       width="medium"
       @closed=${() => {
         this.opened = false;

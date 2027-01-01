@@ -13,7 +13,9 @@ Design how your cards look, by pointing at what you want different. Pick a look,
 or a text size to change it, and every tangram card on every dashboard follows. There is no CSS to write
 and nothing to restart.
 
-Try it. These cards are live, and what you make is a real theme:
+Try it here. This is the Studio's own theme editor, and what you make is a real theme. Choose a look, then
+press a value to change it. Or press **Inspect**, the pointer at the top of the preview, and then a piece
+of a card: only the values that shape that piece are listed.
 
 <section class="keeps make" aria-label="Make a theme">
   <p class="looks">
@@ -36,51 +38,7 @@ Try it. These cards are live, and what you make is a real theme:
       Dusk
     </button>
   </p>
-  <div class="bench">
-    <tangram-live
-      component='{"type":"section","cards":[{"type":"button","entity":"light.lamp","slider":{},"tap_action":{"action":"toggle"},"grid_options":{"columns":12}},{"type":"button","entity":"fan.bedroom","tap_action":{"action":"toggle"},"grid_options":{"columns":12},"sub_buttons":[{"entity":"switch.heater","tap_action":{"action":"toggle"}}]},{"type":"tangram","tangram":"climate","params":{"entity":"climate.hall"},"grid_options":{"columns":12}},{"type":"button","entity":"switch.kettle","tap_action":{"action":"toggle"},"grid_options":{"columns":6}},{"type":"button","entity":"lock.door","grid_options":{"columns":6}}]}'
-      states='{"light.lamp":{"state":"on","attributes":{"friendly_name":"Lamp","brightness":150,"color_mode":"brightness","supported_color_modes":["brightness"]}},"fan.bedroom":{"state":"on","attributes":{"friendly_name":"Bedroom fan","percentage":60}},"switch.heater":{"state":"on","attributes":{"friendly_name":"Heater","icon":"mdi:radiator"}},"climate.hall":{"state":"heat","attributes":{"friendly_name":"Hall","current_temperature":19.5,"temperature":21,"hvac_action":"heating","hvac_modes":["off","heat"],"supported_features":385,"min_temp":7,"max_temp":30,"target_temp_step":0.5}},"switch.kettle":{"state":"on","attributes":{"friendly_name":"Kettle","icon":"mdi:kettle"}},"lock.door":{"state":"locked","attributes":{"friendly_name":"Front door"}}}'
-      bare
-      tangrams="/ha-tangram-studio/live/tangrams.json"
-    ></tangram-live>
-    <div class="controls">
-      <label>
-        Corners
-        <input type="range" name="corners" min="0" max="28" value="14" />
-      </label>
-      <label>
-        What is on
-        <input type="color" name="active" value="#8e4ec6" />
-      </label>
-      <label>
-        <span>
-          Cards, in <span data-mode>light</span> mode
-        </span>
-        <input type="color" name="card" value="#ffffff" />
-      </label>
-      <label>
-        Bold names
-        <input type="checkbox" name="bold" />
-      </label>
-      <label>
-        Outlines
-        <input type="checkbox" name="outline" />
-      </label>
-      <label>
-        Glow
-        <input type="checkbox" data-add-on="glow" />
-      </label>
-      <label>
-        Paper
-        <input type="checkbox" data-add-on="paper" />
-      </label>
-      <p>
-        <button type="button" data-reset>
-          Start again
-        </button>
-      </p>
-    </div>
-  </div>
+  <tangram-theme-editor tangrams="/ha-tangram-studio/live/tangrams.json"></tangram-theme-editor>
   <div class="yours" inert>
     <tangram-add yaml=""></tangram-add>
     <details>
@@ -93,13 +51,11 @@ Try it. These cards are live, and what you make is a real theme:
 </section>
 <script type="module" src="/ha-tangram-studio/make-theme.js"></script>
 
-What you add is your changes, to go on top of whichever look you choose there. Glow and
-Paper come with Tangram Studio, so they are not part of it. These are five of the 147 settings:
-the rest are in Home Assistant, in the theme editor.
+What you add is your changes, to go on top of whichever look you choose there.
 
 ## The theme editor
 
-It is the **Themes** tab of Tangram Studio, in Home Assistant's sidebar. The preview on the left has
+In Home Assistant, it is the **Themes** tab of Tangram Studio. The preview on the left has
 every kind of part, in light or in dark; the settings are on the right, and the preview follows as you
 type.
 

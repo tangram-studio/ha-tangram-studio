@@ -1,0 +1,40 @@
+# A part: it goes inside a card, among its sub-buttons, or in a row or a heading.
+tangram: std_power
+description: "A power button for a switch, for inside your cards. Give it a child lock, and while that is on a single tap does nothing and a double tap switches."
+params:
+  entity: { type: entity, domain: [switch, input_boolean, light, fan], required: true, description: "What it switches" }
+  lock: { type: entity, domain: [switch, input_boolean], description: "While this is on, it takes a double tap" }
+  icon: { type: icon, default: mdi:power, description: "Its icon" }
+  color: { type: color, description: "Its colour while on, the entity's own unless set" }
+render:
+  type: sub_button
+  entity: { $param: entity }
+  icon: { $param: icon }
+  color: { $param: color }
+  tint: true
+  tap_action: { action: toggle }
+  hold_action: { action: more-info }
+  when:
+    # A lock that does not answer may be on.
+    - $if: lock
+      render:
+        if: { condition: state, entity: { $param: lock }, state_not: "off" }
+        set: { tap_action: { action: none }, double_tap_action: { action: toggle } }
+variants:
+  "On":
+    params: { entity: switch.demo_kettle }
+    states:
+      switch.demo_kettle: { state: "on", attributes: { friendly_name: Kettle } }
+  "Off":
+    params: { entity: switch.demo_kettle }
+    states:
+      switch.demo_kettle: { state: "off", attributes: { friendly_name: Kettle } }
+  Locked:
+    description: "A single tap does nothing, a double tap switches it"
+    params: { entity: switch.demo_kettle, lock: switch.demo_child_lock }
+    states:
+      switch.demo_kettle: { state: "on", attributes: { friendly_name: Kettle } }
+      switch.demo_child_lock: { state: "on", attributes: { friendly_name: Child lock } }
+  Unavailable:
+    params: { entity: switch.demo_kettle }
+    states: { switch.demo_kettle: unavailable }

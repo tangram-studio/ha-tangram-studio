@@ -85,6 +85,11 @@ sub_buttons:
 
 <!-- options: button -->
 
+In a tall place, such as three rows of a section or beside a taller card, a button with the `horizontal`
+layout uses the height. Its icon and controls are at the top and its text at the bottom; with a bottom row,
+that row is at the bottom and the text stays at the top. Where the button is taller than it is wide, its
+slider fills upwards, unless it has a `direction`.
+
 Unavailable, its entity greys out and says so; missing, it says "Entity not found".
 
 ## Sub-button
@@ -327,7 +332,8 @@ elements:
     place: { at: left, x: 90 }
 ```
 
-It changes with a state through **Changes when**, and can [move](common.md#movement), but follows no value:
+With an `entity` and no `color` it has the colour of that entity's state, as an icon has. It changes with
+a state through **Changes when**, and can [move](common.md#movement), but follows no value:
 a ring does not fill up. A press goes through it to the card it is on. A screen reader does not mention
 it, so let a text say what its colour does.
 
@@ -337,10 +343,11 @@ the card, however wide that is, and a line with both and a `rotate` such as `45`
 
 For `path`, open the SVG file in a text editor and copy what stands in `d="..."`. It is filled with the
 colour; a drawing made of outlines, as many icon sets are, needs a `thickness` too. Only the drawing itself
-counts for its `size`, not the empty space around it. For a drawing in several paths or colours, use a
-[picture](#picture).
+counts for its `size`, not the empty space around it. Several paths in one
+colour can be one `path`, one after another, where each begins with a capital `M`. For a drawing in several
+colours, use a shape for each, or a [picture](#picture).
 
-`dash` draws a ring, a line or an outline in dashes, and with `animation: flow` they run along it: where
+`dash` draws a ring, a line or an outline in dashes (round dots where `dash` is no more than `thickness`), and with `animation: flow` they run along it: where
 power goes, or water.
 
 <!-- options: shape -->
@@ -641,6 +648,22 @@ With `tap_action` a press anywhere beside the parts does something too, such as 
 
 <!-- options: canvas -->
 
+### Groups
+
+A canvas can hold a canvas. Parts that belong together go on one of their own, as large as the card, and one
+`visibility` or `when` there is for all of them. Its `name` is what the Studio's list of parts calls it:
+
+```yaml
+- type: canvas
+  name: Rain
+  visibility: [{ condition: state, entity: weather.home, state: [rainy, pouring] }]
+  place: { at: top, width: 100%, height: 100% }
+  elements: []  # the clouds and the drops
+```
+
+A [shape](#shape) too can be many: a `path` may begin again with each `M`, so all the drops of a rain in one
+colour are one shape.
+
 ### Where a part stands
 
 In the Studio, drag a part to its place. Near a side it is pinned to that side, and in the middle
@@ -654,7 +677,8 @@ In YAML, `place` is a word where that is all: `top_left`, `top`, `top_right`, `l
 
 <!-- options: place block -->
 
-A part moves with its own entity: with a rule, `when` sets another `place`, and any of its values can be a
+A part moves with its own entity: with a rule, `when` sets another `place`. A shape, or a canvas with shapes in it, glides there, unless the
+system asks for less motion; any other part is there at once. Any value of `place` can also be a
 [map by state](common.md#values-that-change-with-the-state). One that follows a number, such as a
 level that rises, needs a template, which Home Assistant works out: made-up states do not reach it. Right
 to left, `left` and `right` change over, as everything in a card does; over a picture they stay.

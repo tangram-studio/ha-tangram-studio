@@ -3,6 +3,11 @@ import { resolveInstance } from "../tangram/resolve";
 import { GALLERY, GALLERY_STATES, galleryTangrams } from "./theme-gallery";
 import { entitiesIn } from "./mock";
 
+it("moves only what is on: a fan that was turned off stands still", () => {
+  const always = GALLERY.filter(({ part }) => "animation" in part || "icon_animation" in part);
+  expect(always.map(({ title }) => title)).toEqual([]);
+});
+
 it("draws every sample, each on made-up states only", () => {
   const { tangrams, instances } = galleryTangrams({});
   instances.forEach((instance, index) => {

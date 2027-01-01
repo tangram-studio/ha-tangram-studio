@@ -346,3 +346,7 @@ export function stateColor(
   const last = themed ? PLAIN_COLOR : active ? "var(--primary-color)" : "var(--disabled-color)";
   return chain.reduceRight((inner, opening) => `${opening}, ${inner})`, last);
 }
+
+/** Whether a cover or a valve is on its way. */
+export const isMoving = (entity: HassEntity | undefined): boolean =>
+  entity?.state === "opening" || entity?.state === "closing";

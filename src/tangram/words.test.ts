@@ -20,6 +20,8 @@ const shipped: Tangrams = Object.fromEntries(
 );
 /** What stands where words can, and is none. */
 const NAMES = new Set(["", "name", "state", "device", "auto", "start", "primary", "16:9"]);
+/** Colours that stand as the value of a state or an input. */
+for (const color of ["amber", "grey", "blue-grey", "transparent"]) NAMES.add(color);
 const texts = new Set<string>();
 for (const { definition } of Object.values(shipped))
   reworded(definition, (text) => {

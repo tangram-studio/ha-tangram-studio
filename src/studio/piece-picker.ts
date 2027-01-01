@@ -280,7 +280,7 @@ export class PiecePicker extends LitElement {
   }
 
   protected override updated(changed: PropertyValues): void {
-    this.ring(this.hovered ?? this.picked);
+    this.ring(this.hovered ?? (this.inspecting ? this.picked : undefined));
     if (!changed.has("drawn")) return;
     // Once what it is drawn with has been drawn.
     requestAnimationFrame(() => requestAnimationFrame(() => this.again()));
@@ -341,7 +341,7 @@ export class PiecePicker extends LitElement {
     const { picked, hovered } = this;
     const at = this.pieces.findIndex(({ element }) => element === picked?.element);
     return html`<slot></slot> ${this.lit.map((piece) => this.mark(piece, "lit"))}
-      ${picked ? this.mark(picked, "picked", true) : nothing}
+      ${picked && this.inspecting ? this.mark(picked, "picked", true) : nothing}
       ${hovered && hovered.element !== picked?.element ? this.mark(hovered, "hovered", true) : nothing}
       ${
         !this.inspecting

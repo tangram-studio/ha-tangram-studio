@@ -88,7 +88,7 @@ Every option of every component is in [Components](/ha-tangram-studio/components
 A tangram of your own is designed once, and every card made from it follows when you change it.
 
 1. Open **Tangram Studio** in the sidebar and press **New tangram**.
-2. Under **Start empty**, press **Button**.
+2. Press **Build your own**, then **Button**.
 3. Under **Inputs**, press `entity` and pick a light for it on the right. The card is drawn with it.
 4. Change what you like in the options on the right.
 5. Press **Save…** and name it `my_light`.

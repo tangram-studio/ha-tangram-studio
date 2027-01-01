@@ -59,6 +59,7 @@ import {
   saveFile,
   saveTangram,
 } from "./backend";
+import { LEVEL_NAME, useLabel } from "./browse";
 import * as d from "./draft";
 import type { Draft, Group, Path, TreeNode } from "./draft";
 import {
@@ -75,7 +76,16 @@ import {
 import { LiveController, setLive } from "./live";
 import { Builder, asDragged, type Dragged } from "./builder";
 import { draftPathOf, findNode, findParent } from "./builder-model";
-import { cardsIn, isSide, listToAddTo, mainLists, markedFor, partOf, sideLists } from "./parts";
+import {
+  cardsIn,
+  isSide,
+  listToAddTo,
+  mainLists,
+  markedFor,
+  partOf,
+  sideLists,
+  startsFolded,
+} from "./parts";
 import { dropFresh, freshOf, keepFresh, openFresh } from "./fresh";
 import { keepSeen, seenOf } from "./seen";
 import { beginning } from "./trip";
@@ -97,12 +107,12 @@ import "./part-picker";
 import type { Asking, PartPicker } from "./part-picker";
 import { canSave, inFile, inOrder, isChanged, isFresh, textOf, withWork, type Work } from "./work";
 import { takeAsked } from "./pending";
-import { addToYours, heldIn, nameToUse, yoursIn, yoursOf } from "./library";
+import { editLibrary, heldIn, nameToUse, yoursIn } from "./library";
 import "./export-dialog";
 import "./use-dialog";
 import "./preview";
 import { stateWords } from "./states-panel";
-import { drawnBy, rulesOf } from "./rules";
+import { ruleText, drawnBy, rulesOf } from "./rules";
 import { WIDTHS } from "./widths";
 import { baseVariables, lookVariables, modesOf, pageVariables, themesOf } from "./themes";
 import {
@@ -1210,6 +1220,8 @@ class EditorPage extends EditorInspector {
     const { toUse, fresh } = this;
     const used = resolveInstance(toUse, this.shown.tangrams);
     const wide = this.layout === "wide";
+    const level = levelOf(this.draft, this.tangrams);
+    const use = useLabel(level);
     const phone = this.layout === "narrow";
     const shipped = this.base?.origin === "shipped";
     const plain = plainName(this.tangram);
@@ -1218,7 +1230,7 @@ class EditorPage extends EditorInspector {
     const readOnly = shipped
       ? isOriginal(this.tangram, this.tangrams)
         ? `${this.tangram} is in the library, and stays as it ships. ${plain} is yours to change.`
-        : `${this.tangram} ships with Tangram Studio and is updated with it, so the Studio does not change it. Add it to yours to change it.`
+        : `${this.tangram} ships with Tangram Studio and is updated with it, so it stays as it is. What you edit is saved as one of yours.`
       : `${this.base?.file ?? "Its file"} is a link to a file elsewhere, so the Studio does not change it. Try things out here, and keep them by duplicating it.`;
     const undo = () => this.undo();
     const redo = () => this.redo();
@@ -1231,6 +1243,7 @@ class EditorPage extends EditorInspector {
       }
       ${this.lead}
       <span class="grow dim status" title=${editable ? nothing : readOnly}>
+        ${LEVEL_NAME[level]} ·
         ${
           editable
             ? dirty
@@ -1240,7 +1253,7 @@ class EditorPage extends EditorInspector {
               : this.others.length
                 ? `${this.others.length > 1 ? "Others are" : `${this.others[0]} is`} not saved`
                 : this.base?.origin === "standard"
-                  ? "Unchanged"
+                  ? "Saving makes it yours"
                   : "Saved"
             : wide
               ? "Read-only"
@@ -1260,15 +1273,14 @@ class EditorPage extends EditorInspector {
             ? html`<ha-button
                 appearance="plain"
                 ?disabled=${dirty}
-                title=${dirty ? "Save your changes first" : "Add it to one of your dashboards"}
+                title=${dirty ? "Save your changes first" : level === "part" ? "Add it to one of your tangrams" : "Add it to one of your dashboards"}
                 @click=${() => this.useDialog()}
               >
-                <ha-icon slot="start" icon="mdi:view-dashboard-edit-outline"></ha-icon>Use on a
-                dashboard
+                <ha-icon slot="start" icon="mdi:view-dashboard-edit-outline"></ha-icon>${use}
               </ha-button>`
             : iconButton(
                 "mdi:view-dashboard-edit-outline",
-                dirty ? "Save your changes first" : "Use on a dashboard",
+                dirty ? "Save your changes first" : use,
                 () => this.useDialog(),
                 dirty,
               )
@@ -1292,7 +1304,7 @@ class EditorPage extends EditorInspector {
                   : []),
                 {
                   value: "use",
-                  label: "Use on a dashboard",
+                  label: use,
                   icon: "mdi:view-dashboard-edit-outline",
                   disabled: dirty,
                 },
@@ -1390,7 +1402,7 @@ class EditorPage extends EditorInspector {
       <tgs-use-dialog
         .tangram=${name}
         .hass=${this.hass}
-        .level=${levelOf(this.draft, this.tangrams)}
+        .level=${level}
         .instance=${{ ...toUse, tangram: name }}
         .made=${used.ok ? entitiesIn(used.config).filter((id) => !this.hass.states[id]) : []}
       ></tgs-use-dialog>
@@ -1411,32 +1423,12 @@ class EditorPage extends EditorInspector {
     (this.renderRoot.querySelector("tgs-use-dialog") as { open(): void } | null)?.open();
   }
 
-  /** One of the library's is not changed here: yours made from it is, once there is one. */
+  /** One of the library's is not changed here: what is edited is yours once it is saved. */
   private adding() {
-    const own = yoursOf(this.tangram, this.tangrams, yoursIn(this.tangrams, this.roots));
     return html`<ha-button
-      ?disabled=${this.busy}
-      @click=${() => {
-        if (own) navigate(`/tangram-studio/${own}`);
-        else void this.addToYours();
-      }}
-      >${own ? "Edit yours" : "Add to yours"}</ha-button
+      @click=${() => editLibrary(this.tangram, this.tangrams, yoursIn(this.tangrams, this.roots))}
+      >Edit</ha-button
     >`;
-  }
-
-  private async addToYours(): Promise<void> {
-    this.busy = true;
-    try {
-      const id = await addToYours(this.hass, this.tangram, this.tangrams);
-      this.nextMessage = `${id} is yours now. What you do not change stays as the library has it.`;
-      const { selection, trail } = this;
-      this.going = { trail, then: () => (this.selection = selection) };
-      navigate(`/tangram-studio/${id}`);
-    } catch (error) {
-      this.message = { error: true, text: messageOf(error) };
-    } finally {
-      this.busy = false;
-    }
   }
 
   private duplicate(): void {
@@ -2114,8 +2106,9 @@ class EditorPage extends EditorInspector {
                 .mocks=${mocks}
                 quiet
                 demo
-                @mock-action=${(event: CustomEvent<MockAction>) =>
-                  (this.played = [event.detail, ...this.played].slice(0, 5))}
+                @mock-action=${(event: CustomEvent<MockAction>) => {
+                  if (!event.detail.step) this.played = [event.detail, ...this.played].slice(0, 5);
+                }}
               ></tgs-studio-preview>
             </div>
           </figure>`,
@@ -2589,7 +2582,7 @@ class EditorPage extends EditorInspector {
   }
 
   private play(action: MockAction): void {
-    this.played = [action, ...this.played].slice(0, 5);
+    if (!action.step) this.played = [action, ...this.played].slice(0, 5);
     if (!action.after || !action.entity) return;
     // A made-up state changes; in a demo, a real entity's copy does, and the entity stays real.
     if (Object.hasOwn(this.mocks, action.entity))
@@ -2880,6 +2873,16 @@ class EditorPage extends EditorInspector {
     const labels = settings.map((one) => this.aroundText(one));
     if (kind === "slot") labels.push("filled in by each use");
     const rules = kind === "component" && isNode(item.node) ? rulesOf(item.node).length : 0;
+    const { visibility } = isNode(item.node) ? item.node : {};
+    const shown = Array.isArray(visibility) && visibility.length > 0;
+    if (shown && !d.isGiven(visibility))
+      // Of its own entity, as most are, what it is says enough.
+      labels.push(
+        `while ${ruleText(this.shownOf(visibility, path), (id) => String(this.formHass.states[id]?.attributes.friendly_name ?? id))}`.replace(
+          /^while \{\w+\} is /,
+          "while ",
+        ),
+      );
     if (rules) labels.push(rules === 1 ? "1 rule" : `${rules} rules`);
     const title = kind === "slot" ? type : this.titleOf(item);
     const listed = this.editable && d.standsInList(this.draft?.render, row.path);
@@ -2914,6 +2917,7 @@ class EditorPage extends EditorInspector {
         <span class="name">${title}</span>
         ${labels.map((one) => html`<span class="tag">${one}</span>`)}
       </button>
+      ${this.foldButton(row, title, marked)}
       ${
         listed
           ? html`<span class="remove"
@@ -2924,10 +2928,47 @@ class EditorPage extends EditorInspector {
     </div>`;
   }
 
+  /** Parts whose rows under them were shown or folded by hand. */
+  private readonly folds = new Map<string, boolean>();
+  private folded(row: TreeNode, marked: Path | undefined): boolean {
+    const { path } = partOf(row).item;
+    if (!path.length) return false;
+    // One that is selected is never out of sight.
+    if (marked && marked.length > path.length && path.every((key, i) => key === marked[i]))
+      return false;
+    return this.folds.get(`${this.tangram} ${JSON.stringify(path)}`) ?? startsFolded(row);
+  }
+
+  /** What shows or folds the rows under a part. */
+  private foldButton(row: TreeNode, title: string, marked: Path | undefined) {
+    const { item } = partOf(row);
+    const many = [...cardsIn(item), ...mainLists(item).flatMap(({ items }) => items)].length;
+    if (!many || !item.path.length) return nothing;
+    const folded = this.folded(row, marked);
+    return html`<button
+      class="holds"
+      aria-expanded=${folded ? "false" : "true"}
+      aria-label=${`Parts of ${title}`}
+      title=${folded ? `Show its ${many} parts` : "Fold"}
+      @click=${(event: Event) => {
+        event.stopPropagation();
+        this.folds.set(`${this.tangram} ${JSON.stringify(item.path)}`, !folded);
+        if (!folded && marked && marked.length > item.path.length)
+          this.selection = { kind: "node", path: item.path };
+        this.requestUpdate();
+      }}
+    >
+      ${folded ? html`<span>${many}</span>` : nothing}<ha-icon
+        icon=${folded ? "mdi:chevron-down" : "mdi:chevron-up"}
+      ></ha-icon>
+    </button>`;
+  }
+
   /** A part, and under it those in its lists; its small parts are among its options. */
   private branch(row: TreeNode, marked: Path | undefined): TemplateResult {
     const lists = mainLists(partOf(row).item);
     const cards = cardsIn(partOf(row).item);
+    if (this.folded(row, marked)) return this.partRow(row, marked);
     return html`${this.partRow(row, marked)}
     ${
       cards.length
@@ -2999,7 +3040,9 @@ class EditorPage extends EditorInspector {
     const each = d.itemOf(node.entity);
     if (each !== undefined && !stringOf(node.name))
       return `${kindName(type)}: ${eachText(each.replace(/\.entity$/, ""))}`;
-    // A drawing goes by what it draws: several are often about one entity.
+    // A drawing goes by its name or what it draws: several are often about one entity.
+    const called = stringOf(this.shownOf(node.name, path));
+    if (called && (type === "shape" || (type === "canvas" && path.length))) return called;
     if (type === "shape")
       return `${kindName(type)}: ${stringOf(this.shownOf(node.shape, path)) || "circle"}`;
     const entity = this.shownOf(node.entity, path);

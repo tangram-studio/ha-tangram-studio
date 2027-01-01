@@ -78,7 +78,7 @@ const sections = [
       {
         id: "value",
         name: "Change a value",
-        says: "Move a slider or pick a colour, and every card follows. The Studio has the rest, such as text sizes and shadows, and saves them as a theme of your own.",
+        says: "This is the Studio's own theme editor, and it works. Press a value to change it, or press the cursor at the top and then a piece of a card, to see only what shapes that piece. In Home Assistant, you save it as a theme of your own.",
       },
       {
         id: "addOns",
@@ -154,6 +154,11 @@ const json = (value?: object) => (value ? JSON.stringify(value) : undefined);
                     />,
                   ];
                 })
+              ) : tab.id === "value" ? (
+                <tangram-theme-editor
+                  waiting
+                  tangrams={`${base}/live/tangrams.json`}
+                />
               ) : (
                 frames[tab.id].map((item) => (
                   <div class:list={["one", item.theme, { wide: item.wide }]}>
@@ -171,30 +176,6 @@ const json = (value?: object) => (value ? JSON.stringify(value) : undefined);
                     />
                   </div>
                 ))
-              )}
-              {tab.id === "value" && (
-                <form class="values" onsubmit="return false">
-                  <label>
-                    Corners <output>12px</output>
-                    <input type="range" name="corners" min="0" max="28" value="12" />
-                  </label>
-                  <label>
-                    Icon corners <output>18px</output>
-                    <input type="range" name="icon" min="0" max="18" value="18" />
-                  </label>
-                  <label>
-                    Colour when on <output />
-                    <input type="color" name="active" value="#ffaa5a" />
-                  </label>
-                  <label>
-                    Cards <output />
-                    <input type="color" name="card" value="#ffffff" />
-                  </label>
-                  <label>
-                    Border <output>1px</output>
-                    <input type="range" name="border" min="0" max="4" value="1" />
-                  </label>
-                </form>
               )}
             </div>
             <figcaption>{tab.says}</figcaption>
@@ -253,6 +234,10 @@ const json = (value?: object) => (value ? JSON.stringify(value) : undefined);
     padding: 0.2rem;
     border: 1px solid var(--sl-color-gray-4);
     border-radius: 999px;
+  }
+  /* The theme editor has its own. */
+  .show:has(#show-value.on) .modes {
+    visibility: hidden;
   }
   .modes label {
     display: flex;
@@ -350,50 +335,21 @@ const json = (value?: object) => (value ? JSON.stringify(value) : undefined);
     border-radius: 0.75rem 0.75rem 0 0;
     box-shadow: 0 1rem 3rem rgb(20 20 60 / 35%);
   }
-  .values {
-    display: grid;
-    gap: 0.25rem;
-    padding: 1rem 1.25rem;
-    font-size: var(--sl-text-sm);
-    background: light-dark(rgb(255 255 255 / 70%), rgb(20 20 34 / 60%));
-    border-radius: 1rem;
-  }
-  .values label {
-    display: grid;
-    grid-template-columns: 1fr auto 8rem;
-    gap: 1rem;
-    align-items: center;
-    min-height: 2.75rem;
-    margin: 0;
-  }
-  .values output {
-    font-family: var(--__sl-font-mono);
-    font-size: var(--sl-text-xs);
-  }
-  .values input {
+  .value tangram-theme-editor {
     width: 100%;
-    accent-color: light-dark(#4b4acf, #a9b0ff);
-  }
-  .values input[type="color"] {
-    height: 2rem;
-    padding: 2px;
-    background: none;
-    border: 1px solid light-dark(#8b8fa8, #7c80a0);
-    border-radius: 0.5rem;
-    cursor: pointer;
+    max-width: 68rem;
+    height: 40rem;
+    margin-inline: auto;
+    box-shadow: 0 1rem 3rem rgb(20 20 60 / 35%);
   }
 
   @media (min-width: 50rem) {
     .hand {
       display: none;
     }
-    .room,
-    .value {
+    .room {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 2.5rem;
-    }
-    .value {
-      align-items: center;
     }
     .states {
       grid-template-columns: repeat(2, minmax(0, 1fr));

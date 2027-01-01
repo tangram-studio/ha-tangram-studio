@@ -12,6 +12,7 @@ import {
   type Mocks,
 } from "./mock";
 import { annotate } from "./builder-model";
+import { TICK, meanwhile, nextStop, sentOff, travelled, type Travel } from "./travel";
 import { LiveController } from "./live";
 import { note, ui } from "./ui";
 
@@ -74,9 +75,57 @@ export class StudioPreview extends LitElement {
     const entity = (event as CustomEvent<{ entityId?: string }>).detail?.entityId ?? "";
     this.report({ entity, text: "would open its more-info dialog" });
   };
-  private report = (action: MockAction): void => {
+  private tell(action: MockAction): void {
     this.dispatchEvent(new CustomEvent("mock-action", { detail: action }));
-  };
+  }
+  /** Where covers and valves are on their way, kept once they stop, and what is waited for. */
+  private readonly travels = new Map<string, Travel>();
+  private readonly waits = new Map<string, ReturnType<typeof setTimeout>>();
+
+  /** Plays an action, with all the steps of one that takes its time. */
+  play(action: MockAction): void {
+    const { entity } = action;
+    const now = this.shownHass?.states[entity];
+    if (action.after) this.wait(entity);
+    if (action.stops || !now) return this.tell(action);
+    const travel = sentOff(now, action, this.travels.get(entity));
+    if (travel) {
+      this.travels.set(entity, travel);
+      this.tell({ ...action, after: travelled(travel, now) });
+      return this.wait(entity, TICK, () => this.goOn(entity));
+    }
+    const passing = meanwhile(now, action.after);
+    if (!passing) return this.tell(action);
+    this.tell({ ...action, after: passing.first });
+    this.wait(entity, passing.wait, () => {
+      if (this.shownHass?.states[entity]?.state !== passing.first.state) return;
+      this.tell({ entity, text: action.text, after: passing.then, step: true });
+    });
+  }
+  private report = (action: MockAction): void => this.play(action);
+
+  private goOn(entity: string): void {
+    const now = this.shownHass?.states[entity];
+    const travel = this.travels.get(entity);
+    // It was given another state meanwhile, as by another variant.
+    if (!now || !travel || now.state !== travel.way) return;
+    const next = nextStop(travel);
+    this.travels.set(entity, next);
+    this.tell({ entity, text: "", after: travelled(next, now), step: true });
+    if (next.at !== next.to) this.wait(entity, TICK, () => this.goOn(entity));
+  }
+
+  /** In place of what was waited for, if anything. */
+  private wait(entity: string, time?: number, then?: () => void): void {
+    clearTimeout(this.waits.get(entity));
+    this.waits.delete(entity);
+    if (then) this.waits.set(entity, setTimeout(then, time));
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    for (const entity of [...this.waits.keys()]) this.wait(entity);
+  }
 
   constructor() {
     super();
@@ -125,6 +174,8 @@ export class StudioPreview extends LitElement {
     this.wasDemo = demo;
     if (!changed.has("tangrams") && !changed.has("instance")) return;
     const before = changed.get("instance") as Node | undefined;
+    if (before && this.waits.size && JSON.stringify(before) !== JSON.stringify(this.instance))
+      for (const entity of [...this.waits.keys()]) this.wait(entity);
     if (before && before.tangram !== this.instance.tangram) delete this.good;
     this.result = resolveInstance(this.instance, this.tangrams);
     if (this.result.ok) this.good = this.result.config;

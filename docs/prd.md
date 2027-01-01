@@ -300,7 +300,11 @@ components; the library has grown since.
 
 **After 1.0:** a marketplace for packs of tangrams that others made, its own and not Home Assistant's
 (decided 2026-12-31). A pack is sent as a pull request to one repository of the project's, holds no
-JavaScript, and may move into the library. Before 1.0 only the format of a pack is settled.
+JavaScript, and may move into the library. A pack is a folder (decided 2027-01-01): a small `pack.yaml`
+with its name, author, description, version and the Tangram Studio version it needs, one file for each
+tangram in `tangrams/`, and `themes/` and `pictures/` where it has any, as the library itself is laid
+out. One can take a pack whole or only some of its tangrams, with the parts those are made of. The single
+file that the Studio exports stays, to share a few by copy and paste.
 
 **Candidate follow-ons**, ordered later by feedback and feasibility: advanced control surfaces and media remotes, camera and doorbell interfaces, presence, security and
 alarm interfaces, scene and household-mode interfaces.

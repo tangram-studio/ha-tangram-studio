@@ -7,6 +7,7 @@ import { forServer } from "../ha/conditions";
 import { isServer } from "../schema/conditions";
 import { isMark } from "../schema/found";
 import { alarmModeOf } from "../schema/alarm";
+import { isMoving } from "../ha/types";
 
 /** What differs from the real entity. `missing` means the entity is not there at all. */
 export interface Mock {
@@ -28,6 +29,12 @@ export interface MockAction {
   text: string;
   /** The state afterwards, when the action changes it. */
   after?: Mock;
+  /** It stops what was on its way. */
+  stops?: boolean;
+  /** It turns the entity to its other state, whichever that is. */
+  toggles?: boolean;
+  /** A step on the way of an action that was told already. */
+  step?: boolean;
 }
 
 export const PRESETS = ["unavailable", "unknown", "missing", "long_name", "long_value"] as const;
@@ -441,6 +448,9 @@ function endOf({ state, attributes }: HassEntity): string | undefined {
   return all > 0 ? new Date(Date.now() + all * 1000).toISOString() : undefined;
 }
 
+/** What a cover or a valve that can be stopped says among its `supported_features`. */
+const STOP = 8;
+
 /** A service call on a mocked entity, and the state it would plausibly leave behind. */
 export function played(
   entity: string,
@@ -450,8 +460,19 @@ export function played(
   data: Record<string, unknown> = {},
 ): MockAction {
   const text = describe(domain, service, data);
+  const toggles = service === "toggle" && isMoving(now);
+  // One that says it cannot stop turns round.
+  const stopping = Number(now?.attributes.supported_features ?? STOP) & STOP;
+  if (/^stop_(cover|valve)$/.test(service) || (toggles && stopping)) {
+    if (!isMoving(now)) return { entity, text };
+    const at = now!.attributes.current_position;
+    return { entity, text, after: { state: at === 0 ? "closed" : "open" }, stops: true };
+  }
+  if (toggles)
+    return { entity, text, after: { state: now!.state === "opening" ? "closed" : "open" } };
   const after = playedState(entity, now, service, data);
-  return after ? { entity, text, after } : { entity, text };
+  const turned = service === "toggle" ? { toggles: true } : {};
+  return after ? { entity, text, after, ...turned } : { entity, text };
 }
 
 function playedState(
@@ -473,6 +494,11 @@ function playedState(
     const finishes_at = left === "active" ? endOf(now) : undefined;
     return { state: left, ...(finishes_at && { attributes: { finishes_at } }) };
   }
+  // One that never says how far it is open does not begin to.
+  const at = (current_position: number, state: string): Mock =>
+    now.attributes.current_position === undefined
+      ? { state }
+      : { state, attributes: { current_position } };
   switch (service) {
     case "toggle":
       return { state: now.state === on ? off : on };
@@ -486,10 +512,10 @@ function playedState(
       return { state: "off" };
     case "open_cover":
     case "open_valve":
-      return { state: "open", attributes: { current_position: 100 } };
+      return at(100, "open");
     case "close_cover":
     case "close_valve":
-      return { state: "closed", attributes: { current_position: 0 } };
+      return at(0, "closed");
     case "set_cover_position":
     case "set_valve_position": {
       const position = Number(value("position"));

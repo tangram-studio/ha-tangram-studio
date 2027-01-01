@@ -220,6 +220,24 @@ export class TangramButton extends Part<ButtonConfig> {
       .bottom {
         position: relative;
       }
+      /* Much taller than it needs: its icon and controls at the top, what it is at the bottom. */
+      .tall {
+        justify-content: space-between;
+        padding-block: calc(var(--tangram-padding, 8px) + 4px);
+        padding-inline: calc(var(--tangram-padding, 8px) + 4px);
+      }
+      .tall.spread .row {
+        flex: 1;
+        flex-wrap: wrap;
+        align-content: space-between;
+      }
+      .tall.spread .row > .icon {
+        margin-inline-end: auto;
+      }
+      .tall.spread .row > .text {
+        flex-basis: 100%;
+        order: 1;
+      }
       .icon {
         display: inline-flex;
         flex: none;
@@ -564,6 +582,7 @@ export class TangramButton extends Part<ButtonConfig> {
     panel: { state: true },
     crowded: { state: true },
     stepperDown: { state: true },
+    tall: { state: true },
   };
   /** What the slider says it is at, while that is to be shown. */
   declare sliderValue: SliderValue;
@@ -573,6 +592,8 @@ export class TangramButton extends Part<ButtonConfig> {
   declare crowded: boolean;
   /** The card has no room for the stepper beside the text. */
   declare stepperDown: boolean;
+  /** It is given much more height than it needs: see `fitHeight`. */
+  declare tall: "" | "wide" | "upright";
   /** The artwork shown, and the one fading out under it. */
   private artworkNow: string | undefined;
   private artworkBefore: string | undefined;
@@ -583,6 +604,7 @@ export class TangramButton extends Part<ButtonConfig> {
     this.panel = undefined;
     this.crowded = false;
     this.stepperDown = true;
+    this.tall = "";
     this.addEventListener("tgs-panel", (event) => {
       event.stopPropagation();
       this.panel = (event as CustomEvent<string>).detail;
@@ -718,8 +740,25 @@ export class TangramButton extends Part<ButtonConfig> {
       scroll: config.overflow === "scroll",
     });
 
+    const bottom = this.subs(
+      [
+        ...(commandsBelow || below ? commands : []),
+        ...(below ? (config.sub_buttons ?? []) : []),
+        ...(config.bottom ?? []),
+      ],
+      "bottom",
+      1,
+      moved ? beside.length : 0,
+      // Moved below, they share the stepper's line rather than make a third.
+      stepperBelow && moved ? this.stepper() : nothing,
+    );
+    // With nothing under the text, the text itself goes to the bottom of a tall card.
+    const spread = bottom === nothing && !stepperBelow && !features.below.length;
+    const tall = this.tall ? `tall ${spread ? "spread" : ""}` : "";
+    const upward = this.tall === "upright" && slider && !slider.direction;
+
     return html`<div
-        class="card ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""} ${filled ? "filled" : ""} ${lightTint ? "light-tint" : ""}"
+        class="card ${tall} ${config.layout === "icon" ? "icon-only" : (config.layout ?? "horizontal")} ${(state === "ok" || state === "none") && !disabled ? "" : "off"} ${disabled ? "disabled" : ""} ${tinted ? "tinted" : ""} ${sliding ? "sliding" : ""} ${filled ? "filled" : ""} ${lightTint ? "light-tint" : ""}"
         style=${styleMap(tinted && config.contrast !== "never" ? contrasting(this.tintOf(config, stateObj), config.contrast === "always") : {})}
         ?inert=${disabled}
       >
@@ -737,7 +776,7 @@ export class TangramButton extends Part<ButtonConfig> {
           sliding || (disabled && slider && canSlide(hass, slider))
             ? html`<tgs-slider
                 .hass=${hass}
-                .config=${disabled ? { ...slider, disabled } : slider}
+                .config=${upward || disabled ? { ...slider, ...(upward ? { direction: "up" } : {}), ...(disabled ? { disabled } : {}) } : slider}
                 .reports=${true}
                 @tgs-value=${(event: CustomEvent<SliderValue>) => (this.sliderValue = event.detail)}
                 @tgs-press=${(event: PressEvent) => this.gestures.press(event.detail)}
@@ -795,19 +834,7 @@ export class TangramButton extends Part<ButtonConfig> {
           }
         </div>
         ${stepperBelow && !moved ? html`<div class="center">${this.stepper()}</div>` : nothing}
-        ${featureRow(features.below, "bottom", features.columns)}
-        ${this.subs(
-          [
-            ...(commandsBelow || below ? commands : []),
-            ...(below ? (config.sub_buttons ?? []) : []),
-            ...(config.bottom ?? []),
-          ],
-          "bottom",
-          1,
-          moved ? beside.length : 0,
-          // Moved below, they share the stepper's line rather than make a third.
-          stepperBelow && moved ? this.stepper() : nothing,
-        )}
+        ${featureRow(features.below, "bottom", features.columns)} ${bottom}
         ${
           menu
             ? html`<tgs-menu
@@ -1095,13 +1122,19 @@ export class TangramButton extends Part<ButtonConfig> {
     placeSubDividers(this.renderRoot);
     // Only a button whose sub-buttons or stepper may move is watched; it is measured when the observer
     // reports, after layout, so that measuring forces none.
+    const card = this.renderRoot.querySelector(".card");
+    if (!card) return this.sized.stop();
     const least = this.renderRoot.querySelector(".least");
     if (!least) {
-      this.sized.stop();
+      this.sized.watch([card]);
       if (this.crowded) this.crowded = false;
       return;
     }
-    this.sized.watch([least, ...this.renderRoot.querySelectorAll(".row, .subs, tgs-stepper")]);
+    this.sized.watch([
+      card,
+      least,
+      ...this.renderRoot.querySelectorAll(".row, .subs, tgs-stepper"),
+    ]);
   }
 
   override disconnectedCallback(): void {
@@ -1111,9 +1144,35 @@ export class TangramButton extends Part<ButtonConfig> {
 
   /** Measures again when the card's width, a sub-button's text or the least room changes. */
   private readonly sized = new Sizes(() => {
+    this.fitHeight();
+    // Over the text, they take none of its room.
+    if (this.renderRoot.querySelector(".card.tall.spread")) return;
     // Moving the stepper changes the room there is: the sub-buttons are looked at after that.
     if (!this.fitStepper()) this.fitSubs();
   });
+
+  /**
+   * A card in a tall place (rows of a section, beside a taller card) uses it: what it is at the
+   * bottom, its icon and controls at the top, and a slider that fills upwards. What it needs is added
+   * up, so the answer is the same however it stands now.
+   */
+  private fitHeight(): void {
+    const card = this.renderRoot.querySelector<HTMLElement>(".card");
+    if (!card || !this.now) return;
+    const { layout = "horizontal" } = this.now;
+    const most = (items: Iterable<Element>) =>
+      Math.max(0, ...[...items].map((item) => (item as HTMLElement).offsetHeight || 0));
+    const lines = [...card.children].filter(
+      (item) => getComputedStyle(item).position === "relative" && item instanceof HTMLElement,
+    );
+    const needed = lines.reduce(
+      (sum, line) =>
+        sum + (line.matches(".row") ? most(line.children) : (line as HTMLElement).offsetHeight),
+      8 * lines.length,
+    );
+    const spare = layout === "horizontal" && card.clientHeight - needed >= SPARE;
+    this.tall = !spare ? "" : card.clientHeight > card.clientWidth ? "upright" : "wide";
+  }
 
   /**
    * With no `position`, the stepper is beside the text where the text still has all the room it
@@ -1340,6 +1399,9 @@ export class TangramButton extends Part<ButtonConfig> {
 /** A sub-button that is a slider too, which shares the room there is. */
 const slides = (item: SubItem): boolean =>
   item.type === "sub_button" && sliderFor(item, "sub_button") !== undefined;
+
+/** The height to spare from which a card is a tall one: three rows of a section for a plain button. */
+const SPARE = 90;
 
 /** Only what the icon itself is about. */
 const iconOf = ({

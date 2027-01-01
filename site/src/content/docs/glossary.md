@@ -27,7 +27,8 @@ description: The words Tangram Studio uses, such as tangram, part, input, slot a
   The Studio shows it, and the [examples](/ha-tangram-studio/examples/) on this site are drawn from
   them.
 - **Library**: the tangrams that come with Tangram Studio, such as `light` or `climate`, also called the
-  **standard** ones. Each is ready to use, and once you use it, [yours to change](/ha-tangram-studio/studio/#changing-one-from-the-library).
+  **standard** ones. Each is ready to use as it is. [Change one](/ha-tangram-studio/studio/#changing-one-from-the-library)
+  and what you save is yours.
 - **Extend**: to start a tangram from another and write only what differs. The rest
   [follows the other](/ha-tangram-studio/components/tangrams/#extending-a-tangram) when it changes.
 

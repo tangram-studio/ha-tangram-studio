@@ -335,13 +335,14 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
   },
   shape: {
     entity: o("The entity its conditions are about."),
+    name: o("What it is called in the Studio's list of parts.", "what it draws"),
     shape: o("What it draws.", "`circle`"),
     path: o(
       "A drawing of your own, copied from an SVG file. Required for a path.",
       undefined,
-      'What stands in `d="..."` there: one path, in one colour',
+      'What stands in `d="..."` there, in one colour. It may begin many times, as the lines of rain',
     ),
-    color: o("Its colour.", "the primary colour"),
+    color: o("Its colour.", "its `entity`'s, or the primary colour"),
     opacity: o("How solid it is, in percent.", "`100`"),
     size: o(
       "How wide it is, or how long a line is, in pixels.",
@@ -354,7 +355,7 @@ export const COMPONENT_HELP: Record<ComponentType, Options> = {
       "A blob or a path with one is drawn as an outline, not filled",
     ),
     dash: o(
-      "Draws a ring, a line or an outline in dashes this long, in pixels.",
+      "Draws a ring, a line or an outline in dashes this long, in pixels; dots, if no longer than thick.",
       "none",
       "With `animation: flow` they run along it, and are `8` long unless set. `0` for none",
     ),

@@ -1,0 +1,29 @@
+# A part: it goes inside a card, among its sub-buttons, or in a row or a heading.
+tangram: std_child_lock
+description: "A child lock's own button, for inside your cards: red while it is on. Put it beside power buttons that name the same lock."
+params:
+  entity: { type: entity, domain: [switch, input_boolean], required: true, description: "The child lock" }
+  icon: { type: icon, default: mdi:lock, description: "Its icon while it is on" }
+  icon_off: { type: icon, default: mdi:lock-open-variant, description: "Its icon while it is off" }
+render:
+  type: sub_button
+  entity: { $param: entity }
+  icon: { $param: icon_off }
+  color: disabled
+  tap_action: { action: toggle }
+  hold_action: { action: more-info }
+  when:
+    - if: { condition: state, state: "on" }
+      set: { icon: { $param: icon }, color: red, tint: true }
+variants:
+  "On":
+    params: { entity: switch.demo_child_lock }
+    states:
+      switch.demo_child_lock: { state: "on", attributes: { friendly_name: Child lock } }
+  "Off":
+    params: { entity: switch.demo_child_lock }
+    states:
+      switch.demo_child_lock: { state: "off", attributes: { friendly_name: Child lock } }
+  Unavailable:
+    params: { entity: switch.demo_child_lock }
+    states: { switch.demo_child_lock: unavailable }

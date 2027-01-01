@@ -1,0 +1,45 @@
+# A part: it goes inside a card, among its sub-buttons, or in a row or a heading.
+tangram: std_reading
+description: "A sensor's value, small, for inside your cards. It turns red below or above the numbers you give. Tap for its history."
+params:
+  entity: { type: entity, domain: [sensor, binary_sensor, counter, input_number, number], required: true, description: "The sensor" }
+  name: { type: string, description: "Said before the value, if set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
+  show_icon: { type: boolean, default: true, description: "Its icon before the value" }
+  low: { type: number, description: "Red below this, such as 20 for a battery" }
+  high: { type: number, description: "Red above this, such as 60 for humidity" }
+  background: { type: color, default: transparent, description: "The button's colour, or transparent for none" }
+render:
+  type: sub_button
+  entity: { $param: entity }
+  name: { $param: name }
+  icon: { $param: icon }
+  show_icon: { $param: show_icon }
+  title: [{ $if: name, render: name }, state]
+  background: { $param: background }
+  tap_action: { action: more-info }
+  when:
+    - $if: low
+      render:
+        if: { condition: numeric_state, below: { $param: low } }
+        set: { color: red }
+    - $if: high
+      render:
+        if: { condition: numeric_state, above: { $param: high } }
+        set: { color: red }
+variants:
+  Temperature:
+    params: { entity: sensor.demo_temperature }
+    states:
+      sensor.demo_temperature: { state: "21.4", attributes: { friendly_name: Living room, unit_of_measurement: "°C", device_class: temperature, state_class: measurement } }
+  Low battery:
+    params: { entity: sensor.demo_battery, low: 20 }
+    states:
+      sensor.demo_battery: { state: "12", attributes: { friendly_name: Remote, unit_of_measurement: "%", device_class: battery, state_class: measurement } }
+  With a name:
+    params: { entity: sensor.demo_power, name: Now, show_icon: false }
+    states:
+      sensor.demo_power: { state: "340", attributes: { friendly_name: Kettle, unit_of_measurement: W, device_class: power, state_class: measurement } }
+  Unavailable:
+    params: { entity: sensor.demo_temperature }
+    states: { sensor.demo_temperature: unavailable }

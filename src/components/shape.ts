@@ -4,6 +4,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import type { ShapeConfig } from "../schema/components";
 import { Part, shared } from "./base";
 import {
+  strokeOf,
   blob,
   dashes,
   drawable,
@@ -16,6 +17,7 @@ import {
   type Box,
 } from "./shape-model";
 import { cssColor } from "./style";
+import { stateColor } from "../ha/types";
 
 /** The box a path is drawn in, as the browser finds it: its curves go past its points. */
 const boxes = new Map<string, Box>();
@@ -120,6 +122,12 @@ export class TangramShape extends Part<Omit<ShapeConfig, "type">> {
       this.style.setProperty(`--${name}`, value);
   }
 
+  /** Its own, else that of its entity's state, as an icon's. */
+  private color(): string {
+    const { color, entity } = this.now ?? {};
+    return color || !entity ? cssColor(color ?? "primary") : stateColor(this.hass?.states[entity]);
+  }
+
   override render() {
     if (!this.hass || !this.now) return nothing;
     const { now } = this;
@@ -138,8 +146,7 @@ export class TangramShape extends Part<Omit<ShapeConfig, "type">> {
       return {
         class: dash && now.animation === "flow" ? "stroke flow" : "stroke",
         style: styleMap({
-          strokeLinecap: dash ? "butt" : "round",
-          strokeDasharray: dash ? String(dash) : undefined,
+          ...strokeOf(dash, thickness),
           "--back": dash ? String(-2 * dash) : undefined,
           "--turn": dash ? `${(2 * dash) / 20}s` : undefined,
         }),
@@ -151,7 +158,7 @@ export class TangramShape extends Part<Omit<ShapeConfig, "type">> {
         viewBox=${box ? `${box.x} ${box.y} ${box.width} ${box.height}` : nothing}
         preserveAspectRatio=${box ? "none" : nothing}
         style=${styleMap({
-          color: cssColor(now.color ?? "primary"),
+          color: this.color(),
           opacity: now.opacity === undefined ? undefined : String(now.opacity / 100),
           transform: box && now.rotate ? `rotate(${now.rotate}deg)` : undefined,
           "--thickness": `${thickness}px`,

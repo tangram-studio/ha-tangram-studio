@@ -33,6 +33,9 @@ While you test, the switch **Live** says how far a press goes:
   turns the copy on, and **Last press** says what Home Assistant would have been asked to
   do. Nothing reaches Home Assistant: no action, no page change, no link. **Back to the real
   states**, under it, drops the copies.
+  What takes time at home takes it here. A cover or a valve moves a tenth of the way every second; a press on
+  the way stops it, or turns it round where it cannot stop. A lock takes two seconds to turn, and a vacuum
+  or a lawn mower drives back before it is docked.
 - **On**: pressing really does what it says, and the light turns on. The preview is outlined in
   red and marked **Live**. Entities with a made-up state still stay in the preview.
   It goes off again when you stop testing.

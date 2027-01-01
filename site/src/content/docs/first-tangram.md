@@ -13,9 +13,9 @@ a few minutes, and nothing is written by hand. Tangram Studio has to be
 
 Open **Tangram Studio** in the sidebar and press **New tangram**.
 
-![The New tangram page: ready-made ones to start from, then empty ones, each drawn as it looks](/ha-tangram-studio/studio/new.png)
+![The New tangram page: what to start from on the left, and the ready-made tangrams, each drawn as it looks](/ha-tangram-studio/studio/new.png)
 
-Press **Button**, under **Start empty**. The editor opens: the card on the
+Press **Build your own**, and then **Button**. The editor opens: the card on the
 left, its options on the right. Nothing is saved yet.
 
 Press **Save…**, name it `my_light` and press **Save**. You could also do so at the end.

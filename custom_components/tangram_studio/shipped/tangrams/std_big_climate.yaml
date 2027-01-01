@@ -1,0 +1,64 @@
+tangram: std_big_climate
+description: "A thermostat with the temperature in large figures, over a shape that turns orange while it heats and blue while it cools. Plus and minus set it, and a tap opens its details."
+params:
+  entity: { type: entity, domain: climate, required: true, description: "The thermostat" }
+  name: { type: string, description: "The entity's own name unless set" }
+render:
+  type: canvas
+  entity: { $param: entity }
+  tap_action: { action: more-info }
+  min_height: 172
+  elements:
+    - type: shape
+      name: Backdrop
+      shape: blob
+      variation: 2
+      entity: { $param: entity }
+      size: 210
+      color: { map: { heating: deep-orange, preheating: deep-orange, cooling: blue, drying: amber, fan: cyan }, default: grey, attribute: hvac_action }
+      opacity: 20
+      place: { at: top_right, x: -50, y: -70 }
+      when:
+        - if: { condition: state, attribute: hvac_action, state: [heating, preheating, cooling] }
+          set: { animation: float }
+    - type: shape
+      name: Backdrop inside
+      shape: blob
+      variation: 5
+      entity: { $param: entity }
+      size: 130
+      color: { map: { heating: orange, preheating: orange, cooling: light-blue, drying: amber, fan: cyan }, default: grey, attribute: hvac_action }
+      opacity: 24
+      place: { at: top_right, x: -30, y: -44 }
+    - type: text
+      entity: { $param: entity }
+      name: { $param: name }
+      title: name
+      subtitle: [{ attribute: hvac_action }]
+      style: { title_size: 16 }
+      place: { at: top_left, x: 16, y: 14 }
+    - type: text
+      entity: { $param: entity }
+      title: { attribute: current_temperature }
+      style: { title_size: 40 }
+      visibility: [{ condition: available, entity: { $param: entity } }]
+      place: { at: left, x: 16, y: 4 }
+    - type: stepper
+      entity: { $param: entity }
+      place: { at: bottom_left, x: 12, y: 12 }
+variants:
+  Heating: &heating
+    params: { entity: climate.demo_living, name: Living room }
+    states:
+      climate.demo_living: { state: heat, attributes: &a { friendly_name: Living room, hvac_action: heating, hvac_modes: ["off", heat], current_temperature: 19.5, temperature: 21, min_temp: 7, max_temp: 30, target_temp_step: 0.5, supported_features: 385 } }
+  Cooling:
+    <<: *heating
+    states:
+      climate.demo_living: { state: cool, attributes: { <<: *a, hvac_action: cooling, hvac_modes: ["off", cool], current_temperature: 27, temperature: 24 } }
+  Idle:
+    <<: *heating
+    states:
+      climate.demo_living: { state: heat, attributes: { <<: *a, hvac_action: idle, current_temperature: 21.5 } }
+  Unavailable:
+    <<: *heating
+    states: { climate.demo_living: unavailable }

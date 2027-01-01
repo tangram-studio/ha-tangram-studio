@@ -60,7 +60,7 @@ yours; change it under **Entity**.
 
 The bar is the same on every view, so it is a tangram: made once, used three times.
 
-1. Open **Tangram Studio**, press **New tangram**, then **All parts**, and choose **Nav bar**.
+1. Open **Tangram Studio**, press **New tangram**, then **Build your own**, and choose **Nav bar**.
 2. It starts with two badges. Pick one under **Parts** and give it its title and icon. Under
    **When pressed**, its **Tap action** is already **Navigate**: open the address below it and pick your
    view.

@@ -1,0 +1,32 @@
+# A part: it goes inside a card, among its sub-buttons, or in a row or a heading.
+tangram: std_picker
+description: "A choice from a list, as a small button for inside your cards: it says what is chosen, and a tap opens the options."
+params:
+  entity: { type: entity, domain: [select, input_select], required: true, description: "The select, or dropdown helper" }
+  name: { type: string, description: "Said before what is chosen, if set" }
+  icon: { type: icon, description: "The entity's own icon unless set" }
+  show_icon: { type: boolean, default: true, description: "Its icon before the text" }
+  background: { type: color, description: "The button's colour, or transparent for none" }
+render:
+  type: sub_button
+  entity: { $param: entity }
+  name: { $param: name }
+  icon: { $param: icon }
+  title: [{ $if: name, render: name }, state]
+  show_icon: { $param: show_icon }
+  background: { $param: background }
+  menu: { show_arrow: true }
+variants:
+  Chosen:
+    params: { entity: input_select.demo_program, icon: mdi:washing-machine }
+    states: &states
+      input_select.demo_program: { state: Cotton, attributes: { friendly_name: Program, options: [Cotton, Synthetics, Wool, Quick wash] } }
+  Without an icon:
+    params: { entity: input_select.demo_program, show_icon: false }
+    states: *states
+  With a name:
+    params: { entity: input_select.demo_program, name: Program, icon: mdi:washing-machine }
+    states: *states
+  Unavailable:
+    params: { entity: input_select.demo_program, icon: mdi:washing-machine }
+    states: { input_select.demo_program: unavailable }
