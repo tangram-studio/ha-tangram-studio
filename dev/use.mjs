@@ -6116,7 +6116,7 @@ const overTint = async () => {
     box.style.cssText = "position:fixed;inset:0;z-index:9999;width:400px";
     document.querySelector("home-assistant").shadowRoot.append(box);
     const id = "switch.zz_use_tint";
-    const draw = (text, card, color, tint_opacity, more = {}, state = "on") => {
+    const draw = (text, card, color, tint_opacity, more = {}, state = "on", theme = {}) => {
       const button = document.createElement("tangram-button");
       button.setConfig({
         type: "custom:tangram-button",
@@ -6133,11 +6133,17 @@ const overTint = async () => {
       const names = ["--ha-card-background", "--card-background-color", "--tangram-background"];
       for (const name of names) button.style.setProperty(name, card);
       button.style.setProperty("--primary-text-color", text);
+      for (const [name, value] of Object.entries(theme)) button.style.setProperty(name, value);
       box.append(button);
       return button;
     };
     const [light, dark] = ["rgb(220, 221, 222)", "rgb(20, 21, 22)"];
     const [black, white] = ["rgb(28, 28, 28)", "rgb(255, 255, 255)"];
+    // What a theme may set itself: the second line as Glass and Dusk do, the first as well.
+    const lines = {
+      "--tangram-title-color": "rgb(240, 241, 242)",
+      "--tangram-subtitle-color": "color-mix(in srgb, rgb(240, 241, 242) 70%, transparent)",
+    };
     const cards = {
       amber: draw(light, black, "amber", 100),
       weak: draw(light, black, "amber", 20),
@@ -6148,11 +6154,15 @@ const overTint = async () => {
       day: draw(dark, white, "amber", 100),
       purple: draw(dark, white, "deep-purple", 100),
       clear: draw("rgba(20, 21, 22, 0.5)", white, "amber", 20),
+      themed: draw(light, black, "amber", 100, {}, "on", lines),
+      themedWeak: draw(light, black, "amber", 20, {}, "on", lines),
+      themedBetter: draw(light, black, "amber", 100, { contrast: "always" }, "on", lines),
+      themedKept: draw(light, black, "amber", 100, { contrast: "never" }, "on", lines),
     };
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const canvas = new OffscreenCanvas(1, 1).getContext("2d");
-    const drawn = (button) => {
-      const title = window.useAll(".title").find((one) => {
+    const drawn = (button, line = ".title") => {
+      const title = window.useAll(line).find((one) => {
         for (let at = one; at; at = at.parentNode ?? at.host) if (at === button) return true;
         return false;
       });
@@ -6161,7 +6171,12 @@ const overTint = async () => {
       canvas.fillRect(0, 0, 1, 1);
       return [...canvas.getImageData(0, 0, 1, 1).data];
     };
-    return Object.fromEntries(Object.entries(cards).map(([name, card]) => [name, drawn(card)]));
+    return Object.fromEntries(
+      Object.entries(cards).flatMap(([name, card]) => [
+        [name, drawn(card)],
+        [`${name} second`, drawn(card, ".subtitle")],
+      ]),
+    );
   });
   // A step of rounding, and the little that is left of the theme's in another.
   const near = (name, to) => got[name].every((value, i) => Math.abs(value - to[i]) <= 4);
@@ -6178,8 +6193,17 @@ const overTint = async () => {
     day: dark,
     purple: [255, 255, 255, 255],
     clear: [20, 21, 22, 128],
+    themed: [0, 0, 0, 255],
+    themedWeak: [240, 241, 242, 255],
+    themedKept: [240, 241, 242, 255],
+    "amber second": [0, 0, 0, 255],
+    "themed second": [0, 0, 0, 255],
+    "themedWeak second": [240, 241, 242, 179],
+    "themedKept second": [240, 241, 242, 179],
   }))
     say(near(name, to), `over a tint: ${name} is ${got[name]}, not ${to}`);
+  for (const name of ["themedBetter", "themedBetter second"])
+    say(got[name][0] < 60, `over a tint: contrast wins over the theme: ${name} is ${got[name]}`);
   say(!near("better", light), `over a tint: contrast takes the better one: ${got.better}`);
   await page.close();
 };

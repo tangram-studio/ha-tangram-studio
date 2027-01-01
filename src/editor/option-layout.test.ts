@@ -105,6 +105,9 @@ describe("options asked as one", () => {
 test("an option says what it needs", () => {
   const met = (node: Node, name: string, block?: string, entity?: string) =>
     needOf(node, name, block, { entity })?.met;
+  const ring = { type: "shape", shape: "ring" };
+  expect(met(ring, "size")).not.toBe(false);
+  expect(met({ ...ring, place: { width: "50%" } }, "size")).toBe(false);
   const button = { type: "button" };
   expect(met(button, "icon")).toBe(true);
   expect(met({ ...button, show_icon: false }, "icon")).toBe(false);

@@ -52,6 +52,13 @@ export class TangramButton extends Part<ButtonConfig> {
       }
       :host {
         ${UNDER}
+        /* Worked out over its own tint, not over that of a button it stands in. */
+        --tgs-title-over: initial;
+        --tgs-subtitle-over: initial;
+        --tgs-subtitle-color: var(
+          --tangram-subtitle-color,
+          color-mix(in srgb, var(--tgs-text-color) 92%, transparent)
+        );
         container-type: inline-size;
       }
       .card {
@@ -294,7 +301,7 @@ export class TangramButton extends Part<ButtonConfig> {
       /* Over a colour, as the title that is over it too. */
       .card.tinted .value,
       .card.filled .value {
-        color: var(--tangram-title-color, inherit);
+        color: var(--tgs-title-over, var(--tangram-title-color, inherit));
       }
       /* Bubble Card's menu arrow on the card: 24px, in a 36px circle like the icon's. */
       .arrow {
@@ -406,7 +413,7 @@ export class TangramButton extends Part<ButtonConfig> {
         font-size: var(--tangram-title-size, 14px);
         font-weight: var(--tangram-title-weight, 500);
         font-style: var(--tangram-title-style, normal);
-        color: var(--tangram-title-color, inherit);
+        color: var(--tgs-title-over, var(--tangram-title-color, inherit));
       }
       .title[role="heading"] {
         font-size: var(--tangram-heading-title-size, var(--tangram-title-size, 14px));
@@ -416,7 +423,10 @@ export class TangramButton extends Part<ButtonConfig> {
         font-size: var(--tangram-subtitle-size, 12px);
         font-weight: var(--tangram-subtitle-weight, normal);
         font-style: var(--tangram-subtitle-style, normal);
-        color: var(--tangram-subtitle-color, var(--tgs-over-color, var(--secondary-text-color)));
+        color: var(
+          --tgs-subtitle-over,
+          var(--tangram-subtitle-color, var(--tgs-over-color, var(--secondary-text-color)))
+        );
       }
       /* Round, as Bubble Card's play and pause, with its 20px icon. */
       tgs-sub-button.main {
@@ -1362,10 +1372,19 @@ const isNumber = (entity: string | undefined): boolean =>
 function contrasting(tint: string, always: boolean): Record<string, string> {
   const under = `color-mix(in srgb, ${tint} var(--tgs-tint-opacity), var(--tgs-card-color))`;
   if (!always) {
-    // The Studio sets the first while it measures what shapes a text: the card's colour does not.
-    const text = `var(--tgs-plain-text, ${readableOn(under, "var(--tgs-text-color)")})`;
-    // The second line over a tint is worked out from the first (--tgs-over-color).
-    return { ...CARD_COLOR, color: "var(--primary-text-color)", "--primary-text-color": text };
+    // The Studio sets `--tgs-plain` to nothing while it measures what shapes a text, as the card's
+    // colour does not: then the theme's own is valid, and it is not otherwise.
+    const read = (name: string, own: string) => ({
+      [`--tgs-plain-${name}`]: `var(--tgs-plain) var(${own})`,
+      [`--tgs-${name}-over`]: `var(--tgs-plain-${name}, ${readableOn(under, `var(${own})`)})`,
+    });
+    return {
+      ...CARD_COLOR,
+      ...read("title", "--tgs-text-color"),
+      ...read("subtitle", "--tgs-subtitle-color"),
+      color: "var(--primary-text-color)",
+      "--primary-text-color": "var(--tgs-title-over)",
+    };
   }
   return {
     ...CARD_COLOR,
@@ -1373,5 +1392,8 @@ function contrasting(tint: string, always: boolean): Record<string, string> {
     color: "var(--primary-text-color)",
     "--primary-text-color": legibleOn(under),
     "--secondary-text-color": legibleOn(under, [0.6, 0.7]),
+    // What a theme says of the two lines does not read better.
+    "--tgs-title-over": "var(--primary-text-color)",
+    "--tgs-subtitle-over": "var(--secondary-text-color)",
   };
 }

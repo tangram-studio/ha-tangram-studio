@@ -48,9 +48,7 @@ const read = async (folder) =>
         parse(await readFile(join(SHIPPED, folder, file), "utf8"), { merge: true }),
       ),
   );
-const tangrams = (await read("tangrams")).filter(
-  ({ tangram }) => !cardsOnly.length || ["std_light", ...cardsOnly].includes(tangram),
-);
+const tangrams = await read("tangrams");
 // What the standard ones do not have: a tinted sub-button with text, of an entity with no colour of
 // its own, on a plain card and on one filled with that colour too.
 tangrams.push({
@@ -116,7 +114,7 @@ const themes = [
 if (!themes.length) throw new Error(`no theme named ${only.join(", ")}`);
 
 /** In the page: every variant of every tangram, one under another, 400 px wide in columns. */
-async function wall(tangrams) {
+async function wall({ tangrams, shown }) {
   const deep = (root) =>
     [...root.querySelectorAll("*")].flatMap((e) => [
       e,
@@ -136,6 +134,7 @@ async function wall(tangrams) {
     ]),
   );
   for (const { tangram, variants } of tangrams) {
+    if (shown && !shown.includes(tangram)) continue;
     for (const [name, variant] of Object.entries(variants ?? {})) {
       const card = document.createElement("tgs-studio-preview");
       const { params, slots, states } = variant ?? {};
@@ -360,7 +359,11 @@ async function check(scheme) {
     null,
     { timeout: 30000 },
   );
-  const cards = await page.evaluate(wall, tangrams);
+  const cards = await page.evaluate(wall, {
+    tangrams,
+    // All of them are known, as one can be made of others.
+    shown: cardsOnly.length ? ["std_light", "tinted_sub_buttons", ...cardsOnly] : undefined,
+  });
   // The whole wall at once: a picture of a page taller than the window repaints as it scrolls. How
   // tall it is differs by theme.
   const fit = async () => {

@@ -85,7 +85,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-title-weight` | Title weight, a number from 100 to 900 | 500 on buttons, 400 on rows and texts |
 | `--tangram-subtitle-size` | Subtitle (state) size, on buttons, rows and texts | 12px |
 | `--tangram-subtitle-weight` | Subtitle weight, on buttons, rows and texts | 400 |
-| `--tangram-subtitle-color` | Subtitle colour, also of a forecast's days and lows, a badge's second line and the tabs not picked | `--secondary-text-color`; over a button's tint or its slider's fill, the text colour at 92% |
+| `--tangram-subtitle-color` | Subtitle colour, also of a forecast's days and lows, a badge's second line and the tabs not picked | `--secondary-text-color`; over a button's tint or its slider's fill, the text colour at 92%. Over a tint, this and the title's colour turn dark or light where they would not read |
 | `--tangram-title-style` | Title (and a row's title) in italics: `normal` or `italic` | normal |
 | `--tangram-subtitle-style` | Subtitle (and a row's second line) in italics | normal |
 | `--tangram-value-size` | A slider's value beside the text | 13px |
