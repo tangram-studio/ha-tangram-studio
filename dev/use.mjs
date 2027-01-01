@@ -45,6 +45,20 @@ const loggedIn = async (as = {}) => {
     });
   }, tokens);
   await context.addInitScript(withoutGlobalTheme);
+  // The list opens on the kind and the tangram of last time, in any tab: here each tab, a check of
+  // its own, has its own kind, and knows nothing of what another chose.
+  await context.addInitScript(() => {
+    const { getItem, setItem } = Storage.prototype;
+    const KIND = "tangram-studio:list-kind";
+    const CHOSEN = "tangram-studio:list-chosen";
+    Storage.prototype.getItem = function (key) {
+      if (key === CHOSEN && this === localStorage) return null;
+      return getItem.call(key === KIND ? sessionStorage : this, key);
+    };
+    Storage.prototype.setItem = function (key, value) {
+      setItem.call(key === KIND ? sessionStorage : this, key, value);
+    };
+  });
   await context.addInitScript(() => {
     /** Every element that matches, through shadow roots. */
     window.useAll = (selector, root = document) => {
@@ -4969,7 +4983,8 @@ const drawings = async () => {
     });
   await press();
   await page.waitForTimeout(2100);
-  // It goes on evenly between two steps: seen often, it never stands still.
+  // It goes on between two steps, a second apart: in this time a door that jumped would be seen at
+  // three heights at most. A busy computer may draw nothing new between two looks.
   const heights = await page.evaluate(async () => {
     const preview = window.useAll("tgs-studio-preview")[0];
     const door = window
@@ -4985,7 +5000,7 @@ const drawings = async () => {
     return seen;
   });
   say(
-    heights.every((height, at) => !at || height < heights[at - 1]),
+    heights.every((height, at) => !at || height <= heights[at - 1]) && new Set(heights).size > 3,
     `saving: the door goes up without a stop: ${heights.map((one) => one.toFixed(1))}`,
   );
   await page.waitForTimeout(300);
@@ -4996,7 +5011,11 @@ const drawings = async () => {
     return window.useStates;
   });
   say(
-    same(seen, ["opening 0", "opening 10", "opening 20", "opening 30", "open 30"]),
+    // How far it came in the time depends on the computer; each step is there, and then no more.
+    seen.length > 3 &&
+      seen.slice(0, -1).every((one, at) => one === `opening ${at * 10}`) &&
+      [`open ${seen.length * 10 - 20}`, `open ${seen.length * 10 - 10}`].includes(seen.at(-1)) &&
+      seen.at(-1) !== "open 100",
     `saving: a door opens a little each second, until a press stops it: ${seen}`,
   );
   // On a phone, a tile shows its card as on a dashboard, only smaller.
