@@ -100,6 +100,8 @@ class House:
 
     async def restart(self, *, starts_new: bool = False) -> None:
         """Read everything again from what was stored, as a new run does."""
+        # The run before has ended, and its timer with it.
+        self.registry.async_stop()
         fresh = registry.TangramRegistry(self.hass, Path(self.hass.config.path("tangram")))
         fresh.starts_new = starts_new
         await fresh.async_reload()
