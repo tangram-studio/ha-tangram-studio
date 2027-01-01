@@ -51,6 +51,24 @@ describe("the standard tangrams", () => {
     expect(wrong).toEqual([]);
   });
 
+  // Home Assistant's own energy settings have it so; a sensor that counts the other way says it.
+  it("draw power out of the battery and from the grid above zero, unless inverted", () => {
+    const sensors = { solar: "sensor.a", grid: "sensor.b", home: "sensor.c", battery: "sensor.d" };
+    /** On which side of zero the lines of the battery and of the grid run back. */
+    const back = (more: Record<string, unknown>) => {
+      const drawn = JSON.stringify(
+        resolveInstance({ tangram: "std_power_flow", params: { ...sensors, ...more } }, tangrams),
+      );
+      return [
+        /"(above|below)":0},"set":{"path":"M100 0H0"/,
+        /"(above|below)":0},"set":{"path":"M100 0H24/,
+      ].map((one) => one.exec(drawn)?.[1]);
+    };
+    expect(back({})).toEqual(["below", "below"]);
+    expect(back({ grid_inverted: true })).toEqual(["above", "below"]);
+    expect(back({ battery_inverted: true })).toEqual(["below", "above"]);
+  });
+
   // A tap that opens a tangram gives it inputs, which nothing else resolves before that tap.
   it("open with a tap only what takes what it is given", () => {
     let seen = 0;

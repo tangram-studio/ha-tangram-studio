@@ -32,6 +32,10 @@ export const GROUPS = {
       title: "A pool over moving waves",
       use: "you have a pool, a tank or a well, with a pump that should run, or should not.",
     },
+    power_flow: {
+      title: "Where your power goes",
+      use: "you have solar panels, and want to see what they feed: the home, the battery or the grid.",
+    },
   },
   "Home and rooms": {
     status_strip: {
@@ -57,10 +61,6 @@ export const GROUPS = {
     laundry: {
       title: "A washing machine that moves",
       use: "you want to see from across the room that something runs, or is done.",
-    },
-    power_flow: {
-      title: "Where power goes, in circles and lines",
-      use: "you want a picture of how things connect, from shapes on a canvas.",
     },
     cards_inside: {
       title: "Other cards inside a button and a list",

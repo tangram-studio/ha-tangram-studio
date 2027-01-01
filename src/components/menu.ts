@@ -34,7 +34,8 @@ export const menuStyles = css`
     border: 1px solid var(--tangram-menu-border-color, var(--divider-color));
     border-radius: var(--tangram-menu-radius, 14px);
     background: var(--tangram-menu-background, var(--card-background-color, #fff));
-    color: var(--primary-text-color);
+    /* On a filled card, not the text made to read over the fill: the list has its own background. */
+    color: var(--tgs-plain-text, var(--primary-text-color));
     box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
     backdrop-filter: var(--tangram-backdrop-filter, none);
     filter: var(--tangram-filter, none);

@@ -6449,6 +6449,7 @@ const overTint = async () => {
     box.style.cssText = "position:fixed;inset:0;z-index:9999;width:400px";
     document.querySelector("home-assistant").shadowRoot.append(box);
     const id = "switch.zz_use_tint";
+    const heater = "climate.zz_use_tint";
     const draw = (text, card, color, tint_opacity, more = {}, state = "on", theme = {}) => {
       const button = document.createElement("tangram-button");
       button.setConfig({
@@ -6461,7 +6462,22 @@ const overTint = async () => {
       });
       button.hass = {
         ...hass,
-        states: { ...hass.states, [id]: { entity_id: id, state, attributes: {}, context: {} } },
+        states: {
+          ...hass.states,
+          [id]: { entity_id: id, state, attributes: {}, context: {} },
+          [heater]: {
+            entity_id: heater,
+            state: "heat",
+            attributes: {
+              hvac_action: "heating",
+              temperature: 21,
+              min_temp: 7,
+              max_temp: 35,
+              supported_features: 1,
+            },
+            context: {},
+          },
+        },
       };
       const names = ["--ha-card-background", "--card-background-color", "--tangram-background"];
       for (const name of names) button.style.setProperty(name, card);
@@ -6495,7 +6511,43 @@ const overTint = async () => {
       none: draw(dark, white, "amber", 0, {}, "on", { "--tangram-background": "transparent" }),
       noneDark: draw(light, black, "blue", 20, {}, "on", { "--tangram-background": "transparent" }),
       faint: draw(dark, white, "blue", 0, {}, "on", { "--tangram-background": "rgb(0 0 0 / 5%)" }),
+      // A second line that is see-through, over a fill that is neither bright nor dark (HA-82).
+      firm: draw(dark, white, "green", 100, {}, "on", {
+        "--tangram-subtitle-color": "color-mix(in srgb, rgb(20, 21, 22) 70%, transparent)",
+      }),
     };
+    // Sub-buttons with a colour of their own behind them, as Bubble's (HA-81): none has an entity.
+    const inside = { sub_buttons: [{ icon: "mdi:sleep", name: "Sleep", title: "name" }] };
+    const solid = { "--tangram-sub-background": black };
+    const listed = {
+      sub_buttons: [
+        {
+          entity: id,
+          tint: true,
+          menu: { items: [{ name: "Eco", action: { action: "none" } }] },
+        },
+      ],
+    };
+    Object.assign(cards, {
+      subs: draw(light, black, "amber", 100, inside, "on", solid),
+      subsClear: draw(light, black, "amber", 100, inside),
+      subsOff: draw(light, black, "amber", 100, inside, "off", solid),
+      subsDay: draw(dark, white, "deep-purple", 100, inside, "on", {
+        "--tangram-sub-background": white,
+      }),
+      // Plus and minus, which have the same behind them; and a list, which has the page's card.
+      steps: draw(
+        light,
+        black,
+        "amber",
+        100,
+        { entity: heater, tint: true, stepper: {} },
+        "on",
+        solid,
+      ),
+      stepsClear: draw(light, black, "amber", 100, { entity: heater, tint: true, stepper: {} }),
+      lists: draw(light, black, "amber", 100, listed),
+    });
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const canvas = new OffscreenCanvas(1, 1).getContext("2d");
     const drawn = (button, line = ".title") => {
@@ -6512,6 +6564,17 @@ const overTint = async () => {
       Object.entries(cards).flatMap(([name, card]) => [
         [name, drawn(card)],
         [`${name} second`, drawn(card, ".subtitle")],
+        ...(name.startsWith("subs")
+          ? ["#line", "tgs-icon"].map((part) => [
+              `${name} ${part}`,
+              drawn(
+                window.useAll("tgs-sub-button", card.shadowRoot ?? card)[0],
+                part === "#line" ? "#line" : "ha-icon",
+              ),
+            ])
+          : []),
+        ...(name.startsWith("steps") ? [[`${name} value`, drawn(card, "output")]] : []),
+        ...(name === "lists" ? [["lists list", drawn(card, "[popover]")]] : []),
       ]),
     );
   });
@@ -6524,7 +6587,22 @@ const overTint = async () => {
   for (const [name, to] of Object.entries({
     amber: [0, 0, 0, 255],
     weak: light,
-    blue: light,
+    // 2.4:1 if it stayed light (HA-82).
+    blue: [0, 0, 0, 255],
+    "firm second": [33, 33, 33, 255],
+    "subs #line": light,
+    "subs tgs-icon": light,
+    "subsClear #line": [0, 0, 0, 255],
+    "subsClear tgs-icon": [0, 0, 0, 255],
+    "subsOff #line": light,
+    "subsOff tgs-icon": light,
+    "subsDay #line": dark,
+    "subsDay tgs-icon": dark,
+    steps: [0, 0, 0, 255],
+    "steps value": light,
+    "stepsClear value": [0, 0, 0, 255],
+    lists: [0, 0, 0, 255],
+    "lists list": light,
     off: light,
     kept: light,
     day: dark,

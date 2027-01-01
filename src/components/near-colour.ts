@@ -61,8 +61,9 @@ export function legibleOn(under: string, [onLight, onDark] = [0.87, 1], from = "
 
 /**
  * The CSS colour of text over another colour: `text` as it is where that reads, else near black over
- * what is light, or white over what is dark. A light text stays up to the brightness from which a
- * tinted sub-button's is dark; a dark one, whose contrast falls later, down to 0.4.
+ * what is light, or white over what is dark. A light text stays up to where the two have the same
+ * contrast; a dark one, whose contrast falls later, down to 0.4. Under 0.62 a dark text has to be
+ * solid and near black: one that is grey or see-through, as a second line, is made so.
  */
 export function readableOn(under: string, text: string): string {
   const bright = "calc(r * 0.2126 + g * 0.7152 + b * 0.0722)";
@@ -71,10 +72,11 @@ export function readableOn(under: string, text: string): string {
   const over = (channel: string, from: number): string =>
     `clamp(0, (${channel} - ${(255 * from) / 2}) * 1000, 1)`;
   const lightText = over("g", 0.5);
-  const dark = `${lightText} * ${over("r", 0.55)}`;
+  const dark = `${lightText} * ${over("r", 0.46)}`;
   const light = `(1 - ${lightText}) * (1 - ${over("r", 0.4)})`;
-  const channel = `calc(255 * ${light})`;
-  const other = `rgb(from ${both} ${channel} ${channel} ${channel} / calc(${dark} + ${light}))`;
+  const firm = `(1 - ${lightText}) * ${over("r", 0.4)} * (1 - ${over("r", 0.62)})`;
+  const channel = `calc(255 * ${light} + 33 * ${firm})`;
+  const other = `rgb(from ${both} ${channel} ${channel} ${channel} / calc(${dark} + ${light} + ${firm}))`;
   // Clear, the other adds nothing to the text's colour, whose own transparency is given back.
   return `rgb(from color-mix(in srgb, ${other} 99%, ${text}) r g b / calc(min(1, alpha * 100)))`;
 }
@@ -84,7 +86,15 @@ export function readableOn(under: string, text: string): string {
 // a registered property falls back like that; without it, such text would lose its colour.
 try {
   if (typeof CSS !== "undefined")
-    for (const name of ["--tgs-card-color", "--tgs-under-color"])
+    for (const name of [
+      "--tgs-card-color",
+      "--tgs-under-color",
+      // What a filled card's sub-button is over, what it is then, and its text. Registered, each is
+      // worked out once, not again in every colour that is made of it.
+      "--tgs-over-fill",
+      "--tgs-sub-behind",
+      "--tgs-sub-read",
+    ])
       CSS.registerProperty?.({ name, syntax: "<color>", inherits: true, initialValue: "white" });
 } catch {
   // Registered already, by a second copy of this code on the page.
@@ -101,10 +111,24 @@ const CARD = "var(--tangram-background, var(--ha-card-background, var(--card-bac
  * come out as the one drawn over the other. A solid one leaves next to nothing of what is under.
  */
 const SEEN = "calc(0.001 * alpha / max(0.0001, 1 - alpha))";
+/** The colour seen where one is drawn over another that is solid. */
+export function layered(over: string, under: string): string {
+  return `rgb(from color-mix(in srgb, rgb(from ${over} r g b / ${SEEN}), rgb(from ${under} r g b / 0.001)) r g b / 1)`;
+}
+/**
+ * For a part in a card that has a colour of its own behind it, `behind`: on a filled card, whose text
+ * was made to read over the fill, `--tgs-sub-text` is what reads over this. `--tgs-filled` is there,
+ * and empty, only on a filled card: without it neither are these.
+ */
+export const overFill = (behind: string): Record<string, string> => ({
+  "--tgs-sub-behind": `var(--tgs-filled) ${layered(behind, "var(--tgs-over-fill)")}`,
+  "--tgs-sub-read": `var(--tgs-filled) ${readableOn("var(--tgs-sub-behind)", "var(--tgs-plain-text)")}`,
+  "--tgs-sub-text": "var(--tgs-filled) var(--tgs-sub-read)",
+});
+/** What is behind a sub-button, or plus and minus, unless it says another. */
+export const SUB_BACKGROUND = "var(--tangram-sub-background, var(--tgs-surface))";
 /**
  * On an element inside it, which may not be the host: it takes the host's where this is no colour.
  * A card that is see-through is the colour of what is under it, not the black of `transparent`.
  */
-export const CARD_COLOR = {
-  "--tgs-card-color": `rgb(from color-mix(in srgb, rgb(from ${CARD} r g b / ${SEEN}), rgb(from var(--tgs-under-color) r g b / 0.001)) r g b / 1)`,
-};
+export const CARD_COLOR = { "--tgs-card-color": layered(CARD, "var(--tgs-under-color)") };

@@ -1,0 +1,125 @@
+# The lines go under the circles, and a dashed one runs the way the power goes. The signs are those of
+# Home Assistant's own energy settings: positive comes from the grid, and out of the battery.
+tangram: std_power_flow
+description: "Where your power comes from and goes, as circles joined by lines that run the way it flows. Tap a circle for its details."
+params:
+  solar: { type: entity, domain: sensor, required: true, description: "The power your panels make now" }
+  grid: { type: entity, domain: sensor, required: true, description: "The power from the grid, below zero for what you give back" }
+  home: { type: entity, domain: sensor, required: true, description: "The power your home uses now" }
+  battery: { type: entity, domain: sensor, description: "The power out of the battery, below zero while it charges" }
+  grid_inverted: { type: boolean, default: false, description: "For a sensor that is above zero for what you give back" }
+  battery_inverted: { type: boolean, default: false, description: "For a sensor that is above zero while the battery charges" }
+render:
+  type: canvas
+  min_height: 164
+  elements:
+    # In a taller card it stays together.
+    - type: canvas
+      name: Power flow
+      min_height: 164
+      place: { width: 100% }
+      elements:
+        - &line
+          type: shape
+          name: From the sun
+          shape: path
+          path: M0 0V18C0 42 8 52 24 52H100
+          entity: { $param: solar }
+          thickness: 3
+          dash: 6
+          color: disabled
+          place: { at: top_right, x: 7%, y: 52, width: 43%, height: 52 }
+          when: [{ if: { condition: numeric_state, above: 0 }, set: { color: amber, animation: flow } }]
+        - <<: *line
+          name: From or to the grid
+          entity: { $param: grid }
+          path: M0 0H100
+          place: { at: top, y: 111, width: 84%, height: 3 }
+          when:
+            - { if: { condition: numeric_state, above: 0 }, set: { color: blue, animation: flow } }
+            - { if: { condition: numeric_state, below: 0 }, set: { color: blue, animation: flow } }
+            - { $if: grid_inverted, is: false, render: { if: { condition: numeric_state, below: 0 }, set: { path: M100 0H0 } } }
+            - { $if: grid_inverted, render: { if: { condition: numeric_state, above: 0 }, set: { path: M100 0H0 } } }
+        - $if: battery
+          render:
+            <<: *line
+            name: From or to the battery
+            entity: { $param: battery }
+            path: M0 52V34C0 10 8 0 24 0H100
+            place: { at: top_right, x: 7%, y: 120, width: 43%, height: 52 }
+            when:
+              - { if: { condition: numeric_state, above: 0 }, set: { color: green, animation: flow } }
+              - { if: { condition: numeric_state, below: 0 }, set: { color: green, animation: flow } }
+              - { $if: battery_inverted, is: false, render: { if: { condition: numeric_state, below: 0 }, set: { path: M100 0H24C8 0 0 10 0 34V52 } } }
+              - { $if: battery_inverted, render: { if: { condition: numeric_state, above: 0 }, set: { path: M100 0H24C8 0 0 10 0 34V52 } } }
+        - type: canvas
+          name: Solar
+          entity: { $param: solar }
+          tap_action: &details { action: more-info }
+          place: { at: top, y: 16, width: 72, height: 72 }
+          elements:
+            - &back { type: shape, name: Behind, size: 72, color: "var(--ha-card-background, var(--card-background-color))" }
+            - { type: shape, name: Ring, shape: ring, size: 72, thickness: 3, color: amber, entity: { $param: solar }, when: &lost [{ if: { condition: state, state: [unavailable, unknown, missing] }, set: { color: disabled } }] }
+            - { type: icon, icon: mdi:solar-power-variant, entity: { $param: solar }, color: amber, place: { y: -12 }, when: &unread [{ if: { condition: state, state: [unavailable, unknown, missing] }, set: { icon: mdi:help, color: disabled, place: { y: 0 } } }] }
+            - { type: stack, align: center, place: { y: 14, width: 58 }, parts: [{ type: text, entity: { $param: solar }, title: state, style: &value { title_size: 12 }, visibility: &known [{ condition: available }] }] }
+        - type: canvas
+          name: Grid
+          entity: { $param: grid }
+          tap_action: *details
+          place: { at: top_left, x: 16, y: 76, width: 72, height: 72 }
+          elements:
+            - *back
+            - { type: shape, name: Ring, shape: ring, size: 72, thickness: 3, color: blue, entity: { $param: grid }, when: *lost }
+            - { type: icon, icon: mdi:transmission-tower, entity: { $param: grid }, color: blue, place: { y: -12 }, when: *unread }
+            - { type: stack, align: center, place: { y: 14, width: 58 }, parts: [{ type: text, entity: { $param: grid }, title: state, style: *value, visibility: *known }] }
+        - type: canvas
+          name: Home
+          entity: { $param: home }
+          tap_action: *details
+          place: { at: top_right, x: 16, y: 76, width: 72, height: 72 }
+          elements:
+            - *back
+            - { type: shape, name: Ring, shape: ring, size: 72, thickness: 3, color: teal, entity: { $param: home }, when: *lost }
+            - { type: icon, icon: mdi:home, entity: { $param: home }, color: teal, place: { y: -12 }, when: *unread }
+            - { type: stack, align: center, place: { y: 14, width: 58 }, parts: [{ type: text, entity: { $param: home }, title: state, style: *value, visibility: *known }] }
+        # With the space under it, which makes the card taller.
+        - $if: battery
+          render:
+            type: canvas
+            name: Battery
+            place: { at: top, y: 136, width: 72, height: 88 }
+            elements:
+              - type: canvas
+                name: Battery
+                entity: { $param: battery }
+                tap_action: *details
+                place: { at: top, width: 72, height: 72 }
+                elements:
+                  - *back
+                  - { type: shape, name: Ring, shape: ring, size: 72, thickness: 3, color: green, entity: { $param: battery }, when: *lost }
+                  - { type: icon, icon: mdi:battery-high, entity: { $param: battery }, color: green, place: { y: -12 }, when: *unread }
+                  - { type: stack, align: center, place: { y: 14, width: 58 }, parts: [{ type: text, entity: { $param: battery }, title: state, style: *value, visibility: *known }] }
+variants:
+  Sunny:
+    params: &all { solar: sensor.demo_solar, grid: sensor.demo_grid, home: sensor.demo_home_power, battery: sensor.demo_battery_power }
+    states:
+      sensor.demo_solar: { state: "3.2", attributes: &solar { unit_of_measurement: kW, device_class: power, friendly_name: Solar } }
+      sensor.demo_grid: { state: "-0.9", attributes: &grid { unit_of_measurement: kW, device_class: power, friendly_name: Grid } }
+      sensor.demo_home_power: { state: "1.1", attributes: &home { unit_of_measurement: kW, device_class: power, friendly_name: Home } }
+      sensor.demo_battery_power: { state: "-1.2", attributes: &battery { unit_of_measurement: kW, device_class: power, friendly_name: Battery } }
+  Night:
+    params: *all
+    states:
+      sensor.demo_solar: { state: "0", attributes: *solar }
+      sensor.demo_grid: { state: "0.2", attributes: *grid }
+      sensor.demo_home_power: { state: "0.6", attributes: *home }
+      sensor.demo_battery_power: { state: "0.4", attributes: *battery }
+  Without a battery:
+    params: { solar: sensor.demo_solar, grid: sensor.demo_grid, home: sensor.demo_home_power }
+    states:
+      sensor.demo_solar: { state: "640", attributes: { unit_of_measurement: W, device_class: power, friendly_name: Solar } }
+      sensor.demo_grid: { state: "1235", attributes: { unit_of_measurement: W, device_class: power, friendly_name: Grid } }
+      sensor.demo_home_power: { state: "1875", attributes: { unit_of_measurement: W, device_class: power, friendly_name: Home } }
+  Unavailable:
+    params: *all
+    states: { sensor.demo_solar: unavailable, sensor.demo_grid: unavailable, sensor.demo_home_power: unavailable, sensor.demo_battery_power: unavailable }

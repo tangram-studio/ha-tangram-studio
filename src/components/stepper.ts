@@ -1,13 +1,20 @@
 import { said } from "../ha/said";
 import { define } from "../define";
 import { haptic } from "../ha/adapters/actions";
-import { css, html, nothing, type PropertyValues } from "lit";
+import { css, html, nothing, unsafeCSS, type PropertyValues } from "lit";
 import type { StepperConfig } from "../schema/components";
 import { Part, shared } from "./base";
+import { SUB_BACKGROUND, overFill } from "./near-colour";
 import { formatValue, sliderModel, snap, type SliderModel } from "./slider-model";
 import { entityName } from "./text";
 
 const SETTLE_MS = 3000;
+
+const OVER_FILL = unsafeCSS(
+  Object.entries(overFill(SUB_BACKGROUND))
+    .map(([name, value]) => `${name}: ${value};`)
+    .join(" "),
+);
 
 export type StepperPartConfig = Omit<StepperConfig, "type">;
 
@@ -28,7 +35,8 @@ export class TangramStepper extends Part<StepperPartConfig> {
         gap: 2px;
         border-radius: var(--tangram-sub-radius, 18px);
         background: var(--tangram-sub-background, var(--tgs-surface));
-        color: var(--tangram-sub-color, inherit);
+        ${OVER_FILL}
+        color: var(--tangram-sub-color, var(--tgs-sub-text, inherit));
         box-shadow: inset 0 0 0 var(--tangram-sub-border-width, 0px)
           var(--tangram-border-color, var(--divider-color));
       }

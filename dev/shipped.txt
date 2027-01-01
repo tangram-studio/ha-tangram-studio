@@ -32,6 +32,7 @@ tangrams/std_person 1 d79db356dc41
 tangrams/std_picker 1 f50017f803e6
 tangrams/std_pool 1 f73743ed383c
 tangrams/std_power 1 6209e7e787ac
+tangrams/std_power_flow 1 9bab135684c4
 tangrams/std_reading 1 4c171a95d08b
 tangrams/std_room 1 a9af085bdc33
 tangrams/std_room_card 1 75d5be971642

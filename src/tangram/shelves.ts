@@ -12,7 +12,7 @@ export const SHELVES: readonly {
     title: "Large and moving",
     icon: "mdi:creation-outline",
     special: true,
-    ids: ["sky", "big_room", "big_icon", "big_climate", "garage", "pool"],
+    ids: ["sky", "big_room", "big_icon", "big_climate", "garage", "pool", "power_flow"],
   },
   {
     title: "Home and rooms",

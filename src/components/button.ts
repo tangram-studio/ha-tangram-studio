@@ -55,6 +55,10 @@ export class TangramButton extends Part<ButtonConfig> {
         /* Worked out over its own tint, not over that of a button it stands in. */
         --tgs-title-over: initial;
         --tgs-subtitle-over: initial;
+        /* For its sub-buttons, which have a colour of their own behind them: what that is over, and
+           the text's colour before the tint changed it. */
+        --tgs-filled: initial;
+        --tgs-plain-text: var(--primary-text-color);
         --tgs-subtitle-color: var(
           --tangram-subtitle-color,
           color-mix(in srgb, var(--tgs-text-color) 92%, transparent)
@@ -1433,6 +1437,7 @@ const isNumber = (entity: string | undefined): boolean =>
  */
 function contrasting(tint: string, always: boolean): Record<string, string> {
   const under = `color-mix(in srgb, ${tint} var(--tgs-tint-opacity), var(--tgs-card-color))`;
+  const behind = { ...CARD_COLOR, "--tgs-filled": " ", "--tgs-over-fill": under };
   if (!always) {
     // The Studio sets `--tgs-plain` to nothing while it measures what shapes a text, as the card's
     // colour does not: then the theme's own is valid, and it is not otherwise.
@@ -1441,7 +1446,7 @@ function contrasting(tint: string, always: boolean): Record<string, string> {
       [`--tgs-${name}-over`]: `var(--tgs-plain-${name}, ${readableOn(under, `var(${own})`)})`,
     });
     return {
-      ...CARD_COLOR,
+      ...behind,
       ...read("title", "--tgs-text-color"),
       ...read("subtitle", "--tgs-subtitle-color"),
       color: "var(--primary-text-color)",
@@ -1449,7 +1454,7 @@ function contrasting(tint: string, always: boolean): Record<string, string> {
     };
   }
   return {
-    ...CARD_COLOR,
+    ...behind,
     // The title inherits its colour, which was worked out outside the card.
     color: "var(--primary-text-color)",
     "--primary-text-color": legibleOn(under),

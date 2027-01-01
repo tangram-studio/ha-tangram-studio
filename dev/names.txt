@@ -419,6 +419,8 @@ default tangram people input columns = 4
 default tangram people input size = 42
 default tangram picker input show_icon = true
 default tangram power input icon = "mdi:power"
+default tangram power_flow input battery_inverted = false
+default tangram power_flow input grid_inverted = false
 default tangram reading input background = "transparent"
 default tangram reading input show_icon = true
 default tangram room input columns = 2
@@ -3490,6 +3492,25 @@ tangram power variant Locked
 tangram power variant Off
 tangram power variant On
 tangram power variant Unavailable
+tangram power_flow
+tangram power_flow draws canvas
+tangram power_flow input battery (entity)
+tangram power_flow input battery may be left out
+tangram power_flow input battery takes sensor
+tangram power_flow input battery_inverted (boolean)
+tangram power_flow input battery_inverted may be left out
+tangram power_flow input grid (entity)
+tangram power_flow input grid takes sensor
+tangram power_flow input grid_inverted (boolean)
+tangram power_flow input grid_inverted may be left out
+tangram power_flow input home (entity)
+tangram power_flow input home takes sensor
+tangram power_flow input solar (entity)
+tangram power_flow input solar takes sensor
+tangram power_flow variant Night
+tangram power_flow variant Sunny
+tangram power_flow variant Unavailable
+tangram power_flow variant Without a battery
 tangram reading
 tangram reading draws sub_button
 tangram reading input background (color)

@@ -14,9 +14,11 @@ import { hasMenu } from "./menu-model";
 import { offersNothing } from "./offers";
 import {
   CARD_COLOR,
+  SUB_BACKGROUND,
   UNDER,
   isLight,
   legibleOn,
+  overFill,
   rgbOf,
   stepOf,
   stepped,
@@ -54,6 +56,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         min-width: 0;
         position: relative;
         --tgs-radius: var(--tangram-sub-radius, 18px);
+        --tgs-around-text: var(--primary-text-color);
         /* A theme's colour for the lights of sub-buttons; unset, the light's own (stateColor). */
         --tgs-light-color: var(--tangram-sub-light-color);
         /* And one for everything else that is on, for the button to take. */
@@ -106,7 +109,9 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         border: 0;
         border-radius: var(--tangram-sub-radius, 18px);
         background: var(--tangram-sub-background, var(--tgs-surface));
-        color: var(--tangram-sub-color, inherit);
+        /* On a filled card, whose own text was made to read over the fill, what reads over this. */
+        --primary-text-color: var(--tgs-sub-text, var(--tgs-around-text));
+        color: var(--tangram-sub-color, var(--tgs-sub-text, inherit));
         font: inherit;
         font-size: var(--tangram-sub-text-size, 12px);
         cursor: pointer;
@@ -300,6 +305,7 @@ export class TangramSubButton extends Part<Omit<SubButtonConfig, "type">> {
         style=${styleMap({
           ...(domain !== "light" && { "--tangram-active-color": "var(--tgs-sub-active)" }),
           ...(tinted && { ...CARD_COLOR, "--tgs-plain-active-color": PLAIN_FILL }),
+          ...(!tinted && overFill(background ?? SUB_BACKGROUND)),
           background,
           color: tinted ? onFill : undefined,
           // Unseen: the tint before any step, for comparing with the card's fill.

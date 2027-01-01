@@ -112,7 +112,7 @@ part (`--tangram-header-*`): a heading drawn as a card's title, with `heading_st
 | `--tangram-sub-background` | Their fill | `--tangram-surface-color` |
 | `--tangram-sub-border-width` | A border around them, in `--tangram-border-color` | 0 |
 | `--tangram-sub-tint-opacity` | Strength of the colour behind a tinted sub-button; below 100% what is behind it shows through | 100% |
-| `--tangram-sub-color` | Their text and icon colour | the text colour |
+| `--tangram-sub-color` | Their text and icon colour | the text colour, or what reads over their fill on a tinted card |
 | `--tangram-sub-icon-size` | Their icon size, without text beside it | 20px |
 | `--tangram-sub-text-size` | Their text size, and that of the number between plus and minus | 12px |
 | `--tangram-sub-brightness-factor` | How bright a tinted sub-button's fill is, from 0 (black) to 1 (white), where its text and icon turn from white to near black. Amber, cyan and green are over the default; blue, red and teal are under it. At 0.46, whichever reads better | 0.55 |
